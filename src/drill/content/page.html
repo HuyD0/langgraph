@@ -243,6 +243,10 @@ details.more > div { padding: 0 14px 14px; display: grid; gap: 12px; }
 .goal { font-size: 14px; color: var(--muted); }
 .callout { background: var(--sunk); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; }
 .callout p { margin: 0; }
+/* the platform deck's pointer at the top of the platform track's first lesson (deckPointerHtml) */
+.callout.deckpoint { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; margin: 0 0 14px; border: 1px solid var(--track-line); }
+.callout.deckpoint .ic { color: var(--track); margin-top: 3px; }
+.callout.deckpoint a { color: var(--track-ink); font-weight: 600; }
 .say { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; font-size: 17px; margin: 0; }
 .pattern-name { font: 800 24px/1.15 var(--head); margin: 0; }
 
@@ -1570,7 +1574,7 @@ function trackPage(tr) {
   const go = nid && nid === todayLesson() ? "" : nid ? `<button class="btn" data-open="${nid}">${d || started(nid) ? "Continue: " + lessonNo(nid) + " " + esc(LESSONS[nid].title) : "Start the track"}</button>` : `<span class="meta">You've finished every lesson in this track so far.</span>`;
   // The same room as a phase: its own paper (blueprint), the inner rim, and a title shape that glows while you're in it.
   const st = d === ids.length ? "done" : ids.some(id => started(id) && !isDoneL(id)) ? "now" : "";
-  return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}">${horizonHtml("t", d, ids.length)}<div class="titlecard">${badgeSvg(TRACK_SHAPE, 22, st)}<span class="mt"><span class="row1"><span class="eyebrow">${progress.focus === "platform" ? "Your track" : "Side track · any time"}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span>${deckOn && tr.id === "platform" ? `<a class="filmlink" href="deck.html">${ic("play")}Open the platform deck</a>` : ""}</span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>${go}${scenes}</section>`;
+  return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}">${horizonHtml("t", d, ids.length)}<div class="titlecard">${badgeSvg(TRACK_SHAPE, 22, st)}<span class="mt"><span class="row1"><span class="eyebrow">${progress.focus === "platform" ? "Your track" : "Side track · any time"}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span>${deckOn && tr.id === "platform" ? `<a class="filmlink" href="deck.html" data-deck>${ic("play")}Open the platform deck</a>` : ""}</span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>${go}${scenes}</section>`;
 }
 // The AI gateway modules sit together in the track under one header that says what the gateway is and
 // opens the blueprint (blueprint.html, a page of its own built and served beside this one; no progress).
@@ -1736,6 +1740,17 @@ function phasePage(i, prefix) {
 let aiOff = false, aiOffApp = false, feedbackTo = null, servedTo = null;  // feedbackTo/servedTo: the server's, when there is one  // aiOffApp: the hosted app, where the learner can't start a model
 let teamOn = false;  // at work (drill-server in team mode): the learner is told their manager sees their progress
 let deckOn = false;  // the server serves the platform deck (/deck.html): the platform track links to it, same tab
+// The deck, opened on this device: until then a platform learner's Home shows "Start here", and the
+// platform track's first lesson points to it (both only where the server serves the deck).
+const deckSeen = () => { try { return store.get("drill-deck-seen") === "1"; } catch { return false; } };
+const firstPlatformLesson = () => { const tr = TRACKS.find(t => t.id === "platform"); return tr ? (MOD[tr.modules[0]] || { lessons: [] }).lessons[0] : null; };
+const deckStartHtml = () => deckOn && !deckSeen() && (progress.focus === "platform" || progress.focus === "both")
+  ? `<section class="next track deckstart"><span class="eyebrow">Start here · Platform · about 12 min</span>
+      <h2>See the whole platform first</h2>
+      <span class="meta">A 3D walk-through: how a change gets from a file to Databricks, how an option is added, and three mistakes to spot. Then the lessons go one piece at a time.</span>
+      <a class="btn" href="deck.html" data-deck>${ic("play")}Open the platform deck</a></section>` : "";
+const deckPointerHtml = id => deckOn && id === firstPlatformLesson()
+  ? `<p class="callout deckpoint">${ic("play")}<span>New to the platform? <a href="deck.html" data-deck>The platform deck</a> shows the whole road in about 12 minutes, before this lesson takes it one piece at a time.</span></p>` : "";
 const TEAM_LINE = "At work, your manager can see your progress, your study list and the questions you ask the tutor.";
 function aiOffNote() {
   let hidden = false; try { hidden = sessionStorage.getItem("drill-aihide") === "1"; } catch {}
@@ -1811,6 +1826,7 @@ function renderHome() {
     ids.map(x => `<button class="row" data-practice="${x}">${markFor(x, false)}<span class="t">${esc(byId[x].title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join(""));
   $("home").innerHTML = `<div class="hello">${hello}</div>
     ${card}
+    ${deckStartHtml()}
     ${aiOffNote()}
     ${studyRowHtml()}
     ${boardCardHtml()}
@@ -2474,6 +2490,9 @@ function toast(msg, ms) { const t = $("toast"); t.textContent = msg; t.hidden = 
 /*INCLUDE page/cards.js*/
 /*INCLUDE page/horizon.js*/
 function learnPane() {
+  return deckPointerHtml(cur.id) + learnPaneBody();
+}
+function learnPaneBody() {
   const L = LESSONS[cur.id];
   if (L.pack) return packLearnPane(L, L.pack);
   if (L.cards) return cardsLearnPane(L);  // Learn as picture cards (page/cards.js)
@@ -3143,6 +3162,7 @@ document.addEventListener("click", async e => {
   const trk = t.closest("[data-track-go]"); if (trk) { goHome(); requestAnimationFrame(() => { const el = $("track-" + trk.dataset.trackGo); if (el) el.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" }); }); return; }
   const pg = t.closest("[data-phase-go]"); if (pg) { const i = +pg.dataset.phaseGo, nid = nextLesson(); goHome(); viewPh = i === (nid ? phaseIdx(nid) : PHASES.length - 1) ? null : i; renderHome(); const b = document.querySelector(".pathhead"); if (b) b.scrollIntoView({ block: "start" }); return; }
   const sn = t.closest("[data-snote]"); if (sn) { closeSearch(); openPocket(sn.dataset.snote); return; }
+  if (t.closest("[data-deck]")) store.set("drill-deck-seen", "1");  // the link still opens the deck; "Start here" goes once it has been opened
   const film = t.closest("[data-film]");  // the link still opens the film; the button calms now, so it is calm when you come back
   if (film) { film.classList.remove("new"); if (!filmsSeen().includes(film.dataset.film)) store.set("drill-films-seen", JSON.stringify([...filmsSeen(), film.dataset.film])); }
   const hz = t.closest("[data-strike]"); if (hz) { horizonStrike(hz, e); return; }
