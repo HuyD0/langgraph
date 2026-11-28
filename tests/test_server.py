@@ -8,6 +8,7 @@ local first, fallback, cache, budget, the page's document protocol - not the pro
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 import time
 from urllib.parse import urlsplit
@@ -529,13 +530,116 @@ def test_the_films_are_served_beside_the_page(store, bank):
     assert client.get("/the-watch-nothing.html").status_code == 404
 
 
+def test_the_platform_deck_is_served_beside_the_page(store, bank):
+    """/deck.html: a page of its own, served from memory like the films, and the health check says so."""
+    client = client_with(store, bank, "unused")
+    assert client.get("/api/health").json()["deck"] is True
+    first = client.get("/deck.html")
+    assert first.status_code == 200 and first.headers["content-type"].startswith("text/html")
+    head = first.text.split("</head>")[0]
+    assert first.text.startswith("<!doctype html>") and "<title>The platform, one ticket at a time</title>" in head and 'name="viewport"' in head
+    assert first.headers["cache-control"] == "no-cache"
+    again = client.get("/deck.html", headers={"If-None-Match": first.headers["etag"]})
+    assert again.status_code == 304 and again.content == b""
+    small = client.get("/deck.html", headers={"Accept-Encoding": "gzip"})
+    assert small.headers.get("content-encoding") == "gzip" and int(small.headers["content-length"]) < len(small.content) // 2
+
+
+def test_without_a_deck_file_the_server_starts_with_no_deck(store, bank, monkeypatch, tmp_path):
+    from drill.server import bank as bank_module
+
+    monkeypatch.setattr(bank_module, "DECK_FILE", tmp_path / "no-deck.html")
+    monkeypatch.delenv("DRILL_CONTENT_PACKS", raising=False)
+    client = client_with(store, Bank(bank.data, bank.packs), "unused")
+    assert client.get("/api/health").json()["deck"] is False
+    assert client.get("/deck.html").status_code == 404
+    assert client.get("/").status_code == 200
+
+
+def test_a_deck_that_cant_be_read_is_no_deck(store, bank, monkeypatch, tmp_path):
+    from drill.server import bank as bank_module
+
+    broken = tmp_path / "deck.html"
+    broken.write_bytes(b"\xff\xfe not text")
+    monkeypatch.setattr(bank_module, "DECK_FILE", broken)
+    monkeypatch.delenv("DRILL_CONTENT_PACKS", raising=False)
+    client = client_with(store, Bank(bank.data, bank.packs), "unused")
+    assert client.get("/api/health").json()["deck"] is False and client.get("/deck.html").status_code == 404
+
+
+def test_an_empty_deck_is_no_deck_and_no_dead_link(store, bank, monkeypatch, tmp_path):
+    """An empty file would give the track a link to nothing: it counts as no deck, in the route and in health."""
+    from drill.server import bank as bank_module
+
+    empty = tmp_path / "deck.html"
+    empty.write_text("  \n", encoding="utf-8")
+    monkeypatch.setattr(bank_module, "DECK_FILE", empty)
+    monkeypatch.delenv("DRILL_CONTENT_PACKS", raising=False)
+    client = client_with(store, Bank(bank.data, bank.packs), "unused")
+    assert client.get("/api/health").json()["deck"] is False and client.get("/deck.html").status_code == 404
+
+
+def test_an_overlay_deck_that_cant_be_read_falls_back_to_the_public_one(store, bank, monkeypatch, tmp_path):
+    from drill.server import bank as bank_module
+
+    (tmp_path / "pack" / "deck").mkdir(parents=True)
+    (tmp_path / "pack" / "deck" / "deck.html").write_bytes(b"\xff\xfe not text")
+    public = tmp_path / "public.html"
+    public.write_text("<title>Public deck</title>\n<p>public words</p>", encoding="utf-8")
+    monkeypatch.setattr(bank_module, "DECK_FILE", public)
+    monkeypatch.setenv("DRILL_CONTENT_PACKS", str(tmp_path / "pack"))
+    client = client_with(store, Bank(bank.data, bank.packs), "unused")
+    assert client.get("/api/health").json()["deck"] is True and "public words" in client.get("/deck.html").text
+
+
+@pytest.mark.skipif(os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0), reason="needs POSIX folder permissions, not root")
+def test_a_deck_folder_that_cant_be_searched_never_stops_the_server(store, bank, monkeypatch, tmp_path):
+    """Before Python 3.14, Path.is_file() raises PermissionError when a parent folder can't be searched."""
+    from drill.server import bank as bank_module
+
+    locked = tmp_path / "locked"
+    (locked / "inner").mkdir(parents=True)
+    monkeypatch.setattr(bank_module, "DECK_FILE", locked / "inner" / "deck.html")
+    monkeypatch.delenv("DRILL_CONTENT_PACKS", raising=False)
+    locked.chmod(0)
+    try:
+        client = client_with(store, Bank(bank.data, bank.packs), "unused")
+        assert client.get("/api/health").json()["deck"] is False and client.get("/deck.html").status_code == 404
+    finally:
+        locked.chmod(0o755)
+
+
+def test_a_content_packs_own_deck_comes_first(store, bank, monkeypatch, tmp_path):
+    """A work copy builds its deck with its own words into its overlay pack, beside the pack's lessons."""
+    (tmp_path / "pack" / "deck").mkdir(parents=True)
+    (tmp_path / "pack" / "deck" / "deck.html").write_text("<title>Our deck</title>\n<p>our words</p>", encoding="utf-8")
+    monkeypatch.setenv("DRILL_CONTENT_PACKS", str(tmp_path / "pack"))
+    client = client_with(store, Bank(bank.data, bank.packs), "unused")
+    page = client.get("/deck.html")
+    assert page.status_code == 200 and "<title>Our deck</title>" in page.text.split("</head>")[0] and "our words" in page.text
+
+
+def test_reading_the_deck_touches_no_store_and_no_model(store, bank):
+    """The deck makes no requests, and serving it records nothing: no document, event, warehouse write or model call."""
+    calls = []
+    for name in ("get", "set", "update", "add", "delete", "list", "log", "board_set", "board_rows", "for_owner"):
+        real = getattr(store, name)
+        setattr(store, name, lambda *a, _n=name, _real=real, **k: calls.append(_n) or _real(*a, **k))
+    router = ModelRouter(Route("local", "fake", Broken()), None, store)
+    client = TestClient(create_app(store=store, router=router, bank=bank, with_mcp=False))
+    calls.clear()  # what starting the app did is not the deck's
+    assert client.get("/deck.html").status_code == 200
+    assert client.get("/deck.html", headers={"Accept-Encoding": "gzip"}).status_code == 200
+    assert calls == []
+
+
 def test_every_answer_carries_the_protective_headers(store, bank):
     from drill.server.api import BODY_LIMITS
 
     client = client_with(store, bank, "unused")
     wanted = {"x-content-type-options": "nosniff", "referrer-policy": "no-referrer",
               "content-security-policy": "frame-ancestors 'none'"}
-    for response in (client.get("/"), client.get("/api/health"), client.get("/no-such-page"),
+    for response in (client.get("/"), client.get("/api/health"), client.get("/deck.html"), client.get("/no-such-page"),
                      client.put("/api/docs/data/users/local/progress", json={"x": "y" * (BODY_LIMITS["/api/docs/"] + 10)})):
         assert {k: response.headers.get(k) for k in wanted} == wanted, response.url
 
@@ -1000,6 +1104,15 @@ def test_a_path_the_server_does_not_have_is_not_found_for_every_caller(store, ba
         assert (here.status_code, here.text) == (404, "Not Found"), path
         assert (there.status_code, there.text) == (404, "Not Found"), path
     assert other_device.get("/mcp").status_code == 403
+
+
+def test_the_deck_is_served_before_the_mcp_door_catches_everything(store, bank, at_home):
+    """The MCP app is mounted at "/", so a route added after it would never be reached."""
+    app = home_app(store, bank)
+    assert mcp_mounted(app)
+    with caller_from(app, ("127.0.0.1", 50000)) as this_computer:
+        page = this_computer.get("/deck.html")
+        assert page.status_code == 200 and "<title>The platform, one ticket at a time</title>" in page.text.split("</head>")[0]
 
 
 def test_mcp_answers_this_computer_and_still_checks_the_host_header(store, bank, at_home):

@@ -1,0 +1,40 @@
+# Checks on every pull request to the __DECK_REPO_CONFIG_TITLE__. The check reads the YAML in
+# the pull request itself. The Spacelift plan on the same pull request cannot
+# do that: it still uses the settings the admin stack made last time.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [__DECK_BRANCH__]
+
+permissions:
+  contents: read
+
+jobs:
+  vars-match-stack-types:
+    name: vars keys match the layers' variables
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The variable names live in the __DECK_REPO_RUNBOOK_TITLE__, so check it out next to
+      # this one with a read-only token.
+      - uses: actions/checkout@v4
+        with:
+          repository: example-org/__DECK_REPO_RUNBOOK_NAME__
+          ref: __DECK_BRANCH__
+          token: ${{ secrets.RUNBOOK_READ_TOKEN }}
+          path: _runbook
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # A non-zero exit fails the job, and a failed job is a red X on the
+      # pull request.
+      - name: vars keys are declared
+        run: |
+          python -m pip install --quiet pyyaml
+          python scripts/check_vars.py --runbook _runbook

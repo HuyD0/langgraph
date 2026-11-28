@@ -1,0 +1,52 @@
+# __DECK_ENV_DEV__ environment. Read by the Spacelift admin stack, which turns `vars` into
+# TF_VAR_* on both layer stacks.
+# Identifiers only; secrets are set in Spacelift, never here.
+
+space: dev
+description: Development environment of the Databricks platform.
+
+# azurerm backend shared by every stack in this environment. Key is
+# <env>/<stack-type>.tfstate, set by the admin stack.
+state:
+  resource_group: rg-tfstate-dev
+  storage_account: sttfstatedev0000
+  container: tfstate
+
+# Becomes TF_VAR_<name> on every stack of this environment; each layer picks
+# the ones it declares (stack-types/<layer>/variables.tf in the __DECK_REPO_RUNBOOK_TITLE__).
+# Lists and maps are passed as JSON.
+vars:
+  # shared
+  env: dev
+  tags:
+    env: dev
+    owner: platform-team
+    cost-center: "0000"
+    managed_by: terraform
+  # databricks-foundation
+  location: eastus2
+  workspace_name: dbx-dev
+  resource_group_name: rg-databricks-dbx-dev
+  enable_vnet_injection: true
+  enable_nat_gateway: true
+  vnet_cidr: 10.60.0.0/22
+  # databricks-service (workspace_url etc. arrive from the foundation stack's outputs)
+  metastore_id: 00000000-0000-0000-0000-000000000001
+  databricks_account_id: 00000000-0000-0000-0000-000000000002
+  databricks_client_id: 00000000-0000-0000-0000-000000000003
+  catalog_name: dev
+  admin_group: dbx-dev-admins
+  user_group: dbx-dev-users
+  allowed_node_types: [Standard_DS3_v2, Standard_D4ds_v4]
+  # SQL warehouses, one entry each: entry <name> makes the warehouse <env>-<name>.
+  warehouse:
+    shared:
+      size: 2X-Small
+      auto_stop_mins: 10
+    analytics:
+      size: 2X-Small
+      auto_stop_mins: 10
+
+# Foundation waits for Confirm in __DECK_ENV_DEV__ (the template auto-confirms it).
+autodeploy:
+  databricks-foundation: false

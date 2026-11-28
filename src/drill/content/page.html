@@ -1570,7 +1570,7 @@ function trackPage(tr) {
   const go = nid && nid === todayLesson() ? "" : nid ? `<button class="btn" data-open="${nid}">${d || started(nid) ? "Continue: " + lessonNo(nid) + " " + esc(LESSONS[nid].title) : "Start the track"}</button>` : `<span class="meta">You've finished every lesson in this track so far.</span>`;
   // The same room as a phase: its own paper (blueprint), the inner rim, and a title shape that glows while you're in it.
   const st = d === ids.length ? "done" : ids.some(id => started(id) && !isDoneL(id)) ? "now" : "";
-  return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}">${horizonHtml("t", d, ids.length)}<div class="titlecard">${badgeSvg(TRACK_SHAPE, 22, st)}<span class="mt"><span class="row1"><span class="eyebrow">${progress.focus === "platform" ? "Your track" : "Side track · any time"}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span></span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>${go}${scenes}</section>`;
+  return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}">${horizonHtml("t", d, ids.length)}<div class="titlecard">${badgeSvg(TRACK_SHAPE, 22, st)}<span class="mt"><span class="row1"><span class="eyebrow">${progress.focus === "platform" ? "Your track" : "Side track · any time"}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span>${deckOn && tr.id === "platform" ? `<a class="filmlink" href="deck.html">${ic("play")}Open the platform deck</a>` : ""}</span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>${go}${scenes}</section>`;
 }
 // The AI gateway modules sit together in the track under one header that says what the gateway is and
 // opens the blueprint (blueprint.html, a page of its own built and served beside this one; no progress).
@@ -1735,6 +1735,7 @@ function phasePage(i, prefix) {
 // Set when the local server says no model is running: everything works except the tutor's replies.
 let aiOff = false, aiOffApp = false, feedbackTo = null, servedTo = null;  // feedbackTo/servedTo: the server's, when there is one  // aiOffApp: the hosted app, where the learner can't start a model
 let teamOn = false;  // at work (drill-server in team mode): the learner is told their manager sees their progress
+let deckOn = false;  // the server serves the platform deck (/deck.html): the platform track links to it, same tab
 const TEAM_LINE = "At work, your manager can see your progress, your study list and the questions you ask the tutor.";
 function aiOffNote() {
   let hidden = false; try { hidden = sessionStorage.getItem("drill-aihide") === "1"; } catch {}
@@ -2304,9 +2305,15 @@ function openLesson(id, step) {
 }
 // A link straight to a lesson: the page's address ends in #<lesson id> (daily-drill.html#who_may_call),
 // at boot or when the address changes in the same tab. Only an id from the app's own list opens
-// anything, at its first step; any other hash (the host's, a stray one) is left alone.
+// anything, at its first step; any other hash (the host's, a stray one) is left alone. A track's
+// room has a link too, #track-<track id> (the platform deck's last card links to #track-platform):
+// Home, scrolled to that room, when the track is one the page has.
 function openHashLesson() {
   const raw = location.hash.slice(1);
+  if (/^track-\w+$/.test(raw) && TRACKS.some(tr => tr.key === raw)) {
+    goHome(); requestAnimationFrame(() => { const el = $(raw); if (el) el.scrollIntoView({ block: "start" }); });
+    return;
+  }
   const id = /^\w+$/.test(raw) ? knownLesson(raw) : null;
   if (id) openLesson(id, 0);
 }
@@ -3267,6 +3274,7 @@ goHome();
   sample = s; sampleOff = !sample; document.body.classList.toggle("no-ai", !sample); updateHintBtn(); renderStudy();
   aiOff = !!(backend.local && !s); aiOffApp = !!backend.app; feedbackTo = backend.feedback || null; servedTo = backend.served || null; if (aiOff && !cur) renderHome();
   if (backend.team) { teamOn = true; $("teamNote").textContent = TEAM_LINE; $("teamSetting").hidden = false; if (!cur) renderHome(); }
+  if (backend.deck) { deckOn = true; if (!cur) renderHome(); }
   if (db && user) {
     try {
       const id = await user.id();

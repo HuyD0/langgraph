@@ -91,7 +91,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `your own use case: the thread through Frame` | The own-idea panels (`MINE_PANELS`, `renderMine`), and the note under each form on who can read it (`privateLine`, from the backend's `shared` and `signIn`; set right by `whereKnown` when the backend answers) |
 | `feedback on drafted reviews and challenges` | Thumbs and reasons on AI drafts |
 | `search: lessons, glossary words and the study list` | The search view |
-| `views` | `show(view)`, `openLesson`, `setStep`, the bottom bar `renderFoot`, `goNext`; `openHashLesson` opens the lesson a link names (`#<lesson id>`) |
+| `views` | `show(view)`, `openLesson`, `setStep`, the bottom bar `renderFoot`, `goNext`; `openHashLesson` opens the lesson a link names (`#<lesson id>`), or Home at a track's room (`#track-<id>`) |
 | `walkthrough: a tool's screens, redrawn with numbered callouts` | `walkHtml`, `SL_VIEW`: Spacelift run screens drawn from lesson data (`screen(...)`) **In `page/walkthrough.js`** (styles: `page/walkthrough.css`) |
 | `picture cards: a lesson's Learn step as short cards` | `cardsLearnPane`, `PC_PIC` (one function per kind of picture), drawn from lesson data (`card(...)`); `learnPane` hands over when a lesson has `cards` **In `page/cards.js`** (styles: `page/cards.css`) |
 | `your result` | The result card on the done screen: the marks each step leaves the first time through (`firstMarks`, `finishMarks`, `resultOf`), the picture Share result copies (`resultPng`, `sharePicture`) and Copy as text (`shareText`). The Notebook's Results tab (`renderResults`). **In `page/share.js`** (styles: `page/share.css`) |
@@ -192,6 +192,13 @@ Home's own banners with no colour of their own; the course's phases, lines and m
 its own terms, because it may be watched alone. A new module on the path needs its plain words in
 `PLAIN`, and a new phase its own stop, action and night (`STOPS`, `ACTS`, `N` and `NIGHT`; tests say which). Check a change by playing it from
 `drill-server` at 375×812 and 1366×860 (`/the-watch.html`); `tests/test_story.py` covers the build.
+
+**Change the platform deck.** The 3D deck ("The platform, one ticket at a time") is built from
+`deck/` by `node deck/build.mjs` (Node 18 or newer, no packages) into `src/drill/content/deck.html`,
+which is committed. `deck/` is a copy of a deck authored elsewhere, so change it there and copy it
+again ([deck/README.md](../deck/README.md)). The deck embeds `page/horizon.js` and
+`page/horizon.css` for its guide, so a change to either needs the deck built again:
+`tests/test_deck.py` runs `node deck/build.mjs --verify` and fails on a stale page.
 
 **Add a module or a track.** A module file plus its place in `PATH` or `TRACKS` in
 `modules/__init__.py`; a sprite symbol `s-<lesson id>` in `page/sprite.svg` for each lesson's sticker; `MOD_ICON` for the

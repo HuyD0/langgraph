@@ -1,0 +1,5 @@
+# terraform version, run in the service layer's folder   (ran offline)
+Terraform v1.17.1
+on darwin_arm64
++ provider registry.terraform.io/databricks/databricks v1.141.0
+

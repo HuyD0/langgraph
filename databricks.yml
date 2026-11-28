@@ -26,6 +26,8 @@ sync:
     - scripts/**
     - ai-starter/**
     - design-review/**
+    # the platform deck's source; the app serves only the built src/drill/content/deck.html
+    - deck/**
     - evals/**
     - Brewfile
     - setup-mac.sh

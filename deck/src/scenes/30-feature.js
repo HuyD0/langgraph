@@ -1,0 +1,486 @@
+// 30-feature.js: Chapter 2, goal 2: add a new option, safely (ROUND8-OVERVIEW 8, job.0 to job.10).
+// Words: ROUND8-OVERVIEW.md section 8, exactly (Version 11: D45, D46, D48, the cold read). Pictures:
+// design/ROUND8-VISUAL.md section 3: teams ask, the code offers (the sockets), the option passed on
+// through the provider, the default that changes nothing, then the option used and checked.
+(() => {
+  const U = Deck.util, PL = Deck.place;
+  const camAt = PL.camAt, PHS = PL.phonePoseAt;
+  const CAM = (look, d, el, az, phone, fog) => ({ pos: camAt(look, d, el, az), look, fov: 34, fog: fog || [34, 136], phone });
+  const MAP = { config: 1, wrapper: 1, admin: 1, code: 1, module: 1 };
+  const MADE = { exist: 1, record: 1, state: "running" };
+  const CAMS = {
+    // job.0, job.10 (ROUND8-VISUAL queue): dev-analytics and its queue (above the sheet on job.0's card)
+    queueCard: CAM([2.6, 0.5, -0.3], 10.5, 24, -14, PHS([2.6, 0.5, -0.4], 11, 26, -14, -250)),
+    queue: CAM([2.6, 0.5, -0.3], 10.5, 24, -14, PHS([2.8, 0.5, -0.5], 9.5, 26, -12, 60)),
+    // job.1, job.6, job.9 (repoPair): the config repo and the runbook repo close, the gap between them centred
+    repoPair: CAM([-10.5, 0.5, -0.5], 8.5, 24, -4, PHS([-10.55, 0.5, -0.6], 8.5, 30, -4, 60), [24, 110]),
+    // (repo looks) job.1, job.9: the entry and the code card at reading size (05-place.js "config.big",
+    // "code.big"); a phone: the entry above, the card below it
+    sockets: CAM([-9.85, 0.55, -0.5], 8.6, 22, -4, PHS([-10.75, 0.6, -0.55], 7.5, 22, -2, 60), [24, 110]),
+    testPair: CAM([-10.3, 0.5, -0.6], 8.5, 24, -2, PHS([-10.35, 0.5, -0.6], 8, 30, -4, 60), [24, 110]),
+    // job.2: the three places a feature can go: the yard, the account, the module repo
+    regions: CAM([-2.6, 0.3, 0.6], 25, 44, -4, PHS([-4.4, 0.3, -0.4], 52, 60, -70, -60)),
+    // job.3: the plug on the service pile centred, the crossing and dev-analytics on its right
+    plugRun: CAM([-0.6, 0.5, 0.6], 15, 30, -20, PHS([-1.4, 0.5, 0.4], 17, 38, -48, -30)),
+    // job.4 (defaults): both warehouses' lids, front on, close
+    defaults: CAM([1.0, 0.7, -0.6], 11, 22, -8, PHS([1.7, 0.7, -1.0], 12, 24, 0, 70)),
+    // job.5 (branchCard): the code card on the runbook repo's branch line, above the choices
+    // (repo looks: a phone holds the card whole between the choices and the narration)
+    branchCard: CAM([-10.2, 0.6, -0.4], 8, 26, -6, PHS([-10.05, 0.45, -0.4], 8.2, 22, -6, 40), [24, 110]),
+    // job.7: the place's preview, aimed lower; a phone higher and further so both warehouses clear the narration
+    branchPlan: CAM([-4.2, -1.2, -0.2], 22.5, 36, -2, PHS([-1.6, 0.4, 0.4], 24, 46, -12, -40)),
+    // job.8: previewDesk's wide pose; a phone holds you whole at your Spacelift desk, the pile and the runbook repo above
+    startRun: Object.assign({}, PL.cams.previewDesk, { phone: PHS([-5.8, 0.4, 1.6], 17, 38, -14, 40) }),
+  };
+  // (D53, draft D) the cutscenes' own poses: job.0's slow push; job.7's push-in on your branch's run;
+  // job.9's push on the third socket and the snap as the pin seats; job.10's push on the warehouse as it grows
+  CAMS.queueCardIn = PL.closer(CAMS.queueCard, 0.86, 0.9);
+  // (job.7 wide: the push leans toward the service stack and both warehouses, where the reads come back;
+  // a phone keeps its pose: its picture under the docked run is short, and a push loses dev-analytics)
+  CAMS.branchIn = CAM([-2.4, -0.8, -0.4], 19, 36, -2, CAMS.branchPlan.phone);
+  // (V9, repo looks) job.9's push and snap now lean on the sockets pose: the entry and the code card at
+  // reading size (05-place.js "config.big", "code.big"), so closer() keeps both, a phone too
+  // (a phone pushes in less: the entry and the card keep their rims in the picture)
+  CAMS.sockIn = PL.closer(CAMS.sockets, 0.86, 0.96);
+  CAMS.sockSnap = PL.closer(CAMS.sockets, 0.8, 0.93);
+  CAMS.queueIn = PL.closer(CAMS.queue, 0.78, 0.84);
+  let SCR = null;
+  // a move's pointer and tap (ROUND8-V7-PLAN 2.5)
+  const point = (o, s, AT, target, after) => {
+    const did = o.didIt();
+    if (did === "you") o.screen.pointer(s.p < AT ? target + ">" : null, U.seq(s.p, 0.02, AT - 0.04));
+    else o.screen.pointer(s.p < AT ? target + ">" : target, U.seq(s.p, 0.02, AT - 0.04), U.seq(after, 0, 0.06));
+  };
+  // the code's sockets before and after your option
+  const BEFORE = { size: 1, auto_stop_mins: 1, max_clusters: 0 };
+  const BRANCH = { size: 1, auto_stop_mins: 1, max_clusters: "branch" };
+  const MERGED = { size: 1, auto_stop_mins: 1, max_clusters: 1 };
+
+  Deck.place.stop({
+    id: "job",
+    station: "job",
+    stationName: "Add an option",
+    title: "Add an option",
+    zone: "databricks",
+    model: [
+      { at: 3, add: ["provider"] },
+      { at: 7, add: ["you"], label: "added: your branch's plan" },
+      { at: 10, goal: 2 },
+    ],
+    cams: CAMS,
+    beats: [
+      {
+        words: "Chapter 2: add a new option to the __DECK_REPO_RUNBOOK_TITLE__'s code.",
+        mood: "desk",
+        cam: "queueCardIn", // (D53) where its cutscene comes to rest
+        // (D53) a title card: bars throughout, one slow push on the queue
+        cine: { keys: [[0, "queueCard"], [1, "queueCardIn"]], bars: [0, 1] },
+        zone: "databricks",
+        dur: 6,
+        check: ["C1.1", "C1.2", "C1.3"],
+        card: {
+          kind: "chapter",
+          goal: 2,
+          title: "Add a new option to the code",
+          youll: "A week later, the analytics team's warehouse is slow when busy. The __DECK_REPO_RUNBOOK_TITLE__'s code has no option for more clusters, so you'll add one.",
+        },
+      },
+      {
+        words: "An entry can only use options the __DECK_REPO_RUNBOOK_TITLE__'s code has.",
+        caption: "A line with no option, like `max_clusters: 3`, is ignored: no error.",
+        note: "Your entry uses `size`, one of the code's options. Every environment, prod included, runs this same code, so a change to it reaches them all. It has no option for more clusters yet.",
+        mood: "github",
+        cam: "sockets",
+        camFrom: "yard",
+        zone: "github",
+        dur: 11,
+        term: {
+          word: "option",
+          means: "something the __DECK_REPO_RUNBOOK_TITLE__'s code lets a team's entry ask for, like `size`; an entry can only use the options it offers",
+        },
+      },
+      {
+        words: "A warehouse option goes in the service layer's code.",
+        caption: "The service layer: the runbook code that service stacks run.",
+        note: "The table shows where each kind of feature goes. A warehouse is inside a workspace, so its option goes in the service layer: the part of the __DECK_REPO_RUNBOOK_TITLE__'s code that service stacks run.",
+        mood: "survey",
+        cam: "regions",
+        zone: false,
+        dur: 11,
+      },
+      {
+        words: "Look up the Databricks setting for more clusters.",
+        caption: "Use these five steps to find the setting for any new feature.",
+        note: "Next, check that Databricks can do it. The code passes each option through the provider, Terraform's plugin for Databricks, to a setting. The Terraform Registry website lists every setting; read the page for the version your runs use.",
+        mood: "desk",
+        cam: "plugRun",
+        zone: false,
+        dur: 11,
+        term: {
+          word: "provider",
+          means: "the plugin Terraform uses to talk to one service, such as Databricks; its page lists every setting",
+        },
+      },
+      {
+        words: "Each setting is required, or optional with a default.",
+        note: "On the provider's page, a setting left out takes its default; one marked \"(Required)\" cannot be left out. `max_num_clusters`, the most clusters Databricks may start when busy, defaults to 1. Today's code sets it to 1.",
+        mood: "desk",
+        cam: "defaults",
+        zone: "databricks",
+        dur: 9,
+        term: { word: "default", means: "the value used when a setting or an option is left out" },
+      },
+      {
+        words: "Your new option: what should its default be?",
+        map: ["go runbook"], // the minimap (34-map.js, D54)
+        caption: "Your option `max_clusters` sets Databricks' `max_num_clusters`.",
+        note: "Your team names its own options. You add `max_clusters`, with a rule that allows 1 to 4 because each cluster costs money, and use it where the code said 1. Today's entries leave it out, so they get your default.",
+        mood: "desk",
+        cam: "branchCard",
+        zone: "github",
+        dur: 8,
+        predict: {
+          options: ["3: so every team can scale", "1: what each has today", "Required: teams must set it"],
+          answer: 1,
+          why: "Left out, a warehouse gets 1, the one cluster today's code gives it: nothing changes until a team asks. 3 would change every warehouse and its cost; Required would break every entry that leaves it out.",
+        },
+      },
+      {
+        words: "Tests check your option against a stand-in for Databricks.",
+        caption: "Your option allows 1 to 4 clusters. Tests: `8 passed, 0 failed`.", // (a no-break space: never "0 / failed" on a phone)
+        note: "You add tests, and your runbook pull request runs them on a stand-in for Databricks: left out gives 1 cluster, 3 gives 3, and your rule refuses 5.",
+        mood: "bench",
+        cam: "testPair",
+        zone: "github",
+        dur: 10,
+        term: {
+          word: "test",
+          means: "runs the code against a stand-in for Databricks, touching nothing real, and checks the result",
+        },
+      },
+      {
+        words: "Before you merge, see your branch's plan.",
+        map: ["go service", "plan yard", "go runbook"], // the minimap (34-map.js, D54)
+        caption: "A config pull request runs your branch's code; you close it unmerged.",
+        note: "A runbook pull request makes no plan: no stack watches that repo. So you open a config pull request telling __DECK_ENV_DEV__'s service stack to use your branch. Its plan compares your code with real __DECK_ENV_DEV__; then you close it unmerged.",
+        mood: "spacelift",
+        cam: "branchIn", // (D53) where its cutscene comes to rest
+        zone: "spacelift",
+        dur: 12,
+        // (D53) held wide while you choose; after your tap a push-in as your branch's code rides to the
+        // stack, held on the two warehouses as the reads come back teal
+        // (a phone keeps its pose and has no bars: its picture under the docked run is short, and bars
+        // with nothing moving only crop it)
+        cine: { keys: [[0, "branchPlan"], [0.31, "branchPlan"], [0.52, "branchIn", "push"]], bars: [0.31, 0.97], phoneBars: false },
+        term: {
+          word: "your branch's plan",
+          means: "your branch's code planned through a config pull request you close unmerged; check it says \"runbook code: your branch\"",
+        },
+        doit: {
+          at: 0.3,
+          target: "open-run",
+          say: "Your move: open your branch's plan",
+          done: "✓ The run used your branch: No changes. Close it, unmerged.",
+        },
+      },
+      {
+        words: "Your runbook merge starts no run, so you start one.",
+        map: ["go service", "plan yard", "reach prod~nochange"], // the minimap (34-map.js, D54)
+        // (V9, ROUND8.md D58, brief C.5 and D) the shared code's reach, on screen (C2.2, F4)
+        caption: "No stack watches it. Every environment, prod too, gets it next run.",
+        note: "You start a run of __DECK_ENV_DEV__'s service stack to check `__DECK_BRANCH__`: `No changes`, as on your branch. Every other environment, prod included, takes the new code in its next run, and the default changes nothing there.",
+        mood: "spacelift",
+        cam: "startRun",
+        zone: "spacelift",
+        dur: 10,
+      },
+      {
+        words: "The analytics team asks for up to 3 clusters.",
+        map: ["go none@0.12-0.2", "go config@0.2-0.26", "go service@0.26-0.56", "plan analytics~change:analytics@0.56-0.86"], // the minimap (34-map.js, D54)
+        caption: "The plan shows the same warehouse changed in place: up to 3 clusters.",
+        note: "You add `max_clusters: 3` to their entry, through the same steps as in chapter 1: a config pull request, a merge, then a tracked run on __DECK_ENV_DEV__'s stacks. A teammate checks its plan and confirms it.",
+        mood: "github",
+        cam: "sockets",
+        zone: "github",
+        dur: 10,
+        // (D53) a push on the third socket as the new line's pin reaches it; a snap closer as it seats; hold; back out
+        cine: { keys: [[0, "sockets"], [0.28, "sockets"], [0.5, "sockIn", "push"], [0.6, "sockIn"], [0.63, "sockSnap", "snap"], [0.84, "sockSnap"], [0.97, "sockets"]], bars: [0.28, 0.95], phoneBars: false, hits: [0.62] },
+        // (V9, ROUND8.md D56, brief C.6) the line on environments, on the screen's "dev's file" row (wide)
+        explore: {
+          "cell.devline-head": "Only __DECK_ENV_DEV__'s file has this line. Nothing copies it to UAT or prod: compare files first.",
+        },
+      },
+      {
+        words: "The warehouse runs 3 clusters when busy, then returns to 1.",
+        map: ["go analytics", "go none", "grow analytics"], // the minimap (34-map.js, D54)
+        // (V9, ROUND8.md D58, brief C.6 and D) prod's way, on screen (F2); the cost went to the note
+        caption: "Next UAT, then prod. Prod's pull request also needs a change request.",
+        note: "Applied in place, it used 3 clusters, about $9.00 an hour, and the queue drained. Next UAT, then prod, one pull request each once __DECK_ENV_DEV__ works. Prod also needs a change request; DevOps merges it and confirms its run.",
+        mood: "build",
+        cam: "queue",
+        camFrom: "yard",
+        zone: "databricks",
+        dur: 14,
+        // (D53) in from the yard; a push-in as the second and third blocks slide in, held while the queue
+        // drains; back out as it shrinks. (No amber frame: the warehouse's own amber edges say "changed in
+        // place"; the frame's amber is the drift's alarm alone)
+        cine: { keys: [[0, "yard"], [0.18, "queue"], [0.38, "queue"], [0.5, "queueIn", "push"], [0.72, "queueIn"], [0.86, "queue"]], bars: [0.18, 0.9] },
+        check: ["C2.1", "C2.2", "C2.3"],
+      },
+    ],
+    update(s, o) {
+      SCR = Deck.screens;
+      const p = s.p, b = s.beat;
+      o.units.analytics.set(MADE);
+      o.units.shared.set({ state: "running" });
+      o.change.record({ shared: 1, analytics: 1 });
+      if (b === 0) {
+        // a week later the warehouse is too slow when busy: queries arrive faster than one block takes them
+        o.focus({ databricks: 1, azure: 0.5 });
+        o.subject(["unit.analytics"]);
+        o.queue("analytics", 6 * U.seq(p, 0.25, 0.9), 0.5 * U.seq(p, 0.3, 0.9));
+        o.label("queue", p > 0.5 ? 1 : 0);
+        return;
+      }
+      if (b === 1) {
+        // (repo looks) teams can only ask for what the code offers: the entry (the config repo's
+        // sheet, its YAML lines) pins its two lines into the code card's two ports (the runbook
+        // repo's HCL lines); the third port is an empty slot. A line the code has no option for,
+        // `max_clusters: 3`, slides into the entry, its pin finds no port, it greys and drops: ignored
+        o.focus("github");
+        o.subject(["repo.config", "repo.code"]);
+        const a = U.seq(p, 0.06, 0.16), ph = o.isPhone();
+        // (V9, D55: a phone names the two cards themselves, "config repo · YAML", "runbook repo · HCL":
+        // the piles' own nameplates stood at the screen's edges there)
+        o.entry("config.big", { a, label: p < 0.4 ? "the analytics team's entry" : ph ? "__DECK_REPO_CONFIG_TITLE__ · YAML" : 0, stray: U.seq(p, 0.4, 0.88) });
+        o.codeCard("code.big", { a, sockets: BEFORE, label: ph && p > 0.15 ? "__DECK_REPO_RUNBOOK_TITLE__ · HCL" : 0, lit: { size: U.seq(p, 0.3, 0.36), auto_stop_mins: U.seq(p, 0.38, 0.44) } });
+        if (ph) o.label("config", 0).label("code", 0);
+        // (review M5) the first pin once the camera has come to rest
+        o.pin(1, "size", U.seq(p, 0.2, 0.32));
+        o.pin(2, "auto_stop_mins", U.seq(p, 0.28, 0.4));
+        o.pin(3, "max_clusters", U.seq(p, 0.47, 0.68), { miss: true });
+        o.label("more", p > 0.2 ? 1 : 0).label("module", 0);
+        return;
+      }
+      if (b === 2) {
+        // where a feature goes: inside a workspace (the service layer); the whole account (the
+        // service layer too, at account level); the workspace itself (the module). Lit in turn
+        o.focus({ github: 0.6, spacelift: 0.6, databricks: 1, azure: 0.4 });
+        o.subject(["unit.shared", "unit.analytics", "stack.service", "repo.code", "repo.module", "stack.foundation"]);
+        const a1 = U.seq(p, 0.12, 0.3), a2 = U.seq(p, 0.36, 0.52), a3 = U.seq(p, 0.58, 0.74);
+        const back = U.seq(p, 0.8, 0.9);
+        // (review S5) the current region at full strength, the other two at a quarter
+        o.region("workspace", a1 * (1 - 0.75 * U.seq(p, 0.36, 0.44) + 0.75 * back));
+        o.region("account", a2 * (1 - 0.75 * U.seq(p, 0.58, 0.66)));
+        o.region("module", a3 * (1 - 0.75 * back));
+        o.stack("service", back);
+        o.repo("code", back);
+        const n = p < 0.12 ? 0 : p < 0.36 ? 1 : p < 0.58 ? 2 : 3;
+        o.screen.show(SCR.card({ title: "where a feature goes", tag: "an illustration", n, hot: p >= 0.8 ? 0 : undefined,
+          rows: [
+            { name: "inside a workspace", t: "warehouses, clusters, catalogs of tables → the service layer", wide: ["at workspace level"], id: "row-ws" },
+            { name: "the whole account", t: "groups, who may enter a workspace → the service layer too", wide: ["at account level"], id: "row-acct" },
+            { name: "the workspace itself", t: "its network, its storage → the workspace module, its own repo", id: "row-mod" },
+          ] })).from(null);
+        return;
+      }
+      if (b === 3) {
+        // the code passes each option on, through the provider, to a Databricks setting: the
+        // auto_stop_mins socket lights, a line runs into the plug and out to the warehouse
+        o.focus({ spacelift: 1, databricks: 1, azure: 0.4 });
+        o.subject(["stack.service", "plug", "unit.analytics"]);
+        o.plug(1, U.seq(p, 0.1, 0.3));
+        o.codeCard("service.code", { sockets: BEFORE, lit: { auto_stop_mins: U.seq(p, 0.12, 0.3) } });
+        const k1 = U.seq(p, 0.2, 0.45), k2 = U.seq(p, 0.45, 0.85);
+        const cardPt = [-3.2, 0.67 + 0.45, 1.0];
+        if (k1 > 0) o.change.link([cardPt, "plug.service"], k1, { color: "boneLight", thickness: 0.04, alpha: 0.95 });
+        if (k2 > 0) o.change.link(["plug.service", [-2.4, 0, 1.9], [-1.1, 0, 0.35], "side.analytics"], k2, { color: "boneLight", thickness: 0.04, alpha: 0.95, arrow: true });
+        o.label("plug", 1);
+        o.chip("analytics", k2 >= 0.9 ? 1 : 0, "auto stop: 10 minutes");
+        o.units.analytics.name(k2 > 0.3 && k2 < 0.9 ? "a Databricks setting" : false);
+        // the screen: the Terraform Registry, the provider's page; the filter typed, the version the runs use
+        // the lookup's method, five plain steps, each lit in turn (review N3, D48.3): steps 1 to 3 and
+        // 5 here; step 4 (the setting under Argument reference) is the next step's
+        const ty = U.seq(p, 0.34, 0.5), step = p < 0.18 ? 0 : p < 0.32 ? 1 : p < 0.66 ? 2 : p < 0.74 ? 3 : p < 0.86 ? 4 : 5;
+        o.screen.show(SCR.docs({ view: "find", filter: "sql_endpoint", typing: ty, version: "1.141.0", latest: "1.141.0", otp: false, versionRow: false, glosses: false, phoneNav: false, tabs: false,
+          notes: [
+            { t: "① what you want: a busy warehouse adds clusters", id: "m1", hot: step === 0 },
+            { t: "② what Databricks calls it: Scaling, max clusters", id: "m2", hot: step === 1 },
+            { t: "③ its resource: a SQL warehouse is `databricks_sql_endpoint`", id: "m3", hot: step === 2, phone: false },
+            // (Version 12) a phone's one-line forms of ③ and the last row, so the seven rows still fit
+            { t: "③ its resource: `databricks_sql_endpoint`", id: "m3", hot: step === 2, wide: false },
+            { t: "④ under Argument reference: is it required? Its default?", id: "m4", hot: step === 3 },
+            { t: "⑤ the version your runs use, `v1.141.0`: a run's log names it", id: "ver-chip", hot: step >= 4, phone: false },
+            { t: "⑤ your runs' version, `v1.141.0`: in a run's log", id: "ver-chip", hot: step >= 4, wide: false },
+            // (Version 12, D51 point 2) the deck's own last row, dim, lit after the version row; its
+            // row is there from the step's start, so a phone's docked screen never grows
+            { t: "No such setting? First check a newer provider version (more in Go deeper)", id: "m6", dim: step < 5, hot: step === 5, phone: false },
+            { t: "No setting? Try a newer provider version (Go deeper)", id: "m6", dim: step < 5, hot: step === 5, wide: false },
+          ],
+          title: "Terraform Registry · databricks/databricks · Documentation", titlePhone: "Terraform Registry · databricks" })).from("dev");
+        if (p < 0.32) o.screen.pointer(step === 0 ? "m1" : "m2", U.seq(p, 0.02, 0.08));
+        else if (p < 0.5) o.screen.pointer("filter", U.seq(p, 0.32, 0.36));
+        else if (p < 0.7) o.screen.pointer(o.isPhone() ? "m3" : "nav-resource", U.seq(p, 0.5, 0.56));
+        else if (p < 0.86) o.screen.pointer("ver-chip", U.seq(p, 0.74, 0.8));
+        else o.screen.pointer("m6", U.seq(p, 0.86, 0.92));
+        return;
+      }
+      if (b === 4) {
+        // an optional setting left out takes its default; for the most clusters it is 1, which is
+        // what every warehouse has today: a "1" rises over each one's block
+        o.focus({ databricks: 1, spacelift: 0.5, azure: 0.4 });
+        o.subject(["unit.shared", "unit.analytics", "plug"]);
+        o.plug(1, 0);
+        const r1 = U.seq(p, 0.2, 0.42), r2 = U.seq(p, 0.4, 0.62);
+        if (r1 > 0 && r1 < 1) o.change.read("plug.service", "block.shared", r1);
+        if (r2 > 0 && r2 < 1) o.change.read("plug.service", "block.analytics", r2);
+        o.chip("shared", r1 >= 1 ? 1 : 0).chip("analytics", r2 >= 1 ? 1 : 0);
+        o.label("empty", p > 0.7 ? "today's code sets 1, the default" : 0);
+        o.units.analytics.name(p > 0.7 ? "dev-analytics · 1 cluster" : false);
+        o.screen.show(SCR.docs({ view: "section", args: ["name", "cluster_size", "max_num_clusters"], hot: p > 0.62 ? "max_num_clusters" : undefined, version: "1.141.0", latest: "1.141.0",
+          notes: [{ t: "④ under Argument reference: is it required? Its default?", id: "m4", hot: true, wide: false }],
+          gloss: { cluster_size: "your entry's `size` goes here" }, phoneArgs: ["name", "cluster_size", "max_num_clusters"], tag: "the version your runs use",
+          title: "Terraform Registry · databricks_sql_endpoint Resource", titlePhone: "Registry · sql_endpoint" })).from(null);
+        if (p < 0.3) o.screen.pointer("arg-name", U.seq(p, 0.02, 0.1));
+        else if (p < 0.5) o.screen.pointer("arg-cluster_size", U.seq(p, 0.3, 0.36));
+        else o.screen.pointer("arg-max_num_clusters", U.seq(p, 0.5, 0.58));
+        return;
+      }
+      if (b === 5) {
+        // your new option goes into the code on your branch only: a dashed blue socket
+        o.focus("github").desks("github");
+        o.subject(["repo.code"]);
+        o.dev.pose("typing").you(1);
+        const t = o.answeredFor(), k = t < 0 ? 0 : Math.min(1, t / 4);
+        o.codeCard("code.branch", { sockets: BRANCH, lit: { max_clusters: o.answered() ? U.seq(k, 0.6, 1) : 0 } });
+        if (o.answered()) o.change.typed("from", "branch.code", U.seq(k, 0.35, 0.7));
+        // (a phone: the card's own nameplate says whose code and which branch, over the card, so no
+        // label lies on it)
+        const ph = o.isPhone();
+        o.label("branch", ph ? 0 : 1).label("socket", o.answered() && k > 0.7 && !ph ? 1 : 0);
+        o.label("code", ph ? 0 : "__DECK_REPO_RUNBOOK_TITLE__ · your branch");
+        if (ph) o.codeCard("code.branch", { sockets: BRANCH, lit: { max_clusters: o.answered() ? U.seq(k, 0.6, 1) : 0 }, label: "__DECK_REPO_RUNBOOK_TITLE__ · your branch" });
+        // (review E1) both edits: the option in variables.tf, and main.tf's line 163, which passed 1 for
+        // every warehouse and now passes the entry's option on to Databricks
+        const PRE = "optional(number, ";
+        o.screen.show(SCR.editor({ source: "service-variables", range: [81, 82], phone: [82], typed: [82], typing: o.answered() ? { from: PRE, k: U.seq(k, 0, 0.4) } : PRE, dim: [81], tree: false, squeeze: true,
+          gloss: o.isPhone() ? undefined : { 81: "an option your entry uses", 82: "a new option: a team's entry may use it" },
+          more: o.isPhone()
+            ? [{ source: "service-main", lines: [163], mark: "+", typed: true, phone: true, head: "main.tf, this line used to say 1:" }]
+            : [
+              { source: "service-main-before", lines: [163], mark: "-", dim: true, head: "main.tf: this line used to say 1" },
+              { source: "service-main", lines: [163], mark: "+", typed: true, gloss: { 163: "passes the entry's value on to Databricks" } },
+            ],
+          title: "__DECK_REPO_RUNBOOK_TITLE__'s code" })).from("dev");
+        return;
+      }
+      if (b === 6) {
+        // tests run your code against a stand-in (the provider's plug, drawn dashed), not Databricks
+        o.focus({ github: 1, spacelift: 0.3 });
+        o.subject(["repo.code", "mock"]);
+        o.pr("code", U.seq(p, 0.02, 0.18), "open");
+        o.codeCard("code.branch", { sockets: BRANCH, s: 0.85 });
+        o.mock(1, 0.6).label("mock", "stand-in for Databricks");
+        for (let i = 0; i < 3; i++) {
+          const a = 0.22 + i * 0.22;
+          o.change.read("branch.code", "mock", U.seq(p, a, a + 0.09));
+          o.change.read("mock", "branch.code", U.seq(p, a + 0.1, a + 0.19), { color: Deck.kit.C.thread });
+        }
+        o.ticks(p < 0.41 ? 0 : p < 0.63 ? 1 : p < 0.85 ? 2 : 3, ["left out: 1 cluster", "asks 3: gets 3", "asks 5: refused"]);
+        // (V9 final, art MUST-FIX 5) the dimmed config repo's plate steps aside for the ticks (wide); a
+        // phone's runbook plate too, where the ticks' first line ran into it (the card has the look)
+        o.label("config", 0);
+        if (o.isPhone()) o.label("code", 0);
+        return;
+      }
+      if (b === 7) {
+        // your branch's plan: the stack runs your branch's code, and nothing would change
+        const AT = 0.3, after = U.seq(p, AT, 1), did = o.didIt();
+        o.focus({ github: 1, spacelift: 1, databricks: 0.9, azure: 0.4 });
+        o.subject(["repo.config", "repo.code", "stack.service", "unit.shared", "unit.analytics"]);
+        o.links(MAP, 0.3);
+        const land = U.seq(p, 0.03, 0.18), close = U.seq(after, 0.8, 0.95), arrow = U.seq(after, 0.02, 0.2) * (1 - close);
+        o.pr("config", land, close > 0 ? "closed" : "open", close);
+        o.label("pr", close < 0.4 ? 1 : 0);
+        o.links({ code: 1, "branch.service": arrow }, 1);
+        const ride = U.seq(after, 0.2, 0.4);
+        o.codeCard(ride <= 0 ? "code.branch" : ride < 1 ? { ride: "branch.service", k: ride } : "service.code", { sockets: BRANCH, label: ride > 0 && ride < 1 ? "your branch's code" : 0, a: 1 - U.seq(after, 0.85, 0.97) });
+        const pk = U.seq(after, 0.4, 0.78);
+        o.plan(pk, [["shared", "same"], ["analytics", "same"]], {});
+        o.agree("shared", U.seq(after, 0.56, 0.72)).agree("analytics", U.seq(after, 0.72, 0.88));
+        o.units.analytics.name(after > 0.78 ? "nothing changes" : false);
+        if (!did) o.screen.show(SCR.previewPullRequest({ link: "wait" })).from("dev");
+        else o.screen.show(SCR.run({ title: "Preview max_clusters (do not merge)", kind: "Proposed run", by: "from your config pull request", state: after < 0.78 ? "Planning" : "Finished", head: false,
+          plan: { source: "plan-branch-max-clusters", lines: [[2]], phone: [[2]], hot: 2, band: "plain", wait: after < 0.76 },
+          notes: [{ t: "runbook code: your branch", typed: "your branch", id: "branch-row", at: "top", wait: after < 0.04 }, { t: "closed without merging", at: "end", phone: true, wait: close <= 0 }],
+          phone: ["plan", "state"] })).from("dev");
+        point(o, s, AT, "open-run", after);
+        return;
+      }
+      if (b === 8) {
+        // a merge in the runbook repo starts nothing: stillness; then you start the run
+        o.focus({ github: 1, spacelift: 1, databricks: 0.6 }).desks("spacelift");
+        o.subject(["repo.code", "stack.service"]);
+        o.links(MAP, 0.3);
+        const slide = U.seq(p, 0.1, 0.28);
+        const press = U.seq(p, 0.5, 0.54), pressed = p >= 0.55, pk = U.seq(p, 0.68, 0.95);
+        const rideK = U.seq(p, 0.58, 0.7);
+        o.codeCard(slide < 1 ? { from: "code.branch", to: "code.main", k: slide, hop: 0.15 } : rideK <= 0 ? "code.main" : rideK < 1 ? { ride: "code.service", k: rideK } : "service.code", { sockets: slide > 0.6 ? MERGED : BRANCH });
+        o.still(p > 0.3 && p < 0.55 ? 1 : 0);
+        o.dev.pose(p > 0.44 ? "typing" : "still").you(1);
+        o.start(U.seq(p, 0.55, 0.62));
+        o.plan(pk, [["shared", "same"], ["analytics", "same"]], {});
+        o.label("main", p > 0.3 && p < 0.55 ? "merged, but no run starts" : 0);
+        o.label("service", p >= 0.55 ? (p < 0.75 ? "you start it" : 1) : 0);
+        o.screen.show(SCR.run({ title: "", state: !pressed ? null : pk >= 0.72 ? "Finished" : "Planning", trigger: pressed ? null : press > 0.5 ? "pressed" : "show", head: { by: pressed, pill: false },
+          buttons: null, plan: { source: "plan-no-changes", lines: [[2]], phone: [[2]], wait: pk < 0.7, hot: 2, band: "plain" }, phone: ["head", "plan", "state"] })).from("dev");
+        if (!pressed) o.screen.pointer("trigger", U.seq(p, 0.4, 0.5), press);
+        return;
+      }
+      if (b === 9) {
+        // the new option used: the analytics team's entry gains one line, which pins into the now-solid
+        // third socket where chapter 2's first thread found nothing (job.1 reversed)
+        o.focus("github");
+        o.subject(["repo.config", "repo.code"]);
+        const grow = U.seq(p, 0.12, 0.3);
+        const ph = o.isPhone();
+        o.entry("config.big", { bars: grow > 0.5 ? 4 : 3, label: p < 0.6 ? "the analytics team's entry" : ph ? "__DECK_REPO_CONFIG_TITLE__ · YAML" : 0 });
+        o.codeCard("code.big", { sockets: MERGED, label: ph ? "__DECK_REPO_RUNBOOK_TITLE__ · HCL" : 0, lit: { size: 1, auto_stop_mins: 1, max_clusters: p > 0.62 ? 1 : 0 } });
+        if (ph) o.label("config", 0).label("code", 0);
+        o.pin(1, "size", 1);
+        o.pin(2, "auto_stop_mins", 1);
+        o.pin(3, "max_clusters", U.seq(p, 0.32, 0.62));
+        // (V9 final, art MUST-FIX 10) one apricot plate at a time: the entry's own until 0.6, then the repo's
+        if (!o.isPhone()) o.label("config", p >= 0.6 ? "__DECK_REPO_CONFIG_TITLE__ · what each environment has" : 0).label("code", "__DECK_REPO_RUNBOOK_TITLE__ · how it's made");
+        o.label("module", 0);
+        const planned = p > 0.66;
+        o.screen.show(SCR.run({ title: "", by: "started by the merge", state: planned ? "Finished" : "Planning", head: { by: false, pill: true }, buttons: null, confirmedBy: planned ? "a teammate" : undefined, ctlSay: planned ? undefined : "a teammate confirms or discards", config: { line: 46, add: "max_clusters: 3", addNo: 49 },
+          plan: { source: "plan-max-clusters-3", lines: [[11], [18]], phone: [[11], [18]], plain: { 11: "`max_num_clusters` 1 → 3 · changed in place" }, hot: 18, band: "plain", wait: !planned }, phone: ["plan", "ctl"] })).from(null);
+        return;
+      }
+      // it grows when busy, and shrinks back: applied in place (amber edges, a write, no twin), the
+      // queue builds, a second and a third block slide in, the queue drains, back to one; the next
+      // plan's read comes back teal
+      o.focus({ databricks: 1, azure: 0.5 });
+      o.subject(["unit.analytics"]);
+      // (review M9) the change in place plays once the camera has come to rest
+      const amber = U.seq(p, 0.2, 0.26) * (1 - U.seq(p, 0.34, 0.38));
+      const wr = U.seq(p, 0.28, 0.36);
+      o.units.analytics.set({ differs: amber });
+      if (wr > 0 && wr < 1) o.change.write("plug.service", "bay.analytics", wr);
+      const grow = U.seq(p, 0.38, 0.55), shrink = U.seq(p, 0.72, 0.85);
+      o.clusters("analytics", 1 + 2 * grow - 2 * shrink);
+      o.queue("analytics", 6, 6 * U.seq(p, 0.38, 0.72));
+      const rd = U.seq(p, 0.86, 0.96);
+      o.plan(rd, [["analytics", "same"]], {});
+      o.agree("analytics", U.seq(p, 0.92, 1));
+      const word = p < 0.38 ? "up to 3 clusters" : p < 0.72 ? (grow >= 1 ? "3 clusters" : "up to 3 clusters") : shrink >= 1 ? "back to 1 cluster" : "3 clusters";
+      o.units.analytics.name("dev-analytics · " + word);
+      o.light("afternoon", U.seq(p, 0.35, 0.9));
+      const running = Math.round(1 + 2 * grow - 2 * shrink);
+      // the warehouse's own page: Scaling up to 3, the clusters running now; then the next plan's words
+      o.screen.show(SCR.warehouse({ name: "dev-analytics", state: "running", scaling: { min: 1, max: 3 }, running, runningSay: running > 1 ? "busy" : p > 0.7 ? "quiet again" : "quiet",
+        hot: p > 0.38 && p < 0.86 ? "running" : p < 0.38 ? "scaling" : undefined, say: "Next plan: `No changes.` The file, the record and the warehouse match.", sayWait: rd < 0.72 })).from(null);
+    },
+  });
+})();
