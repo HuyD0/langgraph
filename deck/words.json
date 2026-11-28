@@ -1,0 +1,16 @@
+{
+  "branch": "main",
+  "env.dev": "dev",
+  "repo.config.title": "config repo",
+  "repo.config.name": "platform-config",
+  "repo.module.title": "module repo",
+  "repo.module.name": "databricks-workspace-module",
+  "repo.runbook.title": "runbook repo",
+  "repo.runbook.name": "databricks-runbook",
+  "repo.admin.title": "admin wrapper",
+  "repo.admin.name": "spacelift-admin-wrapper",
+  "stack.service": "dev-databricks-service",
+  "stack.foundation": "dev-databricks-foundation",
+  "stack.admin": "spacelift-admin-wrapper",
+  "drill.link": "./#track-platform"
+}

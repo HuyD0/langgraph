@@ -1,0 +1,30 @@
+# Stack-set template for a Databricks environment. Every environment YAML in
+# the __DECK_REPO_CONFIG_TITLE__ gets one stack per layer below, named <env>-<layer name>.
+#
+# layer:      label value used by policies
+# stack_type: folder under stack-types/ in the __DECK_REPO_RUNBOOK_TITLE__ that is copied in
+# labels:     extra stack labels; "terraform" and "azure" pull in the policies
+#             and the credential context through autoattach
+# autodeploy: true => tracked runs apply without a human confirming
+# depends_on: upstream layer plus the outputs handed down as TF_VAR_* inputs
+layers:
+  - name: databricks-foundation
+    layer: foundational
+    stack_type: databricks-foundation
+    autodeploy: true
+    labels: [terraform, azure]
+
+  - name: databricks-service
+    layer: service
+    stack_type: databricks-service
+    autodeploy: false
+    labels: [terraform, azure, databricks]
+    depends_on:
+      - layer: databricks-foundation
+        references:
+          # Output names are the contract with stack-types/databricks-foundation
+          # in the __DECK_REPO_RUNBOOK_TITLE__; the service layer declares the matching variables.
+          - { output: workspace_url, input: TF_VAR_workspace_url }
+          - { output: workspace_resource_id, input: TF_VAR_workspace_resource_id }
+          - { output: access_connector_id, input: TF_VAR_access_connector_id }
+          - { output: uc_storage_url, input: TF_VAR_uc_storage_url }

@@ -1,0 +1,402 @@
+// 33-check.js: "Check yourself" and the final check (ROUND8.md D47; ROUND8-INTERACTION 5.5).
+//
+// A step carries its checks by id (Deck.checks, 05-model.js): check: ["C1.1", "C1.2"]. They are
+// drawn as one block, one question at a time:
+//   - on a chapter card (job.0, trouble.0): inside the card's sheet, under the Done row;
+//   - on a story step (job.10): its own bottom sheet, once the step's picture has played (S.p 1);
+//   - on the final card (end.0): chapter 3's questions, then the final check's, in place of the
+//     goals' rows, which come once the block is done or skipped, with the score under them.
+// Never blocking: Skip, Next, Go on or a swipe at any moment goes on, and what was not answered
+// stays blank (never marked wrong). After a pick: the right option green, a wrong pick red, the
+// why, and one replay link per step that taught it ("↺ step 6 · Your entry meets the code.").
+// A replay link goes to that step and plays it; "↩ Back to the check" (and Next) come back.
+// Private: the picks live only in this browser, localStorage "deck.check", every access in
+// try/catch; nothing is sent anywhere. Start over and Start again clear them.
+
+(() => {
+  const D = Deck, UI = (D.ui = D.ui || {});
+  const KEY = "deck.check";
+  const CK = (UI.checks = { picks: Object.create(null), done: Object.create(null), pos: Object.create(null), replayFrom: null });
+  const esc = D.esc; // the one escaper (00-core.js)
+  const rich = (s) => (D.rich ? D.rich(s) : esc(s));
+  const still = () => !!(D.state && D.state.still);
+
+  function load() {
+    try {
+      // only what this file writes is taken back: a check id or a step key, with a pick (an option's
+      // index) or a done flag; anything else in the store is left out (the checks are defined later,
+      // by the scenes, so the ids are checked by shape here and by Deck.checks.byId when used)
+      const v = JSON.parse(localStorage.getItem(KEY) || "null");
+      const keyOk = (k) => /^[A-Za-z0-9][\w.-]{0,39}$/.test(k);
+      if (v && v.picks && typeof v.picks === "object") for (const [k, n] of Object.entries(v.picks)) if (keyOk(k) && Number.isInteger(n) && n >= 0 && n < 10) CK.picks[k] = n;
+      if (v && v.done && typeof v.done === "object") for (const [k, d] of Object.entries(v.done)) if (keyOk(k) && d === true) CK.done[k] = true;
+    } catch (e) {}
+  }
+  function save() {
+    if (still()) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ picks: CK.picks, done: CK.done }));
+    } catch (e) {}
+  }
+  UI.checksForget = function () {
+    for (const k of Object.keys(CK.picks)) delete CK.picks[k];
+    for (const k of Object.keys(CK.done)) delete CK.done[k];
+    for (const k of Object.keys(CK.pos)) delete CK.pos[k];
+    CK.replayFrom = null;
+    try {
+      localStorage.removeItem(KEY);
+    } catch (e) {}
+    // a card on show draws again without the answers
+    try {
+      if (D.current && D.current() && UI.refreshCard) UI.refreshCard(D.current(), D.state.beat);
+    } catch (e) {}
+  };
+
+  // the checks of a step, and the step's block key
+  const beatOf = (sc, b) => (sc && sc.beats ? sc.beats[b] : null);
+  const idsOf = (beat) => (beat && Array.isArray(beat.check) && D.checks ? beat.check.filter((id) => D.checks.byId(id)) : []);
+  const keyOf = (sc, b) => sc.id + "." + b;
+  // a still picture: ?check=open (the first question), ?check=N (N answered with their right
+  // answer), ?check=wrong (the first answered wrongly); default: the block as a viewer with no
+  // picks sees it
+  const stillMode = () => {
+    try {
+      const m = /[?&]check=([a-z0-9]+)/.exec(location.search);
+      return m ? m[1] : "";
+    } catch (e) {
+      return "";
+    }
+  };
+
+  // the step number and headline of a step id ("path.2"), for a replay link
+  function stepWords(id) {
+    const [sid, bs] = String(id).split(".");
+    const sc = D.byId && D.byId[sid];
+    const b = parseInt(bs, 10) || 0;
+    if (!sc || !sc.beats || !sc.beats[b]) return null;
+    const n = UI.stepNumber ? UI.stepNumber(sc, b) : 0;
+    const beat = sc.beats[b];
+    // (Version 12) "step 6", or in Go deeper its own count: "Go deeper 4"
+    const label = UI.stepLabel ? UI.stepLabel(sc, b) : "step " + n;
+    return { n, label, words: String(beat.words || sc.title || "").replace(/`/g, "") };
+  }
+
+  // where the viewer is in a block: the first question not answered, unless they are reading an
+  // answered one (its why), which they leave with "Next question"
+  function posOf(key, ids) {
+    if (CK.pos[key] != null) return Math.min(CK.pos[key], ids.length - 1);
+    const i = ids.findIndex((id) => CK.picks[id] == null);
+    return i < 0 ? ids.length - 1 : i;
+  }
+  const finished = (key) => !!CK.done[key];
+
+  // the block's html: one question, its options; after a pick, the why, the replay links, Next question
+  function blockHtml(key, ids, final) {
+    const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id);
+    const finals = ids.filter((x) => D.checks.byId(x).final), chap = ids.filter((x) => !D.checks.byId(x).final);
+    const inFinal = c.final, list = inFinal ? finals : chap, k = list.indexOf(id) + 1;
+    const head = (inFinal ? "FINAL CHECK · " : "CHECK YOURSELF · ") + k + " OF " + list.length;
+    const pick = CK.picks[id];
+    const picked = pick != null;
+    const opts = c.options
+      .map((t, j) => {
+        const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : "";
+        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (picked ? " disabled" : "") + ">" + rich(t) + "</button></li>";
+      })
+      .join("");
+    let after = "";
+    if (picked) {
+      const links = c.replay
+        .map((r) => {
+          const w = stepWords(r);
+          return w ? '<button type="button" class="ck-replay" data-ck="replay" data-step="' + esc(r) + '">↺ ' + esc(w.label) + " · " + esc(w.words) + "</button>" : "";
+        })
+        .join("");
+      const last = i === ids.length - 1;
+      after =
+        '<p class="ck-why ' + (pick === c.answer ? "pass" : "fail") + '"><b>' + (pick === c.answer ? "Right." : "The answer: " + rich(c.options[c.answer]) + ".") + "</b> " + rich(c.why) + "</p>" +
+        (links ? '<p class="ck-links">' + links + "</p>" : "") +
+        '<p class="ck-go"><button type="button" class="ck-next" data-ck="next">' + (last ? "Done" : "Next question ›") + "</button></p>";
+    }
+    return (
+      '<div class="ck" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
+      '<p class="ck-head"><span>' + head + '</span><button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
+      '<p class="ck-q">' + rich(c.q) + "</p>" +
+      '<ol class="ck-opts">' + opts + "</ol>" +
+      after +
+      "</div>"
+    );
+  }
+
+  // (Version 12, ROUND8-INTERACTION 11) a story step's recap (Go deeper's last step, deep.6): once its
+  // check is done or skipped, its sheet keeps one Done row and the stop's two buttons, Back to
+  // Mission complete (the primary, what Next gives the keyboard to) and Start again
+  const tick = '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.6l2.7 2.7L10 3.2"/></svg>';
+  function recapHtml(key, ids, beat) {
+    const n = ids.filter((x) => CK.picks[x] != null).length;
+    const back = UI.finalStep && UI.finalStep();
+    return (
+      '<div class="ck-recap" data-block="' + esc(key) + '">' +
+      '<p class="ck-doneline">' + (n ? "✓ Check yourself · " + n + " of " + ids.length + " answered" : "Check yourself · skipped") + "</p>" +
+      '<p class="cd-done"><i class="cd-tick">' + tick + '</i><span><b>Done</b> ' + rich(beat.recap) + "</span></p>" +
+      '<div class="ck-btns">' + (back ? '<button type="button" class="primary" data-ck="back">Back to Mission complete</button>' : "") + '<button type="button"' + (back ? "" : ' class="primary"') + ' data-ck="again">Start again</button></div>' +
+      "</div>"
+    );
+  }
+
+  // the final card's score, under the goals' rows
+  function scoreHtml(ids) {
+    const fin = ids.filter((x) => D.checks.byId(x) && D.checks.byId(x).final);
+    if (!fin.length) return "";
+    const answered = fin.filter((x) => CK.picks[x] != null);
+    const right = answered.filter((x) => CK.picks[x] === D.checks.byId(x).answer);
+    const words = ["", "one", "two", "three", "four", "five"];
+    if (!answered.length) return '<p class="ck-score">Final check: skipped · <button type="button" data-ck="take">Take it</button></p>';
+    if (answered.length < fin.length)
+      return '<p class="ck-score">Final check: ' + answered.length + " of " + fin.length + ' answered · <button type="button" data-ck="take">Take it</button></p>';
+    if (right.length === fin.length) return '<p class="ck-score"><b>Final check: ' + right.length + " of " + fin.length + ".</b> All " + (words[fin.length] || fin.length) + " right.</p>";
+    const misses = fin.filter((x) => CK.picks[x] !== D.checks.byId(x).answer);
+    const rows = misses
+      .map((x) => {
+        const c = D.checks.byId(x), w = stepWords(c.replay[c.replay.length - 1]);
+        return w ? '<li><span>' + rich(c.q) + '</span> <button type="button" class="ck-replay" data-ck="replay" data-step="' + esc(c.replay[c.replay.length - 1]) + '">↺ ' + esc(w.label) + " · " + esc(w.words) + "</button></li>" : "";
+      })
+      .join("");
+    return '<div class="ck-score"><p><b>Final check: ' + right.length + " of " + fin.length + '.</b> Steps to look at again:</p><ol class="ck-miss">' + rows + "</ol></div>";
+  }
+
+  // ---- the card's part (30-ui.js cardHtml asks): the block, or for the final card the rows' gate ----
+  // checkFor(card, sc, b) -> { html, gate }: gate true on the final card while its block waits
+  UI.checkForCard = function (c, sc, b) {
+    const beat = beatOf(sc, b), ids = idsOf(beat);
+    if (!ids.length) return { html: "", gate: false, score: "" };
+    const key = keyOf(sc, b);
+    applyStill(key, ids);
+    const fin = finished(key);
+    if (c.kind === "final") return { html: fin ? "" : blockHtml(key, ids, true), gate: !fin, score: fin ? scoreHtml(ids) : "" };
+    if (fin) {
+      const n = ids.filter((x) => CK.picks[x] != null).length;
+      return { html: '<p class="ck-doneline">' + (n ? "✓ Check yourself · " + n + " of " + ids.length + " answered" : "Check yourself · skipped") + "</p>", gate: false, score: "" };
+    }
+    return { html: blockHtml(key, ids, false), gate: false, score: "" };
+  };
+
+  // a still picture's block state (?check=...)
+  function applyStill(key, ids) {
+    if (!still()) return;
+    const m = stillMode();
+    if (!m) return;
+    if (m === "open") return;
+    if (m === "wrong") {
+      const c = D.checks.byId(ids[0]);
+      CK.picks[ids[0]] = (c.answer + 1) % c.options.length;
+      CK.pos[key] = 0;
+      return;
+    }
+    if (m === "done") {
+      ids.forEach((id, j) => (CK.picks[id] = j === 1 ? (D.checks.byId(id).answer + 1) % 3 : D.checks.byId(id).answer));
+      CK.done[key] = true;
+      return;
+    }
+    const n = Math.min(ids.length, parseInt(m, 10) || 0);
+    for (let j = 0; j < n; j++) CK.picks[ids[j]] = D.checks.byId(ids[j]).answer;
+    CK.pos[key] = Math.max(0, n - 1);
+  }
+
+  // ---- the story step's sheet (job.10) ----
+  function sheet() {
+    let el = document.getElementById("cksheet");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "cksheet";
+      el.setAttribute("role", "dialog");
+      el.setAttribute("aria-label", "Check yourself");
+      el.hidden = true;
+      document.body.appendChild(el);
+      el.addEventListener("click", onClick);
+    }
+    return el;
+  }
+  // every frame (30-ui.js UI.frame): the sheet rises once the step has played; the replay chip
+  UI.checkFrame = function () {
+    const sc = D.current && D.order ? D.current() : null;
+    if (!sc) return;
+    const S = D.state, b = S.beat, beat = beatOf(sc, b);
+    const ids = sc.act !== "detail" && beat && !beat.card ? idsOf(beat) : [];
+    const el = sheet();
+    const key = sc.id ? keyOf(sc, b) : "";
+    if (still() && ids.length) applyStill(key, ids);
+    const recap = !!(beat && beat.recap) && ids.length > 0 && finished(key);
+    const want = ids.length && (!finished(key) || recap) && (S.p >= 1 || (still() && stillMode())) && !CK.replayFrom;
+    if (!want) {
+      if (!el.hidden) {
+        el.hidden = true;
+        el._key = "";
+        document.body.classList.remove("has-cksheet");
+      }
+    } else {
+      const k2 = key + ":" + JSON.stringify(CK.picks) + ":" + (CK.pos[key] == null ? "" : CK.pos[key]) + (recap ? ":recap" : "");
+      if (el._key !== k2) {
+        el._key = k2;
+        el.innerHTML = '<div class="ck-in">' + (recap ? recapHtml(key, ids, beat) : blockHtml(key, ids, false)) + "</div>";
+        // the recap's first button takes the keyboard, as a card's does
+        if (recap && !still()) {
+          const first = el.querySelector(".ck-recap button.primary");
+          if (first) requestAnimationFrame(() => first.focus({ preventScroll: true }));
+        }
+      }
+      if (el.hidden) {
+        el.hidden = false;
+        document.body.classList.add("has-cksheet");
+      }
+      // (V9 final, art MUST-FIX 1) a wide screen: the sheet stands clear above the narration where the
+      // two would meet (job.10, deep.7: it covered the narration's first line)
+      let lift = "";
+      const note = document.getElementById("note");
+      if (window.innerWidth > 760 && note && !note.hidden && !document.body.classList.contains("no-notes")) {
+        const nr = note.getBoundingClientRect(), sr = el.getBoundingClientRect();
+        if (nr.height > 1 && (note.innerText || "").trim() && nr.right > sr.left && nr.left < sr.right) lift = Math.max(88, Math.round(window.innerHeight - nr.top + 12)) + "px";
+      }
+      if (el.style.bottom !== lift) el.style.bottom = lift;
+    }
+    // the way back from a replay
+    let back = document.getElementById("ckback");
+    if (!back) {
+      back = document.createElement("button");
+      back.id = "ckback";
+      back.type = "button";
+      back.textContent = "↩ Back to the check";
+      back.hidden = true;
+      back.addEventListener("click", (e) => {
+        e.stopPropagation();
+        UI.checkReturn();
+      });
+      document.body.appendChild(back);
+    }
+    const showBack = !!CK.replayFrom && !(CK.replayFrom.id === sc.id && CK.replayFrom.beat === b);
+    if (back.hidden === showBack) back.hidden = !showBack;
+  };
+
+  // ---- taps ----
+  function blockOf(t) {
+    const box = t.closest(".ck, .ck-recap");
+    return box ? box.dataset.block : "";
+  }
+  function idsOfKey(key) {
+    const [sid, bs] = key.split(".");
+    const sc = D.byId && D.byId[sid];
+    return sc ? idsOf(beatOf(sc, parseInt(bs, 10) || 0)) : [];
+  }
+  function redraw() {
+    const sc = D.current();
+    if (UI.refreshCard) UI.refreshCard(sc, D.state.beat);
+    const el = document.getElementById("cksheet");
+    if (el) el._key = "";
+    UI.checkFrame();
+  }
+  function onClick(e) {
+    const t = e.target.closest("[data-ck]");
+    if (!t) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const act = t.dataset.ck;
+    const key = blockOf(t) || keyOf(D.current(), D.state.beat);
+    const ids = idsOfKey(key);
+    if (act === "pick") {
+      const i = posOf(key, ids), id = ids[i];
+      if (CK.picks[id] == null) CK.picks[id] = parseInt(t.dataset.i, 10) || 0;
+      CK.pos[key] = i;
+      save();
+      redraw();
+      const f = document.querySelector('.ck[data-block="' + key + '"] .ck-next');
+      if (f && !still()) f.focus({ preventScroll: true });
+      return;
+    }
+    if (act === "next") {
+      const i = posOf(key, ids);
+      if (i >= ids.length - 1) CK.done[key] = true;
+      else CK.pos[key] = i + 1;
+      save();
+      redraw();
+      return;
+    }
+    if (act === "skip") {
+      CK.done[key] = true;
+      save();
+      redraw();
+      return;
+    }
+    if (act === "take") {
+      delete CK.done[key];
+      const j = ids.findIndex((x) => CK.picks[x] == null);
+      CK.pos[key] = j < 0 ? 0 : j;
+      save();
+      redraw();
+      return;
+    }
+    if (act === "back") return void (UI.backToFinal && UI.backToFinal());
+    if (act === "again") return void D.nav.restart();
+    if (act === "replay") {
+      const [sid, bs] = String(t.dataset.step).split(".");
+      if (!D.byId[sid]) return;
+      CK.replayFrom = { id: D.current().id, beat: D.state.beat };
+      const target = D.byId[sid].beats[parseInt(bs, 10) || 0];
+      // a replayed step's move is already done: it plays for you
+      if (target && target.doit) D.state.done[sid + "." + (parseInt(bs, 10) || 0)] = D.state.done[sid + "." + (parseInt(bs, 10) || 0)] || "auto";
+      D.nav.goto(sid, parseInt(bs, 10) || 0);
+    }
+  }
+  document.addEventListener("click", (e) => {
+    if (e.target.closest && e.target.closest("#card [data-ck]")) onClick(e);
+  });
+
+  // back to the check (the chip, or Next on the replayed step)
+  UI.checkReturn = function () {
+    const from = CK.replayFrom;
+    if (!from) return false;
+    CK.replayFrom = null;
+    D.nav.goto(from.id, from.beat);
+    return true;
+  };
+  // Next (90-boot.js asks first): on a replayed step, back to the check; on the final card while
+  // its block waits, straight to the rows (what was not answered stays blank)
+  UI.checkNext = function () {
+    const sc = D.current(), b = D.state.beat;
+    if (CK.replayFrom && !(CK.replayFrom.id === sc.id && CK.replayFrom.beat === b)) return UI.checkReturn();
+    if (UI.checkPending()) {
+      CK.done[keyOf(sc, b)] = true;
+      save();
+      redraw();
+      return true;
+    }
+    return false;
+  };
+  // the final card's block still waits (Next goes past it, not to Start again); (Version 12) so does
+  // a story step's with a recap (Go deeper's last): Next goes past it to the recap row
+  UI.checkPending = function () {
+    const sc = D.current(), b = D.state.beat, beat = beatOf(sc, b);
+    if (!(beat && idsOf(beat).length && !finished(keyOf(sc, b)))) return false;
+    return !!((beat.card && beat.card.kind === "final") || (!beat.card && beat.recap));
+  };
+  // (Version 12) Back to Mission complete: the final card's block is not asked again (its rows show)
+  UI.checkSkip = function (id, b) {
+    const sc = D.byId && D.byId[id], beat = beatOf(sc, b);
+    if (!idsOf(beat).length) return;
+    CK.done[keyOf(sc, b)] = true;
+    save();
+  };
+  // any other way off a replayed step (Back, a deep link) ends the replay
+  UI.checkLeave = function () {
+    CK.replayFrom = null;
+  };
+  // for tools/walk.mjs and the audit: the block on show
+  UI.checkState = function () {
+    const card = document.querySelector("#card:not([hidden]) .ck"), sh = document.querySelector("#cksheet:not([hidden]) .ck");
+    const box = card || sh;
+    if (!box) return null;
+    const key = box.dataset.block, ids = idsOfKey(key);
+    return { key, where: card ? "card" : "sheet", ids, pos: posOf(key, ids), picks: Object.assign({}, CK.picks), done: !!CK.done[key], replay: !!CK.replayFrom };
+  };
+
+  load();
+})();

@@ -1,0 +1,53 @@
+# terraform providers schema -json, the part for databricks_sql_endpoint, printed as a list by example/_capture/schema.py   (Terraform v1.17.1, ran offline: providers from a folder on disk, no network, no workspace; registry.terraform.io/databricks/databricks v1.141.0)
+databricks_sql_endpoint (provider registry.terraform.io/databricks/databricks), schema version 0
+
+auto_stop_mins: number (optional, computed)
+cluster_size: string (required)
+creator_name: string (computed)
+customer_version_label: string (computed)
+data_source_id: string (optional, computed)
+enable_photon: bool (optional)
+enable_serverless_compute: bool (optional, computed)
+health: ["list",["object",{"details":"string","failure_reason":["list",["object",{"code":"string","parameters":["map","string"],"type":"string"}]],"message":"string","status":"string","summary":"string"}]] (computed)
+id: string (optional, computed)
+instance_profile_arn: string (optional)
+jdbc_url: string (computed)
+max_dbu: number (optional, computed)
+max_num_clusters: number (optional)
+min_num_clusters: number (optional)
+name: string (required)
+no_wait: bool (optional)
+num_active_sessions: number (computed)
+num_clusters: number (computed)
+odbc_params: ["list",["object",{"hostname":"string","path":"string","port":"number","protocol":"string"}]] (computed)
+spot_instance_policy: string (optional)
+state: string (computed)
+statement_timeout: number (optional, computed)
+warehouse_type: string (optional)
+channel { }  block (list, at most 1)
+    dbsql_version: string (optional)
+    name: string (optional)
+provider_config { }  block (list, at most 1)
+    workspace_id: string (optional, computed)
+tags { }  block (list, at most 1)
+    custom_tags { }  block (list)
+        key: string (required)
+        value: string (required)
+timeouts { }  block (single)
+    create: string (optional)
+
+# terraform validate, on a warehouse with cluster_size = "Tiny" and warehouse_type = "FAST": the provider lists the values it accepts
+
+Error: expected cluster_size to be one of ["2X-Small" "X-Small" "Small" "Medium" "Large" "X-Large" "2X-Large" "3X-Large" "4X-Large" "5X-Large"], got Tiny
+
+  with databricks_sql_endpoint.probe,
+  on main.tf line 12, in resource "databricks_sql_endpoint" "probe":
+  12:   cluster_size   = "Tiny"
+
+
+Error: expected warehouse_type to be one of ["PRO" "CLASSIC" "REALTIME"], got FAST
+
+  with databricks_sql_endpoint.probe,
+  on main.tf line 13, in resource "databricks_sql_endpoint" "probe":
+  13:   warehouse_type = "FAST"
+

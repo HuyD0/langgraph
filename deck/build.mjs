@@ -1,0 +1,1827 @@
+#!/usr/bin/env node
+// Builds the deck into one HTML file. Needs only Node (no packages).
+//
+//   node build.mjs                 -> dist/deck.html (the page to publish) and dist/deck.local.html (open from disk)
+//   node build.mjs --out <folder>  -> same, into another folder
+//   node build.mjs --lint          -> only check the scenes, write nothing (was --check)
+//   node build.mjs --verify        -> build in memory and compare with the page already written
+//                                     (<out>/deck.html): exit 1 if they differ; writes nothing
+//   node build.mjs --words <file>  -> the words a viewer reads for the branch, the environment, the
+//                                     repos and the stacks, from <file> over words.json (section 0)
+//   node build.mjs --only a.js,b.js -> build only these files from src/scenes/
+//   node build.mjs --only a.js --standins -> the same, with placeholder stops for everything else
+//
+// Only where the deck is authored (LAYOUT.legacy below; a copy made by tools/export-to-dd.mjs
+// has none of these and stops on them as unknown options):
+//   node build.mjs --legacy-ok     -> for the whole deck while the Round 7 scenes are still in it:
+//                                     the Round 7 sources (the parent repo's folders, content/captured,
+//                                     content/answered) may be used, and the Round 8 rules (mood, zone,
+//                                     model, banned phrases, removed parts, panels, terms) are listed
+//                                     as warnings and do not stop the build
+//   node build.mjs --no-legacy     -> the normal build, said out loud: no Round 7 sources. It also
+//                                     wins over --legacy-ok for the sources (the rules stay warnings)
+//   node build.mjs --repo <folder> -> where the Round 7 sources are (default: the folder above this one)
+//
+// The normal build (no flag) is the Round 8 build: one overview, no levels and no detail pages
+// needed, only the sources under example/ and content/captured-r8/. A scene that names a Round 7
+// source stops it.
+//
+// It checks every scene before writing: ids, steps, narration, the words on screen, the
+// `model`, `mood`, `zone`, `cams` and `term` options, calls to parts that were removed, a
+// kit.panel too long for a phone, and that each file or output on show really exists with the
+// line numbers it names. The rules are in design/api/build.md.
+
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from "node:fs";
+import { join, dirname, relative, basename, extname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
+import { userInfo, homedir } from "node:os";
+import vm from "node:vm";
+
+const here = dirname(fileURLToPath(import.meta.url));
+// ---- where things are. tools/export-to-dd.mjs rewrites this one block for Daily Drill's copy ----
+//   ddDir   Daily Drill's horizon.js and horizon.css (the guide's drawing code)
+//   out     the default --out: a folder (deck.html, deck.local.html, manifest.json), or with
+//           single: true the one page file
+//   single  write only the page, to the file --out names
+//   needDD  a missing horizon.js or horizon.css stops the build
+//   legacy  the Round 7 sources and their flags (--legacy-ok, --no-legacy, --repo)
+const LAYOUT = { ddDir: "../src/drill/content/page", out: "../src/drill/content/deck.html", single: true, needDD: true, legacy: false };
+const argv = process.argv.slice(2);
+const VALUE_FLAGS = ["out", "only", "words"].concat(LAYOUT.legacy ? ["repo"] : []), PLAIN_FLAGS = ["lint", "verify", "standins"].concat(LAYOUT.legacy ? ["legacy-ok", "no-legacy"] : []);
+for (let i = 0; i < argv.length; i++) {
+  const a = argv[i];
+  if (!a.startsWith("--")) continue;
+  const name = a.slice(2);
+  if (name === "check") {
+    console.error("ERROR: --check is now --lint (only check the scenes, write nothing). --verify builds in memory and compares with the page already written.");
+    process.exit(1);
+  }
+  if (VALUE_FLAGS.includes(name)) i++;
+  else if (!PLAIN_FLAGS.includes(name)) {
+    console.error(`ERROR: unknown option ${a}. Options: ${VALUE_FLAGS.map((f) => "--" + f + " <value>").concat(PLAIN_FLAGS.map((f) => "--" + f)).join(", ")}`);
+    process.exit(1);
+  }
+}
+const arg = (name, def) => {
+  const i = argv.indexOf("--" + name);
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : def;
+};
+const flag = (name) => argv.includes("--" + name);
+const outPath = resolve(arg("out", join(here, LAYOUT.out)));
+const repo = LAYOUT.legacy ? resolve(arg("repo", join(here, ".."))) : ""; // the Round 7 sources (section 1a)
+const checkOnly = flag("lint"), verifyOnly = flag("verify"), legacyOk = flag("legacy-ok"), noLegacy = flag("no-legacy");
+const rawRead = (p) => readFileSync(p, "utf8");
+const posix = (p) => p.split("\\").join("/");
+const fatal = (msg) => {
+  console.error("ERROR: " + msg);
+  process.exit(1);
+};
+
+// ---- 0. the words: what a viewer reads for things that differ from one platform to another ----
+// words.json holds every key and its public default; --words <file> gives other values for some of
+// them. In the sources a word is a token, __DECK_<KEY>__ (the key in capitals, dots as
+// underscores), or __DECK_<KEY>_CAP__ for the word with a capital first letter. Tokens stand only
+// in words a viewer reads (narration, labels, titles, the example files' comments and branch
+// lines); never in a source key, a code name or a regular expression. read() puts the words in, so
+// every check below sees the words the page will show; w(key) gives one word to build.mjs's own
+// tables. An unknown key, a value of the wrong shape, or a token left over stops the build.
+const WORDS_FILE = join(here, "words.json");
+if (!existsSync(WORDS_FILE)) fatal("words.json is missing: it holds every word key and its default");
+let words;
+try {
+  words = JSON.parse(rawRead(WORDS_FILE));
+} catch (e) {
+  fatal("words.json is not JSON: " + e.message);
+}
+const WORD_KEYS = Object.keys(words);
+const overlay = arg("words", "");
+if (overlay) {
+  let mine;
+  try {
+    mine = JSON.parse(rawRead(resolve(overlay)));
+  } catch (e) {
+    fatal(`--words ${overlay}: ` + (e.code === "ENOENT" ? "no such file" : "not JSON: " + e.message));
+  }
+  if (!mine || typeof mine !== "object" || Array.isArray(mine)) fatal(`--words ${overlay}: must be one object of "key": "value" pairs`);
+  for (const k of Object.keys(mine)) if (!WORD_KEYS.includes(k)) fatal(`--words ${overlay}: unknown key "${k}". The keys are those of words.json: ${WORD_KEYS.join(", ")}`);
+  words = Object.assign({}, words, mine);
+}
+// the shape each value must have (a word on screen, never markup); every one fits
+// ^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,39}$, a title (shown in a 44-character header) is 16 or fewer,
+// and drill.link is empty or a link a page may follow in the same tab
+const WORD_SHAPES = [
+  [/\.title$/, /^[A-Za-z0-9][A-Za-z0-9 ._/-]{0,15}$/, "letters, digits, spaces and . _ / -, 16 characters or fewer"],
+  [/^branch$/, /^[A-Za-z0-9][A-Za-z0-9._/-]{0,39}$/, "a branch name: letters, digits and . _ / -, no spaces, 40 characters or fewer"],
+  [/^drill\.link$/, /^(?:|(?:\.{1,2}\/|\/(?!\/)|https:\/\/[A-Za-z0-9.-]+\/?)[A-Za-z0-9._~/#?=&%+-]{0,160})$/, 'empty, or a relative link ("./"), a path ("/x") or an https:// address'],
+  [/./, /^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/, "a name: letters, digits and . _ -, no spaces, 40 characters or fewer"],
+];
+for (const k of WORD_KEYS) {
+  const v = words[k];
+  const [, re, say] = WORD_SHAPES.find(([kr]) => kr.test(k));
+  if (typeof v !== "string" || !re.test(v)) fatal(`word "${k}" is ${JSON.stringify(v)}${overlay ? ` (from ${overlay} or words.json)` : ""}: it must be ${say}`);
+}
+const tokenName = (k) => k.toUpperCase().replace(/\./g, "_");
+const TOKEN_RE = new RegExp("__DECK_(" + WORD_KEYS.map(tokenName).sort((a, b) => b.length - a.length).join("|") + ")(_CAP)?__", "g");
+const byToken = Object.fromEntries(WORD_KEYS.map((k) => [tokenName(k), k]));
+const tokensSeen = new Set();
+const subst = (text) =>
+  text.replace(TOKEN_RE, (m, name, cap) => {
+    tokensSeen.add(byToken[name]);
+    const v = words[byToken[name]];
+    return cap ? v.charAt(0).toUpperCase() + v.slice(1) : v;
+  });
+// a token's shape: __DECK_ <capitals, digits, _> __ (the page's own globals, window.__DECK_SOURCES
+// and the like, never end in __)
+const LEFT_RE = /__DECK_[A-Z0-9_]+__/;
+const read = (p) => {
+  const t = subst(rawRead(p));
+  const left = LEFT_RE.exec(t);
+  if (left) fatal(`${posix(relative(here, p))} has a token build.mjs does not know: "${left[0]}". The words are the keys of words.json`);
+  return t;
+};
+const w = (k) => {
+  if (!(k in words)) throw new Error("build.mjs asks for word " + k + ", which words.json does not have");
+  tokensSeen.add(k);
+  return words[k];
+};
+// a path as a viewer reads it: the environment's folder, and the file named after it, in its words
+// (environments/dev.yml, environments/dev/README.md). The key itself never changes.
+const shownPath = (path) => path.split("/").map((seg) => seg.replace(/^dev(?=\.|$)/, () => w("env.dev"))).join("/");
+
+// ---- 1. everything a panel may show ----
+function walk(dir, out = []) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.name.startsWith(".terraform") || e.name === "__pycache__" || e.name === "node_modules" || e.name === ".DS_Store") continue;
+    const p = join(dir, e.name);
+    if (e.isDirectory()) walk(p, out);
+    else out.push(p);
+  }
+  return out;
+}
+const lineCount = (t) => t.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n").length;
+const linesOf = (t) => t.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
+const sources = {};
+
+// ---- 1a. Round 7 sources: the parent repo's files, content/captured, content/answered ----
+// Kept while the Round 7 scenes exist, and used only with --legacy-ok. Their keys are always
+// known, so a scene that asks for one in the normal build gets a clear error.
+const legacy = {};
+if (LAYOUT.legacy) {
+  const read = rawRead;
+  const exts = new Set([".tf", ".hcl", ".yml", ".yaml", ".py", ".json", ".ps1", ".md"]);
+  for (const d of ["terraform-runbook", "terraform-workspace-module", "terraform-sandbox-config", "src/config_validation", "stacks", "scripts", ".github/workflows", "docs"]) {
+    const abs = join(repo, d);
+    if (!existsSync(abs)) continue;
+    for (const f of walk(abs)) {
+      if (!exts.has(extname(f))) continue;
+      const key = posix(relative(repo, f));
+      legacy[key] = { text: read(f), display: key };
+    }
+  }
+  for (const f of [".gitignore", ".gitattributes"]) if (existsSync(join(repo, f))) legacy[f] = { text: read(join(repo, f)), display: f };
+  const capDir = join(here, "content/captured"), ansDir = join(here, "content/answered");
+  if (existsSync(capDir))
+    for (const f of readdirSync(capDir)) legacy["captured/" + basename(f, extname(f))] = { text: read(join(capDir, f)), display: f };
+  if (existsSync(ansDir))
+    for (const f of readdirSync(ansDir)) {
+      const path = f.split("__").join("/");
+      legacy[path + "@answered"] = { text: read(join(ansDir, f)), display: path };
+    }
+}
+const useLegacy = legacyOk && !noLegacy;
+if (useLegacy) Object.assign(sources, legacy);
+
+// ---- 1b. Round 8 sources: example/ (the four repos) and content/captured-r8/ ----
+// Keys (design/api/build.md):
+//   example/<path under presentation/example>     example/config-repo/environments/dev.yml
+//   captured-r8/<file name without .txt>          captured-r8/plan-create
+// A file's title is the repo, a dot, the path inside the repo (ROUND8.md D7). The "before" copy
+// and the gotcha copies are titled like the real file: their folder names never reach the page.
+// (the words: words.json, section 0)
+const REPOS = { "config-repo": w("repo.config.title"), "admin-wrapper": w("repo.admin.title"), "runbook-repo": w("repo.runbook.title"), "module-repo": w("repo.module.title") };
+// A capture's title says where a developer would read that output: the stack and the kind of run,
+// the check's name on the pull request, or the repo and the command (ROUND8-GROUNDED 3.4 to 3.8;
+// names from content/FACTS-R8.md section 1). A title is at most 44 characters, so it fits a
+// phone's header on one line. First match wins; a new capture with no row here gets a title made
+// from its header, and the build says so.
+const RUN = w("stack.service") + " · tracked run · ";
+const CAPTURE_TITLES = [
+  [/^plan-no-changes$/, w("stack.service") + " · proposed run · plan"], // what a pull request's plan prints (FACTS-R8 section 3)
+  // the service layer's new setting, max_clusters (FACTS-R8 section 10)
+  [/^plan-branch-max-clusters$/, w("stack.service") + " · your branch's plan"], // the stack pointed at your branch, before the merge
+  [/^plan-max-clusters-3$/, RUN + "plan"], // after the merge: team analytics' line asks for 3
+  [/^test-service-pass-max-clusters$/, w("repo.runbook.title") + " · databricks-service · tests"],
+  [/^plan-tag-warehouse$/, RUN + "plan"], // week 3: your next runbook change, each warehouse tagged with its short name
+  [/^plan-/, RUN + "plan"],
+  [/^sample-plan-/, RUN + "plan"],
+  [/^sample-apply-/, RUN + "apply"],
+  // the module story's plans run on the foundation stack (FACTS-R8 section 9.4)
+  [/^foundation-plan-/, w("stack.foundation") + " · plan"],
+  [/^sample-foundation-plan-/, w("stack.foundation") + " · plan"],
+  [/^admin-plan-/, w("stack.admin") + " · tracked run · plan"],
+  [/^admin-settings-/, w("repo.admin.title")],
+  [/^check-vars-/, "ci / vars keys match the layers' variables"],
+  [/^test-service-/, w("repo.runbook.title") + " · databricks-service · tests"],
+  [/^test-module-/, w("repo.module.title") + " · tests"],
+  [/^validate-service$/, w("repo.runbook.title") + " · databricks-service"],
+  [/^validate-admin-wrapper$/, w("repo.admin.title")],
+  [/^validate-module(-v[0-9.]+)?$/, w("repo.module.title")],
+  [/^fmt-module(-v[0-9.]+)?$/, w("repo.module.title")],
+  [/^schema-sql-endpoint$/, "provider schema · databricks_sql_endpoint"],
+  [/^version$/, "terraform version"],
+];
+const untitled = [];
+{
+  const exDir = join(here, "example");
+  const exts = new Set([".tf", ".hcl", ".yml", ".yaml", ".py", ".json", ".md", ".rego", ".sh", ".txt", ".toml", ".cfg"]);
+  if (existsSync(exDir))
+    for (const f of walk(exDir).sort()) {
+      const rel = posix(relative(exDir, f));
+      // not part of the four repos: how the captures were made, and the folder's own note
+      if (rel.startsWith("_capture/") || rel === "README.md") continue;
+      if (!exts.has(extname(f))) continue;
+      const copy = /^before\//.test(rel) ? "before" : (/^gotchas\/([^/]+)\//.exec(rel) || [])[1] || "";
+      const inRepo = rel.replace(/^before\//, "").replace(/^gotchas\/[^/]+\//, "");
+      const dir = inRepo.split("/")[0];
+      if (!REPOS[dir]) fatal(`example/${rel} is not inside one of the four repo folders (${Object.keys(REPOS).join(", ")}), so it has no title. Move it, or teach build.mjs the folder.`);
+      // what a viewer reads of the path: the environment's folder in its words (section 0)
+      const inside = shownPath(inRepo.slice(dir.length + 1));
+      const rec = { text: read(f), display: dir + "/" + inside, title: REPOS[dir] + " · " + inside, r8: "file", copy };
+      // for a narrow screen: a title over 44 characters keeps the repo, the file's name, and as
+      // many of the folders just above the file as still fit
+      if (rec.title.length > 44 && inside.includes("/")) {
+        const segs = inside.split("/");
+        let keep = 1;
+        while (keep + 1 < segs.length && (REPOS[dir] + " · \u2026/" + segs.slice(-(keep + 1)).join("/")).length <= 44) keep++;
+        rec.short = REPOS[dir] + " · \u2026/" + segs.slice(-keep).join("/");
+      }
+      sources["example/" + rel] = rec;
+    }
+  const capDir = join(here, "content/captured-r8");
+  if (existsSync(capDir))
+    for (const f of readdirSync(capDir).sort()) {
+      if (extname(f) !== ".txt") continue;
+      const text = read(join(capDir, f));
+      const header = text.split(/\r?\n/)[0];
+      const rec = { text, display: "", r8: "capture", header };
+      if (/^SAMPLE OUTPUT/.test(header)) {
+        // no tool printed this: the panel carries the tag "sample output" (ROUND8.md D10.6)
+        rec.sample = true;
+        rec.tag = "sample output";
+      } else if (/^# /.test(header)) {
+        // "# <the command>   (how it ran)": the command, without the note in brackets
+        const full = header.slice(2).split(/\s{3,}\(/)[0].trim();
+        rec.fullCmd = full;
+        // a plan was printed through a test run with pretend providers: its panel shows no command line
+        rec.plan = /output of run "plan"/.test(header);
+        if (!rec.plan) rec.cmd = full.split(", ")[0];
+      } else fatal(`content/captured-r8/${f}: line 1 must be a header: "# <the command>   (how it ran)" or "SAMPLE OUTPUT: ..."`);
+      const name = basename(f, ".txt");
+      const row = CAPTURE_TITLES.find(([re]) => re.test(name));
+      rec.title = row ? row[1] : rec.plan ? RUN + "plan" : rec.cmd || "output";
+      if (!row) untitled.push(name);
+      // a run's title without the stack's name: for a header that names the stack on a line of its
+      // own (ROUND8-GROUNDED 3.6, phone), or beside a tag on a narrow screen
+      const run = /^[^·]+ · ((?:tracked|proposed) run · .+)$/.exec(rec.title);
+      if (run) rec.short = run[1];
+      if (rec.title.length > 44) fatal(`content/captured-r8/${f}: its title "${rec.title}" is ${rec.title.length} characters; at most 44 (CAPTURE_TITLES in build.mjs)`);
+      sources["captured-r8/" + name] = rec;
+    }
+}
+
+// ---- 1c. display redactions: what the viewer sees of a source (the deck is all they get) ----
+// Every source is shown with one redaction, and keeps its line count, so every line number a
+// scene names stays right (recorded in content/FACTS.md, "Display redactions"):
+//  - exercise markers: a line with TODO(stage...), and the comment lines that continue that note,
+//    becomes a neutral comment; a ">>> ANSWER" or "<<< ANSWER" line becomes an empty comment.
+//    The lines between the two ANSWER markers are left as they are. (Comment lines only.)
+// A Round 8 capture also loses its line 1 (the header: the command, or "SAMPLE OUTPUT: ..."):
+// the line stays, empty, so the numbers hold, and its words never reach the page.
+const NOTE = "(note left out)";
+function forDisplay(text) {
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const lines = text.split(/\r?\n/);
+  const isComment = (l) => /^\s*(#|\/\/)/.test(l);
+  let inNote = false;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    // only comment lines carry the markers in code; prose (a .md file) is left alone
+    const todo = isComment(l) ? l.indexOf("TODO(stage") : -1;
+    const mark = isComment(l) ? l.search(/(>>>|<<<) ANSWER/) : -1;
+    if (todo >= 0) {
+      lines[i] = l.slice(0, todo).replace(/\s+$/, "") + " " + NOTE;
+      inNote = true;
+    } else if (mark >= 0) {
+      lines[i] = l.slice(0, mark).replace(/\s+$/, "");
+      inNote = false;
+    } else if (inNote && isComment(l)) {
+      lines[i] = l.match(/^\s*(#|\/\/)/)[0];
+    } else inNote = false;
+  }
+  return lines.join(eol);
+}
+for (const k of Object.keys(sources)) {
+  const src = sources[k];
+  let shown = forDisplay(src.text);
+  if (src.r8 === "capture") {
+    const eol = shown.includes("\r\n") ? "\r\n" : "\n";
+    const lines = shown.split(/\r?\n/);
+    lines[0] = "";
+    shown = lines.join(eol);
+  }
+  if (lineCount(shown) !== lineCount(src.text)) throw new Error("display redaction changed the line count of " + k);
+  src.text = shown;
+  if (src.r8 === "capture") {
+    // the lines a panel may show: from 2, and not the "[exit code N]" line the capture script added
+    const ls = linesOf(shown);
+    src.exitLine = /^\[exit code \d+\]$/.test(ls[ls.length - 1]) ? ls.length : 0;
+    src.range = [2, src.exitLine ? ls.length - 1 : ls.length];
+  }
+}
+
+// ---- 1d. nothing real may reach the screen (Round 8 sources; every identifier is synthetic) ----
+// The example and its captures use made-up ids only. Anything that looks real stops the build.
+const SYNTHETIC = {
+  storage: ["sttfstatedev0000", "dbxdevuc"], // storage accounts the example names
+  githubOrgs: ["example-org"],
+  workspaceHost: "adb-1000000000000000.0.azuredatabricks.net",
+};
+function looksReal(text) {
+  const found = [];
+  const add = (n, what, m) => found.push(`line ${n} looks like ${what}: ${m}`);
+  let me = "";
+  try {
+    me = userInfo().username || "";
+  } catch (e) {}
+  const meRe = me.length >= 4 && !/^(root|admin|user|users|test|build|runner|guest|dev|developer|ubuntu|node)$/i.test(me) ? new RegExp(me.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i") : null;
+  text.split(/\r?\n/).forEach((l, i) => {
+    const n = i + 1;
+    for (const m of l.matchAll(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi)) if (!/^0{8}-0{4}-0{4}-0{4}-0{10}[0-9a-f]{2}$/i.test(m[0])) add(n, "a real id (not the all-zero form)", m[0]);
+    for (const m of l.matchAll(/(?<![\w.-])\d{9,}(?![\w-])/g)) if (!/^[01]0+\d?$/.test(m[0])) add(n, "a real number id", m[0]);
+    // (the domain ends in letters, as Daily Drill's scrub reads it: "none@0.12-0.2", a minimap beat, is not one)
+    for (const m of l.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g)) if (!/@(example\.(com|org|net)|[a-z0-9]+\.(dfs|blob)\.core\.windows\.net)$/i.test(m[0])) add(n, "an e-mail address", m[0]);
+    // "%s.dfs.core.windows.net" is a format string, not an account
+    for (const m of l.matchAll(/([a-z0-9]+)\.(?:dfs|blob|file|queue|table)\.core\.windows\.net/gi)) if (!SYNTHETIC.storage.includes(m[1]) && !(m[1] === "s" && l[m.index - 1] === "%")) add(n, "a real storage account", m[0]);
+    for (const m of l.matchAll(/adb-\d+\.\d+\.azuredatabricks\.net/g)) if (m[0] !== SYNTHETIC.workspaceHost) add(n, "a real workspace URL", m[0]);
+    for (const m of l.matchAll(/github\.com[/:]([A-Za-z0-9][\w.-]*)\//g)) if (!SYNTHETIC.githubOrgs.includes(m[1])) add(n, "a real GitHub organisation", m[0]);
+    for (const m of l.matchAll(/(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\|\/var\/folders\/|\/private\/(?:tmp|var)\/)[^\s"']*/g)) add(n, "a path on someone's machine", m[0]);
+    for (const m of l.matchAll(/\b(?:dapi[0-9a-f]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{12,}|eyJ[A-Za-z0-9_-]{20,})|-----BEGIN [A-Z ]*PRIVATE KEY/g)) add(n, "a secret", m[0].slice(0, 12) + "...");
+    if (meRe && meRe.test(l)) add(n, "the name of the account that ran this build", "(not repeated here)");
+  });
+  return found;
+}
+{
+  const bad = [];
+  for (const [k, src] of Object.entries(sources)) if (src.r8) for (const f of looksReal(src.text)) bad.push(`${k}: ${f}`);
+  if (bad.length) {
+    for (const b of bad) console.error("ERROR: " + b);
+    fatal(`${bad.length} thing(s) in the Round 8 sources look real. Every identifier on screen must be synthetic. Nothing was written.`);
+  }
+}
+
+// ---- 1e. Deck.lines and Deck.source: real lines of an embedded source, for a scene's own panels ----
+// These two functions run in the page: the build writes their source into the page's script,
+// before the engine. A scene (or a screen builder) uses them in build() or update() so a file or
+// a plan on screen is never retyped:
+//   kit.panel(Deck.lines("example/config-repo/environments/dev.yml", [[41, 44]], { typed: [44] }), { parent, title })
+//   Deck.lines("plan-create", [[8, 11], 22, 50], { strong: [50] })      // a capture by its name alone
+// Deck.lines returns what kit.panel takes: [{ t: "text", no: 41 }, ...]. A file's lines carry their
+// real line number (`no`); output has none. Between two ranges it puts one dim "..." row.
+// A capture's header (line 1) and its "[exit code N]" line are never given.
+// Deck.source(key) returns the embedded record ({ text, title, short, tag, cmd, range, display }),
+// with the same short form of a capture's key, or null.
+function pageSource(key) {
+  var all = window.Deck.sources || window.__DECK_SOURCES || {};
+  if (typeof key !== "string") return null;
+  if (all[key]) return all[key];
+  // a capture may be named without its folder: "plan-create" (or "plan-create.txt")
+  return (key.indexOf("/") < 0 && all["captured-r8/" + key.replace(/\.txt$/, "")]) || null;
+}
+function pageLines(key, ranges, o) {
+  var D = window.Deck;
+  var fail = function (msg) {
+    if (D.fail) D.fail("Deck.lines", new Error(msg));
+  };
+  var src = D.source(key);
+  if (!src) {
+    fail('unknown source "' + key + '"');
+    return [];
+  }
+  o = o || {};
+  var all = src.text.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
+  var first = src.range ? src.range[0] : 1, last = src.range ? src.range[1] : all.length;
+  // ranges: left out (everything), one pair [from, to], or a list whose items are pairs or single
+  // line numbers: [[8, 11], 22, 50]. Two bare numbers are always one pair: [8, 50] is 8 to 50.
+  if (!ranges) ranges = [[first, last]];
+  else if (ranges.length === 2 && typeof ranges[0] === "number" && typeof ranges[1] === "number") ranges = [ranges];
+  var numbers = o.numbers == null ? !src.range : !!o.numbers;
+  var has = function (list, n) {
+    return !!list && list.indexOf(n) >= 0;
+  };
+  var out = [], prev = 0;
+  for (var i = 0; i < ranges.length; i++) {
+    var r = typeof ranges[i] === "number" ? [ranges[i], ranges[i]] : ranges[i];
+    var a = r[0], b = r.length > 1 ? r[1] : r[0];
+    if (!(a >= first && b <= last && a <= b && a > prev)) {
+      fail("lines " + JSON.stringify(ranges[i]) + " of " + key + " are not inside " + first + ".." + last + ", going upwards");
+      a = Math.max(a, first, prev + 1);
+      b = Math.min(b, last);
+    }
+    if (prev && a > prev + 1 && o.gaps !== false) out.push({ t: "⋯", dim: true });
+    for (var n = a; n <= b; n++) {
+      var line = { t: all[n - 1] };
+      if (numbers) line.no = n;
+      if (has(o.typed, n)) line.typed = true;
+      if (has(o.strong, n)) line.strong = true;
+      if (has(o.dim, n)) line.dim = true;
+      out.push(line);
+    }
+    prev = Math.max(prev, b);
+  }
+  return out;
+}
+
+// ---- 2. the code ----
+const engineDir = join(here, "src/engine"), sceneDir = join(here, "src/scenes");
+const engine = readdirSync(engineDir).filter((f) => f.endsWith(".js")).sort();
+let sceneFiles = existsSync(sceneDir) ? readdirSync(sceneDir).filter((f) => f.endsWith(".js")).sort() : [];
+// --only a.js,b.js builds just those scene files (so one person can work on a stop while others work on theirs)
+if (arg("only", "")) {
+  const want = arg("only", "").split(",").map((f) => (f.endsWith(".js") ? f : f + ".js"));
+  for (const f of want) if (!sceneFiles.includes(f)) fatal("--only names " + f + ", which is not in src/scenes/");
+  sceneFiles = sceneFiles.filter((f) => want.includes(f));
+}
+// --standins fills in every stop you did not include with a placeholder from examples/standins/,
+// so the world has all its places while you work on your own.
+const standDir = join(here, "examples/standins");
+const dirOf = {};
+for (const f of sceneFiles) dirOf[f] = sceneDir;
+if (flag("standins")) {
+  const all = existsSync(sceneDir) ? readdirSync(sceneDir) : [];
+  for (const f of existsSync(standDir) ? readdirSync(standDir).filter((f) => f.endsWith(".js")) : []) {
+    if (sceneFiles.includes(f)) continue;
+    if (!arg("only", "") && all.includes(f)) continue;
+    dirOf[f] = standDir;
+    sceneFiles.push(f);
+  }
+  sceneFiles.sort();
+}
+// Engine files numbered under 50 are loaded before the scenes (so scene files may use what they
+// define at the top level), the rest after. The build's own checks run the data files below.
+const early = engine.filter((f) => parseInt(f, 10) < 50), late = engine.filter((f) => !(parseInt(f, 10) < 50));
+const wrap = (dir, f) => `/* ---- ${posix(relative(here, join(dir, f)))} ---- */\n(function (Deck, THREE) {\n"use strict";\n${read(join(dir, f))}\n})(window.Deck, window.THREE);\n`;
+
+// ---- 3. check the scenes without a browser ----
+// errors stop the build. "New" errors are the Round 8 rules: --legacy-ok lists them as warnings.
+const errors = [], warnings = [];
+let downgraded = 0;
+const warn = (kind, msg) => warnings.push({ kind, msg });
+const newError = (msg) => {
+  if (legacyOk) {
+    downgraded++;
+    warn("legacy", msg);
+  } else errors.push(msg);
+};
+const sandbox = vm.createContext({ console });
+const run = (dir, f, Deck) => {
+  const fn = new vm.Script(`(function (Deck, THREE) {"use strict";\n${read(join(dir, f))}\n})`, { filename: join(dir, f) }).runInContext(sandbox);
+  fn(Deck, undefined);
+};
+const Deck = {};
+// The engine's data files: no THREE, no page. 00-core.js: the scene registry, Deck.zones,
+// Deck.moods. 05-model.js: Deck.platformModel. Both are numbered under 50, so the page has
+// them before any scene file runs.
+const DATA_FILES = ["00-core.js", "05-model.js"];
+for (const f of DATA_FILES) {
+  if (!engine.includes(f)) fatal(`src/engine/${f} is missing: the build reads it to check the scenes`);
+  if (!early.includes(f)) fatal(`src/engine/${f} must be numbered under 50, so it loads before the scenes`);
+  run(engineDir, f, Deck);
+}
+// (D54, the minimap) the map's grammar: Deck.map.parse checks each step's map below
+if (engine.includes("34-map.js")) run(engineDir, "34-map.js", Deck);
+const model = Deck.platformModel;
+if (!model || !Array.isArray(model.parts) || !Array.isArray(model.zones) || !Array.isArray(model.labelKinds)) fatal("src/engine/05-model.js must set Deck.platformModel = { zones, parts, lamps, notes, you, labelKinds }");
+for (const p of model.parts) if (!model.zones.includes(p.zone) || !Deck.zones[p.zone]) fatal(`Deck.platformModel: part "${p.id}" names zone "${p.zone}", which is not a zone`);
+if (new Set(model.parts.map((p) => p.id)).size !== model.parts.length) fatal("Deck.platformModel: two parts share an id");
+
+for (const f of sceneFiles) {
+  const before = Deck.scenes.length;
+  try {
+    run(dirOf[f], f, Deck);
+  } catch (e) {
+    errors.push(`${f}: ${e.message} (scene files must not use THREE or the page outside build() and update())`);
+  }
+  for (const d of Deck.scenes.slice(before)) d._file = f;
+}
+
+// With --only, a detail scene may be built without its story scene: a stand-in stop is added for it.
+const stubs = [];
+if (arg("only", "")) {
+  const have = new Set(Deck.scenes.filter((s) => s.act !== "detail").map((s) => s.station || s.id));
+  for (const d of Deck.scenes.filter((s) => s.act === "detail"))
+    if (!have.has(d.station)) {
+      have.add(d.station);
+      const def = { id: d.station, act: "story", station: d.station, stationName: d.station, title: d.station + " (stand-in)", beats: [{ words: "Stand-in stop.", note: "A stand-in so the details can be built alone." }] };
+      stubs.push("Deck.scene(" + JSON.stringify(def) + ");");
+      Deck.scene(Object.assign({ _file: "(stand-in)", build() {}, update() {} }, def));
+    }
+  if (stubs.length) console.log("added " + stubs.length + " stand-in stop(s) for the details");
+}
+// the stand-in stops come first, as in the page (their code is written before the scene files),
+// so the manifest lists the scenes in the order the deck walks them
+const story = Deck.scenes.filter((s) => s.act !== "detail" && s._file === "(stand-in)").concat(Deck.scenes.filter((s) => s.act !== "detail" && s._file !== "(stand-in)"));
+const detail = Deck.scenes.filter((s) => s.act === "detail");
+const stationOf = {};
+story.forEach((s) => {
+  if (!s.station) s.station = s.id;
+  if (!(s.station in stationOf)) stationOf[s.station] = Object.keys(stationOf).length;
+});
+// a placeholder stop is not part of the deck: the Round 8 word and model rules leave it alone
+const isStandIn = (s) => s._file === "(stand-in)" || dirOf[s._file] === standDir;
+
+// ---- 3a. words ----
+// an exclamation mark is allowed only inside backticks (a quoted real line such as `Apply complete!`)
+const badText = (s) => (/!/.test(s.replace(/`[^`]*`/g, "")) ? "an exclamation mark (outside a quoted `line`)" : /\p{Extended_Pictographic}/u.test(s) ? "an emoji" : null);
+
+// Banned on screen (ROUND8.md D1, D8, D11, D12, D13.6). Matched as whole words, any letter case:
+// "at workspace level" is not "at work", "timestamp" is not "stamp", the mood "firstlight" is not
+// "first light". A space in a phrase also matches a hyphen or a line break; a hyphen also matches
+// a space or nothing ("hand made", "handmade").
+const BANNED = [
+  "at work", "in the lab", "this example's", "the example's", "helper script", "lab.ps1", "laptop", "stands in for",
+  "in a simple set-up", "in this set-up", "approve", "hand change", "by hand", "hand-made", "hand-written", "hero",
+  "blueprint", "stamp", "trick", "answer lamp", "lectern", "unveil", "first light", "gotcha",
+  // Version 7 (design/ROUND8-V7-PLAN.md 3: the build's banned list): whole words; "endpoint" only in
+  // prose (a `databricks_sql_endpoint` in backticks is code and passes)
+  "lab", "lamp", "break-glass", "point it back", "point the stack", "read at", "endpoint",
+];
+// phrases that are allowed inside a backtick code span (they are banned only in prose)
+const PROSE_ONLY = new Set(["endpoint"]);
+// other forms of the same words
+const SP = "[\\s-]+"; // (\s already holds the no-break space)
+const FORMS = {
+  approve: "approv(?:e|es|ed|ing|al|als)", laptop: "laptops?", hero: "hero(?:es)?", "helper script": "helper" + SP + "scripts?", "hand change": "hand" + SP + "change[sd]?",
+  // (Version 8: the noun "stand-in", the story's plain word for the mock provider, is not the verb:
+  // "a stand-in for Databricks" passes; "stands in for", "stand in for" do not)
+  "stands in for": "(?:stands|stood|standing|stand(?=\\s))" + SP + "in" + SP + "for",
+  blueprint: "blueprints?", stamp: "stamp(?:s|ed|ing)?", trick: "tricks?", "answer lamp": "answer" + SP + "lamps?", lectern: "lecterns?", unveil: "unveil(?:s|ed|ing)?", gotcha: "gotchas?",
+  lab: "labs?", lamp: "lamps?", endpoint: "endpoints?",
+};
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const bannedRe = BANNED.map((p) => {
+  const body = FORMS[p] || p.split(" ").map((w) => w.split("-").map(reEsc).join("[\\s-]?")).join("[\\s-]+").replace(/'/g, "['\u2019]");
+  return [p, new RegExp("(?<![A-Za-z0-9_])(?:" + body + ")(?![A-Za-z0-9_])", "i")];
+});
+const bannedIn = (s) => {
+  const hits = [];
+  const prose = s.replace(/`[^`]*`/g, " ");
+  for (const [phrase, re] of bannedRe) {
+    const m = re.exec(PROSE_ONLY.has(phrase) ? prose : s);
+    if (m) hits.push({ phrase, found: m[0] });
+  }
+  return hits;
+};
+const quote = (s) => (s.length > 70 ? s.slice(0, 67) + "..." : s).replace(/\s+/g, " ");
+const sayBanned = (h) => `the banned phrase "${h.phrase}"` + (h.found.toLowerCase() !== h.phrase ? ` (as "${h.found}")` : "");
+
+// every string a scene carries as data, with where it sits. Keys that name things (ids, sources,
+// cameras) are not words on screen and are left out.
+// (D54) "map" holds the minimap's beats ("go service"): names, not words on screen
+const NOT_WORDS = new Set(["id", "station", "objs", "place", "source", "cam", "camFrom", "cams", "mood", "zone", "chapter", "kind", "lang", "backdrop", "face", "show", "focus", "_file", "target", "coach", "map"]);
+function stringsOf(value, path, out, depth = 0) {
+  if (depth > 8) return out; // scene data is shallow; this only guards against an object that holds itself
+  if (typeof value === "string") out.push({ path, text: value });
+  else if (Array.isArray(value)) value.forEach((v, i) => stringsOf(v, `${path}[${i}]`, out, depth + 1));
+  else if (value && typeof value === "object")
+    for (const [k, v] of Object.entries(value)) {
+      if (NOT_WORDS.has(k) || typeof v === "function") continue;
+      stringsOf(v, path ? `${path}.${k}` : k, out, depth + 1);
+    }
+  return out;
+}
+// "beats[2].note" -> "step 2: note"; "panels.plan.title" -> "panel plan: title"
+const sayPath = (p) => p.replace(/^beats\[(\d+)\]\.?/, "step $1: ").replace(/^panels\.([^.[]+)\.?/, "panel $1: ").replace(/^model\[(\d+)\]\.?/, "model entry $1: ");
+
+// Reads a scene file's code once. Returns:
+//   strings  the string literals, [{ text, line }] (labels and lettering are made in build() and
+//            update(), so they are not in the scene's data). Comments are skipped
+//   plain    the code with every comment blanked
+//   bare     the code with comments, the insides of strings and of regular expressions blanked,
+//            so brackets and names found in it are code
+// plain and bare are as long as the code, with its line breaks: an index is the same place in all.
+function scanCode(code) {
+  const out = [];
+  const n = code.length;
+  const plain = code.split(""), bare = code.split("");
+  const blank = (arr, a, b) => {
+    for (let k = a; k < Math.min(b, n); k++) if (arr[k] !== "\n") arr[k] = " ";
+  };
+  let i = 0, line = 1, prev = "", prevWord = "";
+  const regexMayStart = () => prev === "" || "(,=:[!&|?{};+-*%<>~^".includes(prev) || (prev === "w" && ["return", "typeof", "case", "in", "of", "delete", "void", "throw", "do", "else"].includes(prevWord));
+  while (i < n) {
+    const c = code[i], d = code[i + 1];
+    if (c === "\n") {
+      line++;
+      i++;
+    } else if (c === "/" && d === "/") {
+      const i0 = i;
+      while (i < n && code[i] !== "\n") i++;
+      blank(plain, i0, i);
+      blank(bare, i0, i);
+    } else if (c === "/" && d === "*") {
+      const i0 = i;
+      i += 2;
+      while (i < n && !(code[i] === "*" && code[i + 1] === "/")) {
+        if (code[i] === "\n") line++;
+        i++;
+      }
+      i += 2;
+      blank(plain, i0, i);
+      blank(bare, i0, i);
+    } else if (c === '"' || c === "'" || c === "`") {
+      const start = line, i0 = i;
+      let s = "";
+      i++;
+      while (i < n && code[i] !== c) {
+        if (code[i] === "\\") {
+          const e = code[i + 1];
+          const hex = e === "u" ? /^[0-9a-fA-F]{4}/.exec(code.slice(i + 2, i + 6)) : e === "x" ? /^[0-9a-fA-F]{2}/.exec(code.slice(i + 2, i + 4)) : null;
+          if (e === "\n") line++;
+          if (hex) {
+            s += String.fromCharCode(parseInt(hex[0], 16));
+            i += 2 + hex[0].length;
+          } else {
+            s += e === "n" || e === "t" || e === "\n" ? " " : e;
+            i += 2;
+          }
+        } else if (c === "`" && code[i] === "$" && code[i + 1] === "{") {
+          // an expression inside a template: skip to its closing brace
+          let depth = 1;
+          i += 2;
+          while (i < n && depth > 0) {
+            const q = code[i];
+            if (q === "{") depth++;
+            else if (q === "}") depth--;
+            else if (q === '"' || q === "'" || q === "`") {
+              i++;
+              while (i < n && code[i] !== q) i += code[i] === "\\" ? 2 : 1;
+            } else if (q === "\n") line++;
+            i++;
+          }
+          s += " ";
+        } else {
+          if (code[i] === "\n") line++;
+          s += code[i];
+          i++;
+        }
+      }
+      blank(bare, i0 + 1, i);
+      i++;
+      out.push({ text: s, line: start });
+      prev = '"';
+      prevWord = "";
+    } else if (c === "/" && regexMayStart()) {
+      let inClass = false;
+      const i0 = i;
+      i++;
+      while (i < n && code[i] !== "\n") {
+        if (code[i] === "\\") i++;
+        else if (code[i] === "[") inClass = true;
+        else if (code[i] === "]") inClass = false;
+        else if (code[i] === "/" && !inClass) break;
+        i++;
+      }
+      blank(bare, i0 + 1, i);
+      i++;
+      prev = '"';
+      prevWord = "";
+    } else if (/\s/.test(c)) i++;
+    else if (/[A-Za-z_$]/.test(c)) {
+      let w = "";
+      while (i < n && /[\w$]/.test(code[i])) w += code[i++];
+      prev = "w";
+      prevWord = w;
+    } else {
+      prev = c;
+      prevWord = "";
+      i++;
+    }
+  }
+  return { strings: out, plain: plain.join(""), bare: bare.join("") };
+}
+const scanned = new Map();
+const scanFile = (path) => {
+  if (!scanned.has(path)) scanned.set(path, scanCode(read(path)));
+  return scanned.get(path);
+};
+const lineAt = (code, index) => code.slice(0, index).split("\n").length;
+
+// Brackets in bare code. closeOf: the index of the bracket that closes the one at `open`, or -1.
+// piecesOf: what stands between the two, cut at its top-level commas: [[from, to], ...].
+function closeOf(bare, open) {
+  let depth = 0;
+  for (let k = open; k < bare.length; k++) {
+    const c = bare[k];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") {
+      depth--;
+      if (depth === 0) return k;
+    }
+  }
+  return -1;
+}
+function piecesOf(bare, open, close) {
+  const out = [];
+  let depth = 0, a = open + 1;
+  for (let k = open + 1; k < close; k++) {
+    const c = bare[k];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    else if (c === "," && depth === 0) {
+      out.push([a, k]);
+      a = k + 1;
+    }
+  }
+  if (bare.slice(a, close).trim()) out.push([a, close]);
+  return out;
+}
+// [from, to] without the white space at its ends
+const trimPiece = (bare, [a, b]) => {
+  while (a < b && /\s/.test(bare[a])) a++;
+  while (b > a && /\s/.test(bare[b - 1])) b--;
+  return [a, b];
+};
+// A list of line numbers written out in code, as Deck.lines takes it: "[[8, 11], 22, 50]" ->
+// [[8, 11], [22, 22], [50, 50]]; two bare numbers are one pair. Returns null when it is not that.
+function rangesOf(text) {
+  if (!/^\[[\d\s,[\]]*\]$/.test(text.trim())) return null;
+  let v;
+  try {
+    v = JSON.parse(text.replace(/,(\s*\])/g, "$1"));
+  } catch (e) {
+    return null;
+  }
+  if (!Array.isArray(v)) return null;
+  if (v.length === 2 && typeof v[0] === "number" && typeof v[1] === "number") return [v];
+  return v.map((r) => (typeof r === "number" ? [r, r] : Array.isArray(r) && r.length === 1 ? [r[0], r[0]] : r));
+}
+
+// how long a text is, for the budgets: backticks are not counted; a code span's words are
+const wordCount = (s) => s.replace(/`/g, "").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+const sentenceCount = (s) => {
+  // a question followed by its short answer of one or two words ("in place? Else Discard.") is
+  // read as one sentence
+  const plain = s.replace(/`[^`]*`/g, "code").replace(/\b(e\.g|i\.e|etc|vs)\./g, "$1").replace(/\?(\s+[^\s.?!]+(?:\s+[^\s.?!]+)?[.!])/g, ",$1").trim();
+  const ends = (plain.match(/[.?!]+["')\]\u201d]*(?=\s|$)/g) || []).length;
+  return ends + (/[.?!]["')\]\u201d]*$/.test(plain) || !plain ? 0 : 1);
+};
+
+// ---- 3b. a source and its lines, wherever a scene names them ----
+const used = new Set();
+// A capture may be named without its folder ("plan-create", as a screen builder's plan.source):
+// the key it stands for, or the name as given.
+const keyOf = (k) => (typeof k === "string" && !sources[k] && !k.includes("/") && sources["captured-r8/" + k.replace(/\.txt$/, "")] ? "captured-r8/" + k.replace(/\.txt$/, "") : k);
+const checkedSources = new Set(); // "key lines" already checked from a scene's data: the code is not checked again for it
+// Checks { source, lines } and returns the ranges on show, or null when the source is unknown.
+// loose: the lines come from code or from a step's data, where single line numbers are allowed
+// ([[8, 11], 22, 50]) as Deck.lines takes them; a detail panel's lines are pairs only.
+function checkSource(where, given, loose) {
+  const p = Object.assign({}, given, { source: keyOf(given.source) });
+  if (loose && Array.isArray(p.lines)) p.lines = p.lines.length === 2 && p.lines.every((x) => typeof x === "number") ? [p.lines] : p.lines.map((r) => (typeof r === "number" ? [r, r] : r));
+  checkedSources.add(p.source + " " + JSON.stringify(p.lines || null));
+  const src = sources[p.source];
+  if (!src) {
+    if (!useLegacy && legacy[p.source])
+      errors.push(`${where}: source "${p.source}" is a Round 7 source, and the build leaves those out${noLegacy ? " (--no-legacy)" : ""}. Use a Round 8 source: "example/<path under example/>" or "captured-r8/<name>" (design/api/build.md). Only the Round 7 scenes may still use one, with --legacy-ok.`);
+    else {
+      const guess = typeof p.source === "string" ? Object.keys(sources).filter((k) => k === p.source.replace(/\.txt$/, "") || k.endsWith("/" + p.source.split("/").slice(-2).join("/").replace(/\.txt$/, ""))) : [];
+      errors.push(`${where}: unknown source "${p.source}"` + (guess.length ? `. Did you mean "${guess[0]}"?` : ""));
+    }
+    return null;
+  }
+  used.add(p.source);
+  const n = lineCount(src.text);
+  if (src.r8 === "capture" && !p.lines) {
+    errors.push(`${where}: say which lines of ${p.source} to show (lines: [[2, ${src.range[1]}]] is all of it). Line 1 of a capture is its header and is never shown.`);
+    return null;
+  }
+  const ranges = p.lines || [[1, n]];
+  if (!Array.isArray(ranges) || !ranges.length) {
+    errors.push(`${where}: lines must be a list of [from, to] pairs`);
+    return null;
+  }
+  let last = 0;
+  for (const r of ranges) {
+    if (!Array.isArray(r) || r.length !== 2 || !Number.isInteger(r[0]) || !Number.isInteger(r[1]) || r[0] < 1 || r[1] > n || r[0] > r[1]) {
+      errors.push(`${where}: lines ${JSON.stringify(r)} is outside 1..${n} of ${p.source}`);
+      continue;
+    }
+    if (r[0] <= last) errors.push(`${where}: line ranges must go upwards and not overlap`);
+    last = r[1];
+    if (src.r8 === "capture" && r[0] < 2) errors.push(`${where}: lines ${JSON.stringify(r)} starts at line 1 of ${p.source}. Line 1 of a capture is its header (the command, or "SAMPLE OUTPUT"), not output: start at 2`);
+  }
+  const srcLines = linesOf(src.text);
+  if (/^captured(-r8)?\//.test(p.source) && /^\[exit code \d+\]$/.test(srcLines[n - 1]) && ranges.some((r) => r[1] === n) && !p.showExit)
+    errors.push(`${where}: line ${n} of ${p.source} is "[exit code N]", added by the capture script, not printed by the tool. End the range at ${n - 1} (or set showExit: true when the step is about the exit code)`);
+  // a real file may carry a banned word (a rule's own name, say): the build cannot change it, so it only says so
+  for (const r of ranges)
+    if (Array.isArray(r) && src.r8)
+      for (let k = r[0]; k <= Math.min(r[1], n); k++)
+        for (const h of bannedIn(srcLines[k - 1] || "")) warn("other", `${where}: line ${k} of ${p.source} is on show and contains "${h.found}" (${sayBanned(h)}). Pick lines without it, or make sure the words beside it never use it`);
+  return ranges;
+}
+
+// The tag and the command line of a Round 8 capture, on a panel or on one step of it.
+function checkTag(where, key, tag) {
+  const src = sources[key];
+  if (src && src.sample && tag !== undefined && !/sample output/i.test(String(tag))) errors.push(`${where}: no tool printed ${key}, so its tag must say "sample output" (leave tag out, or write "sample output · ...")`);
+}
+function checkCmd(where, key, given) {
+  const src = sources[key];
+  if (!src || src.r8 !== "capture" || given === undefined || given === false) return;
+  const cmd = String(given);
+  if (src.plan) errors.push(`${where}: a plan panel shows no command line (the plan was printed through a test run with pretend providers; the tag says so). Take cmd out`);
+  else if (src.sample) {
+    if (!/^(terraform|python3?)\b/.test(cmd) || !src.header.includes(cmd)) errors.push(`${where}: cmd "${cmd}" is not the command ${key} stands for. Its header says: "${quote(src.header.replace(/^SAMPLE OUTPUT:\s*/, ""))}"`);
+  } else if (!(src.fullCmd === cmd || src.fullCmd.startsWith(cmd + " ") || src.fullCmd.startsWith(cmd + ","))) errors.push(`${where}: cmd "${cmd}" is not the command that printed ${key}. Leave cmd out to show "${src.cmd}"`);
+}
+
+// ---- 3c. every scene ----
+const moodNames = Object.keys(Deck.moods || {}), zoneNames = Object.keys(Deck.zones || {});
+const MODEL_KEYS = ["at", "tile", "add", "lamp", "note", "label", "you", "hold", "pulse", "land", "goal"];
+const placed = new Map(), lit = new Map(), noted = new Map(), taught = new Map(), goalAt = new Map();
+// Version 7: the moves, cards and ⊕ names of the whole build (design/ROUND8-V7-PLAN.md 2.1)
+const moves = [], cardSteps = [];
+const PLACE_KEYS = Deck.place && Array.isArray(Deck.place.keys) ? new Set(Deck.place.keys) : null;
+const isWord = (v) => typeof v === "string" && v.trim().length > 0;
+let youAt = "", anyModel = false, termProblems = 0;
+
+// A camera pose's numbers (design/api/world.md, section 1). `phone` is the pose on a narrow screen:
+// { pos, look, fov, fog, exact, k } with any of them left out, or the short form [k, dx, dy, dz].
+const fin = (v) => typeof v === "number" && Number.isFinite(v);
+const vec = (v, n) => Array.isArray(v) && v.length === n && v.every(fin);
+const showValue = (v) => (Array.isArray(v) ? "[" + v.map(showValue).join(", ") + "]" : typeof v === "number" || v === undefined ? String(v) : JSON.stringify(v));
+const PHONE_KEYS = ["pos", "look", "fov", "fog", "exact", "k"];
+function checkPose(where, p, phone) {
+  if (phone && Array.isArray(p)) {
+    if (!p.length || p.length > 4 || !p.every(fin)) newError(`${where}: the short form is [k, dx, dy, dz], one to four finite numbers, not ${showValue(p)}`);
+    else if (!(p[0] > 0)) newError(`${where}: k (the first number) must be more than 0, not ${showValue(p[0])}`);
+    return;
+  }
+  if (!p || typeof p !== "object" || Array.isArray(p)) {
+    newError(`${where}: must be ${phone ? "{ pos, look, fov, fog, exact, k } or [k, dx, dy, dz]" : "{ pos, look, fov }"}, not ${showValue(p)}`);
+    return;
+  }
+  for (const k of ["pos", "look"]) if (p[k] !== undefined && !vec(p[k], 3)) newError(`${where}: ${k} must be three finite numbers [x, y, z], not ${showValue(p[k])}`);
+  if (p.fov !== undefined && !(fin(p.fov) && p.fov >= 5 && p.fov <= 120)) newError(`${where}: fov must be a number of degrees from 5 to 120, not ${showValue(p.fov)}`);
+  if (p.fog !== undefined && !(vec(p.fog, 2) && p.fog[0] < p.fog[1])) newError(`${where}: fog must be [near, far], two finite numbers with near first, not ${showValue(p.fog)}`);
+  if (vec(p.pos, 3) && vec(p.look, 3) && p.pos.every((x, i) => x === p.look[i])) newError(`${where}: the camera stands on the point it looks at (${showValue(p.pos)})`);
+  if (!phone) return;
+  if (p.k !== undefined && !(fin(p.k) && p.k > 0)) newError(`${where}: k must be a finite number over 0, not ${showValue(p.k)}`);
+  for (const k of Object.keys(p)) if (!PHONE_KEYS.includes(k)) newError(`${where}: unknown key "${k}". A phone pose takes ${PHONE_KEYS.join(", ")}`);
+}
+function checkCam(where, c) {
+  if (!c || typeof c !== "object" || Array.isArray(c)) return; // not a plain entry: the page and tools/walk.mjs check it
+  checkPose(where, c, false);
+  if (c.phone !== undefined) checkPose(`${where}: phone`, c.phone, true);
+}
+const reportedText = {}; // per file: the strings already checked as scene data
+
+for (const s of Deck.scenes) {
+  const at = `${s._file} [${s.id}]`;
+  if (!s.title) errors.push(`${at}: needs a title`);
+  if (!s.beats.length) errors.push(`${at}: needs at least one step in beats`);
+  for (const [i, b] of s.beats.entries()) {
+    const where = `${at} step ${i}`;
+    // (Version 7: a card step has no narration: the card is all it says)
+    if (!b.note && !(b.card && typeof b.card === "object")) errors.push(`${where}: needs a note (the narration)`);
+    for (const k of ["words", "caption", "note", "callout", "part"]) {
+      if (typeof b[k] !== "string") continue;
+      const bad = badText(b[k]);
+      if (bad) errors.push(`${where}: ${k} contains ${bad}`);
+    }
+    // a part's opening line (ROUND8-OVERVIEW section 2): one short line, on the first step of a stop
+    if (b.part !== undefined) {
+      if (typeof b.part !== "string" || !b.part.trim()) newError(`${where}: part is the part's opening line, a string`);
+      else if (b.part.length > 52) newError(`${where}: part is ${b.part.length} characters; at most 52 (one line on a 400px phone)`);
+      if (i !== 0) newError(`${where}: part belongs on the first step of a stop (the part's opening line)`);
+      if (s.act === "detail") newError(`${where}: part belongs on a story step`);
+    }
+    if (typeof b.note === "string" && !isStandIn(s)) {
+      const w = wordCount(b.note), n = sentenceCount(b.note);
+      if (w > 40) warn("note", `${where}: note is ${w} words; at most 40`);
+      if (n > 3) warn("note", `${where}: note is ${n} sentences; at most three`);
+    }
+    // Round 8: mood and zone on a step. zone: false on a step says "no zone in the top line for
+    // this step" (all four are in view), whatever the scene's zone is
+    if (b.mood !== undefined && !Deck.moods[b.mood]) newError(`${where}: mood "${b.mood}" is not in Deck.moods (${moodNames.join(", ")})`);
+    if (b.zone !== undefined && b.zone !== false && !Deck.zones[b.zone]) newError(`${where}: zone ${JSON.stringify(b.zone)} is not in Deck.zones (${zoneNames.join(", ")}; or zone: false for a step with no zone)`);
+    // Round 8: the term a step teaches (the page's Terms list): { word, means }, or a list of them.
+    // A word is taught once in the whole deck
+    if (b.term !== undefined && !isStandIn(s)) {
+      const list = Array.isArray(b.term) ? b.term : [b.term];
+      const before = errors.length + downgraded;
+      if (s.act === "detail") newError(`${where}: term belongs on a story step: the Terms list reads the story's steps only`);
+      if (!list.length) newError(`${where}: term is an empty list. Leave term out, or give { word: "...", means: "..." }`);
+      for (const [k, t] of list.entries()) {
+        const tw = list.length > 1 ? `${where}: term ${k}` : `${where}: term`;
+        if (!t || typeof t !== "object" || Array.isArray(t)) {
+          newError(`${tw} must be { word: "...", means: "..." }, not ${JSON.stringify(t)}`);
+          continue;
+        }
+        const word = typeof t.word === "string" ? t.word.trim() : "", means = typeof t.means === "string" ? t.means.trim() : "";
+        if (!word) newError(`${tw} needs word (the term, as the step writes it)${means ? `: it only says what it means ("${quote(means)}")` : ""}`);
+        if (!means) newError(`${tw}${word ? ` "${word}"` : ""} needs means (what it is, in plain words)`);
+        for (const [name, text] of [["word", word], ["means", means]]) {
+          const bad = text && badText(text);
+          if (bad) errors.push(`${tw}: ${name} contains ${bad}`);
+        }
+        // one plain line in the Terms list (the page's own limit: Deck.termList)
+        // (Version 8: 150, not 120: the binding story's term 13, "your branch's plan", is 142)
+        if (means.length > 150) newError(`${tw} "${word}": means is ${means.length} characters; at most 150 (one plain line)`);
+        if (word) {
+          const key = word.toLowerCase().replace(/[`\s]+/g, " ").trim();
+          if (taught.has(key)) newError(`${tw} "${word}" is taught twice (first at ${taught.get(key).at}). A word is taught once in the deck: keep the step where it is first needed`);
+          else taught.set(key, { at: `${s.id}.${i}`, word, means });
+        }
+      }
+      termProblems += errors.length + downgraded - before;
+    }
+  }
+  // Round 8: mood and zone on a scene
+  if (s.mood !== undefined && !Deck.moods[s.mood]) newError(`${at}: mood "${s.mood}" is not in Deck.moods (${moodNames.join(", ")})`);
+  if (s.zone === false) newError(`${at}: zone: false belongs on a step. Leave zone off the scene and put it on the steps that have one`);
+  else if (s.zone !== undefined && !Deck.zones[s.zone]) newError(`${at}: zone "${s.zone}" is not in Deck.zones (${zoneNames.join(", ")})`);
+  // Round 8: every plain cams entry, and its phone pose, must hold finite numbers
+  if (s.cams && typeof s.cams === "object") for (const [name, c] of Object.entries(s.cams)) checkCam(`${at} cam "${name}"`, c);
+  for (const k of ["cam", "backdrop"]) if (s.act === "detail" && s[k] && typeof s[k] === "object") checkCam(`${at} ${k}`, s[k]);
+
+  // Round 8: banned phrases in the scene's own words
+  if (!isStandIn(s)) {
+    const seen = (reportedText[s._file] = reportedText[s._file] || new Set());
+    for (const { path, text } of stringsOf(s, "", [])) {
+      seen.add(text);
+      for (const h of bannedIn(text)) newError(`${at} ${sayPath(path)} contains ${sayBanned(h)}: "${quote(text)}"`);
+    }
+  }
+
+  // Round 8: the model option (design/ROUND8-STORY.md 2.9): what this scene adds to "the platform so far"
+  if (s.model !== undefined && !isStandIn(s)) {
+    anyModel = true;
+    if (s.act === "detail") newError(`${at}: model belongs on a story scene; a detail page changes nothing on the strip`);
+    else if (!Array.isArray(s.model)) newError(`${at}: model must be a list: model: [{ at: 3, tile: "github", add: ["config"], label: "part: the config file" }]`);
+    else {
+      const stepsSeen = new Set();
+      for (const [i, m] of s.model.entries()) {
+        const mw = `${at} model entry ${i}`;
+        if (!m || typeof m !== "object" || Array.isArray(m)) {
+          newError(`${mw}: must be an object with at and any of ${MODEL_KEYS.slice(1).join(", ")}`);
+          continue;
+        }
+        for (const k of Object.keys(m)) if (!MODEL_KEYS.includes(k)) newError(`${mw}: unknown key "${k}". Allowed: ${MODEL_KEYS.join(", ")}`);
+        if (!Number.isInteger(m.at) || m.at < 0) newError(`${mw}: at must be a step index (0 is the first step)`);
+        else if (m.at >= s.beats.length) newError(`${mw}: at ${m.at} is beyond the scene's steps (it has ${s.beats.length}: 0 to ${s.beats.length - 1})`);
+        else if (m.label !== undefined) {
+          // the strip merges two entries on one step, and a step has room for one label only
+          if (stepsSeen.has(m.at)) warn("other", `${mw}: a second label at step ${m.at}; only one shows. Keep the one that matters ("safeguard:" wins over "part:")`);
+          stepsSeen.add(m.at);
+        }
+        const stepId = `${s.id}.${m.at}`;
+        if (m.pulse !== undefined) {
+          // a mark may carry its own delay after the landing: "light:2~2.1" (seconds, 0 to 9.9)
+          const nGoals = Deck.goals ? Deck.goals.list.length : 0;
+          const ok = (k0) => typeof k0 === "string" && /^[^~]+(~\d(\.\d)?)?$/.test(k0) && ((k) => k === "all" || k === "you" || (/^tile:/.test(k) && model.zones.includes(k.slice(5))) || (/^part:/.test(k) && model.parts.some((p) => p.id === k.slice(5))) || (/^light:\d+$/.test(k) && +k.slice(6) >= 1 && +k.slice(6) <= model.lamps) || (/^goal:\d$/.test(k) && +k.slice(5) >= 1 && +k.slice(5) <= nGoals))(k0.split("~")[0]);
+          if (!Array.isArray(m.pulse) || !m.pulse.length || !m.pulse.every(ok)) newError(`${mw}: pulse must be a list of marks already on the strip ("tile:github", "part:config", "light:1", "goal:1", "you", "all"), not ${JSON.stringify(m.pulse)}`);
+        }
+        if (m.land !== undefined && !(typeof m.land === "number" && m.land >= 0 && m.land <= 1)) newError(`${mw}: land must be a number from 0 to 1 (when in the step the entry lands), not ${JSON.stringify(m.land)}`);
+        if (m.land !== undefined && s.beats[m.at] && s.beats[m.at].predict) newError(`${mw}: land on a question step does nothing (its entry lands when the viewer picks)`);
+        if (m.tile !== undefined && !model.zones.includes(m.tile)) newError(`${mw}: tile "${m.tile}" is not a zone of the model (${model.zones.join(", ")})`);
+        if (m.add !== undefined) {
+          if (!Array.isArray(m.add)) newError(`${mw}: add must be a list of part ids, for example add: ["config"]`);
+          else
+            for (const id of m.add) {
+              if (!model.parts.some((p) => p.id === id)) newError(`${mw}: unknown part id "${id}". Parts: ${model.parts.map((p) => p.id).join(", ")}`);
+              else if (placed.has(id)) newError(`${mw}: part "${id}" is added twice (first at ${placed.get(id)})`);
+              else placed.set(id, stepId);
+            }
+        }
+        if (m.lamp !== undefined) {
+          if (!Number.isInteger(m.lamp) || m.lamp < 1 || m.lamp > model.lamps) newError(`${mw}: lamp must be 1 to ${model.lamps}, not ${JSON.stringify(m.lamp)}`);
+          else if (lit.has(m.lamp)) newError(`${mw}: lamp ${m.lamp} is lit twice (first at ${lit.get(m.lamp)})`);
+          else lit.set(m.lamp, stepId);
+        }
+        if (m.note !== undefined) {
+          if (!Number.isInteger(m.note) || m.note < 1 || m.note > model.notes) newError(`${mw}: note must be a checklist line, 1 to ${model.notes}, not ${JSON.stringify(m.note)}`);
+          else if (noted.has(m.note)) newError(`${mw}: checklist line ${m.note} is gained twice (first at ${noted.get(m.note)})`);
+          else noted.set(m.note, stepId);
+        }
+        if (m.goal !== undefined) {
+          const nGoals = Deck.goals ? Deck.goals.list.length : 0;
+          if (!nGoals) newError(`${mw}: goal ${JSON.stringify(m.goal)}, but the deck has no goals: call Deck.goals.define({ goals: [...] }) beside Deck.platform.define (05-place.js)`);
+          else if (!Number.isInteger(m.goal) || m.goal < 1 || m.goal > nGoals) newError(`${mw}: goal must be 1 to ${nGoals} (the ring it reaches), not ${JSON.stringify(m.goal)}`);
+          else if (goalAt.has(m.goal)) newError(`${mw}: goal ${m.goal} is reached twice (first at ${goalAt.get(m.goal)})`);
+          else goalAt.set(m.goal, stepId);
+        }
+        if (m.you !== undefined) {
+          if (m.you !== true) newError(`${mw}: you must be true (it fills the last mark)`);
+          else if (youAt) newError(`${mw}: you is placed twice (first at ${youAt})`);
+          else youAt = stepId;
+        }
+        if (m.label !== undefined) {
+          if (typeof m.label !== "string" || !model.labelKinds.some((k) => m.label.startsWith(k + " "))) newError(`${mw}: label ${JSON.stringify(m.label)} must start with one of ${model.labelKinds.map((k) => '"' + k + ' "').join(", ")}`);
+          // 41: the story's longest label, "safeguard: the plan after the admin stack" (ROUND8-OVERVIEW section 3)
+          if (typeof m.label === "string" && m.label.length > 41) newError(`${mw}: label "${m.label}" is ${m.label.length} characters; at most 41`);
+        }
+      }
+    }
+  }
+
+  if (s.act !== "detail") {
+    if (s.objs) {
+      const src = story.find((x) => x.id === s.objs);
+      if (!src) errors.push(`${at}: objs names "${s.objs}", which is not a story scene`);
+      else if (story.indexOf(src) > story.indexOf(s)) errors.push(`${at}: objs names "${s.objs}", which is built later; it must come earlier in file order`);
+      else if (typeof src.build !== "function") errors.push(`${at}: objs names "${s.objs}", which has no build`);
+    } else if (typeof s.build !== "function") warn("other", `${at}: no build(ctx), so this stop has no picture`);
+    if (s.build && !s.objs && typeof s.update !== "function") warn("other", `${at}: no update(s, objs), so nothing moves between steps`);
+    const cams = typeof s.cams === "function" ? null : s.cams || {};
+    // (Version 12, ROUND8.md D51 point 3; ROUND8-INTERACTION 11) an optional stop (Go deeper) comes
+    // after the story and is no part of it: no goal, no ring segment, no move, no question, no ⊕
+    if (s.optional) {
+      if (s.optional !== true) errors.push(`${at}: optional is true or left out`);
+      for (const e of Array.isArray(s.model) ? s.model : []) if (e && (e.goal !== undefined || e.lamp !== undefined)) newError(`${at}: an optional stop reaches no goal and lights no ring segment (model: { goal } or { lamp })`);
+    }
+    for (const [i, b] of s.beats.entries()) {
+      const where = `${at} step ${i}`;
+      if (s.optional) for (const k of ["doit", "predict", "explore", "ask", "act", "coach"]) if (b[k] !== undefined) newError(`${where}: an optional stop's step has no ${k} (Go deeper: watched steps and one check; ROUND8-INTERACTION 11)`);
+      if (b.recap !== undefined) {
+        if (!s.optional || i !== s.beats.length - 1 || !Array.isArray(b.check)) newError(`${where}: recap is the Done row of an optional stop's last step, under its check`);
+        if (!isWord(b.recap) || b.recap.length > 150) newError(`${where}: recap is one Done row, 150 characters or fewer`);
+        else for (const h of bannedIn(b.recap)) newError(`${where}: recap contains ${sayBanned(h)}`);
+      }
+      if (!b.words) errors.push(`${where}: needs words (the headline)`);
+      else if (b.words.length > 60 && !isStandIn(s)) warn("headline", `${where}: headline is ${b.words.length} characters; at most 60`);
+      if (typeof b.caption === "string" && b.caption.length > 70 && !isStandIn(s)) warn("caption", `${where}: caption is ${b.caption.length} characters; at most 70`);
+      if (b.cam && cams && !cams[b.cam]) errors.push(`${where}: cam "${b.cam}" is not in cams`);
+      if (b.predict) {
+        const pr = b.predict;
+        if (!Array.isArray(pr.options) || pr.options.length < 2 || pr.options.length > 4) errors.push(`${where}: predict needs 2 to 4 options`);
+        else {
+          // the answer must be one of the options, named by its place in the list
+          if (typeof pr.answer === "string" && pr.options.includes(pr.answer)) errors.push(`${where}: predict.answer must be the index of the right option: use ${pr.options.indexOf(pr.answer)}, not the option's words`);
+          else if (!(Number.isInteger(pr.answer) && pr.answer >= 0 && pr.answer < pr.options.length)) errors.push(`${where}: predict.answer ${JSON.stringify(pr.answer)} is not one of the ${pr.options.length} options (use the index of the right one, 0 to ${pr.options.length - 1})`);
+          for (const [k, o] of pr.options.entries()) if (typeof o === "string" && o.length > 28 && !isStandIn(s)) warn("option", `${where}: option ${k} is ${o.length} characters; at most 28 ("${quote(o)}")`);
+        }
+        if (!pr.why) errors.push(`${where}: predict needs why (one or two sentences shown after the pick)`);
+        // the question is the headline, or (ROUND8-OVERVIEW docs.0) the caption or the note's last sentence
+        if (!/\?$/.test(b.words || "") && !/\?$/.test(String(b.caption || "").trim()) && !/\?$/.test(String(b.note || "").trim())) errors.push(`${where}: a predict step's words (or its caption, or its note's last sentence) must be the question, ending with ?`);
+      }
+      if (b.act && typeof b.act !== "string") errors.push(`${where}: act must be the button's text, a short imperative like "Open the pull request"`);
+      if (b.act && i === s.beats.length - 1) errors.push(`${where}: an act step cannot be the last step; its result is the next step`);
+      if (b.act && !isStandIn(s)) warn("other", `${where}: act is retired (Version 7): a viewer's move is doit: { at, target, say, done } on the step it happens in`);
+      // ---- Version 7: card, doit, explore, coach (design/ROUND8-V7-PLAN.md 2.1) ----
+      const stepId = `${s.id}.${i}`;
+      const textOk = (what, v) => {
+        const bad = typeof v === "string" && badText(v.replace(/\u2713/g, ""));
+        if (bad) errors.push(`${where}: ${what} contains ${bad}`);
+      };
+      if (b.card !== undefined) {
+        const c = b.card;
+        cardSteps.push({ stepId, kind: c && c.kind, s, i });
+        if (!c || typeof c !== "object" || Array.isArray(c)) newError(`${where}: card must be { kind: "mission" | "chapter" | "final", ... }`);
+        else {
+          // R12: the mission card may carry the deck's first term (it enters the Terms list; nothing draws it)
+          for (const k of ["note", "caption", "predict", "doit", "explore", "term", "act", "ask"]) if (b[k] !== undefined && !(k === "term" && c && c.kind === "mission")) newError(`${where}: a card step has no ${k} (the card is all it says; ROUND8-V7-PLAN 2.1)`);
+          if (!isWord(b.words)) newError(`${where}: a card step still needs words (its headline, for All slides and links; not drawn while the card shows)`);
+          if (c.kind === "mission") {
+            const allowed = ["kind", "header", "title", "rows", "lead", "how", "button"];
+            for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (mission) has an unknown key "${k}". It takes ${allowed.join(", ")}`);
+            if (c.header !== "YOUR MISSION") newError(`${where}: card.header is "YOUR MISSION" (the overview's 1.1), not ${JSON.stringify(c.header)}`);
+            if (!isWord(c.title)) newError(`${where}: card.title is the mission's title ("You've joined the AI/ML platform team.")`);
+            if (!Array.isArray(c.rows) || c.rows.length !== 2 || !c.rows.every(isWord)) newError(`${where}: card.rows is the overview's 1.1 rows 1 and 2, two strings`);
+            if (!isWord(c.lead)) newError(`${where}: card.lead is "**By the end you'll know**"`);
+            if (!isWord(c.how)) newError(`${where}: card.how is the overview's 1.1 "how" row`);
+            if (c.button !== "Start") newError(`${where}: card.button is "Start", not ${JSON.stringify(c.button)}`);
+            if (i !== 0) newError(`${where}: the mission card is the first step of its stop`);
+          } else if (c.kind === "chapter" && c.optional) {
+            // (Version 12) an optional stop's own card (Go deeper): no goal; its header is its own
+            const allowed = ["kind", "optional", "header", "title", "youll"];
+            for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (optional chapter) has an unknown key "${k}". It takes ${allowed.join(", ")}`);
+            if (!s.optional || i !== 0) newError(`${where}: an optional chapter card is the first step of an optional stop (optional: true)`);
+            if (!isWord(c.header)) newError(`${where}: card.header is its own header line ("GO DEEPER · OPTIONAL")`);
+            if (!isWord(c.title) || c.title.length > 40) newError(`${where}: card.title is the chapter's title, 40 characters or fewer`);
+            if (!isWord(c.youll) || c.youll.length > 150) newError(`${where}: card.youll is its "You'll" line, 150 characters or fewer`);
+            textOk("card.header", c.header);
+          } else if (c.kind === "chapter") {
+            const allowed = ["kind", "goal", "title", "youll"];
+            for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (chapter) has an unknown key "${k}". It takes ${allowed.join(", ")} (the header, the Done row and the length are computed)`);
+            const nGoals = Deck.goals ? Deck.goals.list.length : 0;
+            if (!Number.isInteger(c.goal) || c.goal < 1 || c.goal > Math.max(1, nGoals)) newError(`${where}: card.goal must be 1 to ${nGoals || 3} (the goal this chapter serves), not ${JSON.stringify(c.goal)}`);
+            if (!isWord(c.title)) newError(`${where}: card.title is the chapter's title`);
+            // (the plan's cap was 32; the binding overview's chapter 3 title, "Three mistakes, and how to
+            // spot them", is 36: two lines at most on a phone's sheet, which 40 keeps)
+            else if (c.title.length > 40) newError(`${where}: card.title is ${c.title.length} characters; at most 40 (two lines on a phone's sheet)`);
+            if (!isWord(c.youll)) newError(`${where}: card.youll is the chapter's "You'll" line`);
+            else if (c.youll.length > 150) newError(`${where}: card.youll is ${c.youll.length} characters; at most 150`);
+          } else if (c.kind === "final") {
+            const allowed = ["kind", "title", "last", "header", "deeper"];
+            for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (final) has an unknown key "${k}". It takes ${allowed.join(", ")} (the rows come from Deck.goals; the buttons are the engine's)`);
+            if (!isWord(c.title)) newError(`${where}: card.title is "Mission complete."`);
+            if (!isWord(c.last)) newError(`${where}: card.last is the final card's last line`);
+            // (Version 12) the line into an optional stop (Go deeper), its minutes computed
+            if (c.deeper !== undefined && (!isWord(c.deeper) || c.deeper.length > 100)) newError(`${where}: card.deeper is one line, 100 characters or fewer`);
+            if (i !== s.beats.length - 1) newError(`${where}: the final card is the last step of its stop`);
+          } else newError(`${where}: card.kind must be "mission", "chapter" or "final", not ${JSON.stringify(c.kind)}`);
+          for (const k of ["title", "youll", "how", "last", "lead", "deeper"]) textOk("card." + k, c[k]);
+          for (const r of Array.isArray(c.rows) ? c.rows : []) textOk("card.rows", r);
+        }
+      }
+      // (D54, the minimap: 34-map.js) map: ["go service", "plan yard~change:analytics"]: each beat a verb and a place
+      if (b.map !== undefined) {
+        if (!Array.isArray(b.map) || !b.map.length) newError(`${where}: map is a list of beats, like ["go service", "plan yard"]`);
+        else if (Deck.map && Deck.map.parse)
+          for (const [k, m] of b.map.entries()) {
+            const r = Deck.map.parse(m);
+            if (r.error) newError(`${where}: map beat ${k}: ${r.error}`);
+          }
+      }
+      if (b.doit !== undefined) {
+        const d = b.doit;
+        moves.push(stepId);
+        if (!d || typeof d !== "object" || Array.isArray(d)) newError(`${where}: doit must be { at, target, say, done }`);
+        else {
+          for (const k of Object.keys(d)) if (!["at", "target", "say", "done"].includes(k)) newError(`${where}: doit has an unknown key "${k}". It takes at, target, say, done`);
+          if (!(typeof d.at === "number" && d.at >= 0.15 && d.at <= 0.6)) newError(`${where}: doit.at is the step's progress where it holds, 0.15 to 0.6, not ${JSON.stringify(d.at)}`);
+          if (!isWord(d.target) || !/^[a-z0-9][a-z0-9_-]*$/i.test(d.target)) newError(`${where}: doit.target is the id of a control on the step's screen ("trigger", "row-44"), not ${JSON.stringify(d.target)}`);
+          if (!isWord(d.say) || !d.say.startsWith("Your move:")) newError(`${where}: doit.say starts with "Your move:", not ${JSON.stringify(d.say)}`);
+          else if (d.say.length > 36) newError(`${where}: doit.say is ${d.say.length} characters; at most 36 (one line on a phone)`);
+          if (!isWord(d.done) || !d.done.startsWith("\u2713")) newError(`${where}: doit.done starts with "\u2713", not ${JSON.stringify(d.done)}`);
+          else if (d.done.length > 60) newError(`${where}: doit.done is ${d.done.length} characters; at most 60`);
+          textOk("doit.say", d.say);
+          textOk("doit.done", d.done);
+          if (b.predict) newError(`${where}: a step is never both a move and a question (doit and predict)`);
+          if (b.explore && isWord(d.target) && Object.prototype.hasOwnProperty.call(b.explore, "cell." + d.target)) newError(`${where}: doit.target "${d.target}" is also an explore key: a viewer tapping it for its meaning would make the move`);
+        }
+      }
+      if (b.explore !== undefined) {
+        const ex = b.explore;
+        if (!ex || typeof ex !== "object" || Array.isArray(ex)) newError(`${where}: explore must be { "<label key>" | "cell.<id>": "one plain line", ... }`);
+        else {
+          if (b.predict) newError(`${where}: no ⊕ on a question step (its why uses the narration's place)`);
+          for (const [k, line] of Object.entries(ex)) {
+            if (!/^cell\./.test(k) && PLACE_KEYS && !PLACE_KEYS.has(k)) newError(`${where}: explore key "${k}" is not a label of the place (Deck.place.keys: ${[...PLACE_KEYS].join(", ")}) nor "cell.<id>"`);
+            if (/^cell\.$/.test(k)) newError(`${where}: explore key "cell." needs the cell's id`);
+            if (!isWord(line)) newError(`${where}: explore "${k}" needs its one plain line`);
+            else if (line.length > 90) newError(`${where}: explore "${k}" is ${line.length} characters; at most 90`);
+            textOk(`explore "${k}"`, line);
+          }
+        }
+      }
+      if (b.coach !== undefined) {
+        if (typeof b.coach !== "string" || !b.explore || !Object.prototype.hasOwnProperty.call(b.explore, b.coach)) newError(`${where}: coach names one key of this step's explore (the ⊕ the one-time hint points at), not ${JSON.stringify(b.coach)}`);
+      }
+      if (b.ask && !/\?$/.test(b.words || "")) errors.push(`${where}: a question step (ask: true) needs words that end with a question mark`);
+      if (!b.ask && !b.predict && /\?$/.test(b.words || "")) warn("other", `${where}: the headline is a question; add ask: true so the learner is told to think first`);
+    }
+  } else {
+    if (!(s.station in stationOf)) errors.push(`${at}: station "${s.station}" has no story scene`);
+    const panels = s.panels || {};
+    if (!Object.keys(panels).length) errors.push(`${at}: a detail scene needs panels`);
+    const visible = {};
+    for (const [key, p] of Object.entries(panels)) {
+      const pw = `${at} panel ${key}`;
+      if (!["file", "term", "table"].includes(p.kind)) errors.push(`${pw}: kind must be file, term or table`);
+      // folder names of the example never show (ROUND8.md D7): a copy is titled like the real file
+      for (const k of ["title", "tag"])
+        if (typeof p[k] === "string" && /example\/|gotchas|_capture|before\/|captured-r8/.test(p[k])) newError(`${pw}: ${k} "${p[k]}" shows a folder name of the example. Name the repo and the path inside it ("config repo · environments/dev.yml"); say what differs in the tag`);
+      if (p.kind === "table") {
+        if (!Array.isArray(p.rows) || !p.rows.length) errors.push(`${pw}: a table needs rows`);
+        visible[key] = [[1, (p.rows || []).length]];
+        continue;
+      }
+      const ranges = checkSource(pw, p);
+      if (!ranges) {
+        visible[key] = null; // already reported: do not also complain about each focus on it
+        continue;
+      }
+      visible[key] = ranges;
+      const src = sources[keyOf(p.source)];
+      if (src.r8 === "capture") {
+        // Round 8 output: line 1 is the header and gives the command and whether a tool printed it
+        if (p.kind !== "term") errors.push(`${pw}: ${p.source} is output; its panel must be kind: "term"`);
+        checkTag(pw, p.source, p.tag);
+        checkCmd(pw, p.source, p.cmd);
+      } else if (src.r8 === "file") {
+        if (p.kind !== "file") errors.push(`${pw}: ${p.source} is a file; its panel must be kind: "file"`);
+        if (src.copy && !p.tag) errors.push(`${pw}: ${p.source} is a changed copy of the real file, shown under the real file's title. Give the panel a tag that says what differs (for example tag: "${src.copy === "before" ? "before the change" : "with the mistyped key"}")`);
+      } else {
+        // Round 7 sources
+        if (p.kind === "term" && !p.cmd) errors.push(`${pw}: a term panel needs cmd, the real command that produced the output`);
+        if (p.kind === "term" && p.cmd && !/^(terraform|python3?|find|cat|shasum|ls|\.\\scripts\\lab\.ps1)\b/.test(p.cmd)) errors.push(`${pw}: cmd must be the real command that produced the output (terraform, python, python3, find, cat, ls, shasum, or .\\scripts\\lab.ps1 for a captured/lab-* file; see content/FACTS.md), not "${p.cmd}".`);
+        if (p.kind === "term" && /^\.\\scripts\\lab\.ps1/.test(p.cmd || "") && !/^captured\/lab-/.test(p.source)) errors.push(`${pw}: only a captured/lab-* file may be shown as lab.ps1 output`);
+        if (p.kind === "term" && /^captured\/lab-/.test(p.source) && !/^\.\\scripts\\lab\.ps1/.test(p.cmd || "")) errors.push(`${pw}: ${p.source} is lab.ps1 output; cmd must start with .\\scripts\\lab.ps1`);
+        if (p.kind === "term" && !/^captured\//.test(p.source)) errors.push(`${pw}: a term panel must show a captured output (source "captured-r8/..." or, for Round 7, "captured/...")`);
+      }
+    }
+    for (const [i, b] of s.beats.entries()) {
+      const where = `${at} step ${i}`;
+      if (!b.callout) errors.push(`${where}: needs a callout (one sentence)`);
+      const show = b.show || Object.keys(panels);
+      if (show.length > 2) errors.push(`${where}: shows ${show.length} panels; at most 2 fit`);
+      for (const k of show) if (!panels[k]) errors.push(`${where}: show names unknown panel "${k}"`);
+      // a step may give a panel its own tag or command line for that step: tag: { <panel key>: "..." }
+      for (const name of ["tag", "cmd"])
+        if (b[name] && typeof b[name] === "object")
+          for (const [k, v] of Object.entries(b[name])) {
+            if (!panels[k]) errors.push(`${where}: ${name} names unknown panel "${k}"`);
+            else if (name === "tag") checkTag(`${where} tag of panel ${k}`, panels[k].source, v);
+            else checkCmd(`${where} cmd of panel ${k}`, panels[k].source, v);
+          }
+      for (const [k, ranges] of Object.entries(b.focus || {})) {
+        if (!panels[k]) {
+          errors.push(`${where}: focus names unknown panel "${k}"`);
+          continue;
+        }
+        if (!show.includes(k)) errors.push(`${where}: focus is on panel "${k}" but it is not shown in this step`);
+        if (visible[k] === null) continue;
+        for (const r of ranges) {
+          const inside = (visible[k] || []).some((v) => r[0] >= v[0] && r[1] <= v[1]);
+          if (!inside) errors.push(`${where}: focus ${JSON.stringify(r)} on "${k}" is not inside the lines that panel shows`);
+        }
+      }
+    }
+  }
+
+  // A source named anywhere else in a scene's data ({ source: "example/...", lines: [[a, b]] } on
+  // a step, say) gets the same check as a panel's, so its line numbers are right too.
+  (function find(v, path, inPanels, depth) {
+    if (!v || typeof v !== "object" || depth > 8) return;
+    if (Array.isArray(v)) return v.forEach((x, i) => find(x, `${path}[${i}]`, inPanels, depth + 1));
+    if (!inPanels && typeof v.source === "string" && (/^(example|captured-r8)\//.test(v.source) || sources[keyOf(v.source)] || legacy[v.source])) checkSource(`${at} ${sayPath(path).replace(/[: ]+$/, "")}`, v, true);
+    for (const [k, x] of Object.entries(v)) if (typeof x !== "function" && k !== "_file") find(x, path ? `${path}.${k}` : k, inPanels || (path === "" && k === "panels" && s.act === "detail"), depth + 1);
+  })(s, "", false, 0);
+}
+
+// ---- 3d. what a scene file does in code (build() and update() are not run here, so these
+// checks read the file's text; comments never count) ----
+const relOf = (f) => posix(relative(here, join(dirOf[f], f)));
+
+// Parts that were removed (ROUND8-GROUNDED 9.2 and 9.4, ROUND8.md D12 and D13). A scene that
+// still uses one stops the build, by name, with what to use now.
+const REMOVED_PARTS = {
+  warehouse: "use Deck.parts.unit(kit, { units: 1, scale: 1 }) and w.set({ ... })",
+  warehouseToken: "use Deck.parts.unit(kit, { scale: 0.4 })",
+  blueprint: "nobody carries the change: line 44 is blue on the editor screen, then it travels as a dot (kit.travel)",
+  lectern: "the dashed outline comes from the plan: one dashed teal line from the stack to the bay",
+  cable: "the creature has no cable: use Deck.parts.creature(kit) and sitOn(point)",
+  site: 'use the yard\'s own bay: P.bay("analytics") of Deck.parts.platform',
+};
+// the guide's stances and carrying: not reachable through Deck.parts.developer
+const REMOVED_GUIDE = ["carry", "present", "setDown", "openArms", "stepBack", "setStance"];
+const partNames = Object.keys(REMOVED_PARTS).join("|");
+const removedPartRes = [
+  new RegExp("\\bparts\\s*\\.\\s*(" + partNames + ")\\b(?![\\w$])", "g"), // Deck.parts.warehouse(kit)
+  new RegExp("\\bparts\\s*\\[\\s*[\"'`](" + partNames + ")[\"'`]\\s*\\]", "g"), // Deck.parts["warehouse"]
+];
+const removedTakeRe = /\{([^{}]*)\}\s*=\s*(?:(?:Deck|D)\s*\.\s*)?parts\b/g; // const { warehouse } = Deck.parts
+const removedGuideRe = new RegExp("\\.\\s*(" + REMOVED_GUIDE.join("|") + ")\\s*\\(", "g");
+const definesGuideRe = /\bparts\s*\.\s*guide\s*=(?!=)/;
+
+// How many lines a kit.panel's first argument holds, when the file says so in plain sight: a list
+// written out, a Deck.lines call with its line numbers written out, or a name that one `const`
+// in the file gives to either. Anything else: null (the build cannot see it; the audit's
+// `panel-lines` rule catches it in the page).
+function countLines(view, piece, consts, depth = 0) {
+  const [a, b] = trimPiece(view.bare, piece);
+  const text = view.bare.slice(a, b);
+  if (!text || depth > 4) return null;
+  if (text[0] === "[") {
+    const close = closeOf(view.bare, a);
+    if (close !== b - 1) return null; // [..].concat(..) and the like
+    let n = 0;
+    for (const el of piecesOf(view.bare, a, close)) {
+      const [x, y] = trimPiece(view.bare, el);
+      const t = view.bare.slice(x, y);
+      if (t.startsWith("...")) {
+        const more = countLines(view, [x + 3, y], consts, depth + 1);
+        if (more === null) return null;
+        n += more;
+      } else if (!(t[0] === "{" && /\bphone\s*:\s*false\b/.test(t))) n++; // a line marked phone: false is left out on a phone
+    }
+    return n;
+  }
+  const call = /^Deck\s*\.\s*lines\s*\(/.exec(text);
+  if (call) {
+    const open = a + call[0].length - 1, close = closeOf(view.bare, open);
+    if (close !== b - 1) return null;
+    const args = piecesOf(view.bare, open, close).map((p) => trimPiece(view.bare, p));
+    const key = args[0] && /^(["'`])([^"'`\n]+)\1$/.exec(view.plain.slice(args[0][0], args[0][1]));
+    const src = key && sources[keyOf(key[2])];
+    if (!src) return null;
+    const ranges = args[1] ? rangesOf(view.plain.slice(args[1][0], args[1][1])) : [src.range || [1, lineCount(src.text)]];
+    if (!ranges || !ranges.every((r) => Array.isArray(r) && r.length === 2 && r[0] <= r[1])) return null;
+    const gaps = !(args[2] && /\bgaps\s*:\s*false\b/.test(view.bare.slice(args[2][0], args[2][1])));
+    let n = 0, prev = 0;
+    for (const r of ranges) {
+      if (gaps && prev && r[0] > prev + 1) n++; // the dim row for lines left out
+      n += r[1] - r[0] + 1;
+      prev = r[1];
+    }
+    return n;
+  }
+  if (/^[A-Za-z_$][\w$]*$/.test(text) && consts.get(text)) return countLines(view, consts.get(text), consts, depth + 1);
+  return null;
+}
+// the names a file gives, once, to a list or a Deck.lines call: name -> [from, to] of the value
+function constsOf(view) {
+  const out = new Map();
+  for (const m of view.bare.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*/g)) {
+    const a = m.index + m[0].length;
+    let b = -1;
+    if (view.bare[a] === "[") b = closeOf(view.bare, a);
+    else {
+      const call = /^Deck\s*\.\s*lines\s*\(/.exec(view.bare.slice(a, a + 40));
+      if (call) b = closeOf(view.bare, a + call[0].length - 1);
+    }
+    // a name given twice in one file (in two functions, say) is not followed
+    out.set(m[1], out.has(m[1]) || b < 0 ? null : [a, b + 1]);
+  }
+  return out;
+}
+// does an options object, written out, have this key at its top level? true, false, or null (cannot tell)
+function hasKey(view, piece, name) {
+  const [a, b] = trimPiece(view.bare, piece);
+  if (view.bare[a] !== "{" || closeOf(view.bare, a) !== b - 1) return null;
+  let spread = false;
+  for (const el of piecesOf(view.bare, a, b - 1)) {
+    const [x, y] = trimPiece(view.bare, el);
+    const t = view.plain.slice(x, y);
+    if (t.startsWith("...")) spread = true;
+    else if (new RegExp("^(?:" + name + "|[\"'`]" + name + "[\"'`])\\s*(?::|$)").test(t)) return true;
+  }
+  return spread ? null : false;
+}
+
+for (const f of sceneFiles) {
+  if (dirOf[f] === standDir) continue;
+  const rel = relOf(f);
+  const view = scanFile(join(dirOf[f], f));
+  const at = (i) => `${rel} line ${lineAt(view.bare, i)}`;
+
+  // Round 8: removed parts, by name
+  const told = new Set();
+  const removed = (i, name) => {
+    const key = lineAt(view.bare, i) + " " + name;
+    if (told.has(key)) return;
+    told.add(key);
+    newError(`${at(i)}: Deck.parts.${name} was removed (ROUND8-GROUNDED 9.2): ${REMOVED_PARTS[name]}`);
+  };
+  for (const m of view.bare.matchAll(removedPartRes[0])) removed(m.index, m[1]);
+  for (const m of view.plain.matchAll(removedPartRes[1])) removed(m.index, m[1]);
+  for (const m of view.bare.matchAll(removedTakeRe)) for (const name of Object.keys(REMOVED_PARTS)) if (new RegExp("(?:^|[\\s,])" + name + "\\s*(?:[,:=]|$)").test(m[1].trim())) removed(m.index, name);
+  // the guide's own file may still hold these inside the guide; a scene may not call them
+  if (!definesGuideRe.test(view.bare))
+    for (const m of view.bare.matchAll(removedGuideRe))
+      newError(`${at(m.index)}: the guide's ${m[1]}() was removed (ROUND8-GROUNDED 9.4): the developer carries nothing and has no stances. Use Deck.parts.developer(kit) and dev.pose("typing" | "reading" | "still", k)`);
+
+  // Round 8: a kit.panel with more than five lines needs a phone list (design/api/page.md, section 4)
+  const consts = constsOf(view);
+  for (const m of view.bare.matchAll(/\bkit\s*\.\s*panel\s*\(/g)) {
+    const open = m.index + m[0].length - 1, close = closeOf(view.bare, open);
+    if (close < 0) continue;
+    const args = piecesOf(view.bare, open, close);
+    if (!args.length) continue;
+    const n = countLines(view, args[0], consts);
+    if (n === null || n <= 5) continue;
+    const phone = args[1] ? hasKey(view, args[1], "phone") : false;
+    if (phone === false) newError(`${at(m.index)}: kit.panel is given ${n} lines and no phone list. A phone shows five rows at most (four above choices): add phone: [...] to its options, with the lines a phone shows`);
+  }
+
+  // Deck.lines("key", [[a, b]]): the key and the line numbers are checked here when they are
+  // written out in the call (a key held in a variable is checked by the page)
+  for (const m of view.plain.matchAll(/\bDeck\s*\.\s*lines\s*\(\s*(["'`])([^"'`\n]+)\1\s*(?:,\s*(\[[\d\s,[\]]*\]))?/g)) {
+    const lines = m[3] ? rangesOf(m[3]) : undefined;
+    const src = sources[keyOf(m[2])];
+    // with no lines given, the page takes all of a file, or all of a capture's output
+    checkSource(`${at(m.index)}: Deck.lines("${m[2]}")`, { source: m[2], lines: lines || (src && src.range ? [src.range] : undefined) }, true);
+  }
+  // { source: "plan-create", lines: [...], phone: [...] } written out in code (a screen builder's
+  // plan, say): the same check, unless the scene's data already carried it
+  for (const m of view.plain.matchAll(/\bsource\s*:\s*(["'`])([^"'`\n]+)\1/g)) {
+    const key = keyOf(m[2]);
+    if (!sources[key] && !/^(example|captured-r8)\//.test(m[2]) && !legacy[m[2]]) continue; // some other thing called source
+    // the object this key sits in: back to its opening brace
+    let open = -1, depth = 0;
+    for (let k = m.index - 1; k >= 0; k--) {
+      const c = view.bare[k];
+      if (c === "}" || c === "]" || c === ")") depth++;
+      else if (c === "{" || c === "[" || c === "(") {
+        if (depth === 0) {
+          open = c === "{" ? k : -1;
+          break;
+        }
+        depth--;
+      }
+    }
+    const close = open >= 0 ? closeOf(view.bare, open) : -1;
+    const found = {};
+    if (close > 0)
+      for (const el of piecesOf(view.bare, open, close)) {
+        const [x, y] = trimPiece(view.bare, el);
+        const kv = /^(lines|phone)\s*:\s*([\s\S]+)$/.exec(view.plain.slice(x, y));
+        if (kv) found[kv[1]] = rangesOf(kv[2]) || "held"; // "held": the numbers are in a variable, so the page checks them
+      }
+    const src = sources[key];
+    for (const name of ["lines", "phone"]) {
+      if (found[name] === "held" || (name === "phone" && !found.phone)) continue;
+      const lines = found[name] || (src && src.range ? [src.range] : undefined);
+      if (checkedSources.has(key + " " + JSON.stringify(lines || null))) continue;
+      checkSource(`${at(m.index)}: source "${m[2]}"${name === "phone" ? " (phone)" : ""}`, { source: m[2], lines }, true);
+    }
+  }
+}
+
+const allKeys = Object.keys(sources).concat(useLegacy ? [] : Object.keys(legacy));
+// a source key, or a piece of one with no space in it ("plan-hand-change"), is not words on screen
+const isKeyPart = (t) => !/\s/.test(t) && t.length > 3 && allKeys.some((k) => k.includes(t));
+// Round 8: banned phrases in the words a scene file makes in code (labels, lettering). A string
+// that is exactly a scene's id (s.of("plan")) or a source's key names a thing and is not words on screen.
+for (const f of sceneFiles) {
+  if (dirOf[f] === standDir) continue;
+  const seen = reportedText[f] || new Set();
+  for (const str of scanFile(join(dirOf[f], f)).strings) {
+    if (seen.has(str.text) || Deck.byId[str.text] || str.text in stationOf || isKeyPart(str.text)) continue;
+    for (const h of bannedIn(str.text)) newError(`${relOf(f)} line ${str.line}: "${quote(str.text)}" contains ${sayBanned(h)}`);
+  }
+}
+// The engine's own words (the colour key, a kit part's lettering) and parts are not a scene's, so
+// the build only lists them, for whoever owns the file.
+for (const f of engine) {
+  const view = scanFile(join(engineDir, f));
+  const hits = [];
+  // a one-token string in engine code ("lamp", a CSS class, an id) is a key, not words on screen
+  for (const str of view.strings) if (!/^[A-Za-z_$][\w$.-]*$/.test(str.text)) for (const h of bannedIn(str.text)) hits.push(`line ${str.line} "${h.found}"`);
+  if (hits.length) warn("engine", `src/engine/${f}: ${hits.length} string(s) contain a banned phrase: ${hits.slice(0, 6).join(", ")}${hits.length > 6 ? ", ..." : ""}`);
+  const still = [...new Set([...view.bare.matchAll(new RegExp("\\bparts\\s*\\.\\s*(" + partNames + ")\\s*=(?!=)", "g"))].map((m) => m[1]))];
+  if (still.length) warn("engine", `src/engine/${f} still defines ${still.map((n) => "Deck.parts." + n).join(", ")}: removed by ROUND8-GROUNDED 9.2, and a scene that calls one stops the build`);
+}
+for (const name of untitled) warn("other", `content/captured-r8/${name}.txt has no row in CAPTURE_TITLES (build.mjs), so its title is "${sources["captured-r8/" + name].title}"`);
+
+// the whole deck's model: say what is still missing (only when the whole deck is built)
+if (anyModel && !arg("only", "")) {
+  const missing = model.parts.filter((p) => !placed.has(p.id)).map((p) => p.id);
+  const lamps = [], notes = [];
+  for (let i = 1; i <= model.lamps; i++) if (!lit.has(i)) lamps.push(i);
+  for (let i = 1; i <= model.notes; i++) if (!noted.has(i)) notes.push(i);
+  const gaps = [missing.length ? "parts never added: " + missing.join(", ") : "", lamps.length ? "lamps never lit: " + lamps.join(", ") : "", notes.length ? "checklist lines never gained: " + notes.join(", ") : "", youAt || placed.has(model.you) ? "" : "you is never placed"].filter(Boolean);
+  if (gaps.length) warn("other", `the deck's model is not complete yet: ${gaps.join("; ")}`);
+}
+
+// ---- Version 7: moves, cards, goals and minutes over the whole build (ROUND8-V7-PLAN 2.1, 2.2, 3) ----
+{
+  const real = story.filter((s) => !isStandIn(s));
+  // (Version 8, ROUND8.md D46: at most four "Your move" taps: add the entry, see your branch's plan, start the run after a merge, Discard)
+  if (moves.length > 4) newError(`the deck has ${moves.length} moves (doit): at most 4 (${moves.join(", ")})`);
+  const steps = Deck.stepList ? Deck.stepList(real) : [];
+  const idx = (id) => steps.findIndex((x) => x.scene + "." + x.beat === id);
+  const whole = !arg("only", "");
+  for (const c of cardSteps) {
+    if (c.kind === "mission" && idx(c.stepId) !== 0 && (whole || c.s !== real[0])) newError(`${c.stepId}: the mission card is the first step of the whole deck`);
+    // (Version 12) the last step of the story: an optional stop after it (Go deeper) is no part of it
+    if (c.kind === "final" && whole && idx(c.stepId) !== steps.filter((x) => !x.optional).length - 1) newError(`${c.stepId}: the final card is the last step of the whole story (only an optional stop may follow it)`);
+  }
+  if (Deck.goals && Deck.goals.list.length && Deck.goalList) {
+    const gl = Deck.goalList(real);
+    for (const p of gl.problems) newError(`goals: ${p}`);
+    for (const g of Deck.goals.list) {
+      const cap = g.n < Deck.goals.list.length ? 150 : 180; // (Version 8: goal 2's lesson is 141, D45)
+      if (g.learned.length > cap) newError(`goals: goal ${g.n}'s learned is ${g.learned.length} characters; at most ${cap}`);
+      for (const k of ["short", "long", "learned"]) for (const h of bannedIn(g[k])) newError(`goals: goal ${g.n}'s ${k} contains ${sayBanned(h)}`);
+    }
+    // ring 3's segments (the lamp entries) light in order
+    const order = [...lit.entries()].sort((a, b) => idx(a[1]) - idx(b[1])).map((x) => x[0]);
+    if (order.some((n, k) => n !== k + 1)) newError(`goals: the last ring's segments (lamp) light in deck order 1, 2, 3 ...; this deck lights ${order.join(", ")}`);
+    if (whole) {
+      for (const g of gl.goals) {
+        if (!g.card) newError(`goals: goal ${g.n} has no chapter card (card: { kind: "chapter", goal: ${g.n}, title, youll })`);
+        if (!g.reached) newError(`goals: goal ${g.n} is never reached (a model entry { at, goal: ${g.n} })`);
+      }
+      const lens = gl.goals.map((g) => g.steps);
+      const want = [7, 10, 7]; // (Version 8: chapter 2 has the map of where a feature goes and the growth as steps of their own)
+      if (gl.goals.length === 3 && gl.goals.every((g) => g.card && g.reached) && lens.some((n, k) => n !== want[k])) warn("other", `goals: the chapters are ${lens.join(", ")} steps after their cards; OUTLINE.md's are ${want.join(", ")}`);
+      if (Deck.minutes) {
+        const m = Deck.minutes(real);
+        // (Version 8) the mission card's figure is computed (30-ui.js howMinutes): only a deck far
+        // from a short lesson is reported
+        if (m < 8 || m > 15) warn("other", `the deck takes about ${m.toFixed(1)} minutes (Deck.minutes, R11: each step the longer of its dur and its words at 3.3 a second, + 12 s a question, 6 s a move, 8 s a card, 10 s a check); a self-guided lesson here is 8 to 15`);
+        else console.log(`note: the deck takes about ${m.toFixed(1)} minutes (the mission card shows the computed figure)`);
+        for (const g of gl.goals) if (g.card && g.reached) {
+          const cm = Deck.minutes(real, g.card.index + 1, g.reached.index);
+          // R11: the chapter lengths only inform (the card shows the computed figure)
+          console.log(`note: chapter ${g.n} takes about ${cm.toFixed(1)} minutes; its card says "about ${Math.max(1, Math.round(cm))} min"`);
+        }
+      }
+    }
+  } else if (cardSteps.some((c) => c.kind === "chapter")) newError("goals: a chapter card names a goal, but the deck has none: call Deck.goals.define({ goals: [...] }) beside Deck.platform.define (05-place.js)");
+  // (Version 8, ROUND8.md D47; ROUND8-INTERACTION 5.5) Check yourself and the final check
+  if (Deck.checks && Deck.checks.defined) {
+    const used = new Map();
+    steps.forEach((st, i) => {
+      const b = st.def, where = `${st.scene}.${st.beat}`;
+      if (b.check === undefined) return;
+      if (!Array.isArray(b.check) || !b.check.length) return void newError(`${where}: check is a list of check ids (Deck.checks), not ${JSON.stringify(b.check)}`);
+      if (b.doit || b.predict || b.term) newError(`${where}: a Check yourself never sits on a step with a move, a question or a term`);
+      const prev = steps[i - 1] && steps[i - 1].def, next = steps[i + 1] && steps[i + 1].def;
+      if (!b.card && ((prev && prev.predict) || (next && next.predict))) newError(`${where}: a Check yourself on a story step never stands next to a "Think first" question (two question screens in a row)`);
+      for (const id of b.check) {
+        const c = Deck.checks.byId(id);
+        if (!c) { newError(`${where}: check "${id}" is not defined (Deck.checks.define in 05-place.js)`); continue; }
+        if (used.has(id)) newError(`${where}: check "${id}" is used twice (first at ${used.get(id)})`);
+        used.set(id, where);
+        if (c.final && !(b.card && b.card.kind === "final")) newError(`${where}: check "${id}" is the final check's: it goes on the final card`);
+        if (c.q.length > 70) newError(`check ${id}: the question is ${c.q.length} characters; at most 70`);
+        if (c.options.length !== 3) newError(`check ${id}: three options, not ${c.options.length}`);
+        for (const op of c.options) if (op.length > 28) newError(`check ${id}: option "${op}" is ${op.length} characters; at most 28`);
+        if (!(c.answer >= 0 && c.answer < c.options.length)) newError(`check ${id}: answer ${c.answer} is not one of its options`);
+        if (c.why.length > 170) newError(`check ${id}: its why is ${c.why.length} characters; at most 170`);
+        if ((c.why.match(/[.!?](\s|$)/g) || []).length > 2) newError(`check ${id}: its why is two sentences at most`);
+        for (const r of c.replay) {
+          const j = idx(r);
+          if (j < 0) newError(`check ${id}: replay step "${r}" is not a step of the deck`);
+          // (its own step, on a story step: the check rises after the step's picture, which it may replay)
+          else if (j > i || (j === i && b.card)) newError(`check ${id}: replay step "${r}" comes after the check (${where})`);
+        }
+        for (const t of [c.q, c.why].concat(c.options)) for (const h of bannedIn(t)) newError(`check ${id}: contains ${sayBanned(h)}`);
+      }
+    });
+    if (whole) for (const c of Deck.checks.list) if (!used.has(c.id)) newError(`check ${c.id} is defined but on no step`);
+  }
+}
+
+// The page makes its Terms list with Deck.termList (src/engine/05-model.js) and reports its
+// problems when the deck opens. Whatever it would report must stop the build first: if the checks
+// above found nothing and the page's own function still does, say what it says.
+if (typeof Deck.termList === "function" && !termProblems) {
+  let found = [];
+  try {
+    found = Deck.termList(story.filter((s) => !isStandIn(s))).problems || [];
+  } catch (e) {
+    found = ["Deck.termList failed: " + e.message];
+  }
+  for (const msg of found) newError(`terms: ${msg}`);
+}
+
+// one overview (ROUND8.md D16, sized by D18.3): about 34 steps, never more than 36. Only said for the whole deck.
+// (D60) The cap counts the story the viewer must walk; an optional stop (Go deeper) has its own cap of 8.
+if (!arg("only", "")) {
+  const count = (list) => list.filter((s) => !isStandIn(s)).reduce((n, s) => n + s.beats.length, 0);
+  const steps = count(story.filter((s) => !s.optional)), extra = count(story.filter((s) => s.optional));
+  if (steps > 36) warn("other", `the deck has ${steps} story steps; one overview is about 34 and never more than 36 (ROUND8.md D16 and D18)`);
+  if (extra > 8) warn("other", `the optional stops have ${extra} steps; at most 8 (ROUND8.md D60)`);
+}
+
+// ---- 3e. report: the warnings, then the errors, then one line with the counts ----
+for (const w of warnings) console.log("warning: " + w.msg);
+for (const e of errors) console.error("ERROR: " + e);
+{
+  const count = (k) => warnings.filter((w) => w.kind === k).length;
+  const kinds = ["note", "option", "headline", "caption"];
+  // "engine" warnings are about files in src/engine/ (their owners'), not about a scene
+  const rest = warnings.length - kinds.reduce((n, k) => n + count(k), 0) - count("legacy") - count("engine");
+  const line =
+    `checks: ${errors.length} error(s), ${warnings.length} warning(s) (${kinds.map((k) => k + " " + count(k)).join(", ")}, other ${rest}` +
+    (count("engine") ? `, engine files ${count("engine")}` : "") +
+    (legacyOk ? `, Round 8 rules broken ${downgraded}: listed as warnings because of --legacy-ok` : "") +
+    ")";
+  if (errors.length) console.error("\n" + line);
+  else console.log(line);
+}
+if (errors.length) {
+  console.error(`${errors.length} problem(s). Nothing was written.`);
+  process.exit(1);
+}
+detail.sort((a, b) => stationOf[a.station] - stationOf[b.station]);
+const order = story.concat(detail);
+console.log(`checked ${story.length} story scene(s) and ${detail.length} detail scene(s), ${order.reduce((n, s) => n + s.beats.length, 0)} steps`);
+if (checkOnly) process.exit(0);
+
+// ---- 4. write the page ----
+const safe = (s) => s.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
+// What the page gets of a source: text (a capture's line 1 is empty), display (a file's path inside
+// its repo), and for Round 8 sources: title and short (a file's title, and a shorter one for a
+// narrow screen), tag ("sample output"), cmd (the command a capture's header names), range (a
+// capture's first and last line of output).
+// Every Round 8 source is embedded, used by a panel or not, so any scene can read
+// Deck.sources[key]. A Round 7 source is embedded only when a panel shows it.
+const embedded = {};
+for (const k of Object.keys(sources).sort()) {
+  const src = sources[k];
+  if (!src.r8 && !used.has(k)) continue;
+  const rec = { text: src.text, display: src.display };
+  for (const f of ["title", "short", "tag", "cmd", "range"]) if (src[f] !== undefined) rec[f] = src[f];
+  embedded[k] = rec;
+}
+// Thumbnails for "All slides": thumbs/<scene id>.jpg, made by tools/thumbs.mjs (they show the
+// default words; a scene's hash is of its file as written, so the words never change a match). Only a picture
+// whose scene is in this build is embedded. When thumbs/thumbs.json is there (thumbs.mjs writes
+// it), a picture made from another scene file or another number of steps is left out: an old
+// picture under a reused id must not show.
+const hashOf = (s) => (s._file === "(stand-in)" ? "" : createHash("sha1").update(rawRead(join(dirOf[s._file], s._file))).digest("hex").slice(0, 12));
+const thumbs = {};
+const thumbDir = join(here, "thumbs");
+const thumbNotes = { noScene: 0, other: [], older: [], byIdOnly: false };
+if (existsSync(thumbDir)) {
+  let index = null;
+  try {
+    if (existsSync(join(thumbDir, "thumbs.json"))) index = JSON.parse(rawRead(join(thumbDir, "thumbs.json"))).scenes || {};
+  } catch (e) {
+    console.log("note: thumbs/thumbs.json could not be read (" + e.message + "); thumbnails are matched by scene id only");
+  }
+  const byId = new Map(order.map((s) => [s.id, s]));
+  for (const f of readdirSync(thumbDir).sort()) {
+    if (!f.endsWith(".jpg")) continue;
+    const id = basename(f, ".jpg"), s = byId.get(id);
+    if (!s) {
+      thumbNotes.noScene++;
+      continue;
+    }
+    if (index) {
+      const rec = index[id];
+      if (!rec || rec.file !== s._file || rec.beats !== s.beats.length) {
+        thumbNotes.other.push(id);
+        continue;
+      }
+      if (rec.hash && rec.hash !== hashOf(s)) thumbNotes.older.push(id);
+    }
+    thumbs[id] = "data:image/jpeg;base64," + readFileSync(join(thumbDir, f)).toString("base64");
+  }
+  thumbNotes.byIdOnly = !index && Object.keys(thumbs).length > 0;
+}
+
+const vendor = readdirSync(join(here, "vendor")).find((f) => /^three-.*\.iife\.min\.js$/.test(f));
+if (!vendor) fatal("vendor/three-*.iife.min.js is missing: three.js, pinned in vendor/three.version (where the deck is authored, tools/vendor-three.mjs vendors it)");
+const js =
+  "window.Deck = window.Deck || {};\n" +
+  "/* ---- build.mjs: Deck.source, Deck.lines ---- */\nwindow.Deck.source = " + pageSource.toString() + ";\nwindow.Deck.lines = " + pageLines.toString() + ";\n" +
+  early.map((f) => wrap(engineDir, f)).join("") +
+  stubs.map((code) => `(function (Deck, THREE) {\n${code}\n})(window.Deck, window.THREE);\n`).join("") +
+  sceneFiles.map((f) => wrap(dirOf[f], f)).join("") +
+  late.map((f) => wrap(engineDir, f)).join("");
+// Daily Drill's own drawing code for the guide, embedded unchanged and exposed as window.__DD.
+// The four functions the guide calls must be there: the wrapped code is run once here to see.
+const ddDir = join(here, LAYOUT.ddDir);
+const hasDD = existsSync(join(ddDir, "horizon.js")) && existsSync(join(ddDir, "horizon.css"));
+if (!hasDD && LAYOUT.needDD) fatal(`${posix(relative(here, ddDir))}/horizon.js and horizon.css are missing: the guide is drawn with them`);
+const DD_NAMES = ["hzSorcerer", "hzFace", "hzDriftStack", "hzSpirit"];
+const ddWrapped = hasDD ? "(function(){var store={get:function(){return null},set:function(){}},fxMove=function(){};\n" + rawRead(join(ddDir, "horizon.js")) + "\nreturn {" + DD_NAMES.map((n) => n + ":" + n).join(",") + "};})()" : "";
+if (hasDD) {
+  let got = null, why = "";
+  try {
+    got = new vm.Script(ddWrapped, { filename: join(ddDir, "horizon.js") }).runInContext(vm.createContext({ Math, console: { log() {}, warn() {}, error() {} } }));
+  } catch (e) {
+    why = e.message;
+  }
+  const missing = got ? DD_NAMES.filter((n) => typeof got[n] !== "function") : DD_NAMES;
+  if (missing.length) fatal(`${posix(relative(here, ddDir))}/horizon.js: ${why ? "running it failed (" + why + ")" : "no function " + missing.join(", ")}. The guide calls ${DD_NAMES.join(", ")}`);
+}
+const ddJs = hasDD ? "window.__DD=" + ddWrapped + ";window.__DD_CSS=" + JSON.stringify(rawRead(join(ddDir, "horizon.css"))) + ";" : "";
+const data = ddJs + "window.__DECK_SOURCES=" + JSON.stringify(embedded).replace(/\u2028|\u2029/g, " ") + ";window.__DECK_THUMBS=" + JSON.stringify(thumbs) + ";";
+
+let page = read(join(here, "src/page.html"));
+const put = (marker, value) => {
+  if (!page.includes(marker)) throw new Error("page.html is missing " + marker);
+  page = page.replace(marker, () => value);
+};
+put("/*__CSS__*/", read(join(here, "src/style.css")));
+put("<!--__THREE__-->", "<script>" + safe(rawRead(join(here, "vendor", vendor))) + "</script>");
+put("/*__DATA__*/", safe(data));
+put("/*__JS__*/", safe(js));
+if (LEFT_RE.test(page)) fatal(`the page still holds a token (${LEFT_RE.exec(page)[0]}): every word token must be one of words.json's keys, in a file build.mjs reads`);
+for (const k of WORD_KEYS) if (!tokensSeen.has(k)) console.log(`warning: word "${k}" is in words.json, but no source uses its token (__DECK_${tokenName(k)}__)`);
+if (overlay) console.log(`words: ${Object.keys(JSON.parse(rawRead(resolve(overlay)))).length} of ${WORD_KEYS.length} from ${posix(relative(process.cwd(), resolve(overlay)))}, the rest from words.json`);
+
+// ---- 5. what leaves the build: nothing real in the page ----
+// (a) shapes that are real whoever you are, over the whole page (three.js and the engine too).
+// The same rules as Daily Drill's scrub (src/drill/scrub.py, GENERIC), with the deck's made-up ids.
+const FAKE_WORKSPACE_IDS = ["1234567890123456", "1000000000000000"];
+const PLACEHOLDER_DOMAINS = ["example.com", "example.org", "example.net", "corp.com", "corp.io", "shop.com", "onlineshop.com"];
+const PLACEHOLDER_ORGS = ["example", "your-org", "yourorg", "org", "contoso", "acme", "fictional", "myorg", "my-org", "company"];
+const GENERIC = [
+  ["an Azure Databricks workspace address", /adb-(\d{10,})\.\d+\.azuredatabricks\.net/g, (m) => !FAKE_WORKSPACE_IDS.includes(m[1]) && new Set(m[1]).size > 1],
+  ["a 32-character application id", /\b[0-9a-f]{32}\b/g, () => true],
+  [
+    "an email address at a company",
+    /[A-Za-z0-9._%+-]+@((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})\b/g,
+    (m, t) => {
+      const domain = m[1].toLowerCase();
+      // an escaped line break in JSON before a decorator ("\n@") is not an address
+      const escapedBreak = ["\\n", "\\t", "\\r"].includes(t.slice(m.index - 1, m.index + 1)) && t[m.index + 1] === "@";
+      return !PLACEHOLDER_DOMAINS.includes(domain) && !domain.endsWith(".windows.net") && !escapedBreak;
+    },
+  ],
+  ["a Databricks personal access token", /\bdapi[0-9a-f]{32}\b/g, () => true],
+  ["a Databricks workspace address", /\b(dbc-[0-9a-f]{8}-[0-9a-f]{4})\.(?:cloud|gcp)\.databricks\.com\b/g, () => true],
+  // the example's subscription is all zeros but its last two characters
+  ["an Azure resource id with a subscription", /\/subscriptions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/g, (m) => !/^0{8}-0{4}-0{4}-0{4}-0{10}[0-9a-f]{2}$/.test(m[1])],
+  ["an organisation's address at a SaaS provider", /\b([a-z0-9-]+)\.(?:atlassian\.net|app\.spacelift\.io)\b|\bdev\.azure\.com\/([A-Za-z0-9_-]+)/g, (m) => !PLACEHOLDER_ORGS.includes((m[1] || m[2]).toLowerCase())],
+];
+const leaks = [];
+for (const [what, re, keep] of GENERIC) {
+  const n = [...page.matchAll(re)].filter((m) => keep(m, page)).length;
+  if (n) leaks.push(`the page has ${n} thing(s) that look like ${what}`);
+}
+// (b) what a viewer reads (the sources a panel shows, the scenes' words, the strings in the code,
+// the page's own HTML), never three.js or the engine's numbers: the build's own rules (section 1d)
+{
+  const viewer = [];
+  for (const [k, rec] of Object.entries(embedded)) for (const f of ["text", "title", "short", "tag", "cmd", "display"]) if (typeof rec[f] === "string") viewer.push([`source ${k} (${f})`, rec[f]]);
+  for (const s of order) for (const { path, text } of stringsOf(s, "", [])) viewer.push([`${s._file} [${s.id}] ${sayPath(path)}`, text]);
+  for (const f of engine) for (const str of scanFile(join(engineDir, f)).strings) viewer.push([`src/engine/${f} line ${str.line}`, str.text]);
+  for (const f of sceneFiles) for (const str of scanFile(join(dirOf[f], f)).strings) viewer.push([`${relOf(f)} line ${str.line}`, str.text]);
+  viewer.push(["src/page.html", read(join(here, "src/page.html"))]);
+  for (const [where, text] of viewer) for (const f of looksReal(text)) leaks.push(`${where}: ${f}`);
+}
+// (c) your own denylist (Daily Drill's: words only real for you, one per line, "re:" starts a
+// pattern), over the whole page, unless the words came from --words: an overlay is where those
+// names belong. The file never lives in a repository; without it only (a) and (b) run.
+const denyFile = process.env.DRILL_DENYLIST_FILE || join(homedir(), ".config/daily-drill/denylist.txt");
+if (!overlay && existsSync(denyFile)) {
+  let n = 0, rules = 0;
+  for (const raw of rawRead(denyFile).split(/\r?\n/)) {
+    n++;
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    rules++;
+    let re;
+    try {
+      re = new RegExp(line.startsWith("re:") ? line.slice(3).trim() : line.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    } catch (e) {
+      leaks.push(`denylist line ${n} is not a pattern this build can read (${e.message})`);
+      continue;
+    }
+    if (re.test(page)) leaks.push(`the page matches denylist line ${n}`);
+  }
+  console.log(`leaks: the generic shapes, the viewer's words and your denylist (${rules} line(s)) checked`);
+} else console.log(`leaks: the generic shapes and the viewer's words checked${overlay ? " (no denylist with --words)" : " (no denylist file here)"}`);
+if (leaks.length) {
+  for (const l of leaks) console.error("ERROR: " + l);
+  fatal(`${leaks.length} thing(s) in the page look real. Nothing was written.`);
+}
+
+const pageFile = LAYOUT.single ? outPath : join(outPath, "deck.html");
+const shown = posix(relative(process.cwd(), pageFile));
+if (verifyOnly) {
+  const have = existsSync(pageFile) ? rawRead(pageFile) : null;
+  if (have === page) {
+    console.log(`verify: ${shown} is what this build makes (${Math.round(page.length / 1024)} KB)`);
+    process.exit(0);
+  }
+  console.error(`ERROR: verify: ${shown} ${have === null ? "is missing" : "is not what this build makes"}. Build it again (node ${posix(relative(process.cwd(), fileURLToPath(import.meta.url))) || "build.mjs"}${overlay ? " --words " + overlay : ""}${arg("out", "") ? " --out " + arg("out", "") : ""}) and commit the result.`);
+  process.exit(1);
+}
+// Daily Drill reads every folder a content pack setting names as a pack: a page written into a
+// content-packs/<pack>/ folder that has no pack.yaml would make a folder the app can't start with
+{
+  const segs = posix(pageFile).split("/"), at = segs.lastIndexOf("content-packs");
+  if (at >= 0 && at + 2 < segs.length) {
+    const packDir = segs.slice(0, at + 2).join("/");
+    if (!existsSync(join(packDir, "pack.yaml"))) fatal(`--out ${arg("out", "")}: ${packDir} has no pack.yaml. The deck goes only into a pack that already exists (the app would stop at start-up on a pack folder without one). Nothing was written.`);
+  }
+}
+mkdirSync(dirname(pageFile), { recursive: true });
+writeFileSync(pageFile, page);
+if (!LAYOUT.single) {
+  // The published page is wrapped by the host. This copy adds the same wrapper so it opens from disk.
+  const local =
+    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' +
+    "<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>\n" +
+    page +
+    "\n</body></html>\n";
+  writeFileSync(join(outPath, "deck.local.html"), local);
+  // The manifest is what the tools read: the scenes in deck order. `file` and `hash` let
+  // tools/thumbs.mjs record which version of a scene a thumbnail was made from; `partial` says
+  // the deck was built with --only (so a tool must not treat a missing scene as gone); `terms` is
+  // every step's `term`, for a tool that wants the Terms list without opening the page.
+  writeFileSync(
+    join(outPath, "manifest.json"),
+    JSON.stringify(
+      {
+        partial: !!arg("only", ""),
+        scenes: order.map((s) => ({ id: s.id, act: s.act, station: s.station, title: s.title, beats: s.beats.length, file: s._file, hash: hashOf(s) })),
+        // every term the deck teaches, in the order the steps were checked: { word, means, at: "<scene id>.<step>" }
+        terms: [...taught.values()].map((t) => ({ word: t.word, means: t.means, at: t.at })),
+      },
+      null,
+      2
+    )
+  );
+}
+const r8Count = Object.keys(embedded).filter((k) => sources[k].r8).length;
+console.log(
+  `wrote ${shown} (${Math.round(page.length / 1024)} KB), ${Object.keys(embedded).length} embedded source(s) (${r8Count} Round 8${useLegacy ? `, ${Object.keys(embedded).length - r8Count} Round 7` : ""}), ${Object.keys(thumbs).length} thumbnail(s)`
+);
+const THUMBS_HOW = "Thumbnails are made by tools/thumbs.mjs where the deck is authored";
+if (thumbNotes.byIdOnly) console.log(`note: thumbs/thumbs.json is missing, so thumbnails are matched by scene id only: a scene that reuses an old id shows the old picture. ${THUMBS_HOW}`);
+if (thumbNotes.other.length) console.log(`note: ${thumbNotes.other.length} thumbnail(s) left out, made from another version of their scene (${thumbNotes.other.slice(0, 8).join(", ")}${thumbNotes.other.length > 8 ? ", ..." : ""}). ${THUMBS_HOW}`);
+if (thumbNotes.older.length) console.log(`note: ${thumbNotes.older.length} thumbnail(s) are older than their scene file (${thumbNotes.older.slice(0, 8).join(", ")}${thumbNotes.older.length > 8 ? ", ..." : ""}). ${THUMBS_HOW}`);

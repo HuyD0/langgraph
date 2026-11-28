@@ -48,6 +48,14 @@ jobs:
               # The beginner course's playground renders and runs the learner's own code on their own
               # page by design (a sandbox, like an online code pen), which reads as DOM XSS to the scanner.
               - docs/course
+              # three.js: third-party, minified, pinned (deck/vendor/three.version).
+              - deck/vendor
+              # Built by deck/build.mjs from deck/src, which is scanned (so is build.mjs).
+              - src/drill/content/deck.html
+              - content-packs/internal/deck
+              # Display-only teaching files the deck shows (YAML, HCL, a sample Python check).
+              - deck/example
+              - deck/content
 
       - name: Analyze
         uses: github/codeql-action/analyze@v4
