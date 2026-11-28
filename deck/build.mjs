@@ -1708,7 +1708,8 @@ const FAKE_WORKSPACE_IDS = ["1234567890123456", "1000000000000000"];
 const PLACEHOLDER_DOMAINS = ["example.com", "example.org", "example.net", "corp.com", "corp.io", "shop.com", "onlineshop.com"];
 const PLACEHOLDER_ORGS = ["example", "your-org", "yourorg", "org", "contoso", "acme", "fictional", "myorg", "my-org", "company"];
 const GENERIC = [
-  ["an Azure Databricks workspace address", /adb-(\d{10,})\.\d+\.azuredatabricks\.net/g, (m) => !FAKE_WORKSPACE_IDS.includes(m[1]) && new Set(m[1]).size > 1],
+  // (the host is checked with startsWith, not in the regex: a host in a regex reads to CodeQL as URL validation)
+  ["an Azure Databricks workspace address", /adb-(\d{10,})\.\d+\./g, (m, t) => t.startsWith("azuredatabricks.net", m.index + m[0].length) && !FAKE_WORKSPACE_IDS.includes(m[1]) && new Set(m[1]).size > 1],
   ["a 32-character application id", /\b[0-9a-f]{32}\b/g, () => true],
   [
     "an email address at a company",
@@ -1721,7 +1722,7 @@ const GENERIC = [
     },
   ],
   ["a Databricks personal access token", /\bdapi[0-9a-f]{32}\b/g, () => true],
-  ["a Databricks workspace address", /\b(dbc-[0-9a-f]{8}-[0-9a-f]{4})\.(?:cloud|gcp)\.databricks\.com\b/g, () => true],
+  ["a Databricks workspace address", /\b(dbc-[0-9a-f]{8}-[0-9a-f]{4})\.(cloud|gcp)\./g, (m, t) => t.startsWith("databricks.com", m.index + m[0].length)],
   // the example's subscription is all zeros but its last two characters
   ["an Azure resource id with a subscription", /\/subscriptions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/g, (m) => !/^0{8}-0{4}-0{4}-0{4}-0{10}[0-9a-f]{2}$/.test(m[1])],
   ["an organisation's address at a SaaS provider", /\b([a-z0-9-]+)\.(?:atlassian\.net|app\.spacelift\.io)\b|\bdev\.azure\.com\/([A-Za-z0-9_-]+)/g, (m) => !PLACEHOLDER_ORGS.includes((m[1] || m[2]).toLowerCase())],

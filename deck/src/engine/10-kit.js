@@ -704,8 +704,7 @@ kit.lot = function () {
 //   each column also has tagGhost (the marker file alone, planned) and lostGhost (a planned create drawn over the real folder)
 //   cols.platform, cols.demo, cols.handmade: see column() below
 //   at: x of each column: { platform, demo, handmade }, W, D
-kit.stack = function (o) {
-  o = o || {};
+kit.stack = function () {
   const W = 17, D = 5.2;
   const Y = { bot: 0.12, mid: 3.5, top: 6.9 };
   const X = { platform: -5.6, demo: -1.6, handmade: 2.6 };
@@ -2092,7 +2091,7 @@ function pointer(P) {
           let i = all.indexOf(needle);
           if (i < 0) i = all.indexOf(needle.trim().charAt(0));
           for (const n of nodes) {
-            if (i < 0 || rect) break;
+            if (i < 0) break;
             if (i < n.textContent.length) {
               rg.setStart(n, i);
               rg.setEnd(n, i + 1);
