@@ -40,6 +40,12 @@ Lakebase. Coming back is `uv run drill cloud start` (or **Start** on the app's p
 workspace), then a minute or two while it boots. For this, `drill cloud deploy` gives the
 app's service principal `CAN_MANAGE` on its own app.
 
+**Sharing the platform deck.** `/deck.html` makes no requests once it has loaded, so the idle stop
+still comes 30 minutes after the last one, even while someone reads it or you present it. Start the
+app (`uv run drill cloud start`) before you share the deck's link or begin a talk. A tab that is
+already open keeps working after the app stops; only a reload needs the app running again. The
+30-minute idle stop stays: keeping the app up for the deck would bill for every hour it is up.
+
 ## How it is put together
 
 - **`app.yaml`** says how the app starts and where each setting comes from. It names no
@@ -62,6 +68,15 @@ app's service principal `CAN_MANAGE` on its own app.
   `/the-watch.html` and `/the-watch-<phase>.html` (Home links to them). They ship with the app the
   same way and need no setting, secret or resource. They only play: nothing is recorded, so
   watching never counts as studying. Their Start button opens the lesson in the app (`./#<lesson id>`).
+- **`src/drill/content/deck.html`** is the platform deck ("The platform, one ticket at a time"), a
+  page of its own built from `deck/` on a developer machine (`node deck/build.mjs`; `deck/**` is not
+  synced, and the app runs no Node or npm). The server reads it once when it starts and serves it at
+  `/deck.html` from memory, so opening it touches no warehouse, model or Lakebase, and nothing is
+  recorded. The Platform track room on Home links to it, and its last card links back to that room
+  (`./#track-platform`). A work copy can
+  put its own build, with its own words, in its overlay pack at `deck/deck.html`
+  ([PORTING.md](PORTING.md)); that one is served instead. With no deck file the app starts as before,
+  with no `/deck.html`.
 
 Inside the app the server notices it is an app (`DATABRICKS_APP_NAME`) and changes three
 things: it listens on every address (on your computer it keeps to `127.0.0.1`, this computer

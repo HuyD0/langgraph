@@ -612,6 +612,12 @@ def create_app(
     for name, source in bank.films.items():
         film_route(name, source)
 
+    # The platform deck (/deck.html): a page of its own, served the same way, from memory. It makes no
+    # requests and nothing is recorded, so reading it touches no store, warehouse or model. With no deck
+    # file there is no route, and the server starts as before. Bank.deck is None or non-empty text.
+    if bank.deck is not None:
+        film_route("deck.html", bank.deck)
+
     # The blueprint's steps by number (0 Start, 1 to 10 the layers, 11 the whole system), read from the page this
     # server sends, so a report shows the names the page showed and never words a browser made up.
     bp_layers = blueprint_layer_names(bank.blueprint)
@@ -657,6 +663,7 @@ def create_app(
             "retrieval": retriever.describe(),  # finding a lesson for questions that come with none
             "team": team.enabled(store),  # true at work: managers see progress, study lists and questions
             "app": behind_login(),  # behind a login (the Databricks App): the learner can't start a model themselves
+            "deck": bank.deck is not None,  # /deck.html is served: the platform track links to it
         }
 
     @app.get("/api/me")
