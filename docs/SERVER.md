@@ -9,6 +9,7 @@ uv run drill-server
 # the page:      http://localhost:8787
 # the blueprint: http://localhost:8787/blueprint.html   (the Unity Gateway drawing, a page of its own)
 # the films:     http://localhost:8787/the-watch.html    (the overview; /the-watch-<phase>.html, one per phase)
+# the deck:      http://localhost:8787/deck.html         (the platform deck, a page of its own)
 # the tools:     http://localhost:8787/mcp   (MCP over HTTP, for Claude Code)
 ```
 
@@ -17,7 +18,10 @@ and the blueprint (`src/drill/content/blueprint.html`) is read once at the same 
 with the same wrapper, ETag and gzip as the page, as are the films ("The Watch": the overview at
 `/the-watch.html` and one short film per phase at `/the-watch-<phase>.html`, built from
 `src/drill/content/story/` by `build.story_sources()`; they only play, and record nothing),
-and `.drill/drill.db` is created on first run.
+and so is the platform deck at `/deck.html` (`src/drill/content/deck.html`, built from `deck/` by
+`node deck/build.mjs`, or a content pack's own `deck/deck.html` when one is there; it records
+nothing, and with no deck file there is simply no `/deck.html`: `deck` in `/api/health` says which,
+and the platform track's room links to it only then), and `.drill/drill.db` is created on first run.
 
 By default the server listens on `127.0.0.1`, the address that means "this computer only" (it is
 called the loopback address: what is sent to it never leaves the computer). No other device can

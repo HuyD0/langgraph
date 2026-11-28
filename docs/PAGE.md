@@ -322,7 +322,8 @@ pack's modules don't appear in them. How they are made: FRONTEND.md, "Change a f
 **Deep links.** A link that ends in `#<lesson id>` (for example `daily-drill.html#who_may_call`, or
 `/#who_may_call` on the server) opens that lesson at its first step once the page has booted, and a
 change of the hash in the same tab does the same (`openHashLesson`). Only an id from the lesson list
-opens anything; any other hash is left alone.
+opens anything; any other hash is left alone. A track's room has one too, `#track-<track id>`: Home,
+scrolled to that room (the platform deck's last card links to `./#track-platform`).
 
 - **How the platform repos fit together** comes first because it is the map: product teams ask in
   YAML (config repo), the Terraform runbook reads it and adds defaults and access, modules and
