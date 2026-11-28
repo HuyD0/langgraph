@@ -23,8 +23,11 @@ DEFAULT_DENYLIST = "~/.config/daily-drill/denylist.txt"
 
 # Domains the lessons, tests and fixtures use for made-up people and shops.
 PLACEHOLDER_DOMAINS = {"example.com", "example.org", "example.net", "corp.com", "corp.io", "shop.com", "onlineshop.com"}
-# The lessons' made-up workspace: the digits in order, which no real workspace id is.
-FAKE_WORKSPACE_IDS = {"1234567890123456"}
+# The made-up workspaces: the lessons' digits in order, and the platform deck's 1 and fifteen zeros.
+# No real workspace id is either.
+FAKE_WORKSPACE_IDS = {"1234567890123456", "1000000000000000"}
+# The platform deck's made-up subscription: all zeros, but for the last two characters.
+FAKE_SUBSCRIPTION = re.compile(r"0{8}-0{4}-0{4}-0{4}-0{10}[0-9a-f]{2}")
 # Organisation names that are clearly placeholders in an address like <org>.atlassian.net.
 PLACEHOLDER_ORGS = {"example", "your-org", "yourorg", "org", "contoso", "acme", "fictional", "myorg", "my-org", "company"}
 
@@ -32,6 +35,10 @@ PLACEHOLDER_ORGS = {"example", "your-org", "yourorg", "org", "contoso", "acme", 
 def _real_workspace(m: re.Match) -> bool:
     digits = m.group(1)
     return digits not in FAKE_WORKSPACE_IDS and len(set(digits)) > 1
+
+
+def _real_subscription(m: re.Match) -> bool:
+    return not FAKE_SUBSCRIPTION.fullmatch(m.group(1))
 
 
 def _company_email(m: re.Match) -> bool:
@@ -56,7 +63,7 @@ GENERIC: list[tuple[str, re.Pattern, Callable[[re.Match], bool]]] = [
     ("a Databricks personal access token", re.compile(r"\bdapi[0-9a-f]{32}\b"), lambda m: True),
     # a real AWS or GCP workspace host is dbc-<8 hex>-<4 hex>; the lessons use short made-up Azure hosts
     ("a Databricks workspace address", re.compile(r"\b(dbc-[0-9a-f]{8}-[0-9a-f]{4})\.(?:cloud|gcp)\.databricks\.com\b"), lambda m: True),
-    ("an Azure resource id with a subscription", re.compile(r"/subscriptions/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b"), lambda m: True),
+    ("an Azure resource id with a subscription", re.compile(r"/subscriptions/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b"), _real_subscription),
     ("an organisation's address at a SaaS provider", re.compile(r"\b([a-z0-9-]+)\.(?:atlassian\.net|app\.spacelift\.io)\b|\bdev\.azure\.com/([A-Za-z0-9_-]+)"), _real_org),
 ]
 

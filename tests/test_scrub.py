@@ -29,7 +29,7 @@ from typing import Iterator
 
 import pytest
 
-from drill.scrub import GENERIC, _company_email, _real_org, _real_workspace, denylist_patterns, denylist_path, find
+from drill.scrub import GENERIC, _company_email, _real_org, _real_subscription, _real_workspace, denylist_patterns, denylist_path, find
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE_SUFFIXES = {".webp", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".woff", ".woff2", ".pdf"}
@@ -120,3 +120,19 @@ def test_the_newer_shapes_catch_real_things_and_pass_the_lessons_placeholders():
     assert find("Ask " + "someone@" + "a-real-company.co.uk" + " for it") == ["an email address at a company"]
     assert find("plain text about the HR assistant at ana@example.com") == []
 
+
+def test_the_platform_decks_made_up_ids_are_allowed_and_a_near_miss_is_not():
+    """The deck's example uses workspace 1 and fifteen zeros and an all-zero subscription. One digit or
+    character away from either is a real-looking id and still fails."""
+    labels = {what: rx for what, rx, _ in GENERIC}
+    workspace, sub = labels["an Azure Databricks workspace address"], labels["an Azure resource id with a subscription"]
+    fake_host = "adb-" + "1000000000000000" + ".0." + "azuredatabricks.net"
+    assert not any(_real_workspace(m) for m in workspace.finditer(fake_host))
+    near_host = "adb-" + "1000000000000001" + ".0." + "azuredatabricks.net"
+    assert [m.group(1) for m in workspace.finditer(near_host) if _real_workspace(m)] == ["1000000000000001"]
+    zeros = "00000000-0000-0000-0000-"
+    assert not any(_real_subscription(m) for m in sub.finditer("/subscriptions/" + zeros + "000000000000" + "/resourceGroups/rg"))
+    assert not any(_real_subscription(m) for m in sub.finditer("/subscriptions/" + zeros + "0000000000a1"))
+    assert [m for m in sub.finditer("/subscriptions/" + zeros + "000000000a01") if _real_subscription(m)], "only the last two may differ"
+    assert [m for m in sub.finditer("/subscriptions/" + "10000000-0000-0000-0000-" + "000000000000") if _real_subscription(m)]
+    assert find("the example's " + fake_host + " under /subscriptions/" + zeros + "000000000000") == []
