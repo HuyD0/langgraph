@@ -1,0 +1,59 @@
+// 10-mission.js: Your mission: who you are, the two tasks, the three goals (ROUND8-OVERVIEW 1.1, 8; Version 11).
+// Words: ROUND8-OVERVIEW.md section 8, exactly. Build plan: ROUND8-V7-PLAN.md sections 2, 4.4 and 5.
+(() => {
+  const U = Deck.util, PL = Deck.place;
+  const camAt = PL.camAt, PH = PL.phonePose, PHS = PL.phonePoseAt;
+  const CAM = (look, d, el, az, phone, fog) => ({ pos: camAt(look, d, el, az), look, fov: 34, fog: fog || [34, 136], phone });
+  const CAMS = {
+    above: CAM([1.0, 0.6, -0.4], 18, 62, 10, PH([1.2, 0.6, -0.6], 20, 64, 0), [40, 160]),
+    // the yard behind your desk; a phone: you and dev-shared in the strip under the mission card
+    // (Version 8, ROUND8-VISUAL mission.0) dev-shared is the subject: whole, under the card on a phone
+    missionDesk: CAM([-3.6, 1.2, 3.6], 17, 14, -30, PHS([0.5, 0.7, -0.8], 12.5, 20, -16, 250)),
+  };
+
+  Deck.place.stop({
+    id: "mission",
+    station: "mission",
+    stationName: "Your mission",
+    title: "Your mission",
+    zone: "databricks",
+    cams: CAMS,
+    beats: [
+      {
+        words: "You join the team and get two tasks.",
+        mood: "morning",
+        cam: "missionDesk",
+        camFrom: "above",
+        zone: "databricks",
+        dur: 6,
+        // R12: "SQL warehouse" is said inline on the card; this puts it first in the Terms list
+        term: {
+          word: "SQL warehouse",
+          means: "compute that answers a team's SQL queries, on one or more clusters (groups of machines)",
+        },
+        card: {
+          kind: "mission",
+          header: "YOUR MISSION",
+          title: "You've joined the AI/ML platform team.",
+          rows: [
+            "Teams use Databricks to query data and build models. Your team sets up and runs what they use, like SQL warehouses (compute that answers a team's SQL queries), and changes it only through code.",
+            "**Your two tasks:** first, give the analytics team a SQL warehouse. Second, add an option a team can ask for, so its warehouse can add clusters (more groups of machines) when many queries are waiting.",
+          ],
+          lead: "**By the end you'll know**",
+          how: "About 12 minutes. Tap Next or swipe to go on. When something glows, tap it. ⊕ marks an optional extra.",
+          button: "Start",
+        },
+      },
+    ],
+    update(s, o) {
+      // (Version 8, ROUND8-VISUAL mission.0) a query goes in, an answer comes out, twice: teams already
+      // use what you will look after. dev-shared lit; the empty bays dim; you small, unnamed
+      o.focus({ databricks: 1, azure: 0.5, spacelift: 0, github: 0 }).desks("databricks");
+      o.dev.pose("still").you(0);
+      o.change.record({});
+      o.subject(["unit.shared"]);
+      o.units.shared.set({ state: "running" }).name("dev-shared, a warehouse · Running");
+      o.queries("shared", 2 * U.seq(s.p, 0.28, 0.95)); // (review M1) once the camera has come to rest
+    },
+  });
+})();

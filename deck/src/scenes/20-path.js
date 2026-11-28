@@ -1,0 +1,375 @@
+// 20-path.js: Chapter 1, goal 1: from a file to a warehouse (ROUND8-OVERVIEW 8, path.0 to path.7).
+// Words: ROUND8-OVERVIEW.md section 8, exactly (Version 11). Pictures: design/ROUND8-VISUAL.md
+// section 3: one subject, centred, the rest dimmed; one motion, cause then effect.
+(() => {
+  const U = Deck.util, PL = Deck.place;
+  const camAt = PL.camAt, PH = PL.phonePose, PHS = PL.phonePoseAt;
+  const CAM = (look, d, el, az, phone, fog) => ({ pos: camAt(look, d, el, az), look, fov: 34, fog: fog || [34, 136], phone });
+  const MAP = { config: 1, wrapper: 1, admin: 1, code: 1, module: 1 };
+  const CAMS = {
+    // path.0: dev-shared and the empty bay, above a phone's sheet
+    bayCard: CAM([1.7, 0.6, -0.6], 13, 24, -10, PHS([2.4, 0.6, -0.9], 12, 26, -8, -200)),
+    start: CAM([-9.8, 0.5, 1.4], 15, 20, -16, PH([-8.4, -0.2, 1.6], 26, 30, -56, 36), [34, 150]),
+    // path.1: the road, from the config repo's file to dev-shared (a phone: the grounds stacked up the frame)
+    road: Object.assign({}, PL.cams.far, { phone: PHS([-4.8, 0.3, 0.9], 40, 54, -62, 30) }),
+    // path.2 (ROUND8-VISUAL deskRepo): you at the lower left, your monitor and the config repo in one frame
+    deskRepo: CAM([-11.2, 0.6, 1.4], 10.5, 30, 2, PHS([-11.6, 0.5, 0.8], 10, 34, -20, 40), [30, 120]),
+    // path.3: close on the config repo's branch line and `main`, where your entry is checked and merged
+    deskMain: CAM([-11.0, 0.4, 0.2], 9, 34, -2, PHS([-11.25, 0.4, -0.05], 8, 42, -4, 60), [30, 120]),
+    // path.4 (ROUND8-VISUAL meet): both repos low, the admin and service piles above, where the two meet
+    meet: CAM([-7.4, 0.3, 0.4], 15.5, 34, -4, PHS([-4.6, 0.8, 1.4], 14, 40, -22, 10)),
+    // path.5 (planBay): the service pile at the left, the empty bay centred
+    planBay: CAM([0.3, 0.4, 0.2], 13.5, 26, -6, PHS([2.6, 0.5, -0.9], 11, 30, -14, 60)),
+    // path.6: dev-analytics, large; dev-shared dim beside it
+    newOne: CAM([2.4, 0.6, -0.6], 9.5, 20, -8, PHS([2.9, 0.6, -0.8], 8.5, 24, -8, 40)),
+    // path.7 (threeEnds): the config repo, the record card and dev-analytics; a phone stacks them up the frame
+    threeEnds: Object.assign({}, PL.cams.far, { phone: PHS([-3.5, 0.4, 0.4], 56, 66, -112, -40) }),
+  };
+  // (D53, draft D) the cutscenes' own poses: path.0's slow push on the bay; path.6 from a step back,
+  // pushed in as the write rides, snapped closer as the outline turns solid
+  CAMS.bayCardIn = PL.closer(CAMS.bayCard, 0.86, 0.95);
+  CAMS.newWide = PL.closer(CAMS.newOne, 1.28, 1.2);
+  CAMS.newClose = PL.closer(CAMS.newOne, 0.76, 0.9);
+  // the warehouse's size about its own base (path.6's anticipation and snap); every frame, so it is pure
+  const BASE = {};
+  const unitScale = (o, id, k) => {
+    const w = o.raw && o.raw.units && o.raw.units[id];
+    if (!w || !w.group) return;
+    if (BASE[id] == null) BASE[id] = w.group.scale.x;
+    w.group.scale.setScalar(BASE[id] * k);
+  };
+  let SCR = null;
+  // a move's pointer and tap (ROUND8-V7-PLAN 2.5)
+  const point = (o, s, AT, target, after) => {
+    const did = o.didIt();
+    if (did === "you") o.screen.pointer(s.p < AT ? target + ">" : null, U.seq(s.p, 0.02, AT - 0.04));
+    else o.screen.pointer(s.p < AT ? target + ">" : target, U.seq(s.p, 0.02, AT - 0.04), U.seq(after, 0, 0.06));
+  };
+  // the road from the config repo's file to dev-shared (path.1): down the page, along the front, through the crossing
+  const ROAD = ["repo.config", [-11.3, 0, 2.9], [-2.0, 0, 2.9], [-1.1, 0, 0.35], "side.shared"];
+
+  Deck.place.stop({
+    id: "path",
+    station: "path",
+    stationName: "File to Databricks",
+    title: "File to Databricks",
+    zone: "github",
+    model: [
+      { at: 1, add: ["workspace"] },
+      { at: 2, add: ["config"] },
+      { at: 3, add: ["pr"] },
+      { at: 4, add: ["wrapper", "code", "module", "admin", "stack"] },
+      { at: 5, add: ["terraform"] },
+      { at: 6, add: ["warehouse"] },
+      { at: 7, add: ["state"], goal: 1 },
+    ],
+    cams: CAMS,
+    beats: [
+      {
+        words: "Chapter 1: you add an entry to a file to get a warehouse.",
+        mood: "morning",
+        cam: "bayCardIn", // (D53) where its cutscene comes to rest
+        camFrom: "yardDesk",
+        zone: "databricks",
+        dur: 6,
+        // (D53) a title card: bars throughout; the camera comes from your desk and keeps one slow push on the bay
+        cine: { keys: [[0, "yardDesk"], [0.4, "bayCard"], [1, "bayCardIn"]], bars: [0, 1] },
+        card: {
+          kind: "chapter",
+          goal: 1,
+          title: "From a file to a warehouse",
+          youll: "The analytics team asked for a SQL warehouse. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
+        },
+      },
+      {
+        words: "Files in GitHub list what Databricks should have.",
+        note: "Files list what should exist, and a tool, Terraform, makes Databricks match. This is infrastructure as code. A change starts in GitHub and ends in Databricks.",
+        mood: "survey",
+        cam: "road",
+        camFrom: "start",
+        zone: false,
+        dur: 10,
+        term: {
+          word: "infrastructure as code",
+          means: "files list what should exist, and a tool, Terraform, creates, changes or deletes things to match",
+        },
+      },
+      {
+        words: "Add a warehouse entry to the __DECK_ENV_DEV__ environment's file.",
+        map: ["go config"], // the minimap (34-map.js, D54)
+        caption: "YAML: plain values, no code. Your entry will become `dev-analytics`.",
+        note: "The __DECK_REPO_CONFIG_TITLE__ says what each environment has, in YAML: plain values, no code. Your entry asks for a small warehouse that stops after 10 idle minutes.",
+        mood: "desk",
+        cam: "deskRepo",
+        zone: "github",
+        dur: 9,
+        term: [{
+          word: "__DECK_REPO_CONFIG_TITLE__",
+          means: "the repo whose files say what each environment, such as __DECK_ENV_DEV__, should have",
+        }, {
+          word: "environment",
+          means: "__DECK_ENV_DEV__, UAT (user acceptance testing) or prod: each has its own config files, its own stacks and its own Databricks workspace",
+        }, {
+          word: "YAML",
+          means: "a plain text format for values, like `size: 2X-Small`; no code",
+        }],
+        doit: {
+          at: 0.3,
+          target: "row-46",
+          say: "Your move: tap the glowing line",
+          done: "✓ Your entry is in __DECK_ENV_DEV__'s file.",
+        },
+      },
+      {
+        words: "Your entry is checked, reviewed and merged.",
+        map: ["go main"], // the minimap (34-map.js, D54)
+        note: "A config check tests that each top-level name is one the platform knows. A proposed run shows your change in a plan. A teammate reviews both; merging puts your entry on `__DECK_BRANCH__`.",
+        mood: "github",
+        cam: "deskMain",
+        zone: "github",
+        dur: 8,
+        term: [{
+          word: "config check",
+          means: "a check on each config pull request: each top-level name, like `warehouses`, must be one the platform knows",
+        }, {
+          word: "proposed run",
+          means: "the plan-only run a pull request gets; its plan shows the change, and anyone with Spacelift access can open it",
+        }],
+        explore: {
+          "cell.spacelift": "Its plan says `1 to add`, your warehouse. Anyone with Spacelift access can open it.",
+        },
+      },
+      {
+        words: "The __DECK_REPO_RUNBOOK_TITLE__'s code says how warehouses are made.",
+        map: ["go service"], // the minimap (34-map.js, D54)
+        caption: "The code is in HCL, Terraform's language. You don't change it today.",
+        note: "Spacelift, a service, runs Terraform in stacks. __DECK_ENV_DEV_CAP__'s service stack reads your entry and runs this code, the same code in every environment, prod included.",
+        mood: "spacelift",
+        cam: "meet",
+        camFrom: "github",
+        zone: "spacelift",
+        dur: 12,
+        term: [{
+          word: "__DECK_REPO_RUNBOOK_TITLE__",
+          means: "the repo whose code says how each thing is made; every environment, prod included, runs the same code",
+        }, {
+          word: "stack",
+          means: "where Spacelift runs Terraform for one part of one environment, with its own settings and runs",
+        }],
+        // (V9, ROUND8.md D58, brief D) the admin stack's role is on its label; the ⊕ says the rest
+        explore: {
+          admin: "It holds each stack's settings. Your team runs it and confirms its runs.",
+        },
+        coach: "admin",
+      },
+      {
+        words: "First, Terraform makes a plan.",
+        map: ["plan analytics~add:analytics"], // the minimap (34-map.js, D54)
+        // (V9, ROUND8.md D58, brief C.4 and D) the merge's tracked run, on screen (C1.3)
+        caption: "Your merge started this tracked run, in __DECK_ENV_DEV__ only: __DECK_ENV_DEV__'s file changed.",
+        note: "Your merge started a tracked run on __DECK_ENV_DEV__'s stacks alone, since only __DECK_ENV_DEV__'s file changed. A run starts with a plan: what Terraform would change in Databricks to match the file. Nothing is made yet.",
+        mood: "spacelift",
+        cam: "planBay",
+        zone: "spacelift",
+        dur: 10,
+        term: [{
+          word: "plan",
+          means: "the first part of a run: what Terraform would add, change or destroy; its summary line counts them",
+        }, {
+          word: "tracked run",
+          means: "a run on the default branch, `__DECK_BRANCH__`, started by a merge or the Trigger button; it can apply after Confirm",
+        }],
+      },
+      {
+        words: "A teammate confirms the plan. Terraform makes the warehouse.",
+        map: ["go analytics"], // the minimap (34-map.js, D54)
+        caption: "No run applies on its own. About $3.00 an hour; costs are examples.",
+        note: "The plan waits: Confirm carries it out, Discard throws it away; no run applies on its own. The warehouse is `dev-analytics`, __DECK_ENV_DEV__ plus your entry's name, and it starts to cost money.",
+        mood: "build",
+        cam: "newOne",
+        zone: "databricks",
+        dur: 9,
+        // (D53) a step back on the dashed outline; a push-in as the write rides to it; a snap closer
+        // as it turns solid (the warehouse is real); hold; back out for the counter and the first query
+        cine: { keys: [[0, "newWide"], [0.1, "newWide"], [0.28, "newOne", "push"], [0.3, "newOne"], [0.33, "newClose", "snap"], [0.6, "newClose"], [0.8, "newOne"]], bars: [0.08, 0.88], hits: [0.3] },
+        term: {
+          word: "Confirm and Discard",
+          means: "a waiting plan's choice: Confirm applies it, Discard throws it away; by team practice a teammate confirms, not the author",
+        },
+      },
+      {
+        words: "Terraform saves a record of what it made.",
+        map: ["go none"], // the minimap (34-map.js, D54)
+        note: "The record is called state and is kept in cloud storage. Now the file, the record and the warehouse match. Each plan compares all three.",
+        mood: "vault",
+        cam: "threeEnds",
+        zone: false,
+        dur: 11,
+        term: {
+          word: "state",
+          means: "Terraform's record of what it has made, kept in cloud storage; each plan compares it with the file and the real thing",
+        },
+      },
+    ],
+    update(s, o) {
+      SCR = Deck.screens;
+      const p = s.p, b = s.beat;
+      o.units.shared.set({ state: "running" });
+      unitScale(o, "analytics", 1);
+      if (b === 0) {
+        // an empty place waits for the analytics team's warehouse: its outline draws round and glows once
+        o.focus({ databricks: 1, azure: 0.5, spacelift: 0, github: 0 });
+        o.subject(["unit.analytics"]);
+        o.change.record({}); // (review M2) no teal thread before path.7 introduces it
+        o.bay("analytics", U.seq(p, 0.1, 0.5) * (1 + 0.6 * Math.sin(Math.PI * U.seq(p, 0.5, 0.8))));
+        o.label("empty", "the analytics team's warehouse goes here");
+        return;
+      }
+      if (b === 1) {
+        // a file in GitHub says what exists in Databricks: one thread from the config repo's file,
+        // along the road, ties onto dev-shared (cause: the file lights; effect: the warehouse it names)
+        o.focus({ github: 1, databricks: 1, spacelift: 0.35, azure: 0.35 });
+        o.subject(["repo.config", "unit.shared"]);
+        o.change.record({});
+        // (review M3) the file lifts once the camera has come to rest
+        const lift = U.seq(p, 0.25, 0.38), k = U.inOut(U.seq(p, 0.4, 0.85));
+        o.repo("config", lift);
+        o.entry("config.rise", { a: U.seq(p, 0.25, 0.36), blue: 0, s: 0.9 });
+        if (k > 0) o.change.link(ROAD, k, { color: "track", thickness: o.isPhone() ? 0.11 : 0.06, alpha: 1 });
+        o.label("config", p > 0.25 ? "GitHub · the file" : 0);
+        o.units.shared.name(p > 0.8 ? "Databricks · what really exists" : false);
+        o.bay("shared", U.seq(p, 0.8, 0.9));
+        if (!o.isPhone()) o.zoneNames({ spacelift: 0.55 * U.seq(p, 0.45, 0.55), azure: 0.55 * U.seq(p, 0.6, 0.7) });
+        return;
+      }
+      if (b === 2) {
+        // you ask by writing one entry; its name becomes the warehouse's name
+        const AT = 0.3, after = U.seq(p, AT, 1);
+        o.focus("github").desks("github");
+        o.subject(["repo.config"]);
+        o.dev.pose(after > 0 ? "typing" : "reading").you(1).typed(U.seq(after, 0, 0.36));
+        o.change.record({});
+        // (review S1) the tile stands on the config repo's branch as you type: a bar per typed line,
+        // then the name tag: the entry's name becomes the warehouse's
+        const ty = after > 0 ? U.seq(after, 0, 0.36) : null;
+        if (after > 0) o.entry("config.branch", { a: U.seq(after, 0, 0.06), bars: Math.max(1, Math.ceil(3 * U.seq(after, 0, 0.36) - 0.001)), label: after < 0.9 ? "your entry" : 0 });
+        o.nameTag(after > 0.38 ? "dev-analytics" : null, "tile", U.seq(after, 0.38, 0.46));
+        o.label("config", after >= 0.6 ? "__DECK_REPO_CONFIG_TITLE__ · what each environment has" : 0);
+        o.screen.show(SCR.editor({ ghost: true, typing: ty, title: "__DECK_REPO_CONFIG_TITLE__ · __DECK_ENV_DEV__'s file · YAML", foot: null, gloss: after > 0.38 ? { 46: "→ `dev-analytics`" } : undefined })).from("dev");
+        point(o, s, AT, "row-46", after);
+        return;
+      }
+      if (b === 3) {
+        // your entry is checked and reviewed before it joins `main`; the drawn pointer opens the pull request
+        const open = U.seq(p, 0.16, 0.2), opened = p >= 0.2;
+        o.focus("github").desks("github");
+        o.subject(["repo.config"]);
+        o.dev.pose(p < 0.2 ? "typing" : "reading").you(1);
+        o.mate.show(1);
+        o.change.record({});
+        const chk = U.seq(p, 0.24, 0.36), rev = U.seq(p, 0.45, 0.55), down = U.seq(p, 0.62, 0.85);
+        if (chk > 0 && chk < 1) o.change.read([-11.95, 0.45, -0.3], [-10.55, 0.45, -0.3], chk);
+        const word = rev >= 1 ? "your entry · ✓ check · ✓ review" : chk >= 1 ? "your entry · ✓ check" : "your entry";
+        o.entry({ from: "config.branch", to: "config.main", k: down, hop: 0.2 }, { label: word });
+        o.label("main", down >= 1 ? 1 : 0);
+        o.screen.show(SCR.pullRequest({ open: opened ? undefined : "wait", state: down >= 0.5 ? "Merged" : "Open", review: rev > 0.5 ? "reviewed" : "waiting",
+          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check" }], spacelift: { state: chk > 0.5 ? "1 to add" : "in progress", dim: true }, phone: ["title", "check", "review"] })).from("dev");
+        if (!opened) o.screen.pointer("open-pr", U.seq(p, 0.02, 0.15), open);
+        return;
+      }
+      if (b === 4) {
+        // the stack makes the warehouse from two halves that arrive together: what (your entry, from
+        // the config repo) and how (the runbook repo's code, which does not change)
+        o.focus({ github: 1, spacelift: 1, databricks: 0.3 });
+        o.subject(["repo.config", "repo.code", "stack.admin", "stack.service"]);
+        // (V9, ROUND8.md D56, brief C.2) the service stack reads your entry from the config repo itself
+        // (the thin line it watches); the admin stack stands in the picture, out of the entry's way
+        o.links(Object.assign({ watched: 1 }, MAP), 0.3);
+        o.change.record({ shared: 1 });
+        // (review S2) both halves leave once the camera has come to rest (it flies in until about 0.2)
+        const t1 = U.seq(p, 0.22, 0.47), t2 = U.seq(p, 0.47, 0.55), dock = p >= 0.55;
+        const cardK = U.seq(p, 0.26, 0.55);
+        const entryAt = t1 < 1 ? { ride: "watched.service", k: t1 } : t2 < 1 ? { from: { ride: "watched.service", k: 1 }, to: "service.entry", k: t2, hop: 0.3 } : "service.entry";
+        o.entry(p < 0.22 ? "config.main" : entryAt, { label: p < 0.58 ? "your entry · what each environment has" : 0 });
+        o.codeCard(p < 0.26 ? "code.rise" : cardK < 1 ? { ride: "code.service", k: cardK } : "service.code", { label: p < 0.58 ? "the code · how warehouses are made" : 0, sockets: { size: 1, auto_stop_mins: 1, max_clusters: null } });
+        const r1 = U.seq(p, 0.58, 0.7), r2 = U.seq(p, 0.7, 0.82);
+        if (dock) {
+          o.pin(1, "size", r1);
+          o.pin(2, "auto_stop_mins", r2);
+        }
+        const lit = p < 0.56 ? 0 : p < 0.62 ? 1 : p < 0.68 ? 2 : p < 0.74 ? 3 : p < 0.8 ? 4 : 5;
+        o.label("service", p > 0.86 ? 1 : 0).label("admin", p > 0.86 ? (o.isPhone() ? "admin stack · makes stacks" : "admin stack · makes stacks, holds settings") : 0);
+        if (!o.isPhone()) o.label("config", p > 0.6 ? "__DECK_REPO_CONFIG_TITLE__ · what each environment has" : 0).label("code", p > 0.6 ? "__DECK_REPO_RUNBOOK_TITLE__ · how it's made" : 0);
+        // (review E1) line 163 too: one cluster for every entry, whatever it says (chapter 2 starts here)
+        const L = [158, 160, 161, 163, 164], phone = o.isPhone();
+        const gloss = phone
+          ? { 158: "every entry", 160: "__DECK_ENV_DEV__ + its name", 161: "its size", 163: "always 1 cluster", 164: "its auto stop" }
+          : { 158: "for every entry under `warehouses:`", 160: "one warehouse: __DECK_ENV_DEV__ plus the entry's name", 161: "its size from the entry", 163: "always one cluster, whatever the entry says", 164: "its auto stop from the entry" };
+        o.screen.show(SCR.editor({ source: "example/before/runbook-repo/stack-types/databricks-service/main.tf", range: phone ? [[158, 158], [160, 161], [163, 164]] : [[157, 158], [160, 161], [163, 164]],
+          dim: L.filter((n, i) => i >= lit).concat([157]), gloss, foot: null, tree: false, above: false, squeeze: true,
+          title: "__DECK_REPO_RUNBOOK_TITLE__'s code · HCL · stack-types/databricks-service/main.tf", titlePhone: "__DECK_REPO_RUNBOOK_TITLE__'s code · HCL" })).from(null);
+        return;
+      }
+      if (b === 5) {
+        // a plan is a preview, drawn dashed: nothing is real. (V9, D56, brief C.2) your merge started
+        // the tracked run: a blue dot runs from the config repo down the line the stack watches; a
+        // read comes back amber from the empty bay; a bone dashed outline rises
+        const pressed = p >= 0.16;
+        o.focus({ spacelift: 1, databricks: 1, azure: 0.6 }).desks("spacelift");
+        o.subject(["stack.service", "unit.analytics"]);
+        o.dev.pose("reading").you(1);
+        o.change.record({ shared: 1 });
+        const go = U.seq(p, 0.04, 0.17);
+        if (go > 0 && go < 1) o.ride("watched.service", go, "typed");
+        const pk = U.seq(p, 0.22, 0.82);
+        o.plan(pk, [["card", "empty"], ["analytics", "empty"]], { add: "analytics" });
+        o.nameTag(pk > 0.8 ? "dev-analytics" : null, "analytics", U.seq(pk, 0.8, 0.95));
+        if (pk > 0.9) o.units.analytics.name("planned, not made");
+        const planned = pk >= 0.7;
+        o.screen.show(SCR.run({ state: !pressed ? null : planned ? "Unconfirmed" : "Planning", by: "started by your merge", head: { by: pressed, pill: true },
+          buttons: planned ? "dim" : "wait", ctlSay: "waits, holding the stack", // (V9, D58) an Unconfirmed run holds the stack (D4)
+          plan: { source: "plan-create", lines: [[10, 11], [22], [50]], phone: [[22], [50]], wait: !planned, hot: 50, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");
+        return;
+      }
+      if (b === 6) {
+        // applying makes the plan real: a write runs in, the outline turns solid, one block lights
+        const m = o.seq.create.at(U.seq(p, 0.08, 0.8));
+        const tl = o.tl.week1, rec = tl.atClock(Deck.cost.clock(U.lerp(10, 10 + 1 / 60, U.seq(p, 0.7, 0.96))));
+        o.focus({ databricks: 1, azure: 0.5 });
+        o.subject(["unit.analytics"]);
+        o.bay("analytics", m.bay);
+        o.change.record({ shared: 1 });
+        o.change.set(m.requestOn ? "apply.write" : "apply.read", m.requestOn ? m.request : m.reads[0]);
+        const unit = Object.assign({}, m.unit, { record: 0, query: 0 });
+        if (!(unit.exist > 0)) unit.plan = 1;
+        // (D53) anime timing on the one real event, the write landing (the outline starts to turn
+        // solid at 0.296): anticipation (it draws in a little), the snap (a touch over size), the hold
+        const LAND = 0.296, ant = U.seq(p, LAND - 0.025, LAND), snap = U.seq(p, LAND, LAND + 0.01), settle = U.seq(p, LAND + 0.01, LAND + 0.07);
+        if (!s.reduced || p < 1) unitScale(o, "analytics", p < LAND ? 1 - 0.035 * U.inOut(ant) : 1 + 0.045 * (1 - U.out(settle)) * snap);
+        if (o.raw.units.analytics) Deck.cine.focus(o.raw.units.analytics.group.parent, o.raw.units.analytics.at("center"));
+        o.units.analytics.set(unit).name(m.unit.exist > 0.3 ? (m.word ? "dev-analytics · " + m.word : "dev-analytics") : false);
+        if (m.unit.costShow > 0) o.cost.analytics(rec, o.costSay(tl, rec), m.unit.costShow);
+        o.queries("analytics", 0.92 * U.seq(p, 0.82, 0.99));
+        return;
+      }
+      // the file, the record and the warehouse are tied and agree: a write lands on the record, then
+      // a thread from your entry through the record's row to dev-analytics, each end named as reached
+      const tl = o.tl.week1, rec = tl.atClock("10:01");
+      const kw = U.seq(p, 0.12, 0.35), kt = U.seq(p, 0.35, 0.85);
+      o.focus({ azure: 1, databricks: 1, github: 0.6, spacelift: 0.3 });
+      o.subject(["repo.config", "unit.analytics"]);
+      o.change.set(null).record({});
+      if (kw > 0 && kw < 1) o.change.write("stack", "row.analytics", kw);
+      o.card.rows([1, U.out(U.seq(kw, 0.85, 1))]).write(kw > 0 && kw < 1 ? 1 : 0);
+      o.tie("shared", 1).tie("analytics", U.inOut(kt));
+      o.entry("config.main", { a: 1, blue: 0, s: 0.8 });
+      o.units.analytics.set({ exist: 1, record: kt > 0 ? 1 : 0, state: "running" }).name(kt >= 0.85 ? "the warehouse · dev-analytics" : "dev-analytics");
+      o.zoneNames({}); // (review N11, D34) no Azure name here: "a record kept in cloud storage"
+      o.label("config", kt > 0.05 && kt < 0.5 ? "the file" : 0);
+      o.label("card", kt >= 0.45 ? (kt < 0.8 ? "the record · state" : "state") : 0);
+      o.cost.analytics(rec, o.costSay(tl, rec));
+      o.agree("analytics", U.seq(p, 0.86, 1));
+      o.screen.show(SCR.places({ title: "file, record, warehouse: each plan compares them", record: "the record", phoneOne: true, n: kt > 0 ? (kt >= 1 ? 3 : kt >= 0.5 ? 2 : 1) : 0 })).from(null);
+    },
+  });
+})();

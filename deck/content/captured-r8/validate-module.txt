@@ -1,0 +1,4 @@
+# terraform validate   (Terraform v1.17.1, ran offline: providers from a folder on disk, no network, no workspace)
+Success! The configuration is valid.
+
+[exit code 0]

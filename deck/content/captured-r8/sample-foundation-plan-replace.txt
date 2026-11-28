@@ -1,0 +1,35 @@
+SAMPLE OUTPUT: typed in Terraform's own format, not printed by a tool; a mocked provider cannot say that a change forces a replacement, and a real plan needs Azure. Stands for: the plan of __DECK_STACK_FOUNDATION__ in the run "Turn off infrastructure encryption (dev)", after a change to the foundation layer that passes the module's existing input infrastructure_encryption_enabled on (default true; the azurerm page: "Changing this forces a new resource to be created.") and a line in dev.yml that sets it to false (example/gotchas/encryption-off: dev.yml line 33, the layer's main.tf line 28 and variables.tf lines 47-52). The address, the id, infrastructure_encryption_enabled, name and tags lines are those Terraform printed in example/_capture/raw/foundation-encryption-off-mocked.log (its plan block, lines 375-398: the address on 381, the infrastructure_encryption_enabled line on 384; there the mock shows an update in place); the -/+ symbol, "must be replaced", "# forces replacement", the "(known after apply)" lines, the storage_account_name value, the hidden-attribute counts, the outputs block and the summary follow HashiCorp's documented form and were not printed by a tool. A real plan also lists the workspace's other computed values (for example managed_resource_group_id) as (known after apply); they are left out here.
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+-/+ destroy and then create replacement
+
+Terraform will perform the following actions:
+
+  # module.workspace.azurerm_databricks_workspace.this must be replaced
+-/+ resource "azurerm_databricks_workspace" "this" {
+      ~ id                                    = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-databricks-dbx-dev/providers/Microsoft.Databricks/workspaces/dbx-dev" -> (known after apply)
+      ~ infrastructure_encryption_enabled     = true -> false # forces replacement
+        name                                  = "dbx-dev"
+        tags                                  = {
+            "cost-center" = "0000"
+            "env"         = "dev"
+            "managed_by"  = "terraform"
+            "owner"       = "platform-team"
+            "stack_type"  = "databricks-foundation"
+        }
+      ~ workspace_id                          = "1000000000000000" -> (known after apply)
+      ~ workspace_url                         = "adb-1000000000000000.0.azuredatabricks.net" -> (known after apply)
+        # (11 unchanged attributes hidden)
+
+      ~ custom_parameters {
+          ~ storage_account_name                                 = "dbstorage0000000000000" -> (known after apply)
+            # (10 unchanged attributes hidden)
+        }
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+
+Changes to Outputs:
+  ~ workspace_id          = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-databricks-dbx-dev/providers/Microsoft.Databricks/workspaces/dbx-dev" -> (known after apply)
+  ~ workspace_resource_id = "1000000000000000" -> (known after apply)
+  ~ workspace_url         = "https://adb-1000000000000000.0.azuredatabricks.net" -> (known after apply)

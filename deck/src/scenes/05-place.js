@@ -1,0 +1,2545 @@
+// THE SHARED PLACE (Version 7 of the deck: ROUND8-OVERVIEW Version 10, the 28-step self-guided
+// story; the build plan is design/ROUND8-V7-PLAN.md). Not a stop: the one picture every stop of
+// the story stands on, built ONCE, and the small API a stop drives. The five scene files
+// (10-mission.js, 20-path.js, 30-feature.js, 40-mistakes.js, 50-end.js) declare their stops with
+// Deck.place.stop({...}) and never build anything themselves. The guide for the builders is
+// design/ROUND8-BUILDERS.md, section 5 "The shared place (05-place.js)".
+//
+// How the place is attached (world.md section 5; AUTHORING section 2):
+//   - every stop is a Deck.scene with place: "platform"; the FIRST stop declared in the build (in
+//     file order: 10-mission.js's stop in the deck, or the first stop of whatever files a
+//     builder builds alone) gets pad: false and the place's build(); every later stop gets
+//     objs: <that stop's id>. So each file can be built alone (--only 02-guide.js,05-place.js,x.js)
+//     and the five files never name one another.
+//   - a stop's update(s, o) runs only while that stop is on screen (the wrapper returns at once
+//     otherwise). Before it runs, the place starts the frame from REST (below); the stop's calls on
+//     `o` change that frame's description; after it, the place draws every part from the
+//     description, once. Nothing is remembered between frames, so a stop arrived at from the step
+//     before, from any other stop, played backwards or caught as a still picture is drawn the same.
+//   - every call that moves something takes a 0..1 value and, said with nothing, leaves the place
+//     at rest: a pure function of the step's progress (and o.didIt(), o.answered()).
+//
+// A stop's update, in short (every call is optional; what a step does not say stays at rest):
+//   o.focus("spacelift")                 the grounds (P.set's focus)
+//   o.zoneNames(["github", "databricks"])  which zones name themselves (on a phone too)
+//   o.desks("spacelift")                 which pair of desks is in the picture (github | spacelift | databricks)
+//   o.dev.pose("reading").you(1)         the developer at that desk; "you" over the head
+//   o.units.analytics.set({ plan: 1 }).name("planned, not made")   a warehouse, and its name label
+//   o.cost.analytics(record, "since 09:00")   the cost counter (a Deck.cost.timeline record)
+//   o.links({ config: 1, "branch.service": k })   the repo map's arrows, drawn 0..1
+//   o.plan(k, [["card", "empty"], ["analytics", "empty"]], { add: "analytics" })   the plan's one picture
+//   o.tie("analytics", 1, { unit: 1 })   the three places' thread (file -> record -> warehouse), a stretch broken
+//   o.pr("config", k, "closed", k2)      a small pull request on a repo's branch line
+//   o.ghostRun(k)                        merge.1's harm: someone else's run carries your change in
+//   o.creature.on("analytics").enter(k)  the creature, stepping onto what the mistake harms
+//   o.light("afternoon", k)              the light changing inside the step
+//   o.screen.show(Deck.screens.run({...})).from("dev")     the one screen, and whose it is
+//   o.didIt()                            "you" | "auto" | null: how this step's move was released
+// The full list is ROUND8-BUILDERS section 5.2; every call returns its own object, so calls chain.
+(() => {
+  const U = Deck.util;
+  const L = Deck.platformLayout({ scale: 1 });
+  const C = L.cams;
+
+  // ---- the platform's parts and ticks, once for the deck (ROUND8-OVERVIEW section 4) ----
+  // GitHub 5, Spacelift 5, Azure 1, Databricks 2; three ticks, one per mistake caught.
+  // The part ids a stop's model may add:
+  //   github      config (the config repo), wrapper (the admin wrapper), code (the runbook repo),
+  //               module (the module repo), pr (the pull request)
+  //   spacelift   terraform, admin (the admin stack), stack (the layer stacks), provider, you (you,
+  //               and your branch's plan: the last part, end.2)
+  //   azure       state
+  //   databricks  workspace, warehouse (dev-analytics: the one part your line added, its dot fills blue)
+  Deck.platform.define({
+    parts: {
+      github: ["config", "wrapper", "code", "module", "pr"],
+      spacelift: ["terraform", "admin", "stack", "provider", "you"],
+      azure: ["state"],
+      databricks: ["workspace", { id: "warehouse", blue: true }],
+    },
+    ticks: 3,
+  });
+
+  // ---- (Version 7) the three goals, exactly (ROUND8-OVERVIEW 1.1, 1.2, 1.4; ROUND8-V7-PLAN 3.1).
+  // The mission card numbers the long lines, the chapter cards' "Done ✓" rows and the final card
+  // use `learned`, the rings their `short`. Deck.goals belongs to the page (05-model.js); until the
+  // page has it, the words wait in Deck.place.goals ----
+  const GOALS = {
+    goals: [
+      { short: "file to Databricks", long: "how a change gets from a file to Databricks",
+        learned: "The __DECK_REPO_CONFIG_TITLE__ says what each environment has; the __DECK_REPO_RUNBOOK_TITLE__'s code, how. Terraform plans, a teammate confirms, then it applies and records." },
+      { short: "add an option", long: "how to add a new option teams can ask for, and test it before they use it",
+        learned: "To add an option: find the Databricks setting, give it a default that changes nothing, test it, see your branch's plan, merge, start the run." },
+      { short: "three mistakes", long: "three mistakes, and how to spot each",
+        learned: "After a runbook merge, start the run and read its whole plan. For drift, ask why, then Confirm or change the file. If a plan would destroy a warehouse, Discard and fix the file." },
+    ],
+  };
+  if (Deck.goals && typeof Deck.goals.define === "function") Deck.goals.define(GOALS);
+
+  // ---- (Version 8, ROUND8.md D47) Check yourself and the final check, exactly (ROUND8-OVERVIEW 1.6):
+  // each answerable from the steps before it, each wrong option a real misunderstanding, each why
+  // pointing back to the step that taught it (replay). Drawn by 33-check.js; the picks stay in the
+  // viewer's browser ----
+  const CHECKS = [
+    // (V9, ROUND8.md D58, D59, brief D) chapter 1's, on job.0's card
+    { id: "C1.1", q: "Prod needs the warehouse __DECK_ENV_DEV__ has. What do you change?", options: ["An entry in prod's file", "Prod's own runbook code", "Nothing: __DECK_ENV_DEV__'s entry does it"], answer: 0,
+      why: "Each environment has its own file in the __DECK_REPO_CONFIG_TITLE__, and all of them run the same runbook code. One entry in prod's file says prod should have it.", replay: ["path.2", "path.4"] },
+    { id: "C1.2", q: "Your merge's run plans right, but nobody confirms it. What happens?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits, holding the stack"], answer: 2,
+      why: "No run applies on its own: autodeploy is off on every stack. The plan waits for a teammate's Confirm, and until then nothing in Databricks changes.", replay: ["path.5", "path.6"] },
+    { id: "C1.3", q: "Your pull request's plan says 1 to add. What makes the warehouse?", options: ["Confirm its proposed run", "The merge's tracked run", "Trigger the admin stack"], answer: 1,
+      why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on __DECK_ENV_DEV__'s stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", replay: ["path.3", "path.5"] },
+    // chapter 2's, on job.10 (a story step: its own sheet, after the picture)
+    { id: "C2.1", q: "An entry says `max_cluster: 3`, missing its s. What happens?", options: ["The config check rejects it", "It merges and does nothing", "Its warehouse gets 3"], answer: 1,
+      why: "The config check reads only top-level names, and the code ignores a key it doesn't offer. Its plan says No changes, the clue to catch in review; merged, nothing changes.", replay: ["path.3", "job.1"] },
+    { id: "C2.2", q: "If your default had been 3, which plans would change?", options: ["__DECK_ENV_DEV_CAP__'s, UAT's and prod's", "None until a team asks", "Only __DECK_ENV_DEV__'s, where you tested"], answer: 0,
+      why: "Every environment, prod included, runs the same runbook code, and an entry that leaves the option out gets the default. Each one's next plan would go from 1 to 3.", replay: ["job.5", "job.8"] },
+    { id: "C2.3", q: "The analytics team asked for more clusters. How do you know it worked?", options: ["The run finished applying", "Its page says Max 3", "3 running, when it's busy"], answer: 2,
+      why: "A finished run and the Max setting only say what should happen. While it was busy, the warehouse's page showed 3 clusters running, and the queue drained.", replay: ["job.9", "job.10"] },
+    // chapter 3's, then the final check's, on end.0's card (one at a time: no why answers a later one)
+    { id: "C3.1", q: "A plan sets `size` to 2X-Small, its file's value for months. Why?", options: ["The record lost its size", "A change in the UI", "A newer provider version"], answer: 1,
+      why: "The file hasn't changed, so someone changed the warehouse outside the files, usually in the UI. That's drift: ask who changed it, and why.", replay: ["manual.0", "manual.1"] },
+    { id: "C3.2", q: "The team wants a UI change kept. Where do you make it stick?", options: ["The entry in its file", "Confirm the next plan", "The stack's settings"], answer: 0,
+      why: "A stack's settings belong to the admin stack, not the warehouse, and Confirm would undo the change. The entry in its file is where it lasts.", replay: ["manual.1", "path.4"] },
+    { id: "C3.3", q: "A rename is still on `__DECK_BRANCH__` after you discarded its run. What next?", options: ["Discard each run it starts", "Rename it in the UI too", "Put the old name back"], answer: 2,
+      why: "Discard throws one run away, but the rename stays in the file. A pull request putting the old name back plans No changes, and so does its merge's run.", replay: ["rename.1", "rename.2"] },
+    { id: "F1", final: true, q: "Your next runbook pull request passed tests and review. What next?", options: ["Wait for its proposed run", "Merge it: the tests passed", "See your branch's plan"], answer: 2,
+      why: "No stack watches the __DECK_REPO_RUNBOOK_TITLE__, so its pull request gets no plan; its tests use a stand-in. See your branch's plan via a config pull request you close unmerged.", replay: ["job.7", "job.8"] },
+    { id: "F2", final: true, q: "A team's 3 clusters work in UAT. They want them in prod. What now?", options: ["Trigger prod's stack", "Pull request, change request", "Nothing: the code is in prod"], answer: 1,
+      why: "The code is already in prod, but prod's file needs the entry: open its pull request and a change request. The DevOps team merges it and confirms its run.", replay: ["job.8", "job.10"] },
+    { id: "F3", final: true, q: "A team wants a new warehouse setting. Where do you check it exists?", options: ["The provider's page", "Today's runbook code", "Databricks' API docs"], answer: 0,
+      why: "Today's code shows only what it already passes on, and the API can offer what the provider lacks. The provider's Registry page lists every setting, at your runs' version.", replay: ["job.3", "job.4"] },
+    { id: "F4", final: true, q: "A teammate's plan for their entry also tags both warehouses. Why?", options: ["Drift from a UI change", "The admin stack added it", "A runbook merge with no run"], answer: 2,
+      why: "Drift puts back a file's value, and no file has this tag. It's runbook code merged with no run: don't confirm until whoever merged it reads the plan.", replay: ["merge.0", "merge.1"] },
+    { id: "F5", final: true, q: "Entry `shared` is renamed `shared-dev`. What would its run make?", options: ["dev-shared-dev", "shared-dev", "dev-shared, renamed"], answer: 0,
+      why: "__DECK_ENV_DEV_CAP__ plus the entry's name: dev-shared-dev, a new warehouse. Its plan would also destroy dev-shared, which teams use.", replay: ["path.4", "rename.0"] },
+    // Go deeper's own check, on deep.7: only what Go deeper taught
+    { id: "D1", q: "How does a plan find drift?", options: ["It reads each warehouse", "It compares file and state", "Databricks sends an alert"], answer: 0,
+      why: "Before planning, the provider reads each warehouse through Databricks' API, then compares the answer with the file and the record.", replay: ["deep.3"] },
+    { id: "D2", q: "The provider has no resource for what you need. What do you try first?", options: ["A provider feature request", "A newer provider version", "A script after the apply"], answer: 1,
+      why: "Newer versions add resources: search the changelog first. Then another resource that covers it, then a feature request; a script is the last resort.", replay: ["deep.5"] },
+    { id: "D3", q: "A script set what the provider lacks. Which plan sees it change?", options: ["The next plan, as drift", "Only the run that ran it", "No plan ever"], answer: 2,
+      why: "A plan reads only what its resources cover, and a script's value is in no resource and not in state. So no plan ever sees it change.", replay: ["deep.6"] },
+    { id: "D4", q: "Your run has sat Queued for an hour. What do you look for?", options: ["A teammate to Confirm yours", "An older run, Unconfirmed", "A failed run before it"], answer: 1,
+      why: "A Queued run waits behind the run holding the stack, often one left Unconfirmed; a failed run holds nothing. Ask whoever started it to confirm or discard it.", replay: ["deep.7"] },
+  ];
+  if (Deck.checks && typeof Deck.checks.define === "function") Deck.checks.define(CHECKS);
+
+  // ---- cameras: every one with a phone pose ----
+  // camAt(look, d, el, az): a camera d away from `look`, el degrees above the ground, az degrees
+  // round from straight in front (negative: from the left)
+  const camAt = (look, d, el, az) => {
+    const e = (el * Math.PI) / 180, r = ((az || 0) * Math.PI) / 180;
+    const k = (x) => Math.round(x * 100) / 100;
+    return [k(look[0] + d * Math.sin(r) * Math.cos(e)), k(look[1] + d * Math.sin(e)), k(look[2] + d * Math.cos(r) * Math.cos(e))];
+  };
+  const PH = (look, d, el, az, fov) => ({ pos: camAt(look, d, el, az), look, fov: fov || 40, exact: true });
+  // (deck 5's scene files) a phone pose that puts `subject` px pixels below the middle of a 400 x
+  // 860 picture (the room under a docked screen is the lower part of the picture)
+  const PHS = (subject, d, el, az, px) => {
+    const e = (el * Math.PI) / 180, r = ((az || 0) * Math.PI) / 180;
+    const up = [-Math.sin(e) * Math.sin(r), Math.cos(e), -Math.sin(e) * Math.cos(r)];
+    const lift = d * Math.tan((((px || 0) / (860 / 40)) * Math.PI) / 180);
+    return PH(subject.map((v, i) => Math.round((v + up[i] * lift) * 100) / 100), d, el, az, 40);
+  };
+  const CAM = (look, d, el, az, fov, phone, fog) => ({ pos: camAt(look, d, el, az), look, fov: fov || 34, fog: fog || [34, 136], phone });
+  const dd = L.desks.dev;
+  // the proof's run camera: both Spacelift desks in front, the dial between them, the yard behind
+  const RUN_LOOK = [-2.1, 0.8, 3.7];
+  const RUN = { pos: camAt(RUN_LOOK, 18.2, 25, 0), look: RUN_LOOK, fov: 34, fog: [34, 136] };
+  // a phone pose that holds you at your Spacelift desk (you 96px tall or more), the dial behind
+  const DEV_S = PH([dd.spacelift.at[0] + 0.5, 0.9, dd.spacelift.at[2] - 2.0], 16.5, 30, -44); // you at the Spacelift desk, the dial behind
+  // the developer at the Databricks desk, the yard behind (mission.0)
+  const YARD_DESK_LOOK = [-0.2, 0.9, 3.4];
+  const YARD_DESK = CAM(YARD_DESK_LOOK, 15.5, 17, -14, 34, PH([dd.databricks.at[0] + 1.6, 0.9, dd.databricks.at[2] - 4.1], 13.5, 22, -28));
+  // the service pile close, GitHub's page at the left edge (the creature 56px or more on a phone)
+  const STACK_LOOK = [-4.2, 0.6, 1.4];
+  const STACK = CAM(STACK_LOOK, 12.5, 22, -12, 34, PH([-3.7, 0.5, 1.4], 9.5, 30, -6));
+  // the admin stack and the service pile, and the way between them (path.4, path.5)
+  const PILES = CAM([-5.0, 0.5, 1.2], 13, 24, -8, 34, PH([-5.0, 0.5, 0.9], 11, 34, 0));
+  // GitHub's repos close: config, runbook and module, the stand-in between the first two (job.5)
+  const REPOS = CAM([-10.4, 0.8, 0.2], 12.5, 18, -4, 34, PH([-10.2, 0.7, -0.6], 11.5, 26, 0));
+  // the four grounds side by side, filling the width (path.1, path.7, trouble.0: "the road you
+  // travelled"). A phone: along the guide line from GitHub's front left, the four grounds stacked
+  // up the portrait frame, a little below the middle
+  // (deck 7 round 2: a phone 30px higher, so path.1's "GitHub" name stands clear of the narration)
+  const FAR = CAM([0.2, 0.3, 1.4], 26.5, 21, -4, 34, PHS([-2.6, 0.3, 0.8], 46, 52, -70, 40), [45, 180]);
+  // (Version 7) the branch's plan (job.6): high in front of the dial, the config repo and the
+  // runbook repo's branch line at the left, the service pile in the middle, both warehouses at the
+  // right. A phone looks from the yard's front right back along the line: both warehouses near,
+  // at the bottom of the picture (under a docked five-row screen, each about 90px wide or more),
+  // the service pile above them and GitHub's repos furthest, under the screen
+  const PREVIEW_LOOK = [-4.2, 0.4, -0.2];
+  const PREVIEW = CAM(PREVIEW_LOOK, 22.5, 36, -2, 34, PHS([-1.0, 0.4, -0.7], 28, 38, 70, 30)); // (the phone pose lifted above a 5-line narration, as job.6's branchPlan)
+  // the same, widened to hold your Spacelift desk (job.7, merge.0); a phone: your desk in front, the
+  // pile and the runbook repo above
+  const PREVIEW_DESK = CAM([-4.4, 0.5, 2.0], 25.5, 34, -4, 34, PHS([-8.9, 0.6, 2.6], 19.5, 34, -12, 110));
+  // the same, widened to hold you whole at the Databricks desk, as on the first day (end.0); a
+  // phone: you whole at the lower left, the warehouses above, clear of the question's "why"
+  const PREVIEW_YOU = CAM([-4.0, 0.6, 2.3], 26, 30, -2, 34, PHS([-2.0, 0.9, 3.4], 20, 30, -18, 110));
+  const CAMS = {
+    // standard poses (world.md section 2): each with its tested phone pose
+    all: C.all, far: FAR, desk: C.desk, github: C.github, spacelift: C.spacelift, crossing: C.crossing, yard: C.databricks, pair: C.pair, azure: C.azure,
+    // GitHub's repos close (job.5)
+    repos: REPOS,
+    // Spacelift, read at a desk with the yard in view (the proof's RUN); a phone: you at your desk
+    // (Trigger, Discard)
+    you: Object.assign({}, RUN, { phone: DEV_S }),
+    // the service pile close; the admin and service piles (path.4, path.5)
+    stack: STACK,
+    piles: PILES,
+    // the developer at the Databricks desk, the yard behind (mission.0)
+    yardDesk: YARD_DESK,
+    // the repo map (end.1): GitHub's page and Spacelift's dial from the front left, every arrow
+    // from a repo to a pile in the picture; a phone: the same, closer and higher
+    map: CAM([-7.7, 0.3, 0.9], 15.5, 56, -8, 34, PHS([-8.4, 0.3, 0.0], 31, 54, -30, -20)),
+    // (Version 7) the branch's plan and the two steps that come back to it
+    preview: PREVIEW,
+    previewDesk: PREVIEW_DESK,
+    previewYou: PREVIEW_YOU,
+  };
+
+  // ---- the story's clocks: built in build() (Deck.cost exists only in the page) ----
+  // ROUND8-OVERVIEW section 6. Each is a Deck.cost.timeline; o.tl.<name>.atClock("03:00", day),
+  // day 1 = the day after the first midnight.
+  //   week1   dev-analytics, Mon of week 1: created at 10:00 and running ($0.00 at 10:00, $0.05 at 10:01)
+  //   week3   dev-analytics, Tue 09:00 of week 3 to Wed: a query starts it at 09:00; auto stop would
+  //           have stopped it at 17:10 ($24.50), so the cost is red from there until the apply
+  //           lands at Wed 08:50 ($71.50); bone again, Stopping at 08:58, Stopped at 09:00 ($72.00)
+  const TL = {
+    week1: { from: "10:00", since: "10:00", spans: [{ hours: 8, state: "running" }] },
+    week3: {
+      from: "09:00", since: "09:00",
+      spans: [
+        { minutes: 490, state: "running" }, //                   09:00 to 17:10: queries until 17:00, ten idle minutes
+        { minutes: 940, state: "running", waste: true }, //      17:10 to 08:50: auto stop off, it runs on (red)
+        { minutes: 8, state: "running" }, //                     08:50 to 08:58: the apply wrote 10 back (bone again)
+        { minutes: 2, state: "stopping" }, //                    08:58 to 09:00
+        { hours: 3, state: "stopped" }, //                       $72.00, frozen
+      ],
+    },
+  };
+
+  // ---- the repo map's arrows (ROUND8-OVERVIEW section 3; scene.2, end.1): each a thin teal arc
+  // that leaves a repo's top, rises over the page and lands on the dial in front of its pile, then
+  // runs into the pile's face with a flat arrow head (deck5 checks: the lanes on the page read as a
+  // circuit board, the user's "the relationship between the repos"). Teal on the page means only
+  // "is read by": the page's own two lines are drawn in its dim green. Each arc has its own height,
+  // so no two lie on one another. The runbook repo's one arc lands between the piles and forks
+  // there, on the dial, to the two layer piles ----
+  const LINKS = (() => {
+    const S_ = L.stacks, dialTop = L.zones.spacelift.top;
+    const g = (x, z) => [x, 0, z]; // a ground point (its height is the ground's)
+    // a point on a pile's face, at its foot (the line runs into it): side "left" | "right" | "front" | "back", at u (-0.5..0.5 along the face)
+    const face = (id, side, u) => {
+      const p = S_[id], y = dialTop + 0.02;
+      if (side === "left") return [p.at[0] - p.w / 2 - 0.01, y, p.at[2] + (u || 0) * p.d];
+      if (side === "right") return [p.at[0] + p.w / 2 + 0.01, y, p.at[2] + (u || 0) * p.d];
+      if (side === "front") return [p.at[0] + (u || 0) * p.w, y, p.at[2] + p.d / 2 + 0.01];
+      return [p.at[0] + (u || 0) * p.w, y, p.at[2] - p.d / 2 - 0.01];
+    };
+    // where an arc lands: a ground point `out` in front of a face point
+    const before = (f, side, out) => (side === "left" ? g(f[0] - out, f[2]) : side === "right" ? g(f[0] + out, f[2]) : side === "front" ? g(f[0], f[2] + out) : g(f[0], f[2] - out));
+    const A = S_.admin, F = S_.foundation, Sv = S_.service;
+    const cfgEnd = face("admin", "left", 0.22), wrEnd = face("admin", "left", -0.22);
+    // the runbook repo's arc lands here, between the admin pile and the layer piles, and forks
+    const fork = g((A.at[0] + A.w / 2 + F.at[0] - F.w / 2) / 2, (F.at[2] + F.d / 2 + Sv.at[2] - Sv.d / 2) / 2 + 0.05);
+    const fEnd = face("foundation", "left", 0.2), sEnd = face("service", "left", -0.1);
+    const mEnd = face("foundation", "back", -0.15);
+    // (Version 7) your branch's own fork and landing: in front of the runbook repo's, so the two arrows
+    // lie side by side and the `main` arrow is never covered
+    const bFork = g(fork[0] + 0.1, fork[2] + 0.3), bEnd = face("service", "left", 0.12);
+    const out = {
+      // the config repo -> the admin stack (it reads every environment file)
+      config: ["repo.config", before(cfgEnd, "left", 0.42), cfgEnd],
+      // the admin wrapper -> the admin stack (its own code)
+      wrapper: ["repo.admin", before(wrEnd, "left", 0.42), wrEnd],
+      // the module repo -> the foundation layer only (at its pin), into its back face
+      module: ["repo.module", before(mEnd, "back", 0.4), mEnd],
+      // the runbook repo -> each layer stack (its code is copied in at every run): one arc, then a fork on the dial
+      "code.foundation": ["repo.code", fork, before(fEnd, "left", 0.2), fEnd],
+      "code.service": ["repo.code", fork, before(sEnd, "left", 0.25), sEnd],
+      // the config repo -> each layer stack: the one repo they watch (thin, dim; path.1)
+      "watched.foundation": ["repo.config", g(fork[0] - 0.1, fork[2] - 0.2), face("foundation", "left", 0.4)],
+      "watched.service": ["repo.config", g(fork[0] - 0.1, fork[2] - 0.2), g(fork[0] + 0.1, Sv.at[2] - 0.05), face("service", "left", 0.15)],
+      // the admin stack -> each layer stack (it makes them, with their settings): on the dial only
+      "admin.foundation": [face("admin", "right", -0.25), face("foundation", "left", 0.4)],
+      "admin.service": [face("admin", "right", 0.2), g(A.at[0] + A.w / 2 + 0.5, A.at[2] + 0.35), face("service", "left", 0.33)],
+      // (Version 7: job.6, end.0) your branch -> the service pile: while a config pull request
+      // tells the stack to use your runbook branch, a blue arrow from the page's branch line in
+      // front of the runbook repo to the pile, BESIDE the runbook repo's own arrow (code.service),
+      // which never moves: it starts in front of that one and stays in front of it all the way (its
+      // own fork a little in front, its own landing on the pile's face in front of code.service's,
+      // a lower arc), so on screen the two never cross. Blue: your change, not merged
+      "branch.service": ["branch.code", bFork, before(bEnd, "left", 0.25), bEnd],
+    };
+    // each arc's height: the further its repo, the higher (the four never lie on one another)
+    const arc = { config: 1.5, wrapper: 2.1, module: 0.9, "code.foundation": 1.2, "code.service": 1.2, "branch.service": 0.95, "watched.foundation": 1.0, "watched.service": 1.0 };
+    // (Version 7, end.1) the service pile out to dev-analytics, through the crossing in the yard's kerb
+    const cr = L.points.crossing;
+    const outWay = [face("service", "right", 0.1), g(cr[0] - 0.4, cr[2]), g(cr[0] + 0.6, cr[2]), "side.analytics"];
+    return { ways: out, arc, thin: { "watched.service": 1, "watched.foundation": 1, module: 1 }, color: { "branch.service": "accent" }, fork, sEnd, before, out: outWay };
+  })();
+  // (Version 7) merge.1's ghost run: someone else's run, a dashed line from the teammate's
+  // Spacelift monitor along the dial's front to the service pile; and the way your waiting dot is
+  // carried, from the runbook repo's `main` on the page along that repo's own arrow into the pile
+  const GHOST = (() => {
+    const m = L.desks.mate.spacelift.at, g = (x, z) => [x, 0, z];
+    return {
+      line: ["desk.mate", g(m[0] - 0.7, m[2] - 1.2), g(-1.9, 3.2), g(-3.0, 2.35), "stack.service"],
+      carry: ["main.code", LINKS.fork, LINKS.before(LINKS.sEnd, "left", 0.25), LINKS.sEnd],
+    };
+  })();
+  // a link's name, and the ways it stands for ("admin" is both of the admin stack's arrows)
+  const LINK_GROUPS = { admin: ["admin.foundation", "admin.service"], code: ["code.foundation", "code.service"], watched: ["watched.foundation", "watched.service"] };
+  const linkIds = (id) => {
+    if (LINK_GROUPS[id]) return LINK_GROUPS[id];
+    if (LINKS.ways[id]) return [id];
+    throw new Error('05-place.js: no link "' + id + '" (' + Object.keys(LINK_GROUPS).concat(Object.keys(LINKS.ways)).join(", ") + ")");
+  };
+
+  // (Version 8) the file's stretch of the three places' thread (o.tie): from the config repo, down
+  // onto the page, forward and along the front of the dial and the yard (clear of every pile and
+  // unit), to the warehouse's row on the state card. dev-shared's lane, then dev-analytics' a
+  // little further forward, so the two lie side by side
+  const TIE = (() => {
+    const g = (x, z) => [x, 0, z], rc = L.repos.config;
+    const out = {};
+    ["shared", "analytics"].forEach((bay, i) => {
+      const z = 3.0 + 0.16 * i;
+      out[bay] = ["repo.config", g(rc.at[0] + 0.3 + 0.16 * i, z), g(L.points.state[0] - 1.1 + 0.16 * i, z), "row." + bay];
+    });
+    return out;
+  })();
+
+  // the page's two thin teal lines (main, and a branch above it), as the zone drew them before
+  function R_pageLines(kit, group) {
+    const y = L.zones.github.top + 0.018;
+    // (the page's own dim green, not the map's teal: teal on the page means only "is read by")
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#8fa266"), transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false });
+    for (const ln of [L.lines.main, L.lines.branch])
+      for (let i = 1; i < ln.length; i++) {
+        const a = ln[i - 1], b = ln[i], len = Math.hypot(b[0] - a[0], b[2] - a[2]);
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(len + 0.05, 0.055), mat);
+        m.rotation.x = -Math.PI / 2;
+        m.rotation.z = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
+        m.position.set((a[0] + b[0]) / 2, y, (a[2] + b[2]) / 2);
+        m.renderOrder = -8;
+        m.userData.noFrame = true;
+        group.add(m);
+      }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // (Version 8) the pieces that teach (ROUND8-VISUAL section 4: P2 to P12). Built once, drawn from
+  // the frame's description in drawPieces. World units: a repo's file card is 0.9 x 1.1
+  // ------------------------------------------------------------------------------------------
+  const GY = L.zones.github.top + 0.02;
+  // where the tile and the card stand (a name, or [x, y, z])
+  const SPOTS = {
+    "config.rise": [-11.0, GY, -0.62], "config.branch": [-11.25, GY, -0.35], "config.main": [-11.25, GY, 0.25],
+    "code.rise": [-10.1, GY, -0.62], "code.branch": [-10.05, GY, -0.35], "code.main": [-9.55, GY, 0.25],
+    "admin.top": [-5.95, L.stacks.admin.top[1] + 0.02, 0.62],
+    "service.entry": [-4.2, L.stacks.service.top[1] + 0.02, 1.8], "service.code": [-3.2, L.stacks.service.top[1] + 0.02, 1.0],
+  };
+  // (repo looks) job.1 and job.9: the entry and the code card at reading size, side by side on a
+  // wide screen; on a phone the entry above and to the left, the card below it
+  const BIG = {
+    "config.big": { wide: [-11.45, GY + 0.22, -0.45], phone: [-11.33, GY + 0.45, -0.55] },
+    "code.big": { wide: [-8.95, GY, -0.2], phone: [-10.16, GY, -0.55] },
+  };
+  const spot = (at) => {
+    if (Array.isArray(at)) return at;
+    if (BIG[at]) return BIG[at][Deck.world && Deck.world.narrow ? "phone" : "wide"];
+    return SPOTS[at] || null;
+  };
+  // (repo looks) one fixed look per repo, wherever it appears: its pile in GitHub's zone, its face,
+  // its card (the entry is the config repo's, the code card the runbook repo's) and its nameplate.
+  // hue: the nameplate's edge, its chip and a thin rim on the pile and the card. Two muted hues no
+  // meaning in the colour key uses (blue: typed, red: manual and failure, green: passed, teal:
+  // structure, amber: look again, purple: a write): apricot for the config repo (YAML), violet for
+  // the runbook repo (HCL; a little less saturated than the accent blue, so "your change" stays the
+  // loudest blue). The module repo keeps its quiet amber; the admin wrapper stays small and grey.
+  // (V9, D55) a phone's nameplate is the name and its language, "config repo · YAML", "runbook repo ·
+  // HCL": the chip's words in the line (its box is not drawn there), never a cut "· what" / "· how"
+  const LOOK = {
+    config: { hue: "#df9466", chip: "YAML", name: "__DECK_REPO_CONFIG_TITLE__", sub: "what each environment has" },
+    code: { hue: "#a598e6", chip: "HCL", name: "__DECK_REPO_RUNBOOK_TITLE__", sub: "how it's made" },
+    module: { hue: "#8a7040", edge: "#b0955e", chip: "HCL · v0.2.1", name: "__DECK_REPO_MODULE_TITLE__", sub: "the workspace itself" },
+    admin: { hue: "#8d8a9c", chip: "HCL · Rego", name: "__DECK_REPO_ADMIN_TITLE__", sub: "the admin stack's own code" },
+  };
+  // (the "?" colour key names the two identity hues: a repo's own look, not a meaning)
+  Deck.colourKeyExtra = [
+    { color: LOOK.config.hue, words: "Apricot rim, YAML: the __DECK_REPO_CONFIG_TITLE__ and your entry in it (what each environment has)" },
+    { color: LOOK.code.hue, words: "Violet rim, HCL: the __DECK_REPO_RUNBOOK_TITLE__ and its code (how it's made)" },
+  ];
+  function buildPieces(kit, group, R, narrow) {
+    const flatMat = (c, a) => new THREE.MeshBasicMaterial({ color: kit.color(c), transparent: true, opacity: a == null ? 1 : a, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    // (each mark drawn after the plate it stands on: renderOrder by its height off the plate)
+    const quad = (w, h, mat, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+      m.position.set(x || 0, y || 0, z || 0);
+      m.userData.noFrame = true;
+      m.renderOrder = z ? 12 : 10;
+      return m;
+    };
+    const rimOf = (w, h, color, th) => {
+      const pts = [[-w / 2, 0, 0.004], [w / 2, 0, 0.004], [w / 2, h, 0.004], [-w / 2, h, 0.004], [-w / 2, 0, 0.004]];
+      const im = kit.path(pts, { color, thickness: th || 0.022, dash: 0 });
+      im.material.depthWrite = false;
+      im.renderOrder = 11;
+      return im;
+    };
+    const out = {};
+    // (repo looks) a card's plate writes depth when the card is whole, so a face or a tag behind it
+    // never shows through (kit.fade turns it off while the card fades)
+    const solidMat = (c, a) => {
+      const m = flatMat(c, a);
+      m.depthWrite = true;
+      m.userData.baseOpacity = m.opacity;
+      m.userData.wasTransparent = true;
+      m.userData.baseDepthWrite = true;
+      return m;
+    };
+    // your monitors, where your entry starts (path.2) and your runs leave from
+    SPOTS.desk = R.seats["dev.github"].desk.at("screen");
+    SPOTS["desk.spacelift"] = R.seats["dev.spacelift"].desk.at("screen");
+    // (repo looks) a line of real file text in mono: white letters tinted by its material's colour,
+    // one plane per text it has shown (made once, then switched). x, y: its left end's middle
+    const textRow = (parent, x, y, em, ro, top) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, 0.009);
+      parent.add(g);
+      const by = {};
+      let cur = null;
+      const r = {
+        g, w: 0, col: new THREE.Color(1, 1, 1), a: 1,
+        set(str) {
+          if (str === cur) return r;
+          if (cur != null && by[cur]) by[cur].visible = false;
+          cur = str == null ? null : String(str);
+          if (!cur) return (r.w = 0), r;
+          let m = by[cur];
+          if (!m) {
+            m = by[cur] = kit.text(cur, { size: em * 1.22, font: "mono", color: "#ffffff", anchor: "left", pad: 0.06, weight: 600 });
+            m.material.color.copy(r.col);
+            m.material.userData.baseOpacity = r.a;
+            m.material.userData.wasTransparent = true;
+            m.material.userData.baseDepthWrite = false;
+            if (top) m.material.depthTest = false;
+            m.userData.noFrame = true;
+            m.renderOrder = ro || 13;
+            g.add(m);
+          }
+          m.visible = true;
+          r.w = m.userData.w;
+          return r;
+        },
+        tint(c) {
+          r.col.copy(c);
+          for (const k in by) by[k].material.color.copy(c);
+          return r;
+        },
+        // its own opacity (before the piece's fade multiplies it)
+        alpha(a) {
+          r.a = a;
+          for (const k in by) by[k].material.userData.baseOpacity = a;
+          return r;
+        },
+      };
+      return r;
+    };
+    // a rounded rectangle's outline points (centre cx, cy; z), for kit.path and for its fill
+    const rrPts = (cx, cy, w, h, rad, z) => {
+      const pts = [];
+      const cs = [[cx + w / 2 - rad, cy + h / 2 - rad, 0], [cx - w / 2 + rad, cy + h / 2 - rad, 90], [cx - w / 2 + rad, cy - h / 2 + rad, 180], [cx + w / 2 - rad, cy - h / 2 + rad, 270]];
+      for (const [x, y, a0] of cs) for (let i = 0; i <= 4; i++) {
+        const a = ((a0 + 22.5 * i) * Math.PI) / 180;
+        pts.push([x + rad * Math.cos(a), y + rad * Math.sin(a), z || 0]);
+      }
+      pts.push(pts[0]);
+      return pts;
+    };
+    const rrFill = (cx, cy, w, h, rad, mat, z) => {
+      const sh = new THREE.Shape(rrPts(cx, cy, w, h, rad, 0).map(([x, y]) => new THREE.Vector2(x, y)));
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), mat);
+      m.position.z = z || 0.006;
+      m.userData.noFrame = true;
+      m.renderOrder = 11;
+      return m;
+    };
+    const lineOf = (pts, color, th, dash, gap) => {
+      const im = kit.path(pts, { color, thickness: th, dash: dash || 0, gap });
+      im.material.depthWrite = false;
+      im.renderOrder = 12;
+      return im;
+    };
+    // a page's folded corner, top right, in the repo's hue
+    const dogEar = (w, h, c, hue) => {
+      const sh = new THREE.Shape([new THREE.Vector2(w / 2 - c, h), new THREE.Vector2(w / 2, h - c), new THREE.Vector2(w / 2 - c, h - c)]);
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), flatMat(hue, 0.9));
+      m.position.z = 0.007;
+      m.userData.noFrame = true;
+      m.renderOrder = 12;
+      return m;
+    };
+    // ---- P2 the entry tile, the config repo's look (repo looks): a page with an apricot rim and a
+    // folded corner, its lines REAL YAML in block style (never braces): the entry's name, then its
+    // settings, indented. A fourth line for job.9's added one and job.1's line that does nothing.
+    // The old bars stay for Go deeper's form card (blueBar), which is not a config file ----
+    const TW = 0.98, TH = 0.74, TE = 0.068;
+    const tile = new THREE.Group();
+    tile.name = "entry-tile";
+    tile.add(quad(TW, TH, solidMat("#15141f", 0.97), 0, TH / 2, 0));
+    tile.add(rimOf(TW, TH, LOOK.config.hue, 0.024));
+    tile.add(dogEar(TW, TH, 0.12, LOOK.config.hue));
+    const bars = [];
+    const barAt = [[0.36, -0.13, 0.78], [0.46, -0.03, 0.58], [0.4, -0.06, 0.4], [0.3, -0.11, 0.22]];
+    barAt.forEach(([w, dx, y], i) => {
+      const m = quad(w, 0.075, flatMat(i === 0 ? "bone" : "accent", 1), dx + (i ? 0.08 : 0), TH * y, 0.008);
+      tile.add(m);
+      bars.push(m);
+    });
+    const YAML = ["analytics:", "  size: 2X-Small", "  auto_stop_mins: 10", "  max_clusters: 3"];
+    const rowY = [0.6, 0.45, 0.3, 0.15], rowX = -TW / 2 + 0.04;
+    const rows = YAML.map((t, i) => textRow(tile, rowX, rowY[i], TE, i === 3 ? 15 : 13, i === 3).set(t));
+    // (job.1) the line that does nothing is struck through as it greys (a thin rule across it)
+    const strikeGeo = new THREE.PlaneGeometry(1, 0.008);
+    strikeGeo.translate(0.5, 0, 0);
+    const strike = new THREE.Mesh(strikeGeo, flatMat("muted", 1));
+    strike.position.set(0.05, 0, 0.003);
+    strike.userData.noFrame = true;
+    strike.renderOrder = 16;
+    strike.material.depthTest = false;
+    strike.visible = false;
+    rows[3].g.add(strike);
+    // (and a dark slip behind it as it falls, so it reads on the page's ground)
+    const slipGeo = new THREE.PlaneGeometry(1, 0.1);
+    slipGeo.translate(0.5, 0, 0);
+    const slip = new THREE.Mesh(slipGeo, flatMat("#15141f", 0.92));
+    slip.position.set(0.02, 0, -0.002);
+    slip.userData.noFrame = true;
+    slip.renderOrder = 14;
+    slip.material.depthTest = false;
+    slip.material.userData.baseOpacity = 0.92;
+    slip.visible = false;
+    rows[3].g.add(slip);
+    group.add(tile);
+    kit.fade(tile, 0);
+    out.tile = { g: tile, bars, rows, YAML, rowY, rowX, W: TW, H: TH, barAt, strike, slip };
+    // its riding label and the name tag
+    R.labels.entry = kit.label2d("your entry", { parent: tile, at: [0, TH + 0.06, 0], size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "bottom", offset: [0, -8] });
+    R.labels.entry._base = "your entry";
+    // (repo looks) the entry is the config repo's look: its label carries the repo's edge
+    R.labels.entry.el.classList.add("rplate");
+    R.labels.entry.el.style.setProperty("--rh", LOOK.config.hue);
+    R.labels.entry._chip = LOOK.config.chip;
+    // (repo looks, job.1) the line that does nothing, where it fell
+    // (under the fallen line's left end, on the entry's side of the picture, never by the card)
+    R.labels.ignored = kit.label2d("ignored", { parent: tile, at: [0, 0, 0], size: narrow ? 14 : 15, color: "fg", bg: "plate", align: "left", valign: "top", offset: [0, 4], leader: false });
+    R.labels.ignored._base = "ignored";
+    R.nameTag = kit.label2d("`dev-analytics`", { parent: group, at: [0, 0, 0], size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "top", offset: [0, 6], leader: false });
+    R.nameTag.el.classList.add("nametag");
+    // ---- P3 the code card, the runbook repo's look (repo looks): a violet-rimmed card of REAL HCL
+    // lines from the service code's warehouse resource, each option's line with a port at its left
+    // (a socket: where an entry's line plugs in, named by the entry's key). The third port, before
+    // your option, is a clear empty slot beside the line that says 1 for every warehouse. A wide
+    // screen shows the whole lines; a phone the setting's name only (no tiny text) ----
+    const KE = 0.064, KA = KE * 0.6, PW = 13 * KA + 0.06, PH = 0.125, KX = 0.05, ROWG = 0.07;
+    const HCL = {
+      wide: { head: 'resource "databricks_sql_endpoint" "team"', size: "cluster_size = each.value.size", auto_stop_mins: "auto_stop_mins = each.value.auto_stop_mins",
+        fixed: "max_num_clusters = 1", note: "# every team gets 1", max_clusters: "max_num_clusters = each.value.max_clusters", W: KX + PW + ROWG + 42 * KA + 0.06, H: 0.84, y: [0.53, 0.35, 0.17], hy: 0.72 },
+      // (a phone: each port with its line under it, so the card is narrow enough to stand beside the
+      // entry; the fixed line's comment on a row of its own)
+      phone: { head: null, size: "cluster_size", auto_stop_mins: "auto_stop_mins", fixed: "max_num_clusters = 1", note: "# every team gets 1", max_clusters: "max_num_clusters", W: KX + 20 * 0.055 * 0.6 + 0.09, H: 0.92, y: [0.84, 0.58, 0.32], under: 0.125, em: 0.055, noteDy: 0.1 },
+    };
+    const SOCK = ["size", "auto_stop_mins", "max_clusters"], PORT = { size: "size", auto_stop_mins: "auto stop", max_clusters: "max clusters" };
+    const card = new THREE.Group();
+    card.name = "code-card";
+    const variant = (vk) => {
+      const V = HCL[vk], g = new THREE.Group();
+      g.add(quad(V.W, V.H, solidMat("#15141f", 0.97), 0, V.H / 2, 0));
+      g.add(rimOf(V.W, V.H, LOOK.code.hue, 0.024));
+      const x0 = -V.W / 2 + KX, px = x0 + PW / 2, tx = V.under ? x0 : x0 + PW + ROWG;
+      const head = V.head ? textRow(g, x0, V.hy, KE * 0.82).set(V.head).tint(colOf("muted")) : null;
+      const sockets = {}, lines = {};
+      SOCK.forEach((name, i) => {
+        const y = V.y[i];
+        const solid = lineOf(rrPts(px, y, PW, PH, 0.05, 0.01), "bone", 0.016);
+        const empty = lineOf(rrPts(px, y, PW, PH, 0.05, 0.01), "boneLight", 0.022);
+        const dashed = lineOf(rrPts(px, y, PW, PH, 0.05, 0.01), "accent", 0.02, 0.05, 0.03);
+        const back = rrFill(px, y, PW, PH, 0.05, flatMat("#0e0d18", 1), 0.005);
+        const core = rrFill(px, y, PW, PH, 0.05, flatMat("track", 0.3), 0.007);
+        const flash = lineOf(rrPts(0, 0, PW + 0.06, PH + 0.06, 0.07, 0.012), "track", 0.02);
+        flash.position.set(px, y, 0);
+        const word = textRow(g, px, y, KE * 0.92, 14).set(PORT[name]);
+        word.g.position.x = px - word.w / 2;
+        const line = textRow(g, tx, V.under ? y - V.under : y, V.em || KE);
+        // (the third: "# every team gets 1", the comment that says the 1 is fixed, after the line on a
+        // wide screen, under it on a phone)
+        if (name === "max_clusters") {
+          const fw = line.set(V.fixed).w;
+          line.set(null);
+          line.note = textRow(g, V.under ? tx : tx + fw + 0.04, V.under ? y - V.under - V.noteDy : y, V.em || KE).set(V.note).tint(colOf("muted"));
+        }
+        for (const m of [back, solid, empty, dashed, core, flash]) g.add(m);
+        // (a pin lands at the port's left end)
+        sockets[name] = { solid, empty, dashed, core, flash, back, word, x: x0, y };
+        lines[name] = line;
+      });
+      card.add(g);
+      return { g, V, sockets, lines, head, x0, px };
+    };
+    const cv = { wide: variant("wide"), phone: variant("phone") };
+    group.add(card);
+    kit.fade(card, 0);
+    out.card = { g: card, v: cv, HCL, sockets: cv.wide.sockets, W: HCL.wide.W, H: HCL.wide.H };
+    R.labels.codecard = kit.label2d("the code", { parent: card, at: [0, HCL.wide.H + 0.06, 0], size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "bottom", offset: [0, -8] });
+    R.labels.codecard._base = "the code";
+    // (a nameplate when a step names it so: the card is the runbook repo's look; job.5 on a phone)
+    R.labels.codecard.el.classList.add("rplate");
+    R.labels.codecard.el.style.setProperty("--rh", LOOK.code.hue);
+    R.labels.codecard._chip = LOOK.code.chip;
+    // the empty slot's own label ("max clusters · no option yet", under it) and a port's ("new option · on your branch")
+    R.labels.more = kit.label2d("max clusters · no option yet", { parent: card, at: [0, 0, 0], size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "top", offset: [0, 10] });
+    R.labels.more._base = "max clusters · no option yet";
+    R.labels.socket = kit.label2d("new option · on your branch", { parent: card, at: [0, 0, 0], size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "top", offset: [0, 10] });
+    R.labels.socket._base = "new option · on your branch";
+    // (review N9; repo looks: the ports carry their names now, so these two are kept for `explore` only)
+    for (const [name, words] of [["size", "size"], ["auto_stop_mins", "auto stop"]]) {
+      const lb = kit.label2d(words, { parent: card, at: [HCL.wide.W / 2 + 0.03, HCL.wide.y[SOCK.indexOf(name)], 0.02], size: 14, color: "fg", bg: "plate", align: "left", offset: [4, 0] });
+      lb._base = words;
+      R.labels["sock." + name] = lb;
+    }
+    // ---- P4 pins: a thread of short pieces (dashed: every other one) and a disc at its head ----
+    const NP = 14;
+    out.pins = [];
+    for (let i = 0; i < 3; i++) {
+      const pg = new THREE.Group();
+      const mat = flatMat("bone", 1);
+      const segs = [];
+      for (let j = 0; j < NP; j++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
+        pg.add(m);
+        segs.push(m);
+      }
+      // (repo looks) drawn over the cards it joins, never cut by a card's plate
+      mat.depthTest = false;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), mat);
+      pg.add(head);
+      // (repo looks) a small dot where it leaves the line, a little after the line's last letter
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 6), mat);
+      pg.add(tail);
+      pg.traverse((c) => (c.renderOrder = 14));
+      group.add(pg);
+      pg.visible = false;
+      out.pins.push({ g: pg, mat, segs, head, tail });
+    }
+    // ---- P8 the repos themselves (repo looks), drawn here rather than by the zone (it draws only the
+    // admin wrapper, grey, as before): each repo its own shape, its own hue, its face its own file.
+    //   config   a single upright sheet, a form-like page: real YAML on it, an apricot rim and corner
+    //   code     a thick stack of code pages: real HCL on the front one, a violet rim
+    //   module   a closed box with a version tag, in its quiet amber, at low contrast (it builds the
+    //            Azure workspace, which the deck does not teach: there, but in the background)
+    // Each face shows four lines on a wide screen and two larger ones on a phone. The lettering is
+    // texture (decor): the nameplates (page labels) are what a viewer reads ----
+    out.repos = {};
+    const GT = L.zones.github.top;
+    const pileOf = (id, parts) => {
+      const q = L.repos[id], g = new THREE.Group(), mat = kit.mat("#1b1a27", { roughness: 0.9 });
+      for (const [w, h, d, x, y, z] of parts) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        m.position.set(q.at[0] + x, GT + y, q.at[2] + z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        g.add(m);
+      }
+      group.add(g);
+      const look = LOOK[id];
+      const edges = kit.outline(g, { color: look.edge || look.hue, thickness: 0.018, dash: 0, opacity: 0, angle: 20 });
+      edges.material.depthWrite = false;
+      group.add(edges);
+      return (out.repos[id] = { id, g, mat, edges, face: null, faceV: null, q });
+    };
+    // a face: a plate on the pile's front, a rim in the hue, and its lines (wide and phone sets)
+    const faceOf = (rec, zf, fw, fh, sets, o) => {
+      const q = rec.q, fg = new THREE.Group();
+      fg.position.set(q.at[0], GT, zf);
+      fg.add(quad(fw, fh, solidMat("#16151f", 1), 0, fh / 2, 0));
+      fg.add(rimOf(fw, fh, LOOK[rec.id].hue, 0.02));
+      if (o && o.ear) fg.add(dogEar(fw, fh, 0.14, LOOK[rec.id].hue));
+      const v = {};
+      for (const k in sets) {
+        const sg = new THREE.Group();
+        const { lines, em, top, step, dim } = sets[k];
+        lines.forEach((t, i) => textRow(sg, -fw / 2 + 0.06, top - step * i, em, 13).set(t).tint(colOf(dim && dim.includes(i) ? "muted" : "boneLight")));
+        fg.add(sg);
+        v[k] = sg;
+      }
+      fg.userData.decor = true; // texture: never measured as words (the nameplate says it)
+      group.add(fg);
+      rec.face = fg;
+      rec.faceV = v;
+      return fg;
+    };
+    {
+      // config: one sheet, standing at the front of its place, a little thicker than a card
+      const q = L.repos.config, th = 0.05, zf = q.at[2] + q.d / 2 - th / 2;
+      const rec = pileOf("config", [[q.w, q.h, th, 0, q.h / 2, zf - q.at[2]]]);
+      faceOf(rec, zf + th / 2 + 0.004, q.w * 0.94, q.h * 0.95, {
+        wide: { lines: ["warehouses:", "  analytics:", "    size: 2X-Small", "    auto_stop_mins: 10"], em: 0.058, top: q.h * 0.78, step: 0.15 },
+        phone: { lines: ["analytics:", "  size: 2X-Small"], em: 0.08, top: q.h * 0.7, step: 0.22 },
+      }, { ear: true });
+    }
+    {
+      // code: seven pages, deeper than the others' were
+      const q = L.repos.code, n = 7, z0 = -q.d / 2 - 0.12, z1 = q.d / 2 - 0.0175, parts = [];
+      for (let i = 0; i < n; i++) {
+        const h = q.h * (1 - 0.045 * ((n - 1 - i) % 2));
+        parts.push([q.w, h, 0.035, (i % 2 ? 0.03 : -0.03) * q.w, h / 2, z0 + ((z1 - z0) * i) / (n - 1)]);
+      }
+      const rec = pileOf("code", parts);
+      const fx = ((n - 1) % 2 ? 0.03 : -0.03) * q.w;
+      faceOf(rec, q.at[2] + z1 + 0.0175 + 0.004, q.w * 0.92, q.h * 0.92, {
+        wide: { lines: ['resource "databricks_sql…', "cluster_size = …", "auto_stop_mins = …", "max_num_clusters = 1"], em: 0.054, top: q.h * 0.76, step: 0.15, dim: [0] },
+        phone: { lines: ["cluster_size = …", "auto_stop_mins = …"], em: 0.07, top: q.h * 0.66, step: 0.2 },
+      });
+      rec.face.position.x += fx;
+    }
+    {
+      // admin wrapper: small and grey, as the zone drew it, but no bars: four plain pages, its face a
+      // few faint real lines (the admin stack's code and its Rego rules), its nameplate quiet
+      const q = L.repos.admin, n = 4, parts = [];
+      for (let i = 0; i < n; i++) {
+        const h = q.h * (1 - 0.05 * ((n - 1 - i) % 2));
+        parts.push([q.w, h, 0.035, (i % 2 ? 0.035 : -0.035) * q.w, h / 2, -q.d / 2 + (q.d * i) / (n - 1)]);
+      }
+      const rec = pileOf("admin", parts);
+      faceOf(rec, q.at[2] + q.d / 2 + 0.022, q.w * 0.9, q.h * 0.9, {
+        wide: { lines: ['resource "spacelift_stack"', "package spacelift"], em: 0.05, top: q.h * 0.72, step: 0.15, dim: [0, 1] },
+        phone: { lines: [], em: 0.05, top: 0, step: 0 },
+      });
+      rec.face.position.x += ((n - 1) % 2 ? 0.035 : -0.035) * q.w;
+    }
+    {
+      // module: a closed box, its lid, and a version tag on its front
+      const q = L.repos.module, bh = q.h * 0.82, bd = q.d + 0.1;
+      const rec = pileOf("module", [[q.w, bh, bd, 0, bh / 2, 0], [q.w + 0.06, 0.08, bd + 0.06, 0, bh + 0.04, 0]]);
+      const tg = new THREE.Group();
+      tg.position.set(q.at[0] + q.w * 0.12, GT + bh * 0.52, q.at[2] + bd / 2 + 0.005);
+      tg.add(quad(0.42, 0.17, flatMat("#1a1710", 1), 0, 0, 0));
+      tg.add(lineOf(rrPts(0, 0, 0.42, 0.17, 0.04, 0.004), LOOK.module.edge, 0.016));
+      textRow(tg, -0.18, 0, 0.07, 13).set("v0.2.1").tint(colOf(LOOK.module.edge));
+      tg.userData.decor = true;
+      group.add(tg);
+      rec.face = tg;
+      rec.faceV = null;
+    }
+    // ---- P10 the agree rings: a brief teal ring round a warehouse's plinth ----
+    out.agree = {};
+    for (const id of ["shared", "analytics"]) {
+      const b = L.bays[id];
+      const m = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.17, 48), flatMat("track", 1));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(b.x, L.zones.databricks.top + 0.03, b.z + 0.1);
+      m.userData.noFrame = true;
+      group.add(m);
+      m.visible = false;
+      out.agree[id] = m;
+    }
+    // ---- P9 the still ring: a static bone ring round the service pile while nothing runs
+    // (review S8: visible at phone size) ----
+    {
+      const q = L.stacks.service, r0 = Math.max(q.w, q.d) * 0.62;
+      const m = new THREE.Mesh(new THREE.RingGeometry(r0, r0 + 0.1, 48), flatMat("bone", 0.8));
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(q.at[0], q.at[1] + 0.03, q.at[2]);
+      m.userData.noFrame = true;
+      group.add(m);
+      m.visible = false;
+      out.still = m;
+    }
+    // ---- P7 the "1" chips over a warehouse's block ----
+    for (const id of ["shared", "analytics"]) {
+      R.labels["chip." + id] = kit.label2d("1", { parent: group, at: R.units[id].at("blocks"), size: narrow ? 15 : 16, color: "fg", bg: "plate", valign: "bottom", offset: [0, -10] });
+      R.labels["chip." + id]._base = "1";
+    }
+    // ---- P12 the three regions of "where a feature goes": dashed bone outlines on the ground ----
+    const yz = L.zones.databricks, sz = L.zones.spacelift, mr = L.repos.module, fp = L.stacks.foundation;
+    const rect = (x0, z0, x1, z1, y) => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [x0, y, z0]];
+    const REG = {
+      workspace: rect(yz.x - yz.w / 2 - 0.25, yz.z - yz.d / 2 - 0.25, yz.x + yz.w / 2 + 0.25, yz.z + yz.d / 2 + 0.25, yz.top + 0.03),
+      account: rect(sz.x - 0.4, yz.z - yz.d / 2 - 0.65, yz.x + yz.w / 2 + 0.65, sz.z + sz.d / 2 + 0.3, 0.42),
+      module: rect(mr.at[0] - 0.75, mr.at[2] - 0.6, fp.at[0] + 0.85, fp.at[2] + 0.7, 0.24),
+    };
+    // (review D49: dashes mean "planned, not real" everywhere else, so a region is a solid bone edge
+    // round a tinted fill; the three tints differ so the two that overlap never look alike)
+    out.regions = {};
+    const TINT = { workspace: "#3d6f8f", account: "#7a5fa8", module: "#8a7040" };
+    for (const k in REG) {
+      const im = kit.path(REG[k], { color: "bone", thickness: 0.06, dash: 0 });
+      im.material.depthWrite = false;
+      im.material.transparent = true;
+      im.userData.noFrame = true;
+      const r = REG[k], x0 = r[0][0], z0 = r[0][2], x1 = r[2][0], z1 = r[2][2];
+      const fill = new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0)), new THREE.MeshBasicMaterial({ color: TINT[k], transparent: true, opacity: 0, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+      fill.rotation.x = -Math.PI / 2;
+      fill.position.set((x0 + x1) / 2, r[0][1] - 0.005, (z0 + z1) / 2);
+      fill.userData.noFrame = true;
+      fill.renderOrder = 2;
+      im.userData.fill = fill;
+      group.add(fill);
+      fill.visible = false;
+      group.add(im);
+      im.visible = false;
+      out.regions[k] = im;
+    }
+    const regAt = { workspace: [yz.x - 1.2, yz.top, yz.z + yz.d / 2 + 0.3], account: [sz.x + 1.6, 0.42, sz.z + sz.d / 2 + 0.3], module: [mr.at[0] + 0.6, 0.24, mr.at[2] + 0.8] };
+    const regWords = { workspace: "inside a workspace · service layer", account: "the whole account · service layer", module: "the workspace itself · __DECK_REPO_MODULE_TITLE__" };
+    for (const k in regAt) {
+      R.labels["region." + k] = kit.label2d(regWords[k], { parent: group, at: regAt[k], size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "top", offset: [0, 6] });
+      R.labels["region." + k]._base = regWords[k];
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // (Version 12, ROUND8-VISUAL section 4, P13 to P16) Go deeper's pieces: the API arch at the
+  // yard's crossing, the method chips and the words that ride a call, the stones of deep.5, the
+  // two small things of deep.6 (one made by a resource, tied to a record; one made by a script),
+  // the dashed cluster slots of deep.4. Built once; at rest none is shown
+  // ------------------------------------------------------------------------------------------
+  function buildDeep(kit, group, R, narrow) {
+    const flatMat = (c, a) => new THREE.MeshBasicMaterial({ color: kit.color(c), transparent: true, opacity: a == null ? 1 : a, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    const noFrame = (g, ro) => g.traverse((m) => ((m.userData.noFrame = true), ro != null && (m.renderOrder = ro)));
+    const out = {};
+    const cr = L.points.crossing, ytop = L.zones.databricks.top;
+    // ---- P13 the arch: two thin bone posts and a flat span across the road where every call
+    // enters Databricks (the yard's crossing). drawn 0..1: one post, the span, the other post ----
+    // (it stands on the footing's top, a little under the yard's kerb, and turns square to the road
+    // a call takes from the plug to dev-analytics, so the road runs under its span)
+    const AH = 1.55, AW = 1.9, T = 0.075, base = L.zones.azure.top;
+    const arch = new THREE.Group();
+    arch.name = "api-arch";
+    arch.position.set(cr[0], base, cr[2]);
+    arch.rotation.y = Math.atan2(0.39, 0.92);
+    const amat = flatMat("bone", 1);
+    const postGeo = new THREE.BoxGeometry(T, AH, T);
+    postGeo.translate(0, AH / 2, 0);
+    const pL = new THREE.Mesh(postGeo, amat), pR = new THREE.Mesh(postGeo, amat);
+    pL.position.set(0, 0, -AW / 2);
+    pR.position.set(0, 0, AW / 2);
+    const spanGeo = new THREE.BoxGeometry(T, T, AW + T);
+    spanGeo.translate(0, 0, (AW + T) / 2);
+    const span = new THREE.Mesh(spanGeo, amat);
+    span.position.set(0, AH, -AW / 2 - T / 2);
+    arch.add(pL, pR, span);
+    noFrame(arch, 12);
+    group.add(arch);
+    arch.visible = false;
+    out.arch = { g: arch, pL, pR, span, mat: amat, H: AH, W: AW };
+    const lab = (key, text, at, lo) => {
+      R.labels[key] = kit.label2d(text, Object.assign({ parent: group, at, size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "bottom", offset: [0, -8] }, lo || {}));
+      R.labels[key]._base = text;
+      R.labels[key].el.dataset.key = key;
+      return R.labels[key];
+    };
+    lab("arch", "Databricks' REST API", [cr[0], base + AH + 0.04, cr[2]]);
+    // ---- P14 the method chips (POST, GET, POST …/edit, DELETE) and the words that ride a call
+    // ("request", "reply: its id"): page labels moved to a point each frame ----
+    for (let i = 0; i < 4; i++) lab("method." + i, "", [0, 0, 0], { valign: "bottom", offset: [0, -10] }).el.classList.add("method");
+    for (let i = 0; i < 3; i++) lab("say." + i, "", [0, 0, 0], { valign: "bottom", offset: [0, -12] });
+    // ---- P16 the stones of deep.5: six numbered discs on the road between the pile and the arch,
+    // each (1 to 4) with a mark the viewer knows: the plug ("a newer one"), a socket (another
+    // resource), a white read (a data source), a small pull request (ask); 5 at the road's edge and
+    // 6 off it, dim ----
+    const pl = R.plugAt, gy = (x, z) => {
+      const inZ = (zn) => Math.abs(x - zn.x) <= zn.w / 2 && Math.abs(z - zn.z) <= zn.d / 2;
+      return inZ(L.zones.databricks) ? L.zones.databricks.top : inZ(L.zones.azure) ? L.zones.azure.top : inZ(L.zones.spacelift) ? L.zones.spacelift.top : 0;
+    };
+    const STONE_AT = [[-3.15, 2.65], [-2.45, 2.2], [-1.85, 1.65], [-1.3, 1.1], [-0.35, 0.95], [-1.15, 2.95]];
+    out.stones = STONE_AT.map(([x, z], i) => {
+      const g = new THREE.Group();
+      g.position.set(x, gy(x, z) + 0.02, z);
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(0.24, 28), flatMat("#1b1a27", 0.96));
+      disc.rotation.x = -Math.PI / 2;
+      const rim = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.27, 32), flatMat("bone", 1));
+      rim.rotation.x = -Math.PI / 2;
+      rim.position.y = 0.004;
+      g.add(disc, rim);
+      const num = kit.text(String(i + 1), { size: 0.26, font: "mono", color: "bone" });
+      num.position.set(0, 0.2, 0);
+      const up = new THREE.Group();
+      up.add(num);
+      g.add(up);
+      let mark = null;
+      if (i === 0) {
+        mark = Deck.parts.plug(kit, { size: 0.75 });
+        mark.group.position.set(0.36, 0.14, 0);
+      } else if (i === 1) {
+        mark = { group: new THREE.Mesh(new THREE.RingGeometry(0.075, 0.11, 28), flatMat("bone", 1)) };
+        mark.group.position.set(0.36, 0.2, 0);
+      } else if (i === 2) {
+        mark = { group: new THREE.Mesh(new THREE.CircleGeometry(0.075, 20), flatMat("read", 1)) };
+        mark.group.position.set(0.36, 0.2, 0);
+      } else if (i === 3) {
+        mark = Deck.parts.pullRequest(kit, { size: 0.5 });
+        mark.group.position.set(0.38, 0, 0);
+      }
+      if (mark) up.add(mark.group);
+      noFrame(g, 13);
+      group.add(g);
+      g.visible = false;
+      return { g, up, rim, num, mark };
+    });
+    // ---- P16 deep.6's two small things beside dev-analytics: the left made by a resource (a
+    // second, plain plug on the pile's right face; tied by a teal thread to a new row of a small
+    // record card beside the pile), the right made by a script (a grey line from your desk that goes
+    // round the pile); an amber ring under the left one once a plan has read it ----
+    const cubeGeo = new THREE.BoxGeometry(0.34, 0.34, 0.34);
+    const cube = (x, z) => {
+      const g = new THREE.Group();
+      g.position.set(x, ytop + 0.17, z);
+      const m = new THREE.Mesh(cubeGeo, kit.mat("#1b1a27", { roughness: 0.9 }));
+      const e = kit.outline(cubeGeo, { color: "bone", thickness: 0.016, dash: 0, opacity: 0.9, angle: 20 });
+      g.add(m, e);
+      group.add(g);
+      g.visible = false;
+      return g;
+    };
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.36, 36), flatMat("hint", 1));
+    ring.rotation.x = -Math.PI / 2;
+    noFrame(ring, 3);
+    group.add(ring);
+    ring.visible = false;
+    const sv = L.stacks.service;
+    const plug2 = Deck.parts.plug(kit, { size: narrow ? 1.5 : 1.1 });
+    plug2.group.rotation.y = Math.PI / 2;
+    plug2.group.position.set(sv.at[0] + sv.w / 2 + 0.01, sv.at[1] + sv.h * 0.45, sv.at[2] - 0.1);
+    group.add(plug2.group);
+    plug2.set(0);
+    // the small record card: an upright dark card with a bone rim and two rows (the second new)
+    const RW = 0.62, RH = 0.66;
+    const rec = new THREE.Group();
+    rec.position.set(-4.3, L.zones.spacelift.top, 2.5);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(RW, RH), flatMat("#15141f", 0.97));
+    face.position.set(0, RH / 2, 0);
+    rec.add(face);
+    const rimPts = [[-RW / 2, 0, 0.004], [RW / 2, 0, 0.004], [RW / 2, RH, 0.004], [-RW / 2, RH, 0.004], [-RW / 2, 0, 0.004]];
+    const rimL = kit.path(rimPts, { color: "bone", thickness: 0.02, dash: 0 });
+    rimL.material.depthWrite = false;
+    rec.add(rimL);
+    const rows = [0.62, 0.36].map((y, i) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.075), flatMat(i ? "track" : "boneLight", 1));
+      m.position.set(0, RH * y, 0.008);
+      rec.add(m);
+      return m;
+    });
+    noFrame(rec, 11);
+    group.add(rec);
+    rec.visible = false;
+    out.made = { left: cube(1.75, 1.45), right: cube(3.95, 0.55), ring, plug2, rec, rows, RH };
+    // ---- deep.4's two dashed cluster slots on dev-analytics' lid, beside its one block ----
+    const u = R.units.analytics, bt = u.at("blocks"), us = u.scale || 1;
+    out.slots = [0.56, -0.56].map((dx) => {
+      const w = 0.46 * us, d = 0.62 * us, x = bt[0] + dx * us, y = bt[1] + 0.01, z = bt[2];
+      const im = kit.path([[x - w / 2, y, z - d / 2], [x + w / 2, y, z - d / 2], [x + w / 2, y, z + d / 2], [x - w / 2, y, z + d / 2], [x - w / 2, y, z - d / 2]], { color: "boneLight", thickness: 0.025, dash: 0.07, gap: 0.05 });
+      im.material.depthWrite = false;
+      im.material.transparent = true;
+      im.userData.noFrame = true;
+      im.renderOrder = 14;
+      group.add(im);
+      im.visible = false;
+      return im;
+    });
+    // the points a call travels (wide and phone alike): the plug's face, under the arch's span,
+    // dev-analytics' front; the left and right small things; your Spacelift desk
+    const ua = u.at("front");
+    const plugFront = [pl[0], pl[1] + 0.02, pl[2] + 0.18];
+    const archMid = [cr[0], ytop + 0.5, cr[2]];
+    out.pts = {
+      plug: plugFront,
+      arch: archMid,
+      bay: ua,
+      // plug -> arch -> dev-analytics, and the way back (the same line, reversed)
+      out: [plugFront, [pl[0] + 1.2, ytop + 0.42, pl[2] - 0.45], archMid, [cr[0] + 1.6, ytop + 0.55, cr[2] - 0.5], ua],
+      gate: [plugFront, [pl[0] + 1.2, ytop + 0.42, pl[2] - 0.45], archMid],
+      left: [out.made.left.position.x, ytop + 0.4, out.made.left.position.z],
+      right: [out.made.right.position.x, ytop + 0.4, out.made.right.position.z],
+      plug2: [plug2.group.position.x + 0.15, plug2.group.position.y, plug2.group.position.z],
+      record: [rec.position.x, rec.position.y + RH * 0.36, rec.position.z + 0.02],
+      recordTop: [rec.position.x, rec.position.y + RH + 0.04, rec.position.z],
+      desk: R.seats["dev.spacelift"].desk.at("screen"),
+      stones: out.stones.map((st) => [st.g.position.x, st.g.position.y + 0.55, st.g.position.z]),
+    };
+    return out;
+  }
+
+  // the yaw that turns an upright card at `at` to face the camera (a card reads front on)
+  let v3a = null;
+  const faceCam = (g) => {
+    const cam = Deck.world && Deck.world.camera;
+    if (!cam) return 0;
+    v3a = v3a || new THREE.Vector3();
+    cam.getWorldPosition(v3a);
+    return Math.atan2(v3a.x - g.position.x, v3a.z - g.position.z);
+  };
+  // a point on a card's face: dx along it, y up it (the card turned by its yaw)
+  const onFace = (g, dx, y, dz) => {
+    const r = g.rotation.y, s = g.scale.x;
+    return [g.position.x + Math.cos(r) * dx * s + Math.sin(r) * (dz || 0) * s, g.position.y + y * s, g.position.z - Math.sin(r) * dx * s + Math.cos(r) * (dz || 0) * s];
+  };
+  // where a tile or a card is this frame: a spot, a point, { from, to, k } (with a small hop) or
+  // { ride: <a map arrow>, k } (along the arrow the viewer sees)
+  function placeOf(R, at) {
+    if (!at) return null;
+    if (typeof at === "string" || Array.isArray(at)) return spot(at);
+    if (at.ride) {
+      const w = LINKS.ways[at.ride];
+      if (!w) throw new Error('05-place.js: { ride: "' + at.ride + '" } is not a map arrow');
+      const p = R.change.linkAt(w, U.inOut(U.clamp01(at.k || 0)), { thickness: 0.034, arc: LINKS.arc[at.ride] || 0 });
+      return [p[0], Math.max(p[1], GY), p[2]];
+    }
+    if (at.from) {
+      const a = placeOf(R, at.from), b = placeOf(R, at.to), k = U.inOut(U.clamp01(at.k || 0));
+      if (!a || !b) return a || b;
+      return [U.lerp(a[0], b[0], k), U.lerp(a[1], b[1], k) + (at.hop == null ? 0.45 : at.hop) * Math.sin(Math.PI * k), U.lerp(a[2], b[2], k)];
+    }
+    return null;
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // build: the whole picture, once
+  // ------------------------------------------------------------------------------------------
+  function build(ctx) {
+    const { kit, group } = ctx;
+    const narrow = !!(Deck.world && Deck.world.narrow);
+    // (links: false: the place draws the page's two lines itself, below, and the repo map's arrows
+    // stand in for the zone's fixed lines from main to the admin stack and on to the layer piles)
+    // (repo looks) the zone draws no repo: the config, runbook and module repos each have their own
+    // shape and hue, and the admin wrapper its small grey pile, all drawn by buildPieces (P8)
+    // (the admin wrapper's pile too, since the round's last draft: plain grey pages, no bars)
+    const P = Deck.parts.platform(kit, { scale: 1, bays: ["shared", "analytics", "spare"], repos: [], guide: true, links: false });
+    group.add(P.group);
+    // the page's two thin lines: main, and your branch above it (path.0, path.1)
+    R_pageLines(kit, group);
+    const R = { P, group, kit }; // the built parts (the escape hatch: o.raw)
+
+    // a desk and a person at each place where somebody works: GitHub, Spacelift, Databricks
+    const seat = (who, zone) => {
+      const d = P.desk(who, zone), desk = Deck.parts.desk(kit, { side: d.side });
+      desk.group.position.set(...d.at);
+      const person = who === "dev" ? Deck.parts.developer(kit, { height: 2.6 }) : Deck.parts.teammate(kit, { height: 2.6, seated: true });
+      group.add(desk.group, person.group);
+      desk.sit(person);
+      return { desk, person, zone, who };
+    };
+    R.seats = {};
+    for (const zone of ["github", "spacelift", "databricks"]) {
+      R.seats["dev." + zone] = seat("dev", zone);
+      R.seats["mate." + zone] = seat("mate", zone);
+    }
+
+    // the three warehouses: dev-shared, dev-analytics, and the spare bay's (a planned one only)
+    R.units = {};
+    R.names = {};
+    for (const [id, name] of [["shared", "dev-shared"], ["analytics", "dev-analytics"], ["spare", "dev-analytics-team"]]) {
+      R.units[id] = Deck.parts.unit(kit, { bay: P.bay(id), key: id }); // (key: data-key "name.<id>", "cost.<id>")
+      group.add(R.units[id].group);
+      R.names[id] = R.units[id].label(name);
+      R.names[id]._base = name;
+    }
+
+    // the state files: this stack's card (dev-shared, then dev-analytics) and the Azure side's, dim,
+    // in one open tray on the footing's bare front corner
+    const sc = R.units.shared.scale;
+    R.card = Deck.parts.stateCard(kit, { rows: 2, tray: false });
+    R.card2 = Deck.parts.stateCard(kit, { rows: 1, tray: false });
+    R.tray = Deck.parts.container(kit, { cards: [R.card, R.card2], scale: sc });
+    R.tray.group.position.set(...P.at("state"));
+    group.add(R.tray.group);
+    R.card2.row(0).set(1);
+
+    // where the plug stands: on the service pile's front face; the stand-in (the mock provider) on
+    // the page, in the gap between the config repo and the runbook repo, a little in front
+    const plugAt = (id) => {
+      const q = L.stacks[id];
+      return [q.at[0], q.at[1] + q.h * 0.45, q.at[2] + q.d / 2 + 0.01];
+    };
+    const rc = L.repos.config, rk = L.repos.code;
+    const mockAt = [(rc.at[0] + rc.w / 2 + rk.at[0] - rk.w / 2) / 2, L.zones.github.top + 0.45, (rc.at[2] + rk.at[2]) / 2 + 0.35];
+    // (Version 8) the runbook repo's own places on the page's lines: its branch line in front of it
+    // (a commit lands there), and main in front of it (a merge lands there)
+    const gz = L.zones.github, gy = gz.top + 0.03;
+    const branchCode = [rk.at[0] - 0.5, gy, L.points.branch[2]];
+    const mainCode = [rk.at[0], gy, L.lines.main[0][2]];
+    R.pts = { branchCode, mainCode };
+    const sideOf = (id) => {
+      const b = L.bays[id];
+      return [b.x - b.w / 2 + 0.12, L.zones.databricks.top + 0.06, b.z + 0.35];
+    };
+    // the change: from the developer's GitHub monitor; the units' and the card's own points
+    R.change = Deck.parts.change(kit, {
+      platform: P, parent: group, from: R.seats["dev.github"].desk.at("screen"),
+      points: {
+        "bay.shared": R.units.shared.at("front"), "eyelet.shared": R.units.shared.at("eyelet"),
+        "bay.analytics": R.units.analytics.at("front"), "eyelet.analytics": R.units.analytics.at("eyelet"),
+        "bay.spare": R.units.spare.at("front"),
+        "row.shared": R.card.anchor(0), "row.analytics": R.card.anchor(1),
+        // where a link thread meets a warehouse: the plinth's left side, low (o.change.link)
+        "side.shared": sideOf("shared"), "side.analytics": sideOf("analytics"),
+        // the state card's front, low (a link to state: create.3)
+        "card.front": R.tray.at("name"),
+        // the provider's plug on the service pile, the stand-in on the page, the yard's front
+        "plug.service": plugAt("service"), mock: mockAt,
+        yard: [L.zones.databricks.x, L.zones.databricks.top + 0.1, L.zones.databricks.z + L.zones.databricks.d / 2 - 0.3],
+        // (Version 8) the runbook repo's branch line and main; your Spacelift desk's monitor
+        "branch.code": branchCode, "main.code": mainCode,
+        "desk.spacelift": R.seats["dev.spacelift"].desk.at("screen"),
+        // (Version 7) the top of a warehouse's first cluster block (job.3's thread lands on it);
+        // the teammate's Spacelift monitor (merge.1's ghost run leaves from it)
+        "block.shared": R.units.shared.at("blocks"), "block.analytics": R.units.analytics.at("blocks"),
+        "desk.mate": R.seats["mate.spacelift"].desk.at("screen"),
+      },
+    });
+
+    // the creature (one; it sits where the step's mistake is)
+    R.creature = Deck.parts.creature(kit);
+    group.add(R.creature.group);
+
+    // the provider's plug on the service pile's front face (ref.0, job.1, end.0): the databricks
+    // provider. (Version 8: the foundation pile has none; no Azure resource is in the story, D34)
+    R.plug = Deck.parts.plug(kit, { size: narrow ? 2.2 : 1.6 }); // (1.6: big enough to be the subject of a step; a phone 2.2, deck 6)
+    R.plug.group.position.set(...plugAt("service"));
+    R.plugAt = plugAt("service");
+    group.add(R.plug.group);
+    // the stand-in (the mock provider): the same plug as an outline only, on the page between the
+    // config repo and the runbook repo, where your tests' dots visit it (job.3)
+    R.mock = Deck.parts.plug(kit, { size: 2.4, outline: true }); // (2.4: the subject of job.3, as big as the gap allows)
+    R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
+    group.add(R.mock.group);
+
+    // (Version 7) a small pull request for each repo a story's pull request lands on: the config
+    // repo (job.6, rename.2, end.0) and the runbook repo (job.5). Each stands on its repo's branch
+    // line and, merged, slides onto `main` (o.pr)
+    R.prs = {};
+    for (const id of ["config", "code"]) {
+      R.prs[id] = Deck.parts.pullRequest(kit, { size: narrow ? 1.25 : 1 });
+      group.add(R.prs[id].group);
+    }
+    // where each stands: on its branch line, a little to the right of where a commit's dot rests;
+    // merged: where that line meets `main`
+    R.prAt = {
+      // (the config repo's: on the page's two lines right in front of that repo, clear of the
+      // runbook repo's branch line, where your branch's dot rests)
+      config: { branch: [rc.at[0] - 0.25, gy, L.lines.branch[1][2]], main: [rc.at[0] - 0.25, gy, L.lines.main[0][2]] },
+      code: { branch: [branchCode[0] + 0.62, branchCode[1], branchCode[2] - 0.05], main: [mainCode[0] + 0.55, mainCode[1], mainCode[2] + 0.05] },
+    };
+
+    // the place's own page labels (o.label(key, a | "text")): each built once, hidden until asked
+    const lab = (key, text, at, lo) => {
+      R.labels[key] = kit.label2d(text, Object.assign({ parent: group, at, size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "bottom", offset: [0, -8] }, lo || {}));
+      R.labels[key]._base = text; // o.label(key, 1) after o.label(key, "other words") shows these again
+      return R.labels[key];
+    };
+    R.labels = {};
+    const rp = (id) => L.repos[id].top;
+    const sv = L.stacks.service;
+    lab("config", "__DECK_REPO_CONFIG_TITLE__", rp("config"));
+    lab("wrapper", "__DECK_REPO_ADMIN_TITLE__", rp("admin"));
+    lab("code", "__DECK_REPO_RUNBOOK_TITLE__", rp("code"));
+    // (repo looks) the module repo's nameplate leans right, away from the runbook repo beside it
+    lab("module", "__DECK_REPO_MODULE_TITLE__", [L.repos.module.at[0] - L.repos.module.w / 2 + 0.05, L.repos.module.top[1], L.repos.module.top[2]], { align: "left", offset: [-6, -8] });
+    // (deck 6, end.0) a repo's label on the page in front of it, clear of the repos behind
+    const rf = (id, dx) => [L.repos[id].at[0] + (dx || 0), L.zones.github.top, L.repos[id].at[2] + L.repos[id].d / 2 + 0.35];
+    lab("codeFront", "__DECK_REPO_RUNBOOK_TITLE__ · how it's made · your option", rf("code", 0.3), { valign: "top", offset: [0, 6] });
+    // (repo looks) the three repos' nameplates: an edge and a chip in the repo's hue (its file
+    // type); the module repo's quiet. The chip is a child the labels' loop keeps after the words
+    for (const [key, id] of [["config", "config"], ["code", "code"], ["codeFront", "code"], ["module", "module"], ["wrapper", "admin"]]) {
+      const el = R.labels[key].el;
+      el.classList.add("rplate");
+      if (id === "module" || id === "admin") el.classList.add("quiet");
+      el.style.setProperty("--rh", LOOK[id].hue);
+      R.labels[key]._chip = LOOK[id].chip;
+      R.labels[key]._repo = id;
+    }
+    // "your branch" names the runbook repo's branch line, where your branch's arrow leaves
+    lab("branch", "your branch", R.pts.branchCode, { valign: "top", offset: [0, 8] });
+    lab("main", "`__DECK_BRANCH__`: the merged files", L.points.main, { valign: "top", offset: [0, 8] });
+    // (the two labels of path.4 stood edge to edge over their piles: each leans away from the other)
+    lab("service", "service stack", L.stacks.service.top, { offset: [30, -22] });
+    lab("admin", "admin stack", L.stacks.admin.top, { offset: [-26, -10] });
+    lab("plug", "databricks provider", [sv.at[0] + 0.25, sv.at[1] + sv.h * 0.45, sv.at[2] + sv.d / 2], { valign: "middle", align: "left", offset: [12, 0] });
+    // (Version 8) the stand-in, its label at its left (its ticks stand over it)
+    // (deck 6: at its left the label sat on the config repo's files, so that repo read as the
+    // stand-in; now it hangs under the plug, on the page in front of it)
+    lab("mock", "stand-in", [mockAt[0], L.zones.github.top, mockAt[2] + 0.55], { valign: "top", offset: [0, 6] });
+    lab("card", "state", R.tray.at("name"), { valign: "top", offset: [0, 8] }); // (path.7: "state"; the record card)
+    lab("empty", "the analytics team's warehouse goes here", L.bays.analytics.front, { valign: "top", offset: [0, 10] });
+    // a unit's own labels: "queries waiting" over dev-analytics' queue, and one on its tag chip
+    // ("new tag", "key: analytics"): o.label("queue", 1), o.label("tag", "key: analytics")
+    lab("queue", "queries waiting", R.units.analytics.at("queue"), { valign: "top", offset: [0, 16] });
+    // (Version 7) the config pull request (it rides on the sheet: o.pr("config", ...)); someone
+    // else's run (it rides with merge.1's ghost run: o.ghostRun); the creature (it stands over it)
+    R.labels.pr = kit.label2d("config pull request", { parent: R.prs.config.group, at: R.prs.config.top, size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "bottom", offset: [0, -10] });
+    R.labels.pr._base = "config pull request";
+    // (deck 7 round 2) what would happen, not what does: "if you wait"
+    lab("ghost", "if you wait: someone else's run takes your change too", [0, 0, 0], { valign: "bottom", offset: [0, -14] });
+    R.labels.creature = kit.label2d("the creature", { parent: R.creature.group, at: [0, 0.95, 0], size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "bottom", offset: [0, -6] });
+    R.labels.creature._base = "the creature";
+    // (deck 6: under the chip it stood 4px above the unit's own name; now it stands up and to the
+    // right of the chip, its leader back to it)
+    lab("tag", "new tag", R.units.analytics.at("tag"), { valign: "bottom", offset: [narrow ? 30 : 46, narrow ? -44 : -58] });
+    // (Version 8) the stand-in's ticks: up to three small green ticks over it, one per test that
+    // passed (job.3). A drawn mark, one page label
+    // (V9 final, art MUST-FIX 5) centred over the stand-in, above its two posts, clear of both repos' faces
+    R.ticks = kit.label2d("", { parent: group, at: [mockAt[0], mockAt[1] + 0.9, mockAt[2]], size: 14, bg: false, valign: "bottom", align: "center", offset: [0, -4], leader: false });
+    // (deck 7: with its cases' words the block ends just right of the stand-in, clear of "runbook repo" at its right)
+    R.ticks.el.classList.add("rticks");
+    R.ticks._text = "ticks";
+    R.ticks._n = -1;
+    // the stack's settings, as a small tag hanging off its front (path.2); a typed word blue
+    R.labels.settings = kit.label2d("", { parent: group, at: [sv.at[0] + sv.w * 0.5, sv.at[1] + sv.h * 0.2, sv.at[2] + sv.d / 2], size: 14, color: "fg", bg: "plate", align: "left", valign: "top", offset: [6, 6] });
+    R.labels.settings.el.classList.add("settag");
+
+    // (Version 7) every label the page may give a ⊕ carries its key (data-key), so the page finds it
+    // by the name a step's `explore` uses (Deck.place.keys): the place's own labels by their key,
+    // the zones' names "zone.<id>", the warehouses' names and counters "name.<id>", "cost.<id>"
+    // (24-warehouse.js sets those two)
+    const keyIt = (L2, key) => {
+      if (!L2 || !L2.el) return;
+      L2.el.dataset.key = key; // (10-kit.js reads it back as L.key)
+    };
+    for (const key in R.labels) keyIt(R.labels[key], key);
+    for (const id of ZONES) if (P[id] && P[id].label) keyIt(P[id].label, "zone." + id);
+
+    // ---- (Version 8, ROUND8-VISUAL section 4) the pieces that teach: your entry as a tile, the
+    // runbook repo's code as a card with its sockets, pins, the name tag, the repos' faces, the "1"
+    // chips, the agree rings and the three regions of "where a feature goes". Each is drawn from the
+    // frame's description (rest: none shown) ----
+    R.v8 = buildPieces(kit, group, R, narrow);
+    // (Version 12) Go deeper's pieces
+    R.deep = buildDeep(kit, group, R, narrow);
+    for (const key of ["entry", "codecard", "more", "socket", "sock.size", "sock.auto_stop_mins", "region.workspace", "region.account", "region.module", "chip.shared", "chip.analytics", "agree"]) if (R.labels[key]) keyIt(R.labels[key], key);
+
+    // the one screen
+    R.screen = Deck.parts.screen(kit, { parent: group });
+
+    // the story's clocks and the create's two sequences (Deck.cost exists here, in the page)
+    R.tl = {};
+    for (const k in TL) {
+      const tl = (R.tl[k] = Deck.cost.timeline(TL[k].spans, { from: TL[k].from }));
+      tl.since = TL[k].since;
+      // atClock gives a boundary minute to the span that ENDS there (Stopping at Wed 09:00);
+      // atClockAfter gives it to the span that starts there: atClockAfter("09:00", 1) is Stopped,
+      // $72.00, "stopped 09:00"
+      tl.atClockAfter = (clock, day) => tl.atHours(Deck.cost.hours(clock) + 24 * (day || 0) - Deck.cost.hours(TL[k].from) + 1e-4);
+    }
+    R.seq = { create: Deck.createSequence("short", { pace: 0.25 }), record: Deck.createSequence("recorded", { pace: 0.25 }) };
+
+    return makeApi(R);
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // rest: the description every frame starts from. A part the step does not mention is drawn so.
+  // ------------------------------------------------------------------------------------------
+  function rest(s) {
+    let zone = null;
+    try {
+      const cur = Deck.current && Deck.current();
+      zone = cur && Deck.zoneFor ? Deck.zoneFor(cur, s.beat) : null;
+    } catch (e) {}
+    return {
+      focus: zone || "all", zoneName: null, zoneNames: false, guide: 0,
+      light: { stack: {}, repo: {}, bay: {} },
+      desks: null, phoneWho: "dev",
+      dev: { a: 1, pose: "still", k: 1, from: null, bars: 3, typed: 0, you: 0, tap: false, away: 0 },
+      mate: { a: 0, tag: "teammate", bars: 3 },
+      units: { shared: { exist: 1, record: 1, state: "stopped" }, analytics: { exist: 0, record: 0 }, spare: { exist: 0, record: 0 } },
+      names: { shared: null, analytics: null, spare: null },
+      cost: { shared: null, analytics: null, spare: null },
+      card: { rows: [1, 0], write: 0, other: 1 },
+      change: { leg: null, k: 1, record: { shared: 1, analytics: 0 }, recordSaid: false, dots: [], planned: [], threads: [], links: [], rides: [] },
+      creature: { at: null, a: 0, leave: 0, dir: -1, enter: 1, from: -1 },
+      screen: { spec: null, strip: 0, from: "dev", ptr: null },
+      labels: {}, settings: null, plug: { a: 0, light: 0 }, mock: { a: 0, light: 0 }, ticks: 0,
+      links: {}, threads: {}, starts: [], ties: [], plans: [], sweep: 0,
+      // (Version 7) the pull requests, merge.1's ghost run, the light inside the step
+      prs: {}, ghost: 0, blend: null,
+      // (Version 8, ROUND8-VISUAL section 4) the pieces that teach
+      subject: null, entry: null, code: null, pins: [], nameTag: null, agree: {}, regions: {}, still: 0,
+      // (Version 12) Go deeper's pieces
+      deep: { arch: null, methods: [], says: [], calls: [], stones: null, made: null, slots: 0 },
+    };
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // the API a stop drives: every call writes into this frame's description (v)
+  // ------------------------------------------------------------------------------------------
+  function makeApi(R) {
+    let v = null; // this frame's description
+    const o = { raw: R, P: R.P, L, cams: CAMS, tl: R.tl, seq: R.seq };
+    const need = () => {
+      if (!v) throw new Error("05-place.js: call o.<part> only inside a stop's update (Deck.place.stop)");
+      return v;
+    };
+    o.focus = (focus, zoneName) => {
+      need().focus = focus;
+      if (zoneName !== undefined) v.zoneName = zoneName === true ? (typeof focus === "string" ? focus : null) : zoneName;
+      return o;
+    };
+    // which zones name themselves (their name labels), on a phone too:
+    //   o.zoneNames(true)                      all four (the names follow the zones' own focus)
+    //   o.zoneNames(["github", "databricks"])   these, whatever the focus (path.1's phone)
+    //   o.zoneNames({ github: a, databricks: b })   these, at alphas 0..1 (names appearing in turn)
+    // Said with nothing: one zone name at most, only in the step that enters that zone, and none on
+    // a phone (GROUNDED 2.6)
+    o.zoneNames = (which) => {
+      need();
+      if (which === false || which == null) v.zoneNames = false;
+      else if (which === true) v.zoneNames = true;
+      else if (Array.isArray(which) || typeof which === "object") {
+        const m = {};
+        const list = Array.isArray(which) ? which.map((id) => [id, 1]) : Object.keys(which).map((id) => [id, which[id]]);
+        for (const [id, a] of list) {
+          if (ZONES.indexOf(id) < 0) throw new Error('05-place.js: o.zoneNames: "' + id + '" is not a zone (' + ZONES.join(", ") + ")");
+          m[id] = Math.max(0, Math.min(1, +a || 0));
+        }
+        v.zoneNames = m;
+      } else throw new Error("05-place.js: o.zoneNames(true | [zones] | { zone: alpha })");
+      return o;
+    };
+    // (Version 7) is the picture a phone's (a narrow screen)? For a step that frames or names
+    // differently there (path.1: "wide all four, a phone two")
+    o.isPhone = () => !!(Deck.world && Deck.world.narrow);
+    o.guide = (k) => ((need().guide = k), o);
+    o.stack = (id, k) => ((need().light.stack[id] = k == null ? 1 : k), o);
+    o.repo = (id, k) => ((need().light.repo[id] = k == null ? 1 : k), o);
+    o.bay = (id, k) => ((need().light.bay[id] = k == null ? 1 : k), o);
+    o.desks = (zone) => ((need().desks = zone || null), o);
+    o.phone = (who) => ((need().phoneWho = who || null), o); // "dev" | "mate" | null: the one person a phone shows
+
+    const dev = {
+      pose(name, k, from) {
+        Object.assign(need().dev, { pose: name || "still", k: k == null ? 1 : k, from: from || null, tap: name === "typing" });
+        return dev;
+      },
+      bars: (n) => ((need().dev.bars = n), dev),
+      typed: (k) => ((need().dev.typed = k), dev),
+      you: (a) => ((need().dev.you = a == null ? 1 : a), dev),
+      // the developer at the desks the step names (default 1): 0 leaves the teammate alone there
+      show: (a) => ((need().dev.a = a == null ? 1 : a), dev),
+      // (Version 8) your desk with nobody at it: the desk stands, its monitor dark, you are not
+      // drawn (merge.0: you merged and moved on). away(1); 0 is the rest
+      away: (a) => ((need().dev.away = a == null ? 1 : a), dev),
+    };
+    o.dev = dev;
+    const mate = {
+      show: (a) => ((need().mate.a = a == null ? 1 : a), mate),
+      tag: (t) => ((need().mate.tag = t), mate),
+      bars: (n) => ((need().mate.bars = n), mate),
+      // (Version 7: gone, D28: no teammate's Confirm click in the story)
+      confirmed: () => {
+        throw new Error("05-place.js: o.mate.confirmed(): gone (D28: no teammate's Confirm click). manual.1's Confirm is the screen's pointer");
+      },
+    };
+    o.mate = mate;
+
+    // the units: o.units.<id>.set({ w.set keys }), .name(true | "Running" | "dev-analytics · planned" | false)
+    o.units = {};
+    o.cost = {};
+    for (const id of ["shared", "analytics", "spare"]) {
+      const u = {
+        set(keys) {
+          Object.assign(need().units[id], keys || {});
+          return u;
+        },
+        name(w) {
+          need().names[id] = w === undefined ? true : w;
+          return u;
+        },
+        // the counter: a Deck.cost.timeline record (or { cost, waste, line }), and its words
+        cost(rec, say, show) {
+          need().cost[id] = rec ? { rec, say: say || "", show: show == null ? 1 : show } : null;
+          return u;
+        },
+      };
+      o.units[id] = u;
+      o.cost[id] = (rec, say, show) => u.cost(rec, say, show);
+    }
+    // the words of a counter from a timeline record: "since 18:00" while it costs, "stopped 09:10" once Stopped
+    o.costSay = (tl, rec) => {
+      if (!rec) return "";
+      if (rec.state !== "stopped") return "since " + tl.since;
+      let h = 0;
+      for (const sp of tl.spans) {
+        if (sp.state === "stopped") break;
+        h = sp.h1;
+      }
+      return "stopped " + Deck.cost.clock(Deck.cost.hours(tl.since) + h);
+    };
+
+    o.card = {
+      rows: (a) => ((need().card.rows = a), o.card),
+      write: (k) => ((need().card.write = k), o.card),
+      other: (a) => ((need().card.other = a), o.card),
+    };
+    // (Version 7: the lost-state story is gone: no lock, no version on the card)
+    for (const gone of ["lock", "version"])
+      o.card[gone] = () => {
+        throw new Error("05-place.js: o.card." + gone + "(): gone in Version 7 (the story has no lock or version on the record card)");
+      };
+
+    const change = {
+      set(leg, k) {
+        Object.assign(need().change, { leg: leg || null, k: k == null ? 1 : k });
+        return change;
+      },
+      // with no leg: which warehouses are on record (their threads are drawn); default { shared: 1 }
+      // with a leg: a warehouse it names as 0 has no thread (the leg draws the others): record({})
+      // before state is taught (path.4) keeps dev-shared's thread out of a GitHub step
+      record(map) {
+        need().change.record = Object.assign({ shared: 0, analytics: 0 }, map || {});
+        v.change.recordSaid = true;
+        return change;
+      },
+      read: (from, to, k, eo) => (need().change.dots.push(["read", from, to, k, eo]), change),
+      write: (from, to, k, eo) => (need().change.dots.push(["write", from, to, k, eo]), change),
+      // (Version 8) your blue dot by itself, between two places (a runbook change: "from" your
+      // GitHub monitor -> "branch.code" -> "main.code"); and a dot resting at a place
+      typed: (from, to, k, eo) => (need().change.dots.push(["typed", from, to, k, eo]), change),
+      rest: (at, kind, eo) => (need().change.dots.push(["rest", at, kind || "typed", eo]), change),
+      planned: (bay, k, taken) => (need().change.planned.push([bay, k, taken]), change),
+      thread: (bay, a, differs) => (need().change.threads.push([bay, a, differs]), change),
+      // a thin thread on the ground through places (names as for read/write, or [x, y, z]), drawn
+      // 0..k from the first: o.change.link(["repo.config", "side.shared"], k)
+      link: (pts, k, eo) => (need().change.links.push([pts, k, eo]), change),
+    };
+    o.change = change;
+
+    const creature = {
+      // at: a unit ("shared" | "analytics" | "spare"), a repo ("repo.code" | "repo.config"), the
+      // runbook repo's `main` on the page ("main.code": beside your resting dot) or [x, y, z]
+      on(at, a) {
+        Object.assign(need().creature, { at, a: a == null ? 1 : a });
+        return creature;
+      },
+      leave(k, dir) {
+        Object.assign(need().creature, { leave: k || 0, dir: dir == null ? -1 : dir });
+        return creature;
+      },
+      // (Version 7) it steps into its place: k 0 not there yet, 1 there (rest); dir the side it
+      // comes from (-1 the left, the default; 1 the right). On the ground (a unit on a wide screen,
+      // the page's `main`, a point) it walks in; onto a unit's lid on a phone or a repo's files it
+      // climbs. trouble.0: o.creature.on([x, y, z]).enter(k); merge.0: o.creature.on("main.code").enter(k)
+      enter(k, dir) {
+        Object.assign(need().creature, { enter: k == null ? 1 : Math.max(0, Math.min(1, k)), from: dir == null ? -1 : dir });
+        return creature;
+      },
+    };
+    o.creature = creature;
+
+    const screen = {
+      show: (spec) => ((need().screen.spec = spec || null), screen),
+      strip: (k) => ((need().screen.strip = k || 0), screen),
+      // whose screen it is: "dev" (default) | "mate" | "shared" | "analytics" | "spare" | "card" |
+      // "service" (the stack itself) | null (no call-out)
+      from: (who) => ((need().screen.from = who === undefined ? "dev" : who), screen),
+      pointer: (id, k, press, fromId) => ((need().screen.ptr = id ? [id, k, press, fromId] : null), screen),
+    };
+    o.screen = screen;
+
+    // the place's labels (Deck.place.LABELS has each key's words): config ("config repo"), wrapper
+    // ("admin wrapper"), code ("runbook repo"), codeFront ("runbook repo · your setting", on the page
+    // in front of it), module ("module repo"), branch ("your branch", the runbook repo's branch
+    // line), main ("`main`: the merged files"), service ("service stack"), admin ("admin stack"),
+    // plug ("databricks provider"), mock ("stand-in"), card ("state", the record card), empty
+    // ("the analytics team's warehouse goes here"), queue ("queries waiting", over dev-analytics'
+    // queue), tag ("new tag", on dev-analytics' tag chip; "key: analytics" with a string), and
+    // (Version 7) pr ("config pull request", riding on the config repo's small pull request),
+    // ghost ("someone else's run · + your change", riding with o.ghostRun), creature ("the
+    // creature", over it). a: 0..1, or a string (that text, shown)
+    o.label = (key, a) => {
+      if (!R.labels[key] || key === "settings") throw new Error('05-place.js: o.label("' + key + '"): no such label (' + Object.keys(R.labels).filter((k) => k !== "settings").join(", ") + ")");
+      need().labels[key] = a == null ? 1 : a;
+      return o;
+    };
+    // the stack's settings tag: o.settings("shared, analytics", "analytics") draws "settings: shared, analytics", the typed word blue
+    o.settings = (words, typed, a) => ((need().settings = words == null ? null : { words, typed: typed || "", a: a == null ? 1 : a }), o);
+    // the provider's plug on the service pile's front face (the databricks provider): a 0..1,
+    // light 0..1 (brighter edges: the step is about it). (Version 8: one plug; the third argument
+    // of Version 6 is gone with the foundation pile's plug)
+    o.plug = function (a, light, pile) {
+      if (pile != null || typeof light === "string") throw new Error("05-place.js: o.plug(a, light): one plug now, on the service pile");
+      need().plug = { a: a == null ? 1 : a, light: light || 0 };
+      return o;
+    };
+    // the stand-in (the mock provider): an outline plug on the page between the config repo and the
+    // runbook repo (job.3); dots: o.change.read("branch.code", "mock", k) and back
+    o.mock = (a, light) => ((need().mock = { a: a == null ? 1 : a, light: light || 0 }), o);
+    // its ticks: n 0..3, how many tests have passed (each tick shows once its whole number is reached)
+    // (deck 7) words: one short line beside each tick, its case (job.5: "left out → 1", "3 → 3",
+    // "5 → refused"), so the three trips say what they tried
+    o.ticks = (n, words) => ((need().ticks = Math.max(0, Math.min(3, n || 0))), (v.tickWords = words || null), o);
+    // the repo map's arrows: o.links({ config: 1, wrapper: 0.5, admin: [1, 0.35] }, b). A value is how
+    // much of the arrow is drawn (0..1), or [drawn, brightness]; b: the brightness of every arrow
+    // in this call (default 1; 0.3 is dim). Names: config, watched (both), watched.foundation,
+    // watched.service, wrapper, admin (both), admin.foundation, admin.service, code (both),
+    // code.foundation, code.service, module (thin and dim), branch.service (Version 7: your branch
+    // -> the service pile, blue, BESIDE code.service, which never moves: job.6, end.0)
+    o.links = (map, b) => {
+      need();
+      for (const id in map || {}) {
+        const val = map[id], k = Array.isArray(val) ? val[0] : val, br = Array.isArray(val) ? val[1] : b == null ? 1 : b;
+        for (const w of linkIds(id)) v.links[w] = { k: k == null ? 1 : k, b: br };
+      }
+      return o;
+    };
+    // end.1's threads, on the map's own lines, bright and a little thicker, drawn over whatever
+    // arrows the step shows (so a dim map stays whole under them): code (runbook repo -> service
+    // pile), config (config repo -> admin pile), admin (admin pile -> service pile), and (Version
+    // 7) out (the service pile out to dev-analytics, through the crossing in the yard's kerb);
+    // each 0..1, drawn from its start
+    o.threads = (map) => {
+      const m = map || {};
+      need();
+      const by = { code: "code.service", config: "config", admin: "admin.service", out: "out" };
+      for (const k in m) {
+        if (!by[k]) throw new Error('05-place.js: o.threads({ ' + k + ' }): code, config, admin or out');
+        if (m[k] > 0) v.threads[by[k]] = m[k];
+      }
+      return o;
+    };
+    // one dot along an arrow: o.ride("config", k) (a white read), o.ride("admin.service", k, "typed")
+    // (your change, blue), o.ride("code.service", k, "write"); back: true runs it from the pile to
+    // the repo. Name a single way (not "admin" or "code")
+    o.ride = (id, k, kind, opts) => {
+      const ws = linkIds(id);
+      if (ws.length !== 1) throw new Error('05-place.js: o.ride("' + id + '"): name one arrow (' + ws.join(" or ") + ")");
+      const eo = opts || {};
+      need().change.rides.push([ws[0], eo.back ? 1 - k : k, kind || "read", eo]);
+      return o;
+    };
+    // (Version 7) the small pull request on a repo's branch line (job.5, job.6, rename.2, end.0):
+    //   repo   "config" (the config repo) or "code" (the runbook repo)
+    //   k      0..1 its landing: it comes down onto the branch line and fades in (rest: none)
+    //   state  "open" (it stands there), "merged" (it slides along onto `main` and fades into it),
+    //          "closed" (it greys and fades where it stands)
+    //   k2     0..1 how far through that state's own move (default 1; "open" has none)
+    // The label `pr` ("config pull request") rides on the config repo's: o.label("pr", 1).
+    // job.6: o.pr("config", land, close > 0 ? "closed" : "open", close)
+    o.pr = (repo, k, state, k2) => {
+      if (!R.prs[repo]) throw new Error('05-place.js: o.pr("' + repo + '"): "config" or "code"');
+      const st = state || "open";
+      if (st !== "open" && st !== "merged" && st !== "closed") throw new Error('05-place.js: o.pr(repo, k, "' + st + '"): "open", "merged" or "closed"');
+      need().prs[repo] = { k: Math.max(0, Math.min(1, k == null ? 1 : k)), state: st, k2: Math.max(0, Math.min(1, k2 == null ? 1 : k2)) };
+      return o;
+    };
+    // (Version 7) merge.1's harm, before the hold: someone else's run. k 0..1: a dashed line draws
+    // from the teammate's Spacelift monitor to the service pile and a pulse runs along it (k to
+    // 0.35); then your waiting blue dot is carried from the runbook repo's `main` along its arrow
+    // into the pile, unread (to 0.75); the line and the dot fade, and your dot stands on `main`
+    // again by k 1. It draws your waiting dot itself while 0 < k < 1: leave your own
+    // o.change.rest("main.code") out then. Its label `ghost` ("someone else's run · + your
+    // change") rides with it unless o.label("ghost", 0). Rest: none. The teammate at the pair:
+    // o.desks("spacelift").mate.show(1) (a phone shows one person, so only the line)
+    o.ghostRun = (k, opts) => ((need().ghost = Math.max(0, Math.min(1, k || 0))), (v.ghostCard = !!(opts && opts.card)), o);
+    // (Version 7) the light inside the step: from the step's own `mood` towards `mood` by k (0..1),
+    // a pure function of k (a still is right). job.8: o.light("afternoon", k); manual.0:
+    // o.light("deepnight", k). Rest: none
+    o.light = (mood, k) => ((need().blend = mood ? [mood, Math.max(0, Math.min(1, k || 0))] : null), o);
+    // (Version 7: gone) the swing: the runbook repo's own arrow never moves now
+    o.swing = () => {
+      throw new Error('05-place.js: o.swing(): gone in Version 7 (the `main` arrow never moves). Draw your branch\'s arrow beside it: o.links({ code: 1, "branch.service": k }); ride it: o.ride("branch.service", k, "typed")');
+    };
+    // (Version 8) you start a run: a small teal pulse from your Spacelift desk's monitor to the
+    // service pile, which brightens as it lands (path.2, job.5, merge.1). k 0..1
+    o.start = (k) => (need().starts.push(k || 0), o);
+    // (Version 8) the three places' thread for one warehouse: the file (the config repo) -> its row
+    // in the state file -> the warehouse. a 0..1: how much is drawn, from the file (the file's
+    // stretch is the first half, the warehouse's the second); opts.file / opts.unit 0..1: that
+    // stretch broken, dashed amber (the rename pulls the file's end loose; a manual change breaks
+    // the warehouse's end). o.tie("shared", 1); o.tie("analytics", 1, { unit: 1 })
+    o.tie = (bay, a, opts) => {
+      if (bay !== "shared" && bay !== "analytics") throw new Error('05-place.js: o.tie("' + bay + '"): "shared" or "analytics"');
+      const op = opts || {};
+      need().ties.push({ bay, a: a == null ? 1 : a, file: op.file || 0, unit: op.unit || 0 });
+      return o;
+    };
+    // (Version 8) the plan, one picture every time (ROUND8-OVERVIEW section 8's preamble). k 0..1
+    // of the step's plan: from 0 to 0.7 a white dot goes from the service pile to each warehouse in
+    // `reads` in turn and comes back teal ("same": file and warehouse match) or amber ("differs",
+    // or "empty": nothing stands there yet); from 0.7 what the summary line says is drawn:
+    //   result.add: a bay (or a list): its dashed teal outline rises (the unit's plan)
+    //   result.change: a list of bays: the unit's edges turn amber; it keeps its place and waits
+    //   result.destroy: a list of bays: grey dashes close round the unit
+    //   result none (or {}): nothing rises
+    // Band the screen's Plan: line from k 0.7 (Deck.place.PLAN.band). What the step does after (the
+    // write that lands, the outline that turns solid) is the step's own
+    o.plan = (k, reads, result) => {
+      need().plans.push({ k: Math.max(0, Math.min(1, k || 0)), reads: reads || [], result: result || {} });
+      return o;
+    };
+    // (Version 8) the clusters: n blocks on a warehouse's lid (default 1 while it exists; 0..3, a
+    // fraction is the block sliding in or out: job.6 o.clusters("analytics", 1 + 2 * k))
+    o.clusters = (id, n) => {
+      if (!need().units[id]) throw new Error('05-place.js: o.clusters("' + id + '"): shared, analytics or spare');
+      v.units[id].blocks = n;
+      return o;
+    };
+    // (Version 8) query cards: n have arrived (a fraction: the card on its way in from off the
+    // picture), served of them have gone in (a fraction: the card going in, then the rows coming
+    // out); the rest wait in a line in front of the unit's left end. job.0: o.queue("analytics",
+    // 1 + 5 * k, 0.8 * k); job.6: the queue builds, then drains as the blocks slide in
+    // (Version 7) opts.stall 0..1: the waiting cards bunch up against the grey dashes, none going
+    // in (rename.0 after the answer: "its queries stall at the dashes"); hold `served` still
+    o.queue = (id, n, served, opts) => {
+      if (!need().units[id]) throw new Error('05-place.js: o.queue("' + id + '"): shared, analytics or spare');
+      Object.assign(v.units[id], { queue: n || 0, served: served || 0, stall: (opts && opts.stall) || 0 });
+      return o;
+    };
+    // (Version 8) single query cards, one after another, each from off the picture into the unit,
+    // and its rows out: q 0..N (each whole number one query: its first half the card coming in, its
+    // second the card going in and the rows out). scene.0: o.queries("shared", 2 * p)
+    o.queries = (id, q) => {
+      const qq = Math.max(0, q || 0), i = Math.floor(qq), f = qq - i;
+      return o.queue(id, i + Math.min(1, 2 * f), i + Math.max(0, 2 * f - 1));
+    };
+    // (Version 8) the tag chips on both warehouses' fronts (merge.1 on): a 0..1; glow 0..1 on
+    // dev-analytics' (rename.1: its short name, the key). Their words (`analytics`, `shared`) are
+    // drawn on a wide screen only; a phone shows the chips as shapes. words: false leaves the words
+    // off on a wide screen too (a far camera, where they would read under 9px: the audit's
+    // small-lettering warning)
+    o.tags = (a, glow, words) => {
+      need();
+      for (const id of ["shared", "analytics"]) Object.assign(v.units[id], { tag: a == null ? 1 : a, tagWord: null /* (deck 6: the chip's word read at 3 to 7px; the chip is a shape, a label names it) */, tagGlow: id === "analytics" ? glow || 0 : 0 });
+      return o;
+    };
+    // the dial's sweep slows and waits at the front, 0..1 (a plan waits for you); the "held"
+    // mood does the same for a whole step
+    o.sweep = (k) => ((need().sweep = Math.max(0, Math.min(1, k || 0))), o);
+    // gone in Version 8: say what replaces them
+    for (const [gone, why] of [["versions", "the module's version cards are gone (D34)"], ["ref", "the module's version is gone (D34)"], ["yard", "the whole yard planned to be destroyed is gone: o.units.analytics.set({ leaving }) and the spare bay"], ["pulse", "the dim pulse on a layer pile is gone: o.start(k) is your run starting"], ["mark", "use o.creature.on(place).leave(k)"], ["recap", "the recap is Deck.screens.card on the screen"],
+      // (Version 7: nothing in the 28-step story uses them)
+      ["repoNames", "the repos' numbers are gone (ROUND8-OVERVIEW 4: no repo numbers); name a repo with o.label(\"config\" | \"code\" ...)"],
+      ["slabs", "the workspace's other parts are gone from the story"],
+      ["check", "a repo's own checks are on the screen now (Deck.screens.pullRequest's checks); job.5's tests are o.mock, o.ticks"]])
+      o[gone] = () => {
+        throw new Error("05-place.js: o." + gone + "(): " + why);
+      };
+
+    // has the viewer picked an answer on this question step? (true on a step with no question). A
+    // still picture with ?pick=N counts as picked. For what shows "after the answer" (merge.0's
+    // creature, rename.0's grey dashes and the dashed twin)
+    o.answered = () => {
+      try {
+        const cur = Deck.current && Deck.current(), b = Deck.state ? Deck.state.beat : 0;
+        const beat = cur && cur.beats && cur.beats[b];
+        if (!beat || !beat.predict) return true;
+        return Deck.state.picks[cur.id + "." + b] != null;
+      } catch (e) {
+        return true;
+      }
+    };
+
+    // seconds since the viewer picked on this question step: -1 before a pick (or on a step with
+    // no question: Infinity, as a still picture with ?pick=N, where it is long done)
+    o.answeredFor = () => {
+      try {
+        const cur = Deck.current && Deck.current(), b = Deck.state ? Deck.state.beat : 0;
+        const beat = cur && cur.beats && cur.beats[b];
+        if (!beat || !beat.predict) return Infinity;
+        const key = cur.id + "." + b;
+        if (Deck.state.picks[key] == null) return -1;
+        const t0 = Deck.state.pickT && Deck.state.pickT[key];
+        if (Deck.state.still) return Deck.state.pickFor != null ? Deck.state.pickFor : Infinity;
+        return t0 == null ? Infinity : Math.max(0, (Deck.state.t || 0) - t0);
+      } catch (e) {
+        return Infinity;
+      }
+    };
+
+    // (deck 7 round 3) which option the viewer picked on this question step: its index; the answer's
+    // index when it was answered by Next ("The answer"); null before a pick or on a step with no
+    // question. What plays after the answer can show what a wrong pick would have caused (D41)
+    o.picked = () => {
+      try {
+        const cur = Deck.current && Deck.current(), b = Deck.state ? Deck.state.beat : 0;
+        const beat = cur && cur.beats && cur.beats[b];
+        if (!beat || !beat.predict) return null;
+        const key = cur.id + "." + b, i = Deck.state.picks[key];
+        if (i == null) return null;
+        return Deck.state.revealed && Deck.state.revealed[key] ? beat.predict.answer : i;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    // (Version 7) how this step's move was released (ROUND8-V7-PLAN 2.3, 2.4): "you" (the viewer
+    // tapped the control), "auto" (Next, "Play it for me", or a step with no move), null (the step
+    // is still holding at its move). A scene hides its drawn pointer after your own tap. Until the
+    // page has Deck.didIt, every step reads "auto"
+    o.didIt = () => {
+      try {
+        if (typeof Deck.didIt === "function") return Deck.didIt();
+      } catch (e) {}
+      return "auto";
+    };
+    // ---- (Version 8, ROUND8-VISUAL section 4) the pieces that teach ----
+    // P1 o.subject(["repo.config", "unit.analytics", ...], dim): every repo, pile, warehouse, the plug
+    // and the stand-in NOT named drop to `dim` (default 0.25); o.subject(null) is the rest. Keys:
+    // repo.config | repo.code | repo.module | repo.admin, stack.admin | stack.foundation |
+    // stack.service, unit.shared | unit.analytics | unit.spare, plug, mock
+    o.subject = (keys, dim) => ((need().subject = keys ? { set: new Set(keys), dim: dim == null ? 0.25 : dim } : null), o);
+    // P2 o.entry(at, { a, bars: 3 | 4, blue: 0..1, label: "your entry" | 0, tag: "dev-analytics" | null,
+    // s }): your entry as a tile. at: a spot ("config.rise", "config.branch", "config.main",
+    // "admin.top", "service.entry"), [x, y, z], { from, to, k } or { ride: "config" | "admin.service", k }
+    o.entry = (at, opts) => ((need().entry = Object.assign({ at, a: 1, bars: 3, blue: 1, label: 0, tag: null, s: 1 }, opts || {})), o);
+    // P3 o.codeCard(at, { a, sockets: { size, auto_stop_mins, max_clusters }, lit: { name: 0..1 },
+    // label, s }): the runbook repo's code. A socket: 1 offered (bone), "branch" (dashed blue, on your
+    // branch only), 0 (a dotted empty spot), null (not drawn). at: "code.rise", "code.branch",
+    // "code.main", "service.code", a point, { from, to, k } or { ride: "code.service" | "branch.service", k }
+    o.codeCard = (at, opts) => ((need().code = Object.assign({ at, a: 1, sockets: { size: 1, auto_stop_mins: 1, max_clusters: null }, lit: {}, label: 0, s: 1 }, opts || {})), o);
+    // P4 o.pin(bar, socket, k, { miss }): an entry line (bar 1 size, 2 auto_stop_mins, 3 max_clusters)
+    // reaching for a socket: k 0..0.8 it extends, 0.8..1 it seats (a flash) and turns teal. miss: it
+    // is dashed blue, reaches 0.85 of the way to the empty spot, sags and fades (k 0..1)
+    o.pin = (bar, socket, k, opts) => (need().pins.push({ bar, socket, k: U.clamp01(k || 0), miss: !!(opts && opts.miss) }), o);
+    // P5 o.nameTag("dev-analytics", at, a): the entry's name becoming the warehouse's. at: "tile" (on
+    // your entry), "shared" | "analytics" | "spare" (on that warehouse), or [x, y, z]
+    o.nameTag = (words, at, a) => ((need().nameTag = words ? { words, at: at || "tile", a: a == null ? 1 : a } : null), o);
+    // P7 o.chip("analytics", a): a small "1" over the warehouse's one block (job.4)
+    o.chip = (id, a, words) => o.label("chip." + id, a > 0 ? (words || "1") : 0);
+    // P10 o.agree("analytics", k): a brief teal ring round its plinth (a read came back the same)
+    o.agree = (id, k) => ((need().agree[id] = U.clamp01(k || 0)), o);
+    // P12 o.region("workspace" | "account" | "module", a): one of the three places a feature can go
+    o.region = (which, a) => ((need().regions[which] = U.clamp01(a == null ? 1 : a)), o);
+    // P9 o.still(k): nothing runs: the dial's sweep stops and the service pile dims
+    o.still = (k) => ((need().still = U.clamp01(k || 0)), o.sweep(k));
+    // (Version 8) the runbook repo's places on the page, for a camera or a label of a step's own
+    o.pts = R.pts;
+    // ---- (Version 12, ROUND8-VISUAL P13 to P16) Go deeper's pieces ----
+    // the points a call travels: o.deepPts.plug, .arch, .bay, .out (plug -> arch -> dev-analytics),
+    // .gate (plug -> arch), .left, .right, .plug2, .record, .recordTop, .desk, .stones[i]
+    o.deepPts = R.deep.pts;
+    // o.spot("service.entry"): a named place's point (the entry tile's spots), for a step's own anchor
+    o.spot = (k) => spot(k);
+    // P13 o.arch(a, drawn, light): the API arch at the yard's crossing; drawn 0..1 (one post, the
+    // span, the other post; default 1), light 0..1 (brighter: the step is about it)
+    o.arch = (a, drawn, light) => ((need().deep.arch = { a: U.clamp01(a == null ? 1 : a), drawn: U.clamp01(drawn == null ? 1 : drawn), light: U.clamp01(light || 0) }), o);
+    // P14 o.method(i, "POST", at, a): method chip i (0..3) at a point; o.say(i, words, at, a): a
+    // riding word (0..2), as "request", "reply: its id"
+    o.method = (i, words, at, a) => (need().deep.methods.push({ i, words, at, a: a == null ? 1 : a }), o);
+    // (tone "warn": the chip drawn amber, a reply that differs from the file: deep.3's "0")
+    o.say = (i, words, at, a, tone) => (need().deep.says.push({ i, words, at, a: a == null ? 1 : a, tone: tone || "" }), o);
+    // o.call(pts, k, kind, color): one dot along a way (o.deepPts.out, a list of points), 0..1 from
+    // its first end; kind "read" (white), "write" (purple), "typed" (blue); color: another of the
+    // key's ("warn": a read that comes back amber, "muted": grey, a delete)
+    o.call = (pts, k, kind, color) => (need().deep.calls.push({ pts, k: U.clamp01(k || 0), kind: kind || "read", color: color || null }), o);
+    // where a call is at k (the same easing as its dot), for a chip or a card that rides it
+    o.along = (pts, k) => R.change.linkAt(pts, U.smooth(U.clamp01(k || 0)), { thickness: 0.034 });
+    // P16 o.stones(lit, a): deep.5's six stones; lit 0..4: how many have lit, in order (a fraction
+    // is the next one lighting); 5 and 6 stay dim
+    o.stones = (lit, a) => ((need().deep.stones = { lit: Math.max(0, Math.min(6, lit || 0)), a: U.clamp01(a == null ? 1 : a) }), o);
+    // P16 o.madeBy({ left, right, plug2, tied, row, ring }): deep.6's two small things, each 0..1
+    o.madeBy = (m) => ((need().deep.made = Object.assign({ left: 0, right: 0, plug2: 0, tied: 0, row: 0, ring: 0, rec: 0 }, m || {})), o);
+    // deep.4: two dashed cluster slots on dev-analytics' lid, k 0..1
+    o.slots = (k) => ((need().deep.slots = U.clamp01(k || 0)), o);
+    // (the wrapper's own two calls)
+    o._begin = (s) => {
+      v = rest(s);
+    };
+    o._end = (s) => {
+      const d = v;
+      v = null;
+      draw(s, R, d);
+    };
+    return o;
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // draw: every part, from the frame's description
+  // ------------------------------------------------------------------------------------------
+  const ZONES = ["github", "spacelift", "azure", "databricks"];
+  // is this step a question (its choices are on the page)?
+  const askStep = (s) => {
+    try {
+      const cur = Deck.current && Deck.current();
+      return !!(cur && cur.beats && cur.beats[s.beat] && cur.beats[s.beat].predict);
+    } catch (e) {
+      return false;
+    }
+  };
+  function draw(s, R, v) {
+    const phone = !!(Deck.world && Deck.world.narrow);
+    const P = R.P, kit = R.kit;
+    P.guideLine(v.guide).set(v.focus, 1, s);
+    // a zone's name only in the step that enters it (GROUNDED 2.6); all four with zoneNames(true),
+    // on a phone too; (Version 7) a list or alphas: exactly those names, whatever the focus, on a
+    // phone too (path.1: GitHub and Databricks name themselves, Spacelift and Azure dim and unnamed;
+    // path.7: Azure names itself under the record card); otherwise a phone shows no zone name
+    if (!v.zoneNames) for (const id of ZONES) if ((phone || id !== v.zoneName) && P[id].label) P[id].label.set(0);
+    if (v.zoneNames && typeof v.zoneNames === "object") for (const id of ZONES) if (P[id].label) P[id].label.set(v.zoneNames[id] || 0);
+    // the light inside the step (o.light): nothing said, no blend
+    if (Deck.world && Deck.world.moodBlend) Deck.world.moodBlend(v.blend ? v.blend[0] : null, v.blend ? v.blend[1] : 0);
+    // a pile lit by the step; the service pile brightens as a run you start reaches it (o.start)
+    const stackK = Object.assign({}, v.light.stack);
+    for (const k of v.starts) if (k > 0.8) stackK.service = Math.max(stackK.service || 0, 0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, (k - 0.8) / 0.2)));
+    for (const id in stackK) P.stack(id).light(stackK[id]);
+    for (const id in v.light.repo) P.repo(id).light(v.light.repo[id]);
+    for (const id in v.light.bay) P.bay(id).light(v.light.bay[id]);
+    // (Version 8, P1) what is not the subject, at background strength; P9: the still pile
+    if (v.subject) {
+      for (const id of ["config", "code", "module", "admin"]) if (!v.subject.set.has("repo." + id)) P.repo(id).dim(v.subject.dim);
+      for (const id of ["admin", "foundation", "service"]) if (!v.subject.set.has("stack." + id)) P.stack(id).dim(v.subject.dim);
+    }
+    if (v.still > 0) P.stack("service").dim(1 - 0.6 * v.still);
+
+    // people: a pair of desks; a phone shows one person at most (v.phoneWho)
+    for (const key in R.seats) {
+      const it = R.seats[key], here = v.desks === it.zone;
+      let a = here ? (it.who === "dev" ? v.dev.a : v.mate.a) : 0;
+      if (phone && here) a = v.phoneWho === it.who ? (it.who === "dev" ? v.dev.a : 1) : 0;
+      // your desk with nobody at it (o.dev.away): the desk, its monitor dark; you are not drawn
+      const away = it.who === "dev" && here && v.dev.away > 0 && (!phone || v.phoneWho === "dev");
+      it.desk.fade(away ? v.dev.away : a).set({ lit: away ? 0 : 1, bars: it.who === "dev" ? v.dev.bars : v.mate.bars, typed: it.who === "dev" ? v.dev.typed : 0 });
+      it.person.fade(away ? 0 : a);
+      if (it.who === "dev") {
+        it.person.pose(v.dev.pose, v.dev.k, v.dev.from);
+        it.person.tap(v.dev.tap ? s : null);
+        it.person.label(a > 0 && !away ? v.dev.you : 0);
+      } else {
+        it.person.setConfirm(0);
+        if (it.person.tag) {
+          it.person.tag.text(v.mate.tag || "teammate");
+          if (!v.mate.tag) it.person.tag.set(0);
+        }
+      }
+    }
+
+    // the change, then any reads, writes, dashed lines and threads of the step's own
+    const ch = R.change, c = v.change;
+    // the blue dot does not rest on the creature: while it sits on a pile, a dot that has arrived
+    // there is not drawn (the settings tag already says what arrived)
+    const crOnPile = !!(v.creature.at && typeof v.creature.at === "string" && L.stacks[v.creature.at] && v.creature.a > 0.5 && v.creature.leave < 0.5);
+    ch.noRest(crOnPile);
+    ch.set(c.leg, c.k);
+    if (!c.leg) for (const bay of ["shared", "analytics"]) if (c.record[bay]) ch.thread(bay, c.record[bay]);
+    if (c.leg && c.recordSaid) for (const bay of ["shared", "analytics"]) if (!c.record[bay]) ch.thread(bay, 0);
+    for (const t of c.threads) ch.thread(t[0], t[1], t[2]);
+    // the three places' threads (o.tie): the file's stretch (a link, dashed amber where it is
+    // broken), then the warehouse's (the record thread, drawn from the card)
+    for (const t of v.ties) {
+      const a1 = U.seq(t.a, 0, 0.5), a2 = U.seq(t.a, 0.5, 1);
+      if (a1 > 0) {
+        // (review S4) a phone draws the file's stretch at path.1's thickness, so it reads at 400px
+        const tT = Deck.world && Deck.world.narrow ? 0.1 : 0.03;
+        if (t.file < 1) ch.link(TIE[t.bay], a1, { alpha: 0.9 * (1 - t.file), thickness: tT });
+        if (t.file > 0) ch.link(TIE[t.bay], a1, { alpha: 0.95 * t.file, thickness: tT, dash: true, color: kit.C.warn });
+      }
+      ch.thread(t.bay, a2, t.unit, true);
+    }
+    for (const l of c.links) ch.link(l[0], l[1], l[2]);
+    for (const pl of c.planned) ch.planned(pl[0], pl[1], pl[2]);
+    for (const d of c.dots) {
+      if (d[0] === "rest") ch.rest(d[1], d[2], d[3]);
+      else ch[d[0]](d[1], d[2], d[3], d[4]);
+    }
+    // the runs you start: a small teal pulse from your Spacelift desk to the service pile
+    // (Version 8: a white pulse; teal means only "agree")
+    for (const k of v.starts) ch.read("desk.spacelift", "stack", U.seq(k, 0, 0.9));
+    // the plan's one picture: a white dot to each warehouse and back, teal or amber; then what the
+    // summary line says, drawn on the units (o.plan)
+    for (const pl of v.plans) {
+      const n = Math.max(1, pl.reads.length), rk = U.seq(pl.k, 0, 0.7);
+      pl.reads.forEach((rd, i) => {
+        const q = U.seq(rk, i / n, (i + 1) / n), bay = rd[0], how = rd[1] || "same";
+        const back = { color: how === "same" ? kit.C.thread : kit.C.warn };
+        // (Version 7) "card": the read visits the record card first (path.5: "finds nothing
+        // recorded for analytics"): to the row of the next read's warehouse (or dev-analytics')
+        if (bay === "card") {
+          const nx = pl.reads[i + 1] && L.bays[pl.reads[i + 1][0]] ? pl.reads[i + 1][0] : "analytics";
+          ch.read("stack", "row." + nx, U.seq(q, 0, 0.48));
+          ch.read("row." + nx, "stack", U.seq(q, 0.52, 1), back);
+          return;
+        }
+        if (!L.bays[bay]) throw new Error('05-place.js: o.plan(k, reads): "' + bay + '" is not a bay (shared, analytics, spare) or "card"');
+        ch.read("stack", "bay." + bay, U.seq(q, 0, 0.48));
+        ch.read("bay." + bay, "stack", U.seq(q, 0.52, 1), back);
+      });
+      const r = U.out(U.seq(pl.k, 0.7, 0.92)), res = pl.result || {};
+      const list = (x) => (x == null ? [] : Array.isArray(x) ? x : [x]);
+      for (const b of list(res.add)) v.units[b].plan = Math.max(v.units[b].plan || 0, r);
+      for (const b of list(res.change)) v.units[b].differs = Math.max(v.units[b].differs || 0, r);
+      for (const b of list(res.destroy)) v.units[b].leaving = Math.max(v.units[b].leaving || 0, r);
+    }
+    // the repo map's arrows, then any dots riding them
+    // (Version 8, ROUND8-VISUAL 1.5) the map's arrows are bone, dim: teal means only "agree"; your
+    // branch's arrow stays blue (what you wrote)
+    const linkOpt = (w, b) => Object.assign({ alpha: 0.9 * (LINKS.thin[w] ? 0.6 : 1) * (b == null ? 1 : b), thickness: LINKS.thin[w] ? 0.02 : 0.034, arrow: true, arc: LINKS.arc[w] || 0 }, { color: LINKS.color[w] || "bone" });
+    for (const w in v.links) if (v.links[w].k > 0) ch.link(LINKS.ways[w], v.links[w].k, linkOpt(w, v.links[w].b));
+    for (const w in v.threads) ch.link(w === "out" ? LINKS.out : LINKS.ways[w], v.threads[w], { alpha: 1, thickness: 0.05, arrow: true, arc: w === "out" ? 0 : LINKS.arc[w] || 0, color: "boneLight" });
+    for (const r of c.rides) ch.ride(LINKS.ways[r[0]], r[1], r[2], Object.assign({ thickness: linkOpt(r[0]).thickness, arc: LINKS.arc[r[0]] || 0 }, r[3]));
+    // (Version 7) merge.1's ghost run: the dashed line from the teammate's monitor, its pulse, then
+    // your waiting dot carried from `main` into the pile, unread; all fade, your dot is back
+    const gk = v.ghost, gl = R.labels.ghost;
+    let ghostA = 0;
+    if (gk > 0 && gk < 1) {
+      ghostA = U.seq(gk, 0, 0.1) * (1 - U.seq(gk, 0.8, 0.97));
+      // (review S9) a phone draws it thick and near full strength, so the harm reads at 400px
+      const gT = phone ? 0.1 : 0.032;
+      ch.link(GHOST.line, 1, { alpha: (phone ? 0.95 : 0.85) * ghostA, thickness: gT, dash: true, color: phone ? "boneLight" : "muted", arrow: true });
+      const pk = U.seq(gk, 0.06, 0.36), dk = U.seq(gk, 0.36, 0.76);
+      if (pk > 0 && pk < 1) ch.ride(GHOST.line, pk, "read", { thickness: gT, color: "muted" });
+      // (Version 8) your code card rides instead of the dot when the step draws it (o.ghostRun(k, { card: true }))
+      if (!v.ghostCard && dk > 0 && dk < 1) ch.ride(GHOST.carry, dk, "typed", { thickness: 0.034, arc: LINKS.arc["code.service"] });
+      // your dot waits on `main` before it is carried off, and is back on it at the end
+      const restA = gk < 0.36 ? 1 : U.seq(gk, 0.84, 0.97);
+      if (!v.ghostCard && restA > 0.02) ch.rest("main.code", "typed", { alpha: restA });
+      // its label rides the pulse, then your dot
+      const at = pk < 1 ? ch.linkAt(GHOST.line, Math.max(0.15, pk), { thickness: gT, dash: true }) : ch.linkAt(GHOST.carry, Math.min(0.85, Math.max(0.1, dk)), { thickness: 0.034, arc: LINKS.arc["code.service"] });
+      gl.at(at[0], at[1] + 0.15, at[2]);
+    }
+
+    // the warehouses, their names and their counters
+    for (const id of ["shared", "analytics", "spare"]) {
+      const keys = Object.assign({ t: s.t, reduced: s.reduced }, v.units[id]);
+      if (v.subject && !v.subject.set.has("unit." + id)) keys.a = (keys.a == null ? 1 : keys.a) * v.subject.dim;
+      const cc = v.cost[id];
+      if (cc) {
+        const r = cc.rec;
+        // (on a phone the counter stands over the creature's head for the whole step it is on this
+        // unit, even once it has gone: nothing moves inside a step)
+        Object.assign(keys, { costShow: cc.show, cost: r.cost || 0, costWaste: r.waste || 0, costLine: r.line || null, costSay: cc.say || "", costHigh: v.creature.at === id ? 1 : 0 });
+      } else keys.costShow = 0;
+      R.units[id].set(keys);
+      const n = v.names[id], lab = R.names[id];
+      if (n == null || n === false) lab.set(0);
+      else {
+        // a full text (with " · ", a dev- name, or several words) is shown as it is; one word
+        // ("Running", "planned") follows the base name
+        if (typeof n === "string" && (/ · /.test(n) || /^dev-/.test(n) || / /.test(n))) lab.word(null).text(n);
+        else lab.text(lab._base).word(typeof n === "string" ? n : null);
+        lab.set(1);
+      }
+    }
+
+    // (Version 8) the pieces that teach, and the subject's dimming
+    drawPieces(s, R, v, phone);
+    // (Version 12) Go deeper's pieces
+    drawDeep(s, R, v, phone);
+
+    // the state files
+    const cd = v.card;
+    R.card.row(0).set(cd.rows[0]);
+    R.card.row(1).set(cd.rows[1]);
+    R.card.lock(0).write(cd.write).version(0);
+    kit.fade(R.card2.group, 0.45 * cd.other);
+
+    // the creature
+    const cr = v.creature;
+    if (cr.at && cr.a > 0) {
+      let at = cr.at;
+      if (typeof at === "string") {
+        const rm = /^repo\.(.+)$/.exec(at);
+        if (R.units[at]) at = R.units[at].at("corner");
+        else if (rm && L.repos[rm[1]]) {
+          // on top of a repo's pile of files, at its left end (end.1)
+          const rr = L.repos[rm[1]];
+          at = [rr.at[0] - rr.w / 2 + 0.3, rr.top[1], rr.at[2]];
+        } else if (at === "main.code") {
+          // on the page, on the runbook repo's main, at the left of your resting dot (merge.0, merge.1)
+          const m = R.pts.mainCode;
+          at = [m[0] - 0.75, m[1], m[2]];
+        } else throw new Error('05-place.js: o.creature.on("' + at + '"): a unit (shared, analytics, spare), "repo.code", "repo.config", "main.code" or [x, y, z]');
+      }
+      R.creature.sitOn(at);
+    }
+    R.creature.set(cr.at ? cr.a : 0).leave(cr.leave, cr.dir > 0 ? 1 : phone ? 1 : -1).enter(cr.enter, cr.from);
+
+    // the provider's plug, the stand-in and its ticks, the repos' names, the workspace's other parts
+    const dimOf = (key) => (v.subject && !v.subject.set.has(key) ? v.subject.dim : 1);
+    R.plug.set(v.plug.a * dimOf("plug")).light(v.plug.light);
+    R.mock.set(v.mock.a * dimOf("mock")).light(v.mock.light);
+    const tn = Math.floor(v.ticks + 1e-6), tw = v.tickWords || null;
+    if (tn !== R.ticks._n || (tw ? tw.join("|") : "") !== R.ticks._w) {
+      R.ticks._n = tn;
+      R.ticks._w = tw ? tw.join("|") : "";
+      const tick = '<svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true" style="margin:0 2px"><circle cx="11" cy="11" r="10" fill="#10261f" stroke="#7fd6b0" stroke-width="1.6"/><path d="M6.5 11.3l3 3 6-6.4" fill="none" stroke="#7fd6b0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      R.ticks.el.innerHTML = tw
+        ? '<span style="display:grid;gap:3px;justify-items:start">' + tw.slice(0, tn).map((w) => '<span style="display:flex;align-items:center;gap:5px;font:600 14px/1.2 var(--mono);color:#cfeee0;white-space:nowrap">' + tick + w.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]) + "</span>").join("") + "</span>"
+        : new Array(tn + 1).join(tick);
+      R.ticks._dirty = true;
+    }
+    R.ticks.set(tn > 0 && v.mock.a > 0.5 ? 1 : 0);
+    // (Version 7) the small pull requests: landing on the branch line; merged, sliding onto `main`
+    // and fading into it; closed, greying and fading where they stand
+    for (const id in R.prs) {
+      const pr = R.prs[id], d = v.prs[id];
+      if (!d || d.k <= 0) {
+        pr.set(0);
+        continue;
+      }
+      const at = R.prAt[id], land = U.out(d.k);
+      let x = at.branch[0], z = at.branch[2], y = at.branch[1] + 0.9 * (1 - land), a = U.seq(d.k, 0, 0.35), grey = 0;
+      if (d.state === "merged") {
+        const m = U.inOut(U.seq(d.k2, 0, 0.75));
+        x += (at.main[0] - at.branch[0]) * m;
+        z += (at.main[2] - at.branch[2]) * m;
+        a *= 1 - U.seq(d.k2, 0.7, 1);
+      } else if (d.state === "closed") {
+        grey = U.seq(d.k2, 0, 0.45);
+        a *= 1 - U.seq(d.k2, 0.45, 1);
+        y -= 0.08 * U.seq(d.k2, 0.45, 1);
+      }
+      pr.group.position.set(x, y, z);
+      pr.set(a).grey(grey);
+    }
+    // the dial's sweep, held at the front
+    if (Deck.world) Deck.world.sweepHold = v.sweep;
+
+    // (repo looks) a repo's nameplate shows wherever the repo is in the picture and big enough to
+    // read, unless the step says otherwise (a number: that alpha, 0 hidden; a string: those words)
+    autoPlates(R, v, phone);
+    // the place's labels, and the settings tag
+    for (const key in R.labels) {
+      if (key === "settings") continue;
+      const val = v.labels[key], lab = R.labels[key];
+      // a nameplate said with a number: its name, and on a wide screen what the repo holds
+      const LK = lab._repo ? LOOK[lab._repo] : null;
+      const base = LK && key !== "codeFront" ? LK.name + " · " + (phone ? LK.chip : LK.sub) : lab._base;
+      // (a phone: a nameplate's long default words, "config repo · what each environment has", become
+      // the name and its language, "config repo · YAML"; a step's own words, "runbook repo · your
+      // branch", stay, with the chip)
+      const short = typeof val === "string" && phone && LK && key !== "codeFront" && val === LK.name + " · " + LK.sub ? base : val;
+      // (V9 final, art MUST-FIX 9) a phone has one form for every label with a language: the words, " · ",
+      // the language as text ("your entry · YAML", "runbook repo · your branch · HCL"); never a chip box
+      // (the entry drawn as a request's body, Go deeper's form card, is JSON: no YAML on it)
+      const noLang = key === "entry" && !!(v.entry && v.entry.blueBar != null);
+      const withLang = (t) => (phone && !noLang && lab._chip && typeof t === "string" && t && !t.endsWith(" · " + lab._chip) ? t + " · " + lab._chip : t);
+      if (typeof val === "string") lab.text(withLang(short)).set(1);
+      else lab.text(withLang(base)).set(val || 0);
+      if (lab._chip && !lab.el.querySelector(":scope > .rchip")) {
+        const chip = document.createElement("span");
+        chip.className = "rchip";
+        chip.textContent = lab._chip;
+        lab.el.insertBefore(chip, lab.el.querySelector(":scope > .l2d-x"));
+        lab._dirty = true;
+      }
+      // (a label whose words already end in its language, "config repo · YAML", draws no chip)
+      if (lab._chip) {
+        const want = noLang || String(lab._text || "").endsWith(" · " + lab._chip) ? "none" : "";
+        const chip = lab.el.querySelector(":scope > .rchip");
+        if (chip && chip.style.display !== want) {
+          chip.style.display = want;
+          lab._dirty = true;
+        }
+      }
+    }
+    // (Version 7) the ghost run's label rides with it unless the step hides it; the pull request's
+    // and the creature's show only while their thing does (they are pinned to it)
+    if (ghostA > 0) gl.set(ghostA * (v.labels.ghost == null ? 1 : typeof v.labels.ghost === "string" ? 1 : v.labels.ghost));
+    else gl.set(0);
+    const tag = R.labels.settings;
+    if (v.settings) {
+      const k = v.settings.words + "|" + v.settings.typed;
+      if (tag._key !== k) {
+        tag._key = k;
+        const w = String(v.settings.words), i = v.settings.typed ? w.lastIndexOf(v.settings.typed) : -1;
+        const esc = Deck.esc; // 00-core.js: & < > and "
+        tag.el.innerHTML = "settings: " + (i < 0 ? esc(w) : esc(w.slice(0, i)) + '<span class="lt-typed">' + esc(v.settings.typed) + "</span>" + esc(w.slice(i + v.settings.typed.length)));
+        tag._dirty = true;
+      }
+      tag.set(v.settings.a);
+    } else tag.set(0);
+
+    // the screen, and whose it is
+    const sp = v.screen;
+    R.screen.show(sp.spec).strip(sp.strip).set(sp.spec ? 1 : 0);
+    const seatOf = (who) => R.seats[who + "." + (v.desks || "github")];
+    const over = (pts) => [[pts[0] - 0.7, pts[1], pts[2]], [pts[0] + 0.7, pts[1], pts[2]]];
+    // whose screen: a person's monitor only while that person is in the picture (a phone shows one
+    // person at most: a call-out to a monitor that is not drawn ran down the picture to nothing)
+    const seen = (who) => !!v.desks && (who === "dev" ? v.dev.a > 0.5 : v.mate.a > 0.5) && (!phone || v.phoneWho === who);
+    if ((sp.from === "dev" || sp.from === "mate") && !seen(sp.from)) R.screen.from(null);
+    else if (sp.from === "dev" || sp.from === "mate") {
+      const d = seatOf(sp.from).desk;
+      R.screen.from(d.monitor, d.edge);
+    } else if (R.units[sp.from]) R.screen.from(over(R.units[sp.from].at("top")), R.group);
+    else if (sp.from === "card") {
+      const t = R.card.at("top");
+      R.screen.from([[t[0] - 0.5, t[1], t[2]], [t[0] + 0.5, t[1], t[2]]], R.group);
+    } else if (L.stacks[sp.from]) R.screen.from(over(L.stacks[sp.from].top), R.group);
+    else R.screen.from(null);
+    // a question on a phone: no call-out (its lines would cross the choices and the "why")
+    if (phone && askStep(s)) R.screen.from(null);
+    if (sp.ptr) R.screen.pointer(sp.ptr[0], sp.ptr[1], sp.ptr[2], sp.ptr[3]);
+    else R.screen.pointer(null);
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // (Version 8) drawPieces: the tile, the card, the pins, the name tag, the faces, the rings
+  // ------------------------------------------------------------------------------------------
+  // (repo looks) autoPlates: the nameplates no step named, for the repos the camera shows whole
+  // enough and big enough (its top in the picture, at least 7% of the picture's height)
+  const PV = {};
+  // the zone the step is in (its own `zone`, else its scene's): "github", "spacelift", ... or false
+  const stepZone = () => {
+    try {
+      const cur = Deck.current && Deck.current(), b = Deck.state ? Deck.state.beat : 0;
+      const beat = cur && cur.beats && cur.beats[b];
+      return beat && beat.zone !== undefined ? beat.zone : cur ? cur.zone : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  function autoPlates(R, v, phone) {
+    const cam = Deck.world && Deck.world.camera;
+    if (!cam) return;
+    // (not while GitHub's ground is dark: a step about another zone, the mission's opening picture;
+    // nor in a step whose zone is not GitHub's: there the repos are context, and a nameplate beside
+    // the caption read as its last words, job.7)
+    if (R.P.github && R.P.github.focus && R.P.github.focus() < 0.25) return;
+    if (stepZone() !== "github") return;
+    const W = window.innerWidth, H = window.innerHeight;
+    const V = PV.v || (PV.v = new THREE.Vector3());
+    const px = (p) => {
+      V.set(p[0], p[1], p[2]).project(cam);
+      return V.z > 1 ? null : [(V.x * 0.5 + 0.5) * W, (-V.y * 0.5 + 0.5) * H];
+    };
+    for (const id of ["config", "code", "module", "admin"]) {
+      const key = id === "admin" ? "wrapper" : id;
+      if (v.labels[key] !== undefined || (id === "code" && v.labels.codeFront)) continue;
+      const q = L.repos[id], top = px(q.top), foot = px(q.at);
+      if (!top || !foot) continue;
+      const tall = (foot[1] - top[1]) / H, m = 12;
+      if (tall < 0.07 || top[0] < m || top[0] > W - m || top[1] < m || top[1] > H - m) continue;
+      // a dimmed repo's nameplate is dimmer; the module repo's always quieter, and none while the
+      // step dims it (its box, its amber and its version tag still say what it is)
+      const dimmed = !!(v.subject && !v.subject.set.has("repo." + id));
+      if ((id === "module" || id === "admin") && dimmed) continue;
+      const d = dimmed ? Math.max(0.55, v.subject.dim) : 1;
+      v.labels[key] = (id === "module" || id === "admin" ? 0.7 : 1) * d;
+    }
+  }
+  const COL = {};
+  const colOf = (c) => COL[c] || (COL[c] = new THREE.Color().set(Deck.kit ? Deck.kit.color(c) : c));
+  function drawPieces(s, R, v, phone) {
+    const kit = R.kit, X = R.v8, P = R.P;
+    const COLtmp = new THREE.Color();
+    const big = 1;
+    // (repo looks) the three repos' piles and faces: lit with the page as the zone lights a pile
+    // (its body, its edges), dimmed with their repo; the faces show a phone's two larger lines there
+    const gf = P.github && P.github.focus ? P.github.focus() : 1;
+    // (review M5) the runbook repo's face drops to a quarter while the code card stands in front of
+    // it (code.rise, code.branch, code.main), so the picture never shows the same card twice
+    const cardFront = v.code && v.code.a > 0 && typeof v.code.at === "string" && /^code\.(rise|branch|main|big)$/.test(v.code.at) ? v.code.a : 0;
+    // (the same for the config repo's face while its entry stands in front of it at reading size)
+    // (at reading size it stands for the sheet: the face goes; on the repo's own lines, a quarter
+    // of it stays, path.2, path.3: its label never lies on the sheet's lines)
+    const ea = v.entry && v.entry.a > 0 ? v.entry.at : null, eTo = ea && typeof ea === "object" ? ea.to || ea.from : ea;
+    const tileFront = ea === "config.big" ? v.entry.a : 0;
+    const tileNear = typeof eTo === "string" && /^config\.(rise|branch|main)$/.test(eTo) ? v.entry.a : 0;
+    for (const id in X.repos) {
+      // (job.1, job.9: the config repo's own pile steps back while its entry stands at reading size in
+      // front of it: the entry is that repo's look, and a second apricot edge under it read as a second entry)
+      const d = (v.subject && !v.subject.set.has("repo." + id) ? v.subject.dim : 1) * (id === "config" ? 1 - 0.8 * tileFront : 1);
+      const q = X.repos[id], k = U.clamp01(v.light.repo[id] || 0), quiet = id === "module" || id === "admin";
+      q.mat.color.copy(colOf("#1b1a27")).lerp(colOf(id === "module" ? "#221f1c" : "#262436"), gf);
+      const see = d < 0.995;
+      q.mat.opacity = d;
+      q.mat.transparent = see;
+      q.mat.depthWrite = !see;
+      q.mat.userData.baseOpacity = d;
+      // the rim in the repo's hue: a little stronger than the zone's bone edges; the module's quieter
+      const ea = (quiet ? 0.6 : 1) * (0.42 + 0.3 * gf + 0.28 * k) * d;
+      q.edges.material.opacity = ea;
+      q.edges.visible = ea > 0.003;
+      if (q.faceV) for (const fk in q.faceV) q.faceV[fk].visible = fk === (phone ? "phone" : "wide");
+      kit.fade(q.face, (quiet ? 0.55 : 1) * (0.3 + 0.7 * gf) * d * (id === "code" ? 1 - (v.code && v.code.at === "code.big" ? 1 : 0.75) * cardFront : id === "config" ? 1 - 0.75 * tileNear : 1));
+    }
+    // the tile (the config repo's look)
+    const T = X.tile, e = v.entry;
+    let tileAt = null;
+    if (e && e.a > 0) {
+      tileAt = placeOf(R, e.at);
+      if (tileAt) {
+        const bigT = typeof e.at === "string" && /\.big$/.test(e.at);
+        T.g.position.set(tileAt[0], tileAt[1], tileAt[2]);
+        T.g.scale.setScalar((e.s || 1) * (bigT ? (phone ? 0.92 : 1.3) : 0.85));
+        T.g.rotation.y = faceCam(T.g);
+        // at reading size its lines are words the labels keep clear of; smaller, texture
+        T.g.userData.decor = !bigT;
+        // (review S1) rows: how many of the tile's lines show (path.2: one per typed line)
+        const n = e.bars == null ? 3 : e.bars, form = e.blueBar != null;
+        for (let i = 0; i < 4; i++) T.bars[i].visible = form && i < n;
+        const blue = e.blue === true ? 1 : e.blue === false ? 0 : U.clamp01(e.blue == null ? 1 : e.blue);
+        for (let i = 1; i < 4; i++) T.bars[i].material.color.copy(colOf("bone")).lerp(colOf("accent"), i === 3 ? 1 : blue);
+        // (Version 12, P15) the form card: a request's body, every bar bone but the one named blue
+        if (form) for (let i = 0; i < 4; i++) T.bars[i].material.color.copy(colOf(i === e.blueBar ? "accent" : "bone"));
+        // the entry's name line follows its name tag (the renamed entry: `analytics-team:`)
+        const nt = v.nameTag;
+        // (the tag may name the warehouse, `dev-analytics`: the entry's own name has no `dev-`)
+        T.rows[0].set((nt && nt.a > 0 && nt.at === "tile" ? String(nt.words).replace(/^dev-/, "") : "analytics") + ":");
+        const stray = e.stray == null ? -1 : U.clamp01(e.stray);
+        for (let i = 0; i < 4; i++) {
+          const r = T.rows[i];
+          r.g.visible = !form && (i < n || (i === 3 && stray > 0));
+          r.g.position.set(T.rowX, T.rowY[i], 0.009);
+          r.g.rotation.z = 0;
+          r.alpha(1);
+          r.tint(i === 0 ? colOf("bone") : COLtmp.copy(colOf("bone")).lerp(colOf("accent"), i === 3 ? 1 : blue));
+        }
+        // (repo looks, job.1) a line the code has no option for: it slides in, its pin finds no
+        // socket, it greys and drops below the entry, "ignored"
+        // (it falls forward, clear of the entry and of what stands behind it, and stays readable:
+        // muted, struck through; "ignored" under its left end)
+        T.strike.visible = false;
+        T.slip.visible = false;
+        T.rows[3].g.scale.setScalar(1);
+        if (stray > 0) {
+          const r = T.rows[3], slide = U.out(U.seq(stray, 0, 0.2)), grey = U.seq(stray, 0.55, 0.7), drop = U.inOut(U.seq(stray, 0.7, 0.9));
+          const fy = T.rowY[3] - (phone ? 0.36 : 0.24) * drop, fz = 0.009 + 0.3 * drop;
+          r.g.position.set(T.rowX - 0.6 * (1 - slide), fy, fz);
+          r.g.rotation.z = -0.05 * drop;
+          r.alpha(slide);
+          // (V9: a lighter grey than `muted`, so the struck line still reads over the dim pile on a phone)
+          r.tint(COLtmp.copy(colOf("accent")).lerp(colOf("#c4bfd2"), grey));
+          T.strike.visible = grey > 0;
+          T.strike.scale.x = Math.max(0.001, (r.w - 0.1) * grey);
+          T.slip.visible = drop > 0;
+          T.slip.scale.x = Math.max(0.001, r.w);
+          T.slip.material.opacity = 0.92 * drop * e.a;
+          // (a phone: it grows a little as it falls toward you, so its letters stay readable)
+          r.g.scale.setScalar(1 + (phone ? 0.6 : 0.12) * drop);
+          if (stray >= 0.72) {
+            R.labels.ignored.at(T.rowX + 0.04, fy - 0.06, fz);
+            v.labels.ignored = 1;
+          }
+        }
+        kit.fade(T.g, e.a);
+      } else kit.fade(T.g, 0);
+    } else kit.fade(T.g, 0);
+    if (e && e.a > 0 && tileAt && e.label) v.labels.entry = typeof e.label === "string" ? e.label : 1;
+    // the code card (the runbook repo's look): the wide set of lines, or a phone's
+    const K = X.card, c = v.code;
+    let cardAt = null;
+    const CV = K.v[phone ? "phone" : "wide"];
+    K.sockets = CV.sockets;
+    for (const vk in K.v) K.v[vk].g.visible = K.v[vk] === CV;
+    if (c && c.a > 0) {
+      cardAt = placeOf(R, c.at);
+      if (cardAt) {
+        const bigK = typeof c.at === "string" && /\.big$/.test(c.at);
+        K.g.position.set(cardAt[0], cardAt[1], cardAt[2]);
+        K.g.scale.setScalar((c.s || 1) * (bigK ? (phone ? 1.21 : 1.35) : phone ? 1.2 : 0.5));
+        K.g.rotation.y = faceCam(K.g);
+        K.g.userData.decor = !bigK;
+        const V = CV.V;
+        if (CV.head) CV.head.tint(colOf("muted"));
+        for (const name in CV.sockets) {
+          const so = CV.sockets[name], st = c.sockets ? c.sockets[name] : null, lit = U.clamp01((c.lit && c.lit[name]) || 0);
+          const on = st === 1 || st === true, br = st === "branch", has = on || br || st === 0;
+          so.back.visible = has;
+          so.solid.visible = on;
+          so.empty.visible = st === 0;
+          so.dashed.visible = br;
+          so.word.g.visible = on || br;
+          so.word.tint(colOf(br ? "accent" : "boneLight"));
+          so.core.visible = false;
+          // a lit option: one brief ring round its port
+          so.flash.material.color.copy(colOf("track"));
+          so.flash.visible = lit > 0 && lit < 1;
+          so.flash.scale.setScalar(1 + 0.25 * lit);
+          so.flash.material.opacity = Math.sin(Math.PI * lit) * c.a;
+          // its line: the option's real line; before your option, the line that says 1
+          const ln = CV.lines[name];
+          if (name === "max_clusters") {
+            ln.set(st === 0 ? V.fixed : on || br ? V.max_clusters : null).tint(colOf(br ? "accent" : "boneLight"));
+            ln.note.g.visible = st === 0;
+          } else ln.set(has ? V[name] : null).tint(colOf("boneLight"));
+        }
+        kit.fade(K.g, c.a);
+        // the labels that hang on the card: its name over it; the third port's under it
+        R.labels.codecard.at(0, V.H + 0.06, 0);
+        R.labels.more.at(CV.px, 0, 0.02);
+        R.labels.socket.at(CV.px, 0, 0.02);
+      } else kit.fade(K.g, 0);
+    } else kit.fade(K.g, 0);
+    if (c && c.a > 0 && cardAt && c.label) v.labels.codecard = typeof c.label === "string" ? c.label : 1;
+    // the pins: from the end of an entry's line on the tile to an option's port on the card
+    X.pins.forEach((pn) => (pn.g.visible = false));
+    v.pins.forEach((pin, i) => {
+      const pn = X.pins[i];
+      if (!pn || !tileAt || !cardAt || !(e.a > 0.05) || !(c.a > 0.05)) return;
+      const bi = Math.max(1, Math.min(3, pin.bar)), ba = T.barAt[bi], so = K.sockets[pin.socket];
+      if (!so) throw new Error('05-place.js: o.pin(bar, "' + pin.socket + '"): size, auto_stop_mins or max_clusters');
+      const rr = T.rows[bi];
+      const a0 = e.blueBar != null ? onFace(T.g, ba[1] + 0.08 + ba[0] / 2 + 0.02, T.H * ba[2], 0.01) : onFace(T.g, rr.g.position.x + rr.w + 0.06, rr.g.position.y, 0.01);
+      const b0 = onFace(K.g, so.x, so.y, 0.02);
+      // the far end: the socket; or (a miss) right up to the empty slot, a knock (the slot's ring
+      // flashes: nothing there takes it), back a little, then sagging away
+      // (V9 final, art MUST-FIX 6) a miss reaches the empty slot itself, knocks (a small bounce, the
+      // slot's ring flashes), greys and fades where it is: it never falls through the slot's label
+      let reach, sag = 0, alpha = 1, seat = 0, grey = 0;
+      if (pin.miss) {
+        const knock = U.seq(pin.k, 0.45, 0.6);
+        reach = U.out(U.seq(pin.k, 0, 0.45)) - 0.08 * Math.sin(Math.PI * knock);
+        grey = U.seq(pin.k, 0.5, 0.65);
+        alpha = 1 - U.seq(pin.k, 0.65, 0.85);
+        if (knock > 0 && knock < 1) {
+          so.flash.visible = true;
+          so.flash.scale.setScalar(1 + 0.3 * knock);
+          so.flash.material.color.copy(colOf("boneLight"));
+          so.flash.material.opacity = Math.sin(Math.PI * knock) * c.a;
+        }
+      } else {
+        reach = U.out(U.seq(pin.k, 0, 0.8));
+        seat = U.seq(pin.k, 0.8, 1);
+      }
+      if (reach <= 0.001 || alpha <= 0.01) return;
+      pn.g.visible = true;
+      const end = [U.lerp(a0[0], b0[0], reach), U.lerp(a0[1], b0[1], reach) - 0.45 * sag, U.lerp(a0[2], b0[2], reach)];
+      const col = pin.miss ? COLtmp.copy(colOf("accent")).lerp(colOf("#c4bfd2"), grey) : seat > 0 ? colOf("track") : colOf("boneLight");
+      pn.mat.color.copy(col);
+      pn.mat.opacity = alpha;
+      const th = (phone ? 0.028 : 0.026) * (T.g.scale.x / big);
+      const n = pn.segs.length;
+      for (let j = 0; j < n; j++) {
+        const t0 = j / n, t1 = (j + (pin.miss ? 0.55 : 1.02)) / n;
+        // a slight arc up between the two ends (it droops at the end when it sags)
+        const pt = (t) => {
+          const lift = 0.18 * Math.sin(Math.PI * t) * (1 - sag);
+          return [U.lerp(a0[0], end[0], t), U.lerp(a0[1], end[1], t) + lift - 0.35 * sag * t * t, U.lerp(a0[2], end[2], t)];
+        };
+        const p0 = pt(t0), p1 = pt(Math.min(1, t1));
+        const m = pn.segs[j];
+        const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2], len = Math.hypot(dx, dy, dz);
+        m.position.set((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2);
+        m.scale.set(Math.max(0.001, len), th, th);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(dx, dy, dz).normalize());
+        m.visible = len > 1e-4;
+      }
+      const hp = pin.miss ? [end[0], end[1] - 0.35 * sag, end[2]] : end;
+      pn.head.position.set(hp[0], hp[1], hp[2]);
+      pn.head.scale.setScalar(phone ? 1.15 : 1);
+      pn.tail.position.set(a0[0], a0[1], a0[2]);
+      pn.tail.scale.setScalar(phone ? 1.1 : 1);
+      // a seated pin lights its socket's core; the flash ring grows and fades
+      if (seat > 0) {
+        so.core.visible = true;
+        so.flash.visible = seat < 1;
+        so.flash.scale.setScalar(1 + 0.8 * seat);
+        so.flash.material.opacity = 1 - seat;
+        so.core.material.opacity = 0.3 * Math.min(1, seat * 2) * c.a;
+      }
+    });
+    // a socket seated without a pin drawn (it stays lit once a pin has gone): sockets lit by c.lit >= 1 keep their core
+    if (c && cardAt) for (const name in K.sockets) if (c.lit && c.lit[name] >= 1 && !(c.sockets && c.sockets[name] === "branch")) K.sockets[name].core.visible = true;
+    // the name tag
+    const nt = v.nameTag, tag = R.nameTag;
+    if (nt && nt.a > 0) {
+      let at = null;
+      if (nt.at === "tile" && tileAt) at = onFace(T.g, 0, -0.02, 0.02);
+      else if (typeof nt.at === "string" && R.units[nt.at]) at = R.units[nt.at].at("name");
+      else if (Array.isArray(nt.at)) at = nt.at;
+      if (at) {
+        tag.at(at[0], at[1], at[2]).text("`" + nt.words + "`").set(nt.a);
+        tag.el.classList.toggle("under", nt.at !== "tile");
+      } else tag.set(0);
+    } else tag.set(0);
+    // the agree rings
+    for (const id in X.agree) {
+      const k = v.agree[id] || 0, m = X.agree[id];
+      m.visible = k > 0 && k < 1;
+      if (m.visible) {
+        m.scale.setScalar(1 + 0.15 * k);
+        m.material.opacity = Math.sin(Math.PI * k);
+      }
+    }
+    // the still ring
+    if (X.still) {
+      X.still.visible = v.still > 0.01;
+      X.still.material.opacity = 0.8 * v.still;
+    }
+    // the three regions
+    for (const k in X.regions) {
+      const a = v.regions[k] || 0, im = X.regions[k];
+      im.visible = a > 0.01;
+      im.material.opacity = 0.95 * a;
+      const fill = im.userData.fill;
+      if (fill) {
+        fill.visible = a > 0.01;
+        fill.material.opacity = 0.32 * a;
+      }
+      if (a > 0.01 && v.labels["region." + k] == null) v.labels["region." + k] = a;
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // (Version 12) drawDeep: Go deeper's pieces, from the frame's description (rest: none shown)
+  // ------------------------------------------------------------------------------------------
+  function drawDeep(s, R, v, phone) {
+    const kit = R.kit, X = R.deep, d = v.deep;
+    // the arch
+    const A = X.arch, ar = d.arch;
+    if (ar && ar.a > 0 && ar.drawn > 0) {
+      A.g.visible = true;
+      const k = ar.drawn;
+      A.pL.scale.y = Math.max(0.001, U.seq(k, 0, 0.35));
+      A.span.scale.z = Math.max(0.001, U.seq(k, 0.35, 0.7));
+      A.span.visible = k > 0.35;
+      A.pR.visible = k > 0.7;
+      A.pR.scale.y = Math.max(0.001, U.seq(k, 0.7, 1));
+      A.pR.position.y = A.H * (1 - A.pR.scale.y);
+      A.mat.opacity = ar.a * (0.62 + 0.38 * ar.light);
+      A.mat.color.copy(colOf(ar.light > 0.5 ? "boneLight" : "bone"));
+    } else A.g.visible = false;
+    // the method chips and the riding words: their text, their point
+    const moved = (key, words, at, a, tone) => {
+      const lab = R.labels[key];
+      if (!lab) return;
+      if (at) lab.at(at[0], at[1], at[2]);
+      if (lab.el.classList.contains("warn") !== (tone === "warn")) lab.el.classList.toggle("warn", tone === "warn");
+      // (the labels' loop below sets each label's words from _base and its alpha from v.labels)
+      lab._base = words || "";
+      v.labels[key] = a;
+    };
+    for (const m of d.methods) moved("method." + m.i, m.words, m.at, m.a);
+    for (const m of d.says) moved("say." + m.i, m.words, m.at, m.a, m.tone);
+    for (let i = 0; i < 3; i++) if (!d.says.some((m) => m.i === i) && R.labels["say." + i]) R.labels["say." + i].el.classList.remove("warn");
+    // the calls: a dot along each way
+    const ch = R.change;
+    for (const c of d.calls) if (c.k > 0 && c.k < 1) ch.ride(c.pts, c.k, c.kind, { thickness: 0.034, color: c.color === "warn" ? kit.C.warn : c.color || undefined });
+    // the stones
+    const st = d.stones;
+    X.stones.forEach((S, i) => {
+      if (!st || st.a <= 0) return void (S.g.visible = false);
+      S.g.visible = true;
+      // lit in order (1 to 4); 5 and 6 dim
+      const lit = i < 4 ? U.clamp01(st.lit - i) : 0;
+      // (Version 12 review) an unlit stone stays faint, a lit one bright with a teal rim, so the
+      // order they light in can be seen; a phone draws the marks larger, beside the number
+      const a = st.a * (i < 4 ? 0.25 + 0.75 * lit : 0.3);
+      kit.fade(S.g, a);
+      S.rim.material.color.copy(colOf(lit >= 1 ? "track" : "bone"));
+      if (S.mark && S.mark._x == null) S.mark._x = S.mark.group.position.x;
+      if (S.mark) {
+        S.mark.group.scale.setScalar(phone ? 1.7 : 1.25);
+        S.mark.group.position.x = S.mark._x * (phone ? 1.5 : 1.2);
+      }
+      S.g.scale.setScalar((phone ? 1.35 : 1) * (1 + 0.12 * Math.sin(Math.PI * U.clamp01(lit))));
+      S.up.rotation.y = faceCam(S.g);
+    });
+    // the two small things of deep.6
+    const M = X.made, md = d.made;
+    if (md) {
+      // (a phone: the two small things larger, standing on the yard)
+      const ms = phone ? 1.8 : 1;
+      for (const g of [M.left, M.right]) {
+        g.scale.setScalar(ms);
+        g.position.y = L.zones.databricks.top + 0.17 * ms;
+      }
+      M.left.visible = md.left > 0;
+      if (md.left > 0) kit.fade(M.left, md.left);
+      M.right.visible = md.right > 0;
+      if (md.right > 0) kit.fade(M.right, md.right);
+      M.plug2.set(md.plug2);
+      M.rec.visible = md.rec > 0;
+      if (md.rec > 0) {
+        kit.fade(M.rec, md.rec);
+        M.rec.rotation.y = faceCam(M.rec);
+        M.rows[1].visible = md.row > 0;
+        M.rows[1].material.opacity = md.row * md.rec;
+      }
+      M.ring.visible = md.ring > 0;
+      if (md.ring > 0) {
+        M.ring.position.set(M.left.position.x, L.zones.databricks.top + 0.02, M.left.position.z);
+        M.ring.scale.setScalar(phone ? 1.6 : 1);
+        M.ring.material.opacity = md.ring;
+      }
+      // the record's thread: from the left thing to its new row
+      // (on the ground like the record threads: forward of the chip, along the yard's front kerb and
+      // the dial's front, round the plug, up to the card's new row)
+      const yt = L.zones.databricks.top + 0.02, dt = L.zones.spacelift.top + 0.02;
+      if (md.tied > 0) ch.link([[M.left.position.x - 0.1, yt, M.left.position.z + 0.2], [M.left.position.x - 0.4, yt, 2.1], [-0.9, L.zones.azure.top + 0.02, 2.9], [-2.6, dt, 3.1], [M.rec.position.x + 0.45, dt, M.rec.position.z + 0.3], [M.rec.position.x + 0.2, M.rec.position.y + 0.05, M.rec.position.z + 0.05], X.pts.record], md.tied, { color: kit.C.thread, thickness: phone ? 0.06 : 0.035, alpha: 0.95 });
+    } else {
+      M.left.visible = M.right.visible = M.rec.visible = M.ring.visible = false;
+      M.plug2.set(0);
+    }
+    // deep.4's slots
+    for (const im of X.slots) {
+      im.visible = d.slots > 0;
+      if (d.slots > 0) im.material.opacity = d.slots;
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------
+  // Deck.place: how a scene file declares its stops on the place
+  // ------------------------------------------------------------------------------------------
+  let first = null;
+  Deck.place = {
+    key: "platform",
+    name: "The platform",
+    layout: L,
+    cams: CAMS,
+    camAt,
+    phonePose: PH,
+    // phonePoseAt(subject, d, el, az, px): a phone pose with the subject px pixels below the middle
+    phonePoseAt: PHS,
+    // (D53, draft D's cutscenes) closer(cam, f, pf): the same camera moved toward what it looks at,
+    // to f of its distance (its phone pose to pf, default f): a cutscene's push-in lands on it
+    // (a beat's cine.keys, 34-cine.js). Its look, height angle and side stay, so the subject stays put
+    closer(cam, f, pf) {
+      const r = (x) => Math.round(x * 100) / 100;
+      const near = (c, t) => Object.assign({}, c, { pos: c.pos.map((v, i) => r(c.look[i] + (v - c.look[i]) * t)) });
+      const out = near(cam, f), ph = cam.phone, t = pf == null ? f : pf;
+      if (Array.isArray(ph)) out.phone = [(ph[0] || 1) * t].concat(ph.slice(1));
+      else if (ph && ph.pos) out.phone = near(Object.assign({ look: cam.look }, ph), t);
+      else if (ph) out.phone = Object.assign({}, ph, { k: (ph.k == null ? 1 : ph.k) * t });
+      else out.phone = [t];
+      return out;
+    },
+    timelines: TL,
+    // (Version 8) o.plan's timing: the reads take k 0..0.7; from `band` the screen's Plan: line is
+    // banded and what it says is drawn
+    PLAN: { reads: [0, 0.7], band: 0.7 },
+    // (Version 7) the three goals' words (ROUND8-OVERVIEW 1.1, 1.2, 1.4), as given to Deck.goals.define
+    goals: GOALS,
+    // (Version 7) every key a step's `explore` may name besides "cell.<id>" (ROUND8-V7-PLAN 2.3): the
+    // label that carries it has el.dataset.key = key, so the page finds it (kit.labelByKey). Read by
+    // the build. "creature" is offered; its words and its use are the story owner's (plan R8)
+    keys: ["config", "wrapper", "code", "codeFront", "module", "branch", "main", "service", "admin", "plug", "mock", "card", "empty", "queue", "tag", "pr", "ghost", "settings",
+      "entry", "codecard", "more", "socket", "sock.size", "sock.auto_stop_mins", "region.workspace", "region.account", "region.module", "chip.shared", "chip.analytics",
+      "zone.github", "zone.spacelift", "zone.azure", "zone.databricks", "name.shared", "name.analytics", "name.spare", "cost.analytics", "creature"],
+    // Deck.place.stop(def): a Deck.scene on the shared place. def is a scene's own fields (id,
+    // station, stationName, title, zone, mood, model, beats, cams) and update(s, o). It must not
+    // have build, objs, place or pad: the place gives them. cams: the place's cameras, plus any of
+    // the stop's own (a stop's own entry wins over a place camera of the same name).
+    stop(def) {
+      if (!def || typeof def !== "object") throw new Error("Deck.place.stop: give the stop's fields, as for Deck.scene");
+      for (const k of ["build", "objs", "place", "pad"]) if (def[k] !== undefined) throw new Error("Deck.place.stop(" + def.id + "): leave out " + k + "; the shared place gives it (05-place.js)");
+      const own = def.update;
+      const sc = Object.assign({}, def, {
+        place: "platform",
+        placeName: "The platform",
+        cams: Object.assign({}, CAMS, def.cams || {}),
+        update(s, o) {
+          if (!s.active) return;
+          o._begin(s);
+          try {
+            if (own) own.call(this, s, o);
+          } finally {
+            o._end(s);
+          }
+        },
+      });
+      if (!first) {
+        first = def.id;
+        sc.pad = false;
+        sc.build = build;
+      } else sc.objs = first;
+      return Deck.scene(sc);
+    },
+    // the id of the stop that built the place (the first declared), for tests
+    first: () => first,
+  };
+})();

@@ -1,0 +1,12 @@
+# terraform test -verbose -test-directory=plans -filter=plans/refused-zero.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 1). This is the output of run "plan", lines 4-14 of example/_capture/raw/plan-refused-zero.log, unchanged.
+Error: Invalid value for variable
+
+  on variables.tf line 77:
+  77: variable "warehouses" {
+    ├────────────────
+    │ var.warehouses is map of object with 2 elements
+
+Each warehouse's auto_stop_mins must be between 1 and 120. 0 would mean the
+warehouse never stops.
+
+This was checked by the validation rule at variables.tf:97,3-13.
