@@ -193,6 +193,13 @@ its own terms, because it may be watched alone. A new module on the path needs i
 `PLAIN`, and a new phase its own stop, action and night (`STOPS`, `ACTS`, `N` and `NIGHT`; tests say which). Check a change by playing it from
 `drill-server` at 375×812 and 1366×860 (`/the-watch.html`); `tests/test_story.py` covers the build.
 
+**Change the platform deck.** The 3D deck ("The platform, one ticket at a time") is built from
+`deck/` by `node deck/build.mjs` (Node 18 or newer, no packages) into `src/drill/content/deck.html`,
+which is committed. `deck/` is a copy of a deck authored elsewhere, so change it there and copy it
+again ([deck/README.md](../deck/README.md)). The deck embeds `page/horizon.js` and
+`page/horizon.css` for its guide, so a change to either needs the deck built again:
+`tests/test_deck.py` runs `node deck/build.mjs --verify` and fails on a stale page.
+
 **Add a module or a track.** A module file plus its place in `PATH` or `TRACKS` in
 `modules/__init__.py`; a sprite symbol `s-<lesson id>` in `page/sprite.svg` for each lesson's sticker; `MOD_ICON` for the
 module's icon. [PAGE.md](PAGE.md), "Tracks".

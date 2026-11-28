@@ -1,0 +1,108 @@
+# terraform test -verbose -test-directory=plans -filter=plans/rename-key.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 391-497 of example/_capture/raw/plan-rename-key.log, unchanged.
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+  - destroy
+
+Terraform will perform the following actions:
+
+  # databricks_sql_endpoint.team["analytics"] will be destroyed
+  # (because key ["analytics"] is not in for_each map)
+  - resource "databricks_sql_endpoint" "team" {
+      - auto_stop_mins            = 10 -> null
+      - cluster_size              = "2X-Small" -> null
+      - creator_name              = "00000000-0000-0000-0000-000000000003" -> null
+      - data_source_id            = "00000000-0000-0000-0000-0000000000a2" -> null
+      - enable_serverless_compute = true -> null
+      - health                    = [] -> null
+      - id                        = "0000000000000002" -> null
+      - jdbc_url                  = "jdbc:spark://adb-1000000000000000.0.azuredatabricks.net:443/default;transportMode=http;ssl=1;AuthMech=3;httpPath=/sql/1.0/warehouses/0000000000000002;" -> null
+      - max_dbu                   = 0 -> null
+      - max_num_clusters          = 1 -> null
+      - min_num_clusters          = 1 -> null
+      - name                      = "dev-analytics" -> null
+      - num_active_sessions       = 0 -> null
+      - num_clusters              = 1 -> null
+      - odbc_params               = [
+          - {
+              - hostname = "adb-1000000000000000.0.azuredatabricks.net"
+              - path     = "/sql/1.0/warehouses/0000000000000002"
+              - port     = 443
+              - protocol = "https"
+            },
+        ] -> null
+      - state                     = "RUNNING" -> null
+      - statement_timeout         = 0 -> null
+      - warehouse_type            = "PRO" -> null
+
+      - tags {
+          - custom_tags {
+              - key   = "cost-center" -> null
+              - value = "0000" -> null
+            }
+          - custom_tags {
+              - key   = "env" -> null
+              - value = "dev" -> null
+            }
+          - custom_tags {
+              - key   = "managed_by" -> null
+              - value = "terraform" -> null
+            }
+          - custom_tags {
+              - key   = "owner" -> null
+              - value = "platform-team" -> null
+            }
+        }
+    }
+
+  # databricks_sql_endpoint.team["analytics-team"] will be created
+  + resource "databricks_sql_endpoint" "team" {
+      + auto_stop_mins            = 10
+      + cluster_size              = "2X-Small"
+      + creator_name              = (known after apply)
+      + customer_version_label    = (known after apply)
+      + data_source_id            = (known after apply)
+      + enable_serverless_compute = true
+      + health                    = (known after apply)
+      + id                        = (known after apply)
+      + jdbc_url                  = (known after apply)
+      + max_dbu                   = (known after apply)
+      + max_num_clusters          = 1
+      + min_num_clusters          = 1
+      + name                      = "dev-analytics-team"
+      + num_active_sessions       = (known after apply)
+      + num_clusters              = (known after apply)
+      + odbc_params               = (known after apply)
+      + state                     = (known after apply)
+      + statement_timeout         = (known after apply)
+      + warehouse_type            = "PRO"
+
+      + tags {
+          + custom_tags {
+              + key   = "cost-center"
+              + value = "0000"
+            }
+          + custom_tags {
+              + key   = "env"
+              + value = "dev"
+            }
+          + custom_tags {
+              + key   = "managed_by"
+              + value = "terraform"
+            }
+          + custom_tags {
+              + key   = "owner"
+              + value = "platform-team"
+            }
+        }
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+
+Changes to Outputs:
+  ~ warehouse_ids       = {
+      - analytics      = "0000000000000002"
+      + analytics-team = (known after apply)
+        # (1 unchanged attribute hidden)
+    }
+  ~ warehouse_jdbc_urls = (sensitive value)

@@ -1,0 +1,3 @@
+SAMPLE OUTPUT: written by hand in Terraform's own format; a refresh needs a workspace to read. Stands for: the first lines of a real terraform plan, one line for every record in state (only the two warehouses' lines are written here).
+databricks_sql_endpoint.team["analytics"]: Refreshing state... [id=0000000000000002]
+databricks_sql_endpoint.team["shared"]: Refreshing state... [id=0000000000000001]

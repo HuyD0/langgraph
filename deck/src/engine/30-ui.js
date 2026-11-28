@@ -1,0 +1,1656 @@
+// The overlay: words, narration, the real-file panels, the rail of stops,
+// the controls, the list of all slides and the key help.
+
+const D = Deck;
+const UI = (D.ui = {});
+const $ = (id) => document.getElementById(id);
+const esc = D.esc; // the one escaper (00-core.js): & < > " for text and attributes
+// The deck is one overview (ROUND8.md D16): no levels, no detail pages. A deck whose scenes still
+// name more than one `chapter` (the Round 7 scenes) gets the chapter's name in the top line and
+// one section per chapter in "All slides"; a deck with one chapter shows neither.
+D.CHAPTERS = [
+  { key: "orientation", name: "The ticket", blurb: "One ticket, taken all the way through" },
+  { key: "system", name: "The platform", blurb: "The four zones, and every part the change passes" },
+  { key: "deep", name: "The path", blurb: "One ticket, from one line in a file to a running warehouse" },
+];
+// what the deck is made of, worked out once (UI.init): chapters in use, detail pages, steps, terms
+const DECK = { chapters: 1, details: false, steps: 0, startOf: Object.create(null), terms: [], last: null };
+function measureDeck() {
+  const story = D.story || [];
+  DECK.chapters = new Set(story.map((s) => s.chapter)).size || 1;
+  DECK.details = (D.order || []).some((s) => s.act === "detail");
+  DECK.steps = 0;
+  // (Version 12, D51 point 3) an optional stop after the story (Go deeper) has its own count: the
+  // story's steps are DECK.steps ("7 / 29"); the optional stop's start after them
+  let all = 0;
+  for (const sc of story) {
+    DECK.startOf[sc.id] = all;
+    all += sc.beats.length;
+    if (!sc.optional) DECK.steps += sc.beats.length;
+  }
+  DECK.last = story[story.length - 1] || null;
+  DECK.mainLast = story.filter((sc) => !sc.optional).pop() || null;
+  DECK.optional = story.filter((sc) => sc.optional);
+  DECK.moves = 0;
+  DECK.explores = 0;
+  for (const sc of story) for (const b of sc.beats) {
+    if (b && b.doit) DECK.moves++;
+    if (b && b.explore && Object.keys(b.explore).length) DECK.explores++;
+  }
+  DECK.gl = D.goalList && D.goals && D.goals.list.length ? D.goalList(story) : null;
+  DECK.goals = !!(DECK.gl && DECK.gl.goals.some((g) => g.card));
+  const t = D.termList ? D.termList(story) : { list: [], problems: [] };
+  DECK.terms = t.list;
+  for (const msg of t.problems) D.fail("terms", new Error(msg));
+}
+// the last step of the story: the end of the deck (the control there reads "Start again")
+UI.atEnd = function () {
+  const sc = D.current && D.order ? D.current() : null;
+  return !!sc && sc === DECK.last && D.state.beat === sc.beats.length - 1;
+};
+// Version 7: no question ever blocks (ROUND8-INTERACTION section 5): Next on a question nobody
+// answered shows the answer, and a second Next goes on. The last step's control reads "Start
+// again" once nothing on it waits (a move to make, a question to settle). Kept for old callers.
+UI.endWaits = () => !!(UI.atEnd() && D.waiting && D.waiting());
+// The rail names only the stops reached so far (ROUND8-OVERVIEW 11.4 item 12: a later stop's
+// name would show a term before it is taught). Every stop keeps its dot; a stop not reached yet
+// has no name and no title. "Reached": the furthest stop opened in this visit, and never less
+// than the stop on screen (a still picture shows the stops up to its own).
+UI.reached = -1;
+UI.isReached = (st) => !!st && st.index <= UI.reached;
+// where a step is in the whole path: 1 .. steps (a detail page: its stop's last step)
+UI.stepNumber = function (sc, b) {
+  if (!sc) return 0;
+  if (sc.act === "detail") {
+    const st = D.stations[sc.station], story = st && D.byId[st.story];
+    return story ? DECK.startOf[story.id] + story.beats.length : 0;
+  }
+  return (DECK.startOf[sc.id] || 0) + b + 1;
+};
+// (Version 12) how a step is named in a replay link or a list: "step 6", or in an optional stop
+// "Go deeper 4" (its own count)
+UI.stepLabel = function (sc, b) {
+  if (sc && sc.optional) return (sc.stationName || sc.title) + " " + (b + 1);
+  return "step " + UI.stepNumber(sc, b);
+};
+UI.isOptional = (sc) => !!(sc && sc.optional);
+// (Version 12) the deck ends in an optional stop with Mission complete before it: the last step's
+// control reads "Back to Mission complete" (Start again stays on its sheet)
+UI.endIsOptional = function () {
+  const sc = D.current && D.order ? D.current() : null;
+  return !!(sc && sc.optional && UI.finalStep && UI.finalStep());
+};
+// (Version 12) the final card's step ("end.0"), for Back to Mission complete
+UI.finalStep = function () {
+  const f = DECK.gl && DECK.gl.final;
+  return f ? { id: f.scene, beat: f.beat } : null;
+};
+// Back to Mission complete (Go deeper's card and its last sheet, Back on its first step): the final
+// card with its rows shown, the score as it was (its checks are not asked again)
+UI.backToFinal = function () {
+  const f = UI.finalStep();
+  if (!f) return;
+  if (UI.checkSkip) UI.checkSkip(f.id, f.beat);
+  D.nav.goto(f.id, f.beat);
+};
+// the terms taught up to and including a step, in the order taught
+UI.termsAt = function (sc, b) {
+  const n = UI.stepNumber(sc, b);
+  return DECK.terms.filter((t) => (DECK.startOf[t.scene] || 0) + t.step + 1 <= n);
+};
+// zoneFor(scene, step): the zone the page's top line names at a step: the step's own `zone` if
+// it has the key (false, null or "" there means none: all four are in view), else the scene's.
+// A detail scene takes its story stop's zone, at the stop's last step.
+D.zoneFor = function (sc, b) {
+  if (!sc) return null;
+  if (sc.act === "detail") {
+    const st = D.stations && D.stations[sc.station], story = st && D.byId[st.story];
+    return story && story !== sc ? D.zoneFor(story, story.beats.length - 1) : null;
+  }
+  const beat = sc.beats && sc.beats[b];
+  const z = beat && "zone" in beat ? beat.zone : sc.zone;
+  return typeof z === "string" && D.zones && D.zones[z] ? z : null;
+};
+const chapterName = (k) => (D.CHAPTERS.find((c) => c.key === k) || { name: "" }).name;
+const rich = (s) => esc(s == null ? "" : s).replace(/`([^`]+)`/g, "<code>$1</code>");
+D.rich = rich;
+
+const svg = (d) =>
+  '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  d.split("|").map((p) => '<path d="' + p + '"/>').join("") +
+  "</svg>";
+const ICON = {
+  prev: svg("M15 5l-7 7 7 7"),
+  next: svg("M9 5l7 7-7 7"),
+  down: svg("M12 4v15|M5.5 12.5L12 19l6.5-6.5"),
+  up: svg("M12 20V5|M5.5 11.5L12 5l6.5 6.5"),
+  notes: svg("M4 5h16v11H10l-5 4v-4H4z|M8 9h8|M8 12.5h5"),
+  grid: svg("M4 4h6.5v6.5H4z|M13.5 4H20v6.5h-6.5z|M4 13.5h6.5V20H4z|M13.5 13.5H20V20h-6.5z"),
+  help: svg("M9.2 9a2.9 2.9 0 115 2c-.9.9-2.2 1.5-2.2 3|M12 17.6v.2"),
+  terms: svg("M12 6.6C9.6 5.2 7 5 4 5.6v12.6c3-.6 5.6-.4 8 1|M12 6.6c2.4-1.4 5-1.6 8-1v12.6c-3-.6-5.6-.4-8 1|M12 6.6v12.6"),
+  again: svg("M5.2 12a6.8 6.8 0 1 0 2-4.8|M4.6 4.6v3.6h3.6"),
+  hand: svg("M8 13V5.5a1.5 1.5 0 013 0V12|M11 11.5V4.5a1.5 1.5 0 013 0V12|M14 12V6.5a1.5 1.5 0 013 0V13|M17 13v-1.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1.5a6 6 0 01-4.8-2.4L4.6 14.3a1.5 1.5 0 012.4-1.8L8 14"),
+};
+
+let panelCache = Object.create(null);
+let idleTimer = 0;
+
+UI.error = function (msg) {
+  const box = $("errors");
+  if (!box) return;
+  box.hidden = false;
+  box.textContent += (box.textContent ? "\n" : "") + msg;
+  document.documentElement.setAttribute("data-deck-errors", String(D.errors.length));
+};
+
+UI.toast = function (msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(UI._toast);
+  UI._toast = setTimeout(() => (t.hidden = true), 2600);
+};
+
+UI.init = function () {
+  measureDeck();
+  // the controls: back, on (at the end: "Start again"), then narration, Terms, all slides, "?".
+  // "Details" is there only in a deck that has detail pages.
+  $("controls").innerHTML =
+    '<button id="b-prev" type="button" aria-label="Previous step" title="Previous step (Left arrow)">' + ICON.prev + "</button>" +
+    (DECK.details ? '<button id="b-dig" type="button" class="wide" title="Go down to the details (Down arrow)">' + ICON.down + "<span>Details</span></button>" : "") +
+    '<button id="b-next" type="button" class="primary" aria-label="Next step" title="Next step (Right arrow or Space)">' + ICON.next + "</button>" +
+    '<span class="sep" aria-hidden="true"></span>' +
+    '<button id="b-notes" type="button" aria-pressed="true" aria-label="Narration" title="Show or hide the narration (N)">' + ICON.notes + "</button>" +
+    (DECK.terms.length ? '<button id="b-terms" type="button" aria-label="Terms" aria-haspopup="dialog" title="Terms so far (T)">' + ICON.terms + "</button>" : "") +
+    '<button id="b-over" type="button" aria-label="All slides" title="All slides (O)">' + ICON.grid + "</button>" +
+    '<button id="b-help" type="button" aria-label="Keys and colours" title="Keys and colours (?)">' + ICON.help + "</button>";
+
+  $("b-prev").onclick = () => D.nav.prev();
+  // (Version 12, ROUND8-INTERACTION 11 row 7) the end of an optional stop (Go deeper): back to
+  // Mission complete, never a restart from the control in Next's place
+  $("b-next").onclick = () => (UI.atEnd() && !D.waiting() ? (UI.endIsOptional() ? UI.backToFinal() : D.nav.restart()) : D.nav.next());
+  if ($("b-dig")) $("b-dig").onclick = () => (D.current().act === "detail" ? D.nav.up() : D.nav.dig());
+  if ($("b-terms")) $("b-terms").onclick = () => UI.toggleTerms();
+  $("b-notes").onclick = () => UI.toggleNotes();
+  $("b-over").onclick = () => UI.toggleOverview();
+  $("b-help").onclick = () => UI.toggleHelp();
+  $("choice").addEventListener("click", (e) => {
+    const p = e.target.closest("button[data-pick]");
+    if (p) return D.pick(parseInt(p.dataset.pick, 10));
+    // a move's chip: the hand and its words are the viewer's own tap; "Play it for me" is the skip
+    const dz = e.target.closest("button[data-doit]");
+    if (dz) return void (dz.dataset.doit === "you" ? tapMove() : D.doit("auto"));
+    if (e.target.closest("button[data-act]")) D.nav.next();
+  });
+  buildCard();
+  buildPeek();
+  // watch again: a small ↺ after the step's pips (wide screens; on a phone it is in the drawer), or R
+  const pips = $("pips");
+  if (pips && !$("b-again")) {
+    pips.insertAdjacentHTML("afterend", '<button id="b-again" type="button" aria-label="Watch this step again" title="Watch this step again (R)">' + ICON.again + "</button>");
+    $("b-again").onclick = () => D.nav.replay();
+  }
+
+  // the rail: every stop on the path, always in view
+  const rail = $("rail");
+  rail.innerHTML = D.stationList
+    .filter((s) => !s.world)
+    .map((s) => '<li data-st="' + esc(s.key) + '" data-ch="' + esc(s.chapter) + '"><button type="button" title="' + esc(s.name) + '"><i></i><span>' + esc(s.name) + "</span></button></li>")
+    .join("");
+  rail.addEventListener("click", (e) => {
+    const li = e.target.closest("li[data-st]");
+    if (!li) return;
+    // on a phone only the current stop shows: it opens the drawer (the strip, and the stops)
+    if (li.classList.contains("on") && D.strip && D.strip.hasDrawer()) return void D.strip.toggleDrawer();
+    D.nav.goto(D.stations[li.dataset.st].story);
+  });
+
+  buildOverview();
+  buildHelp();
+  buildTerms();
+
+  let notesOn = true;
+  try {
+    notesOn = localStorage.getItem("deck.notes") !== "off";
+  } catch (e) {}
+  setNotes(notesOn);
+
+  window.addEventListener("keydown", onKey);
+  // Version 7 (ROUND8.md D44 point 3): a tap on the picture never moves the deck on or back, so a
+  // missed tap on a ⊕ name or a move's control never skips a step. It only closes an open ⊕ line.
+  // Swipes, the Next and Back buttons and every key stay. A card (it covers the picture) swipes too.
+  // One listener pair on the window, so a swipe that starts on a name (the #labels layer) or a card
+  // and ends on the picture still counts (R18: the input that dismisses the coach mark also acts).
+  const swipeFrom = (t) => t && t.closest && (t.id === "stage" || t.closest("#labels") || t.closest("#card")) && !t.closest("button, a, input, select, textarea");
+  let down = null;
+  window.addEventListener("pointerdown", (e) => {
+    down = swipeFrom(e.target) ? { x: e.clientX, y: e.clientY, stage: e.target.id === "stage" } : null;
+  });
+  window.addEventListener("pointerup", (e) => {
+    if (!down) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y, was = down;
+    down = null;
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return void (was.stage && UI.unpeek());
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 48) dx < 0 ? goOn() : D.nav.prev();
+    else if (Math.abs(dy) > 60 && DECK.details) dy < 0 ? D.nav.dig() : D.nav.up(); // only a deck with detail pages has an up and a down
+  });
+  window.addEventListener("pointercancel", () => (down = null));
+  // any touch or key: the idle clocks start again; a tap outside an open ⊕ line closes it
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      D.poke();
+      if (UI.peekOpen() && !(e.target.closest && e.target.closest("#peek, .has-x"))) UI.unpeek();
+    },
+    true
+  );
+  window.addEventListener("keydown", () => D.poke(), true);
+
+  const wake = () => {
+    document.body.classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => document.body.classList.add("idle"), 3600);
+  };
+  if (window.matchMedia && window.matchMedia("(hover: hover)").matches) {
+    window.addEventListener("pointermove", wake);
+    window.addEventListener("keydown", wake);
+    wake();
+  }
+};
+
+// "Next" from a key or a swipe. A move waiting on the step plays by itself and a question shows
+// its answer first (D.nav.next). At the end of the deck it never restarts by itself: it hands the
+// keyboard to "Start again" (the final card's, or the control's), so one more Space or Enter (or
+// a tap on it) starts again.
+function goOn() {
+  // (Version 8) the final card's checks: Next goes past them to its rows
+  if (D.waiting() || !UI.atEnd() || (UI.checks && UI.checks.replayFrom) || (UI.checkPending && UI.checkPending())) return D.nav.next();
+  const b = document.querySelector("#card:not([hidden]) .cd-btns button.primary") || document.querySelector("#cksheet:not([hidden]) .ck-recap button.primary") || $("b-next");
+  if (b) b.focus({ preventScroll: true });
+}
+UI.goOn = goOn;
+
+function setNotes(on) {
+  document.body.classList.toggle("no-notes", !on);
+  $("b-notes").setAttribute("aria-pressed", on ? "true" : "false");
+  if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
+  try {
+    localStorage.setItem("deck.notes", on ? "on" : "off");
+  } catch (e) {}
+}
+UI.setNotes = setNotes;
+UI.toggleNotes = () => setNotes(document.body.classList.contains("no-notes"));
+
+function onKey(e) {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  const k = e.key;
+  const overlay = !$("overview").hidden || !$("help").hidden || !$("terms").hidden || !!(D.map && D.map.bigOpen && D.map.bigOpen());
+  if (k === "Escape") {
+    if (UI.peekOpen()) UI.unpeek();
+    else if (D.strip && D.strip.drawerOpen()) D.strip.drawer(false);
+    else if (overlay) closeOverlays();
+    // the mission card is the cover page: Esc starts, as Start does
+    else if (cardKind() === "mission") D.nav.next();
+    else UI.toggleOverview();
+    e.preventDefault();
+    return;
+  }
+  if (overlay) {
+    if (k === "o" || k === "O" || k === "?" || k === "h" || k === "H" || k === "t" || k === "T" || k === "m" || k === "M") {
+      closeOverlays();
+      e.preventDefault();
+    }
+    return;
+  }
+  const onButton = tag === "BUTTON" || tag === "A";
+  let used = true;
+  if (k === "ArrowRight" || k === "PageDown" || (k === " " && !onButton) || (k === "Enter" && !onButton)) goOn();
+  else if (k === "ArrowLeft" || k === "PageUp" || k === "Backspace") D.nav.prev();
+  // a deck with detail pages: down into them and back up. A deck with none: Down and Up are next and back
+  else if (k === "ArrowDown") DECK.details ? D.nav.dig() : goOn();
+  else if (k === "ArrowUp") DECK.details ? D.nav.up() : D.nav.prev();
+  else if (k === "Home") D.nav.first();
+  else if (k === "End") D.nav.last();
+  else if (k >= "1" && k <= "4" && !$("choice").hidden && $("choice").dataset.kind === "predict") D.pick(parseInt(k, 10) - 1);
+  else if (k === "n" || k === "N") UI.toggleNotes();
+  else if (k === "r" || k === "R") D.nav.replay();
+  else if (k === "o" || k === "O") UI.toggleOverview();
+  else if ((k === "m" || k === "M") && D.map && D.map.on) D.map.toggleBig();
+  else if ((k === "t" || k === "T") && DECK.terms.length) UI.toggleTerms();
+  else if (k === "?" || k === "h" || k === "H") UI.toggleHelp();
+  else if (k === "f" || k === "F") {
+    const el = document.documentElement;
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    } catch (err) {}
+  } else used = false;
+  if (used) e.preventDefault();
+}
+
+function closeOverlays() {
+  // the keyboard goes back to the control that opened what was open
+  const from = !$("terms").hidden ? $("b-terms") : !$("help").hidden ? $("b-help") : $("b-over");
+  // (D54) the bigger map closes itself and gives the keyboard back to the small map
+  if (D.map && D.map.bigOpen && D.map.bigOpen()) return void D.map.closeBig();
+  $("overview").hidden = true;
+  $("help").hidden = true;
+  $("terms").hidden = true;
+  if ($("b-terms")) $("b-terms").setAttribute("aria-expanded", "false");
+  (from || $("b-over")).focus({ preventScroll: true });
+}
+
+UI.toggleOverview = function () {
+  const ov = $("overview");
+  $("help").hidden = true;
+  $("terms").hidden = true;
+  ov.hidden = !ov.hidden;
+  if (!ov.hidden) {
+    const cur = D.current();
+    ov.querySelectorAll("button[data-id]").forEach((b) => b.setAttribute("aria-current", b.dataset.id === cur.id ? "true" : "false"));
+    const here = ov.querySelector('button[aria-current="true"]') || ov.querySelector("button");
+    if (here) here.focus({ preventScroll: false });
+  }
+};
+
+UI.toggleHelp = function () {
+  $("overview").hidden = true;
+  $("terms").hidden = true;
+  const h = $("help");
+  h.hidden = !h.hidden;
+  if (!h.hidden) {
+    h.scrollTop = 0;
+    h.querySelector("button").focus({ preventScroll: true });
+  }
+};
+
+// "All slides": every stop of the path as a card (its picture, its name, its first words). A deck
+// that still has more than one chapter gets one section per chapter, headed by the chapter's name;
+// detail pages, in a deck that has them, come last.
+function buildOverview() {
+  const ov = $("overview");
+  const thumbs = window.__DECK_THUMBS || {};
+  const card = (sc) => {
+    const st = D.stations[sc.station];
+    const first = sc.act === "detail" ? sc.beats[0] && sc.beats[0].callout : sc.beats[0] && sc.beats[0].words;
+    const th = thumbs[sc.id] ? '<span class="th" style="background-image:url(' + thumbs[sc.id] + ')"></span>' : "";
+    // where the stop is on the path: "steps 4 to 6 of 30"
+    const from = sc.act === "detail" ? 0 : UI.stepNumber(sc, 0), to = from + sc.beats.length - 1;
+    const where = sc.optional ? "optional · " + sc.beats.length + " steps" : from ? (from === to ? "step " + from : "steps " + from + " to " + to) : "";
+    return (
+      '<li><button type="button" data-id="' + esc(sc.id) + '">' + th +
+      '<span class="n">' + esc(st ? st.name : "") + (where ? '<span class="at"> · ' + where + "</span>" : "") + "</span>" +
+      '<span class="t">' + esc(sc.title) + "</span>" +
+      (first ? '<span class="w">' + rich(first) + "</span>" : "") +
+      "</button></li>"
+    );
+  };
+  const detail = D.order.filter((s) => s.act === "detail");
+  let groups = D.CHAPTERS.map((c) => ({ c, list: D.order.filter((s) => s.act !== "detail" && s.chapter === c.key) })).filter((x) => x.list.length);
+  // Version 7: a deck with goals is grouped by its chapters (the mission, chapter 1 .. 3, the
+  // ending): "Review a chapter" on the final card opens this list
+  const gl = DECK.gl;
+  if (gl && gl.chapters.length > 1) {
+    const N = gl.goals.length;
+    groups = gl.chapters
+      .map((ch) => ({
+        c: ch.n === "optional" ? { name: ch.title || "Go deeper", blurb: "optional" } : { name: ch.n === 0 ? "Your mission" : ch.n > N ? "Mission complete" : "Chapter " + ch.n + " of " + N, blurb: ch.title || (ch.n > 0 && ch.n <= N ? gl.goals[ch.n - 1].short : "") },
+        list: D.story.filter((s) => {
+          const i = DECK.startOf[s.id];
+          return i >= ch.from && i <= ch.to;
+        }),
+      }))
+      .filter((x) => x.list.length);
+  }
+  ov.innerHTML =
+    '<div class="ov-in"><header><h2>All slides</h2><button type="button" id="ov-close">Close</button></header>' +
+    groups.map((x) => "<section>" + (groups.length > 1 ? "<h3>" + esc(x.c.name) + (x.c.blurb ? " · " + esc(x.c.blurb) : "") + "</h3>" : "") + "<ol>" + x.list.map(card).join("") + "</ol></section>").join("") +
+    (detail.length ? "<section><h3>Behind each stop: the files and the output (press Down at a stop)</h3><ol>" + detail.map(card).join("") + "</ol></section>" : "") +
+    "</div>";
+  ov.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-id]");
+    if (b) {
+      ov.hidden = true;
+      D.nav.goto(b.dataset.id);
+    } else if (e.target.id === "ov-close") closeOverlays();
+  });
+}
+
+function buildHelp() {
+  const hasStrip = D.strip && D.platformModel && D.scenes.some((sc) => Array.isArray(sc.model) && sc.model.length);
+  const rows = [["Right arrow, Space or swipe left", "Next step"], ["Left arrow or swipe right", "Previous step"]];
+  // what a finger does (shown first on a touch screen, where there are no keys). Version 7: a tap on
+  // the picture does nothing, so a missed tap never skips a step
+  const touch = [["Swipe left, or the arrow bottom right", "Next step"], ["Swipe right, or the back arrow", "Previous step"], ["Tapping the picture", "Does nothing: a missed tap never skips a step"]];
+  const moves = DECK.moves > 0, names = DECK.explores > 0;
+  if (moves) {
+    rows.push(["Your move: tap the glowing control", "Or press Next and it plays by itself"]);
+    touch.push(["Your move: tap the glowing control", "Or tap Play it for me, or Next"]);
+  }
+  if (names) {
+    rows.push(["Tap a \u2295 name", "One plain line: what it is"]);
+    touch.push(["Tap a \u2295 name", "One plain line: what it is"]);
+  }
+  if (DECK.goals) touch.push(["Tap the rings at the top", "Your goals, and how far you are"]);
+  rows.push(["R", "Watch this step again"]);
+  if (DECK.details) {
+    rows.push(["Down arrow or swipe up", "Go behind this stop: its files and output"], ["Up arrow or swipe down", "Back up to the story"]);
+    touch.push(["Swipe up", "Go behind this stop: its files and output"], ["Swipe down", "Back up to the story"]);
+  }
+  rows.push(["N", "Show or hide the narration"]);
+  if (DECK.terms.length) {
+    rows.push(["T", "Terms: every term so far"]);
+    touch.push(["Tap the book, bottom right", "Terms: every term so far"]);
+  }
+  if (D.map && D.map.has && D.map.has()) {
+    rows.push(["M", "The bigger map: where things are, and a jump to a chapter or a mistake"]);
+    touch.push(["Tap the map", "The bigger map: where things are, and a jump to a chapter or a mistake"]);
+  }
+  rows.push(["O or Esc", "All slides"], ["F", "Full screen"], ["Home, End", "First and last step"]);
+  touch.push(["Tap the grid, bottom right", "All slides"]);
+  if (hasStrip) touch.push(["Tap the stop's name, top right", "The platform so far, and the stops"]);
+  const dl = (list) => "<dl>" + list.map((r) => "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>").join("") + "</dl>";
+  // keys and colours side by side on a wide screen, so the whole key fits without scrolling; on a
+  // phone the order is: the platform so far, places, colours, then touch and keys (style.css)
+  $("help").innerHTML =
+    '<div class="help-in"><section class="help-keys"><h2 class="kbd">Keys</h2><div class="kbd">' + dl(rows) + '</div><h2 class="touch">Touch</h2><div class="touch">' + dl(touch) + "</div>" +
+    '</section><section class="help-colours"><h2>Colours</h2><p class="key-lead">The same look means the same thing at every stop.</p>' + colourKey() +
+    '<p class="key-note">Screens are drawings of the real ones, with their real words. A screen tagged <b>sample</b> shows output written like a real run&rsquo;s, not captured from one. Cost figures are illustrative.</p>' +
+    "</section>" + placesKey() + stripKey() + '<button type="button" id="help-close" class="help-close">Close</button><button type="button" class="help-close end">Close</button></div>';
+  $("help").addEventListener("click", (e) => {
+    if (e.target.classList.contains("help-close") || e.target.id === "help") closeOverlays();
+  });
+}
+
+// ---- Terms: every term taught so far, in the order taught (ROUND8.md D17, point 4) ----
+// A step declares  term: { word, means }  (or a list). The list shows the terms of every step up
+// to the current one; the terms of the current stop are marked. Opened by the book beside "?"
+// (or T); closed by Close, Esc, T, or a tap outside it. While closed it is not on the page.
+function buildTerms() {
+  const box = $("terms");
+  if (!box) return;
+  box.innerHTML =
+    '<div class="terms-in"><header><h2>Terms</h2><p class="terms-count"></p><button type="button" class="terms-close">Close</button></header>' +
+    '<p class="terms-lead"></p><dl class="terms-list" tabindex="0"></dl></div>';
+  box.addEventListener("click", (e) => {
+    if (e.target.classList.contains("terms-close") || e.target === box) closeOverlays();
+  });
+}
+function fillTerms() {
+  const box = $("terms"), sc = D.current();
+  if (!box || !sc) return;
+  const have = UI.termsAt(sc, D.state.beat), all = DECK.terms.length;
+  const story = sc.act === "detail" ? D.byId[D.stations[sc.station].story] : sc;
+  box.querySelector(".terms-count").textContent = have.length + " of " + all;
+  box.querySelector(".terms-lead").textContent = have.length ? "Every term so far, in the order you met it." + (have.length < all ? " The rest are added as the steps explain them." : "") : "No terms yet. Each term is added here at the step that explains it.";
+  box.querySelector(".terms-list").innerHTML = have
+    .map((t) => '<div class="term' + (story && t.scene === story.id ? " here" : "") + '"><dt>' + rich(t.word) + "</dt><dd>" + rich(t.means) + "</dd></div>")
+    .join("");
+}
+// auditTerms(): for tools/audit.mjs. Opens the Terms list as the control does, measures it and
+// closes it again: { count (terms in the deck), shown (terms listed now), panel, close (the first
+// Close control), texts: [{ what, size, upper, l, t, r, b }], scrolls }.
+UI.auditTerms = function () {
+  const box = $("terms");
+  if (!box || !DECK.terms.length) return { count: 0 };
+  const was = !box.hidden;
+  if (!was) UI.toggleTerms();
+  const r = (el) => {
+    if (!el || el.hidden) return null;
+    const b = el.getBoundingClientRect();
+    return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) };
+  };
+  const texts = [];
+  for (const el of box.querySelectorAll("h2, .terms-count, .terms-lead, dt, dd, .terms-close")) {
+    if (el.hidden || !el.textContent.trim()) continue;
+    const cs = getComputedStyle(el);
+    texts.push(Object.assign({ what: el.textContent.trim().slice(0, 40), size: Math.round(parseFloat(cs.fontSize) * 10) / 10, upper: cs.textTransform === "uppercase" }, r(el)));
+  }
+  const list = box.querySelector(".terms-list");
+  const out = { count: DECK.terms.length, shown: box.querySelectorAll(".term").length, panel: r(box.querySelector(".terms-in")), close: r(box.querySelector(".terms-close")), texts, scrolls: list.scrollHeight > list.clientHeight + 1 };
+  if (!was) closeOverlays();
+  return out;
+};
+UI.toggleTerms = function () {
+  const box = $("terms");
+  if (!box || !DECK.terms.length) return;
+  $("overview").hidden = true;
+  $("help").hidden = true;
+  box.hidden = !box.hidden;
+  if ($("b-terms")) $("b-terms").setAttribute("aria-expanded", box.hidden ? "false" : "true");
+  if (!box.hidden) {
+    fillTerms();
+    // the list scrolls inside the card (the header and Close stay): bring this stop's terms into view
+    // only as far as it must: the list starts at its top unless this stop's terms are below the fold
+    const list = box.querySelector(".terms-list"), here = box.querySelectorAll(".term.here"), last = here[here.length - 1];
+    const bottom = last ? last.offsetTop + last.offsetHeight - list.offsetTop : 0;
+    let top = bottom > list.clientHeight ? bottom - list.clientHeight + 4 : 0;
+    // ... and to the top of a term, so no term is cut in half at the list's upper edge
+    if (top > 0) for (const t of list.children) if (t.offsetTop - list.offsetTop >= top) {
+      top = t.offsetTop - list.offsetTop;
+      break;
+    }
+    list.scrollTop = top;
+    box.querySelector("button").focus({ preventScroll: true });
+  } else if ($("b-terms")) $("b-terms").focus({ preventScroll: true });
+};
+
+// "Places": the four zones' marks, names and one-line meanings (ROUND8-ZONES.md 1.5).
+function placesKey() {
+  const ids = Object.keys(D.zones || {});
+  if (!ids.length || !(D.parts && D.parts.zoneMark)) return "";
+  return (
+    '<section class="help-places"><h2>Places</h2><ul class="places">' +
+    ids.map((id) => '<li style="color:var(--z-' + esc(id) + '-ink)">' + D.parts.zoneMark(id, 18) + "<b>" + esc(D.zones[id].name) + "</b><span>" + esc(D.zones[id].sub) + "</span></li>").join("") +
+    '</ul><p class="places-note">Places are told apart by their ground. Their tint means nothing else.</p></section>'
+  );
+}
+// What each mark of the strip means, each with its real glyph (only in a deck that has a strip: 32-strip.js).
+function stripKey() {
+  if (!D.strip || !D.strip.keyHtml || !D.platformModel || !D.scenes.some((sc) => Array.isArray(sc.model) && sc.model.length)) return "";
+  return '<section class="help-strip"><h2>' + esc(D.strip.NAME) + "</h2>" + D.strip.keyHtml() + (D.map && D.map.has && D.map.has() ? D.map.keyHtml() : "") + "</section>";
+}
+
+// The colour key ("one colour, one meaning"): a small drawing of each look and what it means.
+// The colours come from Deck.tokens through kit.C, so the key and the picture never disagree.
+function colourKey() {
+  const T = D.tokens, C = (D.kit && D.kit.C) || {};
+  const col = (k) => T[C[k]] || T[k] || k;
+  const sw = (inner) => '<svg viewBox="0 0 44 24" width="44" height="24" aria-hidden="true">' + inner + "</svg>";
+  const dot = (c) => '<path d="M6 12h20" stroke="' + c + '" stroke-width="1.6" stroke-linecap="round" opacity=".45"/><circle cx="31" cy="12" r="5" fill="' + c + '"/>';
+  const items = [
+    [sw('<path d="M3 18h38" stroke="' + col("structure") + '" stroke-width="2.4"/><path d="M8 7h28" stroke="' + col("thread") + '" stroke-width="1.2"/>'), "Teal: structure; a thin teal line (a thread) means on record"],
+    [sw('<rect x="6" y="4" width="32" height="16" rx="2" fill="none" stroke="' + col("planned") + '" stroke-width="2" stroke-dasharray="5 3.5"/>'), "Dashed: planned, not created yet"],
+    [sw('<rect x="6" y="4" width="32" height="16" rx="2" fill="none" stroke="' + col("removal") + '" stroke-width="2" stroke-dasharray="3 3"/>'), "Grey dashed: planned to be destroyed"],
+    [sw('<path d="M5 12h34" stroke="' + col("typed") + '" stroke-width="3.2" stroke-linecap="round"/>'), "Blue: what you typed"],
+    [sw('<path d="M13 12.5l5.5 5.5L31 6" fill="none" stroke="' + col("pass") + '" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'), "Green: passed, or done"],
+    [sw('<circle cx="22" cy="12" r="7" fill="' + col("manual") + '"/>'), "Red: a mistake (the red creature marks it), a manual change, or a failure"],
+    [sw('<rect x="7" y="6" width="30" height="12" rx="6" fill="' + T.hintBg + '" stroke="' + col("warn") + '" stroke-width="1.6"/><path d="M14 12h16" stroke="' + col("warn") + '" stroke-width="2.4" stroke-linecap="round"/>'), "Amber: look again"],
+    [sw(dot(col("read"))), "White dot: a read (a plan looks at what is really there; it changes nothing)"],
+    [sw(dot(col("write"))), "Purple dot: a write (an apply changes what is really there)"],
+  ];
+  // a story's own identity hues (a thing's own look, not a meaning: Deck.colourKeyExtra, set by a
+  // place, [{ color, words }]): a page with that rim and folded corner
+  for (const x of D.colourKeyExtra || [])
+    items.push([sw('<path d="M12 3h15l5 5v13H12z" fill="none" stroke="' + x.color + '" stroke-width="2" stroke-linejoin="round"/><path d="M27 3v5h5" fill="' + x.color + '" stroke="' + x.color + '" stroke-width="1.2"/>'), x.words]);
+  return '<ul class="key">' + items.map((it) => "<li>" + it[0] + "<span>" + esc(it[1]) + "</span></li>").join("") + "</ul>";
+}
+
+// rects(): where the page's own words are, in px, for the label layout and the audit.
+// [{ id, kind, l, t, r, b, lines: [{ l, t, r, b }, ...], size (font px), text }]. `lines` are the
+// boxes of the lines of text as set (a short last line is a short box), so a label may use the
+// free room beside a short line. kind: "headline" | "caption" | "choice" | "note" | "controls" |
+// "top" | "callout" | "panel" | "legend" | "strip" (the platform so far) | "striplabel" (its one
+// label) | "board" (a page panel, kit.panel) | "screen" (a page panel on the stage: `stage: true`).
+UI.rects = function () {
+  const out = [];
+  const vis = (el) => el && !el.hidden && el.offsetParent !== null && getComputedStyle(el).visibility !== "hidden";
+  const box = (b) => ({ l: b.left, t: b.top, r: b.right, b: b.bottom });
+  const lineBoxes = (el) => {
+    const rg = document.createRange();
+    rg.selectNodeContents(el);
+    const rows = [];
+    for (const q of rg.getClientRects()) {
+      if (q.width < 1 || q.height < 1) continue;
+      const mid = (q.top + q.bottom) / 2;
+      const row = rows.find((x) => mid > x.t && mid < x.b);
+      if (row) {
+        row.l = Math.min(row.l, q.left);
+        row.r = Math.max(row.r, q.right);
+        row.t = Math.min(row.t, q.top);
+        row.b = Math.max(row.b, q.bottom);
+      } else rows.push(box(q));
+    }
+    return rows;
+  };
+  const add = (id, kind, el, asBlock) => {
+    if (!vis(el)) return;
+    const b = el.getBoundingClientRect();
+    if (b.width < 1 || b.height < 1) return;
+    const lines = asBlock ? [box(b)] : lineBoxes(el);
+    if (!lines.length) return;
+    out.push(Object.assign(box(b), { id, kind, lines, size: parseFloat(getComputedStyle(el).fontSize) || 0, text: (el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 140) }));
+  };
+  add("headline", "headline", $("headline"));
+  add("caption", "caption", $("caption"));
+  // a part's opening line is judged as the step's words, like the caption
+  add("part", "caption", $("part"));
+  const ask = $("words");
+  if (ask && ask.dataset.ask === "1" && document.body.classList.contains("mode-story")) {
+    // the "Think first" chip is drawn by CSS (::before): the room above the headline
+    const w = ask.getBoundingClientRect(), hl = $("headline").getBoundingClientRect();
+    if (hl.top - w.top > 8) out.push({ id: "think", kind: "choice", l: w.left, t: w.top, r: w.left + 110, b: hl.top - 4, lines: [{ l: w.left, t: w.top, r: w.left + 110, b: hl.top - 4 }], size: 12, text: "Think first", chrome: true });
+  }
+  // a card (Version 7): the labels keep off it, and the audit knows it
+  add("card", "card", document.querySelector("#card:not([hidden]) .cd-in"), true);
+  const choice = $("choice");
+  // a move's chip keeps its room from the step's start (empty until the hold): the labels keep off it all along
+  if (vis(choice) && choice.dataset.kind === "doit") add("choice.doit", "choice", choice.querySelector(".doit"), true);
+  if (vis(choice)) {
+    let i = 0;
+    for (const el of choice.querySelectorAll("button, .why, .lead, .face")) add("choice." + i++, "choice", el, el.tagName === "BUTTON" || el.classList.contains("why") || el.classList.contains("face"));
+  }
+  if (!document.body.classList.contains("no-notes") && !document.body.classList.contains("picked")) add("note", "note", $("note"));
+  if (!document.body.classList.contains("bare")) {
+    let i = 0;
+    for (const el of document.querySelectorAll("#controls button")) add("controls." + i++, "controls", el, true);
+    for (const el of document.querySelectorAll("#rail li")) if (vis(el)) add("rail." + (el.dataset.st || i++), "top", el.firstChild || el, true);
+  }
+  add("eyebrow", "top", $("eyebrow"));
+  add("callout", "callout", $("callout"));
+  for (const el of document.querySelectorAll("#panels .panel")) if (vis(el)) add("panel." + el.dataset.key, "panel", el, true);
+  for (const o of out) if (o.kind === "top") o.chrome = true;
+  // page furniture drawn by other files: the strip and its label, and the page panels
+  if (D.strip && D.strip.rects) for (const r of D.strip.rects()) out.push(r);
+  if (D.map && D.map.rects) for (const r of D.map.rects()) out.push(r); // the minimap (kind "map", 34-map.js)
+  if (D.kit && D.kit._panelRects) for (const r of D.kit._panelRects()) out.push(r);
+  return out;
+};
+
+// emptyBox(): the largest empty area beside the open panels, in px ({ x, y, w, h }), or null.
+// The detail camera puts the stop's own picture there, small and dimmed (90-boot.js).
+UI.emptyBox = function () {
+  const set = $("panels").firstChild;
+  if (!set || $("panels").hidden) return null;
+  const W = window.innerWidth, H = window.innerHeight;
+  let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+  // offset* ignore the arriving animation's transform; #hud sits at the window's corner
+  const rect = (el) => {
+    let x = 0, y = 0, n = el;
+    while (n && n.id !== "hud") {
+      x += n.offsetLeft;
+      y += n.offsetTop;
+      n = n.offsetParent;
+    }
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+  };
+  for (const p of set.children) {
+    if (p.hidden) continue;
+    const q = rect(p);
+    l = Math.min(l, q.x);
+    t = Math.min(t, q.y);
+    r = Math.max(r, q.x + q.w);
+    b = Math.max(b, q.y + q.h);
+  }
+  if (!(r > l)) return null;
+  const m = 28;
+  const boxes = [{ x: r + m, y: t, w: W - m - (r + m), h: b - t }];
+  const words = [$("callout"), $("notes")].filter((e) => e && !e.hidden).map(rect);
+  const right = words.reduce((a, q) => Math.max(a, q.x + q.w), 0);
+  const ctrl = rect($("controls"));
+  boxes.push({ x: right + m, y: b + 12, w: W - m - (right + m), h: Math.min(H, ctrl.y) - 12 - (b + 12) });
+  // room for a picture, not a sliver: at least 260 x 240 px and not a thin strip (Round 7:
+  // a backdrop squeezed under the panels showed half a door; no backdrop is better than that)
+  const fit = boxes.filter((q) => q.w >= 260 && q.h >= 240 && q.w / q.h <= 2.6 && q.h / q.w <= 2.6);
+  if (!fit.length) return null;
+  fit.sort((p, q) => q.w * q.h - p.w * p.h);
+  return fit[0];
+};
+
+// ---- panels: real files and real output ------------------------------------
+
+// A panel's header names the repo a file lives in, then its path inside that repo (Round 8, D7):
+// "config-repo/environments/dev.yml" -> "config repo · environments/dev.yml". Never a path to
+// open, never "the example's ...". A panel's own `title` wins.
+const REPO_NAMES = [
+  // presentation/example/, laid out like the platform's four repos
+  ["config-repo/", "__DECK_REPO_CONFIG_TITLE__"],
+  ["admin-wrapper/", "__DECK_REPO_ADMIN_TITLE__"],
+  ["runbook-repo/", "__DECK_REPO_RUNBOOK_TITLE__"],
+  ["module-repo/", "__DECK_REPO_MODULE_TITLE__"],
+  // the Round 7 sources, until the detail scenes are moved over
+  ["terraform-sandbox-config/", "__DECK_REPO_CONFIG_TITLE__"],
+  ["terraform-runbook/", "__DECK_REPO_RUNBOOK_TITLE__"],
+  ["terraform-workspace-module/", "__DECK_REPO_MODULE_TITLE__"],
+  ["src/config_validation/", "config check"],
+  ["stacks/", "stack settings"],
+  [".github/workflows/", "__DECK_REPO_CONFIG_TITLE__ · .github/workflows"],
+];
+function exampleName(path) {
+  let p = String(path || "").replace(/^(presentation\/)?example\//, "");
+  let note = "";
+  if (p.startsWith("before/")) {
+    p = p.slice(7);
+    note = ", before the change";
+  }
+  const g = /^gotchas\/[^/]+\//.exec(p);
+  if (g) p = p.slice(g[0].length);
+  for (const [pre, say] of REPO_NAMES) if (p.startsWith(pre)) return say + note + " · " + p.slice(pre.length);
+  return p;
+}
+
+// The header of a panel. Its small tag is the step's own (`tag: { <panel key>: "..." }` on a
+// step), else the panel's `tag`, else the source's (a capture no tool printed carries "sample
+// output"), else there is none. A command line shows only when the step, the panel or the source
+// gives a `cmd` (`cmd: false` on a panel leaves it out; a plan's source has none).
+const pick = (beat, name, key) => {
+  const v = beat && beat[name];
+  return v && typeof v === "object" ? v[key] : undefined;
+};
+function panelHead(p, beat) {
+  const def = p.def, src = p.src || {};
+  const stepTag = pick(beat, "tag", p.key), stepCmd = pick(beat, "cmd", p.key);
+  const tag = stepTag !== undefined ? stepTag : def.tag !== undefined ? def.tag : src.tag;
+  const tagHtml = (cls) => (tag ? '<span class="tag' + cls + '">' + esc(tag) + "</span>" : "");
+  // one header order everywhere (the same as kit.panel): the title, then the tag at the right
+  let html = "", say = "";
+  if (def.kind === "table") {
+    html = (def.title ? "<strong>" + esc(def.title) + "</strong>" : "") + tagHtml("");
+    say = def.title || "Table";
+  } else if (def.kind === "term") {
+    // output: its title (where it was printed: "dev-databricks-service · tracked run · plan"), then
+    // the command line if the step, the panel or the source gives one
+    const cmd = stepCmd !== undefined ? stepCmd : def.cmd !== undefined ? def.cmd : src.cmd;
+    const title = def.title || src.title || "";
+    html = (title ? '<code class="path">' + esc(title) + "</code>" : "") + (cmd ? '<code class="cmd">' + esc(cmd) + "</code>" : "") + tagHtml(" tool");
+    say = title || (cmd ? "Output of " + cmd : "Output");
+  } else {
+    const name = def.title || src.title || exampleName(src.display);
+    // on a phone a title longer than 44 characters keeps the repo and the file's name
+    const cut = / · /.test(name) && name.length > 44 && name.lastIndexOf("/") > name.indexOf(" · ") ? name.slice(0, name.indexOf(" · ") + 3) + "…" + name.slice(name.lastIndexOf("/")) : "";
+    html = '<code class="path' + (cut ? " has-short" : "") + '"><span class="full">' + esc(name) + "</span>" + (cut ? '<span class="short">' + esc(cut) + "</span>" : "") + "</code>" + tagHtml("");
+    say = name;
+  }
+  if (p.headHtml !== html) {
+    p.head.innerHTML = p.headHtml = html;
+    p.head.hidden = !html;
+  }
+  p.body.setAttribute("aria-label", say);
+}
+
+function buildPanel(key, def, sc) {
+  const el = document.createElement("article");
+  el.className = "panel kind-" + def.kind;
+  el.dataset.key = key;
+  const head = document.createElement("header");
+  head.className = "phead";
+  const body = document.createElement("div");
+  body.className = "pbody";
+  body.tabIndex = 0;
+  const lines = new Map();
+
+  let src = null;
+  if (def.kind === "table") {
+    let html = '<table class="tbl">';
+    if (def.head) html += "<thead><tr>" + def.head.map((h) => "<th>" + rich(h) + "</th>").join("") + "</tr></thead>";
+    html += "<tbody>" + (def.rows || []).map((r, i) => '<tr data-n="' + (i + 1) + '">' + r.map((c) => "<td>" + rich(c) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+    body.innerHTML = html;
+    body.querySelectorAll("tr[data-n]").forEach((tr) => lines.set(+tr.dataset.n, tr));
+  } else {
+    src = D.sources[def.source];
+    if (!src) {
+      D.fail("panel " + sc.id + "/" + key, new Error("unknown source " + def.source));
+      body.textContent = "Missing source: " + def.source;
+    } else {
+      const lang = def.lang || (def.kind === "term" ? "term" : D.langOf(def.source));
+      const raw = src.text.replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
+      const html = D.highlight(src.text, lang);
+      // output keeps the tool's colours on its marks only (+, -, ~ and ->), as Terraform prints
+      // them and as kit.panel shows a plan: the rest of the line stays in the normal ink
+      // text outside the highlighter's tags: a long address may break after a dot or before a
+      // bracket (never inside a word), and on a small screen Terraform's run of alignment spaces
+      // before "=" is one space (the rest sits in .al, hidden there by style.css)
+      const wbr = (D.kit && D.kit._wbr) || ((t) => t);
+      const outside = (h, fn) => h.replace(/(^|>)([^<]+)/g, (m, a, t) => a + fn(t));
+      for (let i = 0; i < html.length; i++) {
+        if (lang === "term") {
+          const m = /^<span class="t-(add|del|chg)">(\s*)(\S+)([\s\S]*)<\/span>$/.exec(html[i]);
+          if (m) html[i] = m[2] + '<b class="pm ' + m[1] + '">' + m[3] + "</b>" + m[4].replace(/ -&gt; /g, ' <b class="pm chg">-&gt;</b> ');
+          html[i] = outside(html[i], (t) => wbr(t).replace(/(\S) ( +)(= )/, '$1 <span class="al">$2</span>$3'));
+        } else html[i] = outside(html[i], wbr);
+      }
+      // the line you typed (the panel's `typed: [[44, 44]]`) is blue, as in the story's own panel
+      const typed = (n) => Array.isArray(def.typed) && def.typed.some((r) => (Array.isArray(r) ? n >= r[0] && n <= r[1] : n === r));
+      const lead = (n) => /^ */.exec(raw[n - 1] || "")[0].length;
+      // a capture's own range (Round 8 sources): its header line, and the "[exit code N]" line the
+      // capture script added, are not output, so they are never counted as "lines not shown"
+      const lo = src.range ? src.range[0] : 1, hi = src.range ? src.range[1] : html.length;
+      const ranges = (def.lines || [[lo, hi]]).map((r) => [Math.max(1, r[0]), Math.min(html.length, r[1])]);
+      let out = "", last = lo - 1;
+      const gapRow = (n) => '<div class="gap">' + (n === 1 ? "1 line not shown" : n + " lines not shown") + "</div>";
+      for (const [a, b] of ranges) {
+        if (a - last - 1 > 0) out += gapRow(a - last - 1);
+        // a wrapped line hangs two characters in from where its own text starts (as in kit.panel)
+        for (let n = a; n <= b; n++) out += '<div class="ln' + (typed(n) ? " typed" : "") + '" data-n="' + n + '"><span class="no">' + n + '</span><span class="tx" style="--in:' + lead(n) + '">' + (html[n - 1] || "") + " </span></div>";
+        last = b;
+      }
+      if (Math.max(hi, last) - last > 0) out += gapRow(hi - last);
+      body.innerHTML = out;
+      body.querySelectorAll(".ln").forEach((d) => lines.set(+d.dataset.n, d));
+    }
+  }
+  el.append(head, body);
+  const p = { key, def, src, el, head, body, lines, headHtml: null };
+  panelHead(p, null);
+  return p;
+}
+
+function panelsFor(sc) {
+  if (panelCache[sc.id]) return panelCache[sc.id];
+  const set = { el: document.createElement("div"), panels: {} };
+  set.el.className = "pset";
+  for (const key of Object.keys(sc.panels || {})) {
+    const p = buildPanel(key, sc.panels[key], sc);
+    set.panels[key] = p;
+    set.el.append(p.el);
+  }
+  return (panelCache[sc.id] = set);
+}
+
+function applyBeat(sc, beat, instant) {
+  const set = panelsFor(sc);
+  const box = $("panels");
+  if (box.firstChild !== set.el) box.replaceChildren(set.el);
+  const keys = Object.keys(set.panels);
+  const show = beat.show || keys;
+  let visible = 0;
+  for (const key of keys) {
+    const p = set.panels[key];
+    const on = show.indexOf(key) >= 0;
+    p.el.hidden = !on;
+    if (!on) continue;
+    visible++;
+    panelHead(p, beat); // a step may carry its own tag or command line for a panel
+    const ranges = (beat.focus && beat.focus[key]) || null;
+    p.el.classList.toggle("has-focus", !!ranges);
+    let firstHl = null, lastHl = null;
+    p.lines.forEach((node, n) => {
+      const hit = !!ranges && ranges.some((r) => n >= r[0] && n <= r[1]);
+      node.classList.toggle("hl", hit);
+      if (hit) {
+        if (!firstHl) firstHl = node;
+        lastHl = node;
+      }
+    });
+    const body = p.body;
+    const scrollTo = () => {
+      let top = 0;
+      if (firstHl) {
+        const span = lastHl.offsetTop + lastHl.offsetHeight - firstHl.offsetTop;
+        top = span >= body.clientHeight ? firstHl.offsetTop - 8 : firstHl.offsetTop - (body.clientHeight - span) * 0.38;
+      }
+      top = Math.max(0, top);
+      if (instant || !body.scrollTo) body.scrollTop = top;
+      else body.scrollTo({ top, behavior: "smooth" });
+    };
+    scrollTo();
+    if (instant) requestAnimationFrame(scrollTo);
+  }
+  set.el.dataset.count = String(Math.min(2, Math.max(1, visible)));
+}
+
+function restart(el) {
+  el.classList.remove("swap");
+  void el.offsetWidth;
+  el.classList.add("swap");
+}
+
+// fitHeadline(): a long headline steps down in size (and gets a little wider) until the words
+// block leaves the picture its room: on a wide screen the block ends in the top half; on a phone
+// the headline takes at most three lines (Round 8 polish). Round 8: a 13ch column at full size set long sentences
+// in five or six lines, down to two thirds of the screen, on top of the picture.
+// data-fit on #headline is 0 (full size), 1 or 2; the sizes are in style.css.
+UI.fitHeadline = function () {
+  const h = $("headline"), body = document.body;
+  if (!h) return;
+  h.dataset.fit = "0";
+  if (!body.classList.contains("mode-story") || body.classList.contains("has-predict")) return;
+  const phone = window.innerWidth <= 760, vh = window.innerHeight;
+  const tooTall = () => {
+    if (phone) return h.offsetHeight > 3.3 * parseFloat(getComputedStyle(h).lineHeight); // three lines at most (31-look.js)
+    const words = $("words");
+    return words.offsetTop + words.offsetHeight > vh * 0.5 && h.offsetHeight > 2.3 * parseFloat(getComputedStyle(h).lineHeight);
+  };
+  for (let fit = 1; fit <= 2 && tooTall(); fit++) h.dataset.fit = String(fit);
+};
+window.addEventListener("resize", () => {
+  UI.fitHeadline();
+  if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
+});
+
+// show(scene, beatIndex, { instant }): put this step's words and panels on screen.
+UI.show = function (sc, b, o) {
+  o = o || {};
+  const beat = sc.beats[b] || {};
+  if (UI.unpeek) UI.unpeek();
+  const st = D.stations[sc.station];
+  const detail = sc.act === "detail";
+  const body = document.body;
+  body.classList.toggle("mode-detail", detail);
+  body.classList.toggle("mode-story", !detail);
+  body.dataset.scene = sc.id;
+
+  // the top line: the zone the picture stands on (its mark and name, in the zone's ink), the
+  // stop's name, and how far along the path this step is ("7 / 30", then one pip per step of the
+  // stop). A step's own `zone` wins over its scene's; a detail scene takes its stop's.
+  const zid = D.zoneFor(sc, b), zel = $("zone");
+  if (zel) {
+    zel.innerHTML = zid && D.parts && D.parts.zoneMark ? '<span class="zchip" style="color:var(--z-' + zid + '-ink)">' + D.parts.zoneMark(zid, 16) + "<b>" + esc(D.zones[zid].name) + "</b></span>" : "";
+    zel.hidden = !zel.innerHTML;
+    if (zid) zel.dataset.zone = zid;
+    else delete zel.dataset.zone;
+    $("eyebrow").classList.toggle("has-zone", !!zid);
+  }
+  // a chapter's name only in a deck that still has more than one (the overview has none)
+  const act = $("act");
+  act.innerHTML = detail ? 'Behind this stop<span class="wide-only"> · the files and the output</span>' : DECK.chapters > 1 ? esc(chapterName(sc.chapter)) : "";
+  act.hidden = !act.innerHTML;
+  body.dataset.chapter = sc.chapter;
+  $("where").textContent = st && !st.world ? st.name : "";
+  const end = !detail && UI.atEnd() && !(D.waiting && D.waiting());
+  body.classList.toggle("at-end", end);
+  if (st && !st.world && !detail) UI.reached = Math.max(UI.reached, st.index);
+  const count = $("count");
+  if (count) {
+    const n = detail ? 0 : UI.stepNumber(sc, b);
+    // (Version 12) an optional stop counts apart: "3 of 7" beside its name (Go deeper), never "31 / 36"
+    if (!detail && sc.optional) {
+      count.textContent = b + 1 + " of " + sc.beats.length;
+      count.hidden = false;
+      count.setAttribute("aria-label", (sc.stationName || sc.title) + ", step " + (b + 1) + " of " + sc.beats.length);
+    } else {
+      count.textContent = n && DECK.steps > 1 ? n + " / " + DECK.steps : "";
+      count.hidden = !count.textContent;
+      if (n) count.setAttribute("aria-label", "Step " + n + " of " + DECK.steps);
+    }
+  }
+  $("pips").innerHTML = sc.beats.length > 1 ? sc.beats.map((_, i) => "<i" + (i === b ? ' class="on"' : i < b ? ' class="was"' : "") + "></i>").join("") : "";
+
+  // a part's opening line (ROUND8-OVERVIEW section 2): the top line of the part's first step's words
+  const part = $("part");
+  if (part) {
+    part.innerHTML = !detail && beat.part ? rich(beat.part) : "";
+    part.hidden = !part.innerHTML;
+  }
+  const h = $("headline");
+  h.innerHTML = rich(detail ? sc.title : beat.words || sc.title);
+  // one headline face everywhere (Round 7): a step's `face` is ignored
+  h.dataset.face = "head";
+  $("words").dataset.ask = !detail && beat.ask ? "1" : "0";
+  const cap = $("caption");
+  cap.innerHTML = !detail && beat.caption ? rich(beat.caption) : "";
+  cap.hidden = !cap.innerHTML;
+
+  // Version 7: a card step (the mission, a chapter, the final card) shows its card; its words are
+  // the page's headline for All slides and links, not drawn while the card shows
+  const cardDef = !detail && beat.card && typeof beat.card === "object" ? beat.card : null;
+  showCard(cardDef, sc, b, o);
+  // a prediction: choices under the words; a move: its chip; an act: one button that does the next step
+  document.body.classList.remove("picked");
+  document.body.classList.toggle("has-doit", !detail && !!beat.doit);
+  // a question with choices: a smaller headline, so the choices, the narration and the picture all fit
+  document.body.classList.toggle("has-predict", !detail && !!beat.predict);
+  const choice = $("choice");
+  choice.replaceChildren();
+  choice.hidden = true;
+  if (!detail && beat.predict) {
+    const key = sc.id + "." + b;
+    const picked = D.state.picks[key];
+    choice.hidden = false;
+    choice.dataset.kind = "predict";
+    choice.innerHTML =
+      // the portrait slot only where a guide's face exists (Round 7); Round 8 has no portrait (GROUNDED 6.2)
+      '<div class="coach">' + (D.guideFace ? '<span class="face"></span>' : "") + '<p class="lead">Think first · pick one</p></div><ol>' +
+      beat.predict.options.map((t, i) => '<li><button type="button" data-pick="' + i + '"><kbd>' + (i + 1) + "</kbd><span>" + rich(t) + "</span></button></li>").join("") +
+      '</ol><p class="why" hidden></p>';
+    UI.setFace("clue");
+    if (picked != null) UI.showPick(sc, b, picked, { revealed: !!D.state.revealed[key] });
+  } else if (!detail && beat.doit) {
+    // a move: the chip's room is there from the step's start, empty until the hold (nothing moves)
+    choice.hidden = false;
+    choice.dataset.kind = "doit";
+    choice.innerHTML =
+      '<div class="doit" data-state="wait">' +
+      '<button type="button" class="dz-say" data-doit="you">' + ICON.hand + "<span>" + rich(beat.doit.say || "Your move") + "</span></button>" +
+      '<button type="button" class="dz-skip" data-doit="auto">Play it for me</button>' +
+      '<p class="dz-done" aria-live="polite"></p></div>';
+    UI._chipState = "";
+  } else if (!detail && beat.act) {
+    choice.hidden = false;
+    choice.dataset.kind = "act";
+    choice.innerHTML = '<button type="button" class="act" data-act="1">' + ICON.hand + "<span>" + rich(beat.act) + "</span></button>";
+  }
+
+  const call = $("callout");
+  call.innerHTML = detail && beat.callout ? rich(beat.callout) : "";
+  call.hidden = !call.innerHTML;
+
+  $("note").innerHTML = rich(beat.note || "");
+
+  const pan = $("panels");
+  pan.hidden = !detail;
+  if (detail) applyBeat(sc, beat, !!o.instant);
+  else pan.replaceChildren();
+
+  if (!o.instant) {
+    restart($("words"));
+    restart($("notes"));
+    if (detail) restart(call);
+    if (detail && o.sceneChanged) restart(pan);
+  }
+
+  const dig = $("b-dig"); // only in a deck that has detail pages
+  const hasDetail = st && st.details && st.details.length > 0;
+  if (dig && detail) {
+    dig.innerHTML = ICON.up + "<span>Back up</span>";
+    dig.disabled = false;
+    dig.title = "Back up to the story (Up arrow)";
+  } else if (dig) {
+    dig.innerHTML = ICON.down + "<span>Details</span>";
+    dig.disabled = !hasDetail;
+    dig.title = hasDetail ? "Go behind this stop: its files and output (Down arrow)" : "This stop has no details";
+  }
+  $("b-prev").disabled = D.state.idx === 0 && b === 0;
+  // the end of the deck is never a dead end: the last step's control reads "Start again"
+  const next = $("b-next");
+  const endBack = end && UI.endIsOptional();
+  const endKey = end ? (endBack ? "back" : "1") : "0";
+  if (next.dataset.endKey !== endKey) {
+    next.dataset.endKey = endKey;
+    next.dataset.end = end ? "1" : "0";
+    next.innerHTML = endBack ? ICON.prev + '<span><span class="wide-only">Back to </span>Mission complete</span>' : end ? ICON.again + "<span>Start again</span>" : ICON.next;
+    next.classList.toggle("wide", end);
+    next.classList.toggle("again", end);
+    next.setAttribute("aria-label", endBack ? "Back to Mission complete" : end ? "Start again" : "Next step");
+    next.title = endBack ? "Back to Mission complete" : end ? "Start again from the first step" : "Next step (Right arrow or Space)";
+  }
+  // (Version 7: never disabled at the end: a question there is answered by Next, then Start again)
+  next.disabled = !end && D.state.idx === D.order.length - 1 && b === sc.beats.length - 1 && !(D.waiting && D.waiting());
+  next.classList.remove("ready", "say");
+  UI._ready = false;
+  // Terms: the book is marked on a step that teaches a term; an open list follows the step
+  const tb = $("b-terms");
+  if (tb) {
+    const fresh = !detail && DECK.terms.some((t) => t.scene === sc.id && t.step === b);
+    tb.classList.toggle("has-new", fresh);
+    tb.title = (fresh ? "A new term on this step. " : "") + "Terms so far (T)";
+    if (!$("terms").hidden) fillTerms();
+  }
+
+  if (D.strip && D.strip.onShow) D.strip.onShow(sc); // "the platform so far" follows the step (32-strip.js)
+  if (D.map && D.map.onShow) D.map.onShow(sc); // the minimap follows the step too (34-map.js, D54)
+  UI.fitHeadline();
+  if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty(); // the words changed: lay the page labels out again
+  const curIndex = st ? st.index : -1;
+  document.querySelectorAll("#rail li").forEach((li) => {
+    const s = D.stations[li.dataset.st];
+    li.hidden = s.chapter !== sc.chapter; // every stop of the path (of this chapter, in a deck that still has more than one)
+    // (Version 12) an optional stop (Go deeper) is on the rail only once Mission complete is reached
+    if (!li.hidden && D.byId[s.story] && D.byId[s.story].optional && DECK.mainLast) li.hidden = !(UI.isReached(D.stations[DECK.mainLast.station]) || s.key === sc.station);
+    // only a stop reached so far is named (its dot stays): a later stop's name is not shown yet
+    const named = UI.isReached(s) || (detail && s.key === sc.station);
+    if (li.dataset.named !== (named ? "1" : "0")) {
+      li.dataset.named = named ? "1" : "0";
+      li.classList.toggle("ahead", !named);
+      const btn = li.firstChild, span = btn.querySelector("span");
+      if (span) span.textContent = named ? s.name : "";
+      btn.title = named ? s.name : "";
+      btn.setAttribute("aria-label", named ? s.name : "a later stop");
+    }
+    li.classList.toggle("on", s.key === sc.station);
+    li.classList.toggle("was", !detail && s.index < curIndex);
+    li.classList.toggle("deep", detail && s.key === sc.station);
+    const btn = li.firstChild;
+    if (s.key === sc.station) btn.setAttribute("aria-current", "step");
+    else btn.removeAttribute("aria-current");
+  });
+};
+
+UI.showPick = function (sc, b, i, o) {
+  const beat = sc.beats[b];
+  const revealed = !!(o && o.revealed);
+  // the last step's question: once answered, its control reads "Start again"
+  const nb = $("b-next");
+  if (UI.atEnd() && D.current() === sc && D.state.beat === b && nb && nb.dataset.end !== "1") setTimeout(() => UI.show(sc, b, { instant: true }), 0);
+  // the explanation takes the narration's place, so the two never collide
+  document.body.classList.add("picked");
+  const choice = $("choice");
+  const btns = choice.querySelectorAll("button[data-pick]");
+  btns.forEach((btn, k) => {
+    btn.disabled = true;
+    btn.classList.toggle("right", k === beat.predict.answer);
+    btn.classList.toggle("wrong", !revealed && k === i && i !== beat.predict.answer);
+    btn.classList.toggle("picked", !revealed && k === i);
+  });
+  const why = choice.querySelector(".why");
+  // answered by Next (nobody picked): the right one is marked and the why stands under "The
+  // answer", never "Not quite" (ROUND8-INTERACTION section 5)
+  why.innerHTML = (revealed ? '<b class="lbl">The answer</b>' : i === beat.predict.answer ? "<b>Right.</b> " : "<b>Not quite.</b> ") + rich(beat.predict.why || "");
+  why.hidden = false;
+  choice.dataset.revealed = revealed ? "1" : "0";
+  UI.setFace(i === beat.predict.answer ? "right" : "answer");
+  if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
+  why.className = "why " + (revealed ? "told" : i === beat.predict.answer ? "pass" : "fail");
+};
+
+// the guide's portrait (Daily Drill's hzFace): blindfolded for the question, then right or the answer
+UI.setFace = function (mood) {
+  const slot = document.querySelector("#choice .face");
+  if (!slot || !D.guideFace) return;
+  slot.replaceChildren(D.guideFace(mood));
+  slot.dataset.mood = mood;
+};
+
+UI.ready = function () {
+  const l = $("loading");
+  if (l) l.hidden = true;
+  document.documentElement.setAttribute("data-deck-ready", "1");
+};
+
+UI.noWebGL = function () {
+  document.body.classList.add("no-webgl");
+};
+
+// =================================================================================================
+// Version 7: the page teaches someone alone with the link (design/ROUND8-INTERACTION.md, D39 to
+// D44; the contract is design/ROUND8-V7-PLAN.md 2.4). Cards, a move's chip, the ⊕ names and their
+// peek, the coach mark, Next breathing, minutes, and what the tools measure of them.
+// =================================================================================================
+
+const cardRich = (s) => rich(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+const plain = (s) => String(s == null ? "" : s).replace(/\*\*/g, "");
+const CIRCLED = ["①", "②", "③", "④", "⑤"];
+// (Version 12) the final card's line into Go deeper: its own words (card.deeper), its "about N
+// minutes" computed from Go deeper's steps, as the mission card's is
+const deeperLine = (c, op) => {
+  const m = Math.max(1, Math.round(UI.minutes(op.from, op.to)));
+  return String(c.deeper || "Optional, about N minutes.").replace(/\babout \d+(\.\d+)? minutes\b/, "about " + m + (m === 1 ? " minute" : " minutes"));
+};
+// (D61) the final card's way on to practice: words.json's drill.link, put in by the build (empty:
+// no link). Daily Drill's copy sets "./", its home, so a viewer who finished goes on to its open
+// questions and tutor in the same tab.
+const DRILL_LINK = "__DECK_DRILL_LINK__";
+const CHECK = '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.6l2.7 2.7L10 3.2"/></svg>';
+const beatOf = () => {
+  const sc = D.current && D.order ? D.current() : null;
+  return sc && sc.act !== "detail" ? sc.beats[D.state.beat] || null : null;
+};
+const keyOf = () => D.current().id + "." + D.state.beat;
+const isPhone = () => (D.world && D.world.NARROW_MAX ? !!D.world.narrow : window.innerWidth <= 760);
+
+// ---- minutes (ROUND8-INTERACTION 6.3): computed, so the cards and the drawer stay true ----
+// UI.minutes(from, to): the minutes the story's steps from..to take (indexes from 0), unrounded
+UI.minutes = (from, to) => (D.minutes ? D.minutes(D.story, from, to) : 0);
+// "about 2.5 min": to the half minute (ROUND8-INTERACTION 6.3), never under 1
+const aboutMin = (m) => Math.max(1, Math.round(m * 2) / 2);
+// (deck 7 round 2) the mission card's "About N minutes" is computed as the chapter cards' are, so
+// the three chapter lines and the mission line add up (the whole story, cards and questions included)
+const howMinutes = (how) => String(how).replace(/\bAbout \d+(\.\d+)? minutes\b/, () => "About " + Math.max(1, Math.round(UI.minutes())) + " minutes");
+// the current step's place in the whole story, from 0
+UI.stepIndex = () => {
+  const sc = D.current();
+  return sc && sc.act !== "detail" ? UI.stepNumber(sc, D.state.beat) - 1 : -1;
+};
+// UI.goalInfo(): the goals as the drawer and the rings say them: [{ n, short, long, learned,
+// state: "not started" | "k of N steps" | "reached", reached, started, card, at }]
+UI.goalInfo = function () {
+  const gl = DECK.gl;
+  if (!gl) return [];
+  const i = UI.stepIndex();
+  return gl.goals.map((g) => {
+    const reached = !!g.reached && (i > g.reached.index || (i === g.reached.index && D.strip && D.strip.goalOn && D.strip.goalOn(g.n)));
+    const started = !!g.card && i >= g.card.index;
+    const k = started && g.card ? Math.min(g.steps, i - g.card.index) : 0;
+    return { n: g.n, short: g.short, long: g.long, learned: g.learned, reached, started, card: g.card, state: reached ? "reached" : started ? k + " of " + g.steps + " steps" : "not started" };
+  });
+};
+
+// ---- the cards (the mission, a chapter, the final card): steps of their own ----
+function buildCard() {
+  const el = $("card");
+  if (!el) return;
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-act]");
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === "start") return void D.nav.next();
+    if (act === "resume") return void D.nav.resume();
+    if (act === "skipcheck") return void (UI.checkNext && UI.checkNext());
+    if (act === "over") {
+      if (D.store) D.store.forget();
+      if (UI.checksForget) UI.checksForget();
+      UI.resumeAt = 0;
+      return void D.nav.next();
+    }
+    if (act === "next") return void D.nav.next();
+    if (act === "again") return void D.nav.restart();
+    if (act === "back") return void UI.backToFinal();
+    if (act === "review") return void UI.toggleOverview();
+    if (act === "goal") {
+      const g = DECK.gl && DECK.gl.goals[parseInt(b.dataset.goal, 10) - 1];
+      if (g && g.card) D.nav.goto(g.card.scene, g.card.beat);
+    }
+  });
+}
+const cardKind = () => {
+  const el = $("card");
+  return el && !el.hidden ? el.dataset.kind || "" : "";
+};
+UI.cardKind = cardKind;
+// the header's small ring (the chapter's goal)
+const ringGlyph = (n) =>
+  '<svg class="cd-ring" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="10" y="13.6" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">' + n + "</text></svg>";
+function cardHtml(c, sc, b) {
+  const gl = DECK.gl, goals = gl ? gl.goals : (D.goals && D.goals.list) || [];
+  const btn = (act, words, primary, extra) => '<button type="button" data-act="' + act + '"' + (primary ? ' class="primary"' : "") + (extra || "") + ">" + words + "</button>";
+  if (c.kind === "mission") {
+    const resume = UI.resumeAt > 1;
+    return (
+      '<div class="cd-scroll">' +
+      '<p class="cd-head">' + esc(plain(c.header || "YOUR MISSION")) + "</p>" +
+      '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
+      (Array.isArray(c.rows) ? c.rows.map((r) => '<p class="cd-row">' + cardRich(r) + "</p>").join("") : "") +
+      (c.lead ? '<p class="cd-lead">' + cardRich(plain(c.lead)) + "</p>" : "") +
+      (goals.length ? '<ol class="cd-goals">' + goals.map((g) => '<li data-goal="' + g.n + '"><b class="cd-n">' + CIRCLED[g.n - 1] + "</b><span>" + rich(g.long) + "</span></li>").join("") + "</ol>" : "") +
+      (c.how ? '<p class="cd-how">' + cardRich(howMinutes(c.how)) + "</p>" : "") +
+      "</div>" +
+      '<div class="cd-btns">' +
+      (resume ? btn("resume", UI.resumeIn ? "Continue in " + esc(UI.resumeIn) : "Continue from step " + UI.resumeAt, true) + btn("over", "Start over", false) : btn("start", esc(plain(c.button || "Start")), true)) +
+      "</div>"
+    );
+  }
+  if (c.kind === "chapter" && c.optional) {
+    // (Version 12, D51 point 3) Go deeper's own card: optional, no goal; Go on, or back to Mission complete
+    const op = gl && gl.optional ? gl.optional.find((x) => x.scene === sc.id) : null;
+    // (counted as the top line counts it, "1 of 7", and timed as Mission complete's line times it)
+    const len = op && op.steps > 1 ? op.steps + " steps · about " + Math.max(1, Math.round(UI.minutes(op.from, op.to))) + " min" : "";
+    return (
+      '<div class="cd-scroll">' +
+      '<p class="cd-head"><span>' + esc(plain(c.header || "OPTIONAL")) + "</span></p>" +
+      '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
+      (c.youll ? '<p class="cd-youll">' + cardRich(c.youll) + "</p>" : "") +
+      (len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
+      "</div>" +
+      '<div class="cd-btns">' + btn("next", "Go on", true) + (UI.finalStep() ? btn("back", "Back to Mission complete", false) : "") + "</div>"
+    );
+  }
+  if (c.kind === "chapter") {
+    const g = goals[c.goal - 1], prev = goals[c.goal - 2];
+    const len = g && g.card && g.reached ? g.steps + " steps · about " + aboutMin(UI.minutes(g.card.index + 1, g.reached.index)) + " min" : "";
+    return (
+      '<div class="cd-scroll">' +
+      '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span></p>" +
+      // (review N1) the new chapter's title and purpose first, so a phone shows them above the
+      // fold; then what the last chapter taught, and its Check yourself under that
+      '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
+      (c.youll ? '<p class="cd-youll">' + cardRich(c.youll) + "</p>" : "") +
+      (len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
+      (prev ? '<p class="cd-done"><i class="cd-tick">' + CHECK + '</i><span><b>Done</b> ' + rich(prev.learned) + "</span></p>" : "") +
+      // (Version 8, D47) the closing chapter's Check yourself, under its lesson
+      (UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
+      "</div>" +
+      '<div class="cd-btns">' + btn("next", "Go on", true) + "</div>"
+    );
+  }
+  // the final card: (Version 8, D47) chapter 3's Check yourself and the final check first, in the
+  // goals' rows' place; the rows, and the score under them, once the block is done or skipped
+  const ck = UI.checkForCard ? UI.checkForCard(c, sc, b) : { html: "", gate: false, score: "" };
+  const deeper = gl && gl.optional && gl.optional.length ? gl.optional[0] : null;
+  return (
+    '<div class="cd-scroll">' +
+    // (no header line by default: the title says it, and the top line names the stop)
+    (c.header ? '<p class="cd-head">' + esc(plain(c.header)) + "</p>" : "") +
+    '<h2 class="cd-title">' + cardRich(plain(c.title || "Mission complete.")) + "</h2>" +
+    (ck.gate ? ck.html : "") +
+    // (Version 12 review) the score first, so a phone shows it without scrolling
+    (!ck.gate ? ck.score || "" : "") +
+    (!ck.gate && goals.length
+      ? '<ol class="cd-goals done">' +
+        // a phone shows each goal by its short name (its row opens the chapter); the lesson on a wide screen
+        goals.map((g) => '<li><button type="button" data-act="goal" data-goal="' + g.n + '" aria-label="Review chapter ' + g.n + '"><i class="cd-tick">' + CHECK + "</i><span><b>" + rich(g.short) + '</b><span class="cd-learned"> · ' + rich(g.learned) + "</span></span></button></li>").join("") +
+        "</ol>"
+      : "") +
+    // (D61) the way on to Daily Drill ends the last line, a same-tab link: on a wide screen it adds no
+    // line to a card that is already full (a row of its own made the card scroll at 1440x900)
+    (!ck.gate && c.last ? '<p class="cd-last">' + cardRich(c.last) + (DRILL_LINK ? ' <a class="cd-drill" href="' + esc(DRILL_LINK) + '">Practise in Daily Drill</a>' : "") + "</p>" : "") +
+    "</div>" +
+    // (Version 12, D51 point 3) the way into Go deeper, optional: its line stands with the buttons,
+    // never below the fold, and Go deeper › is Next
+    (!ck.gate && deeper ? '<p class="cd-deeper">' + cardRich(deeperLine(c, deeper)) + "</p>" : "") +
+    '<div class="cd-btns">' + (ck.gate ? btn("skipcheck", "Skip to the summary", true) : (deeper ? btn("next", "Go deeper ›", true) + btn("again", "Start again", false) : btn("again", "Start again", true)) + btn("review", "Review a chapter", false)) + "</div>"
+  );
+}
+// (Version 8) draw the step's card again (a check was answered or skipped)
+UI.refreshCard = function (sc, b) {
+  const el = $("card");
+  if (!el || el.hidden) return;
+  const beat = sc.beats[b] || {};
+  if (!beat.card) return;
+  const sy = el.querySelector(".cd-scroll") ? el.querySelector(".cd-scroll").scrollTop : 0;
+  el.innerHTML = '<div class="cd-in">' + cardHtml(beat.card, sc, b) + "</div>";
+  const sc2 = el.querySelector(".cd-scroll");
+  if (sc2) sc2.scrollTop = sy;
+};
+// showCard(card, scene, step): put the step's card up, or take the last one down. Leaving the
+// mission card forwards flies its three goal lines into the rings (FLIP, about 600 ms; a fade
+// under reduced motion), so the rings visibly are the goals.
+function showCard(c, sc, b, o) {
+  const el = $("card");
+  if (!el) return;
+  const was = el.hidden ? "" : el.dataset.kind || "";
+  // (deck 7 fix: the step after the mission card is itself a card, path.0's chapter card, so the
+  // flight runs whenever the mission card gives way, to no card or to another kind)
+  const fly = was === "mission" && (!c || c.kind !== "mission") && !D.state.still ? [...el.querySelectorAll(".cd-goals li")].map((li) => ({ n: +li.dataset.goal, r: li.getBoundingClientRect(), node: li.cloneNode(true) })) : null;
+  document.body.classList.toggle("has-card", !!c);
+  document.body.dataset.card = c ? c.kind : "";
+  if (!c) {
+    el.hidden = true;
+    el.dataset.kind = "";
+    el.replaceChildren();
+    if (fly && fly.length) requestAnimationFrame(() => flyGoals(fly));
+    return;
+  }
+  const key = sc.id + "." + b + ":" + (UI.resumeAt || 0);
+  if (el._key !== key || el.hidden) {
+    el._key = key;
+    el.dataset.kind = c.kind;
+    el.className = "card k-" + c.kind;
+    el.setAttribute("aria-label", c.kind === "mission" ? "Your mission" : c.kind === "final" ? "Mission complete" : c.optional ? plain(c.title || "Optional") : "Chapter " + c.goal);
+    el.innerHTML = '<div class="cd-in">' + cardHtml(c, sc, b) + "</div>";
+    el.hidden = false;
+    if (!o.instant) restart(el.firstChild);
+  }
+  if (fly && fly.length) requestAnimationFrame(() => flyGoals(fly));
+  if (!D.state.still) {
+    const first = el.querySelector(".cd-btns button.primary");
+    if (first && document.activeElement !== first) requestAnimationFrame(() => first.focus({ preventScroll: true }));
+  }
+}
+function flyGoals(list) {
+  const rings = D.strip && D.strip.ringRects ? D.strip.ringRects() : [];
+  if (!rings.length) return;
+  const reduced = D.state.reduced;
+  for (const it of list) {
+    const to = rings[it.n - 1];
+    if (!to) continue;
+    const f = document.createElement("div");
+    f.className = "cd-fly";
+    f.append(...it.node.childNodes);
+    f.style.left = it.r.left + "px";
+    f.style.top = it.r.top + "px";
+    f.style.width = it.r.width + "px";
+    document.body.appendChild(f);
+    const dx = to.l + (to.r - to.l) / 2 - (it.r.left + 12), dy = to.t + (to.b - to.t) / 2 - (it.r.top + it.r.height / 2);
+    const anim = reduced
+      ? f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: "ease-out", fill: "forwards" })
+      : f.animate([{ transform: "none", opacity: 1 }, { transform: "translate(" + dx + "px," + dy + "px) scale(0.18)", opacity: 0.15 }], { duration: 600 + it.n * 60, easing: "cubic-bezier(0.5, 0, 0.2, 1)", fill: "forwards" });
+    anim.onfinish = () => {
+      f.remove();
+      if (D.strip && D.strip.pulseRing) D.strip.pulseRing(it.n);
+    };
+  }
+}
+
+// ---- a move: the chip, the control's tap, what the page says after ----
+function tapMove() {
+  if (!D.doit("you")) return;
+  const t = D.kit && D.kit._tapTarget ? D.kit._tapTarget() : null;
+  if (t && t.el) {
+    t.el.classList.add("tapped");
+    setTimeout(() => t.el.classList.remove("tapped"), 500);
+  }
+}
+UI.tapMove = tapMove;
+UI.doitDone = function () {
+  UI._chipState = "";
+};
+function chipState() {
+  const b = beatOf();
+  if (!b || !b.doit) return "";
+  const did = D.didIt();
+  if (did) return "done-" + did;
+  return D.holding() ? "hold" : "wait";
+}
+
+// ---- ⊕ names: one plain line in the narration's place ----
+function buildPeek() {
+  const pk = $("peek");
+  if (!pk) return;
+  pk.addEventListener("click", (e) => {
+    if (e.target.closest(".pk-x")) UI.unpeek();
+  });
+}
+const PEEK = { open: false, src: null, key: "" };
+UI.peekOpen = () => PEEK.open;
+// peek(name, line, { label, el }): the line shows where the narration is, the name in bold, with
+// an × of 44px. It closes on ×, a tap elsewhere, Esc, Next (which also goes on) and a step change.
+UI.peek = function (name, line, src) {
+  const pk = $("peek");
+  if (!pk) return;
+  if (PEEK.open && PEEK.src && PEEK.src.el === (src && src.el)) return UI.unpeek();
+  UI.unpeek();
+  pk.querySelector(".pk-n").textContent = name || "";
+  pk.querySelector(".pk-l").innerHTML = rich(line || "");
+  pk.hidden = false;
+  PEEK.open = true;
+  PEEK.src = src || null;
+  if (src && src.el) src.el.classList.add("sel");
+  document.body.classList.add("peeking");
+  if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
+  // (deck 7 round 2) the line never covers the name it explains: when the tapped name sits where the
+  // line shows (path.1's "GitHub", path.7's "state" on a phone), the line rises above it
+  pk.style.transform = "";
+  const lift = () => {
+    if (!PEEK.open || !src || !src.el || !src.el.getBoundingClientRect) return;
+    const a = src.el.getBoundingClientRect(), r = pk.getBoundingClientRect();
+    if (a.width && a.bottom > r.top && a.top < r.bottom && a.right > r.left && a.left < r.right) pk.style.transform = "translateY(" + -Math.round(r.bottom - a.top + 8) + "px)";
+  };
+  requestAnimationFrame(lift);
+};
+UI.unpeek = function () {
+  if (!PEEK.open) return;
+  const pk = $("peek");
+  if (pk) (pk.hidden = true), (pk.style.transform = "");
+  if (PEEK.src && PEEK.src.el) PEEK.src.el.classList.remove("sel");
+  PEEK.open = false;
+  PEEK.src = null;
+  document.body.classList.remove("peeking");
+  if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
+};
+// peekKey(key): open the ⊕ of that explore key on the current step (a still picture's ?peek=, the tools)
+UI.peekKey = function (key) {
+  const b = beatOf();
+  const map = (b && b.explore) || {};
+  // the key is looked up among the step's own keys, never used to index the map as given
+  const k = key === "1" || key === "first" ? Object.keys(map)[0] : Object.keys(map).find((x) => x === key);
+  if (!k || !map[k] || !D.kit) return false;
+  const st = D.kit._exploreState({ [k]: map[k] })[0];
+  if (!st || !st.el) return false;
+  // (deck 7: a label | value row or a check row is named as a tap names it: "config check")
+  const own = !st.label && st.el.querySelector ? st.el.querySelector(":scope > .sc-lbl") || st.el.querySelector(".sc-cn") : null;
+  const name = st.label ? st.label.name() : ((own && own.textContent) || st.el.textContent || "").replace(/⊕/g, "").replace(/\s+/g, " ").trim();
+  UI.peek(name, map[k], { label: st.label, el: st.el });
+  PEEK.key = k;
+  return true;
+};
+
+// ---- what the page sets before each layout: the move's control, the ⊕ names ----
+const FR = { step: "", xmap: null, coach: "", tapKey: "" };
+UI.beforeLayout = function () {
+  const sc = D.current && D.order ? D.current() : null;
+  if (!sc || !D.kit || !D.kit._explore) return;
+  const b = beatOf(), key = sc.id + "." + D.state.beat;
+  const ok = b && !b.card && !b.predict && b.explore && typeof b.explore === "object";
+  if (FR.step !== key) {
+    FR.step = key;
+    const labels = {}, cells = {};
+    if (ok) for (const k of Object.keys(b.explore)) (/^cell\./.test(k) ? cells : labels)[k.replace(/^cell\./, "")] = b.explore[k];
+    FR.labels = labels;
+    FR.coach = ok && typeof b.coach === "string" ? b.coach : "";
+    for (const P of D.kit._allPanels()) {
+      P.explore(null);
+      for (const id of Object.keys(cells)) P.explore(id, cells[id]);
+    }
+  }
+  D.kit._explore(FR.labels, FR.coach);
+  // the move's control: tappable from the step's start, pulsing at the hold; nothing once made
+  const target = b && b.doit && b.doit.target && D.didIt() === null ? String(b.doit.target) : "";
+  const pulse = !!target && D.holding();
+  const tk = target + (pulse ? "+" : "-");
+  if (FR.tapKey !== tk) {
+    FR.tapKey = tk;
+    for (const P of D.kit._allPanels()) P.tap(target || null, tapMove, { pulse, label: target ? plain(b.doit.say || "Your move") : "" });
+  }
+};
+
+// ---- once a frame, after the layout: the chip, Next breathing, the word "Next", the coach mark ----
+UI.frame = function () {
+  const sc = D.current && D.order ? D.current() : null;
+  if (!sc) return;
+  const b = beatOf(), S = D.state;
+  // the move's chip
+  const st = chipState();
+  if (st !== UI._chipState) {
+    UI._chipState = st;
+    const box = document.querySelector("#choice .doit");
+    if (box && b && b.doit) {
+      box.dataset.state = st.startsWith("done") ? "done" : st;
+      const done = box.querySelector(".dz-done");
+      done.innerHTML = st === "done-you" ? '<i class="dz-tick">' + CHECK + "</i>" + rich(String(b.doit.done || "").replace(/^✓\s*/, "")) : st === "done-auto" ? "Played for you. " + rich(String(b.doit.done || "").replace(/^✓\s*/, "")) : "";
+      // (deck 7 round 2: a viewer who let it play is told what it found too: job.4 rests on job.3's "defaults to 1")
+      done.classList.toggle("auto", st === "done-auto");
+    }
+  }
+  // (deck 7 fix) a move's caption tells what the move brings (path.5's summary, merge.1's
+  // `2 to change`): it keeps its room, unseen, until the move is made
+  const capEl = $("caption");
+  if (capEl) {
+    const hideCap = !!(b && b.doit) && !st.startsWith("done") ? "hidden" : "";
+    if (capEl.style.visibility !== hideCap) capEl.style.visibility = hideCap;
+  }
+  const skip = document.querySelector("#choice .doit .dz-skip");
+  if (skip) {
+    const bright = st === "hold" && (S.heldFor >= 6 || !!S.nudged[keyOf()]);
+    if (skip.classList.contains("bright") !== bright) skip.classList.toggle("bright", bright);
+  }
+  // Next breathes when the step has finished and nothing else asks for the viewer
+  const next = $("b-next");
+  const ready = !!next && sc.act !== "detail" && S.p >= 1 && S.delay <= 0 && !D.waiting() && !cardKind() && !PEEK.open && !UI.atEnd() && !next.disabled;
+  if (ready !== UI._ready) {
+    UI._ready = ready;
+    next.classList.toggle("ready", ready);
+  }
+  // the shy viewer's nudge: the word "Next" beside the arrow, once, after 20 s idle on a phone
+  if (next && ready && !UI._saidNext && isPhone() && S.idleT >= 20 && next.dataset.end !== "1") {
+    UI._saidNext = true;
+    if (!next.querySelector(".nx-say")) next.insertAdjacentHTML("afterbegin", '<span class="nx-say">Next</span>');
+    next.classList.add("say");
+  }
+  coachMark(b);
+  if (UI.checkFrame) UI.checkFrame();
+};
+// any input: the coach mark goes (and is remembered), and so does the word "Next"
+UI.poked = function () {
+  if (UI._coachOn) {
+    UI._coachOn = false;
+    const c = $("coach");
+    if (c) c.hidden = true;
+    D.state.tips.coach = true;
+    if (D.store) D.store.save("tips");
+  }
+  const next = $("b-next");
+  if (next && next.classList.contains("say")) next.classList.remove("say");
+};
+// the one-time coach mark: "Tap a ⊕ name to see what it is.", by the step's coach label once the
+// step has finished. It keeps off the words, the screen and the controls.
+function coachMark(b) {
+  const c = $("coach");
+  if (!c) return;
+  const S = D.state;
+  const L = b && b.coach && !S.tips.coach && S.p >= 1 && S.delay <= 0 && !PEEK.open && D.kit ? D.kit.labelByKey(b.coach) : null;
+  const on = !!L && L._shown === true && !L._hid && L.el.classList.contains("has-x") && !(D.world && D.world.flying && D.world.flying());
+  if (!on) {
+    if (!c.hidden) c.hidden = true;
+    UI._coachOn = false;
+    return;
+  }
+  if (c.hidden) c.hidden = false;
+  UI._coachOn = true;
+  const lr = L.el.getBoundingClientRect(), cw = c.offsetWidth, ch = c.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+  const avoid = UI.rects().filter((u) => ["headline", "caption", "note", "controls", "screen", "board", "choice", "strip", "top"].includes(u.kind));
+  const g = L.el.querySelector(".l2d-x");
+  const gx = g ? g.getBoundingClientRect().left + 7 : lr.right - 8;
+  const place = (top) => {
+    const l = Math.max(16, Math.min(vw - 16 - cw, gx - cw / 2));
+    return { l, t: top, r: l + cw, b: top + ch };
+  };
+  const tries = [place(lr.bottom + 12), place(lr.top - 12 - ch)];
+  const clear = (r) => r.t >= 8 && r.b <= vh - 8 && !avoid.some((u) => u.lines.some((q) => q.l < r.r && q.r > r.l && q.t < r.b && q.b > r.t));
+  const best = tries.find(clear) || tries[0];
+  c.dataset.side = best === tries[1] ? "above" : "below";
+  c.style.transform = "translate(" + Math.round(best.l) + "px," + Math.round(best.t) + "px)";
+  c.style.setProperty("--ax", Math.round(gx - best.l) + "px");
+}
+
+// ---- for tools/audit.mjs and tools/walk.mjs: the interactive pieces as they stand now ----
+UI.auditUI = function () {
+  const sc = D.current(), b = beatOf(), S = D.state;
+  // (a fixed element, the coach mark, has no offsetParent: hidden is judged by [hidden] and the box)
+  const box = (el) => {
+    if (!el || el.closest("[hidden]") || getComputedStyle(el).display === "none" || getComputedStyle(el).visibility === "hidden") return null;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) } : null;
+  };
+  const texts = (root, sel) => {
+    const out = [];
+    for (const el of root.querySelectorAll(sel)) {
+      if (el.closest("[hidden]") || !el.textContent.trim() || el.offsetParent === null) continue;
+      const cs = getComputedStyle(el);
+      out.push(Object.assign({ what: el.textContent.trim().slice(0, 40), size: Math.round(parseFloat(cs.fontSize) * 10) / 10, upper: cs.textTransform === "uppercase" }, box(el)));
+    }
+    return out;
+  };
+  const out = { id: sc.id, beat: S.beat, vw: window.innerWidth, vh: window.innerHeight, phone: isPhone(), p: S.p, did: D.didIt(), holding: D.holding(), waiting: D.waiting() };
+  // the card
+  const card = $("card");
+  if (card && !card.hidden) {
+    const inner = card.querySelector(".cd-in"), scroll = card.querySelector(".cd-scroll");
+    const top = $("top").getBoundingClientRect(), strip = D.strip && D.strip.rects ? D.strip.rects().find((r) => r.kind === "strip") : null;
+    out.card = {
+      kind: card.dataset.kind, rect: box(inner), scrolls: !!scroll && scroll.scrollHeight > scroll.clientHeight + 1,
+      buttons: [...card.querySelectorAll(".cd-btns button")].map((x) => ({ text: x.textContent.trim(), rect: box(x) })),
+      texts: texts(card, ".cd-head span, .cd-head, .cd-title, .cd-row, .cd-lead, .cd-goals li span, .cd-how, .cd-done span, .cd-youll, .cd-len, .cd-last, .cd-btns button"),
+      above: Math.round(Math.max(top.bottom, strip ? strip.b : 0)),
+    };
+  }
+  // the rings
+  out.rings = D.strip && D.strip.ringAudit ? D.strip.ringAudit() : null;
+  // the move
+  if (b && b.doit) {
+    const t = D.kit._tapTarget(), chip = document.querySelector("#choice .doit");
+    const d = { target: b.doit.target, found: !!t, chip: box(chip), chipShown: !!chip && getComputedStyle(chip.querySelector(".dz-say")).visibility !== "hidden", state: chip ? chip.dataset.state : "", done: chip ? chip.querySelector(".dz-done").textContent : "" };
+    if (t) {
+      const r = t.el.getBoundingClientRect(), a = getComputedStyle(t.el, "::after");
+      const hw = Math.max(r.width, parseFloat(a.width) || 0), hh = Math.max(r.height, parseFloat(a.height) || 0);
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      d.rect = box(t.el);
+      d.hit = { l: Math.round(cx - hw / 2), t: Math.round(cy - hh / 2), r: Math.round(cx + hw / 2), b: Math.round(cy + hh / 2) };
+      d.pulse = t.el.classList.contains("tap-pulse");
+      const pr = t.panel.el.getBoundingClientRect();
+      d.panel = { l: Math.round(pr.left), t: Math.round(pr.top), r: Math.round(pr.right), b: Math.round(pr.bottom) };
+      const at = document.elementFromPoint(cx, cy);
+      d.top = at ? (t.el.contains(at) ? "target" : at.closest(".l2d") ? "a label" : at.closest("#card") ? "the card" : at.closest("#controls") ? "the controls" : at.tagName.toLowerCase() + (at.id ? "#" + at.id : "")) : "nothing";
+    }
+    out.doit = d;
+  }
+  // the ⊕ names
+  const map = b && b.explore && !b.card && !b.predict ? b.explore : null;
+  out.explore = map
+    ? D.kit._exploreState(map).map((x) => {
+        const g = x.el && x.el.querySelector(".l2d-x, .pp-x");
+        return { key: x.key, kind: x.kind, shown: x.shown, rect: x.shown ? box(x.el) : null, glyph: x.shown ? box(g) : null };
+      })
+    : [];
+  // the peek
+  const pk = $("peek");
+  if (PEEK.open && pk) {
+    const tx = pk.querySelector(".pk-t"), lh = parseFloat(getComputedStyle(tx).lineHeight) || 20;
+    out.peek = { key: PEEK.key, rect: box(pk), lines: Math.round(tx.getBoundingClientRect().height / lh), close: box(pk.querySelector(".pk-x")), text: pk.textContent.replace(/\s+/g, " ").trim().slice(0, 140) };
+  }
+  out.coach = box($("coach"));
+  const next = $("b-next");
+  out.next = { ready: !!next && next.classList.contains("ready"), say: !!next && next.classList.contains("say"), end: !!next && next.dataset.end === "1", disabled: !!next && next.disabled };
+  return out;
+};
