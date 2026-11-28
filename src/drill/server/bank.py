@@ -6,8 +6,42 @@ and the tools can never disagree about what a lesson is.
 
 from __future__ import annotations
 
+import logging
+from pathlib import Path
+
 from drill.content import build_data, render_page
 from drill.content.build import blueprint_source, story_sources
+
+log = logging.getLogger("drill.server")
+
+# The platform deck, built by deck/build.mjs (deck/README.md) and committed. A work copy's overlay
+# may hold its own, with its own words, at <pack folder>/deck/deck.html (docs/PORTING.md).
+DECK_FILE = Path(__file__).resolve().parents[1] / "content" / "deck.html"
+
+
+def _read_deck() -> str | None:
+    """The first usable deck file, overlay first (see :attr:`Bank.deck`), or ``None``."""
+    from drill.content.packs import pack_dirs
+
+    try:
+        paths = [d / "deck" / "deck.html" for d in pack_dirs()]
+    except OSError as e:  # a pack folder that can't be looked at: the public deck still can
+        log.warning("the content pack folders can't be looked at for a deck (%s)", e)
+        paths = []
+    for path in paths + [DECK_FILE]:
+        try:
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:  # is_file() raises too when a parent can't be searched
+            log.warning("the platform deck at %s can't be read (%s); skipping it", path, e)
+            continue
+        if not text.strip():
+            log.warning("the platform deck at %s is empty; skipping it", path)
+            continue
+        return text
+    log.info("no usable platform deck (looked for %s); serving none", DECK_FILE)
+    return None
 
 
 def _options(ask: dict) -> list[str]:
@@ -30,6 +64,8 @@ class Bank:
         self._page: str | None = None
         self._blueprint: str | None = None
         self._films: dict[str, str] | None = None
+        self._deck: str | None = None
+        self._deck_read = False
 
     @classmethod
     def load(cls) -> "Bank":
@@ -68,6 +104,17 @@ class Bank:
         if self._films is None:
             self._films = story_sources()
         return self._films
+
+    @property
+    def deck(self) -> str | None:
+        """The platform deck, a page of its own, read once: a content pack folder's ``deck/deck.html``
+        first (a work copy's own words), else :data:`DECK_FILE`. A file that can't be read or is empty
+        is skipped with one log line, so a broken overlay falls back to the public deck. ``None`` when
+        no file is usable: the server starts without the deck rather than not at all. Never raises."""
+        if not self._deck_read:
+            self._deck_read = True
+            self._deck = _read_deck()
+        return self._deck
 
     def order(self) -> list[str]:
         """Every lesson id, in the order the path shows them."""

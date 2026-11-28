@@ -198,6 +198,24 @@ git push -u origin upstream-sync-v0.85            # then a PR labelled upstream-
 ':!.github' ':!UPSTREAM' ':!README-internal.md'` shows what changed at work against the public
 build, and should print nothing.
 
+**The platform deck with the work copy's words.** The deck (`/deck.html`, built from `deck/`) shows
+a branch, an environment's folder, four repos and three stacks with public defaults
+(`deck/words.json`). The work copy keeps its own words beside its lessons, in
+`content-packs/internal/deck/words.json` (the same keys, short values, no hosts, ids, people or
+email), and builds its own page there with Node 18 or newer (no packages, no network):
+
+```bash
+node deck/build.mjs --words content-packs/internal/deck/words.json --out content-packs/internal/deck/deck.html
+```
+
+The server serves that page instead of the public one; if it is missing, empty or can't be read, it
+logs one line and serves the public one. The build writes only into a pack folder that has its
+`pack.yaml` (a folder without one would stop the app at start-up). An unknown key, a value of the wrong shape or
+a word token left over stops the build: fix the words, never the checks. After a merge that changes
+`deck/` or `src/drill/content/page/horizon.*`, build it again (`tests/test_deck.py` fails on a stale
+one). Never edit `deck/` itself at work. Removing `content-packs/internal/deck/` goes back to the
+public deck.
+
 ## Found something while at work
 
 A bug, a wrong fact, better wording: the fix goes to the public repository **first** and flows
