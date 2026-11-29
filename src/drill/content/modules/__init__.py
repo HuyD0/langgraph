@@ -15,7 +15,7 @@ from drill.content.model import Module
 PATH = [
     'use-case', 'foundations', 'pricing',                                  # Frame
     'experiments',                                                         # Design
-    'llm-apps', 'rag', 'agents', 'agent-teams', 'databricks-ai',           # Build and trace
+    'coding-agents', 'llm-apps', 'rag', 'agents', 'agent-teams', 'databricks-ai',  # Build and trace
     'production', 'security',
     'evals', 'models',                                                     # Evaluate
     'shipping',                                                            # Ship
@@ -32,7 +32,7 @@ LIFECYCLE = [
      ['experiments']),
     ('Build and trace',
      'Build with LangGraph and Databricks, traced from the first line.',
-     ['llm-apps', 'rag', 'agents', 'agent-teams', 'databricks-ai', 'production', 'security']),
+     ['coding-agents', 'llm-apps', 'rag', 'agents', 'agent-teams', 'databricks-ai', 'production', 'security']),
     ('Evaluate',
      'Score runs on the same eval set; compare quality, cost and latency.',
      ['evals', 'models']),

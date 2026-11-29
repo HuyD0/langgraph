@@ -247,3 +247,9 @@ workspace_as_code
 private_networking
 workspace_metastore
 metastore_as_code
+agent_problem_first
+agent_plan_questions
+agent_pr_review
+agent_verify
+agent_keep_learning
+agent_knows_more
