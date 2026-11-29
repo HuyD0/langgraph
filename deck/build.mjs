@@ -1661,6 +1661,9 @@ if (existsSync(thumbDir)) {
 
 const vendor = readdirSync(join(here, "vendor")).find((f) => /^three-.*\.iife\.min\.js$/.test(f));
 if (!vendor) fatal("vendor/three-*.iife.min.js is missing: three.js, pinned in vendor/three.version (where the deck is authored, tools/vendor-three.mjs vendors it)");
+// three.js's generateUUID must take its ids from crypto, not Math.random() (tools/vendor-three.mjs
+// patches it), so code scanning finds no insecure randomness in the page
+if (!readFileSync(join(here, "vendor", vendor), "utf8").includes("crypto.getRandomValues(new Uint32Array(4))")) fatal(`vendor/${vendor}: generateUUID is not patched to use crypto.getRandomValues (tools/vendor-three.mjs does it)`);
 const js =
   "window.Deck = window.Deck || {};\n" +
   "/* ---- build.mjs: Deck.source, Deck.lines ---- */\nwindow.Deck.source = " + pageSource.toString() + ";\nwindow.Deck.lines = " + pageLines.toString() + ";\n" +
