@@ -2360,7 +2360,7 @@ function setStep(i, keep) {  // keep: stay where you are on the page (answering 
   $("paneBuild").hidden = i !== 2 || !!pk;
   if (i === 2 && !pk) { renderMine(); renderReal(); }
   $("paneText").hidden = i === 2 && !pk;
-  if (i !== 2 || pk) $("paneText").innerHTML = i === 0 ? learnPane() : i === 1 ? checkPane() : i === 2 ? practicePane() : anglePane();
+  if (i !== 2 || pk) $("paneText").innerHTML = i === 0 ? deckPointerHtml(cur.id) + learnPane() : i === 1 ? checkPane() : i === 2 ? practicePane() : anglePane();
   renderFoot();
   if (!keep) window.scrollTo(0, 0);
   if (was != null && was !== i)  // quiet ink: the next step rises in softly
@@ -2490,9 +2490,6 @@ function toast(msg, ms) { const t = $("toast"); t.textContent = msg; t.hidden = 
 /*INCLUDE page/cards.js*/
 /*INCLUDE page/horizon.js*/
 function learnPane() {
-  return deckPointerHtml(cur.id) + learnPaneBody();
-}
-function learnPaneBody() {
   const L = LESSONS[cur.id];
   if (L.pack) return packLearnPane(L, L.pack);
   if (L.cards) return cardsLearnPane(L);  // Learn as picture cards (page/cards.js)
