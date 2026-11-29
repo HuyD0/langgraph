@@ -81,6 +81,7 @@ To put it in a work workspace for a team, run `make setup` ([docs/PORTING.md](do
 The look (tokens, components, the Dusk and Light looks, motion) and how to change it: [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
 Optional private lessons (the internal IaC curriculum) as content packs: [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md).
 Looking after it (what breaks it over time, a monthly routine, adding features, and what to ask before approving a plan): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
+Working with a coding agent that writes most of the code, and what the research says about it: [docs/WORKING_WITH_AGENTS.md](docs/WORKING_WITH_AGENTS.md).
 
 ## Commands
 

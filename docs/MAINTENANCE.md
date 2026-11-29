@@ -2,7 +2,8 @@
 
 This page is for the owner, not the code. It doesn't need any code knowledge. Its job is to help
 you notice what breaks, decide what to do, and let the tests judge whether a change is safe.
-Every command runs from the repository's root.
+Every command runs from the repository's root. Why it works this way, with the research behind it:
+[WORKING_WITH_AGENTS.md](WORKING_WITH_AGENTS.md).
 
 ## What breaks it, even when nobody changes the code
 
