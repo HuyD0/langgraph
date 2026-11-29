@@ -5,6 +5,10 @@ on:
     branches: ["main"]
   pull_request:
   workflow_dispatch:
+  # Weekly, with nothing pushed: a library or platform change that breaks the tests shows up as
+  # a red run here instead of a surprise on the next change (docs/MAINTENANCE.md)
+  schedule:
+    - cron: "23 7 * * 1"
 
 # A second push to the same branch cancels the first, so a stack of queued runs
 # does not sit there testing commits nobody is waiting on any more.

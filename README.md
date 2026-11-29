@@ -80,6 +80,7 @@ is the server, the phone, Claude Code and the cloud.
 To put it in a work workspace for a team, run `make setup` ([docs/PORTING.md](docs/PORTING.md)). `make help` lists every shortcut; each one works from PowerShell too.
 The look (tokens, components, the Dusk and Light looks, motion) and how to change it: [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md).
 Optional private lessons (the internal IaC curriculum) as content packs: [docs/CONTENT_PACKS.md](docs/CONTENT_PACKS.md).
+Looking after it (what breaks it over time, a monthly routine, adding features, and what to ask before approving a plan): [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
 ## Commands
 
