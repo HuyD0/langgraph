@@ -325,6 +325,13 @@ change of the hash in the same tab does the same (`openHashLesson`). Only an id 
 opens anything; any other hash is left alone. A track's room has one too, `#track-<track id>`: Home,
 scrolled to that room (the platform deck's last card links to `./#track-platform`).
 
+**Where the platform deck is offered.** Only where the server serves `/deck.html` (`deckOn`, from
+`/api/health`), never on claude.ai, in three places: a **Start here** card on Home for a learner whose
+focus is the platform or both (`deckStartHtml`), until the deck has been opened on this device
+(`drill-deck-seen` in local storage, set by any `[data-deck]` link); a line at the top of the
+platform track's first lesson (`deckPointerHtml`); and the link in the platform track's title card,
+which stays.
+
 - **How the platform repos fit together** comes first because it is the map: product teams ask in
   YAML (config repo), the Terraform runbook reads it and adds defaults and access, modules and
   providers build it, and Spacelift runs each stage (Foundation, Service) as a reviewed plan. Its

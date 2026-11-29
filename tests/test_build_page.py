@@ -44,3 +44,16 @@ def test_lesson_text_cannot_end_the_script_block(data):
 
 def test_the_real_content_round_trips_through_the_page(data):
     assert json.loads(_embedded_json(build_page(data))) == data
+
+
+def test_the_platform_deck_is_offered_only_where_the_server_serves_it(data):
+    """A platform learner's Home says "Start here" and the platform track's first lesson points to
+    the deck; both only when the server serves /deck.html (deckOn), never on claude.ai."""
+    page = build_page(data)
+    for name in ("deckStartHtml", "deckPointerHtml"):
+        body = page[page.index(f"const {name} = "):]
+        assert body.split("\n", 1)[0].count("deckOn") == 1, f"{name} must check deckOn first"
+    # the pointer's lesson is the platform track's first lesson, so there must be one
+    track = next(t for t in data["tracks"] if t["id"] == "platform")
+    first_module = next(m for m in data["modules"] if m["id"] == track["modules"][0])
+    assert first_module["lessons"], "the platform track's first module has no lessons"
