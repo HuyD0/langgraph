@@ -33,6 +33,7 @@
 const D = Deck;
 D.parts = D.parts || {};
 const SC = (D.screens = D.screens || {});
+let showN = 0; // fresh keys for a screen spec that is not JSON-able (show())
 
 // ---------------------------------------------------------------------------
 // Words and names used by more than one screen (FACTS-SURFACES; design/ROUND8.md D2)
@@ -1793,7 +1794,7 @@ D.parts.screen = function (kit, opts) {
       try {
         key = JSON.stringify(spec) + (D.world && D.world.narrow ? "|n" : "");
       } catch (e) {
-        key = String(Math.random());
+        key = "\u0002" + ++showN;  // not JSON-able: a fresh key, so the screen is drawn again
       }
       if (key !== st.key) {
         st.key = key;

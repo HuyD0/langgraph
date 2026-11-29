@@ -1560,12 +1560,13 @@ function rowKind(name) {
   const k = kit.panel.rows[name] || kit.panel.rows.line;
   return typeof k === "function" ? { fn: k } : k;
 }
+let rowSigN = 0;
 function rowSig(k, d, P) {
   if (k.sig) return k.sig(d, P);
   try {
     return JSON.stringify(d) + (P._small ? "\u0001s" : "");
   } catch (e) {
-    return String(Math.random());
+    return "\u0002" + ++rowSigN;  // not JSON-able: a fresh signature, so the row is drawn again
   }
 }
 function rowMake(k, name, d, P, i) {
