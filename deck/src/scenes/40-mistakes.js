@@ -298,16 +298,17 @@
         cine: { keys: [[0, "night"], [0.36, "night"], [0.5, "nightClose", "push"], [0.56, "nightClose"], [0.6, "nightHit", "snap"], [0.7, "nightHit"], [0.88, "night"]], bars: [0.16, 0.94], freeze: [0.6, 0.7], hits: [[0.25, "warn"]] },
         term: {
           word: "drift",
-          means: "when what's really there no longer matches the files and the record; a UI click is the usual cause. Spacelift can look for it on a schedule",
+          means: "when what's really there no longer matches the files and the record, usually after a UI click. Spacelift's drift detection checks on a schedule",
         },
       },
       {
-        words: "The next plan shows the manual change.",
-        objective: "Find the drift in the next plan",
+        // (D97) the owner's stacks have drift detection on: it is what finds the drift here
+        words: "Drift detection catches the manual change.",
+        objective: "Find the drifted line in its plan",
         map: ["plan analytics~drift:analytics", "ping none"], // the minimap (34-map.js, D54)
         caption: "It cost $72.00 since Tue 09:00; with auto stop it would be $24.50.",
         // (D94) the ⊕ line is gone (it lay on the developer once the step holds for the move): its fact is here
-        note: "Spacelift's drift detection finds this on a schedule, if the stack has it on; otherwise the next plan does. Ask who changed it and why. A mistake: Confirm sets 10; wanted: change the file.",
+        note: "Overnight, Spacelift's drift detection planned the stack and flagged it as drifted. Ask who changed it (the audit log says) and why. A mistake: a run puts 10 back; wanted: change the file.",
         mood: "crosswind",
         cam: "catch",
         zone: "spacelift",
@@ -376,7 +377,7 @@
       o.screen.show(SCR.run({ title: "", by: "triggered by a teammate", state: p > 0.5 ? "Finished" : "Unconfirmed", clock: "Wed 08:50", head: { by: false, pill: true }, buttons: p > 0.5 ? "dim" : "show",
         // (deck 7 round 2) the run is confirmed only after asking: the words say so beside it
         ctlSay: p > 0.5 ? "you asked: it was a mistake" : undefined,
-        plan: { source: "plan-hand-change-analytics", lines: [[10], [18]], phone: [[10], [18]], hot: o.didIt() ? 10 : undefined, red: o.didIt() ? "0" : undefined, ids: { 10: "change-autostop" } }, notes: [{ t: "the warehouse says 0 (off), the file 10", at: "top", phone: true },
+        plan: { source: "plan-hand-change-analytics", lines: [[10], [18]], phone: [[10], [18]], hot: o.didIt() ? 10 : undefined, red: o.didIt() ? "0" : undefined, ids: { 10: "change-autostop" } }, notes: [{ t: "drift detection flagged it: the warehouse says 0, the file 10", at: "top", phone: true },
           // (Version 12 review) what a real plan prints above such a change (the captures, from tests, have no refresh)
           { t: "a real plan prints \u201cNote: Objects have changed outside of Terraform\u201d above this", at: "end", id: "drift-note" }], phone: ["head", "plan", "ctl"] })).from(null); // a teammate's run: no call-out from your monitor (deck 7 round 2: its two lines ran off behind the narration)
       if (p < 0.5) o.screen.pointer("confirm", U.seq(p, 0.3, 0.45), U.seq(p, 0.45, 0.5));
