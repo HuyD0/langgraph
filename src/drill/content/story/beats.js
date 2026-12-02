@@ -22,6 +22,7 @@ const RIGHT = "Danger: high · Send a team of four", WRONG = "Danger: low · Sen
 const PLAIN = {
   "use-case": "is this job worth giving to AI?", "foundations": "how AI works, and where it fails", "pricing": "what an AI costs, saves and needs",
   "experiments": "fair comparisons, each recorded in a tool called MLflow",
+  "coding-agents": "working with an AI that writes the code",
   "llm-apps": "the AI behind chat assistants", "rag": "answers from your own documents", "agents": "AI that uses tools, step by step",
   "agent-teams": "several AI agents sharing one job", "databricks-ai": "Databricks’ ready-made agents and tools", "production": "keeping an AI app running for real users",
   "security": "stopping tricks, leaks and misuse",

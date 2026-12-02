@@ -147,8 +147,8 @@ teaching constructs that do not exist in `src/drill/` at all.
 uv run drill-server             # then open http://localhost:8787
 ```
 
-Or use the published page on claude.ai. Either way the path is the same: about 230 lessons in
-29 modules, and the page keeps track of which lessons are done. One lesson is 15 to 30
+Or use the published page on claude.ai. Either way the path is the same: about 250 lessons in
+30 modules, and the page keeps track of which lessons are done. One lesson is 15 to 30
 minutes. "How the path is organised", on the home page, groups the modules by
 stage of the ML lifecycle (frame, design, build and trace, evaluate, ship, monitor).
 The list itself runs roughly from foundations to shipping, and any module can be opened
@@ -173,6 +173,13 @@ what it saves, how much capacity it needs and what a fine-tune costs to store an
 work, fanning out, hand-offs, checking, and what a team costs. It ends with the
 experiment that decides between one agent and a team; [EXPERIMENT_PLAN.md](EXPERIMENT_PLAN.md)
 has that plan filled in.
+
+**Working with coding agents** opens the Build and trace stage, before any building: how to work
+with an AI that writes most of the code (Claude Code, Copilot's agent). It starts with the problem
+before the prompt, then judging a plan you can't fully read, reviewing an AI-written pull request
+from the outside in, checking behaviour rather than how the code reads, keeping learning while the
+agent writes, and staying in charge when the agent knows more than you. Every lesson is a Practice
+lesson, and each one names the research it rests on (METR, Anthropic, DORA, Veracode and others).
 
 Fine-tuning runs as one thread through the later modules, each lesson using the real results of
 the coach-retrieval lab. **RAG and search** asks whether to fine-tune an embedding model at all
