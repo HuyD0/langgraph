@@ -265,7 +265,8 @@ function frame() {
     }
     return;
   }
-  if (!(UI.tour.fresh || T.wait)) return;
+  // (D102) only when chosen (chapter 1's "Go on with a short tour", or "?"), never by itself
+  if (!T.wait) return;
   if (canStart()) {
     if (++T.stable >= 3) {
       T.stable = 0;
@@ -290,6 +291,7 @@ UI.tour = {
   frame,
   start,
   replay,
+  queue: () => ((T.wait = true), (T.stable = 0)),
   close,
   open: () => T.on,
   auto: () => QT !== "0" && !(window.__deckTools && QT !== "on"),

@@ -78,6 +78,7 @@
         zone: "databricks",
         dur: 6,
         check: ["C1.1", "C1.7", "C1.5", "C1.2", "C1.3", "C1.6"],
+        checkHard: ["H1", "H2", "H12", "H14", "H3"], // (D98) Hard mode's
         // (D94) one ticket the chapter's questions follow
         ticket: "the data science team wants its warehouse in prod too.",
         card: {
@@ -259,6 +260,7 @@
         // place"; the frame's amber is the drift's alarm alone)
         cine: { keys: [[0, "yard"], [0.18, "queue"], [0.38, "queue"], [0.5, "queueIn", "push"], [0.72, "queueIn"], [0.86, "queue"]], bars: [0.18, 0.9] },
         check: ["F3", "C2.4", "C2.1", "C2.5", "F1", "C2.6", "C2.3"],
+        checkHard: ["H4", "H5", "H13", "H6", "H7"],
         ticket: "a team asks for a new warehouse setting.",
       },
     ],
@@ -458,7 +460,7 @@
         o.focus({ github: 1, spacelift: 1, databricks: 0.9, azure: 0.4 });
         o.subject(["repo.config", "repo.code", "stack.service", "unit.shared", "unit.analytics"]);
         o.links(MAP, 0.3);
-        const land = U.seq(p, 0.03, 0.18), close = U.seq(after, 0.8, 0.95), arrow = U.seq(after, 0.02, 0.2) * (1 - close);
+        const close = U.seq(after, 0.8, 0.95), arrow = U.seq(after, 0.02, 0.2) * (1 - close); // (D92: no config pull request lands any more)
         o.links({ code: 1, "branch.service": arrow }, 1);
         const ride = U.seq(after, 0.2, 0.4);
         o.codeCard(ride <= 0 ? "code.branch" : ride < 1 ? { ride: "branch.service", k: ride } : "service.code", { sockets: BRANCH, label: ride > 0 && ride < 1 ? "your branch's code" : 0, a: 1 - U.seq(after, 0.85, 0.97) });
