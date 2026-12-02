@@ -11,7 +11,7 @@
 // why, and one replay link per step that taught it ("↺ step 6 · Your entry meets the code.").
 // A replay link goes to that step and plays it; "↩ Back to the check" (and Next) come back.
 // Private: the picks live only in this browser, localStorage "deck.check", every access in
-// try/catch; nothing is sent anywhere. Start over and Start again clear them.
+// try/catch; nothing is sent anywhere. Start from the beginning and Start again clear them.
 
 (() => {
   const D = Deck, UI = (D.ui = D.ui || {});
@@ -119,8 +119,10 @@
       const last = i === ids.length - 1;
       after =
         '<p class="ck-why ' + (pick === c.answer ? "pass" : "fail") + '"><b>' + (pick === c.answer ? "Right." : "The answer: " + rich(c.options[c.answer]) + ".") + "</b> " + rich(c.why) + "</p>" +
-        (links ? '<p class="ck-links">' + links + "</p>" : "") +
-        '<p class="ck-go"><button type="button" class="ck-next" data-ck="next">' + (last ? "Done" : "Next question ›") + "</button></p>";
+        // (D77) Next comes straight after the why, before the replay links: under them it fell below
+        // the card's fold on a phone and had to be scrolled to
+        '<p class="ck-go"><button type="button" class="ck-next" data-ck="next">' + (last ? "Done" : "Next question ›") + "</button></p>" +
+        (links ? '<p class="ck-links"><span class="ck-again">Look again:</span>' + links + "</p>" : "");
     }
     return (
       '<div class="ck" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +

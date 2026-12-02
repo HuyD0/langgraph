@@ -161,7 +161,7 @@ UI.init = function () {
     '<button id="b-next" type="button" class="primary" aria-label="Next step" title="Next step (Right arrow or Space)">' + ICON.next + "</button>" +
     '<span class="sep" aria-hidden="true"></span>' +
     '<button id="b-notes" type="button" aria-pressed="true" aria-label="Narration" title="Show or hide the narration (N)">' + ICON.notes + "</button>" +
-    (DECK.terms.length ? '<button id="b-terms" type="button" aria-label="Terms" aria-haspopup="dialog" title="Terms so far (T)">' + ICON.terms + "</button>" : "") +
+    (DECK.terms.length ? '<button id="b-terms" type="button" aria-label="Codex: tools and terms" aria-haspopup="dialog" title="Codex: tools and terms (T)">' + ICON.terms + "</button>" : "") +
     '<button id="b-over" type="button" aria-label="All slides" title="All slides (O)">' + ICON.grid + "</button>" +
     '<button id="b-help" type="button" aria-label="Keys and colours" title="Keys and colours (?)">' + ICON.help + "</button>";
 
@@ -172,11 +172,22 @@ UI.init = function () {
   if ($("b-dig")) $("b-dig").onclick = () => (D.current().act === "detail" ? D.nav.up() : D.nav.dig());
   if ($("b-terms")) $("b-terms").onclick = () => UI.toggleTerms();
   $("b-notes").onclick = () => UI.toggleNotes();
+  // (D79) the narration's More and Less
+  $("note").addEventListener("click", (e) => {
+    const btn = e.target.closest && e.target.closest(".n-more");
+    if (btn) setMore(!moreOpen);
+  });
   $("b-over").onclick = () => UI.toggleOverview();
+  // (D87) Look around sits in the controls' row, first, so it always stands with them
+  if ($("look")) {
+    $("controls").insertBefore($("look"), $("controls").firstChild);
+    $("look").onclick = () => UI.toggleLook();
+  }
   $("b-help").onclick = () => UI.toggleHelp();
   $("choice").addEventListener("click", (e) => {
     const p = e.target.closest("button[data-pick]");
     if (p) return D.pick(parseInt(p.dataset.pick, 10));
+    if (e.target.closest("button[data-retry]")) return void D.retry();
     // a move's chip: the hand and its words are the viewer's own tap; "Play it for me" is the skip
     const dz = e.target.closest("button[data-doit]");
     if (dz) return void (dz.dataset.doit === "you" ? tapMove() : D.doit("auto"));
@@ -208,6 +219,7 @@ UI.init = function () {
   buildOverview();
   buildHelp();
   buildTerms();
+  buildTraining();
 
   let notesOn = true;
   try {
@@ -270,6 +282,54 @@ function goOn() {
 }
 UI.goOn = goOn;
 
+// (D79) less on screen at once: the narration shows its first sentence; "More" shows the rest and
+// "Less" hides it again. The choice is kept in this browser ("deck.more"), so a learner who always
+// wants all of it gets all of it. A note whose question is its last sentence (and not the headline)
+// shows whole, so the question is never behind "More".
+let moreOpen = false;
+try {
+  moreOpen = localStorage.getItem("deck.more") === "open";
+} catch (e) {}
+function splitNote(s) {
+  // a code span and "e.g." never end a sentence: masked to the same length, then cut in the text itself
+  const mask = s.replace(/`[^`]*`/g, (m) => "x".repeat(m.length)).replace(/\b(e\.g|i\.e|etc|vs)\./g, (m) => m.slice(0, -1) + "x");
+  const m = /[.?!]["')\]\u201d]*\s+(?=\S)/.exec(mask);
+  return m ? [s.slice(0, m.index + m[0].length).trimEnd(), s.slice(m.index + m[0].length)] : [s, ""];
+}
+UI.splitNote = splitNote;
+function fillNote(beat) {
+  const note = $("note"), text = beat.note || "";
+  let [one, rest] = splitNote(text);
+  if (rest && /\?$/.test(text.trim()) && !/\?$/.test(beat.words || "")) (one = text), (rest = "");
+  // two layers in one place: all of it (unseen while closed, so the narration keeps its room and the
+  // picture never moves when More is tapped) and the first sentence over it, at the bottom
+  note.innerHTML = rest
+    ? '<span class="n-all" id="n-all">' + rich(one) + " " + rich(rest) + ' <button type="button" class="n-more" aria-controls="n-all">Less</button></span>' +
+      '<span class="n-one">' + rich(one) + ' <button type="button" class="n-more" aria-controls="n-all">More</button></span>'
+    : rich(one);
+  setMore(moreOpen, true);
+}
+function setMore(open, quiet) {
+  moreOpen = !!open;
+  const notes = $("notes"), btns = $("note").querySelectorAll(".n-more");
+  notes.classList.toggle("has-more", btns.length > 0);
+  notes.classList.toggle("more-open", moreOpen);
+  for (const btn of btns) {
+    btn.setAttribute("aria-expanded", moreOpen ? "true" : "false");
+    btn.title = btn.textContent === "Less" ? "Show only the first sentence" : "Show the rest of the narration";
+  }
+  if (quiet) return;
+  // the shown button keeps the keyboard's place
+  const shown = [...btns].find((x) => x.getClientRects().length && getComputedStyle(x).visibility !== "hidden");
+  if (shown && document.activeElement && document.activeElement.classList.contains("n-more")) shown.focus({ preventScroll: true });
+  try {
+    localStorage.setItem("deck.more", moreOpen ? "open" : "closed");
+  } catch (e) {}
+  if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty(); // the narration's height changed: lay the labels out again
+}
+UI.setMore = setMore;
+UI.moreOpen = () => moreOpen;
+
 function setNotes(on) {
   document.body.classList.toggle("no-notes", !on);
   $("b-notes").setAttribute("aria-pressed", on ? "true" : "false");
@@ -286,9 +346,10 @@ function onKey(e) {
   const tag = e.target && e.target.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
   const k = e.key;
-  const overlay = !$("overview").hidden || !$("help").hidden || !$("terms").hidden || !!(D.map && D.map.bigOpen && D.map.bigOpen());
+  const overlay = !$("overview").hidden || !$("help").hidden || !$("terms").hidden || trainingOpen() || !!(D.map && D.map.bigOpen && D.map.bigOpen());
   if (k === "Escape") {
     if (UI.peekOpen()) UI.unpeek();
+    else if (D.look && D.look.on() && !overlay) D.look.close();
     else if (D.strip && D.strip.drawerOpen()) D.strip.drawer(false);
     else if (overlay) closeOverlays();
     // the mission card is the cover page: Esc starts, as Start does
@@ -332,6 +393,8 @@ function onKey(e) {
 
 function closeOverlays() {
   // the keyboard goes back to the control that opened what was open
+  // (D83) Training gives the keyboard back to what opened it: the codex's row, the final card's link
+  if (trainingOpen()) return void closeTraining();
   const from = !$("terms").hidden ? $("b-terms") : !$("help").hidden ? $("b-help") : $("b-over");
   // (D54) the bigger map closes itself and gives the keyboard back to the small map
   if (D.map && D.map.bigOpen && D.map.bigOpen()) return void D.map.closeBig();
@@ -346,6 +409,7 @@ UI.toggleOverview = function () {
   const ov = $("overview");
   $("help").hidden = true;
   $("terms").hidden = true;
+  hideTraining();
   ov.hidden = !ov.hidden;
   if (!ov.hidden) {
     const cur = D.current();
@@ -358,6 +422,7 @@ UI.toggleOverview = function () {
 UI.toggleHelp = function () {
   $("overview").hidden = true;
   $("terms").hidden = true;
+  hideTraining();
   const h = $("help");
   h.hidden = !h.hidden;
   if (!h.hidden) {
@@ -441,8 +506,13 @@ function buildHelp() {
   }
   rows.push(["N", "Show or hide the narration"]);
   if (DECK.terms.length) {
-    rows.push(["T", "Terms: every term so far"]);
-    touch.push(["Tap the book, bottom right", "Terms: every term so far"]);
+    rows.push(["T", "Codex: the four tools, and every term"]);
+    touch.push(["Tap the book, bottom right", "Codex: the four tools, and every term"]);
+    // (D83) Training lives in the codex (and on the final card)
+    if (trainRows().length) {
+      rows.push(["T, then Training", "Your first feature for real: the steps to tick off"]);
+      touch.push(["The book, then Training", "Your first feature for real: the steps to tick off"]);
+    }
   }
   if (D.map && D.map.has && D.map.has()) {
     rows.push(["M", "The bigger map: where things are, and a jump to a chapter or a mistake"]);
@@ -455,43 +525,133 @@ function buildHelp() {
   // keys and colours side by side on a wide screen, so the whole key fits without scrolling; on a
   // phone the order is: the platform so far, places, colours, then touch and keys (style.css)
   $("help").innerHTML =
-    '<div class="help-in"><section class="help-keys"><h2 class="kbd">Keys</h2><div class="kbd">' + dl(rows) + '</div><h2 class="touch">Touch</h2><div class="touch">' + dl(touch) + "</div>" +
+    '<div class="help-in"><section class="help-keys"><p class="help-tour"><button type="button" id="help-tour">Show me around again</button></p><h2 class="kbd">Keys</h2><div class="kbd">' + dl(rows) + '</div><h2 class="touch">Touch</h2><div class="touch">' + dl(touch) + "</div>" +
     '</section><section class="help-colours"><h2>Colours</h2><p class="key-lead">The same look means the same thing at every stop.</p>' + colourKey() +
     '<p class="key-note">Screens are drawings of the real ones, with their real words. A screen tagged <b>sample</b> shows output written like a real run&rsquo;s, not captured from one. Cost figures are illustrative.</p>' +
     "</section>" + placesKey() + stripKey() + '<button type="button" id="help-close" class="help-close">Close</button><button type="button" class="help-close end">Close</button></div>';
   $("help").addEventListener("click", (e) => {
     if (e.target.classList.contains("help-close") || e.target.id === "help") closeOverlays();
+    // (D90) the tour again, on the step you are on
+    if (e.target.id === "help-tour" && UI.tour) {
+      closeOverlays();
+      UI.tour.replay();
+    }
   });
 }
 
-// ---- Terms: every term taught so far, in the order taught (ROUND8.md D17, point 4) ----
-// A step declares  term: { word, means }  (or a list). The list shows the terms of every step up
-// to the current one; the terms of the current stop are marked. Opened by the book beside "?"
-// (or T); closed by Close, Esc, T, or a tap outside it. While closed it is not on the page.
+// ---- The codex (ROUND8.md D17 point 4; D81): the four tool cards, then every term in the deck ----
+// A step declares  term: { word, means }  (or a list). The codex lists every term of the deck, by
+// chapter: a term met so far (taught at this step or before it, or on a step learned in any visit)
+// shows its meaning and a "Seen in step N" link that replays that step; a term not met yet is an
+// unlit row, its word and "Not met yet", with no meaning to hold now. The terms this step teaches are
+// marked New. Above them, Deck.toolCards (05-place.js): what each tool does, never does, and the
+// mistake to watch for. Opened by the book beside "?" (or T); closed by Close, Esc, T, or a tap
+// outside it. While closed it is not on the page.
+const TOOL_ROWS = [["does", "Does"], ["never", "Never"], ["watch", "Watch for"]];
+// (D84) a card is lit, like a term, once its `at` step (the step teaching the last term it leans on)
+// is met; until then it shows only its name and "Not met yet". n: the step number on screen
+function toolCardsHtml(n) {
+  const cards = Array.isArray(D.toolCards) ? D.toolCards : [];
+  if (!cards.length) return "";
+  return (
+    '<h3 class="codex-h">The tools</h3><div class="tool-cards">' +
+    cards
+      .map((c) => {
+        const ink = c.zone === "track" ? "var(--track-ink)" : "var(--z-" + esc(c.zone) + "-ink)";
+        const [sid, sb] = String(c.at || "").split("."), on = !c.at || !D.byId[sid] || termMet({ scene: sid, step: parseInt(sb, 10) || 0 }, n);
+        if (!on) return '<article class="tool-card unmet"><h4>' + esc(c.name) + '</h4><p class="tc-unmet">Not met yet</p></article>';
+        return (
+          '<article class="tool-card" style="--tc:' + ink + '"><h4>' + esc(c.name) + "</h4><dl>" +
+          TOOL_ROWS.map((r) => '<div class="tc-row"><dt>' + r[1] + "</dt><dd>" + rich(c[r[0]]) + "</dd></div>").join("") +
+          "</dl></article>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
 function buildTerms() {
   const box = $("terms");
   if (!box) return;
   box.innerHTML =
-    '<div class="terms-in"><header><h2>Terms</h2><p class="terms-count"></p><button type="button" class="terms-close">Close</button></header>' +
-    '<p class="terms-lead"></p><dl class="terms-list" tabindex="0"></dl></div>';
+    '<div class="terms-in"><header><h2>Codex</h2><p class="terms-count"></p><button type="button" class="terms-close">Close</button></header>' +
+    '<p class="terms-lead"></p><button type="button" class="codex-jump"></button>' +
+    '<div class="terms-list" tabindex="0">' + (Array.isArray(D.toolCards) && D.toolCards.length ? '<section class="codex-tools" aria-label="The four tools"></section>' : "") +
+    trainingRowHtml() + '<div class="codex-terms"></div></div></div>';
+  box.querySelector(".terms-list").addEventListener("scroll", fillJump, { passive: true });
   box.addEventListener("click", (e) => {
+    // (D84) the jump line: up to the tool cards and Training, or down to this step's New term(s)
+    const jump = e.target.closest(".codex-jump");
+    if (jump) {
+      const list = box.querySelector(".terms-list");
+      if (jump.dataset.to === "up") list.scrollTop = 0;
+      else if (jump.dataset.to === "new") list.scrollTop = newTermsTop(box);
+      fillJump();
+      return;
+    }
+    // (D83) the way into Training: the codex gives way to it, and Close comes back here
+    const tr = e.target.closest(".train-open");
+    if (tr) return void UI.openTraining(tr);
+    const seen = e.target.closest(".term-seen");
+    if (seen) {
+      closeOverlays();
+      D.nav.goto(seen.dataset.scene, parseInt(seen.dataset.step, 10) || 0);
+      return;
+    }
     if (e.target.classList.contains("terms-close") || e.target === box) closeOverlays();
   });
+}
+// the chapters the codex groups its terms by (as "All slides" names them): [{ name, from, to }]
+function codexGroups() {
+  const gl = DECK.gl, N = gl ? gl.goals.length : 0;
+  if (!gl || gl.chapters.length < 2) return [{ name: "", from: 0, to: Infinity }];
+  return gl.chapters.map((ch) => ({
+    name: ch.n === "optional" ? (ch.title || "Go deeper") + " (optional)" : ch.n === 0 ? "Your mission" : ch.n > N ? "Mission complete" : "Chapter " + ch.n + (ch.title ? ": " + ch.title : ""),
+    from: ch.from,
+    to: ch.to,
+  }));
+}
+// is a term met: taught at the step on screen or before it, or on a step learned (any visit) or seen (this visit)
+function termMet(t, n) {
+  const at = (DECK.startOf[t.scene] || 0) + t.step + 1, key = t.scene + "." + t.step, S = D.state;
+  return at <= n || !!(S.learned && S.learned[key]) || !!(S.seen && S.seen[key]);
 }
 function fillTerms() {
   const box = $("terms"), sc = D.current();
   if (!box || !sc) return;
-  const have = UI.termsAt(sc, D.state.beat), all = DECK.terms.length;
+  const n = UI.stepNumber(sc, D.state.beat), all = DECK.terms.length;
   const story = sc.act === "detail" ? D.byId[D.stations[sc.station].story] : sc;
-  box.querySelector(".terms-count").textContent = have.length + " of " + all;
-  box.querySelector(".terms-lead").textContent = have.length ? "Every term so far, in the order you met it." + (have.length < all ? " The rest are added as the steps explain them." : "") : "No terms yet. Each term is added here at the step that explains it.";
-  box.querySelector(".terms-list").innerHTML = have
-    .map((t) => '<div class="term' + (story && t.scene === story.id ? " here" : "") + '"><dt>' + rich(t.word) + "</dt><dd>" + rich(t.means) + "</dd></div>")
+  const nowB = sc.act === "detail" ? (story ? story.beats.length - 1 : -1) : D.state.beat;
+  const met = DECK.terms.filter((t) => termMet(t, n)).length;
+  const tools = box.querySelector(".codex-tools");
+  if (tools) tools.innerHTML = toolCardsHtml(n);
+  box.querySelector(".terms-count").textContent = met + " of " + all + " terms met";
+  const trc = box.querySelector(".train-open .train-done");
+  if (trc) trc.textContent = trainingDoneLine();
+  box.querySelector(".terms-lead").textContent = met
+    ? "A term lights up here at the step that explains it." + (met < all ? " Unlit ones come later: nothing to learn yet." : "")
+    : "No terms yet. Each one lights up here at the step that explains it.";
+  const row = (t) => {
+    const on = termMet(t, n), isNew = on && story && t.scene === story.id && t.step === nowB;
+    const where = UI.stepLabel(D.byId[t.scene], t.step);
+    if (!on) return '<div class="term unmet"><dt>' + rich(t.word) + '</dt><dd>Not met yet</dd></div>';
+    return (
+      '<div class="term met' + (isNew ? " new" : "") + '"><dt>' + rich(t.word) + (isNew ? ' <span class="term-new">New</span>' : "") + "</dt><dd>" + rich(t.means) +
+      '<button type="button" class="term-seen" data-scene="' + esc(t.scene) + '" data-step="' + t.step + '" aria-label="Seen in ' + esc(where) + ': watch it again">Seen in ' + esc(where) + "</button></dd></div>"
+    );
+  };
+  const groups = codexGroups()
+    .map((g) => ({ g, list: DECK.terms.filter((t) => { const i = (DECK.startOf[t.scene] || 0) + t.step; return i >= g.from && i <= g.to; }) }))
+    .filter((x) => x.list.length);
+  box.querySelector(".codex-terms").innerHTML = groups
+    .map((x) => '<section class="codex-group">' + (x.g.name ? '<h3 class="codex-h">' + esc(x.g.name) + "</h3>" : "") + "<dl>" + x.list.map(row).join("") + "</dl></section>")
     .join("");
 }
-// auditTerms(): for tools/audit.mjs. Opens the Terms list as the control does, measures it and
-// closes it again: { count (terms in the deck), shown (terms listed now), panel, close (the first
-// Close control), texts: [{ what, size, upper, l, t, r, b }], scrolls }.
+// auditTerms(): for tools/audit.mjs. Opens the codex as the control does, measures it and closes it
+// again: { count (terms in the deck), shown (terms met and listed with their meaning now), rows (every
+// term row, met or not), panel, close (the first Close control), texts: [{ what, size, upper, l, t, r,
+// b }], taps: [{ what, l, t, r, b }] (each "Seen in" link's tap area), scrolls }. Rows below the
+// list's fold are measured as laid out (they scroll into view).
 UI.auditTerms = function () {
   const box = $("terms");
   if (!box || !DECK.terms.length) return { count: 0 };
@@ -502,39 +662,318 @@ UI.auditTerms = function () {
     const b = el.getBoundingClientRect();
     return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) };
   };
-  const texts = [];
-  for (const el of box.querySelectorAll("h2, .terms-count, .terms-lead, dt, dd, .terms-close")) {
+  const texts = [], taps = [];
+  for (const el of box.querySelectorAll("h2, h3, h4, .terms-count, .terms-lead, dt, dd, .terms-close, .term-seen, .term-new, .tc-unmet, .codex-jump:not(.off)")) {
     if (el.hidden || !el.textContent.trim()) continue;
     const cs = getComputedStyle(el);
-    texts.push(Object.assign({ what: el.textContent.trim().slice(0, 40), size: Math.round(parseFloat(cs.fontSize) * 10) / 10, upper: cs.textTransform === "uppercase" }, r(el)));
+    // a dd's own words (not the link inside it)
+    const what = (el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.textContent : el.textContent).trim().slice(0, 40);
+    texts.push(Object.assign({ what, size: Math.round(parseFloat(cs.fontSize) * 10) / 10, upper: cs.textTransform === "uppercase" }, r(el)));
   }
+  for (const el of box.querySelectorAll(".term-seen")) {
+    const b = el.getBoundingClientRect(), after = getComputedStyle(el, "::after");
+    const h = Math.max(b.height, parseFloat(after.height) || 0);
+    taps.push({ what: el.textContent.trim(), l: Math.round(b.left), t: Math.round(b.top + b.height / 2 - h / 2), r: Math.round(b.right), b: Math.round(b.top + b.height / 2 + h / 2) });
+  }
+  // (D84) the jump line, when it has something to say
+  const jump = box.querySelector(".codex-jump:not(.off)");
+  if (jump) taps.push(Object.assign({ what: jump.textContent.trim().slice(0, 40) }, r(jump)));
   const list = box.querySelector(".terms-list");
-  const out = { count: DECK.terms.length, shown: box.querySelectorAll(".term").length, panel: r(box.querySelector(".terms-in")), close: r(box.querySelector(".terms-close")), texts, scrolls: list.scrollHeight > list.clientHeight + 1 };
+  const out = {
+    count: DECK.terms.length,
+    shown: box.querySelectorAll(".term.met").length,
+    rows: box.querySelectorAll(".term").length,
+    tools: box.querySelectorAll(".tool-card").length,
+    panel: r(box.querySelector(".terms-in")),
+    close: r(box.querySelector(".terms-close")),
+    texts,
+    taps,
+    scrolls: list.scrollHeight > list.clientHeight + 1,
+  };
   if (!was) closeOverlays();
   return out;
 };
+// (D84) the codex's jump line, pinned between the lead and the list, so nothing in the codex is out
+// of sight without a sign of it: scrolled down past the tool cards, it says they are above; at the
+// top with this step's New term(s) below the fold, it says so. Otherwise it keeps its room, empty,
+// so the list never moves when it changes
+function fillJump() {
+  const box = $("terms");
+  if (!box || box.hidden) return;
+  const btn = box.querySelector(".codex-jump"), list = box.querySelector(".terms-list");
+  if (!btn || !list) return;
+  const lr = list.getBoundingClientRect(), terms = box.querySelector(".codex-terms");
+  const above = terms && list.scrollTop > 4 && terms.getBoundingClientRect().top - lr.top < 2;
+  const fresh = box.querySelectorAll(".term.new"), first = fresh[0];
+  const below = !above && first && first.getBoundingClientRect().top > lr.bottom - 24;
+  const to = above ? "up" : below ? "new" : "";
+  btn.dataset.to = to;
+  btn.innerHTML = above
+    ? '<span aria-hidden="true">\u2191</span> The tool cards and Training'
+    : below
+      ? '<span aria-hidden="true">\u2193</span> New at this step: ' + [...fresh].map((el) => el.querySelector("dt").childNodes[0].textContent.trim()).map(esc).join(", ")
+      : "";
+  btn.classList.toggle("off", !to);
+  btn.tabIndex = to ? 0 : -1;
+  btn.setAttribute("aria-hidden", to ? "false" : "true");
+}
+UI.fillJump = fillJump;
+// how far the list scrolls to show this step's New term(s): just far enough, with the chapter's
+// heading when that fits, never cutting a row at the top edge (D81)
+function newTermsTop(box) {
+  const list = box.querySelector(".terms-list"), fresh = box.querySelectorAll(".term.new"), last = fresh[fresh.length - 1];
+  let top = 0;
+  if (last) {
+    const lr = list.getBoundingClientRect(), br = last.getBoundingClientRect();
+    const bottom = br.bottom - lr.top + list.scrollTop;
+    if (bottom > list.clientHeight) {
+      const y = (el) => el.getBoundingClientRect().top - lr.top + list.scrollTop;
+      const need = bottom - list.clientHeight + 8, firstTop = y(fresh[0]);
+      const g = fresh[0].closest(".codex-group"), h = g && g.querySelector(".codex-h");
+      const hTop = h ? y(h) : firstTop;
+      if (hTop >= need - 8 && bottom - hTop <= list.clientHeight) top = hTop;
+      else {
+        top = firstTop;
+        for (const el of box.querySelectorAll(".codex-h, .term")) {
+          const t = y(el);
+          if (t >= need) { top = Math.min(t, firstTop); break; }
+        }
+      }
+    }
+  }
+  return Math.max(0, top);
+}
 UI.toggleTerms = function () {
   const box = $("terms");
   if (!box || !DECK.terms.length) return;
   $("overview").hidden = true;
   $("help").hidden = true;
+  hideTraining();
   box.hidden = !box.hidden;
   if ($("b-terms")) $("b-terms").setAttribute("aria-expanded", box.hidden ? "false" : "true");
   if (!box.hidden) {
     fillTerms();
-    // the list scrolls inside the card (the header and Close stay): bring this stop's terms into view
-    // only as far as it must: the list starts at its top unless this stop's terms are below the fold
-    const list = box.querySelector(".terms-list"), here = box.querySelectorAll(".term.here"), last = here[here.length - 1];
-    const bottom = last ? last.offsetTop + last.offsetHeight - list.offsetTop : 0;
-    let top = bottom > list.clientHeight ? bottom - list.clientHeight + 4 : 0;
-    // ... and to the top of a term, so no term is cut in half at the list's upper edge
-    if (top > 0) for (const t of list.children) if (t.offsetTop - list.offsetTop >= top) {
-      top = t.offsetTop - list.offsetTop;
-      break;
-    }
-    list.scrollTop = top;
+    // the codex scrolls inside the card (the header, Close and the jump line stay). It opens at its
+    // top, on the tool cards, unless this step teaches a term: then it scrolls just far enough to show
+    // the New one(s), and the jump line says the tool cards and Training are above (D84)
+    const list = box.querySelector(".terms-list");
+    list.scrollTop = newTermsTop(box);
+    fillJump();
     box.querySelector("button").focus({ preventScroll: true });
   } else if ($("b-terms")) $("b-terms").focus({ preventScroll: true });
+};
+
+// ---- Training: your first feature (ROUND8.md D83) ----
+// Chapter 2 done for real, in the learner's own dev (sandbox) environment: Deck.training's rows
+// (05-place.js) in the story's order, each a box to tick, one plain line, and a quiet link that plays
+// the step that taught it. The ticks are kept in this browser ("deck.train", every access in
+// try/catch; without storage they last while the page is open). A plain "N of M done" line, no
+// score. Reset clears the ticks only after a second tap ("Clear ticks"). Opened from the codex (a row
+// under the tool cards) and from the final card (a quiet link); closed by Close, Esc or a tap outside.
+// Start again and Start from the beginning leave the ticks alone: they are the learner's real work.
+const TRAIN_KEY = "deck.train";
+const TRAIN = { done: null, from: null, asking: false };
+const trainRows = () => (Array.isArray(D.training) ? D.training : []);
+function trainLoad() {
+  if (TRAIN.done) return TRAIN.done;
+  let list = [];
+  try {
+    const v = JSON.parse(localStorage.getItem(TRAIN_KEY) || "[]");
+    if (Array.isArray(v)) list = v.filter((x) => typeof x === "string");
+  } catch (e) {}
+  TRAIN.done = new Set(list);
+  return TRAIN.done;
+}
+function trainSave() {
+  const ids = trainRows().map((r) => r.id).filter((id) => TRAIN.done.has(id));
+  try {
+    if (ids.length) localStorage.setItem(TRAIN_KEY, JSON.stringify(ids));
+    else localStorage.removeItem(TRAIN_KEY);
+  } catch (e) {}
+}
+const trainingCount = () => {
+  const d = trainLoad();
+  return trainRows().filter((r) => d.has(r.id)).length;
+};
+const trainingDoneLine = () => trainingCount() + " of " + trainRows().length + " done";
+const trainingOpen = () => !!$("training") && !$("training").hidden;
+function hideTraining() {
+  const box = $("training");
+  if (box) box.hidden = true;
+  TRAIN.asking = false;
+}
+// the codex's way in: one row under the tool cards
+function trainingRowHtml() {
+  if (!trainRows().length) return "";
+  return (
+    '<section class="codex-train" aria-label="Training"><h3 class="codex-h">Training</h3>' +
+    '<button type="button" class="train-open"><b>Training: your first feature</b><span class="train-sub">The real steps, to tick off in your own __DECK_ENV_DEV__ environment</span><span class="train-done"></span></button></section>'
+  );
+}
+function buildTraining() {
+  const box = $("training");
+  if (!box || !trainRows().length) return;
+  box.innerHTML =
+    '<div class="train-in"><header><h2>Training: your first feature</h2><button type="button" class="train-close">Close</button></header>' +
+    '<p class="train-count" aria-live="polite"></p><p class="train-lead"></p>' +
+    '<div class="train-list" tabindex="0"><ol class="train-steps"></ol>' + (D.trainingAfter ? '<p class="train-after">' + rich(D.trainingAfter) + "</p>" : "") + '<div class="train-foot"></div></div></div>';
+  box.addEventListener("change", (e) => {
+    const cb = e.target.closest('input[type="checkbox"]');
+    if (!cb) return;
+    const d = trainLoad();
+    if (cb.checked) d.add(cb.value);
+    else d.delete(cb.value);
+    trainSave();
+    cb.closest(".train-step").classList.toggle("done", cb.checked);
+    TRAIN.asking = false;
+    fillTrainingCount();
+  });
+  box.addEventListener("click", (e) => {
+    const seen = e.target.closest(".train-seen");
+    if (seen) {
+      TRAIN.from = null;
+      hideTraining();
+      D.nav.goto(seen.dataset.scene, parseInt(seen.dataset.step, 10) || 0);
+      return;
+    }
+    const foot = (sel) => {
+      fillTrainingFoot();
+      const b = box.querySelector(sel);
+      if (b) b.focus({ preventScroll: true });
+    };
+    if (e.target.closest(".train-reset")) return void ((TRAIN.asking = true), foot(".train-keep"));
+    if (e.target.closest(".train-keep")) return void ((TRAIN.asking = false), foot(".train-reset"));
+    if (e.target.closest(".train-clear")) {
+      trainLoad().clear();
+      trainSave();
+      TRAIN.asking = false;
+      fillTraining();
+      const first = box.querySelector('input[type="checkbox"]');
+      if (first) first.focus({ preventScroll: true });
+      return;
+    }
+    if (e.target.closest(".train-close") || e.target === box) closeTraining();
+  });
+}
+function fillTrainingCount() {
+  const box = $("training");
+  if (!box) return;
+  box.querySelector(".train-count").textContent = trainingDoneLine();
+  fillTrainingFoot();
+}
+function fillTrainingFoot() {
+  const f = $("training").querySelector(".train-foot"), n = trainingCount();
+  f.innerHTML = !n
+    ? ""
+    : TRAIN.asking
+      ? '<p class="train-ask-clear">Clear all ' + n + (n === 1 ? " tick?" : " ticks?") + '</p><button type="button" class="train-clear">Clear ticks</button><button type="button" class="train-keep">Keep them</button>'
+      : '<button type="button" class="train-reset">Reset</button>';
+}
+function fillTraining() {
+  const box = $("training");
+  if (!box) return;
+  const d = trainLoad(), keeps = !!(D.store && D.store.works && D.store.works());
+  box.querySelector(".train-lead").textContent =
+    "Chapter 2 for real, in your own __DECK_ENV_DEV__ (sandbox) environment. Tick each step when you finish it" +
+    (keeps ? "; this browser keeps your ticks." : ". This browser can't keep them, so they last while the page is open.");
+  box.querySelector(".train-steps").innerHTML = trainRows()
+    .map((r, i) => {
+      const [sid, sb] = String(r.at || "").split("."), sc = D.byId[sid], b = parseInt(sb, 10) || 0;
+      const where = sc ? UI.stepLabel(sc, b) : "", on = d.has(r.id);
+      return (
+        '<li class="train-step' + (on ? " done" : "") + '"><label class="train-tick"><input type="checkbox" value="' + esc(r.id) + '"' + (on ? " checked" : "") + ">" +
+        '<span class="train-box" aria-hidden="true">' + CHECK + '</span><span class="train-text"><span class="train-do"><span class="train-n">' + (i + 1) + ".</span> " + rich(r.do) + "</span>" +
+        (r.ask ? '<span class="train-ask">Ask your team how</span>' : "") + '<span class="train-how">' + rich(r.how) + "</span></span></label>" +
+        (sc ? '<button type="button" class="train-seen" data-scene="' + esc(sid) + '" data-step="' + b + '" aria-label="Taught in ' + esc(where) + ': watch it again">Taught in ' + esc(where) + "</button>" : "") +
+        "</li>"
+      );
+    })
+    .join("");
+  fillTrainingCount();
+}
+// UI.openTraining(from): from the codex's row or the final card's link; Close gives the keyboard
+// back there (to the codex, opened again, when it came from the codex)
+UI.openTraining = function (from) {
+  const box = $("training");
+  if (!box || !trainRows().length) return;
+  $("overview").hidden = true;
+  $("help").hidden = true;
+  $("terms").hidden = true;
+  if ($("b-terms")) $("b-terms").setAttribute("aria-expanded", "false");
+  TRAIN.from = from || document.activeElement;
+  TRAIN.asking = false;
+  fillTraining();
+  box.hidden = false;
+  box.querySelector(".train-list").scrollTop = 0;
+  box.querySelector(".train-close").focus({ preventScroll: true });
+};
+function closeTraining() {
+  const from = TRAIN.from;
+  hideTraining();
+  TRAIN.from = null;
+  if (from && from.closest && from.closest("#terms")) {
+    UI.toggleTerms();
+    const row = $("terms").querySelector(".train-open");
+    if (row) row.focus({ preventScroll: false });
+    return;
+  }
+  const to = from && document.contains(from) ? from : $("b-over");
+  if (to) to.focus({ preventScroll: true });
+}
+UI.closeTraining = () => trainingOpen() && closeTraining();
+// for Deck.test.reset (a fresh visit keeps nothing): the ticks forgotten here and in this browser
+UI.trainingForget = function () {
+  TRAIN.done = new Set();
+  trainSave();
+  if (trainingOpen()) fillTraining();
+};
+// auditTraining(): for tools/audit.mjs. Opens Training as the codex does, measures it and closes it:
+// { rows, panel, close, texts: [{ what, size, upper, l, t, r, b }], taps: [{ what, l, t, r, b }] (each
+// box's row and each "Taught in" link's tap area), sw, vw }
+UI.auditTraining = function () {
+  const box = $("training");
+  if (!box || !trainRows().length) return { rows: 0 };
+  const was = trainingOpen();
+  if (!was) UI.openTraining(null);
+  const r = (el) => {
+    if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return { l: Math.round(b.left), t: Math.round(b.top), r: Math.round(b.right), b: Math.round(b.bottom) };
+  };
+  const texts = [], taps = [];
+  for (const el of box.querySelectorAll("h2, .train-count, .train-lead, .train-do, .train-how, .train-ask, .train-close, .train-seen, .train-after")) {
+    if (!el.textContent.trim()) continue;
+    const cs = getComputedStyle(el);
+    texts.push(Object.assign({ what: el.textContent.trim().slice(0, 40), size: Math.round(parseFloat(cs.fontSize) * 10) / 10, upper: cs.textTransform === "uppercase" }, r(el)));
+  }
+  for (const el of box.querySelectorAll(".train-tick")) taps.push(Object.assign({ what: el.textContent.trim().slice(0, 40) }, r(el)));
+  for (const el of box.querySelectorAll(".train-seen")) {
+    const b = el.getBoundingClientRect(), after = getComputedStyle(el, "::after");
+    const h = Math.max(b.height, parseFloat(after.height) || 0);
+    taps.push({ what: el.textContent.trim(), l: Math.round(b.left), t: Math.round(b.top + b.height / 2 - h / 2), r: Math.round(b.right), b: Math.round(b.top + b.height / 2 + h / 2) });
+  }
+  // (D84) Reset, then Clear ticks and Keep them, measured with one box ticked (put back after)
+  const d = trainLoad(), had = new Set(d), first = trainRows()[0];
+  if (first && !d.has(first.id)) {
+    d.add(first.id);
+    fillTraining();
+    for (const sel of [".train-reset", ".train-clear", ".train-keep"]) {
+      if (sel === ".train-clear") (TRAIN.asking = true), fillTrainingFoot();
+      const el = box.querySelector(sel);
+      if (el) taps.push(Object.assign({ what: el.textContent.trim() }, r(el)));
+    }
+    d.clear();
+    for (const x of had) d.add(x);
+    TRAIN.asking = false;
+    fillTraining();
+  }
+  const list = box.querySelector(".train-list");
+  const out = { rows: box.querySelectorAll(".train-step").length, want: trainRows().length, panel: r(box.querySelector(".train-in")), close: r(box.querySelector(".train-close")), texts, taps, scrolls: list.scrollHeight > list.clientHeight + 1, sw: document.documentElement.scrollWidth, vw: window.innerWidth };
+  if (!was) {
+    TRAIN.from = null;
+    hideTraining();
+  }
+  return out;
 };
 
 // "Places": the four zones' marks, names and one-line meanings (ROUND8-ZONES.md 1.5).
@@ -617,10 +1056,14 @@ UI.rects = function () {
   add("caption", "caption", $("caption"));
   // a part's opening line is judged as the step's words, like the caption
   add("part", "caption", $("part"));
+  // (D79) the objective line over the headline is judged as the step's words too
+  add("objective", "caption", $("objective"));
   const ask = $("words");
   if (ask && ask.dataset.ask === "1" && document.body.classList.contains("mode-story")) {
     // the "Think first" chip is drawn by CSS (::before): the room above the headline
-    const w = ask.getBoundingClientRect(), hl = $("headline").getBoundingClientRect();
+    const w0 = ask.getBoundingClientRect(), hl = $("headline").getBoundingClientRect(), ob = $("objective");
+    // (D79) the chip stands under the objective line, when there is one
+    const w = { left: w0.left, top: ob && !ob.hidden ? ob.getBoundingClientRect().bottom + 4 : w0.top };
     if (hl.top - w.top > 8) out.push({ id: "think", kind: "choice", l: w.left, t: w.top, r: w.left + 110, b: hl.top - 4, lines: [{ l: w.left, t: w.top, r: w.left + 110, b: hl.top - 4 }], size: 12, text: "Think first", chrome: true });
   }
   // a card (Version 7): the labels keep off it, and the audit knows it
@@ -910,6 +1353,85 @@ window.addEventListener("resize", () => {
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
 });
 
+// (D87) the chapter marks: a thin line of the whole story beside the count, filled as far as this
+// step, with a small upright mark where each chapter starts (a stop whose first step is a chapter's
+// card). Drawing only: the count says the numbers; the marks carry none, so nothing reads as a score.
+function chapterLine(sc, b, detail) {
+  const el = $("chline");
+  if (!el) return;
+  const n = detail ? 0 : UI.stepNumber(sc, b), N = DECK.steps;
+  const on = !!n && !sc.optional && N > 1;
+  el.hidden = !on;
+  if (!on) return;
+  if (!el.dataset.built) {
+    el.dataset.built = "1";
+    for (const s of D.story || []) {
+      const c = s.beats && s.beats[0] && s.beats[0].card;
+      if (s.optional || !c || typeof c !== "object" || c.kind !== "chapter") continue;
+      const m = document.createElement("b");
+      m.className = "chl-mark";
+      m.dataset.at = String(DECK.startOf[s.id] + 1);
+      m.style.left = ((DECK.startOf[s.id] / (N - 1)) * 100).toFixed(2) + "%";
+      el.appendChild(m);
+    }
+  }
+  el.querySelector(".chl-fill").style.width = (((n - 1) / (N - 1)) * 100).toFixed(2) + "%";
+  let cur = null;
+  for (const m of el.querySelectorAll(".chl-mark")) {
+    m.classList.toggle("was", +m.dataset.at <= n);
+    if (+m.dataset.at <= n) cur = m;
+    m.classList.remove("on");
+  }
+  if (cur) cur.classList.add("on");
+}
+UI.chapterLine = () => [...document.querySelectorAll("#chline .chl-mark")].map((m) => +m.dataset.at);
+
+// (D87) Look around this district: one quiet text link on a story step whose zone is a district
+// (D.look.zoneOf); while the viewer looks round, the same control reads "Back to the step"
+const LOOK_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/></svg>';
+UI.lookChanged = function () {
+  const el = $("look");
+  if (!el || !D.look) return;
+  const sc = D.current ? D.current() : null;
+  const z = sc ? D.look.zoneOf(sc, D.state.beat) : null, on = D.look.on();
+  const show = !!(on || z) && !document.body.classList.contains("bare");
+  el.hidden = !show;
+  document.body.classList.toggle("looking", !!on);
+  // a phone opens it from the drawer (the stop's name in the top line)
+  const dl = document.querySelector("#drawer .dr-look");
+  if (dl) {
+    dl.hidden = !z || !!on;
+    const dk = z ? "look:" + z : "";
+    if (z && dl.dataset.k !== dk) {
+      dl.dataset.k = dk;
+      dl.innerHTML = LOOK_ICON + "<span>Look around</span>";
+      dl.setAttribute("aria-label", "Look around the " + D.zones[z].name + " district");
+    }
+  }
+  if (!show) return;
+  const name = esc(D.zones[on || z].name);
+  const k = (on ? "back:" : "look:") + name;
+  if (el.dataset.k !== k) {
+    el.dataset.k = k;
+    el.innerHTML = on ? ICON.prev + "<span>Back to the step</span>" : LOOK_ICON + "<span>Look around " + name + "</span>";
+    el.setAttribute("aria-label", on ? "Back to the step" : "Look around the " + name + " district");
+    el.title = on ? "Back to the step (Esc)" : "See the whole " + name + " district; the step waits";
+    el.classList.toggle("back", !!on);
+    if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
+  }
+};
+UI.toggleLook = function () {
+  if (!D.look) return;
+  const wasOn = !!D.look.on();
+  if (wasOn) D.look.close();
+  else D.look.open(D.look.zoneOf(D.current(), D.state.beat));
+  const el = $("look");
+  if (el && !el.hidden) el.focus({ preventScroll: true });
+  // said to a screen reader only (a toast would cover the control on a phone)
+  const say = $("look-say");
+  if (say) say.textContent = D.look.on() ? "Looking around " + D.zones[D.look.on()].name + ". The step waits; Back to the step, or Escape, goes on." : "Back to the step.";
+};
+
 // show(scene, beatIndex, { instant }): put this step's words and panels on screen.
 UI.show = function (sc, b, o) {
   o = o || {};
@@ -945,8 +1467,10 @@ UI.show = function (sc, b, o) {
     p3.innerHTML = W3.map((w, i) => {
       const on = lit.indexOf(i + 1) >= 0;
       // the whole stop once, for a screen reader; the pill's parts are drawing only
-      return '<li class="' + (on ? "on" : "") + '"' + (on && lit.length === 1 ? ' aria-current="step"' : "") + '><span class="vh">Stop ' + (i + 1) + " of 3: " + esc(w[0]) + ", " + esc(w[1]) + (on ? " (here)" : "") + '</span><i aria-hidden="true">' + (i + 1) + '</i><b aria-hidden="true">' + esc(w[0]) + '</b><span class="p3w" aria-hidden="true"> · ' + esc(w[1]) + "</span></li>";
+      // (D80) a small tick once every story step in the district is learned
+      return '<li data-d="' + ["github", "spacelift", "databricks"][i] + '" class="' + (on ? "on" : "") + '"' + (on && lit.length === 1 ? ' aria-current="step"' : "") + '><span class="vh">Stop ' + (i + 1) + " of 3: " + esc(w[0]) + ", " + esc(w[1]) + (on ? " (here)" : "") + '</span><span class="vh p3s"></span><i aria-hidden="true">' + (i + 1) + '</i><b aria-hidden="true">' + esc(w[0]) + '</b><span class="p3w" aria-hidden="true"> · ' + esc(w[1]) + '</span><s class="p3t" aria-hidden="true">' + CHECK + "</s></li>";
     }).join("");
+    UI.districtsLit();
     p3.hidden = !lit.length;
     $("eyebrow").classList.toggle("has-path3", !!lit.length);
   }
@@ -973,6 +1497,8 @@ UI.show = function (sc, b, o) {
       if (n) count.setAttribute("aria-label", "Step " + n + " of " + DECK.steps);
     }
   }
+  chapterLine(sc, b, detail);
+  UI.lookChanged();
   $("pips").innerHTML = sc.beats.length > 1 ? sc.beats.map((_, i) => "<i" + (i === b ? ' class="on"' : i < b ? ' class="was"' : "") + "></i>").join("") : "";
 
   // a part's opening line (ROUND8-OVERVIEW section 2): the top line of the part's first step's words
@@ -980,6 +1506,14 @@ UI.show = function (sc, b, o) {
   if (part) {
     part.innerHTML = !detail && beat.part ? rich(beat.part) : "";
     part.hidden = !part.innerHTML;
+  }
+  // (D79) the objective: what the learner is doing on this step, as a goal, over the headline. A
+  // card shows none (the card says what its chapter is for), nor does a page behind a stop.
+  const obj = $("objective");
+  if (obj) {
+    const goal = !detail && !beat.card && beat.objective ? beat.objective : "";
+    obj.querySelector(".ob-t").innerHTML = rich(goal);
+    obj.hidden = !goal;
   }
   const h = $("headline");
   h.innerHTML = rich(detail ? sc.title : beat.words || sc.title);
@@ -1000,6 +1534,10 @@ UI.show = function (sc, b, o) {
   document.body.classList.toggle("has-doit", !detail && !!beat.doit);
   // a question with choices: a smaller headline, so the choices, the narration and the picture all fit
   document.body.classList.toggle("has-predict", !detail && !!beat.predict);
+  // (D82) a mistake's question in chapter 3 is an encounter: an "Encounter" tag in the mistake red heads
+  // the question, the scene falls back further, and a wrong pick can be seen again
+  const enc = !detail && !!beat.predict && !!beat.encounter;
+  document.body.classList.toggle("encounter", enc);
   const choice = $("choice");
   choice.replaceChildren();
   choice.hidden = true;
@@ -1010,7 +1548,8 @@ UI.show = function (sc, b, o) {
     choice.dataset.kind = "predict";
     choice.innerHTML =
       // the portrait slot only where a guide's face exists (Round 7); Round 8 has no portrait (GROUNDED 6.2)
-      '<div class="coach">' + (D.guideFace ? '<span class="face"></span>' : "") + '<p class="lead"><i class="q-dot" aria-hidden="true"></i>Your turn · tap an answer</p></div><ol>' +
+      '<div class="coach">' + (D.guideFace ? '<span class="face"></span>' : "") +
+      (enc ? '<div class="lead-row"><span class="enc-tag">Encounter</span>' : "") + '<p class="lead"><i class="q-dot" aria-hidden="true"></i>Your turn · tap an answer</p>' + (enc ? "</div>" : "") + "</div><ol>" +
       beat.predict.options.map((t, i) => '<li><button type="button" data-pick="' + i + '"><kbd>' + (i + 1) + "</kbd><span>" + rich(t) + "</span></button></li>").join("") +
       '</ol><p class="why" hidden></p>';
     UI.setFace("clue");
@@ -1037,7 +1576,7 @@ UI.show = function (sc, b, o) {
   call.innerHTML = detail && beat.callout ? rich(beat.callout) : "";
   call.hidden = !call.innerHTML;
 
-  $("note").innerHTML = rich(beat.note || "");
+  fillNote(beat);
 
   const pan = $("panels");
   pan.hidden = !detail;
@@ -1085,7 +1624,7 @@ UI.show = function (sc, b, o) {
   if (tb) {
     const fresh = !detail && DECK.terms.some((t) => t.scene === sc.id && t.step === b);
     tb.classList.toggle("has-new", fresh);
-    tb.title = (fresh ? "A new term on this step. " : "") + "Terms so far (T)";
+    tb.title = (fresh ? "A new term on this step. " : "") + "Codex: tools and terms (T)";
     if (!$("terms").hidden) fillTerms();
   }
 
@@ -1139,6 +1678,10 @@ UI.showPick = function (sc, b, i, o) {
   // answered by Next (nobody picked): the right one is marked and the why stands under "The
   // answer", never "Not quite" (ROUND8-INTERACTION section 5)
   why.innerHTML = (revealed ? '<b class="lbl">The answer</b>' : i === beat.predict.answer ? "<b>Right.</b> " : "<b>Not quite.</b> ") + rich(beat.predict.why || "");
+  // (D82) an encounter costs nothing: a wrong pick can see the moment again, its choices open (no count
+  // of tries, nothing kept against the learner); the right answer only explains
+  if (beat.encounter && !revealed && i !== beat.predict.answer)
+    why.insertAdjacentHTML("beforeend", ' <button type="button" class="retry" data-retry="1">See it again</button>');
   why.hidden = false;
   choice.dataset.revealed = revealed ? "1" : "0";
   UI.setFace(i === beat.predict.answer ? "right" : "answer");
@@ -1183,7 +1726,9 @@ const deeperLine = (c, op) => {
 // no link). Daily Drill's copy sets "./", its home, so a viewer who finished goes on to its open
 // questions and tutor in the same tab.
 const DRILL_LINK = "__DECK_DRILL_LINK__";
+const SAVE_GLYPH = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h8v11l-4-3-4 3z"/></svg>';
 const CHECK = '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.6l2.7 2.7L10 3.2"/></svg>';
+UI.beat = () => beatOf(); // (D90) the tour asks what the step is
 const beatOf = () => {
   const sc = D.current && D.order ? D.current() : null;
   return sc && sc.act !== "detail" ? sc.beats[D.state.beat] || null : null;
@@ -1218,6 +1763,18 @@ UI.goalInfo = function () {
   });
 };
 
+// (D80) the route bar's ticks: a stop whose district is fully learned (D.lit) carries a small tick
+UI.districtsLit = function () {
+  const p3 = $("path3");
+  if (!p3 || !D.lit) return;
+  for (const li of p3.querySelectorAll("li[data-d]")) {
+    const done = D.lit(li.dataset.d) >= 1;
+    li.classList.toggle("learned", done);
+    const sr = li.querySelector(".p3s");
+    if (sr) sr.textContent = done ? " (learned)" : "";
+  }
+};
+
 // ---- the cards (the mission, a chapter, the final card): steps of their own ----
 function buildCard() {
   const el = $("card");
@@ -1239,6 +1796,7 @@ function buildCard() {
     if (act === "again") return void D.nav.restart();
     if (act === "back") return void UI.backToFinal();
     if (act === "review") return void UI.toggleOverview();
+    if (act === "train") return void UI.openTraining(b);
     if (act === "goal") {
       const g = DECK.gl && DECK.gl.goals[parseInt(b.dataset.goal, 10) - 1];
       if (g && g.card) D.nav.goto(g.card.scene, g.card.beat);
@@ -1256,19 +1814,24 @@ const ringGlyph = (n) =>
 function cardHtml(c, sc, b) {
   const gl = DECK.gl, goals = gl ? gl.goals : (D.goals && D.goals.list) || [];
   const btn = (act, words, primary, extra) => '<button type="button" data-act="' + act + '"' + (primary ? ' class="primary"' : "") + (extra || "") + ">" + words + "</button>";
+  // (D80) a save point: one calm line on a chapter card and the final card, above the buttons. It
+  // says the place is saved only when this browser can keep it
+  const savePoint = () => '<p class="cd-save">' + SAVE_GLYPH + "<span>" + (D.store && D.store.works && D.store.works() ? "A good place to stop. Your place is saved." : "A good place to stop.") + "</span></p>";
   if (c.kind === "mission") {
     const resume = UI.resumeAt > 1;
     return (
-      '<div class="cd-scroll">' +
+      '<div class="cd-scroll' + (resume ? " is-resume" : "") + '">' +
+      // (D80) a returning viewer: where they were, before anything else
+      (resume && UI.lastTime ? '<p class="cd-lasttime"><b>Last time:</b> ' + rich(UI.lastTime) + "</p>" : "") +
       '<p class="cd-head">' + esc(plain(c.header || "YOUR MISSION")) + "</p>" +
       '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
       (Array.isArray(c.rows) ? c.rows.map((r) => '<p class="cd-row">' + cardRich(r) + "</p>").join("") : "") +
       (c.lead ? '<p class="cd-lead">' + cardRich(plain(c.lead)) + "</p>" : "") +
       (goals.length ? '<ol class="cd-goals">' + goals.map((g) => '<li data-goal="' + g.n + '"><b class="cd-n">' + CIRCLED[g.n - 1] + "</b><span>" + rich(g.long) + "</span></li>").join("") + "</ol>" : "") +
-      (c.how ? '<p class="cd-how">' + cardRich(howMinutes(c.how)) + "</p>" : "") +
+      (c.how ? '<p class="cd-how">' + cardRich(howMinutes(UI.tour && UI.tour.fresh ? String(c.how).replace("Tap Next or swipe to go on.", "A short tour shows you around after Start.") : c.how)) + "</p>" : "") +
       "</div>" +
       '<div class="cd-btns">' +
-      (resume ? btn("resume", UI.resumeIn ? "Continue in " + esc(UI.resumeIn) : "Continue from step " + UI.resumeAt, true) + btn("over", "Start over", false) : btn("start", esc(plain(c.button || "Start")), true)) +
+      (resume ? btn("resume", UI.resumeIn ? "Pick up in " + esc(UI.resumeIn) : "Pick up at step " + UI.resumeAt, true) + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : btn("start", esc(plain(c.button || "Start")), true)) +
       "</div>"
     );
   }
@@ -1302,7 +1865,9 @@ function cardHtml(c, sc, b) {
       // (Version 8, D47) the closing chapter's Check yourself, under its lesson
       (UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
       "</div>" +
-      '<div class="cd-btns">' + btn("next", "Go on", true) + "</div>"
+      // (the save point stands beside Go on: no extra height on a phone's card)
+      // (chapter 1's card is the deck's second step: no stop is due there yet)
+      '<div class="cd-btns">' + btn("next", "Go on", true) + (c.goal > 1 ? savePoint() : "") + "</div>"
     );
   }
   // the final card: (Version 8, D47) chapter 3's Check yourself and the final check first, in the
@@ -1325,11 +1890,14 @@ function cardHtml(c, sc, b) {
       : "") +
     // (D61) the way on to Daily Drill ends the last line, a same-tab link: on a wide screen it adds no
     // line to a card that is already full (a row of its own made the card scroll at 1440x900)
-    (!ck.gate && c.last ? '<p class="cd-last">' + cardRich(c.last) + (DRILL_LINK ? ' <a class="cd-drill" href="' + esc(DRILL_LINK) + '">Practise in Daily Drill</a>' : "") + "</p>" : "") +
+    (!ck.gate && c.last ? '<p class="cd-last">' + cardRich(c.last) + (DRILL_LINK ? ' <a class="cd-drill" href="' + esc(DRILL_LINK) + '">Practise in Daily Drill</a>' : "") +
+      // (D83) the way into Training: a quiet link at the end of the last line, not a button of the row
+      (trainRows().length ? ' <button type="button" class="cd-train" data-act="train">Training: your first feature</button>' : "") + "</p>" : "") +
     "</div>" +
     // (Version 12, D51 point 3) the way into Go deeper, optional: its line stands with the buttons,
     // never below the fold, and Go deeper › is Next
     (!ck.gate && deeper ? '<p class="cd-deeper">' + cardRich(deeperLine(c, deeper)) + "</p>" : "") +
+    savePoint() +
     '<div class="cd-btns">' + (ck.gate ? btn("skipcheck", "Skip to the summary", true) : (deeper ? btn("next", "Go deeper ›", true) + btn("again", "Start again", false) : btn("again", "Start again", true)) + btn("review", "Review a chapter", false)) + "</div>"
   );
 }
@@ -1548,7 +2116,7 @@ UI.frame = function () {
   }
   // Next breathes when the step has finished and nothing else asks for the viewer
   const next = $("b-next");
-  const ready = !!next && sc.act !== "detail" && S.p >= 1 && S.delay <= 0 && !D.waiting() && !cardKind() && !PEEK.open && !UI.atEnd() && !next.disabled;
+  const ready = !!next && sc.act !== "detail" && S.p >= 1 && S.delay <= 0 && !D.waiting() && !cardKind() && !PEEK.open && !UI.atEnd() && !next.disabled && !UI.touring;
   if (ready !== UI._ready) {
     UI._ready = ready;
     next.classList.toggle("ready", ready);
@@ -1559,7 +2127,8 @@ UI.frame = function () {
     if (!next.querySelector(".nx-say")) next.insertAdjacentHTML("afterbegin", '<span class="nx-say">Next</span>');
     next.classList.add("say");
   }
-  coachMark(b);
+  if (!UI.touring) coachMark(b);
+  if (UI.tour) UI.tour.frame(); // (D90) the first-visit tour
   if (UI.checkFrame) UI.checkFrame();
 };
 // any input: the coach mark goes (and is remembered), and so does the word "Next"
@@ -1632,7 +2201,9 @@ UI.auditUI = function () {
     out.card = {
       kind: card.dataset.kind, rect: box(inner), scrolls: !!scroll && scroll.scrollHeight > scroll.clientHeight + 1,
       buttons: [...card.querySelectorAll(".cd-btns button")].map((x) => ({ text: x.textContent.trim(), rect: box(x) })),
-      texts: texts(card, ".cd-head span, .cd-head, .cd-title, .cd-row, .cd-lead, .cd-goals li span, .cd-how, .cd-done span, .cd-youll, .cd-len, .cd-last, .cd-btns button"),
+      texts: texts(card, ".cd-head span, .cd-head, .cd-title, .cd-row, .cd-lead, .cd-goals li span, .cd-how, .cd-done span, .cd-youll, .cd-len, .cd-last, .cd-lasttime, .cd-save, .cd-btns button"),
+      save: ((card.querySelector(".cd-save") || {}).textContent || "").trim(),
+      lastTime: ((card.querySelector(".cd-lasttime") || {}).textContent || "").trim(),
       above: Math.round(Math.max(top.bottom, strip ? strip.b : 0)),
     };
   }

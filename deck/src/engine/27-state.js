@@ -22,7 +22,7 @@ D.parts = D.parts || {};
 const c01 = U.clamp01;
 const col = (c) => new THREE.Color(T[c] || c);
 const mix = (a, b, k) => col(a).lerp(col(b), k);
-const CARD = "#2b2941", TRAY = "#1f1d30";
+const CARD0 = "#2b2941", TRAY0 = "#1f1d30";
 
 // the numbers (scene units; a unit's body is 1.9 wide and 0.84 high)
 const N = {
@@ -79,6 +79,8 @@ D.parts.stateCard = function (kit, o) {
   g.name = "stateCard";
   const y0 = hasTray ? N.sink : 0; // the card's lower edge
   const fz = N.CT / 2 + 0.008;
+  // (D86) o.colors { card, tray }: the district's own colours (Databricks on Azure: navy)
+  const CARD = (o.colors && o.colors.card) || CARD0, TRAY = (o.colors && o.colors.tray) || TRAY0;
   const C = {
     edge: mix(CARD, "bone", 0.66), edgeT: mix(TRAY, "bone", 0.4), bar: mix(CARD, "bone", 0.82), title: mix(CARD, "bone", 0.36),
     track: col("track"), write: col("write"), lock: col("boneLight"), old: mix(CARD, "bone", 0.34),
@@ -278,6 +280,7 @@ D.parts.container = function (kit, o) {
   const g = new THREE.Group();
   g.name = "container";
   const W = Math.max(1, cards.length) * N.pitch + 0.3;
+  const TRAY = o.color || TRAY0; // (D86) o.color: the tray's colour
   const tray = new THREE.Mesh(new THREE.BoxGeometry(W, N.TH, N.TD), kit.mat(TRAY, { roughness: 0.9 }));
   tray.position.y = N.TH / 2;
   tray.castShadow = tray.receiveShadow = true;

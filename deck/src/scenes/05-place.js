@@ -33,6 +33,8 @@
 //   o.ghostRun(k)                        merge.1's harm: someone else's run carries your change in
 //   o.creature.on("analytics").enter(k)  the creature, stepping onto what the mistake harms
 //   o.light("afternoon", k)              the light changing inside the step
+//   o.callout("state", a, ["one row ..."])   (D87) a board's call-out card for the step's subject
+//   o.driftLine("analytics", k, a)       (D87) the drift the plan found: amber, back to the service stack
 //   o.screen.show(Deck.screens.run({...})).from("dev")     the one screen, and whose it is
 //   o.didIt()                            "you" | "auto" | null: how this step's move was released
 // The full list is ROUND8-BUILDERS section 5.2; every call returns its own object, so calls chain.
@@ -89,6 +91,9 @@
     { id: "C1.3", cat: "Runs and confirming", q: "Your pull request's plan says 1 to add. What makes the warehouse?", options: ["The proposed run, confirmed", "The tracked run, confirmed", "The admin stack, triggered"], answer: 1,
       why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on __DECK_ENV_DEV__'s stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", replay: ["path.3", "path.5"] },
     // (D64) the stack's settings and the config files, apart (path.4's "stack")
+    // (D77) YAML's indentation (path.2): one space off breaks the file, and the config check says where
+    { id: "C1.7", cat: "Before you merge", q: "Your entry's `size:` line sits one space too far left. What happens?", options: ["The config check fails", "Terraform guesses the level", "The warehouse gets no size"], answer: 0,
+      why: "In YAML, indentation is the structure, so one space off breaks the file. The config check fails and names the line: fix the spaces and push again.", replay: ["path.2", "path.3"] },
     // (D75) chapter 1's own skills: read a plan's last line, know what state is for (C1.4, where a
     // stack's branch is set, was recall and is gone)
     { id: "C1.5", cat: "Reading a plan", q: "A plan ends `1 to add, 0 to change, 0 to destroy`. Confirm does what?", options: ["Makes one new warehouse", "Changes dev-shared too", "Nothing: it only plans"], answer: 0,
@@ -102,6 +107,9 @@
       why: "Every environment, prod included, runs the same runbook code, and an entry that leaves the option out gets the default. Each one's next plan would go from 1 to 3.", replay: ["job.5", "job.8"] },
     { id: "C2.3", cat: "Runs and confirming", q: "The run finished. What shows your option reached Databricks?", options: ["Its page: Scaling, max 3", "The run says Finished", "The pull request merged"], answer: 0,
       why: "A merge and a finished run only say the change was sent. The warehouse's own page shows what Databricks has now: Scaling, max 3.", replay: ["job.9", "job.10"] },
+    // (D77) the order of a change across the repos (job.8, job.9)
+    { id: "C2.6", cat: "Before you merge", q: "A new option needs code and an entry. Which is merged first?", options: ["The code that reads it", "The entry that uses it", "Either: order is free"], answer: 0,
+      why: "The code must read an option before an entry uses it; the other way round, the config check refuses the unknown key. With a module change too: module, runbook, config.", replay: ["job.8", "job.9"] },
     // (D75) what a rule's test must show (job.6)
     { id: "C2.5", cat: "Before you merge", q: "Your rule allows 1 to 4 clusters. Which test proves the rule?", options: ["Asking 5 is refused", "Asking 3 gives 3", "Left out gives 1"], answer: 0,
       why: "A rule is proved by a value it must refuse: 5 fails, with your message. The other two cases prove the option and its default, not the rule.", replay: ["job.6"] },
@@ -121,8 +129,8 @@
       why: "The code is already in prod, but prod's folder needs the entry: open its pull request and a change request. The DevOps team merges it and confirms its run.", replay: ["job.8", "job.10"] },
     { id: "F3", cat: "Finding a setting", q: "A team wants a new warehouse setting. Where do you check it exists?", options: ["The provider's page", "Today's runbook code", "Databricks' own UI"], answer: 0,
       why: "The provider's Registry page lists every setting Terraform can make, at your runs' version. Today's code shows only what it uses; the UI can offer more.", replay: ["job.3", "job.4"] },
-    { id: "F4", cat: "Reading a plan", final: true, q: "Your plan has your change, plus a tag you didn't add. What now?", options: ["Confirm: it's only a tag", "Find who merged it first", "Discard, and ignore it"], answer: 1,
-      why: "A plan shows every difference on the stack, not only yours: here, runbook code merged with no run. Don't confirm until whoever merged it has read the plan.", replay: ["merge.1", "merge.2"] },
+    { id: "F4", cat: "Reading a plan", final: true, q: "Your entry's plan also shows a teammate's tags, never run. What now?", options: ["Confirm: they're only tags", "First, find who merged them", "Discard, and ignore it"], answer: 1,
+      why: "A plan shows every difference on the stack, not only yours: here, a teammate's runbook tags merged with no run. Don't confirm until they have read the plan.", replay: ["merge.1", "merge.2"] },
     // (D74) a failed run (merge.3), and a replace read in a plan (rename.0)
     { id: "C3.4", cat: "Runs and confirming", q: "The apply failed halfway. What do you do first?", options: ["Read the log, fix the file", "Finish the change in the UI", "Confirm the same run again"], answer: 0,
       why: "The log marks the step that failed and its error. Fix the file in a new pull request and start a new run; what was already made stays, in state.", replay: ["merge.3"] },
@@ -144,6 +152,75 @@
       why: "A Queued run waits behind the run holding the stack, often one left Unconfirmed; a failed run holds nothing. Ask whoever started it to confirm or discard it.", replay: ["deep.7"] },
   ];
   if (Deck.checks && typeof Deck.checks.define === "function") Deck.checks.define(CHECKS);
+
+  // ---- (ROUND8.md D81) the codex's four tool cards: what each tool does on this platform, what it
+  // never does, and the one mistake to watch for. Each row at most 70 characters (the build checks),
+  // plain words, true to the story's steps. `zone` picks the card's colour: a district's own, or
+  // "track" (the platform's teal) for Terraform, which has no district of its own. `at` (D84): the step
+  // that teaches the last term the card leans on; until then the card is unlit, its name and "Not met
+  // yet", as an unlit term is ----
+  Deck.toolCards = [
+    { name: "GitHub", zone: "github", at: "path.5",
+      does: "Keeps the files; a pull request is checked, reviewed, then merged",
+      never: "Never changes Databricks by itself: a Spacelift run does that",
+      watch: "A runbook merge starts no run: start one, then read the whole plan" },
+    { name: "Spacelift", zone: "spacelift", at: "path.6",
+      does: "Runs Terraform for each stack: a plan first, then apply on Confirm",
+      never: "Here, never applies a plan until someone confirms it",
+      watch: "Plan lines you didn't cause: find their owner before Confirm" },
+    { name: "Terraform", zone: "track", at: "path.7",
+      does: "Compares the files, its record and what is real, then plans the gap",
+      never: "Never touches what isn't in its files or its record",
+      watch: "A renamed entry: the plan destroys the old one and makes a new one" },
+    { name: "Databricks", zone: "databricks", at: "path.5",
+      does: "Runs the SQL warehouses that answer your team's queries",
+      never: "Never reads your YAML: Terraform tells it what the files say",
+      watch: "A setting changed in its UI, not a file: the next plan would undo it" },
+  ];
+
+  // ---- (ROUND8.md D83) Training: your first feature. Chapter 2 done for real, in the learner's own
+  // dev (sandbox) environment: the real steps of shipping a new warehouse option, in the story's
+  // order, each a box to tick (kept in this browser), one plain line, and the step that taught it
+  // (`at`, a step id). `ask`: the team's own way is still to confirm (FACTS-R8 10.7), so the row
+  // says "Ask your team how". `do` at most 52 characters, `how` at most 120 (the build checks) ----
+  Deck.training = [
+    { id: "branch", at: "job.2",
+      do: "Make a branch in the __DECK_REPO_RUNBOOK_TITLE__",
+      how: "The option is new code in the service layer, so it starts on a branch of its own." },
+    { id: "registry", at: "job.3",
+      do: "Find the setting on the provider's Registry page",
+      how: "On the Terraform Registry, open `databricks_sql_endpoint` at your runs' version: a run's log names it." },
+    { id: "option", at: "job.5",
+      do: "Add the option: a default and a rule",
+      how: "`try(w.max_clusters, 1)` changes nothing for entries without it; the rule allows 1 to 4." },
+    { id: "tests", at: "job.6",
+      do: "Write the tests and run `terraform test`",
+      how: "One case each: left out gives 1, a normal value (3) gives 3, a value past the rule (5) is refused." },
+    { id: "pr", at: "job.7",
+      do: "Open the runbook pull request",
+      how: "Say what the option does and that its tests pass; a teammate reviews it. It gets no plan." },
+    { id: "branchplan", at: "job.7", ask: true,
+      do: "See your branch's plan before you merge",
+      how: "The deck shows a config pull request you close unmerged. Your team may do it another way." },
+    { id: "run", at: "job.8",
+      do: "Merge, then start the run yourself",
+      how: "A runbook merge starts no run. Start __DECK_ENV_DEV__'s service stack run: expect `No changes`." },
+    { id: "plan", at: "merge.2",
+      do: "Read the whole plan before anyone confirms",
+      how: "Your lines, and any you didn't cause: find who owns each one and ask them to read it." },
+    { id: "entry", at: "job.9",
+      do: "Add the option to a team's entry",
+      how: "Mind the YAML's indentation. Then a config pull request: check, review and merge, as in chapter 1." },
+    { id: "confirm", at: "path.6",
+      do: "A teammate confirms its plan",
+      how: "Read it together first: one warehouse changed in place, up to 3 clusters." },
+    { id: "page", at: "job.10",
+      do: "Check the warehouse's own page",
+      how: "In Databricks its Scaling says max 3. A merge or a finished run only says the change was sent." },
+  ];
+  // (D84) what comes after the sandbox: real UAT and prod work, done with the team, so it is a plain
+  // line under the list, not a box to tick alone
+  Deck.trainingAfter = "Then, with your team: UAT, then prod, one pull request each. Prod's also needs a change request; DevOps merges it and confirms its run.";
 
   // ---- cameras: every one with a phone pose ----
   // camAt(look, d, el, az): a camera d away from `look`, el degrees above the ground, az degrees
@@ -887,7 +964,7 @@
       const q = L.stacks.service, r0 = Math.max(q.w, q.d) * 0.62;
       const m = new THREE.Mesh(new THREE.RingGeometry(r0, r0 + 0.1, 48), flatMat("bone", 0.8));
       m.rotation.x = -Math.PI / 2;
-      m.position.set(q.at[0], q.at[1] + 0.03, q.at[2]);
+      m.position.set(q.at[0], q.at[1] + 0.045, q.at[2]); // (D85: above the terrace's upper tier)
       m.userData.noFrame = true;
       group.add(m);
       m.visible = false;
@@ -1153,7 +1230,7 @@
     // (repo looks) the zone draws no repo: the config, runbook and module repos each have their own
     // shape and hue, and the admin wrapper its small grey pile, all drawn by buildPieces (P8)
     // (the admin wrapper's pile too, since the round's last draft: plain grey pages, no bars)
-    const P = Deck.parts.platform(kit, { scale: 1, bays: ["shared", "analytics", "spare"], repos: [], guide: true, links: false });
+    const P = Deck.parts.platform(kit, { scale: 1, bays: ["shared", "analytics", "spare"], repos: [], guide: true, links: false, plate: true, look: "board" });
     group.add(P.group);
     // the page's two thin lines: main, and your branch above it (path.0, path.1)
     R_pageLines(kit, group);
@@ -1178,7 +1255,8 @@
     R.units = {};
     R.names = {};
     for (const [id, name] of [["shared", "dev-shared"], ["analytics", "dev-data-science"], ["spare", "dev-data-science-team"]]) {
-      R.units[id] = Deck.parts.unit(kit, { bay: P.bay(id), key: id }); // (key: data-key "name.<id>", "cost.<id>")
+      // (D86) navy, the board's Databricks look; no lava on the lid (the pads carry the district's colour)
+      R.units[id] = Deck.parts.unit(kit, { bay: P.bay(id), key: id, look: { body: "#1b3139", plinth: "#0f2329" } }); // (key: data-key "name.<id>", "cost.<id>")
       group.add(R.units[id].group);
       R.names[id] = R.units[id].label(name);
       R.names[id]._base = name;
@@ -1187,9 +1265,11 @@
     // the state files: this stack's card (dev-shared, then dev-data-science) and the Azure side's, dim,
     // in one open tray on the footing's bare front corner
     const sc = R.units.shared.scale;
-    R.card = Deck.parts.stateCard(kit, { rows: 2, tray: false });
-    R.card2 = Deck.parts.stateCard(kit, { rows: 1, tray: false });
-    R.tray = Deck.parts.container(kit, { cards: [R.card, R.card2], scale: sc });
+    // (D86) in the board's navy; the bars stay bone, the write edge purple
+    const CARDS = { card: "#17253d", tray: "#0e1726" };
+    R.card = Deck.parts.stateCard(kit, { rows: 2, tray: false, colors: CARDS });
+    R.card2 = Deck.parts.stateCard(kit, { rows: 1, tray: false, colors: CARDS });
+    R.tray = Deck.parts.container(kit, { cards: [R.card, R.card2], scale: sc, color: CARDS.tray });
     R.tray.group.position.set(...P.at("state"));
     group.add(R.tray.group);
     R.card2.row(0).set(1);
@@ -1282,9 +1362,29 @@
     // (D65) each ground's name, large and flat on its front edge, in its own ink, like a map's
     R.floorNames = {};
     const FLOOR_INK = { github: "#5fed83", spacelift: "#b79cff", azure: "#5ea0ef", databricks: "#ff8f78" };
+    // (D88) in the boards' look the districts' middles stay clear: Databricks' yard has no floor word
+    // (its pads, subnets and lake carry it; the page label and the minimap keep its name), and
+    // Spacelift's name is lettered small on the plate's front skirt, with its subtitle, upright
     for (const id of ["github", "spacelift", "azure", "databricks"]) {
       const z = L.zones[id];
       if (!z || !Deck.zones || !Deck.zones[id]) continue;
+      if (id === "databricks") continue;
+      if (id === "spacelift") {
+        const m = kit.text((String(Deck.zones[id].name) + " · " + String(Deck.zones[id].sub || "")).toUpperCase(), { size: 0.11, font: "display", color: FLOOR_INK[id], weight: 800, pad: 0.02 });
+        const maxW = z.r * 1.3;
+        if (m.userData.w > maxW) m.scale.setScalar(maxW / m.userData.w);
+        // centred on the plate's front face (z.z + z.r), left of the confirm plaza
+        m.position.set(z.x - 0.35, z.top / 2, z.z + z.r + 0.006);
+        m.material.opacity = 0;
+        m.renderOrder = 2;
+        m.userData.noFrame = true;
+        m.userData.floorName = id;
+        m.userData.skirt = 0.75; // its strength's ceiling (draw)
+        m.userData.decor = true;
+        group.add(m);
+        R.floorNames[id] = m;
+        continue;
+      }
       const m = kit.text(String(Deck.zones[id].name).toUpperCase(), { size: Math.min(0.95, z.w * 0.1), font: "display", color: FLOOR_INK[id], weight: 800, pad: 0.04 });
       m.rotation.x = -Math.PI / 2;
       if (z.r) {
@@ -1309,12 +1409,12 @@
     // line-art look: lines and marks in the ground's ink, any body opaque and dark with ink edges,
     // quietened by colour (never see-through). GitHub: a commit graph, a branch leaving `main` and
     // merging back (what your entry does by pull request). Spacelift: a run's three stages as gates on
-    // the dial, plan (a dashed outline), confirm (a tick), apply (a solid block). Databricks: a stack
-    // of data disks, the tables a warehouse answers queries from. Azure: none (its footing is it).
+    // the dial, plan (a dashed outline), confirm (a tick), apply (a solid block). (D86) Databricks:
+    // none now: the lake and its table yard (R.district.databricks) say it. Azure: none (its footing is it).
     R.landmarks = {};
     {
       const DARK = new THREE.Color("#14131d"), DIM = new THREE.Color("#0c0b12");
-      for (const id of ["github", "databricks"]) {
+      for (const id of ["github"]) {
         const z = L.zones[id];
         if (!z) continue;
         const g = new THREE.Group();
@@ -1440,84 +1540,637 @@
         [GREEN, RED, GREEN].forEach((m, i) => put(g, new THREE.BoxGeometry(0.03, 0.035, 0.26 - (i === 1 ? 0.08 : 0)), m, [gx, y + 0.29 - i * 0.065, zb - (i === 1 ? 0.04 : 0)]));
       }
       {
-        // Spacelift: the circuit and the confirm gate
-        const z = L.zones.spacelift, g = mk("spacelift"), y = z.top, r = z.r || Math.min(z.w, z.d) / 2;
-        const TRACK = flat("#33ffd9", 0.5), n = 28, rt = r * 0.46;
-        for (let i = 0; i < n; i++) put(g, new THREE.RingGeometry(rt - 0.02, rt + 0.02, 6, 1, (i / n) * Math.PI * 2, (Math.PI * 2 * 0.55) / n), TRACK, [z.x, y + 0.018, z.z], FLATX);
-        // a run's eight states as dots along the circuit's front half, left to right: Queued,
-        // Preparing, Initializing, Planning, Unconfirmed, Confirmed, Applying, Finished. Lit as far
-        // as the run has come (o.runStage): 1 the first four, 2 the fifth in amber, 3 all eight
-        R.runDots = [];
-        for (let i = 0; i < 8; i++) {
-          const a = Math.PI * (1 - (i + 0.5) / 8), dm = flat(FLOOR_INK.spacelift, 0.35);
-          R.runDots.push({ mat: dm, m: put(g, new THREE.CircleGeometry(0.075, 20), dm, [z.x + Math.cos(a) * rt, y + 0.022, z.z + Math.sin(a) * rt], FLATX) });
+        // (D85) Spacelift: the circuit (a run's way round the plate), its eight station pads, the
+        // confirm gate on the right-hand lane and, in front of the plate, the confirm plaza a
+        // teammate's Confirm lands on. The run comes in at the front left (from GitHub), passes the
+        // pads along the front, waits at the gate, and once a teammate has confirmed goes on down
+        // the right-hand lane. The front lane and every pad stay off the band z 2.8 to 3.25, where
+        // path.1's road and the three places' threads (o.tie) lie on the plate.
+        const z = L.zones.spacelift, g = mk("spacelift"), y = z.top;
+        const LX = -6.95, RX = -2.7, BZ = -0.7, FZ = 3.55, CR = 0.85, GZ = 2.55;
+        const C = { fl: [LX + CR, FZ - CR], fr: [RX - CR, FZ - CR], br: [RX - CR, BZ + CR], bl: [LX + CR, BZ + CR] };
+        // the loop's centre line, from the Queued pad (30 degrees round the front left corner) in the
+        // direction a run goes: the front, the front right corner, the right lane, the back, the left
+        const arcPts = (c, a0, a1, n) => {
+          const out = [];
+          for (let i = 0; i <= n; i++) {
+            const a = a0 + ((a1 - a0) * i) / n;
+            out.push([c[0] + CR * Math.cos(a), c[1] + CR * Math.sin(a)]);
+          }
+          return out;
+        };
+        const PI = Math.PI, loop = [];
+        const addPts = (pts) => {
+          for (const q of pts) if (!loop.length || Math.hypot(q[0] - loop[loop.length - 1][0], q[1] - loop[loop.length - 1][1]) > 1e-4) loop.push(q);
+        };
+        addPts(arcPts(C.fl, (2 * PI) / 3, PI / 2, 4));
+        addPts(arcPts(C.fr, PI / 2, 0, 12));
+        addPts(arcPts(C.br, 0, -PI / 2, 12));
+        addPts(arcPts(C.bl, -PI / 2, -PI, 12));
+        addPts(arcPts(C.fl, PI, (2 * PI) / 3, 4));
+        // arc length along the loop, and a stretch of it between two lengths
+        const sAt = [0];
+        for (let i = 1; i < loop.length; i++) sAt.push(sAt[i - 1] + Math.hypot(loop[i][0] - loop[i - 1][0], loop[i][1] - loop[i - 1][1]));
+        const sOf = (x, zz) => {
+          let best = 0, bd = 1e9;
+          for (let i = 0; i < loop.length - 1; i++) {
+            const a = loop[i], b = loop[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1;
+            const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (zz - a[1]) * dz) / l2)), px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(px - x, pz - zz);
+            if (d < bd) (bd = d), (best = sAt[i] + t * Math.sqrt(l2));
+          }
+          return best;
+        };
+        const ptAt = (sv) => {
+          for (let i = 1; i < loop.length; i++)
+            if (sAt[i] >= sv) {
+              const t = (sv - sAt[i - 1]) / (sAt[i] - sAt[i - 1] || 1);
+              return [loop[i - 1][0] + (loop[i][0] - loop[i - 1][0]) * t, loop[i - 1][1] + (loop[i][1] - loop[i - 1][1]) * t];
+            }
+          return loop[loop.length - 1].slice();
+        };
+        const stretch = (s0, s1) => {
+          const out = [ptAt(s0)];
+          for (let i = 0; i < loop.length; i++) if (sAt[i] > s0 + 1e-4 && sAt[i] < s1 - 1e-4) out.push(loop[i]);
+          out.push(ptAt(s1));
+          return out;
+        };
+        // a flat ribbon wd wide along a list of [x, z] points, at height yy
+        const ribbon = (pts, wd, yy) => {
+          const pos = [], idx = [];
+          for (let i = 0; i < pts.length; i++) {
+            const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+            let dx = b[0] - a[0], dz = b[1] - a[1];
+            const l = Math.hypot(dx, dz) || 1;
+            (dx /= l), (dz /= l);
+            const nx = -dz * (wd / 2), nz = dx * (wd / 2);
+            pos.push(pts[i][0] + nx, yy, pts[i][1] + nz, pts[i][0] - nx, yy, pts[i][1] - nz);
+            if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i);
+          }
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+          geo.setIndex(idx);
+          return geo;
+        };
+        const add = (c, a) => {
+          const m = flat(c, a);
+          m.blending = THREE.AdditiveBlending;
+          return m;
+        };
+        const mesh = (geo, mat, order) => {
+          const m = new THREE.Mesh(geo, mat);
+          m.userData.noFrame = true;
+          m.renderOrder = order == null ? 2 : order;
+          g.add(m);
+          return m;
+        };
+        const pathIn = (parent, pts, c, a, th, dash, gap) => {
+          const e = kit.path(pts, { color: c, thickness: th, dash: dash || 0, gap: gap || 0 });
+          e.material.depthWrite = false;
+          e.material.fog = false;
+          e.material.opacity = a;
+          e.material.userData.baseOpacity = a;
+          e.material.userData.wasTransparent = true;
+          e.material.userData.baseDepthWrite = false;
+          e.userData.noFrame = true;
+          e.renderOrder = 3;
+          parent.add(e);
+          return e;
+        };
+        // the four stretches: BACK (quiet), BEFORE (Queued to Planning), WAIT (Planning to the gate),
+        // AFTER (the gate down the right lane). Each has its own materials, so draw() can tone it
+        const sPlan = sOf(-4.0, FZ), sGate = sOf(RX, GZ), sBack = sOf(RX, BZ + CR), sEnd = sAt[sAt.length - 1];
+        const lane = (s0, s1, edge, core, dashC, dashA, glowC, glowA) => {
+          const pts = stretch(s0, s1), L3 = pts.map((q) => [q[0], y + 0.0055, q[1]]);
+          const o = { edge: flat(edge, 0.9), core: flat(core, 0.95), glow: glowC ? add(glowC, glowA) : null };
+          if (o.glow) mesh(ribbon(pts, 0.38, y + 0.002), o.glow, 1);
+          mesh(ribbon(pts, 0.26, y + 0.003), o.edge, 2);
+          mesh(ribbon(pts, 0.19, y + 0.004), o.core, 2);
+          o.dash = pathIn(g, L3, dashC, dashA, 0.02, 0.09, 0.09).material;
+          o.base = { edge: 0.9, core: 0.95, glow: glowA || 0, dash: dashA };
+          o.col = { edge: new THREE.Color(edge), glow: glowC ? new THREE.Color(glowC) : null, dash: new THREE.Color(dashC), core: new THREE.Color(core) };
+          return o;
+        };
+        R.circuit = {
+          back: lane(sBack, sEnd, "#3e3e56", "#1b1b28", "#6b6b8c", 0.75, null, 0),
+          before: lane(0, sPlan, "#7862f7", "#221f36", "#f4f6ff", 0.9, "#7c47fc", 0.2),
+          wait: lane(sPlan, sGate, "#7862f7", "#221f36", "#f4f6ff", 0.9, "#7c47fc", 0.2),
+          after: lane(sGate, sBack, "#7862f7", "#221f36", "#d9ccff", 0.8, "#7c47fc", 0.16),
+          AMBER: new THREE.Color("#f0a62a"), MINT: new THREE.Color("#33ffd9"), MINT_DASH: new THREE.Color("#94ffeb"), MINT_CORE: new THREE.Color("#12272a"),
+        };
+        // the entry chevrons at the front left: where a run comes in from GitHub (your merge starts it)
+        {
+          const ch = [], cm = flat("#9a70ff", 0.6);
+          for (let k = 0; k < 3; k++) {
+            const cx = -7.3 + k * 0.1;
+            for (const sg of [-1, 1]) {
+              const m = mesh(new THREE.PlaneGeometry(0.12, 0.025), cm, 3);
+              m.rotation.x = FLATX;
+              m.rotation.z = (-sg * PI) / 4;
+              m.position.set(cx - 0.042, y + 0.007, FZ - sg * 0.042);
+              ch.push(m);
+            }
+          }
+          R.circuit.chev = cm;
         }
-        const dz = r * 0.62, chord = 2 * Math.sqrt(Math.max(0.01, r * r * 0.72 - dz * dz));
-        // the run's three pads, under the lane's words
-        for (const fx of [-0.34, 0, 0.34]) put(g, new THREE.RingGeometry(0.3, 0.325, 36), flat(FLOOR_INK.spacelift, 0.45), [z.x + fx * chord, y + 0.014, z.z + dz], FLATX);
-        // the confirm gate, across the lane between PLAN and APPLY, behind the word CONFIRM
-        const gz = z.z + dz - 0.36, post = flat(FLOOR_INK.spacelift, 0.9), barMat = flat(FLOOR_INK.spacelift, 0.95);
-        for (const dx of [-0.36, 0.36]) put(g, new THREE.BoxGeometry(0.05, 0.3, 0.05), post, [z.x + dx, y + 0.15, gz]);
+        // a run's eight states, one pad each, in the order they happen: Queued, Preparing,
+        // Initializing, Planning (before the gate), Unconfirmed (waiting at the gate), Confirmed,
+        // Applying, Finished (past it). Lit as far as the run has come (o.runStage): 1 the first
+        // four, 2 the fifth in amber, 3 all eight. None stands under a pile
+        const PADS = [[-6.525, 3.436], [-5.7, FZ], [-4.85, FZ], [-4.0, FZ], [-3.125, 3.436], [RX, 2.1], [RX, 1.25], [RX, 0.4]];
+        // (D88) the board's pads: a violet-filled disc with a violet ring; the inner ring and dot say
+        // how far the run has come (white, amber at Unconfirmed, mint past the gate)
+        const padBody = flat("#2a1f55", 0.95), padRing = flat("#9a70ff", 0.9), dashRing = (rr, n) => {
+          const segs = [];
+          for (let k = 0; k < n; k++) {
+            const a0 = (k / n) * 2 * PI, a1 = a0 + (0.55 * 2 * PI) / n;
+            segs.push([new THREE.Vector3(Math.cos(a0) * rr, 0, Math.sin(a0) * rr), new THREE.Vector3(Math.cos(a1) * rr, 0, Math.sin(a1) * rr)]);
+          }
+          return segs;
+        };
+        R.runDots = [];
+        PADS.forEach(([px, pz], i) => {
+          const pg = new THREE.Group();
+          pg.position.set(px, 0, pz);
+          pg.userData.noFrame = true;
+          g.add(pg);
+          const dm = flat(FLOOR_INK.spacelift, 0.35), gm = add(FLOOR_INK.spacelift, 0.35);
+          const part = (geo, mat, yy, order, flatOn) => {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.y = yy;
+            if (flatOn) m.rotation.x = FLATX;
+            m.userData.noFrame = true;
+            m.renderOrder = order;
+            pg.add(m);
+            return m;
+          };
+          part(new THREE.CircleGeometry(i >= 5 ? 0.22 : 0.24, 28), gm, y + 0.006, 1, true);
+          part(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 28), padBody, 0.211, 3);
+          part(new THREE.RingGeometry(0.2, 0.232, 36), padRing, 0.228, 4, true);
+          part(new THREE.RingGeometry(0.16, 0.185, 32), dm, 0.228, 4, true);
+          part(new THREE.CircleGeometry(0.045, 16), dm, 0.229, 4, true);
+          const dr = kit._bars(dashRing(0.14, 12), { color: FLOOR_INK.spacelift, thickness: 0.012, dash: 0 });
+          dr.material.depthWrite = false;
+          dr.material.fog = false;
+          dr.material.opacity = 0.5;
+          dr.material.userData.baseOpacity = 0.5;
+          dr.material.userData.wasTransparent = true;
+          dr.material.userData.baseDepthWrite = false;
+          dr.position.y = 0.229;
+          dr.userData.noFrame = true;
+          dr.renderOrder = 4;
+          pg.add(dr);
+          R.runDots.push({ mat: dm, glow: gm, m: pg });
+        });
+        // the confirm gate, across the right-hand lane, facing the camera and the plaza: held shut
+        // (amber) while the run waits; a teammate's Confirm arrives from the plaza along its reach and
+        // the panel swings up (mint)
+        const gateG = new THREE.Group();
+        gateG.userData.noFrame = true;
+        g.add(gateG);
+        const postM = flat("#3b2396", 0.95), capM = flat("#9a70ff", 0.95);
+        for (const dx of [-0.22, 0.22]) {
+          const pm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.05), postM);
+          pm.position.set(RX + dx, y + 0.17, GZ);
+          const cp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.06), capM);
+          cp.position.set(RX + dx, y + 0.365, GZ);
+          for (const m of [pm, cp]) (m.userData.noFrame = true), (m.renderOrder = 3), gateG.add(m);
+        }
         const pivot = new THREE.Group();
-        pivot.position.set(z.x - 0.36, y + 0.26, gz);
-        const barM = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.045, 0.045), barMat);
-        barM.position.set(0.36, 0, 0);
-        barM.userData.noFrame = true;
-        pivot.add(barM);
-        g.add(pivot);
-        R.gate = { pivot, mat: barMat, WAIT: new THREE.Color("#f0b429"), OPEN: new THREE.Color("#33ffd9"), REST: new THREE.Color(FLOOR_INK.spacelift), k: 0 };
+        pivot.position.set(RX - 0.22, y + 0.21, GZ);
+        const barMat = flat("#5d25e3", 0.72), slatM = flat("#b79cff", 0.9), lockM = flat("#ffffff", 1);
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.025), barMat);
+        panel.position.set(0.22, 0, 0);
+        pivot.add(panel);
+        for (const dy of [-0.045, 0, 0.045]) {
+          const sl = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.008), slatM);
+          sl.position.set(0.22, dy, 0.0135);
+          pivot.add(sl);
+        }
+        const lock = new THREE.Mesh(new THREE.CircleGeometry(0.035, 16), lockM);
+        lock.position.set(0.22, 0, 0.015);
+        pivot.add(lock);
+        pivot.traverse((m) => ((m.userData.noFrame = true), (m.renderOrder = 4)));
+        gateG.add(pivot);
+        const poolG = new THREE.Mesh(new THREE.CircleGeometry(1, 24), add("#7c47fc", 0.3));
+        poolG.scale.set(0.275, 0.1, 1);
+        poolG.rotation.x = FLATX;
+        poolG.position.set(RX, y + 0.006, GZ);
+        poolG.userData.noFrame = true;
+        poolG.renderOrder = 1;
+        gateG.add(poolG);
+        R.gate = { g: gateG, pivot, mat: barMat, lock: lockM, WAIT: new THREE.Color("#f0b429"), OPEN: new THREE.Color("#33ffd9"), REST: new THREE.Color("#5d25e3"), LOCK: new THREE.Color("#ffffff"), k: 0, at: [RX, y + 0.21, GZ + 0.016] };
+        // the confirm plaza: a low landing between the plate and the road, nearest the teammate's
+        // desk, where a teammate's Confirm lands. Spacelift's ink at rest; amber only while a run
+        // waits; its pad mint once the teammate has confirmed
+        const plz = new THREE.Group();
+        plz.userData.noFrame = true;
+        g.add(plz);
+        const PX = -3.0, PZ = 4.3, PW = 1.2, PD = 0.7, PY = 0.02;
+        const pm = (geo, mat, at, order, flatOn) => {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(...at);
+          if (flatOn) m.rotation.x = FLATX;
+          m.userData.noFrame = true;
+          m.renderOrder = order;
+          plz.add(m);
+          return m;
+        };
+        const P_ = {
+          floor: add("#b79cff", 0.12), slab: flat("#1e1b22", 0.96), edgeGlow: add("#b79cff", 0.3), lampGlow: add("#b79cff", 0.25),
+          post: flat("#5d25e3", 0.9), bulb: flat("#b79cff", 1), rim: flat("#b79cff", 0.9), inner: flat("#b79cff", 0.18),
+        };
+        pm(new THREE.PlaneGeometry(1.8, 1.2), P_.floor, [PX, 0.008, PZ], 0, true);
+        pm(new THREE.BoxGeometry(PW, PY, PD), P_.slab, [PX, PY / 2, PZ], 2);
+        const ex0 = PX - PW / 2, ex1 = PX + PW / 2, ez0 = PZ - PD / 2, ez1 = PZ + PD / 2;
+        P_.edge = pathIn(plz, [[ex0, PY + 0.004, ez1], [ex1, PY + 0.004, ez1], [ex1, PY + 0.004, ez0]], "#b79cff", 0.9, 0.03).material;
+        pm(new THREE.PlaneGeometry(PW, 0.08), P_.edgeGlow, [PX, 0.006, ez1 + 0.05], 1, true);
+        pm(new THREE.PlaneGeometry(0.08, PD), P_.edgeGlow, [ex1 + 0.05, 0.006, PZ], 1, true);
+        const i0 = 0.06;
+        P_.outline = pathIn(plz, [[ex0 + i0, PY + 0.003, ez0 + i0], [ex1 - i0, PY + 0.003, ez0 + i0], [ex1 - i0, PY + 0.003, ez1 - i0], [ex0 + i0, PY + 0.003, ez1 - i0], [ex0 + i0, PY + 0.003, ez0 + i0]], "#7862f7", 0.8, 0.012, 0.08, 0.06).material;
+        // the confirm pad: a rim, a soft inner disc, a turning dashed ring and four crosshair ticks
+        const CZ = 4.22;
+        pm(new THREE.RingGeometry(0.18, 0.2, 32), P_.rim, [PX, PY + 0.005, CZ], 4, true);
+        pm(new THREE.CircleGeometry(0.14, 24), P_.inner, [PX, PY + 0.004, CZ], 3, true);
+        const ring = kit._bars(dashRing(0.165, 8), { color: "#b79cff", thickness: 0.01, dash: 0 });
+        ring.material.depthWrite = false;
+        ring.material.fog = false;
+        ring.position.set(PX, PY + 0.006, CZ);
+        ring.userData.noFrame = true;
+        ring.renderOrder = 4;
+        plz.add(ring);
+        P_.ring = ring;
+        P_.ringMat = ring.material;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) pm(new THREE.PlaneGeometry(dx ? 0.07 : 0.012, dz ? 0.07 : 0.012), P_.rim, [PX + dx * 0.245, PY + 0.005, CZ + dz * 0.245], 4, true);
+        // four lamps at the corners
+        for (const [lx, lz] of [[-3.55, 4.0], [-2.45, 4.0], [-3.55, 4.6], [-2.45, 4.6]]) {
+          pm(new THREE.CylinderGeometry(0.018, 0.018, 0.22, 8), P_.post, [lx, PY + 0.11, lz], 3);
+          pm(new THREE.SphereGeometry(0.035, 12, 8), P_.bulb, [lx, PY + 0.245, lz], 4);
+          pm(new THREE.CircleGeometry(0.1, 16), P_.lampGlow, [lx, PY + 0.004, lz], 2, true);
+        }
+        P_.g = plz;
+        P_.tone = null;
+        P_.at = [PX, PY + 0.015, CZ];
+        R.plaza = P_;
       }
       {
-        // Databricks: the table yard inside the catalog's lava band, and the waterline
-        const z = L.zones.databricks, g = mk("databricks"), y = z.top, zc = z.z - z.d / 2 + 0.62;
-        const TILE = flat("#143d4a", 0.95), LINE = flat("#90a5b1", 0.9), RAW = flat("#90a5b1", 0.95), CUR = flat("#fcba33", 0.95), LAVA = flat("#ff5f46", 0.95), WATER = flat("#618794", 0.8);
-        const tw = 0.36, td = 0.22, gapx = 0.44, gapz = 0.3;
-        for (const [gx, dot] of [[-0.95, RAW], [0.95, CUR]]) for (let i = 0; i < 3; i++) for (let k = 0; k < 2; k++) {
-          const tx = z.x + gx + (i - 1) * gapx, tz = zc + (k - 0.5) * gapz;
-          put(g, new THREE.BoxGeometry(tw, 0.04, td), TILE, [tx, y + 0.03, tz]);
-          put(g, new THREE.CircleGeometry(0.032, 14), dot, [tx - 0.11, y + 0.052, tz], FLATX);
-          put(g, new THREE.PlaneGeometry(0.16, 0.022), LINE, [tx + 0.05, y + 0.052, tz], FLATX);
+        // (D86) Databricks in the board's look, all low (under 0.1 over the yard; the lake's wall
+        // 0.1) and backdrop:
+        //   the lake      the lakehouse the tables live in: a basin at the back, navy terraces down to
+        //                 water, its lava wall rim and a lava glow round it (the bright parts, so they
+        //                 show over the lids). It stops short of points.scratch: scratch-test stands
+        //                 on its shore
+        //   the catalog   one lava band on the water round the table yard: raw tiles, an arrow,
+        //                 curated tiles (the tables a warehouse answers queries from)
+        //   the subnets   two dotted lines inlaid on the yard's floor (Azure's network; no words)
+        //   the pads      a navy inlay under each warehouse; its lava edge, front bars and glow come
+        //                 WITH the warehouse (R.pads, draw: from the unit's exist and a)
+        //   the bridge    the road from Spacelift's plate up onto the footing to the crossing: a ramp,
+        //                 lava on its edges only, a dashed bone centre line and a bone arrow
+        // Skipped: the medallion cylinders, the words (no step teaches them)
+        const z = L.zones.databricks, g = mk("databricks"), y = z.top, GEO = Deck.parts.zone.geo, LW = narrow ? 1.5 : 1;
+        const glowMat = (c, a) => {
+          const m = flat(c, a);
+          m.blending = THREE.AdditiveBlending;
+          return m;
+        };
+        const rr = (w, d, r) => GEO.roundPts(w, d, Math.max(0.01, r));
+        // a flat sheet (or a ring, with a hole) lying at yy, centred (cx, cz); shape space y = -z
+        const sheet = (parent, cx, cz, pts, hole, yy, mat, order) => {
+          const sh = new THREE.Shape(pts);
+          if (hole) sh.holes.push(new THREE.Path(hole));
+          const geo = new THREE.ShapeGeometry(sh);
+          geo.rotateX(-Math.PI / 2);
+          geo.translate(cx, yy, cz);
+          const m = put(parent, geo, mat, [0, 0, 0]);
+          if (order != null) m.renderOrder = order;
+          return m;
+        };
+        // a solid ring between two outlines, from y0, h tall
+        const ring = (parent, cx, cz, outer, inner, y0, h, mat) => {
+          const sh = new THREE.Shape(outer);
+          if (inner) sh.holes.push(new THREE.Path(inner));
+          const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false });
+          geo.rotateX(-Math.PI / 2);
+          geo.translate(cx, y0, cz);
+          return put(parent, geo, mat, [0, 0, 0]);
+        };
+        // a line through [x, y, z] points; loop(): closed, round shape points
+        const line = (parent, pts3, color, th, a, dash, gap) => {
+          const m = kit.path(pts3, { color, thickness: th * LW, dash: dash || 0, gap: gap || 0, opacity: a });
+          m.material.depthWrite = false;
+          m.material.fog = false;
+          m.userData.noFrame = true;
+          parent.add(m);
+          return m;
+        };
+        const loop = (parent, cx, cz, pts, yy, color, th, a, dash, gap) => {
+          const P3 = pts.map((q) => [cx + q.x, yy, cz - q.y]);
+          P3.push(P3[0]);
+          return line(parent, P3, color, th, a, dash, gap);
+        };
+        const flatPiece = (geo, x, yy, zz) => {
+          geo.rotateX(-Math.PI / 2);
+          geo.translate(x, yy, zz);
+          return geo;
+        };
+
+        // ---- the lake ----
+        const LX0 = -0.55, LX1 = 6.6, LZ0 = -3.42, LZ1 = -2.2, lw = LX1 - LX0, ld = LZ1 - LZ0, lcx = (LX0 + LX1) / 2, lcz = (LZ0 + LZ1) / 2, LR = 0.4;
+        const out = rr(lw, ld, LR), ins = (i) => GEO.insetPoly(out, i);
+        sheet(g, lcx, lcz, rr(lw + 0.3, ld + 0.3, LR + 0.15), out, y + 0.002, glowMat("#ff3621", 0.35));
+        // (D88) the wall and terraces are low (0.04, 0.025, 0.015), so the water and the catalog's
+        // band show from the low cameras (the 0.1 wall hid them behind dev-shared)
+        ring(g, lcx, lcz, out, ins(0.07), y, 0.04, flat("#0b2026", 0.95)); // the wall
+        loop(g, lcx, lcz, ins(0.03), y + 0.042, "#ff3621", 0.028, 0.95);
+        ring(g, lcx, lcz, ins(0.07), ins(0.15), y, 0.025, flat("#1b3139", 0.95)); // terrace 1
+        loop(g, lcx, lcz, ins(0.15), y + 0.027, "#ff5f46", 0.016, 0.95);
+        ring(g, lcx, lcz, ins(0.15), ins(0.22), y, 0.015, flat("#0b2026", 0.95)); // terrace 2
+        loop(g, lcx, lcz, ins(0.22), y + 0.017, "#ff9e94", 0.012, 0.7);
+        sheet(g, lcx, lcz, rr(lw - 0.44, ld - 0.44, 0.18), null, y + 0.01, flat("#12566b", 0.95));
+        const shimmer = glowMat("#2a8fa8", 0.28);
+        sheet(g, lcx, lcz, rr(lw - 0.64, ld - 0.64, 0.1), null, y + 0.012, shimmer);
+        R.lake = { mat: shimmer };
+        // the shoreline: a scalloped line along the water's back edge, and a light strip under it
+        {
+          const sz = LZ0 + 0.22, sx0 = LX0 + 0.5, sx1 = LX1 - 0.5, pts3 = [];
+          for (let x = sx0; x <= sx1 + 1e-6; x += 0.03) pts3.push([x, y + 0.016, sz + 0.02 + 0.06 * Math.abs(Math.sin((Math.PI * (x - sx0)) / 0.12))]);
+          put(g, flatPiece(new THREE.PlaneGeometry(sx1 - sx0, 0.08), (sx0 + sx1) / 2, y + 0.013, sz + 0.05), flat("#2fa3bd", 0.45), [0, 0, 0]);
+          line(g, pts3, "#eeede9", 0.012, 0.75);
         }
-        // raw to curated: a thin arrow between the groups
-        put(g, new THREE.PlaneGeometry(0.34, 0.018), LINE, [z.x, y + 0.02, zc], FLATX);
-        put(g, new THREE.CircleGeometry(0.05, 3), LINE, [z.x + 0.19, y + 0.02, zc], FLATX).rotation.z = -Math.PI / 2;
-        // the catalog: one low lava band round both groups (a rounded rectangle)
-        const bw = 3.5, bd = 1.0, rad = 0.22, pts = [];
-        for (const [cx, cz, a0] of [[bw / 2 - rad, bd / 2 - rad, 0], [-bw / 2 + rad, bd / 2 - rad, 90], [-bw / 2 + rad, -bd / 2 + rad, 180], [bw / 2 - rad, -bd / 2 + rad, 270]])
-          for (let i = 0; i <= 4; i++) {
-            const a = ((a0 + 22.5 * i) * Math.PI) / 180;
-            pts.push([z.x + cx + rad * Math.cos(a), y + 0.035, zc + cz + rad * Math.sin(a)]);
-          }
-        pts.push(pts[0]);
-        const band = kit.path(pts, { color: "#ff5f46", thickness: 0.035, dash: 0 });
-        band.material.depthWrite = false;
-        band.material.fog = false;
-        band.userData.noFrame = true;
-        g.add(band);
-        // the lake: water inside the band (the tiles float on it), ripples, and one terrace line outside
-        const lake = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, , zz]) => new THREE.Vector2(x, -zz)))), flat("#1b5162", 0.5));
-        lake.rotation.x = FLATX;
-        lake.position.y = y + 0.012;
-        lake.userData.noFrame = true;
-        g.add(lake);
-        for (const dzr of [-0.36, 0.36]) put(g, new THREE.PlaneGeometry(2.9, 0.012), flat("#618794", 0.6), [z.x, y + 0.016, zc + dzr], FLATX);
-        // each warehouse stands on a low pavilion floor: a wide slab edged in lava
+        // ---- the catalog's band and the table yard on the water ----
+        // (D88) the band is a raised slab (0.06), and on it ONE row of larger tiles along its length:
+        // three raw tables in bone, a bone arrow, three curated tables in lava-light (the board's
+        // amber dot is lava-light: amber means waiting). They read as two groups from every camera
+        {
+          const cx = 3.6, cz = -2.81, BW = 4.9, BD = 0.6, BH = 0.06, cat = rr(BW, BD, 0.12), yt = y + BH;
+          ring(g, cx, cz, cat, null, y, BH, flat("#0b2026", 0.95));
+          loop(g, cx + 0.03, cz + 0.03, cat, yt + 0.001, "#bd2b26", 0.05, 0.9);
+          loop(g, cx, cz, cat, yt + 0.004, "#ff3621", 0.04, 0.95);
+          const TW = 0.55, TD = 0.28, TH = 0.03, STEP = 0.66;
+          const tiles = (gx, top, edge, bar) => {
+            const T = [], E = [], B = [];
+            for (let i = 0; i < 3; i++) {
+              const tx = gx + (i - 1) * STEP, b = new THREE.BoxGeometry(TW, TH, TD);
+              b.translate(tx, yt + TH / 2, cz);
+              T.push(b);
+              for (const [ex, ez, lx, lz] of [[0, -TD / 2 + 0.008, TW, 0.016], [0, TD / 2 - 0.008, TW, 0.016], [-TW / 2 + 0.008, 0, 0.016, TD], [TW / 2 - 0.008, 0, 0.016, TD]]) E.push(flatPiece(new THREE.PlaneGeometry(lx, lz), tx + ex, yt + TH + 0.002, cz + ez));
+              for (const dz of [-0.06, 0.0, 0.06]) B.push(flatPiece(new THREE.PlaneGeometry(TW * 0.62, 0.022), tx, yt + TH + 0.003, cz + dz));
+            }
+            put(g, GEO.merge(T), flat(top, 0.95), [0, 0, 0]);
+            put(g, GEO.merge(E), flat(edge, 0.95), [0, 0, 0]);
+            put(g, GEO.merge(B), flat(bar, 0.85), [0, 0, 0]);
+          };
+          tiles(cx - 1.42, "#2b3d44", "#eeede9", "#cfcac0"); // raw: bone
+          tiles(cx + 1.42, "#4a2421", "#ff9e94", "#ffc4bc"); // curated: lava-light
+          const ARW = flat("#eeede9", 0.95);
+          put(g, flatPiece(new THREE.PlaneGeometry(0.22, 0.03), cx - 0.04, yt + 0.004, cz), ARW, [0, 0, 0]);
+          put(g, flatPiece(new THREE.CircleGeometry(0.075, 3), cx + 0.1, yt + 0.004, cz), ARW, [0, 0, 0]);
+        }
+        // ---- the subnets, inlaid on the floor (drawn before the bays' brackets, so under them) ----
+        {
+          const SUB = "#83b9f9", yy = y + 0.006;
+          const back = loop(g, 3.6, -2.805, rr(8.5, 1.33, 0.5), yy, SUB, 0.016, 0.55, 0.03, 0.09);
+          // the front one is open on the left, where the crossing is
+          const front = line(g, [[-0.3, yy, 0.75], [7.85, yy, 0.75], [7.85, yy, -2.06], [-0.75, yy, -2.06], [-0.75, yy, -0.3]], SUB, 0.016, 0.55, 0.03, 0.09);
+          back.renderOrder = front.renderOrder = -9.4;
+        }
+        // ---- the pads under the two warehouses ----
+        R.pads = {};
         for (const id of ["shared", "analytics"]) {
           const b = L.bays[id];
           if (!b) continue;
-          const slab = new THREE.BoxGeometry(b.w + 0.5, 0.04, b.d + 0.4);
-          put(g, slab, flat("#143d4a", 0.55), [b.x, y + 0.02, b.z]);
-          const e = kit.outline(slab, { color: "#ff5f46", thickness: 0.02, dash: 0 });
-          e.position.set(b.x, y + 0.02, b.z);
-          e.material.depthWrite = false;
-          e.material.fog = false;
-          e.userData.noFrame = true;
-          g.add(e);
+          const cz = b.z, PW = 2.3, PD = 2.1;
+          sheet(g, b.x, cz, rr(PW, PD, 0.08), null, y + 0.003, flat("#0b2026", 0.75), -9.5);
+          const pg = new THREE.Group();
+          pg.userData.decor = true;
+          pg.userData.noFrame = true;
+          group.add(pg);
+          loop(pg, b.x, cz, rr(PW, PD, 0.08), y + 0.006, "#ff5f46", 0.03, 0.95);
+          loop(pg, b.x, cz, GEO.insetPoly(rr(PW, PD, 0.08), 0.07), y + 0.006, "#ff9e94", 0.012, 0.35);
+          const bars = [];
+          let x = b.x - (0.6 + 0.6 + 0.55 + 0.24) / 2;
+          for (const len of [0.6, 0.6, 0.55]) {
+            const geo = new THREE.PlaneGeometry(len, 0.022);
+            geo.translate(x + len / 2, y + 0.003 + 0.011, cz + PD / 2 + 0.004);
+            bars.push(geo);
+            x += len + 0.12;
+          }
+          put(pg, GEO.merge(bars), flat("#ff3621", 0.95), [0, 0, 0]);
+          const gm = glowMat("#ff3621", 0.16);
+          put(pg, new THREE.PlaneGeometry(2.8, 2.5), gm, [b.x, y + 0.001, cz], FLATX);
+          R.pads[id] = { g: pg, glow: gm, a: -1 };
         }
-        // the waterline: a scalloped edge in front of the yard
-        const wave = [];
-        for (let i = 0; i <= 44; i++) wave.push([z.x - 2.2 + i * 0.1, y + 0.02, zc + 0.78 + 0.05 * Math.abs(Math.sin((i * Math.PI) / 4))]);
-        tube(g, wave, WATER, 0.012);
+        // ---- the light bridge: from Spacelift's plate (its edge x -2.4, top 0.19) up onto the
+        // footing to the crossing's opening (x -1.12; 0.9 wide, about the opening) ----
+        {
+          const zc = L.points.crossing[2], z0 = zc - 0.45, Y0 = 0.195, Y1 = L.zones.azure.top + 0.015, XA = -2.4, XB = L.zones.azure.x - L.zones.azure.w / 2 + 0.42, XC = -1.12;
+          const prof = new THREE.Shape([new THREE.Vector2(XA, 0), new THREE.Vector2(XC, 0), new THREE.Vector2(XC, Y1), new THREE.Vector2(XB, Y1), new THREE.Vector2(XA, Y0)]);
+          const geo = new THREE.ExtrudeGeometry(prof, { depth: 0.9, bevelEnabled: false });
+          geo.translate(0, 0, z0);
+          put(g, geo, flat("#132238", 0.96), [0, 0, 0]).renderOrder = 1;
+          const edge = (zz, color, th, a, dash, gap) => line(g, [[XA, Y0 + 0.004, zz], [XB, Y1 + 0.004, zz], [XC, Y1 + 0.004, zz]], color, th, a, dash, gap);
+          edge(z0 + 0.02, "#ff5f46", 0.02, 0.9);
+          edge(z0 + 0.88, "#ff5f46", 0.02, 0.9);
+          edge(zc, "#eeede9", 0.03, 0.85, 0.14, 0.1);
+          // its sides lit in Azure's blue (the footing it climbs), the bone arrow into the crossing,
+          // a soft cyan glow under it
+          for (const zz of [z0 - 0.003, z0 + 0.903]) line(g, [[XA, Y0 * 0.5, zz], [XB, Y1 * 0.6, zz], [XC, Y1 * 0.6, zz]], "#0078d4", 0.02, 0.7);
+          put(g, flatPiece(new THREE.CircleGeometry(0.07, 3), -1.22, Y1 + 0.006, zc), flat("#eeede9", 0.9), [0, 0, 0]);
+          put(g, new THREE.PlaneGeometry(0.6, 1.3), glowMat("#50e6ff", 0.16), [-2.15, 0.012, zc], FLATX);
+          put(g, new THREE.PlaneGeometry(0.42, 1.3), glowMat("#50e6ff", 0.16), [-1.69, 0.205, zc], FLATX);
+        }
+      }
+      {
+        // (D76) the neon pass: what makes a ground a lit district. Each ground gets a bright rim on
+        // its top edge, a curtain of light rising from that edge (additive, fading upward) and a soft
+        // pool of its colour on the floor round it; its subtitle is lettered under its name. The
+        // road along the front is a wide lit band with a dashed centre line.
+        R.neon = {};
+        const NEON = { github: "#3fff7a", spacelift: "#b06cff", azure: "#2f9bff", databricks: "#ff5a3c" };
+        const add = (c, a) => {
+          const m = flat(c, a);
+          m.blending = THREE.AdditiveBlending;
+          return m;
+        };
+        // a strip of light standing on the segment a-b: full colour at the foot, nothing at the top
+        const curtain = (g, a, b, h, hue, alpha) => {
+          const geo = new THREE.BufferGeometry();
+          geo.setAttribute("position", new THREE.Float32BufferAttribute([a[0], a[1], a[2], b[0], b[1], b[2], b[0], b[1] + h, b[2], a[0], a[1] + h, a[2]], 3));
+          const c = new THREE.Color(hue);
+          geo.setAttribute("color", new THREE.Float32BufferAttribute([c.r, c.g, c.b, c.r, c.g, c.b, 0, 0, 0, 0, 0, 0], 3));
+          geo.setIndex([0, 1, 2, 0, 2, 3]);
+          const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: alpha, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+          m.userData.baseOpacity = alpha;
+          m.userData.wasTransparent = true;
+          m.userData.baseDepthWrite = false;
+          const mesh = new THREE.Mesh(geo, m);
+          mesh.userData.noFrame = true;
+          mesh.renderOrder = 3;
+          g.add(mesh);
+        };
+        for (const id of ["github", "spacelift", "azure", "databricks"]) {
+          const z = L.zones[id], g = new THREE.Group(), hue = NEON[id], y = z.top + 0.012;
+          g.userData.decor = true;
+          g.userData.noFrame = true;
+          group.add(g);
+          R.neon[id] = { g, a: -1 };
+          if (z.r && id !== "spacelift") {
+            // (D85: Spacelift's ground is a square plate now, lit like the others below)
+            // the dial: a bright ring on its rim, a wider soft one outside, a low cylinder of light
+            put(g, new THREE.RingGeometry(z.r - 0.05, z.r + 0.03, 96), flat(hue, 0.95), [z.x, y, z.z], FLATX);
+            put(g, new THREE.RingGeometry(z.r + 0.03, z.r + 0.75, 96), add(hue, 0.16), [z.x, 0.012, z.z], FLATX);
+            const cyl = new THREE.CylinderGeometry(z.r + 0.02, z.r + 0.02, 0.55, 96, 1, true), cc = new THREE.Color(hue), cols = [];
+            const pos = cyl.attributes.position;
+            for (let k = 0; k < pos.count; k++) (pos.getY(k) > 0 ? cols.push(0, 0, 0) : cols.push(cc.r, cc.g, cc.b));
+            cyl.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+            const cm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+            cm.userData.baseOpacity = 0.5;
+            cm.userData.wasTransparent = true;
+            cm.userData.baseDepthWrite = false;
+            put(g, cyl, cm, [z.x, y + 0.275, z.z]);
+          } else if (id === "azure" || id === "databricks") {
+            // (D86) the board's look: the rim follows the ground's own outline. Azure: along the upper
+            // tier's cut corners, bright on the front and right, dim on the back and left, no curtain
+            // (the glass band on the tier is its light). Databricks: round the yard's rounded corners,
+            // broken at the crossing's opening, with a low curtain
+            const W3 = (q, yy) => [z.x + q[0], yy, z.z - q[1]], LW = narrow ? 1.5 : 1;
+            const rimLine = (pts, c, th, a) => {
+              const m = kit.path(pts, { color: c, thickness: th * LW, dash: 0, opacity: a });
+              m.material.depthWrite = false;
+              m.material.fog = false;
+              m.userData.noFrame = true;
+              g.add(m);
+              return m;
+            };
+            if (id === "azure") {
+              // (the chamfer's points: 0 and 1 the front edge, 2 and 3 the right, then the back and the left)
+              const up = P.azure.outline(0.42).map((q) => W3(q, y));
+              rimLine([up[0], up[1], up[2], up[3]], "#50e6ff", 0.035, 0.95);
+              rimLine([up[3], up[4], up[5], up[6], up[7], up[0]], "#5ea0ef", 0.02, 0.5);
+              put(g, new THREE.PlaneGeometry(16.5, 10.5), add("#0078d4", 0.12), [z.x, 0.01, z.z], FLATX);
+            } else {
+              const pts = P.databricks.outline(0), cut = pts.length - 7, hw = z.w / 2, oz = L.points.crossing[2] - z.z, ow = Math.min(1.1, Math.max(0.6, 0.17 * z.d));
+              const loc = [[-hw, -oz - ow / 2]].concat(pts.slice(cut), pts.slice(0, cut), [[-hw, -oz + ow / 2]]);
+              const P3 = loc.map((q) => W3(q, y));
+              rimLine(P3, hue, 0.06, 0.95);
+              // one curtain along the whole broken outline: full colour at the foot, nothing at 0.3
+              const pos = [], col = [], idx = [], c = new THREE.Color(hue);
+              for (let k = 0; k < P3.length; k++) {
+                const a = P3[k];
+                pos.push(a[0], a[1], a[2], a[0], a[1] + 0.3, a[2]);
+                col.push(c.r, c.g, c.b, 0, 0, 0);
+                if (k) idx.push(2 * k - 2, 2 * k, 2 * k + 1, 2 * k - 2, 2 * k + 1, 2 * k - 1);
+              }
+              const geo = new THREE.BufferGeometry();
+              geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+              geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+              geo.setIndex(idx);
+              const cm = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+              cm.userData.baseOpacity = 0.35;
+              cm.userData.wasTransparent = true;
+              cm.userData.baseDepthWrite = false;
+              const cmesh = new THREE.Mesh(geo, cm);
+              cmesh.userData.noFrame = true;
+              cmesh.renderOrder = 3;
+              g.add(cmesh);
+            }
+          } else {
+            const x0 = z.x - z.w / 2, x1 = z.x + z.w / 2, z0 = z.z - z.d / 2, z1 = z.z + z.d / 2, P4 = [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
+            // (D85) Spacelift's plate: a finer rim, a lower curtain, a pool that stops short of its neighbours
+            const sl = id === "spacelift";
+            const rim = kit.path(P4.concat([P4[0]]), { color: hue, thickness: id === "azure" ? 0.05 : sl ? 0.06 : 0.08, dash: 0 });
+            rim.material.depthWrite = false;
+            rim.material.fog = false;
+            rim.userData.noFrame = true;
+            g.add(rim);
+            for (let k = 0; k < 4; k++) curtain(g, P4[k], P4[(k + 1) % 4], id === "azure" ? 0.4 : sl ? 0.5 : 0.7, hue, id === "azure" ? 0.3 : sl ? 0.45 : 0.5);
+            // (the footing carries Databricks: only a floor pool for the grounds that stand on the floor)
+            if (id !== "databricks") put(g, new THREE.PlaneGeometry(z.w + (sl ? 1.0 : 1.5), z.d + (sl ? 1.0 : 1.5)), add(hue, 0.07), [z.x, 0.01, z.z], FLATX);
+          }
+          // the ground's subtitle, lettered small under its name on the floor
+          const fn = R.floorNames[id];
+          if (fn && Deck.zones[id].sub && !fn.userData.skirt) {
+            const st = kit.text(String(Deck.zones[id].sub).toUpperCase(), { size: 0.2, font: "display", color: hue, weight: 700, pad: 0.03 });
+            st.rotation.x = FLATX;
+            const half = (fn.userData.h * fn.scale.y) / 2;
+            st.position.set(fn.position.x, fn.position.y, fn.position.z + half + 0.2);
+            const maxW = (z.r ? z.r * 1.1 : z.w * 0.8);
+            if (st.userData.w > maxW) st.scale.setScalar(maxW / st.userData.w);
+            st.userData.noFrame = true;
+            st.userData.decor = true;
+            st.material.fog = false;
+            st.material.userData.baseOpacity = 0.9;
+            g.add(st);
+          }
+          // the name itself in the district's own neon
+          if (fn) {
+            fn.material.color.set(hue);
+            fn.material.fog = false;
+          }
+        }
+        // (D85, replacing D78's) a stack is a terrace: two thin violet tiers under each pile (the
+        // pile is the top tier), each tier's top edge lit, a short mark on each front face, a soft
+        // violet glow on the plate round it. No tier overlaps another; blue and mint are not used
+        // (blue is your move, mint is past the gate): the labels tell the stacks apart. A pile a run
+        // reaches lights its upper edge (draw: the stack's light)
+        R.terraces = {};
+        {
+          for (const id of ["admin", "foundation", "service"]) {
+            const q = L.stacks[id];
+            if (!q) continue;
+            const g = new THREE.Group(), base = q.at[1];
+            g.userData.decor = true;
+            g.userData.noFrame = true;
+            group.add(g);
+            let topEdge = null;
+            // (D88) each tier 0.07 high (0.02 read as a flat slab), a violet-tinted body, edges 0.035
+            // (lit tops, darker sides: the steps read from every camera)
+            [[0.4, 0.07, 0, "#3f3288", "#9a70ff"], [0.2, 0.07, 0.07, "#4c3da4", "#b79cff"]].forEach(([grow, h, y0, body, hue], k) => {
+              const w = q.w + grow, d = q.d + grow, geo = new THREE.BoxGeometry(w, h, d), side = flat("#231c48", 0.97), topM = flat(body, 0.97);
+              put(g, geo, [side, side, topM, side, side, side], [q.at[0], base + y0 + h / 2, q.at[2]]);
+              const yt = base + y0 + h + 0.003, P4 = [[q.at[0] - w / 2, yt, q.at[2] - d / 2], [q.at[0] + w / 2, yt, q.at[2] - d / 2], [q.at[0] + w / 2, yt, q.at[2] + d / 2], [q.at[0] - w / 2, yt, q.at[2] + d / 2]];
+              const e = kit.path(P4.concat([P4[0]]), { color: hue, thickness: 0.035, dash: 0 });
+              e.material.depthWrite = false;
+              e.material.fog = false;
+              e.userData.noFrame = true;
+              e.renderOrder = 3; // (D88) after the tiers' bodies (2), or they paint over it
+              g.add(e);
+              if (k === 1) topEdge = { mat: e.material, base: new THREE.Color(hue), white: new THREE.Color("#ffffff"), k: -1 };
+              // the side mark: a short lit strip on the front face, at its left
+              const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.008), flat(hue, 0.9));
+              sm.position.set(q.at[0] - w / 2 + 0.2, base + y0 + h / 2, q.at[2] + d / 2 + 0.002);
+              sm.userData.noFrame = true;
+              sm.renderOrder = 3;
+              g.add(sm);
+            });
+            put(g, new THREE.PlaneGeometry(q.w + 1.0, q.d + 1.0), add("#7c47fc", 0.12), [q.at[0], base + 0.004, q.at[2]], FLATX);
+            // (D88) the board's top: an inset square and a small core dot on the pile's lid, in violet ink
+            {
+              const tp = q.top, yy = tp[1] + 0.006, iw = q.w * 0.42, idp = q.d * 0.5;
+              const sq = [[tp[0] - iw / 2, yy, tp[2] - idp / 2], [tp[0] + iw / 2, yy, tp[2] - idp / 2], [tp[0] + iw / 2, yy, tp[2] + idp / 2], [tp[0] - iw / 2, yy, tp[2] + idp / 2]];
+              const e = kit.path(sq.concat([sq[0]]), { color: "#b79cff", thickness: 0.022, dash: 0 });
+              e.material.depthWrite = false;
+              e.material.fog = false;
+              e.userData.noFrame = true;
+              g.add(e);
+              put(g, new THREE.CircleGeometry(0.05, 20), flat("#b79cff", 0.95), [tp[0], yy, tp[2]], FLATX);
+              put(g, new THREE.CircleGeometry(0.13, 24), add("#9a70ff", 0.25), [tp[0], yy - 0.001, tp[2]], FLATX);
+            }
+            R.terraces[id] = { g, a: -1, topEdge };
+          }
+        }
+        // the road: a lit band along the guide line, a dashed centre line on it
+        {
+          const gd = L.guide, g = new THREE.Group(), len = gd.x1 - gd.x0, mid = (gd.x0 + gd.x1) / 2;
+          g.userData.decor = true;
+          g.userData.noFrame = true;
+          group.add(g);
+          put(g, new THREE.PlaneGeometry(len, 0.9), add("#35e6ff", 0.13), [mid, 0.011, gd.z], FLATX);
+          for (const dz of [-0.45, 0.45]) put(g, new THREE.PlaneGeometry(len, 0.035), flat("#35e6ff", 0.8), [mid, 0.013, gd.z + dz], FLATX);
+          const nd = Math.floor(len / 0.9);
+          for (let k = 0; k < nd; k++) put(g, new THREE.PlaneGeometry(0.45, 0.05), flat("#bff6ff", 0.75), [gd.x0 + 0.45 + k * 0.9, 0.014, gd.z], FLATX);
+          R.neon.road = { g, a: -1 };
+        }
       }
       {
         // (D75) the route: the one line along the front is the road the story travels. Two district
@@ -1532,10 +2185,35 @@
         const zs = L.zones, xs = [(zs.github.x + zs.github.w / 2 + zs.spacelift.x - zs.spacelift.r) / 2, (zs.spacelift.x + zs.spacelift.r + zs.azure.x - zs.azure.w / 2) / 2];
         [FLOOR_INK.spacelift, "#ff8f78"].forEach((hue, k) => {
           const mat = flat(hue, 0.9), x = xs[k];
-          for (const dz of [-0.55, 0.55]) put(g, new THREE.BoxGeometry(0.1, 1.1, 0.1), mat, [x, 0.55, gd.z + dz]);
-          put(g, new THREE.BoxGeometry(0.12, 0.1, 1.3), mat, [x, 1.13, gd.z]);
+          if (k === 1) {
+            // (D86) the gate into Databricks in the board's look: dark posts with lava edges and a
+            // lava cap, a lintel lit bone once the story is past it (lava-dim before: red is never
+            // the light that says go), a dashed bone line under it
+            const postMat = flat("#1b3139", 0.95), lint = flat("#eeede9", 0.9);
+            for (const dz of [-0.6, 0.6]) {
+              const geo = new THREE.BoxGeometry(0.14, 1.5, 0.14);
+              put(g, geo, postMat, [x, 0.75, gd.z + dz]);
+              const e = kit.outline(geo, { color: "#ff5f46", thickness: 0.02, dash: 0, opacity: 0.9 });
+              e.position.set(x, 0.75, gd.z + dz);
+              e.material.depthWrite = false;
+              e.material.fog = false;
+              e.userData.noFrame = true;
+              g.add(e);
+              put(g, new THREE.BoxGeometry(0.15, 0.03, 0.15), flat("#ff5f46", 0.95), [x, 1.5, gd.z + dz]);
+            }
+            put(g, new THREE.BoxGeometry(0.16, 0.14, 1.34), lint, [x, 1.55, gd.z]);
+            const dl = kit.path([[x, 1.465, gd.z - 0.52], [x, 1.465, gd.z + 0.52]], { color: "#eeede9", thickness: 0.02, dash: 0.1, gap: 0.08, opacity: 0.8 });
+            dl.material.fog = false;
+            dl.userData.noFrame = true;
+            g.add(dl);
+            put(g, new THREE.PlaneGeometry(0.5, 1.1), flat("#ff5f46", 0.18), [x, 0.012, gd.z], FLATX);
+            R.route.gates.push({ mat: lint, ON: new THREE.Color("#eeede9"), OFF: new THREE.Color("#ff5f46").multiplyScalar(0.45) });
+            return;
+          }
+          for (const dz of [-0.6, 0.6]) put(g, new THREE.BoxGeometry(0.14, 1.5, 0.14), mat, [x, 0.75, gd.z + dz]);
+          put(g, new THREE.BoxGeometry(0.16, 0.14, 1.34), mat, [x, 1.55, gd.z]);
           put(g, new THREE.PlaneGeometry(0.5, 1.1), flat(hue, 0.18), [x, 0.012, gd.z], FLATX);
-          R.route.gates.push({ mat, ON: new THREE.Color(hue), OFF: new THREE.Color(hue).multiplyScalar(0.45) });
+          R.route.gates.push({ mat, ON: new THREE.Color(hue), OFF: new THREE.Color(hue).multiplyScalar(0.6) });
         });
         const ringMat = flat("#ffffff", 0.9);
         R.route.here = put(g, new THREE.RingGeometry(0.28, 0.36, 40), ringMat, [zs.github.x, 0.02, gd.z], FLATX);
@@ -1544,51 +2222,192 @@
         R.route.x = zs.github.x;
       }
       {
-        // Azure: the resource group's dashed boundary, and the vault's bin round the state tray
-        const z = L.zones.azure, g = mk("azure"), y = z.top + 0.02, m = 0.28;
-        const x0 = z.x - z.w / 2 + m, x1 = z.x + z.w / 2 - m, z0 = z.z - z.d / 2 + m, z1 = z.z + z.d / 2 - m;
-        const rg = kit.path([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [x0, y, z0]], { color: "#3094ff", thickness: 0.03, dash: 0.22, gap: 0.16 });
-        rg.material.depthWrite = false;
-        rg.material.fog = false;
-        rg.userData.noFrame = true;
-        g.add(rg);
-        const s = P.at("state"), hw = 1.25, hd = 0.95;
-        const bin = kit.path([[s[0] - hw, y, s[2] - hd], [s[0] + hw, y, s[2] - hd], [s[0] + hw, y, s[2] + hd], [s[0] - hw, y, s[2] + hd], [s[0] - hw, y, s[2] - hd]], { color: "#50e6ff", thickness: 0.028, dash: 0 });
-        bin.material.depthWrite = false;
-        bin.material.fog = false;
-        bin.userData.noFrame = true;
-        g.add(bin);
-        // the vault's three bins (the tray stands in the middle one), and a lock light: amber while
-        // a run is applying (state is locked while a run writes it)
-        for (const dx of [-0.45, 0.45]) put(g, new THREE.PlaneGeometry(0.02, hd * 2), flat("#50e6ff", 0.55), [s[0] + dx * hw * 1.2, y, s[2]], FLATX);
-        const lockMat = flat("#50e6ff", 0.5);
-        put(g, new THREE.CircleGeometry(0.09, 20), lockMat, [s[0] + hw - 0.2, y + 0.004, s[2] - hd + 0.2], FLATX);
-        R.lock = { mat: lockMat, ON: new THREE.Color("#f0b429"), OFF: new THREE.Color("#50e6ff") };
-        const tag = kit.text("STORAGE · STATE", { size: 0.17, font: "display", color: "#50e6ff", weight: 800, pad: 0.03 });
-        tag.rotation.x = FLATX;
-        tag.position.set(s[0], y, s[2] + hd + 0.2);
-        tag.userData.noFrame = true;
-        tag.userData.decor = true;
-        g.add(tag);
+        // (D86) Azure in the board's look (the cloud underneath; one resource group holds the
+        // workspace and the storage account the state lives in):
+        //   the resource group  a glowing dashed boundary just inside the upper tier, open at the
+        //                       front for the floor name and at the left where the bridge comes in,
+        //                       with an outlined tab (a sign, not a button)
+        //   the network         a dashed line and a faint fill round the yard
+        //   the vault           the storage account round the state tray: a lip, a sunk floor, rails
+        //                       between the bins, two other bins (other containers: dim), a cyan glow
+        //                       under the tray (bright only when the state is the subject: draw), its
+        //                       tag, and the lock lamp: amber while a run writes the state
+        const z = L.zones.azure, g = mk("azure"), y = z.top, LW = narrow ? 1.5 : 1;
+        const glowMat = (c, a) => {
+          const m = flat(c, a);
+          m.blending = THREE.AdditiveBlending;
+          return m;
+        };
+        const line = (pts3, color, th, a, dash, gap) => {
+          const m = kit.path(pts3, { color, thickness: th * LW, dash: dash || 0, gap: gap || 0, opacity: a });
+          m.material.depthWrite = false;
+          m.material.fog = false;
+          m.userData.noFrame = true;
+          g.add(m);
+          return m;
+        };
+        const glowAlong = (pts3, wd, mat) => {
+          for (let k = 0; k < pts3.length - 1; k++) {
+            const a = pts3[k], b = pts3[k + 1], len = Math.hypot(b[0] - a[0], b[2] - a[2]);
+            const m = put(g, new THREE.PlaneGeometry(len + wd, wd), mat, [(a[0] + b[0]) / 2, a[1] - 0.003, (a[2] + b[2]) / 2], FLATX);
+            m.rotation.z = Math.atan2(-(b[2] - a[2]), b[0] - a[0]);
+          }
+        };
+        const zc = L.points.crossing[2], gapA = zc - 0.5, gapB = zc + 0.5; // where the bridge comes in
+        // the resource group
+        {
+          const fn = R.floorNames.azure, half = fn ? (fn.userData.w * fn.scale.x) / 2 + 0.3 : 2.0, fx = fn ? fn.position.x : z.x;
+          const X0 = -1.4, X1 = 12.6, Z0 = -4.0, Z1 = 4.0, yy = y + 0.008;
+          const A = [[fx - half, yy, Z1], [X0, yy, Z1], [X0, yy, gapB]], B = [[X0, yy, gapA], [X0, yy, Z0], [X1, yy, Z0], [X1, yy, Z1], [fx + half, yy, Z1]];
+          const gm = glowMat("#0078d4", 0.22);
+          for (const pts of [A, B]) {
+            line(pts, "#0078d4", 0.045, 0.95, 0.24, 0.14);
+            glowAlong(pts, 0.2, gm);
+          }
+          // the tab: an outlined sign in the front right corner
+          const tx = 11.05, tz = 3.8, tw = 3.0, td = 0.48; // (D88) letters twice the size
+          put(g, new THREE.PlaneGeometry(tw, td), flat("#0e1726", 0.9), [tx, y + 0.01, tz], FLATX);
+          line([[tx - tw / 2, y + 0.012, tz - td / 2], [tx + tw / 2, y + 0.012, tz - td / 2], [tx + tw / 2, y + 0.012, tz + td / 2], [tx - tw / 2, y + 0.012, tz + td / 2], [tx - tw / 2, y + 0.012, tz - td / 2]], "#0078d4", 0.02, 0.95, 0.08, 0.05);
+          const tl = kit.text("RESOURCE GROUP", { size: 0.3, font: "display", color: "#9fb8d0", weight: 800, pad: 0.03 });
+          tl.rotation.x = FLATX;
+          tl.position.set(tx, y + 0.014, tz);
+          if (tl.userData.w > tw - 0.2) tl.scale.setScalar((tw - 0.2) / tl.userData.w);
+          tl.userData.noFrame = true;
+          tl.userData.decor = true;
+          tl.material.fog = false;
+          tl.material.opacity = tl.material.userData.baseOpacity = 0.8;
+          g.add(tl);
+        }
+        // the network round the yard
+        {
+          const X0 = -1.32, X1 = 8.52, Z0 = -3.92, Z1 = 2.52, yy = y + 0.006;
+          line([[X0, yy, gapB], [X0, yy, Z1], [X1, yy, Z1], [X1, yy, Z0], [X0, yy, Z0], [X0, yy, gapA]], "#50e6ff", 0.022, 0.7, 0.16, 0.12);
+          put(g, new THREE.PlaneGeometry(X1 - X0, Z1 - Z0), flat("#0078d4", 0.06), [(X0 + X1) / 2, y + 0.004, (Z0 + Z1) / 2], FLATX);
+        }
+        // the vault round the tray
+        const s = P.at("state");
+        {
+          const VX0 = 9.05, VX1 = 12.35, VZ0 = 0.75, VZ1 = 3.45, lip = 0.08, cx = (VX0 + VX1) / 2, cz = (VZ0 + VZ1) / 2, iw = VX1 - VX0 - 2 * lip, id = VZ1 - VZ0 - 2 * lip;
+          // (D88) the lip lights cyan when the state is the subject (draw)
+          const lipMat = flat("#0c1a30", 0.95);
+          R.vaultLip = { mat: lipMat, REST: new THREE.Color("#0c1a30"), LIT: new THREE.Color("#50e6ff"), k: -1 };
+          for (const [bx, bz, bw, bd] of [[cx, VZ0 + lip / 2, VX1 - VX0, lip], [cx, VZ1 - lip / 2, VX1 - VX0, lip], [VX0 + lip / 2, cz, lip, id], [VX1 - lip / 2, cz, lip, id]])
+            put(g, new THREE.BoxGeometry(bw, 0.05, bd), lipMat, [bx, y + 0.025, bz]);
+          const rect = (x0, z0, x1, z1, yy) => [[x0, yy, z0], [x1, yy, z0], [x1, yy, z1], [x0, yy, z1], [x0, yy, z0]];
+          line(rect(VX0 + 0.04, VZ0 + 0.04, VX1 - 0.04, VZ1 - 0.04, y + 0.052), "#5ea0ef", 0.016, 0.9);
+          line(rect(VX0 - 0.06, VZ0 - 0.06, VX1 + 0.06, VZ1 + 0.06, y + 0.005), "#0078d4", 0.02, 0.5);
+          put(g, new THREE.PlaneGeometry(iw, id), flat("#081020", 0.95), [cx, y + 0.002, cz], FLATX);
+          const grid = [];
+          for (let x = VX0 + lip + 0.3; x < VX1 - lip; x += 0.3) {
+            const q = new THREE.PlaneGeometry(0.008, id);
+            q.rotateX(FLATX);
+            q.translate(x, y + 0.004, cz);
+            grid.push(q);
+          }
+          for (let zz = VZ0 + lip + 0.3; zz < VZ1 - lip; zz += 0.3) {
+            const q = new THREE.PlaneGeometry(iw, 0.008);
+            q.rotateX(FLATX);
+            q.translate(cx, y + 0.004, zz);
+            grid.push(q);
+          }
+          put(g, Deck.parts.zone.geo.merge(grid), flat("#5ea0ef", 0.14), [0, 0, 0]);
+          // the rails between the bins
+          for (const rz of [1.72, 2.88]) {
+            put(g, new THREE.BoxGeometry(iw, 0.03, 0.05), flat("#1b2c4a", 0.95), [cx, y + 0.015, rz]);
+            put(g, new THREE.PlaneGeometry(iw, 0.012), flat("#33507e", 0.9), [cx, y + 0.031, rz], FLATX);
+          }
+          // the other bins (other containers, other files): dim, at half strength
+          line(rect(9.45, 0.98, 10.75, 1.55, y + 0.006), "#83b9f9", 0.016, 0.3, 0.05, 0.1);
+          line(rect(11.0, 0.98, 12.05, 1.55, y + 0.006), "#5ea0ef", 0.016, 0.25);
+          for (const bz of [1.16, 1.36]) put(g, new THREE.PlaneGeometry(0.5, 0.03), flat("#5ea0ef", 0.2), [11.525, y + 0.006, bz], FLATX);
+          // the glow under the tray (draw: bright only when the state is the subject)
+          R.trayGlow = { mat: glowMat("#50e6ff", 0.08), k: -1 };
+          put(g, new THREE.PlaneGeometry(2.9, 0.9), R.trayGlow.mat, [s[0], y + 0.004, s[2]], FLATX);
+          const tag = kit.text("STORAGE · STATE", { size: 0.3, font: "display", color: "#50e6ff", weight: 800, pad: 0.03 });
+          tag.rotation.x = FLATX;
+          if (tag.userData.w > iw - 0.3) tag.scale.setScalar((iw - 0.3) / tag.userData.w);
+          tag.position.set(s[0], y + 0.006, VZ1 - lip - 0.06 - (tag.userData.h * tag.scale.y) / 2);
+          tag.userData.noFrame = true;
+          tag.userData.decor = true;
+          tag.material.fog = false;
+          tag.material.opacity = tag.material.userData.baseOpacity = 0.8;
+          g.add(tag);
+          // (D88) the vault's sheet: one row for each warehouse that stands (draw: from the unit's
+          // exist), a lit cyan strip on the vault's floor in front of the stack's state card, a bone
+          // dot at its left; a row grows in from its dot as its warehouse is made
+          R.vaultRows = [];
+          const tsc = R.tray.group.scale.x, cardX = s[0] - 0.7 * tsc, tagTop = tag.position.z - (tag.userData.h * tag.scale.y) / 2;
+          ["shared", "analytics"].forEach((uid, i) => {
+            const rg = new THREE.Group(), rz = tagTop - 0.08 - (1 - i) * 0.14, rx0 = cardX - 0.6 * tsc;
+            rg.position.set(rx0, y + 0.008, rz);
+            rg.userData.noFrame = true;
+            g.add(rg);
+            const strip = new THREE.PlaneGeometry(1.2 * tsc, 0.075);
+            strip.translate(0.6 * tsc, 0, 0);
+            const sm = put(rg, strip, flat("#50e6ff", 1), [0, 0, 0], FLATX);
+            sm.renderOrder = 3;
+            const dot = put(rg, new THREE.CircleGeometry(0.05, 14), flat("#eeede9", 1), [-0.1, 0.001, 0], FLATX);
+            dot.renderOrder = 3;
+            rg.visible = false;
+            R.vaultRows.push({ g: rg, strip: sm, id: uid, k: -1 });
+          });
+        }
+        // the lock lamp, beside the tray's right end: slate at rest, amber with a halo while a run
+        // writes the state (o.runStage(3), which only follows a teammate's Confirm)
+        {
+          const lx = 12.18, lz = s[2];
+          put(g, new THREE.BoxGeometry(0.025, 0.32, 0.025), flat("#1b2c4a", 0.95), [lx, y + 0.16, lz]);
+          const lockMat = flat("#3b5878", 0.95);
+          put(g, new THREE.BoxGeometry(0.12, 0.09, 0.035), lockMat, [lx, 0.72, lz]);
+          put(g, new THREE.TorusGeometry(0.035, 0.01, 6, 16, Math.PI), lockMat, [lx, 0.765, lz]);
+          const halo = put(g, new THREE.CircleGeometry(0.22, 28), glowMat("#f0b429", 0.5), [lx, 0.72, lz + 0.03]);
+          halo.visible = false;
+          R.lock = { mat: lockMat, ON: new THREE.Color("#f0b429"), OFF: new THREE.Color("#3b5878"), halo };
+        }
       }
     }
     // (D67 draft) Spacelift's symbol is a run's three stages, painted flat on the dial under its name:
     // PLAN > CONFIRM > APPLY, the stage a run is at lit (o.runStage(1 | 2 | 3)); none lit at rest
+    // (D85) each word beside the part of the circuit where it happens: PLAN on the plate's front
+    // margin under the pads before the gate, CONFIRM on the confirm plaza, APPLY inside the front
+    // right corner, beside the lane past the gate. None on the band z 2.8 to 3.25 (path.1's road,
+    // the places' threads)
     R.runLane = [];
     {
-      const z = L.zones.spacelift, r = z.r || Math.min(z.w, z.d) / 2, dz = r * 0.62;
-      const chord = 2 * Math.sqrt(Math.max(0.01, r * r * 0.72 - dz * dz));
-      const words = ["PLAN", "CONFIRM", "APPLY"], xs = [-0.34, 0, 0.34];
-      words.forEach((w, i) => {
-        const m = kit.text(w, { size: 0.24, font: "display", color: FLOOR_INK.spacelift, weight: 800, pad: 0.04 });
+      const z = L.zones.spacelift;
+      const words = [["PLAN", 0.15, -5.275, z.top + 0.008, 3.79], ["CONFIRM", 0.15, -3.0, 0.026, 4.55], ["APPLY", 0.17, -3.24, z.top + 0.008, 2.33]];
+      words.forEach(([w, size, x, yy, zz]) => {
+        const m = kit.text(w, { size, font: "display", color: FLOOR_INK.spacelift, weight: 800, pad: 0.04 });
         m.rotation.x = -Math.PI / 2;
-        m.position.set(z.x + xs[i] * chord, z.top + 0.016, z.z + dz);
+        m.position.set(x, yy, zz);
         m.material.opacity = 0.2;
+        m.renderOrder = 5; // (D88) over the pads' glow, so PLAN reads between them
         m.userData.noFrame = true;
         m.userData.decor = true;
         group.add(m);
         R.runLane.push(m);
       });
+    }
+    // (D85) a teammate confirms your run, from their own desk: only while a run waits (o.runStage(2))
+    // and as it is confirmed (3), a floor line from the teammate's Spacelift monitor, in front of
+    // the district gate, straight across the road to the confirm plaza's pad, then a dotted reach
+    // up to the gate's lock. A pulse runs along it; when it reaches the lock the gate swings open.
+    // Nothing runs from your desk: you never confirm your own run. The teammate does not move (D28)
+    {
+      const ball = new THREE.Group();
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), kit.flat("#ffffff"));
+      const halo = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), kit.flat("#ffffff", { transparent: true, opacity: 0.3, depthWrite: false }));
+      ball.add(core, halo);
+      ball.visible = false;
+      ball.userData.noFrame = true;
+      ball.userData.decor = true;
+      group.add(ball);
+      const pz = R.plaza.at, gt = R.gate.at;
+      R.confirm = {
+        pulse: ball, k: 0,
+        line: ["desk.mate", [-1.6, 0, 6.4], [pz[0], 0, 6.4], [pz[0], 0, 4.75], pz.slice()],
+        reach: [gt.slice(), pz.slice()],
+      };
     }
     // (D67 draft) the repos' lines into the service stack are cables: a pulse runs along each when
     // the stack reads (o.cables({ config: k, code: k })), and a socket on the stack lights when it lands
@@ -1675,6 +2494,37 @@
     R.labels.settings = kit.label2d("", { parent: group, at: [sv.at[0] + sv.w * 0.5, sv.at[1] + sv.h * 0.2, sv.at[2] + sv.d / 2], size: 14, color: "fg", bg: "plate", align: "left", valign: "top", offset: [6, 6] });
     R.labels.settings.el.classList.add("settag");
 
+    // (D87) the call-out cards, as on the district boards: a small dark card, a bold name and one or
+    // two plain lines, joined by a thin leader with a dot to what it describes. Each stands for one
+    // thing and takes the place of that thing's own label while it shows (o.callout(key, a, words)).
+    // A warehouse's card is headed by its name label's words; its lines follow the story (the step
+    // says them). Hidden until a step (or Look around) asks; two at most on a phone.
+    R.callouts = {};
+    {
+      const crY = L.zones.azure.top + 0.02, cz = L.points.crossing[2];
+      const DEF = {
+        state: { at: () => R.card.at("top"), title: "Terraform's state", lines: ["one row for each warehouse", "kept in cloud storage"], hides: ["card"], ink: "#5ea0ef", dx: -1 },
+        admin: { at: () => L.stacks.admin.top, title: "admin stack", lines: ["makes the other stacks"], hides: ["admin"], ink: "#b79cff", dx: -1 },
+        foundation: { at: () => L.stacks.foundation.top, title: "foundation stack", lines: ["builds the workspace"], hides: ["foundation"], ink: "#b79cff", dx: -1 },
+        service: { at: () => L.stacks.service.top, title: "service stack", lines: ["puts warehouses in the workspace"], hides: ["service"], ink: "#b79cff", dx: 1 },
+        gate: { at: () => (R.gate ? R.gate.at : [-2.7, 0.4, 2.55]), title: "the confirm gate", lines: ["a teammate confirms"], hides: [], ink: "#b79cff", dx: 1 },
+        provider: { at: () => [-1.6, crY, cz], title: "databricks provider", lines: ["Terraform's plugin for Databricks"], hides: ["plug"], ink: "#ff8f78", dx: 1 },
+        "unit.shared": { at: () => R.units.shared.at("top"), title: null, lines: ["made before you came · on record"], unit: "shared", ink: "#ff8f78", dx: -1 },
+        "unit.analytics": { at: () => R.units.analytics.at("top"), title: null, lines: ["small · stops after 10 idle minutes"], unit: "analytics", ink: "#ff8f78", dx: 1 },
+      };
+      for (const key in DEF) {
+        const d = DEF[key];
+        const co = kit.label2d("", { parent: group, at: d.at(), size: 15, font: "body", color: "fg", bg: "plate", align: d.dx < 0 ? "right" : "left", valign: "bottom", offset: [d.dx * (narrow ? 22 : 36), narrow ? -26 : -34], priority: 5, maxMove: narrow ? 170 : 240, stem: true });
+        co.el.classList.add("callout");
+        co.el.style.setProperty("--rh", d.ink);
+        // the card's ⊕ (a step's explore) is the thing's own: it carries the key of the label it stands in for
+        co.el.dataset.key = d.unit ? "name." + d.unit : d.hides[0] || "callout." + key;
+        co.name = () => co._title || "";
+        co._title = d.title || "";
+        R.callouts[key] = { L: co, def: d, k: "" };
+      }
+    }
+
     // (Version 7) every label the page may give a ⊕ carries its key (data-key), so the page finds it
     // by the name a step's `explore` uses (Deck.place.keys): the place's own labels by their key,
     // the zones' names "zone.<id>", the warehouses' names and counters "name.<id>", "cost.<id>"
@@ -1740,7 +2590,10 @@
       labels: {}, settings: null, plug: { a: 0, light: 0 }, mock: { a: 0, light: 0 }, ticks: 0,
       links: {}, threads: {}, starts: [], ties: [], plans: [], sweep: 0,
       // (Version 7) the pull requests, merge.1's ghost run, the light inside the step
-      prs: {}, ghost: 0, blend: null,
+      prs: {}, ghost: 0, blend: null, encounter: 0,
+      // (D87) the call-out cards a step shows, in the order it asked: [{ key, a, words }]; the drift's
+      // amber line back to the plan (o.driftLine)
+      callouts: [], drift: null,
       // (Version 8, ROUND8-VISUAL section 4) the pieces that teach
       subject: null, entry: null, code: null, pins: [], nameTag: null, agree: {}, regions: {}, still: 0,
       // (Version 12) Go deeper's pieces
@@ -1772,7 +2625,20 @@
     // (D67 draft) o.cables({ config: k, code: k }): the two repos' cables into the service stack, a pulse
     // at k (0..1) along each; o.runStage(n): the run lane's lit stage (1 plan, 2 confirm, 3 apply; 0 none)
     o.cables = (m) => ((need().cables = m || null), o);
-    o.runStage = (n) => ((need().runStage = n || 0), o);
+    // o.runStage(n, { mateLine: false, confirm: k }): (D88) mateLine false: the stage without the
+    // teammate's line from their monitor (manual.1: the teammate started the run, so its Confirm is
+    // not theirs to give); confirm: the teammate's Confirm at k 0..1, timed by the step (the pulse
+    // to the lock 0..0.6, the gate's swing 0.55..1) instead of eased by the frame
+    // (D88) o.districtLight(id, a): a district's own pieces (its board look: the pads, the gate, the
+    // plaza, the terraces, its neon) at least at a, though the step is in another district (path.6's
+    // opening: Spacelift's gate and plaza, where the teammate's Confirm lands)
+    o.districtLight = (id, a) => ((need().districtA = Object.assign({}, v.districtA || {}, { [id]: a == null ? 1 : a })), o);
+    o.runStage = (n, opt) => {
+      need().runStage = n || 0;
+      v.runMate = !(opt && opt.mateLine === false);
+      v.confirmK = opt && opt.confirm != null ? U.clamp01(opt.confirm) : null;
+      return o;
+    };
     // (D65) the floor names' strengths for this step, { github: a, ... } (default: the step's zone 0.42, the rest 0.07)
     o.floorNames = (m) => ((need().floorNames = m || null), o);
     o.zoneNames = (which) => {
@@ -1948,6 +2814,26 @@
       need().labels[key] = a == null ? 1 : a;
       return o;
     };
+    // (D87) a call-out card, as on the district boards, for the thing the step is about:
+    //   o.callout(key, a, words)   key: "state" (Terraform's state), "admin" | "foundation" |
+    //   "service" (the three stacks), "gate" (the confirm gate), "provider" (the bridge into
+    //   Databricks), "unit.shared" | "unit.analytics" (a warehouse: headed by its name label's words).
+    //   a 0..1; words (optional): a list of lines, or { title, tag, lines, phone } (phone: the one
+    //   line a phone shows; else the first). While it shows, the
+    //   thing's own label rests (the card says its name). Two at most on a phone: the first asked.
+    o.callout = (key, a, words) => {
+      if (!R.callouts[key]) throw new Error('05-place.js: o.callout("' + key + '"): no such card (' + Object.keys(R.callouts).join(", ") + ")");
+      need().callouts = v.callouts.filter((c) => c.key !== key).concat([{ key, a: a == null ? 1 : a, words: words || null }]);
+      return o;
+    };
+    // (D87) the drift found by the plan: a thin amber line from the warehouse that was changed by
+    // hand, back along the route to the service stack (amber: look again). k 0..1 how much is drawn
+    // (from the warehouse), a its strength: o.driftLine("analytics", k, a)
+    o.driftLine = (bay, k, a) => {
+      if (!L.bays[bay]) throw new Error('05-place.js: o.driftLine("' + bay + '"): a bay (shared, analytics, spare)');
+      need().drift = { bay, k: k == null ? 1 : k, a: a == null ? 1 : a };
+      return o;
+    };
     // the stack's settings tag: o.settings("shared, analytics", "analytics") draws "settings: shared, analytics", the typed word blue
     o.settings = (words, typed, a) => ((need().settings = words == null ? null : { words, typed: typed || "", a: a == null ? 1 : a }), o);
     // the provider's plug on the service pile's front face (the databricks provider): a 0..1,
@@ -2032,6 +2918,18 @@
     // a pure function of k (a still is right). job.8: o.light("afternoon", k); manual.0:
     // o.light("deepnight", k). Rest: none
     o.light = (mood, k) => ((need().blend = mood ? [mood, Math.max(0, Math.min(1, k || 0))] : null), o);
+    // (D82) a mistake's question is an encounter (a step with `encounter: true`; the wrapper calls this
+    // after the stop's update): while it is open the light falls and the fog closes in (the "encounter"
+    // mood, over the step's first fifth), and a dark mist rings the creature, where the mistake bites.
+    // The answer lifts both in about a second. A pure function of the step's progress and the time
+    // since the pick, so a still is right (a still with a pick: lifted). A step's own o.light wins
+    o.encounter = (s) => {
+      const t = o.answeredFor();
+      const k = U.seq(s.p, 0.02, 0.2) * (t < 0 ? 1 : 1 - U.clamp01(t / 1.2));
+      need().encounter = k;
+      if (k > 0.001 && !v.blend) v.blend = ["encounter", k];
+      return o;
+    };
     // (Version 7: gone) the swing: the runbook repo's own arrow never moves now
     o.swing = () => {
       throw new Error('05-place.js: o.swing(): gone in Version 7 (the `main` arrow never moves). Draw your branch\'s arrow beside it: o.links({ code: 1, "branch.service": k }); ride it: o.ride("branch.service", k, "typed")');
@@ -2245,6 +3143,30 @@
   // draw: every part, from the frame's description
   // ------------------------------------------------------------------------------------------
   const ZONES = ["github", "spacelift", "azure", "databricks"];
+  // (D82) the encounter's mist (#mist, page.html): its strength k (0..1) and where it is clear, the
+  // creature's place on screen (the picture's middle while the creature is not there yet). Written
+  // only when it changes
+  let mistEl = null, mistLast = "", mistV = null;
+  const mist = (R, k, on) => {
+    if (typeof document === "undefined") return;
+    if (!mistEl) mistEl = document.getElementById("mist");
+    if (!mistEl) return;
+    let x = 50, y = 52;
+    const cam = Deck.world && Deck.world.camera;
+    if (k > 0.001 && on && cam && typeof THREE !== "undefined" && R.creature && R.creature.group) {
+      mistV = mistV || new THREE.Vector3();
+      R.creature.group.getWorldPosition(mistV);
+      mistV.y += 0.5;
+      mistV.project(cam);
+      if (mistV.z < 1) (x = U.clamp((mistV.x * 0.5 + 0.5) * 100, 8, 92)), (y = U.clamp((0.5 - mistV.y * 0.5) * 100, 8, 92));
+    }
+    const key = k < 0.001 ? "0" : k.toFixed(3) + "|" + x.toFixed(1) + "|" + y.toFixed(1);
+    if (key === mistLast) return;
+    mistLast = key;
+    mistEl.style.setProperty("--mk", k < 0.001 ? "0" : k.toFixed(3));
+    mistEl.style.setProperty("--mx", x.toFixed(1) + "%");
+    mistEl.style.setProperty("--my", y.toFixed(1) + "%");
+  };
   // is this step a question (its choices are on the page)?
   const askStep = (s) => {
     try {
@@ -2255,9 +3177,32 @@
     }
   };
   const FLOOR_INK_SL = "#b79cff";
+  // (D80) the city lights up as the viewer learns: how lit each district is (Deck.lit, 0..1, from the
+  // steps learned there; a still picture: as far as the story has come), eased so a district that
+  // has just been learned brightens over about a second. The district the step stands in keeps its
+  // own lighting (the step wins); the others are darker, their neon faint, until they are learned.
+  // Their names are never dimmed by it: a dark district stays readable.
+  function learnedLight(R, v) {
+    const K = R.litK || (R.litK = {}), still = !!(Deck.state && (Deck.state.still || Deck.state.reduced));
+    const out = {};
+    for (const id of ZONES) {
+      const want = Deck.lit ? Deck.lit(id) : 1;
+      const cur = K[id] == null || still ? want : K[id] + (want - K[id]) * 0.06;
+      K[id] = Math.abs(cur - want) < 0.004 ? want : cur;
+      const here = id === v.stepZone || (id === "azure" && v.stepZone === "databricks") || (id === "databricks" && v.stepZone === "azure");
+      // pieces and landmarks 0.35 .. 1; the neon rim and curtains 0.15 .. 1
+      out[id] = here ? { body: 1, neon: 1 } : { body: Math.round((0.35 + 0.65 * K[id]) * 100) / 100, neon: Math.round((0.15 + 0.85 * K[id]) * 100) / 100 };
+    }
+    return out;
+  }
   function draw(s, R, v) {
     const phone = !!(Deck.world && Deck.world.narrow);
+    // (D87) while the viewer looks round a district, the whole district is the subject: nothing is
+    // dimmed, the step's screen rests, and the district's cards show (drawCallouts)
+    const looking = !!(Deck.state && Deck.state.looking);
+    if (looking) v.subject = null;
     const P = R.P, kit = R.kit;
+    const LL = learnedLight(R, v);
     P.guideLine(v.guide).set(v.focus, 1, s);
     // a zone's name only in the step that enters it (GROUNDED 2.6); all four with zoneNames(true),
     // on a phone too; (Version 7) a list or alphas: exactly those names, whatever the focus, on a
@@ -2269,7 +3214,7 @@
     for (const id of ZONES) {
       const lm = R.landmarks && R.landmarks[id];
       if (!lm) continue;
-      const a = v.floorNames ? Math.max(0.35, v.floorNames[id] || 0) : id === v.stepZone ? 1 : v.stepZone ? 0.3 : 0.6;
+      const a = (v.floorNames ? Math.max(0.35, v.floorNames[id] || 0) : id === v.stepZone ? 1 : v.stepZone ? 0.3 : 0.6) * LL[id].body;
       const lit = id === "spacelift" && v.stepZone === "spacelift";
       if (a !== lm.a) {
         lm.a = a;
@@ -2285,7 +3230,8 @@
     for (const id of ZONES) {
       const m = R.floorNames && R.floorNames[id];
       if (!m) continue;
-      const a = v.floorNames ? v.floorNames[id] || 0 : id === v.stepZone ? 0.42 : v.stepZone ? 0.06 : 0.16;
+      let a = v.floorNames ? Math.max(0.6, v.floorNames[id] || 0) : id === v.stepZone ? 0.95 : v.stepZone ? 0.4 : 0.7; // (D76) lettered in neon, never nearly gone
+      if (m.userData.skirt) a *= m.userData.skirt; // (D88) the small name on Spacelift's skirt
       m.material.opacity = a;
       m.visible = a > 0.01;
     }
@@ -2304,6 +3250,25 @@
     }
     if (v.still > 0) P.stack("service").dim(1 - 0.6 * v.still);
 
+    // (D78) you walk the road: when the story moves your desk to another district, you leave the
+    // last desk, step down onto the road along the front, walk it through the district gate and up
+    // to the new desk (about 1.6 s), then sit. Only between steps that both show you.
+    {
+      // (the walk is the opening of the new step, its first 16%, so a paused or measured step never
+      // catches you on the road; a step entered by a jump, not from the one before, has no walk)
+      const W = R.walk || (R.walk = { zone: null, key: null, from: null, to: null }), z = v.desks, show = z && v.dev.a > 0 && v.dev.away < 0.5;
+      const cur = Deck.current && Deck.current(), sid = cur ? cur.id : "?", key = sid + "." + s.beat, P0 = s.p == null ? 1 : s.p;
+      if (key !== W.key) {
+        const prev = W.key ? W.key.split(".") : null;
+        // the next step: the same stop's next one, or a new stop's first
+        const seq = !!prev && (prev[0] === sid ? +prev[1] === s.beat - 1 : s.beat === 0);
+        W.to = show && W.zone && W.zone !== z && seq && R.seats["dev." + W.zone] ? z : null;
+        W.from = W.to ? R.seats["dev." + W.zone].desk.seat.slice() : null;
+        W.key = key;
+      }
+      if (show) W.zone = z;
+      R.walkK = W.to && W.to === z && P0 < 0.16 && R.seats["dev." + z] ? { k: P0 / 0.16, from: W.from, seat: R.seats["dev." + z].desk.seat.slice() } : null;
+    }
     // people: a pair of desks; a phone shows one person at most (v.phoneWho)
     for (const key in R.seats) {
       const it = R.seats[key], here = v.desks === it.zone;
@@ -2314,7 +3279,15 @@
       it.desk.fade(away ? v.dev.away : a).set({ lit: away ? 0 : 1, bars: it.who === "dev" ? v.dev.bars : v.mate.bars, typed: it.who === "dev" ? v.dev.typed : 0 });
       it.person.fade(away ? 0 : a);
       if (it.who === "dev") {
-        it.person.pose(v.dev.pose, v.dev.k, v.dev.from);
+        // (D78) on the road between desks: down to the road, along it, up to the seat
+        if (here && R.walkK) {
+          const { k, from, seat } = R.walkK, rz = L.guide.z, e = (x) => x * x * (3 - 2 * x);
+          const leg = k < 0.2 ? 0 : k < 0.8 ? 1 : 2, u = leg === 0 ? e(k / 0.2) : leg === 1 ? e((k - 0.2) / 0.6) : e((k - 0.8) / 0.2);
+          const P = leg === 0 ? [from[0], 0, from[2] + (rz - from[2]) * u] : leg === 1 ? [from[0] + (seat[0] - from[0]) * u, 0, rz] : [seat[0], seat[1] * u, rz + (seat[2] - rz) * u];
+          it.person.group.position.set(P[0], P[1], P[2]);
+          it.person.group.position.y += 0.06 * Math.abs(Math.sin(k * Math.PI * 9));
+        } else if (here) it.person.group.position.set(...it.desk.seat);
+        it.person.pose(R.walkK && here ? "still" : v.dev.pose, R.walkK && here ? 1 : v.dev.k, v.dev.from);
         it.person.tap(v.dev.tap ? s : null);
         it.person.label(a > 0 && !away ? v.dev.you : 0);
       } else {
@@ -2349,6 +3322,12 @@
       ch.thread(t.bay, a2, t.unit, true);
     }
     for (const l of c.links) ch.link(l[0], l[1], l[2]);
+    // (D87) the drift the plan found: amber dashes from the changed warehouse back along the route
+    // (through the crossing) to the service stack, an arrow at the stack
+    if (v.drift && v.drift.k > 0 && v.drift.a > 0) {
+      const dw = ["side." + v.drift.bay, LINKS.out[2], LINKS.out[1], LINKS.out[0]];
+      ch.link(dw, v.drift.k, { alpha: 0.95 * v.drift.a, thickness: phone ? 0.08 : 0.032, dash: true, color: kit.C.warn, arrow: true });
+    }
     for (const pl of c.planned) ch.planned(pl[0], pl[1], pl[2]);
     for (const d of c.dots) {
       if (d[0] === "rest") ch.rest(d[1], d[2], d[3]);
@@ -2405,15 +3384,91 @@
         so.mat.color.copy(a ? so.on : so.off);
       }
     }
-    for (let i = 0; i < R.runLane.length; i++) R.runLane[i].material.opacity = v.runStage === i + 1 ? 0.95 : v.stepZone === "spacelift" ? 0.3 : 0.12;
+    // (D85) Go deeper's arch, stones and two small things stand where the plaza and the right lane
+    // are: while any shows, the plaza, its words and the confirm line rest (deep.6's script line
+    // would cross the plaza's pad); while the stones show, the gate and the pads past it too
+    const dv = v.deep || {}, deepOn = !!((dv.arch && dv.arch.a > 0) || (dv.stones && dv.stones.a > 0) || dv.made), stonesOn = !!(dv.stones && dv.stones.a > 0);
+    for (let i = 0; i < R.runLane.length; i++) {
+      // (D88) PLAN and APPLY as strong as CONFIRM: 0.6 in a Spacelift step, full at their stage
+      let a = v.runStage === i + 1 ? 0.95 : v.stepZone === "spacelift" ? 0.6 : 0.2;
+      if (i === 1 && (v.runStage < 1 || deepOn)) a = 0; // CONFIRM only once a run is on its way
+      if (i === 2 && stonesOn) a = 0;
+      R.runLane[i].material.opacity = a;
+      R.runLane[i].visible = a > 0.003;
+    }
     // (D70 stage two) the districts' pieces fade with their ground; the confirm gate is shut and
     // amber while a run waits to be confirmed, swings open and turns mint once it is
+    // (D86) the state is the subject: an Azure step, a run applying, a write landing, or the
+    // record card's label shown. Azure's pieces are full then, 0.6 in a Databricks step; the glow
+    // under the tray is bright only then
+    const lc = v.labels.card, stateSubj = v.stepZone === "azure" || v.runStage === 3 || v.card.write > 0 || (lc != null && lc !== false && lc !== 0);
+    // (D88) the vault's lip lights cyan with the state the subject; its rows follow the warehouses
+    if (R.vaultLip) {
+      const k = stateSubj ? 1 : 0;
+      if (k !== R.vaultLip.k) {
+        R.vaultLip.k = k;
+        R.vaultLip.mat.color.copy(k ? R.vaultLip.LIT : R.vaultLip.REST);
+        R.vaultLip.mat.userData.baseOpacity = k ? 0.7 : 0.95;
+        if (R.district.azure) R.district.azure.a = -1;
+      }
+    }
+    for (const row of R.vaultRows || []) {
+      const u = v.units[row.id] || {}, k = Math.round(U.clamp01(u.exist == null ? 1 : u.exist) * 50) / 50;
+      if (k !== row.k) {
+        row.k = k;
+        row.g.visible = k > 0.02;
+        row.strip.scale.x = Math.max(0.001, k);
+      }
+    }
+    if (R.trayGlow) {
+      const k = stateSubj ? 0.3 : 0.08;
+      if (k !== R.trayGlow.k) {
+        R.trayGlow.k = k;
+        R.trayGlow.mat.userData.baseOpacity = k;
+        if (R.district.azure) R.district.azure.a = -1;
+      }
+    }
     for (const id in R.district || {}) {
       const dd = R.district[id];
-      const a = v.floorNames ? Math.max(0.4, v.floorNames[id] || 0) : id === v.stepZone ? 1 : v.stepZone ? 0.22 : 0.6;
+      const own = id === v.stepZone || (id === "azure" && stateSubj);
+      let a = (v.floorNames ? Math.max(0.4, v.floorNames[id] || 0) : own ? 1 : id === "azure" && v.stepZone === "databricks" ? 0.6 : v.stepZone ? 0.22 : 0.6) * (LL[id] ? LL[id].body : 1);
+      if (v.districtA && v.districtA[id] != null) a = Math.max(a, v.districtA[id] * (LL[id] ? LL[id].body : 1));
+      dd.cur = a;
       if (a !== dd.a) {
         dd.a = a;
         kit.fade(dd.g, a);
+      }
+    }
+    // (D76) each district's neon: full where the step is, held back a little elsewhere
+    for (const id in R.neon || {}) {
+      const nn = R.neon[id], dl = v.districtA && v.districtA[id] != null ? v.districtA[id] : 0;
+      const a = id === "road" ? 1 : Math.max(dl, v.floorNames ? 1 : id === v.stepZone || (id === "azure" && v.stepZone === "databricks") ? 1 : v.stepZone ? 0.45 : 0.8) * (LL[id] ? LL[id].neon : 1);
+      if (a !== nn.a) {
+        nn.a = a;
+        kit.fade(nn.g, a);
+      }
+    }
+    // (D86) the lake's light on the water: a slow shimmer, stopped in the night mood, held for a
+    // still picture
+    if (R.lake && R.district.databricks) {
+      const night = Deck.world && Deck.world.moodMix ? Deck.world.moodMix("night") : 0, still = !!(s.reduced || (Deck.state && Deck.state.still));
+      const b = (0.22 + (still ? 0 : 0.06 * Math.sin(s.t / 1.6))) * (1 - 0.6 * night), m = R.lake.mat;
+      m.userData.baseOpacity = b;
+      m.opacity = b * R.district.databricks.cur;
+    }
+    for (const id in R.terraces || {}) {
+      const tt = R.terraces[id], dimmed = v.subject && !v.subject.set.has("stack." + id);
+      const dl = v.districtA && v.districtA.spacelift != null ? v.districtA.spacelift : 0;
+      const a = Math.max(dl, v.stepZone === "spacelift" || v.floorNames ? 1 : v.stepZone ? 0.5 : 0.8) * (dimmed ? 0.45 : 1) * LL.spacelift.body;
+      if (a !== tt.a) {
+        tt.a = a;
+        kit.fade(tt.g, a);
+      }
+      // (D85) a pile a run reaches lights its terrace's upper edge
+      const te = tt.topEdge, sk = Math.round(U.clamp01(stackK[id] || 0) * 50) / 50;
+      if (te && sk !== te.k) {
+        te.k = sk;
+        te.mat.color.copy(te.base).lerp(te.white, 0.5 * sk);
       }
     }
     if (R.runDots) {
@@ -2424,11 +3479,16 @@
           const on = i < upto;
           d.mat.color.set(!on ? FLOOR_INK_SL : i === 4 && v.runStage === 2 ? "#f0b429" : i >= 5 ? "#33ffd9" : "#ffffff");
           d.mat.userData.baseOpacity = on ? 1 : 0.35;
+          if (d.glow) {
+            d.glow.color.copy(d.mat.color);
+            d.glow.userData.baseOpacity = on ? 0.55 : 0.18;
+          }
         });
         if (R.district.spacelift) R.district.spacelift.a = -1; // (its fade is set again next frame, with the new opacities)
       }
     }
     if (R.lock) R.lock.mat.color.copy(v.runStage === 3 ? R.lock.ON : R.lock.OFF);
+    if (R.lock && R.lock.halo) R.lock.halo.visible = v.runStage === 3; // (D86) the lamp's halo, only while locked
     // (D75) the route's gates and the "here" ring: the ring glides to the step's district; a gate
     // is bright once the story is past it; a step with no district keeps the last place, dim
     if (R.route) {
@@ -2438,13 +3498,94 @@
       RT.here.material.opacity = zn ? 0.9 : 0.25;
       RT.here.scale.setScalar(1 + 0.08 * Math.sin(performance.now() / 500));
       RT.gates.forEach((gt, k) => gt.mat.color.copy(at > k ? gt.ON : gt.OFF));
-      RT.g.visible = !phone;
     }
+    // (D85) the teammate's Confirm: k eases to 1 once the run is confirmed (o.runStage(3)) and
+    // back to 0 otherwise (a still picture: at once). The pulse runs from the teammate's monitor to
+    // the plaza's pad and up to the gate's lock (k 0 to 0.6); the gate swings open after it
+    // (0.55 to 1). Until then the run waits: the WAIT stretch, the plaza and the gate amber
+    const CF = R.confirm, stillPic = !!(Deck.state && (Deck.state.still || Deck.state.reduced));
+    if (CF) {
+      const want = v.runStage === 3 ? 1 : 0;
+      if (v.confirmK != null && v.runStage === 3) CF.k = v.confirmK;
+      else CF.k = stillPic ? want : Math.abs(want - CF.k) < 0.002 ? want : CF.k + (want - CF.k) * 0.04;
+    }
+    const ck = CF ? CF.k : 0, waiting = v.runStage === 2 || (v.runStage === 3 && ck < 0.55), passed = v.runStage === 3 && ck >= 0.55;
+    const ghostOn = v.ghost > 0 && v.ghost < 1;
     if (R.gate) {
-      const G = R.gate, want = v.runStage === 3 ? 1 : 0;
-      G.k += (want - G.k) * 0.12;
+      const G = R.gate;
+      G.k = U.seq(ck, 0.55, 1);
       G.pivot.rotation.z = G.k * 1.25;
-      G.mat.color.copy(v.runStage === 2 ? G.WAIT : v.runStage === 3 ? G.OPEN : G.REST);
+      G.mat.color.copy(passed ? G.OPEN : waiting ? G.WAIT : G.REST);
+      G.lock.color.copy(passed ? G.OPEN : waiting ? G.WAIT : G.LOCK);
+      // (merge.1's ghost run comes in across the right lane; deep.5's stones stand on it)
+      G.g.visible = !ghostOn && !stonesOn;
+    }
+    const DA = R.district && R.district.spacelift && R.district.spacelift.cur != null ? R.district.spacelift.cur : 1;
+    if (R.runDots) {
+      // the pad where the run is now breathes; the pads past the gate rest while the stones show
+      const cur = v.runStage === 1 ? 3 : v.runStage === 2 ? 4 : v.runStage === 3 ? 6 : -1, tt = s.reduced ? 0 : s.t;
+      R.runDots.forEach((d, i) => {
+        d.m.scale.setScalar(i === cur ? 1 + 0.06 * Math.sin(tt * 4) : 1);
+        d.m.visible = !(stonesOn && i >= 5);
+      });
+    }
+    if (R.circuit) {
+      // the circuit's four stretches by the run's stage: at rest all quiet; planning lights the
+      // stretch before the gate (its dashes breathing); waiting turns the stretch to the gate amber;
+      // once confirmed the lane past the gate is mint
+      const CI = R.circuit, st = v.runStage, tt = s.reduced ? 0 : s.t;
+      const tone = (o, mult, col, dashMul) => {
+        o.edge.opacity = o.base.edge * mult * DA;
+        o.core.opacity = o.base.core * mult * DA;
+        o.dash.opacity = o.base.dash * mult * DA * (dashMul == null ? 1 : dashMul);
+        if (o.glow) o.glow.opacity = o.base.glow * mult * DA;
+        o.edge.color.copy(col === "amber" ? CI.AMBER : col === "mint" ? CI.MINT : o.col.edge);
+        if (o.glow) o.glow.color.copy(col === "amber" ? CI.AMBER : col === "mint" ? CI.MINT : o.col.glow);
+        o.dash.color.copy(col === "mint" ? CI.MINT_DASH : o.col.dash);
+        o.core.color.copy(col === "mint" ? CI.MINT_CORE : o.col.core);
+      };
+      tone(CI.back, st === 3 ? 1 : 0.7, null);
+      tone(CI.before, st >= 1 ? 1 : 0.6, null, st === 1 ? 0.8 + 0.2 * Math.sin(tt * 4) : 1);
+      tone(CI.wait, st >= 2 ? 1 : 0.6, waiting && st >= 2 ? "amber" : null);
+      tone(CI.after, passed ? 1 : 0.6, passed ? "mint" : null);
+      CI.chev.opacity = (st === 1 ? 1 : 0.6) * DA;
+    }
+    if (R.plaza) {
+      // the plaza: Spacelift's ink at rest, amber while a run waits, its pad mint once confirmed
+      const PZ = R.plaza, tone = waiting && v.runStage >= 2 ? "wait" : passed ? "done" : "rest";
+      PZ.g.visible = !deepOn;
+      if (tone !== PZ.tone) {
+        PZ.tone = tone;
+        const amb = tone === "wait";
+        for (const [m, rest, wait] of [[PZ.floor, "#b79cff", "#f0a62a"], [PZ.edgeGlow, "#b79cff", "#f0a62a"], [PZ.lampGlow, "#b79cff", "#f0a62a"], [PZ.post, "#5d25e3", "#dd9508"], [PZ.bulb, "#b79cff", "#f7c261"], [PZ.edge, "#b79cff", "#f0a62a"], [PZ.outline, "#7862f7", "#dd9508"], [PZ.ringMat, "#b79cff", "#f0a62a"]])
+          m.color.set(amb ? wait : rest);
+        PZ.rim.color.set(amb ? "#f0a62a" : tone === "done" ? "#33ffd9" : "#b79cff");
+        PZ.inner.color.set(amb ? "#f7c261" : tone === "done" ? "#33ffd9" : "#b79cff");
+      }
+      const tt = s.reduced ? 0 : s.t, lamp = tone === "wait" ? 1 : tone === "done" ? 0.5 : 0.35;
+      PZ.lampGlow.opacity = 0.25 * lamp * DA;
+      PZ.floor.opacity = 0.12 * lamp * DA;
+      PZ.edgeGlow.opacity = 0.3 * lamp * DA;
+      PZ.bulb.opacity = (tone === "wait" ? 0.85 + 0.15 * Math.sin(tt * 3) : lamp) * DA;
+      if (tone === "wait") PZ.ring.rotation.y = tt * 0.6;
+    }
+    if (CF) {
+      // the line: only while a run waits or is being confirmed, never in a step of Go deeper's or
+      // merge.1's ghost run
+      const on = v.runStage >= 2 && v.runMate !== false && !deepOn && !ghostOn;
+      let pulseAt = null;
+      if (on) {
+        const mateSeen = v.mate.a > 0.5, done = ck >= 0.6;
+        const col = done ? "#33ffd9" : "#f0b429", al = done ? 0.6 : mateSeen ? 0.9 : 0.5, th = phone ? 0.06 : 0.03;
+        ch.link(CF.line, 1, { alpha: al, thickness: th, dash: true, color: col });
+        ch.link(CF.reach, 1, { alpha: al, thickness: th * 0.8, dash: true, color: col, arc: 0.45 });
+        if (ck > 0.02 && ck < 0.6) {
+          const u = ck / 0.6;
+          pulseAt = u < 0.8 ? ch.linkAt(CF.line, U.inOut(u / 0.8), { thickness: th, dash: true }) : ch.linkAt(CF.reach, 1 - U.inOut((u - 0.8) / 0.2), { thickness: th * 0.8, dash: true, arc: 0.45 });
+        }
+      }
+      CF.pulse.visible = !!pulseAt;
+      if (pulseAt) CF.pulse.position.set(pulseAt[0], pulseAt[1] + 0.04, pulseAt[2]);
     }
     // (Version 7) merge.1's ghost run: the dashed line from the teammate's monitor, its pulse, then
     // your waiting dot carried from `main` into the pile, unread; all fade, your dot is back
@@ -2479,6 +3620,20 @@
         Object.assign(keys, { costShow: cc.show, cost: r.cost || 0, costWaste: r.waste || 0, costLine: r.line || null, costSay: cc.say || "", costHigh: v.creature.at === id ? 1 : 0 });
       } else keys.costShow = 0;
       R.units[id].set(keys);
+      // (D86) the pad's lava comes with the warehouse: from its exist and a (and the subject's dim);
+      // its glow halves in the night mood
+      const pad = R.pads && R.pads[id];
+      if (pad) {
+        const night = Deck.world && Deck.world.moodMix ? Deck.world.moodMix("night") : 0;
+        const DD = R.district.databricks, k = Math.round(U.clamp01((keys.exist == null ? 1 : keys.exist) * (keys.a == null ? 1 : keys.a)) * (DD && DD.cur != null ? DD.cur : 1) * 50) / 50;
+        const gk = Math.round(0.16 * (1 - 0.5 * night) * 100) / 100;
+        if (k !== pad.a || gk !== pad.gk) {
+          pad.a = k;
+          pad.gk = gk;
+          pad.glow.userData.baseOpacity = gk;
+          kit.fade(pad.g, k);
+        }
+      }
       const n = v.names[id], lab = R.names[id];
       if (n == null || n === false) lab.set(0);
       else {
@@ -2522,6 +3677,8 @@
       R.creature.sitOn(at);
     }
     R.creature.set(cr.at ? cr.a : 0).leave(cr.leave, cr.dir > 0 ? 1 : phone ? 1 : -1).enter(cr.enter, cr.from);
+    // (D82) the encounter's mist: dark, with the mistake's red at its rim, clear round the creature
+    mist(R, v.encounter || 0, !!(cr.at && cr.a > 0));
 
     // the provider's plug, the stand-in and its ticks, the repos' names, the workspace's other parts
     const dimOf = (key) => (v.subject && !v.subject.set.has(key) ? v.subject.dim : 1);
@@ -2619,9 +3776,12 @@
       tag.set(v.settings.a);
     } else tag.set(0);
 
+    // (D87) the call-out cards
+    drawCallouts(R, v, phone);
+
     // the screen, and whose it is
     const sp = v.screen;
-    R.screen.show(sp.spec).strip(sp.strip).set(sp.spec ? 1 : 0);
+    R.screen.show(sp.spec).strip(sp.strip).set(sp.spec && !looking ? 1 : 0);
     const seatOf = (who) => R.seats[who + "." + (v.desks || "github")];
     const over = (pts) => [[pts[0] - 0.7, pts[1], pts[2]], [pts[0] + 0.7, pts[1], pts[2]]];
     // whose screen: a person's monitor only while that person is in the picture (a phone shows one
@@ -2662,6 +3822,92 @@
       return null;
     }
   };
+  // (D87) the call-out cards: those the step asks for (two at most on a phone), or, while the viewer
+  // looks around a district (Deck.state.looking), that district's. Each takes the place of its
+  // thing's own label (that label rests while the card shows).
+  // (D88) a card may carry its own words for the look ({ key, words }): the provider's stands to the
+  // left of the bridge on a wide screen, clear of dev-shared's card and body
+  const LOOK_CARDS = {
+    spacelift: { wide: ["admin", "foundation", "service", "gate"], phone: ["service", "gate"] },
+    databricks: { wide: ["unit.shared", "unit.analytics", { key: "provider", words: { dx: -1, offset: [-30, 36] } }], phone: ["unit.analytics", "provider"] },
+    azure: { wide: ["state"], phone: ["state"] },
+    github: { wide: [], phone: [] },
+  };
+  function drawCallouts(R, v, phone) {
+    let want = v.callouts;
+    const looking = Deck.state && Deck.state.looking;
+    if (looking && LOOK_CARDS[looking]) {
+      want = LOOK_CARDS[looking][phone ? "phone" : "wide"]
+        .map((e) => (typeof e === "string" ? { key: e, words: null } : e))
+        .filter((e) => !R.callouts[e.key].def.unit || ((v.units[R.callouts[e.key].def.unit] || {}).exist || 0) > 0.5)
+        .map((e) => ({ key: e.key, a: 1, words: e.words || (v.callouts.find((c) => c.key === e.key) || {}).words || null }));
+    }
+    const on = {};
+    let n = 0;
+    for (const c of want) {
+      if (!(c.a > 0) || (phone && n >= 2)) continue;
+      n++;
+      on[c.key] = c;
+    }
+    const esc = Deck.esc;
+    for (const key in R.callouts) {
+      const C = R.callouts[key], c = on[key], L2 = C.L;
+      if (!c) {
+        L2.set(0);
+        continue;
+      }
+      const d = C.def, w = c.words;
+      const nameL = d.unit ? R.names[d.unit] : null;
+      // (D88) a step may stand the card at another thing's label (words.at: a label's key, as the
+      // provider at the plug in job.3), on the other side (words.dx: 1 right, -1 left), below its
+      // point (words.below) or further off (words.offset: [x, y] px); otherwise the card's own place
+      const wo = w && !Array.isArray(w) ? w : {};
+      const atKey = wo.at && R.labels[wo.at] ? wo.at : "", dx = wo.dx || d.dx;
+      const offK = atKey + "|" + dx + "|" + (wo.below ? "b" : "") + "|" + (wo.offset ? wo.offset.join(",") : "");
+      if (offK !== C.offK) {
+        C.offK = offK;
+        const pt = atKey ? R.labels[atKey].anchor.position.toArray() : d.at();
+        L2.at(pt[0], pt[1], pt[2]);
+        L2.tx = dx < 0 ? -100 : 0;
+        L2.ty = wo.below ? 0 : -100; // words.below: the card hangs below its point
+        L2.off = wo.offset ? wo.offset.slice() : [dx * (phone ? 22 : 36), phone ? -26 : -34];
+        L2._dirty = true;
+      }
+      // a warehouse's card is headed by what its name label says now ("dev-data-science · Running")
+      const title = (w && !Array.isArray(w) && w.title) || d.title || (nameL ? String(nameL._text || "") : key);
+      const tag = w && !Array.isArray(w) && w.tag ? String(w.tag) : "";
+      // (a phone: one line, so it finds room: the words' own `phone` line, else the first)
+      const all = Array.isArray(w) ? w : w && w.lines ? w.lines : d.lines;
+      const lines = phone ? (w && !Array.isArray(w) && w.phone ? [].concat(w.phone) : all).slice(0, 1) : all.slice(0, 2);
+      const k = title + "\u0001" + tag + "\u0001" + lines.join("\u0001");
+      if (k !== C.k) {
+        C.k = k;
+        C.L._title = title;
+        const rich = (t) => (Deck.rich ? Deck.rich(t) : esc(t));
+        L2.el.innerHTML = '<span class="co-h"><b>' + rich(title) + "</b>" + (tag ? '<i class="co-tag">' + esc(tag) + "</i>" : "") + "</span>" + lines.map((t) => '<span class="co-l">' + rich(t) + "</span>").join("");
+        L2._text = k;
+        L2._dirty = true;
+        // a ⊕ given to the card keeps its glyph after the words (kit.label2d's explore)
+        if (L2._x) {
+          const g = document.createElement("i");
+          g.className = "l2d-x";
+          g.setAttribute("aria-hidden", "true");
+          g.textContent = "\u2295";
+          L2.el.appendChild(g);
+        }
+      }
+      // a warehouse's card comes and goes with the warehouse (and the subject's dimming)
+      const ex = d.unit ? (v.units[d.unit].exist == null ? 1 : v.units[d.unit].exist) * (v.units[d.unit].a == null ? 1 : v.units[d.unit].a) : 1;
+      const a = Math.max(0, Math.min(1, c.a * ex));
+      L2.set(a);
+      // the thing's own label rests while its card shows (and is back if the layout found the card
+      // no room: a phone never loses the thing's name)
+      const rest = L2._hid ? 1 : 1 - a;
+      for (const h of d.hides || []) if (R.labels[h]) R.labels[h].set(R.labels[h].alpha * rest);
+      if (nameL) nameL.set(nameL.alpha * rest);
+    }
+  }
+
   function autoPlates(R, v, phone) {
     const cam = Deck.world && Deck.world.camera;
     if (!cam) return;
@@ -2749,7 +3995,7 @@
     for (const id in X.builds || {}) {
       const b = X.builds[id];
       const here = v.floorNames ? Math.max(0.5, v.floorNames.spacelift || 0) : v.stepZone === "spacelift" ? 1 : v.stepZone ? 0.14 : 0.6;
-      const ba = phone ? 0 : here;
+      const ba = here; // (D76) a phone shows them too: they are what makes Spacelift's district read
       b.g.visible = ba > 0.02;
       if (b.g.visible) {
         kit.fade(b.g, ba);
@@ -3089,6 +4335,12 @@
     // (D53, draft D's cutscenes) closer(cam, f, pf): the same camera moved toward what it looks at,
     // to f of its distance (its phone pose to pf, default f): a cutscene's push-in lands on it
     // (a beat's cine.keys, 34-cine.js). Its look, height angle and side stay, so the subject stays put
+    // (D88) Look around's own poses where a district's wide pose does not suit it: on a phone the
+    // Spacelift wide pose left the plate a quarter of the width with half the screen empty. Look
+    // only (D.look.open); no step's camera uses them
+    lookCams: {
+      spacelift: Object.assign({}, L.cams.spacelift, { phone: PHS([-4.9, 0.3, 1.4], 16, 42, 0, 70) }),
+    },
     closer(cam, f, pf) {
       const r = (x) => Math.round(x * 100) / 100;
       const near = (c, t) => Object.assign({}, c, { pos: c.pos.map((v, i) => r(c.look[i] + (v - c.look[i]) * t)) });
@@ -3128,6 +4380,9 @@
           o._begin(s);
           try {
             if (own) own.call(this, s, o);
+            // (D82) a mistake's question: the encounter's light, fog and mist
+            const bt = sc.beats[s.beat];
+            if (bt && bt.encounter) o.encounter(s);
           } finally {
             o._end(s);
           }

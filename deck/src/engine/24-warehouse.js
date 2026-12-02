@@ -546,6 +546,7 @@ function costMeter(kit, parent, at) {
 //   w.at(name)    a point in the group's PARENT space: "lamp" "top" "corner" "front" "in" "out"
 //                 "eyelet" "lead" "name" "cost" "center"
 //   w.place(bay)  stand it in a bay;  w.label(name)  its name, as a page label under the plinth
+//   (D86) opts.look: { body, plinth } colours in place of the default violet grey
 //   (Version 7) opts.key: a short id ("analytics"): its name label carries data-key "name.<key>"
 //                 and its cost counter "cost.<key>", so the page can find them (a step's ⊕)
 //   w.W, w.H, w.D 1.9, 0.92 with its plinth, 1.0 (at scale 1);  w.scale;  w.footprint [2.2, 1.3]
@@ -564,20 +565,23 @@ D.parts.unit = function (kit, o) {
   const lw = (narrow ? 1.3 : 1) / Math.pow(Math.min(1, Math.max(0.35, scale)), 0.6);
   const TOP = N.PH + units * N.BH + (units - 1) * N.GAP; // the top of the top body
   const fz = N.BD / 2 + 0.006; // just in front of the front face
+  // (D86) opts.look { body, plinth }: the district's own colours (Databricks: navy); the edges,
+  // slits and lamp are mixed from them with bone, so they stay readable
+  const UB = (o.look && o.look.body) || BODY, UP = (o.look && o.look.plinth) || PLINTH;
 
   const C = {
-    edge: mix(BODY, "bone", 0.66), edgeP: mix(PLINTH, "bone", 0.5),
-    slitOff: mix(BODY, "bone", 0.16), slitOn: mix(BODY, "bone", 0.7), slitHot: col("boneLight"),
-    ring: mix(BODY, "bone", 0.72), ringOn: mix(BODY, "bone", 0.9), dot: col("boneLight"),
-    track: col("track"), write: col("write"), stem: mix(BODY, "bone", 0.38), fail: col("fail"), warn: col("hint"),
+    edge: mix(UB, "bone", 0.66), edgeP: mix(UP, "bone", 0.5),
+    slitOff: mix(UB, "bone", 0.16), slitOn: mix(UB, "bone", 0.7), slitHot: col("boneLight"),
+    ring: mix(UB, "bone", 0.72), ringOn: mix(UB, "bone", 0.9), dot: col("boneLight"),
+    track: col("track"), write: col("write"), stem: mix(UB, "bone", 0.38), fail: col("fail"), warn: col("hint"),
   };
 
   // ---- what exists: the plinth and the body ----
-  const plinth = new THREE.Mesh(shared("plinth", () => new THREE.BoxGeometry(N.PW, N.PH, N.PD)), kit.mat(PLINTH, { roughness: 0.9 }));
+  const plinth = new THREE.Mesh(shared("plinth", () => new THREE.BoxGeometry(N.PW, N.PH, N.PD)), kit.mat(UP, { roughness: 0.9 }));
   plinth.position.y = N.PH / 2;
   plinth.castShadow = plinth.receiveShadow = true;
   g.add(plinth);
-  const bodyMat = kit.mat(BODY, { roughness: 0.86 });
+  const bodyMat = kit.mat(UB, { roughness: 0.86 });
   const bodies = new THREE.Group();
   for (let j = 0; j < units; j++) {
     const b = new THREE.Mesh(bodyGeo(), bodyMat);
@@ -679,7 +683,7 @@ D.parts.unit = function (kit, o) {
   // (integration) a single query card is bigger than a queued one, so it reads from further off
   card.scale.setScalar(narrow ? 3.6 : 1.7); // (deck 6: on a phone 1.7 was about 15px)
   g.add(card);
-  const rows = new THREE.InstancedMesh(shared("row", () => new THREE.PlaneGeometry(0.5, 0.06)), new THREE.MeshBasicMaterial({ color: mix(BODY, "bone", 0.85), toneMapped: false, transparent: true, side: THREE.DoubleSide }), 3);
+  const rows = new THREE.InstancedMesh(shared("row", () => new THREE.PlaneGeometry(0.5, 0.06)), new THREE.MeshBasicMaterial({ color: mix(UB, "bone", 0.85), toneMapped: false, transparent: true, side: THREE.DoubleSide }), 3);
   rows.frustumCulled = false;
   rows.visible = false;
   g.add(rows);
@@ -692,7 +696,7 @@ D.parts.unit = function (kit, o) {
   for (let i = 0; i < 3; i++) {
     const bg = new THREE.Group();
     bg.name = "block";
-    const m = new THREE.Mesh(blockGeo, kit.mat(BODY, { roughness: 0.86 }));
+    const m = new THREE.Mesh(blockGeo, kit.mat(UB, { roughness: 0.86 }));
     m.castShadow = true;
     const e = kit.outline(blockGeo, { color: "bone", thickness: 0.016 * lw, dash: 0, opacity: 0.72, angle: 20 });
     e.userData.isOutline = true;
@@ -862,8 +866,8 @@ D.parts.unit = function (kit, o) {
         LS.color(I.plinth, 4, tmpC.copy(C.edgeP).multiplyScalar(dk).lerp(C.write, wr * 0.8));
         if (foreign !== was.foreign) {
           was.foreign = foreign;
-          bodyMat.color.copy(col(BODY)).multiplyScalar(dk);
-          plinth.material.color.copy(col(PLINTH)).multiplyScalar(dk);
+          bodyMat.color.copy(col(UB)).multiplyScalar(dk);
+          plinth.material.color.copy(col(UP)).multiplyScalar(dk);
           slitK.fill(-1);
         }
       }

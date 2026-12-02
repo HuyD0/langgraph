@@ -342,7 +342,7 @@ const ROAD = ["config", "cmain", "rmain", "main", "admin", "service", "plug", "c
 const pts = (list) => list.map((k) => PT[k].join(",")).join(" ");
 // production's line: down from the runbook repo, along main, through the dial (production's own
 // stacks run there too), then along the floor's front edge to production's footing
-const REACH_D = "M56,46V66H86L113,72Q132,92 151,72L170,97H376V74";
+const REACH_D = "M56,46V66H86L113,72Q132,98 151,72L170,97H376V74"; // (D85: passes under the square plate)
 
 // one drawing of the map. big: the dialog's (never the phone's red dot)
 function makeInst(big) {
@@ -365,7 +365,7 @@ function makeInst(big) {
     "</defs>" +
     // the grounds
     '<g class="mp-z" data-z="github" style="' + zoneVars("github") + '"><path class="mp-ground" d="M6,12H72L86,26V88H6Z"/><path class="mp-fold" d="M72,12V26H86"/></g>' +
-    '<g class="mp-z" data-z="spacelift" style="' + zoneVars("spacelift") + '"><circle class="mp-ground" cx="132" cy="50" r="33"/><circle class="mp-rim" cx="132" cy="50" r="27.5"/></g>' +
+    '<g class="mp-z" data-z="spacelift" style="' + zoneVars("spacelift") + '"><rect class="mp-ground" x="99" y="17" width="66" height="66" rx="4"/><rect class="mp-rim" x="104.5" y="22.5" width="55" height="55" rx="3"/></g>' +
     '<g class="mp-z" data-z="azure" style="' + zoneVars("azure") + '"><path class="mp-ground" d="M184,6H336L344,14V86L336,94H184L176,86V14Z"/><path class="mp-hatchfill" d="M184,6H336L344,14V86L336,94H184L176,86V14Z" fill="' + u("hatch") + '"/></g>' +
     '<g class="mp-z" data-z="databricks" style="' + zoneVars("databricks") + '"><rect class="mp-ground yard" x="' + yl + '" y="' + yt + '" width="' + yw + '" height="' + yh + '" rx="9"/>' +
     // the pools of light (in the record: what the next plan reads), under the fog's soft holes

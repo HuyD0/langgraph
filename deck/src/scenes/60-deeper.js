@@ -25,7 +25,7 @@
     apiGateEdit: CAM([-0.45, 0.55, 0.5], 10.5, 17, -24, PHS([-0.6, 0.6, 0.45], 14.5, 21, -36, -10)),
     // deep.5: the plug and the road to the arch, from a little above
     // (Version 12 review: a phone looks at the middle of the stones, the plug above them)
-    lacks: CAM([-2.1, 0.0, 1.8], 9, 32, -22, PHS([-1.75, 0.3, 1.95], 11, 46, 30, 30)),
+    lacks: CAM([-2.1, 0.0, 1.8], 9, 32, -22, PHS([-1.75, 0.3, 1.95], 11, 46, 30, -20)),
     // deep.6: both small things by dev-data-science, the pile and the small record card beside it; a
     // phone looks along the line from the pile's side (its screen is a strip here: the check's
     // sheet rises in the hold, under the two small things)
@@ -78,6 +78,7 @@
       },
       {
         words: "The provider calls Databricks' API.",
+        objective: "See how the provider talks to Databricks",
         map: ["go plug", "go analytics", "go none"], // the minimap (34-map.js, D54)
         caption: "One API call each to create, read, edit or delete a warehouse.",
         note: "An API is a set of web addresses a program calls to make, read, change or delete things. The provider uses Databricks' REST API, with one call for each of these four jobs on a warehouse.",
@@ -93,6 +94,7 @@
       },
       {
         words: "The provider creates the warehouse with one POST request.",
+        objective: "Follow the request that made the warehouse",
         map: ["go plug", "go analytics", "go none"], // the minimap (34-map.js, D54)
         caption: "Your entry's `size` is `cluster_size` in the code and in the request.",
         note: "Chapter 1's apply sent this request: your entry's values, written in JSON. Databricks answered with the warehouse's id, which Terraform records in state. The provider then reads the warehouse until it is `RUNNING`.",
@@ -104,6 +106,7 @@
       },
       {
         words: "A plan reads each warehouse first, so it can find drift.",
+        objective: "See how a plan reads each warehouse",
         map: ["plan analytics~drift:analytics"], // the minimap (34-map.js, D54)
         caption: "`GET` only reads; then the plan shows `~ auto_stop_mins = 0 -> 10`.",
         note: "Before planning, the provider reads each warehouse through the API. After Tuesday's change in the UI, Databricks answered `\"auto_stop_mins\": 0`; the file said 10. So the plan noted a change made outside Terraform and planned `0 -> 10`.",
@@ -115,6 +118,7 @@
       },
       {
         words: "The apply's edit request carries every setting.",
+        objective: "Follow the edit request for more clusters",
         caption: "Chapter 2's `~ max_num_clusters = 1 -> 3` went as one edit request.",
         note: "For your entry's `max_clusters: 3`, the apply sent one edit request with every value your code sets, not only the new `max_num_clusters` 3. Databricks answered with an empty `{}`. An edit changes the same warehouse in place.",
         mood: "hood",
@@ -125,6 +129,7 @@
       },
       {
         words: "When the provider lacks a resource, try these in order.",
+        objective: "Know what to try when a resource is missing",
         caption: "Look inside the Databricks provider before using other tools.",
         note: "First, search a newer provider version's changelog for the setting. Then look for another resource that covers it, or a data source if you only read it. If none fits, ask in a feature request on the provider's project.",
         mood: "hood",
@@ -139,6 +144,7 @@
       },
       {
         words: "A plan cannot see a value set outside a resource.",
+        objective: "Spot the values a plan cannot see",
         map: ["fog script", "plan yard"], // the minimap (34-map.js, D54)
         caption: "Plans check only resources, because only resources are in state.",
         note: "A generic REST provider makes a resource, so it is in state and each plan reads it. A script's change, or a warehouse made by clicking, is not in state, so no plan sees it.",
@@ -157,6 +163,7 @@
         // policies (no ⊕ on an optional stop: the build refuses one, so the policies are the screen's
         // last row)
         words: "A run's status says what it is waiting for.",
+        objective: "Read what a run is waiting for",
         caption: "Queued, Unconfirmed, Failed: what each means, and what to do.",
         note: "A run is Queued behind a run holding the stack, often one left Unconfirmed. Unconfirmed waits for a teammate's Confirm. Failed: its log names the step, and the error or the policy that stopped it.",
         mood: "spacelift",

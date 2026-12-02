@@ -403,13 +403,19 @@ function build() {
     dr.innerHTML =
       '<div class="dr-back"></div><section class="dr-in" role="dialog" aria-label="' + esc(RINGS ? "Your goals" : P.NAME) + '">' +
       (RINGS ? '<section class="dr-goals"><div class="dr-row"><p class="dr-title">Your goals</p><button type="button" class="dr-replay">Watch this step again</button></div><ol class="dr-glist"></ol><p class="dr-left"></p></section>' : "") +
-      '<p class="dr-title">' + esc(P.NAME) + "</p>" +
+      // (D87) a phone's way to Look around this district (its top and bottom lines have no room),
+      // on the row of the strip's title
+      '<div class="dr-row"><p class="dr-title">' + esc(P.NAME) + '</p><button type="button" class="dr-look" hidden></button></div>' +
       '<div class="dr-strip"></div><p class="dr-parts" hidden></p><p class="st-label dr-label" hidden></p>' + P.keyHtml() + '<ol class="dr-stops"></ol></section>';
     dr.querySelector(".dr-strip").appendChild(drawerView.el);
     dr.addEventListener("click", (e) => {
       if (e.target.closest(".dr-replay")) {
         P.drawer(false);
         return void D.nav.replay();
+      }
+      if (e.target.closest(".dr-look")) {
+        P.drawer(false);
+        return void (D.ui && D.ui.toggleLook && D.ui.toggleLook());
       }
       const b = e.target.closest("button[data-st]");
       if (b) {

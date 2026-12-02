@@ -20,10 +20,10 @@
     // manual.0 (deck 7 round 3: a phone pulled back so dev-data-science' thread is in the frame: dashed amber
     // where it drifted, beside dev-shared's solid one)
     night: CAM([4.6, 1.0, -0.3], 14, 20, -8, PHS([3.6, 0.6, 0.2], 15, 28, -10, 40)),
-    catch: CAM([-2.2, 0.2, 2.6], 20, 21, -10, PH([-0.4, 1.0, 0.4], 24, 28, -38)),
+    catch: CAM([-2.2, 0.2, 2.6], 20.8, 21, -10, PH([-0.4, 1.0, 0.4], 24, 28, -38)),
     // rename.0, rename.1: the service pile, two bays, dev-data-science' front left whole (the stall)
     // (deck 7: a phone holds dev-data-science higher, clear of the narration, so what Confirm would do shows)
-    stall: CAM([-4.4, 0.3, 2.4], 25, 22, 8, PHS([3.2, 0.6, -0.4], 15, 28, -16, 30)),
+    stall: CAM([-4.4, 0.3, 2.4], 25, 22, 8, PHS([3.2, 0.6, -0.4], 15, 28, -16, 10)),
     renameFrom: CAM([-7.0, 0.6, 0.8], 15, 32, -8, PH([-7.6, 0.6, 0.2], 24, 46, 62)),
     // (review S10) a phone: path.7's pose, the config repo at the bottom and dev-data-science at the top
     fix: CAM([-3.0, 0.2, 2.0], 22, 20, -14, PHS([-3.5, 0.4, 0.4], 56, 66, -112, -40)),
@@ -90,28 +90,33 @@
     beats: [
       {
         words: "You merge a runbook change. Which run starts by itself?",
-        caption: "Your change tags each warehouse with its name.",
+        objective: "Predict what your code merge starts",
+        // (D88) a ticket for the change, and the point said: what follows a code merge, not the tag
+        caption: "New ticket: cost reports should show each warehouse by name.",
         map: ["go runbook", "ping runbook", "reach prod~unchecked"], // the minimap (34-map.js, D54)
-        note: "The next week you check your branch's plan, then merge a small runbook change: it gives each warehouse a tag, a label with its name. Then you go to lunch without starting anything.",
+        note: "You tag each warehouse in the runbook code: a label, `warehouse = <its name>`. A small change; what matters is what follows. You merge, then go to lunch.",
         mood: "github",
         cam: "codeMerge",
         zone: "github",
         dur: 8,
+        // (D82) a mistake's question is an encounter: the light falls and the fog closes in while it is open
+        encounter: true,
         predict: {
           options: ["The service stack's run", "Every stack's run", "No run at all"],
           answer: 2,
-          why: "A config merge starts runs; a runbook merge starts none, as in chapter 2. Your change waits, then goes out unchecked inside the next run anyone starts, in any environment, prod too.",
+          why: "A runbook merge starts no run; a config merge does. Until you start one, your tags wait, then go out unchecked in the next run anyone starts, prod too.",
         },
       },
       {
-        words: "After a runbook merge, start __DECK_ENV_DEV__'s run and read it all.",
+        words: "Nothing ran. Start the run yourself and read it all.",
+        objective: "Start the run and read the whole plan",
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"], // the minimap (34-map.js, D54)
-        caption: "Waiting ships it unchecked. Its plan: `2 to change`, your tag only.",
+        caption: "Its plan: `2 to change`, your tags only. Checked; a teammate confirms.",
         // (D71) the rule said outright: a plan shows every difference, whoever caused it
-        note: "A plan shows every difference between the files and Databricks, not just the newest change. A runbook merge starts no run, so your tag would appear in a teammate's plan. Start __DECK_ENV_DEV__'s run now and read it all.",
+        note: "A code merge starts no run, so your tags wait on `__DECK_BRANCH__`. Left there, they ride into the next run anyone starts, in a plan they did not expect. Start __DECK_ENV_DEV__'s run and read it now.",
         term: {
-          word: "unexpected lines",
-          means: "plan lines you didn't cause: code merged with no run, or a change made in the UI. Find the cause before anyone confirms",
+          word: "tag",
+          means: "a label on a resource, a key and a value. Databricks copies a warehouse's tags into its usage records, so costs show per warehouse",
         },
         mood: "spacelift",
         cam: "mergeRun",
@@ -126,22 +131,27 @@
       },
       // (D72) the rule taught on its own step: a plan's lines that are not yours, sorted by cause
       {
-        words: "Not your line in the plan? Find its owner before Confirm.",
+        words: "The other side: a teammate merged code and never ran it.",
+        objective: "Find who owns a line before anyone confirms",
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"],
-        caption: "Don't undo your own change: it isn't the cause.",
-        note: "Your change is fine, so keep it. Ask whoever caused the other lines to read this plan: if they are right, Confirm applies both. If not, Discard: the stack is free again and nothing is lost.",
+        caption: "Next week, your entry's run also shows their tags. Don't confirm yet.",
+        note: "A teammate merged runbook tags and went to lunch, as you nearly did. Your own lines are fine. Ask the teammate to read this plan: Confirm if they say it's right, otherwise Discard.",
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
         dur: 14,
-        term: {
+        term: [{
+          word: "unexpected lines",
+          means: "plan lines you didn't cause: code merged with no run, or a change made in the UI. Find the cause before anyone confirms",
+        }, {
           word: "owner",
           means: "whoever caused a plan line: the repo's history shows who merged code, the stack's runs show whose run never finished",
-        },
+        }],
       },
       // (D74) a run that fails: the main story had no failure path (it was only in Go deeper)
       {
         words: "A run fails: read its log, fix the file, run again.",
+        objective: "Read the failed run's log, then fix the file",
         map: ["go service", "ping none"],
         caption: "A failed run holds nothing: the stack stays free.",
         note: "A run can fail while planning or applying. Anything made before the error stays and is in state, so never finish the change in the UI. Fix the file in a new pull request and start a new run.",
@@ -171,7 +181,9 @@
         o.codeCard({ from: "code.branch", to: "code.main", k: U.seq(p, 0.05, 0.3), hop: 0.15 }, { sockets: { size: 1, auto_stop_mins: 1, max_clusters: 1 }, s: breathe, label: o.answered() && k > 0.4 ? "waiting on `__DECK_BRANCH__`" : 0 });
         if (o.answered()) o.still(U.seq(k, 0, 0.2));
         o.dev.away(o.answered() ? U.seq(k, 0, 0.3) : 0).you(1);
-        if (o.answered()) o.creature.on("main.code").enter(U.seq(k, 0.3, 0.8));
+        // (D82) the encounter: the creature comes onto your change as it lands, faint in the fog, and
+        // stays once the answer lifts it
+        o.creature.on("main.code").enter(Math.max(U.seq(p, 0.35, 0.6), o.answered() ? U.seq(k, 0.3, 0.8) : 0));
         // (V9 final, art MUST-FIX 8) one plate on the runbook pile: its name, then "waiting on main" alone
         o.label("code", o.answered() && k > 0.4 ? 0 : 1);
         // (deck 7 round 3, D41) a wrong pick sees what it expected not happen: on the stack it named,
@@ -271,6 +283,7 @@
     beats: [
       {
         words: "Tuesday: someone turns off auto stop in the Databricks UI.",
+        objective: "Notice a change made outside the files",
         map: ["go none", "ping analytics"], // the minimap (34-map.js, D54)
         note: "It was a click, not a change in a file. The file still says to stop after 10 idle minutes, so the warehouse has drifted from it. It runs all night.",
         mood: "night",
@@ -289,6 +302,7 @@
       },
       {
         words: "The next plan shows the manual change.",
+        objective: "Find the drift in the next plan",
         map: ["plan analytics~drift:analytics", "ping none"], // the minimap (34-map.js, D54)
         caption: "It cost $72.00 since Tue 09:00; with auto stop it would be $24.50.",
         note: "Nothing alerts you to drift, but the next plan shows it. Ask who made the change and why. If it was a mistake, Confirm sets 10; if the team wants it, change the file.",
@@ -340,6 +354,17 @@
       if (wr > 0 && wr < 1) o.change.write("plug.service", "bay.analytics", wr);
       o.tie("shared", 1).tie("analytics", 1, { unit: 1 - fix });
       o.plan(U.seq(p, 0.05, 0.4), [["shared", "same"], ["analytics", "differs"]], { change: ["analytics"] });
+      // (D87) the plan found it: an amber line from the changed warehouse back along the route to the
+      // service stack (look again), and the warehouse's card says what changed, until the apply
+      const back = 1 - U.seq(p, 0.5, 0.62);
+      o.driftLine("analytics", U.seq(p, 0.3, 0.46), back);
+      // (D88) a phone shows no card (it would hide the warehouse; the run's screen and the amber line
+      // say it); a wide screen hangs it below and to the right, so the cost chip stays above the unit
+      o.callout("unit.analytics", o.isPhone() ? 0 : U.seq(p, 0.3, 0.4) * back, { lines: ["changed in the UI: auto stop off", "the file still says 10 idle minutes"], below: true, offset: [140, 80] });
+      // (D88) the 3D run matches the screen: Unconfirmed (the gate amber) until Confirm, applying while
+      // the write rides, then Finished (at rest). The teammate started this run, so no line runs from
+      // their monitor: its Confirm is the screen's (you, not the author)
+      o.runStage(p < 0.5 ? 2 : p < 0.62 ? 3 : 0, { mateLine: false });
       o.creature.on("analytics").leave(U.seq(p, 0.7, 0.8));
       o.repo("config", 0.3);
       o.screen.show(SCR.run({ title: "", by: "triggered by a teammate", state: p > 0.5 ? "Finished" : "Unconfirmed", clock: "Wed 08:50", head: { by: false, pill: true }, buttons: p > 0.5 ? "dim" : "show",
@@ -363,12 +388,14 @@
     beats: [
       {
         words: "A teammate renamed an entry. What do you do with the run?",
+        objective: "Decide what to do with the waiting run",
         map: ["ping config", "plan yard~destroy:analytics,add:spare"], // the minimap (34-map.js, D54)
         note: "Thursday, a teammate renamed the entry `data-science` to `data-science-team`. Its pull request's plan showed the destroy, but nobody caught it, and it merged. Its tracked run waits for you, while the data science team uses `dev-data-science`.",
         mood: "held",
         cam: "stall",
         zone: "spacelift",
         dur: 8,
+        encounter: true, // (D82)
         predict: {
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
@@ -377,6 +404,7 @@
       },
       {
         words: "Discard the run: dev-data-science is not deleted.",
+        objective: "Discard the run so nothing is deleted",
         caption: "Terraform knows a warehouse by its entry's name: new name, new one.",
         map: ["plan none"], // the minimap (34-map.js, D54)
         note: "Discard throws the run away, so nothing changes in Databricks. But the new name is still in the __DECK_REPO_CONFIG_TITLE__, so the next run plans the same delete.",
@@ -399,6 +427,7 @@
       },
       {
         words: "Put the old name back in the __DECK_REPO_CONFIG_TITLE__.",
+        objective: "Put the old name back in a pull request",
         map: ["go config", "go service", "plan yard", "ping none"], // the minimap (34-map.js, D54)
         caption: "The next plan says `No changes.`",
         note: "Tell your teammate, and put the old name back in a pull request: its plan says `No changes`. Once it is merged, its tracked run says `No changes` too, so there is nothing to confirm.",
@@ -434,7 +463,9 @@
         o.units.spare.set({ exist: 0, plan: U.seq(k, 0.3, 1) }).name(k > 0.5 ? "if Confirmed: a new dev-data-science-team" : false);
         if (k > 0.5) o.nameTag("data-science-team", "spare", U.seq(k, 0.5, 0.8));
         o.queue("analytics", 4, 1, { stall: k });
-        if (o.answered()) o.creature.on("analytics").enter(k);
+        // (D82) the encounter: the creature waits on the warehouse in use, faint in the fog; it stays. (A
+        // phone's frame has the warehouse under the open choices: there it comes on with the answer, as before)
+        o.creature.on("analytics").enter(o.isPhone() ? k : Math.max(U.seq(p, 0.45, 0.65), k));
         // (deck 7 round 2) the question's options are the choice here: the screen's Confirm and Discard
         // are drawn dim, so there is only one Discard to tap; rename.1 lights the screen's as the move
         o.screen.show(plan("Unconfirmed", o.answered() ? null : "your choice: below", "dim")).from(null);

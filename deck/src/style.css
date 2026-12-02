@@ -165,6 +165,16 @@ body.mode-detail #act { color: var(--accent); }
 /* how far along the path this step is: "7 / 30" */
 #count { color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #act[hidden], #count[hidden] { display: none; }
+/* (D87) the chapter marks: the whole story as a thin line, filled to this step, an upright mark
+   where each chapter starts (the current chapter's brightest); no numbers */
+#chline { position: relative; flex: none; width: 84px; height: 3px; border-radius: 2px; background: var(--line); }
+#chline[hidden] { display: none; }
+#chline .chl-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--muted); }
+#chline .chl-mark { position: absolute; top: -4px; width: 2px; height: 11px; margin-left: -1px; border-radius: 1px; background: var(--line); box-shadow: 0 0 0 1.5px var(--bg); }
+#chline .chl-mark.was { background: var(--muted); }
+#chline .chl-mark.on { background: var(--fg); }
+/* a phone's top line has no room beside the stop's name: the count alone, as with the pips */
+@media (max-width: 760px) { body.mode-story #chline { display: none; } }
 #pips { display: inline-flex; gap: 5px; }
 #pips i { width: 14px; height: 3px; border-radius: 2px; background: var(--line); }
 #pips i.was { background: var(--muted); }
@@ -179,7 +189,23 @@ body.mode-detail #act { color: var(--accent); }
 #path3 li b { font-weight: 600; }
 #path3 li.on { border-color: var(--track); color: var(--fg); background: rgba(19, 18, 28, 0.92); box-shadow: 0 0 0 3px rgba(52, 216, 196, 0.16); }
 #path3 li.on i { background: var(--track); color: #04201d; }
+/* (D78) the route bar in the districts' look: dashed connectors between stops; the stop you are at
+   filled in its district's colour, with a glow (GitHub green, Spacelift violet, Databricks lava) */
+#path3 { gap: 0; }
+#path3 li { border-color: transparent; background: transparent; }
+#path3 li + li::before { width: 34px; height: 0; margin: 0 8px 0 -4px; background: none; border-top: 2px dashed rgba(120, 140, 190, 0.45); }
+#path3 li[data-d="github"] { --d: #3fff7a; --dk: #062b14; }
+#path3 li[data-d="spacelift"] { --d: #9a70ff; --dk: #170a3a; }
+#path3 li[data-d="databricks"] { --d: #ff6a4d; --dk: #2e0a05; }
+#path3 li.on { border-color: var(--d); background: var(--d); color: var(--dk); box-shadow: 0 0 14px color-mix(in srgb, var(--d) 70%, transparent), 0 0 0 3px color-mix(in srgb, var(--d) 22%, transparent); }
+#path3 li.on b, #path3 li.on .p3w { color: var(--dk); }
+#path3 li.on i { background: rgba(255, 255, 255, 0.92); color: var(--dk); }
+#path3 li:not(.on) i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); }
 #path3 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* (D80) a stop whose district is fully learned: a small pass-green tick after its name */
+#path3 .p3t { display: none; text-decoration: none; }
+#path3 li.learned .p3t { flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-left: -1px; border-radius: 50%; background: var(--pass); color: #04201d; box-shadow: 0 0 0 1.5px rgba(7, 7, 15, 0.55); }
+#path3 li.learned .p3t svg { width: 10px; height: 10px; }
 /* (review) the plain words from 1500px; the names from 1200px; below that only the lit stop names
    itself; below 1010px the zone chip stands in (measured: the path met the rail from 761 to 1000) */
 @media (min-width: 1010px) { #eyebrow.has-path3 #zone { display: none; } }
@@ -219,6 +245,17 @@ body.mode-detail #act { color: var(--accent); }
   content: "Think first"; justify-self: start; padding: 5px 9px; border-radius: 999px; background: rgba(91, 140, 255, 0.16); color: var(--accent);
   font: 600 var(--t-eyebrow)/1 var(--mono); letter-spacing: 0.07em; text-transform: uppercase;
 }
+/* (D79) the objective: what you are doing on this step, as a goal, in the "what's next" blue. One
+   compact line at the top of the words (over the headline on a phone too); it leads the column, even
+   above the "Think first" chip */
+#objective { order: -1; justify-self: start; display: flex; align-items: baseline; gap: 10px; margin: 0 0 -4px; max-width: 100%;
+  font: 600 15px/1.35 var(--body); color: var(--accent); text-wrap: balance; }
+#objective[hidden] { display: none; }
+#objective .ob-l { flex: none; padding-left: 12px; position: relative; font: 600 var(--t-eyebrow)/1.35 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+#objective .ob-l::before { content: ""; position: absolute; left: 0; top: 50%; width: 6px; height: 6px; margin-top: -4px; transform: rotate(45deg); background: var(--accent); box-shadow: 0 0 8px rgba(91, 140, 255, 0.7); }
+#objective .ob-t { min-width: 0; }
+#objective code { font: 600 1em/1 var(--mono); color: inherit; }
+@media (max-width: 760px) { #objective { gap: 8px; font-size: 14px; } }
 /* a part's opening line, over the first step of each part (ROUND8-OVERVIEW section 2) */
 #part { margin: 0 0 -6px; font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); }
 #part[hidden] { display: none; }
@@ -320,7 +357,38 @@ body.mode-detail #headline { font-size: clamp(22px, 2.2vw, 30px); max-width: non
 #note { margin: 0; font: 400 var(--t-body)/1.55 var(--body); color: var(--fg); text-shadow: 0 1px 12px rgba(7, 7, 15, 0.95); }
 #note code { color: var(--track-ink); white-space: nowrap; } /* (deck 6: a code word never breaks at its hyphen) */
 body.no-notes #notes, body.picked #notes { visibility: hidden; }
+/* (D79) less on screen at once: the first sentence, the rest behind a small "More" (not a primary
+   button). Its hit area is 44px tall without making the line taller */
+#notes.has-more #note { display: grid; }
+#note .n-all, #note .n-one { grid-area: 1 / 1; align-self: end; }
+#notes:not(.more-open) #note .n-all { visibility: hidden; }
+#notes.more-open #note .n-one { display: none; }
+#note .n-more {
+  all: unset; position: relative; display: inline; cursor: pointer; pointer-events: auto; white-space: nowrap; margin-left: 2px;
+  font: 600 var(--t-small)/1 var(--body); color: var(--muted); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+#note .n-more::after { content: ""; position: absolute; left: -10px; right: -10px; top: 50%; height: 44px; transform: translateY(-50%); }
+#note .n-more:hover { color: var(--fg); }
+#note .n-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 
+/* (D87) Look around this district: a quiet text link (not a button that competes with Next), a
+   44px tap area; while looking round it reads "Back to the step", a plain outlined control */
+#controls #look { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted); font: 600 14px/1.2 var(--body); cursor: pointer; pointer-events: auto; }
+#controls #look span { text-decoration: underline; text-decoration-color: rgba(238, 237, 244, 0.35); text-underline-offset: 4px; }
+#controls #look svg { flex: none; }
+#controls #look:hover { color: var(--fg); }
+#controls #look:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#controls #look[hidden] { display: none; }
+#look-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#controls #look.back { color: var(--fg); border-color: var(--line); background: rgba(14, 16, 28, 0.85); }
+#controls #look.back span { text-decoration: none; }
+body.bare #look { display: none; }
+/* a phone: the link is in the drawer; while looking round, Back to the step takes the row's tools' place */
+@media (max-width: 760px) {
+  body:not(.looking) #controls #look { display: none; }
+  body.looking #controls > button:not(#look):not(#b-prev):not(#b-next) { display: none; }
+  #controls #look { padding: 0 12px; }
+}
 #controls { flex: none; margin-left: auto; display: flex; align-items: center; gap: 8px; pointer-events: auto; transition: opacity 0.4s; }
 #controls button {
   min-width: 44px; height: 44px; padding: 0 11px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -388,32 +456,132 @@ body.bare #controls, body.bare #rail { display: none; }
   .help-in #help-close { grid-column: 1 / -1; justify-self: end; }
 }
 
-/* ---- Terms: every term so far, in the order taught. Plain; closed, it is not on the page ---- */
+/* ---- The codex (D81): the four tool cards, then every term by chapter, lit once met. Plain; closed,
+   it is not on the page ---- */
 #terms { display: flex; align-items: center; justify-content: center; padding: 24px; overflow: hidden; background: rgba(7, 7, 15, 0.9); }
-/* the card never grows past the screen: its header (with Close) stays, its list scrolls */
-.terms-in { box-sizing: border-box; width: min(100%, 640px); max-height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 22px 26px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+/* the card never grows past the screen: its header (with Close) stays, its body scrolls */
+.terms-in { box-sizing: border-box; width: min(100%, 680px); max-height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 22px 26px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .terms-in > * { flex: none; }
 .terms-in header { display: flex; align-items: center; gap: 14px; }
 .terms-in h2 { margin: 0; font: 800 30px/1.1 var(--head); }
 .terms-count { margin: 0; font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
 .terms-in header .terms-close { margin-left: auto; }
 .terms-lead { margin: -6px 0 0; color: var(--muted); font-size: 14px; }
-.terms-in .terms-list { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin: 0; display: grid; gap: 0; align-content: start; scrollbar-width: thin; }
-.term { display: grid; grid-template-columns: minmax(9ch, 0.42fr) minmax(0, 1fr); gap: 2px 18px; padding: 9px 0; border-top: 1px solid var(--line); }
+.terms-in .terms-list { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; margin: 0; display: grid; gap: 18px; align-content: start; scrollbar-width: thin; padding-right: 2px; }
+.codex-h { margin: 0 0 8px; font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); }
+/* the tool cards: each in its district's colour (Terraform in the track's teal), words only */
+.tool-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tool-card { padding: 11px 13px 12px; border: 1px solid color-mix(in srgb, var(--tc) 38%, var(--line)); border-top: 3px solid var(--tc); border-radius: 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 9%, var(--card-bg)), var(--card-bg) 70%); }
+.tool-card h4 { margin: 0 0 6px; font: 600 16px/1.3 var(--body); color: var(--tc); }
+.tool-card dl { margin: 0; display: grid; gap: 6px; }
+.tc-row { display: grid; gap: 1px; }
+.tool-card dt { font: 600 11px/1.5 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.tool-card dd { margin: 0; font: 400 14px/1.4 var(--body); color: var(--fg); }
+.tool-card code, .term code { color: var(--track-ink); }
+/* the terms, by chapter */
+.codex-terms { display: grid; gap: 18px; }
+.codex-group dl { margin: 0; }
+.term { display: grid; grid-template-columns: minmax(9ch, 0.42fr) minmax(0, 1fr); gap: 2px 18px; padding: 10px 0; border-top: 1px solid var(--line); }
 .term dt { font: 600 15px/1.45 var(--body); color: var(--fg); overflow-wrap: anywhere; }
 .term dd { margin: 0; font: 400 15px/1.45 var(--body); color: var(--muted); }
-.term code { color: var(--track-ink); }
-/* the terms of the stop you are at */
-.term.here dd { color: var(--fg); }
-.term.here dt::after { content: "this stop"; display: block; font: 600 11px/1.6 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.term.new dd { color: var(--fg); }
+/* a term not met yet: its word unlit, no meaning to hold now */
+.term.unmet dt { color: var(--muted); opacity: 0.6; font-weight: 500; }
+.term.unmet dd { font-size: 14px; font-style: italic; opacity: 0.6; }
+.term-new { display: inline-block; margin-left: 6px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; font: 600 11px/1.5 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--bone); vertical-align: 2px; }
+/* "Seen in step N": a quiet underlined link that replays the step; its tap area is 44px tall without
+   making the row taller */
+.term-seen { all: unset; position: relative; display: block; width: max-content; margin-top: 3px; cursor: pointer; font: 500 14px/1.4 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+.term-seen::after { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; margin-top: -22px; }
+.term-seen:hover { color: var(--fg); }
+.term-seen:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+/* (D84) a tool card not met yet: its name, unlit, and "Not met yet", as an unlit term */
+.tool-card.unmet { border: 1px solid var(--line); border-top-width: 3px; background: var(--card-bg); }
+.tool-card.unmet h4 { color: var(--muted); opacity: 0.6; font-weight: 500; margin: 0; }
+.tc-unmet { margin: 2px 0 0; font: italic 400 14px/1.4 var(--body); color: var(--muted); opacity: 0.6; }
+/* (D84) the jump line, pinned above the list: a quiet underlined link with a 44px tap area. It keeps
+   its room when it has nothing to say, so the list never moves */
+.codex-jump { all: unset; box-sizing: border-box; cursor: pointer; align-self: flex-start; max-width: 100%; min-height: 44px; margin: -10px 0 -8px; padding: 0 2px; display: inline-flex; align-items: center; gap: 6px; font: 500 14px/1.4 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); overflow-wrap: anywhere; }
+.codex-jump span { text-decoration: none; display: inline-block; }
+.codex-jump:hover { color: var(--fg); }
+.codex-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.codex-jump.off { visibility: hidden; pointer-events: none; }
 .terms-close.end { align-self: flex-end; }
 @media (max-width: 760px) {
   #terms { padding: 10px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); align-items: flex-end; }
   .terms-in { padding: 14px 16px 18px; gap: 12px; }
   .terms-in h2 { font-size: 24px; }
-  .term { grid-template-columns: minmax(0, 1fr); padding: 8px 0; }
-  .term.here dt::after { display: inline; margin-left: 10px; }
+  .terms-in header { flex-wrap: wrap; row-gap: 0; }
+  .tool-cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tool-card { padding: 9px 12px 10px; }
+  .tc-row { grid-template-columns: 9.5ch minmax(0, 1fr); gap: 8px; align-items: baseline; }
+  .term { grid-template-columns: minmax(0, 1fr); padding: 9px 0; }
 }
+/* the codex's way into Training (D83): one quiet row under the tool cards, not a primary button */
+.train-open { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 13px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); }
+.train-open b { font: 600 16px/1.3 var(--body); color: var(--fg); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+.train-open .train-sub { font: 400 14px/1.4 var(--body); color: var(--muted); }
+.train-open .train-done { font: 600 var(--t-eyebrow)/1.5 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.train-open:hover b { color: var(--fg); text-decoration-color: currentColor; }
+.train-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- Training: your first feature (D83): the real steps, each a box to tick; the header and Close
+   stay put while the list scrolls inside the card. Closed, it is not on the page ---- */
+#training { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 24px; overflow: hidden; background: rgba(7, 7, 15, 0.9); }
+#training[hidden] { display: none; }
+.train-in { box-sizing: border-box; width: min(100%, 680px); max-height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 22px 26px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.train-in > * { flex: none; }
+.train-in header { display: flex; align-items: flex-start; gap: 14px; }
+.train-in h2 { margin: 0; font: 800 28px/1.15 var(--head); }
+.train-close { all: unset; cursor: pointer; flex: none; margin-left: auto; padding: 0 16px; height: 44px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); font: 500 14px/1 var(--body); }
+.train-count { margin: 0; font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+.train-lead { margin: 0; color: var(--muted); font: 400 14px/1.45 var(--body); }
+.train-list { flex: 1 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding-right: 2px; }
+.train-steps { list-style: none; margin: 0; padding: 0; }
+.train-step { padding: 4px 0 13px; border-top: 1px solid var(--line); }
+/* the whole row ticks its box: a tap area as tall as the row, never under 44px */
+.train-tick { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; align-items: start; min-height: 44px; padding-top: 8px; cursor: pointer; }
+.train-tick input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.train-box { box-sizing: border-box; width: 24px; height: 24px; margin-top: 1px; display: grid; place-items: center; border: 2px solid var(--muted); border-radius: 6px; color: transparent; }
+.train-box svg { width: 14px; height: 14px; }
+.train-tick input:checked + .train-box { border-color: var(--pass); background: var(--pass-bg); color: var(--pass); }
+.train-tick input:focus-visible + .train-box { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
+.train-text { display: grid; gap: 3px; min-width: 0; }
+.train-do { font: 600 16px/1.4 var(--body); color: var(--fg); overflow-wrap: anywhere; }
+.train-n { font: 600 14px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.train-how { font: 400 14px/1.45 var(--body); color: var(--muted); overflow-wrap: anywhere; }
+.train-do code, .train-how code { font: 500 0.92em/1 var(--mono); color: var(--track-ink); }
+.train-step.done .train-do { color: var(--muted); }
+/* the team's own way is still to confirm: a hint, in the hint's amber */
+.train-ask { justify-self: start; padding: 1px 8px; border: 1px solid color-mix(in srgb, var(--hint) 45%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--hint) 12%, transparent); font: 600 11px/1.5 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--hint); }
+/* "Taught in step N": a quiet underlined link that plays the step; a 44px tall tap area that leaves the row's height alone */
+/* (D84) the link sits 13px under the row's words, so its 44px tall tap area (12px above and below
+   its line) never reaches into the box's row: a tap on the grey line ticks, never leaves Training */
+.train-seen { all: unset; position: relative; display: block; width: max-content; max-width: calc(100% - 38px); margin: 13px 0 0 38px; cursor: pointer; font: 500 14px/1.4 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+.train-seen::after { content: ""; position: absolute; left: -6px; right: -6px; top: 50%; height: 44px; margin-top: -22px; }
+.train-seen:hover { color: var(--fg); }
+.train-seen:focus-visible, .train-close:focus-visible, .train-reset:focus-visible, .train-clear:focus-visible, .train-keep:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.train-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding-top: 4px; border-top: 1px solid var(--line); }
+.train-foot:empty { display: none; }
+.train-reset { all: unset; box-sizing: border-box; position: relative; cursor: pointer; min-height: 44px; padding: 0 2px; display: inline-flex; align-items: center; font: 500 14px/1.4 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.train-reset:hover { color: var(--fg); }
+.train-after { margin: 4px 0 10px; padding-top: 10px; border-top: 1px solid var(--line); font: 400 14px/1.45 var(--body); color: var(--muted); }
+.train-ask-clear { flex: 1 0 100%; margin: 8px 0 0; font: 400 14px/1.4 var(--body); color: var(--fg); }
+.train-clear, .train-keep { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); font: 500 14px/1 var(--body); color: var(--fg); }
+@media (max-width: 760px) {
+  #training { padding: 10px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); align-items: flex-end; }
+  .train-in { padding: 14px 16px 16px; gap: 8px; }
+  .train-in h2 { font-size: 22px; }
+  .train-tick { gap: 10px; }
+  .train-seen { margin-left: 36px; max-width: calc(100% - 36px); }
+}
+/* the final card's way into Training: a quiet link at the end of its last line */
+#card .cd-last .cd-train { all: unset; position: relative; cursor: pointer; white-space: nowrap; font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+/* (its 44px tap area reaches up over the line above, not down: below the last line it would make the
+   card's body scroll a few pixels) */
+#card .cd-last .cd-train::after { content: ""; position: absolute; left: -4px; right: -4px; bottom: -2px; height: 44px; }
+#card .cd-last .cd-train:hover { color: var(--fg); }
+#card .cd-last .cd-train:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
 #toast {
   position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); margin: 0;
@@ -507,6 +675,12 @@ body.still *, body.still *::before, body.still *::after { transition: none !impo
 #notes::before { content: ""; position: absolute; inset: -10px -18px -10px -14px; z-index: -1; border-radius: 14px; pointer-events: none;
   background: linear-gradient(90deg, rgba(7, 7, 15, 0.82) 0%, rgba(7, 7, 15, 0.74) 65%, rgba(7, 7, 15, 0) 100%); }
 body.no-notes #notes::before, body.picked #notes::before { display: none; }
+/* (D84) closed narration (its first sentence, with More): the full text keeps its room unseen, so the
+   backdrop is drawn behind the shown sentence only, and the unused room stays clear picture */
+body:not(.peeking) #notes.has-more:not(.more-open)::before { display: none; }
+body:not(.peeking) #notes.has-more:not(.more-open) #note .n-one { position: relative; }
+body:not(.peeking) #notes.has-more:not(.more-open) #note .n-one::before { content: ""; position: absolute; inset: -10px -18px -10px -14px; z-index: -1; border-radius: 14px; pointer-events: none;
+  background: linear-gradient(90deg, rgba(7, 7, 15, 0.82) 0%, rgba(7, 7, 15, 0.74) 65%, rgba(7, 7, 15, 0) 100%); }
 #rail li.on span { white-space: nowrap; }
 
 /* ---- the strip: "the platform so far" (src/engine/32-strip.js) ----
@@ -1078,6 +1252,17 @@ body.still .sg-arc { animation: none; }
 .pp-pl { display: grid; grid-template-columns: minmax(6.5em, 24%) minmax(0, 1fr); column-gap: 12px; padding-block: 3px; }
 /* the stack's settings tag (05-place.js): a word you typed is blue */
 .l2d.settag { font: 500 14px/1.3 var(--mono); }
+/* (D87) a call-out card, as on the district boards: a bold name, one or two plain lines, an edge in
+   the district's ink (--rh); its leader always runs back to what it describes (kit.label2d stem) */
+.l2d.callout { white-space: normal; display: grid; gap: 2px; max-width: min(270px, calc(100vw - 24px)); padding: 7px 11px 8px 10px; border-radius: 9px; border-left: 3px solid var(--rh); font: 400 14px/1.35 var(--body); letter-spacing: 0; box-shadow: 0 0 0 1px rgba(205, 201, 222, 0.3), 0 8px 22px rgba(0, 0, 0, 0.45); }
+.l2d.callout .co-h { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+.l2d.callout .co-h b { font: 700 15px/1.3 var(--body); color: var(--fg); }
+.l2d.callout .co-tag { font: 600 14px/1.2 var(--mono); font-style: normal; padding: 0 6px; border-radius: 999px; border: 1px solid var(--rh); color: var(--fg); }
+.l2d.callout .co-l { color: #cfcbe0; }
+.l2d.callout.has-x { padding-right: 30px; }
+.l2d.callout > .l2d-x { position: absolute; top: 7px; right: 9px; margin: 0; }
+.l2d.callout code { font: 600 0.94em/1 var(--mono); }
+@media (max-width: 760px) { .l2d.callout { max-width: min(220px, calc(100vw - 24px)); padding: 6px 9px 7px 8px; } }
 .l2d .lt-typed { color: var(--accent); }
 /* the strip's row is kept, empty, until the step's entry brings the strip in (32-strip.js) */
 #platform.coming .strip, #platform.coming .st-label { visibility: hidden !important; }
@@ -1275,10 +1460,35 @@ body.picked #choice .q-dot { animation: none; }
 #stage, #labels { transition: filter 0.45s ease, opacity 0.45s ease; }
 body.asking #stage { filter: blur(3px) brightness(0.55) saturate(0.8); }
 body.asking #labels { opacity: 0.35; filter: blur(1.5px); }
+/* (D82) a mistake's question in chapter 3 is an encounter: the scene falls back further than a
+   question's, and a dark mist rings the place the mistake bites (the creature; 05-place.js writes
+   --mk, its strength, and --mx/--my, where it is clear). The red is the mistake's only: at the mist's
+   rim and on the "Encounter" tag. The answer lifts it all; a wrong pick can see it again (.retry). */
+#mist { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: calc(0.85 * var(--mk, 0));
+  background: radial-gradient(55% 52% at var(--mx, 50%) var(--my, 52%), rgba(8, 5, 7, 0) 28%, rgba(10, 5, 8, 0.42) 60%, rgba(30, 8, 14, 0.74) 88%, rgba(40, 9, 18, 0.84) 100%); }
+body:not(.encounter) #mist, body.mode-detail #mist { display: none; }
+body.encounter.asking #stage { filter: blur(3px) brightness(0.5) saturate(0.75); }
+body.encounter.asking #labels { opacity: 0.28; }
+#choice .lead-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#choice .enc-tag { display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px; background: var(--fail-bg); box-shadow: inset 0 0 0 1px rgba(255, 143, 158, 0.5);
+  font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--fail); }
+body.encounter #choice[data-kind="predict"] { box-shadow: inset 0 0 0 1px rgba(52, 216, 196, 0.38), 0 6px 22px rgba(7, 7, 15, 0.5), 0 0 26px rgba(255, 143, 158, 0.14); }
+/* "See it again": a quiet text button after a wrong pick's why (never a primary button); its hit
+   area is 44px tall without making the line taller */
+#choice .why button.retry {
+  all: unset; position: relative; display: inline; cursor: pointer; white-space: nowrap; margin-left: 4px;
+  font: 600 var(--t-small)/1 var(--body); color: var(--fg); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+#choice .why button.retry::after { content: ""; position: absolute; left: -10px; right: -10px; top: 50%; height: 44px; transform: translateY(-50%); }
+#choice .why button.retry:hover { color: var(--bone, var(--fg)); }
+#choice .why button.retry:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 #choice .why.told { background: #0e2422; box-shadow: inset 0 0 0 1px rgba(52, 216, 196, 0.3); color: var(--fg); }
 #choice .why .lbl { display: block; margin-bottom: 3px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); }
 @media (max-width: 760px) {
   #choice[data-kind="predict"] .lead { display: inline-flex; grid-column: 1 / -1; grid-row: 1; padding: 3px 8px; }
+  #choice[data-kind="predict"] .lead-row { grid-column: 1 / -1; grid-row: 1; gap: 5px; }
+  #choice[data-kind="predict"] .lead-row .lead { grid-column: auto; grid-row: auto; }
+  #choice .enc-tag { padding: 3px 8px; }
   #choice[data-kind="predict"] .face, #choice[data-kind="predict"] ol { grid-row: 2; }
 }
 
@@ -1361,6 +1571,11 @@ body.mode-detail #b-again, body.has-card #b-again, body.bare #b-again { display:
 .dr-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .dr-replay { all: unset; box-sizing: border-box; cursor: pointer; min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; font: 500 14px/1.2 var(--body); color: var(--fg); }
 .dr-replay:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* (D87) Look around, in a phone's drawer: a quiet text link with a 44px tap area */
+.dr-look { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; margin: -12px 0 -8px; display: inline-flex; align-items: center; gap: 7px; font: 600 14px/1.2 var(--body); color: var(--fg); }
+.dr-look[hidden] { display: none; }
+.dr-look span { text-decoration: underline; text-decoration-color: rgba(238, 237, 244, 0.35); text-underline-offset: 4px; }
+.dr-look:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dr-glist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .dr-glist li { display: flex; align-items: flex-start; gap: 10px; }
 .dr-n { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.6px rgba(205, 201, 222, 0.5); font: 700 14px/1 var(--mono); font-style: normal; color: var(--muted); }
@@ -1386,6 +1601,14 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 /* (Version 8, ROUND8.md D47; ROUND8-INTERACTION 5.5) Check yourself and the final check: track ink,
    never the blue of "Your move" nor the chip of "Think first" */
 .ck { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(140, 207, 197, 0.35); background: rgba(12, 11, 20, 0.6); }
+/* (D77) a phone's code rows with a note: the code at the left, its note at the right in its own
+   column, so the notes line up and never run into the code */
+@media (max-width: 760px) {
+  #dock .pp-tx:has(> .pp-gloss) { display: block; }
+  #dock .pp-tx:has(> .pp-gloss)::after { content: ""; display: block; clear: both; }
+  #dock .pp-tx > .pp-gloss { float: right; margin-left: 1ch; text-align: right; }
+}
+.ck-again { flex-basis: 100%; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
 .ck-kind { font-style: normal; }
 @media (max-width: 760px) { .ck-kind { display: none; } }
 .ck-cat { margin-right: auto; padding: 2px 8px; border-radius: 999px; background: rgba(52, 216, 196, 0.12); font: 600 12px/1.4 var(--body); letter-spacing: 0; color: var(--fg); white-space: nowrap; }
@@ -1448,6 +1671,19 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 #card .cd-last .cd-drill { white-space: nowrap; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; padding: 2px; margin: -2px; }
 #card .cd-last .cd-drill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 .cd-deeper { margin: 0; padding: 9px 12px; border-radius: 10px; border: 1px dashed rgba(140, 207, 197, 0.45); font: 400 15px/1.45 var(--body); color: var(--fg); }
+/* (D80) save points: a quiet line above a chapter card's and the final card's buttons, never a button */
+#card .cd-save { flex: none; margin: 10px 24px 0; display: flex; align-items: center; gap: 7px; font: 400 14px/1.35 var(--body); color: var(--muted); }
+#card .cd-save svg { flex: none; }
+#card .cd-btns .cd-save { flex: 1 1 200px; margin: 0; min-width: 0; }
+/* (D80) a returning viewer's mission card: where they were, first; Start from the beginning is a quiet text link */
+/* a returning viewer has read how the deck works: the "About N minutes. Tap Next" line gives its room
+   to "Last time:", at every size (D84: at 1280x720 the card ran 34px past its room with both) */
+#card.k-mission .cd-scroll.is-resume .cd-how { display: none; }
+.cd-lasttime { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(91, 140, 255, 0.1); font: 400 15px/1.4 var(--body); color: var(--fg); }
+.cd-lasttime b { font-weight: 600; color: var(--accent); }
+.cd-lasttime code { font: 500 0.92em/1 var(--mono); }
+#card .cd-btns button.cd-link { flex: none; min-height: 44px; padding: 0 6px; border: 0; background: none; font: 500 15px/1.2 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+#card .cd-btns button.cd-link:hover { color: var(--fg); }
 .ck-recap { display: grid; gap: 10px; padding: 12px 14px 14px; }
 .ck-recap .cd-done { font-size: 15px; }
 .ck-recap .ck-btns { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -1460,6 +1696,11 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 @media (max-width: 760px) {
   .cd-deeper { font-size: 14px; line-height: 1.4; padding: 7px 10px; }
   #card .cd-deeper { margin: 8px 16px 0; }
+  #card .cd-save { margin: 8px 16px 0; font-size: 14px; }
+  #card .cd-btns .cd-save { margin: 0; flex: 1 1 0; }
+  #card.k-chapter .cd-btns button.primary { flex: none; }
+  .cd-lasttime { font-size: 14px; padding: 7px 10px; }
+  #card .cd-btns button.cd-link { flex: none; }
   /* (Version 12 review) a phone's final card: each goal by its short name, so the score, the last
      line and the way into Go deeper all show unscrolled */
   #card.k-final .cd-learned { display: none; }
@@ -1543,6 +1784,9 @@ body.still #words.swap #headline { animation: none; }
   #card.k-chapter .cd-done { font-size: 14px; line-height: 1.4; padding-top: 8px; }
   #card.k-chapter .cd-btns { padding: 14px 20px 10px; }
   #card.k-chapter .cd-btns button.primary { flex: 1 1 auto; }
+  /* (D80) beside its save point line, Go on keeps its own width, so the line takes two rows, not three */
+  #card.k-chapter .cd-btns:has(.cd-save) button.primary { flex: none; }
+  #card.k-chapter .cd-btns .cd-save { line-height: 1.3; }
   #card.k-chapter .cd-in:has(.ck) { max-height: 560px; }
 }
 /* a short wide window (a laptop): the title card with its check keeps to the window, unscrolled */
@@ -1755,3 +1999,39 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 @media (max-width: 1439px) {
   #boards .pp-gloss { display: block; white-space: normal; text-indent: 0; }
 }
+
+/* ---- (D90) the first-visit tour: the lit control, the dimmed rest, a card beside it ---- */
+#tour-block { position: fixed; inset: 0; z-index: 8; background: transparent; touch-action: none; }
+#tour-hole {
+  position: fixed; left: 0; top: 0; z-index: 8; pointer-events: none; border-radius: 14px;
+  box-shadow: 0 0 0 100vmax rgba(7, 7, 15, 0.72), 0 0 0 2px var(--accent), 0 0 18px 2px rgba(91, 140, 255, 0.45);
+  transition: transform 0.35s ease, width 0.35s ease, height 0.35s ease;
+}
+#tour { position: fixed; left: 0; top: 0; z-index: 8; transition: transform 0.35s ease; }
+#tour[hidden], #tour-hole[hidden], #tour-block[hidden] { display: none; }
+#tour .cd-in {
+  box-sizing: border-box; display: flex; flex-direction: column; max-height: calc(100vh - 32px);
+  border: 1px solid var(--line); border-radius: 16px; background: rgba(19, 18, 28, 0.98); box-shadow: 0 24px 64px rgba(7, 7, 15, 0.62); color: var(--fg);
+}
+#tour .tr-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 18px 20px 4px; }
+#tour .tr-head { margin: 0 0 8px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent); }
+#tour .tr-words { margin: 0; font: 400 16px/1.45 var(--body); color: var(--fg); }
+#tour .cd-btns { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 16px 14px; }
+#tour .tr-gap { flex: 1 1 auto; }
+#tour .cd-btns button {
+  all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; min-width: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card-bg); font: 600 15px/1.2 var(--body); color: var(--fg);
+}
+#tour .cd-btns button[hidden] { display: none; }
+#tour .cd-btns button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+#tour .cd-btns button.tr-skip { border: 0; background: none; padding: 0 4px; font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+#tour .cd-btns button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
+#tour .cd-btns button.primary.ready { animation: tour-nudge 1.2s ease-out 1; }
+@keyframes tour-nudge { 0% { box-shadow: 0 0 0 0 rgba(91, 140, 255, 0.7); } 100% { box-shadow: 0 0 0 12px rgba(91, 140, 255, 0); } }
+.help-tour { margin: 0 0 12px; }
+.help-tour button {
+  all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center;
+  border: 1px solid var(--accent); border-radius: 12px; font: 600 15px/1.2 var(--body); color: var(--fg);
+}
+.help-tour button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
+#tour .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

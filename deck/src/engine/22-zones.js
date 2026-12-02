@@ -247,7 +247,12 @@ const turnTo = (a, b, k) => a + (((b - a + PI) % TAU + TAU) % TAU - PI) * k; // 
 //          name      false: no name label; a string: other words (default: the zone's name)
 //          sub       the small line under the name; false: none (default: the zone's own)
 //          mark      false: no inlaid mark
+//          inlay     false: no inlaid mark drawn, the name label where it would be beside it (D88)
 //          markAt    [x, z] for the inlaid mark and the name; Spacelift also takes "front"
+//          plate     Spacelift only: true for the square plate (D85) on the dial's box, no inlaid mark
+//          look      "board" (D86): Azure and Databricks in the board's look: no hatch or plus marks;
+//                    Azure's glass band, dot row and top grid (Deck.parts.platform: Databricks'
+//                    yard without its inlaid mark too, D88)
 // Returns
 //   group, id, w, d, r, top (y of the top surface, in the group's space, lift included)
 //   set(presence, focus, s)   every frame. presence 0 hides it. focus 1: the step is about this zone
@@ -276,6 +281,7 @@ D.parts.zone = function (kit, id, opts) {
   if (!def) throw new Error('Deck.parts.zone: unknown zone "' + id + '" (github, spacelift, azure or databricks)');
   const o = opts || {};
   const round = id === "spacelift";
+  const board = o.look === "board"; // (D86) Azure and Databricks in the board's look
   let w = o.w || 18, d = o.d || 11;
   const r = round ? o.r || Math.min(w, d) / 2 : 0;
   if (round) w = d = r * 2;
@@ -429,6 +435,77 @@ D.parts.zone = function (kit, id, opts) {
     // the thin lines on the page: main, and a branch above it. Teal: structure
     const ln = (o.lines || []).map((pts) => lineGeo(pts, 0.055, top + E.motion)).filter(Boolean);
     if (ln.length) flat(merge(ln), "track", (f) => 0.4 + 0.45 * f, 5);
+  } else if (id === "spacelift" && o.plate) {
+    // ---- (D85) the plate: a square plate with rounded corners on the same box the dial had (2r
+    // wide), a darker skirt, a faint square grid, a violet top edge, three corner brackets and a
+    // ring hub in the middle. The sweep goes round the hub's glow ring (it passes under the stacks'
+    // terraces) and still stops at the front and waits when a run is held ----
+    const half = r, rad = 0.12;
+    outline = (i) => roundPts(2 * (half - i), 2 * (half - i), Math.max(0.02, rad - i));
+    surface = 0;
+    top = 0.19;
+    body(solidGeo(outline(0), null, 0, 0.17), "#0e0e17", "#15141f");
+    body(solidGeo(outline(0), null, 0.17, top - 0.17), def.ground, def.groundLit);
+    const GRID = "#3e3e56", SL_EDGE = "#9a70ff";
+    for (const [set, step, lw, k] of [[desk, 0.25, 0.012, 1], [phone, 0.5, 0.02, 1.5]]) {
+      // the grid: thin strips both ways, inside the plate
+      const parts = [], len = 2 * half - 0.06;
+      for (let v = -half + step; v < half - 1e-3; v += step) parts.push(stripGeo(v, 0, lw, len, 0, top + E.pattern), stripGeo(0, v, len, lw, 0, top + E.pattern));
+      flat(merge(parts), GRID, (f) => patA(f) * 1.2, 1, null, set);
+      // two quiet rings round the hub (the board's circles)
+      flat(merge([1.65, 1.0].map((q) => flatGeo(circlePts(q + (lw * 2) / 2, 72), circlePts(q - (lw * 2) / 2, 72), top + E.pattern))), GRID, (f) => patA(f) + 0.1, 1, null, set);
+      // the bright top edge
+      flat(flatGeo(outline(0), outline(0.035 * k), top + E.edge), SL_EDGE, edgeA, 2, null, set);
+      // three corner brackets (none at the front right corner, where the confirm plaza is)
+      const arm = 0.29, th = 0.025 * k, c0 = half - 0.07, br = [];
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1]]) {
+        const cx = sx * c0, cz = sz * c0;
+        br.push(stripGeo(cx - (sx * arm) / 2, cz, arm, th, 0, top + E.mark), stripGeo(cx, cz - (sz * arm) / 2, th, arm, 0, top + E.mark));
+      }
+      flat(merge(br), def.ink, markA, 4, null, set);
+    }
+    // the offset line on the floor just outside the skirt's foot
+    flat(flatGeo(outline(-0.06), outline(-0.03), E.edge), "#5d25e3", (f) => 0.35 + 0.25 * f, 2);
+    // the ring hub: a dark basin, a raised violet ring, a thin white ring, a soft core and a dot
+    const hub = (rr) => circlePts(rr, 48);
+    flat(flatGeo(hub(0.3), null, top + 0.003), "#12121a", () => 0.92, 1);
+    body(solidGeo(hub(0.27), hub(0.18), top, 0.012), "#5d25e3", "#7c47fc");
+    flat(flatGeo(hub(0.295), hub(0.285), top + 0.013), "#ffffff", (f) => 0.25 + 0.15 * f, 3);
+    flat(flatGeo(hub(0.15), null, top + 0.014), SL_EDGE, (f) => poolA(f) + 0.15, 3, glow);
+    flat(flatGeo(hub(0.035), null, top + 0.015), "#f4f6ff", (f) => 0.6 + 0.4 * f, 4);
+    // the hub's halo: a wide flat glow ring that runs under the terraces (their bodies hide it there)
+    flat(flatGeo(hub(0.75), hub(0.55), top + 0.002), def.edge, (f) => 0.12 + 0.23 * f, 2, glow);
+    titleAt = [0, 0];
+    nameAt = [0, r - 0.12];
+    // the sweep: a short bright arc on the halo, round the same way every time
+    const SWL = 0.6;
+    const arc = flat(new THREE.RingGeometry(0.56, 0.74, 24, 1, 0, SWL).rotateX(-PI / 2), def.ink, () => 0, 5);
+    arc.mesh.position.y = top + 0.004;
+    const FRONT = -PI / 2 - SWL / 2;
+    motion = (t, f) => {
+      // in the "held" mood (Confirm) the sweep stops at the front and waits
+      // (a stop may hold it too: W.sweepHold 0..1, set by the place's o.sweep)
+      arc.mesh.rotation.y = turnTo(-(t / 12) * TAU, FRONT, Math.max(W && W.moodMix ? W.moodMix("held") : 0, (W && W.sweepHold) || 0));
+      return 0.85 * f;
+    };
+    motion.rec = arc;
+    for (const q of o.stacks || []) {
+      const n = q.n || 3, pw = q.w || 1.0, pd = q.d || 0.72, ph = q.h || 0.46, gap = ph * 0.07, th = (ph - gap * (n - 1)) / n, parts = [];
+      const jig = [[0, 0], [0.045, -0.035], [-0.03, 0.03], [0.02, 0.02]];
+      for (let i = 0; i < n; i++) {
+        const g = new THREE.BoxGeometry(pw, th, pd);
+        g.translate(q.x + jig[i % 4][0] * pw, top + th / 2 + i * (th + gap), q.z + jig[i % 4][1] * pw);
+        parts.push(g);
+      }
+      const t = addThing("stack", q.id, merge(parts), { at: [q.x, top + lift, q.z], top: [q.x + jig[(n - 1) % 4][0] * pw, top + lift + ph, q.z + jig[(n - 1) % 4][1] * pw], w: pw, d: pd, h: ph });
+      // (D88) on the plate a pile is the terrace's top tier: violet-tinted, not black
+      t.body.c0.set("#2e2656");
+      t.body.c1.set("#3b3170");
+      t.body.c2.set("#4a3e8a");
+      t.body.m.color.copy(t.body.c0);
+    }
+    const ln = (o.links || []).map((pts) => lineGeo(pts, 0.055, top + E.motion)).filter(Boolean);
+    if (ln.length) flat(merge(ln), "track", (f) => 0.4 + 0.45 * f, 5);
   } else if (id === "spacelift") {
     // ---- the dial: a round turntable with a double rim ----
     const seg = r > 2.6 ? 72 : 44;
@@ -488,7 +565,7 @@ D.parts.zone = function (kit, id, opts) {
     const up = outline(tier);
     body(solidGeo(low, null, 0, 0.2), mixHex(def.ground, "#000000", 0.12), mixHex(def.groundLit, "#000000", 0.12));
     body(solidGeo(up, null, 0.2, 0.16), def.ground, def.groundLit);
-    flat(flatGeo(outline(tier + 0.2), null, top + E.pattern), def.ink, (f) => 0.8 * patA(f), 1, { alphaMap: hatchTex() });
+    if (!board) flat(flatGeo(outline(tier + 0.2), null, top + E.pattern), def.ink, (f) => 0.8 * patA(f), 1, { alphaMap: hatchTex() });
     // the hatched front faces: no other plate has one
     const P = 0.5 * SQ2;
     const face = (x0, x1, y0, h, z) => {
@@ -498,7 +575,51 @@ D.parts.zone = function (kit, id, opts) {
       for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / P, p.getY(i) / P);
       return g;
     };
-    flat(merge([face(low[0].x, low[1].x, 0, 0.2, d / 2 + 0.004), face(up[0].x, up[1].x, 0.2, 0.16, -up[0].y + 0.004)]), def.ink, (f) => 0.2 + 0.4 * f, 1, { alphaMap: hatchFaceTex() });
+    if (!board) flat(merge([face(low[0].x, low[1].x, 0, 0.2, d / 2 + 0.004), face(up[0].x, up[1].x, 0.2, 0.16, -up[0].y + 0.004)]), def.ink, (f) => 0.2 + 0.4 * f, 1, { alphaMap: hatchFaceTex() });
+    else {
+      // (D86) the board's look: the plates seen edge-on. A glass band round the upper tier's foot
+      // (its cut corners too), a row of small lights along the lower tier's faces, and a faint
+      // square grid on the top in place of the hatch
+      flat(solidGeo(outline(tier - 0.006), outline(tier), 0.215, 0.05), "#0078d4", (f) => 0.55 + 0.35 * f, 1);
+      const dots = [];
+      for (let k = 0; k < low.length; k++) {
+        const a = low[k], b = low[(k + 1) % low.length], len = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+        const n = Math.floor(len / 0.45);
+        for (let i = 0; i < n; i++) {
+          const t = (len - (n - 1) * 0.45) / 2 + i * 0.45, sx = a.x + ux * t + uy * 0.004, sy = a.y + uy * t - ux * 0.004;
+          const g = new THREE.BoxGeometry(0.05, 0.03, 0.004);
+          g.rotateY(Math.atan2(uy, ux));
+          g.translate(sx, 0.1, -sy);
+          dots.push(g);
+        }
+      }
+      flat(merge(dots), "#50e6ff", (f) => 0.35 + 0.45 * f, 1);
+      // a line x = c (or z = c) clipped to the convex top outline
+      const span = (pts, axis, c) => {
+        let lo = Infinity, hi = -Infinity;
+        for (let k = 0; k < pts.length; k++) {
+          const a = pts[k], b = pts[(k + 1) % pts.length], av = axis ? a.y : a.x, bv = axis ? b.y : b.x;
+          if ((av - c) * (bv - c) > 0 || av === bv) continue;
+          const t = (c - av) / (bv - av), o2 = axis ? a.x + (b.x - a.x) * t : a.y + (b.y - a.y) * t;
+          lo = Math.min(lo, o2);
+          hi = Math.max(hi, o2);
+        }
+        return hi > lo ? [lo, hi] : null;
+      };
+      const gp = outline(tier + 0.04);
+      for (const [set, lw] of [[desk, 0.012], [phone, 0.02]]) {
+        const parts = [];
+        for (let c = -Math.floor(w / 2 / 0.9) * 0.9; c < w / 2; c += 0.9) {
+          const sp = span(gp, 0, c);
+          if (sp) parts.push(stripGeo(c, -(sp[0] + sp[1]) / 2, lw, sp[1] - sp[0], 0, top + E.pattern));
+        }
+        for (let c = -Math.floor(d / 2 / 0.9) * 0.9; c < d / 2; c += 0.9) {
+          const sp = span(gp, 1, c);
+          if (sp) parts.push(stripGeo((sp[0] + sp[1]) / 2, -c, sp[1] - sp[0], lw, 0, top + E.pattern));
+        }
+        flat(merge(parts), "#5ea0ef", (f) => 0.05 + 0.05 * f, 1, null, set);
+      }
+    }
     for (const [set, k] of [[desk, 1], [phone, 1.5]])
       flat(merge([flatGeo(outline(0), outline(0.07 * k), 0.2 + E.edge), flatGeo(outline(tier), outline(tier + 0.07 * k), top + E.edge)]), def.edge, edgeA, 2, null, set);
     titleAt = [-w / 2 + tier + 1.6 * small, d / 2 - tier - 1.55 * small];
@@ -547,7 +668,7 @@ D.parts.zone = function (kit, id, opts) {
     kerb.rotateX(-PI / 2);
     kerb.translate(0, top, 0);
     body(kerb, mixHex(def.ground, def.edge, 0.4), mixHex(def.groundLit, def.edge, 0.4));
-    flat(flatGeo(outline(0.5 * small), null, top + E.pattern), def.ink, (f) => patA(f) + 0.15, 1, { alphaMap: plusTex() });
+    if (!board) flat(flatGeo(outline(0.5 * small), null, top + E.pattern), def.ink, (f) => patA(f) + 0.15, 1, { alphaMap: plusTex() }); // (D86: the board's floor is plain)
     flat(bandFlat(0.05, 0.11, top + 0.08 + E.edge), def.edge, edgeA, 2, null, desk);
     flat(bandFlat(0.035, 0.125, top + 0.08 + E.edge), def.edge, edgeA, 2, null, phone);
     if (open) {
@@ -595,11 +716,13 @@ D.parts.zone = function (kit, id, opts) {
   }
 
   // ---- the light pool, the mark and the name (the same for all four) ----
-  flat(unitUV(flatGeo(outline(surface), null, top + E.pool), w, d), def.pool, poolA, 3, Object.assign({ alphaMap: poolTex() }, glow));
+  // (D85: the plate's pool is its own violet; mint is kept for "past the gate")
+  flat(unitUV(flatGeo(outline(surface), null, top + E.pool), w, d), round && o.plate ? def.edge : def.pool, poolA, 3, Object.assign({ alphaMap: poolTex() }, glow));
   if (Array.isArray(o.markAt)) titleAt = o.markAt.slice();
   else if (round && o.markAt === "front") titleAt = [0, r * 0.6];
   const ms = 1.1 * small;
-  if (o.mark !== false) {
+  // (D85) the plate has no inlaid mark: its front is the run's lane, and the floor name names it
+  if (o.mark !== false && o.inlay !== false && !(round && o.plate)) {
     const mk = flat(stripGeo(0, 0, ms, ms, 0, 0), def.ink, markA, 4, { alphaMap: markTex(id) });
     mk.mesh.position.set(titleAt[0], top + E.mark, titleAt[1]);
   }
@@ -654,6 +777,8 @@ D.parts.zone = function (kit, id, opts) {
 
   const z = {
     group, inner, id, w, d, r, top: top + lift, label,
+    // (D86) the outline moved inwards by i, zone-local in shape space: [x, y] with y = -z
+    outline: (i) => outline(i || 0).map((p) => [p.x, p.y]),
     set(presence, focus, s) {
       const p = presence < 0 ? 0 : presence > 1 ? 1 : presence, f = focus < 0 ? 0 : focus > 1 ? 1 : focus;
       st.p = p;
@@ -764,6 +889,8 @@ D.parts.zone = function (kit, id, opts) {
   z.set(0, 0, null);
   return z;
 };
+// (D86) the shape helpers, for a scene that draws on a zone in its outline's own shapes
+D.parts.zone.geo = { merge, roundPts, insetPoly, V2 };
 
 // ---------------------------------------------------------------------------
 // Deck.parts.platform(kit, opts): the four grounds in the ONE standard layout, with the few things
@@ -791,7 +918,10 @@ D.parts.zone = function (kit, id, opts) {
 //          links   false: no thin teal lines (main and its branch on the page; main's end to the
 //                  admin stack; the admin stack to each layer stack). Default: drawn for what is there
 //          guide   true: the one teal guide line along the front of all four
+//          look    "board" (D86): Azure and Databricks in the board's look (Deck.parts.zone's look)
 //          names   false: no name labels at all (default: names follow the rule under set)
+//          plate   true: Spacelift's ground is the square plate (D85: rounded corners, a grid, corner
+//                  brackets, a ring hub) on the same box as the round dial; default: the dial
 //          sub     { azure: "holds state" }: other words for a zone's small line; false for none
 //   returns
 //     group                     add it to your scene's group
@@ -851,6 +981,7 @@ D.parts.platform = function (kit, opts) {
     if (id === "spacelift") {
       zo.r = q.r;
       zo.markAt = "front"; // the middle of the dial stays free for the stacks
+      if (o.plate) zo.plate = true; // (D85) the square plate in place of the round dial
       zo.stacks = wantStacks.map((b) => ({ id: b, x: L.stacks[b].at[0] - q.x, z: L.stacks[b].at[2] - q.z, w: L.stacks[b].w, d: L.stacks[b].d, h: L.stacks[b].h, n: L.stacks[b].n }));
       if (linked && wantStacks.includes("admin")) zo.links = ["foundation", "service"].filter((b) => wantStacks.includes(b)).map((b) => L.links[b].map((pt) => [pt[0] - q.x, pt[2] - q.z]));
     }
@@ -865,6 +996,9 @@ D.parts.platform = function (kit, opts) {
       zo.bays = want.map((b) => ({ id: b, x: L.bays[b].x - q.x, z: L.bays[b].z - q.z, w: L.bays[b].w, d: L.bays[b].d }));
       zo.crossing = L.points.crossing[2] - q.z; // the one opening in the kerb, at the layout's named point
     }
+    if (o.look) zo.look = o.look; // (D86)
+    // (D88) the board's yard has no inlaid mark: its pads, subnets and lake carry it
+    if (o.look === "board" && id === "databricks") zo.inlay = false;
     if (o.names === false) zo.name = false;
     if (subs[id] != null) zo.sub = subs[id];
     const z = D.parts.zone(kit, id, zo);
@@ -962,7 +1096,7 @@ D.parts.platform = function (kit, opts) {
     return (thingOut[key] = out);
   };
   const P = {
-    group, layout: L, zones, cams: L.cams, scratch: L.scratch, lane: L.lane, route: L.route,
+    group, layout: L, zones, cams: L.cams, scratch: L.scratch, lane: L.lane, route: L.route, plate: !!o.plate,
     stack: (id) => thing("stack", id, L.stacks, STACK_IDS, wantStacks, zones.spacelift),
     repo: (id) => thing("repo", id, L.repos, REPO_IDS, wantRepos, zones.github),
     desk(who, zone) {

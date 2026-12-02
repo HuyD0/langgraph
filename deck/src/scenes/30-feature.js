@@ -16,7 +16,7 @@
     repoPair: CAM([-10.5, 0.5, -0.5], 8.5, 24, -4, PHS([-10.55, 0.5, -0.6], 8.5, 30, -4, 60), [24, 110]),
     // (repo looks) job.1, job.9: the entry and the code card at reading size (05-place.js "config.big",
     // "code.big"); a phone: the entry above, the card below it
-    sockets: CAM([-9.85, 0.55, -0.5], 8.6, 22, -4, PHS([-10.75, 0.6, -0.55], 7.5, 22, -2, 60), [24, 110]),
+    sockets: CAM([-9.85, 0.55, -0.5], 8.6, 22, -4, PHS([-10.75, 0.6, -0.55], 7.5, 22, -2, 45), [24, 110]),
     testPair: CAM([-10.3, 0.5, -0.6], 8.5, 24, -2, PHS([-10.35, 0.5, -0.6], 8, 30, -4, 60), [24, 110]),
     // job.2: the three places a feature can go: the yard, the account, the module repo
     regions: CAM([-2.6, 0.3, 0.6], 25, 44, -4, PHS([-4.4, 0.3, -0.4], 52, 60, -70, -60)),
@@ -77,7 +77,7 @@
         cine: { keys: [[0, "queueCard"], [1, "queueCardIn"]], bars: [0, 1] },
         zone: "databricks",
         dur: 6,
-        check: ["C1.1", "C1.5", "C1.2", "C1.3", "C1.6"],
+        check: ["C1.1", "C1.7", "C1.5", "C1.2", "C1.3", "C1.6"],
         card: {
           kind: "chapter",
           goal: 2,
@@ -87,6 +87,7 @@
       },
       {
         words: "Adding `max_clusters: 3` to your entry does nothing.",
+        objective: "Find out why your new option does nothing",
         caption: "The code reads only `size` and `auto_stop_mins`, not this new line.",
         note: "Your chapter 1 entry sets `size` and `auto_stop_mins`, the two options the __DECK_REPO_RUNBOOK_TITLE__'s code reads. Add `max_clusters: 3` and nothing reads it, so nothing changes. The config check on your pull request flags it.",
         mood: "github",
@@ -101,6 +102,7 @@
       },
       {
         words: "A warehouse option goes in the service layer's code.",
+        objective: "Find which code a warehouse option belongs in",
         caption: "A warehouse lives inside the workspace, so the service stack makes it.",
         note: "Each environment is built in two steps: first the foundation stack makes the workspace, with the __DECK_REPO_MODULE_TITLE__'s code. Then the service stack fills it, with the __DECK_REPO_RUNBOOK_TITLE__'s code. A warehouse goes inside, so its option is service code.",
         mood: "survey",
@@ -120,6 +122,7 @@
       },
       {
         words: "Look up the Databricks setting for more clusters.",
+        objective: "Find the setting in the provider's docs",
         path3: [2], // (review) the provider, on the service stack in Spacelift
         caption: "Use these five steps to find the setting for any new feature.",
         note: "Next, check that Databricks can do it. Your code already names the resource: `databricks_sql_endpoint`, the old name for a SQL warehouse. Its page on the Terraform Registry lists every setting; read the version your runs use.",
@@ -134,6 +137,7 @@
       },
       {
         words: "Each setting is required, or optional with a default.",
+        objective: "Check which settings are required",
         note: "On the provider's page, a setting left out takes its default; one marked \"(Required)\" cannot be left out. `max_num_clusters`, the most clusters Databricks may start when busy, defaults to 1. Today's code sets it to 1.",
         mood: "desk",
         cam: "defaults",
@@ -143,6 +147,7 @@
       },
       {
         words: "An entry leaves your option out. What should it get?",
+        objective: "Choose a default for entries without it",
         map: ["go runbook"], // the minimap (34-map.js, D54)
         caption: "A default is the value used when an entry does not set one.",
         note: "You add the option `max_clusters`, with a rule that allows 1 to 4 because each cluster costs money. It sets Databricks' `max_num_clusters`, where the code said 1. Entries written before today do not mention it.",
@@ -158,6 +163,7 @@
       },
       {
         words: "Tests check your option against a stand-in for Databricks.",
+        objective: "Test your option before the pull request",
         caption: "Your option allows 1 to 4 clusters. Tests: `7 passed, 0 failed`.", // (a no-break space: never "0 / failed" on a phone)
         note: "You write the rule and its tests, then run them with `terraform test` before you open the pull request. They use a stand-in for Databricks: left out gives 1 cluster, 3 gives 3, and your rule refuses 5.",
         mood: "bench",
@@ -171,6 +177,7 @@
       },
       {
         words: "Before you merge, see your branch's plan.",
+        objective: "Read your branch's plan before you merge",
         map: ["go service", "plan yard", "go runbook"], // the minimap (34-map.js, D54)
         caption: "A config pull request runs your branch's code; you close it unmerged.",
         note: "A runbook pull request makes no plan: no stack watches that repo. So you open a config pull request telling __DECK_ENV_DEV__'s service stack to use your branch. Its plan compares your code with real __DECK_ENV_DEV__; then you close it unmerged.",
@@ -196,6 +203,7 @@
       },
       {
         words: "Your runbook merge starts no run, so you start one.",
+        objective: "Start a run after your runbook merge",
         map: ["go service", "plan yard", "reach prod~nochange"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.5 and D) the shared code's reach, on screen (C2.2, F4)
         caption: "No stack watches it. Every environment, prod too, gets it next run.",
@@ -207,9 +215,11 @@
       },
       {
         words: "The data science team asks for up to 3 clusters.",
+        objective: "Add `max_clusters: 3` to the team's entry",
         map: ["go none@0.12-0.2", "go config@0.2-0.26", "go service@0.26-0.56", "plan analytics~change:analytics@0.56-0.86"], // the minimap (34-map.js, D54)
         caption: "The plan shows the same warehouse changed in place: up to 3 clusters.",
-        note: "You add `max_clusters: 3` to their entry, through the same steps as in chapter 1: a config pull request, a merge, then a tracked run on __DECK_ENV_DEV__'s stacks. A teammate checks its plan and confirms it.",
+        // (D77) the order said outright: the code that reads an option, then the entry that uses it
+        note: "The order matters: the code that reads `max_clusters` is merged and run first, then an entry may use it. So now you add `max_clusters: 3` to their entry, by the same steps as chapter 1; a teammate confirms its plan.",
         mood: "github",
         cam: "sockets",
         zone: "github",
@@ -217,12 +227,17 @@
         // (D53) a push on the third socket as the new line's pin reaches it; a snap closer as it seats; hold; back out
         cine: { keys: [[0, "sockets"], [0.28, "sockets"], [0.5, "sockIn", "push"], [0.6, "sockIn"], [0.63, "sockSnap", "snap"], [0.84, "sockSnap"], [0.97, "sockets"]], bars: [0.28, 0.95], phoneBars: false, hits: [0.62] },
         // (V9, ROUND8.md D56, brief C.6) the line on environments, on the screen's file row (wide)
+        term: {
+          word: "order",
+          means: "what is read must exist first: a module's new version, then the runbook code that uses it, then the config entry that uses the code",
+        },
         explore: {
           "cell.devline-head": "Only __DECK_ENV_DEV__'s folder has this line. Nothing copies it to UAT or prod: compare folders first.",
         },
       },
       {
         words: "The warehouse runs 3 clusters when busy, then returns to 1.",
+        objective: "Check the warehouse grows, then shrinks back",
         map: ["go analytics", "go none", "grow analytics"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.6 and D) prod's way, on screen (F2); the cost went to the note
         caption: "Next UAT, then prod. Prod's pull request also needs a change request.",
@@ -236,7 +251,7 @@
         // drains; back out as it shrinks. (No amber frame: the warehouse's own amber edges say "changed in
         // place"; the frame's amber is the drift's alarm alone)
         cine: { keys: [[0, "yard"], [0.18, "queue"], [0.38, "queue"], [0.5, "queueIn", "push"], [0.72, "queueIn"], [0.86, "queue"]], bars: [0.18, 0.9] },
-        check: ["F3", "C2.4", "C2.1", "C2.5", "F1", "C2.3"],
+        check: ["F3", "C2.4", "C2.1", "C2.5", "F1", "C2.6", "C2.3"],
       },
     ],
     update(s, o) {
@@ -308,6 +323,10 @@
         if (k1 > 0) o.change.link([cardPt, "plug.service"], k1, { color: "boneLight", thickness: 0.04, alpha: 0.95 });
         if (k2 > 0) o.change.link(["plug.service", [-2.4, 0, 1.9], [-1.1, 0, 0.35], "side.analytics"], k2, { color: "boneLight", thickness: 0.04, alpha: 0.95, arrow: true });
         o.label("plug", 1);
+        // (D87, D88) once the line leaves the plug, the provider is named as a card at the plug, the
+        // thing the story has called the provider (a phone keeps the plug's own label: the card would
+        // push the warehouse's chip out)
+        o.callout("provider", o.isPhone() ? 0 : U.seq(k2, 0.3, 0.5), { at: "plug" });
         o.chip("analytics", k2 >= 0.9 ? 1 : 0, "auto stop: 10 minutes");
         o.units.analytics.name(k2 > 0.3 && k2 < 0.9 ? "a Databricks setting" : false);
         // the screen: the Terraform Registry, the provider's page; the filter typed, the version the runs use
@@ -508,6 +527,9 @@
       o.agree("analytics", U.seq(p, 0.92, 1));
       const word = p < 0.38 ? "up to 3 clusters" : p < 0.72 ? (grow >= 1 ? "3 clusters" : "up to 3 clusters") : shrink >= 1 ? "back to 1 cluster" : "3 clusters";
       o.units.analytics.name("dev-data-science · " + word);
+      // (D87) its card: what the entry asks for now, chapter 2's change on its last line
+      // (D88) a phone shows no card: it would cover the three clusters on the lid, the step's subject
+      o.callout("unit.analytics", o.isPhone() ? 0 : U.seq(p, 0.04, 0.12), ["small · stops after 10 idle minutes", "up to 3 clusters when busy"]);
       o.light("afternoon", U.seq(p, 0.35, 0.9));
       const running = Math.round(1 + 2 * grow - 2 * shrink);
       // the warehouse's own page: Scaling up to 3, the clusters running now; then the next plan's words
