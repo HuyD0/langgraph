@@ -1452,7 +1452,7 @@ body[data-card="mission"] #count, body[data-card="mission"] #pips { display: non
 body.picked #choice .q-dot { animation: none; }
 @keyframes q-beat { 0%, 100% { box-shadow: 0 0 0 0 rgba(52, 216, 196, 0.6); } 50% { box-shadow: 0 0 0 7px rgba(52, 216, 196, 0); } }
 #choice[data-kind="predict"] ol button { border-color: rgba(52, 216, 196, 0.5); border-radius: 12px; }
-#choice[data-kind="predict"] ol button:not(:disabled):hover { border-color: var(--track-ink); }
+@media (hover: hover) and (pointer: fine) { #choice[data-kind="predict"] ol button:not(:disabled):hover { border-color: var(--track-ink); } }
 #choice[data-kind="predict"] ol button:not(.right):not(.wrong) kbd { background: rgba(52, 216, 196, 0.16); color: var(--track-ink); }
 @media (max-width: 760px) {
   #choice[data-kind="predict"] { padding: 8px; }
@@ -1622,7 +1622,8 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 .ck-q { margin: 0; font: 600 15px/1.4 var(--body); color: var(--fg); }
 .ck-opts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .ck-opts button { width: 100%; min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 1.5px solid #3a3850; background: rgba(19, 18, 28, 0.94); color: var(--fg); font: 500 14px/1.3 var(--body); text-align: center; cursor: pointer; }
-.ck-opts button:hover:not(:disabled) { border-color: var(--track-ink); }
+/* (D103) hover only where there is a mouse: on a phone a tap's hover sticks to whatever appears under the finger next */
+@media (hover: hover) and (pointer: fine) { .ck-opts button:hover:not(:disabled) { border-color: var(--track-ink); } }
 .ck-opts button:disabled { cursor: default; opacity: 0.72; }
 .ck-opts button.right { opacity: 1; border-color: var(--pass); background: var(--pass-bg); }
 .ck-opts button.right::before { content: "✓ "; color: var(--pass); font-weight: 700; }
@@ -2109,6 +2110,11 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 .mode-b[aria-checked="true"] { border-color: var(--track); background: rgba(52, 216, 196, 0.12); box-shadow: inset 0 0 0 1px var(--track); }
 .mode-b[aria-checked="true"] b::before { content: "✓ "; color: var(--track-ink); }
 .cd-setup { padding-top: 4px; }
+
+/* (D103) what a question shows to read, not to tap (an error, a file list): code, framed, quiet */
+.ck-ctx { margin: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(7, 7, 15, 0.6); font: 500 13px/1.45 var(--mono); color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ck-lead { margin: 0; font: 400 14px/1.45 var(--body); color: var(--muted); }
+.ck-lead code { color: var(--fg); }
 
 </style>
 
@@ -7630,7 +7636,7 @@ Deck.checks = {
       if (CHECKS.byId[c.id]) throw new Error("Deck.checks.define: check " + c.id + " is defined twice");
       if (typeof c.q !== "string" || !Array.isArray(c.options) || !Number.isInteger(c.answer) || typeof c.why !== "string" || !Array.isArray(c.replay))
         throw new Error("Deck.checks.define: check " + c.id + " needs q, options, answer (an index), why and replay (a list of step ids)");
-      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard });
+      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "" });
       CHECKS.list.push(one);
       CHECKS.byId[c.id] = one;
     }
@@ -21438,8 +21444,11 @@ P.audit = function () {
       '<div class="ck" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
       '<p class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
       ticket +
+      (c.lead ? '<p class="ck-lead">' + rich(c.lead) + "</p>" : "") +
       '<p class="ck-q">' + rich(c.q) + "</p>" +
-      (c.spot && c.src ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      (c.src && (c.spot || c.ctx) ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      // (D103) lines to read before answering (not to tap)
+      (c.ctx ? '<pre class="ck-ctx">' + esc(c.ctx.join("\n")) + "</pre>" : "") +
       '<ol class="ck-opts' + (c.spot ? " ck-spot" : "") + '">' + opts + "</ol>" +
       after +
       "</div>"
@@ -23942,9 +23951,9 @@ Deck.parts.spirit = function (kit) {
       clue: "The summary says nothing is destroyed. Is anything taken away?", term: "plan",
       why: "This resource owns the warehouse's whole access list: finance's access, granted in the UI, isn't in the file, so the apply removes it. Add it to the file first.", replay: ["path.5", "path.7"] },
     { id: "H2", hard: true, spot: true, cat: "Where a change goes", src: "plan · uat's service stack (an illustration)", q: "You meant to add a warehouse in dev. Tap the line that shows the slip.",
-      options: ["Stack: uat-databricks-service · triggered by your merge", "# databricks_sql_endpoint.team[\"uat-finance\"] will be created", "    + cluster_size   = \"2X-Small\"", "    + auto_stop_mins = 10", "Plan: 1 to add, 0 to change, 0 to destroy."], answer: 1,
-      clue: "A warehouse's name starts with its environment's.", term: "environment",
-      why: "The entry went into uat's folder, so uat's stack plans `uat-finance`. Valid YAML in the wrong folder passes every check: read the name before anyone confirms.", replay: ["path.2", "path.5"] },
+      options: ["Stack: uat-databricks-service · triggered by your merge", "# databricks_sql_endpoint.team[\"uat-data-science\"] will be created", "    + cluster_size   = \"2X-Small\"", "    + auto_stop_mins = 10", "Plan: 1 to add, 0 to change, 0 to destroy."], answer: 1,
+      clue: "In a plan, a line starting with # is not a comment: it names each warehouse.", term: "environment",
+      why: "A plan's # line names a resource: here uat-data-science, so the entry went into uat's folder, not dev's. Valid YAML in the wrong folder passes every check.", replay: ["path.2", "path.5"] },
     { id: "H3", hard: true, spot: true, cat: "Runs and confirming", src: "run log · dev's service stack (an illustration)", q: "Your run failed to start. Tap the line that says who to talk to.",
       options: ["Error: Error acquiring the state lock", "Lock Info:", "  Operation: OperationTypeApply", "  Who:       spacelift-run-a-teammate", "  Created:   Tue 16:42"], answer: 3,
       clue: "The state is locked by a run. Which line names whose?", term: "state",
@@ -23952,10 +23961,13 @@ Deck.parts.spirit = function (kit) {
     // (D99) a team added in UAT without its setup: the config check passes (it checks key names only),
     // the plan fails. Captured: Terraform 1.17.1 on the example's config.tf, a uat folder whose
     // data-science-team has warehouses.yml but no team.yml (design/ROUND8.md D99)
-    { id: "H12", hard: true, spot: true, cat: "Where a change goes", src: "proposed run · uat's service stack · captured", q: "The config check passed, but UAT's plan failed. Tap what's missing.",
-      options: ["Error: Invalid index", "  on config.tf line 36, in locals:", "  36:  team = local.team_names[dirname(f)]", "    │ local.team_names is object with 1 attribute \"platform-team\"", "The given key does not identify an element in this collection value."], answer: 3,
-      clue: "The code knows some teams. Which ones, and is yours there?", term: "config check",
-      why: "UAT knows only platform-team: data science has warehouses there but no team.yml. Add its team.yml, as in dev; the config check only checks key names.", replay: ["path.2", "path.3"] },
+    { id: "H12", hard: true, cat: "Where a change goes", src: "proposed run · uat's service stack · captured",
+      q: "UAT's plan failed with this error. What does UAT's folder lack?",
+      lead: "You copied data science's `warehouses.yml` into uat's folder, `environments/uat/data-science-team/`. The config check passed.",
+      ctx: ["Error: Invalid index", "  36:  team = local.team_names[dirname(f)]", "  local.team_names is object with 1 attribute \"platform-team\""],
+      options: ["data-science-team/team.yml", "A key in warehouses.yml", "uat's own runbook code"], answer: 0,
+      clue: "The code knows the teams that have a team.yml. Which team does UAT know?", term: "config check",
+      why: "A team needs two files in each environment, team.yml and warehouses.yml. UAT knows only platform-team: add data science's team.yml, as in dev.", replay: ["path.2", "path.3"] },
     // (D100) three more from commonly reported Databricks issues (Databricks KB, the provider's docs and
     // community answers): warehouse access is not data access; the identity that runs Terraform can't
     // also take ownership; a plan that never settles means two owners

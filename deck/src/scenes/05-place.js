@@ -103,9 +103,9 @@
       clue: "The summary says nothing is destroyed. Is anything taken away?", term: "plan",
       why: "This resource owns the warehouse's whole access list: finance's access, granted in the UI, isn't in the file, so the apply removes it. Add it to the file first.", replay: ["path.5", "path.7"] },
     { id: "H2", hard: true, spot: true, cat: "Where a change goes", src: "plan · uat's service stack (an illustration)", q: "You meant to add a warehouse in dev. Tap the line that shows the slip.",
-      options: ["Stack: uat-databricks-service · triggered by your merge", "# databricks_sql_endpoint.team[\"uat-finance\"] will be created", "    + cluster_size   = \"2X-Small\"", "    + auto_stop_mins = 10", "Plan: 1 to add, 0 to change, 0 to destroy."], answer: 1,
-      clue: "A warehouse's name starts with its environment's.", term: "environment",
-      why: "The entry went into uat's folder, so uat's stack plans `uat-finance`. Valid YAML in the wrong folder passes every check: read the name before anyone confirms.", replay: ["path.2", "path.5"] },
+      options: ["Stack: uat-databricks-service · triggered by your merge", "# databricks_sql_endpoint.team[\"uat-data-science\"] will be created", "    + cluster_size   = \"2X-Small\"", "    + auto_stop_mins = 10", "Plan: 1 to add, 0 to change, 0 to destroy."], answer: 1,
+      clue: "In a plan, a line starting with # is not a comment: it names each warehouse.", term: "environment",
+      why: "A plan's # line names a resource: here uat-data-science, so the entry went into uat's folder, not dev's. Valid YAML in the wrong folder passes every check.", replay: ["path.2", "path.5"] },
     { id: "H3", hard: true, spot: true, cat: "Runs and confirming", src: "run log · dev's service stack (an illustration)", q: "Your run failed to start. Tap the line that says who to talk to.",
       options: ["Error: Error acquiring the state lock", "Lock Info:", "  Operation: OperationTypeApply", "  Who:       spacelift-run-a-teammate", "  Created:   Tue 16:42"], answer: 3,
       clue: "The state is locked by a run. Which line names whose?", term: "state",
@@ -113,10 +113,13 @@
     // (D99) a team added in UAT without its setup: the config check passes (it checks key names only),
     // the plan fails. Captured: Terraform 1.17.1 on the example's config.tf, a uat folder whose
     // data-science-team has warehouses.yml but no team.yml (design/ROUND8.md D99)
-    { id: "H12", hard: true, spot: true, cat: "Where a change goes", src: "proposed run · uat's service stack · captured", q: "The config check passed, but UAT's plan failed. Tap what's missing.",
-      options: ["Error: Invalid index", "  on config.tf line 36, in locals:", "  36:  team = local.team_names[dirname(f)]", "    │ local.team_names is object with 1 attribute \"platform-team\"", "The given key does not identify an element in this collection value."], answer: 3,
-      clue: "The code knows some teams. Which ones, and is yours there?", term: "config check",
-      why: "UAT knows only platform-team: data science has warehouses there but no team.yml. Add its team.yml, as in dev; the config check only checks key names.", replay: ["path.2", "path.3"] },
+    { id: "H12", hard: true, cat: "Where a change goes", src: "proposed run · uat's service stack · captured",
+      q: "UAT's plan failed with this error. What does UAT's folder lack?",
+      lead: "You copied data science's `warehouses.yml` into uat's folder, `environments/uat/data-science-team/`. The config check passed.",
+      ctx: ["Error: Invalid index", "  36:  team = local.team_names[dirname(f)]", "  local.team_names is object with 1 attribute \"platform-team\""],
+      options: ["data-science-team/team.yml", "A key in warehouses.yml", "uat's own runbook code"], answer: 0,
+      clue: "The code knows the teams that have a team.yml. Which team does UAT know?", term: "config check",
+      why: "A team needs two files in each environment, team.yml and warehouses.yml. UAT knows only platform-team: add data science's team.yml, as in dev.", replay: ["path.2", "path.3"] },
     // (D100) three more from commonly reported Databricks issues (Databricks KB, the provider's docs and
     // community answers): warehouse access is not data access; the identity that runs Terraform can't
     // also take ownership; a plan that never settles means two owners

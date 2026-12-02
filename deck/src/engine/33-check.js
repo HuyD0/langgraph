@@ -171,8 +171,11 @@
       '<div class="ck" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
       '<p class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
       ticket +
+      (c.lead ? '<p class="ck-lead">' + rich(c.lead) + "</p>" : "") +
       '<p class="ck-q">' + rich(c.q) + "</p>" +
-      (c.spot && c.src ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      (c.src && (c.spot || c.ctx) ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      // (D103) lines to read before answering (not to tap)
+      (c.ctx ? '<pre class="ck-ctx">' + esc(c.ctx.join("\n")) + "</pre>" : "") +
       '<ol class="ck-opts' + (c.spot ? " ck-spot" : "") + '">' + opts + "</ol>" +
       after +
       "</div>"
