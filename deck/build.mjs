@@ -212,16 +212,14 @@ const CAPTURE_TITLES = [
   [/^plan-branch-max-clusters$/, w("stack.service") + " · your branch's plan"], // the stack pointed at your branch, before the merge
   [/^plan-max-clusters-3$/, RUN + "plan"], // after the merge: team analytics' line asks for 3
   [/^test-service-pass-max-clusters$/, w("repo.runbook.title") + " · databricks-service · tests"],
-  [/^plan-tag-warehouse$/, RUN + "plan"], // week 3: your next runbook change, each warehouse tagged with its short name
+  [/^plan-tag-warehouse$/, RUN + "plan"], // week 3: your next runbook change, each warehouse tagged with its name
   [/^plan-/, RUN + "plan"],
   [/^sample-plan-/, RUN + "plan"],
   [/^sample-apply-/, RUN + "apply"],
   // the module story's plans run on the foundation stack (FACTS-R8 section 9.4)
   [/^foundation-plan-/, w("stack.foundation") + " · plan"],
   [/^sample-foundation-plan-/, w("stack.foundation") + " · plan"],
-  [/^admin-plan-/, w("stack.admin") + " · tracked run · plan"],
-  [/^admin-settings-/, w("repo.admin.title")],
-  [/^check-vars-/, "ci / vars keys match the layers' variables"],
+  [/^check-config-/, "ci / config keys match the layers"],
   [/^test-service-/, w("repo.runbook.title") + " · databricks-service · tests"],
   [/^test-module-/, w("repo.module.title") + " · tests"],
   [/^validate-service$/, w("repo.runbook.title") + " · databricks-service"],

@@ -1,0 +1,8 @@
+warehouses:
+  shared:
+    size: 2X-Small
+    auto_stop_mins: 10
+  analytics:
+    size: 2X-Small
+    auto_stop_mins: 10
+    max_clusters: 3

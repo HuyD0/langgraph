@@ -1,3 +1,0 @@
-# python3 scripts/check_vars.py --runbook ../runbook-repo   (Python 3.13.16 with PyYAML, ran offline: the script only reads files)
-OK: every vars key is declared by a layer (22 variables found).
-[exit code 0]

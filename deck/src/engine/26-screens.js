@@ -45,17 +45,18 @@ const W = (SC.WORDS = {
   repo: "__DECK_REPO_CONFIG_NAME__",
   branch: "add-analytics-warehouse",
   prTitle: "Add analytics warehouse (__DECK_ENV_DEV__)",
-  check: "vars keys match the layers' variables", // the job's real name (ci.yml:17)
+  check: "config keys match the layers", // the job's real name (ci.yml:17)
   workflow: "ci",
   workspace: "dbx-dev",
   account: "sttfstatedev0000",
   container: "tfstate",
   blob: "__DECK_ENV_DEV__/databricks-service.tfstate",
-  file: "example/config-repo/environments/dev.yml",
-  before: "example/before/config-repo/environments/dev.yml",
+  // (ROUND8.md D62) your team's warehouses file in dev's folder; dev.yml is gone
+  file: "example/config-repo/environments/dev/platform-team/warehouses.yml",
+  before: "example/before/config-repo/environments/dev/platform-team/warehouses.yml",
   // the two mistake copies of the file: their keys are looked up by their ending (keyOf)
-  typo: "mistyped-key/config-repo/environments/dev.yml",
-  rename: "renamed-key/config-repo/environments/dev.yml",
+  typo: "mistyped-key/config-repo/environments/dev/platform-team/warehouses.yml",
+  rename: "renamed-key/config-repo/environments/dev/platform-team/warehouses.yml",
   ticket: "the analytics team needs a SQL warehouse in __DECK_ENV_DEV__",
   terraformName: "`databricks_sql_endpoint` is Terraform's name for a SQL warehouse",
   teammateOnly: "a teammate confirms, not the author",
@@ -407,7 +408,7 @@ if (typeof document !== "undefined" && D.kit) register(D.kit);
 // Small helpers for builders
 // ---------------------------------------------------------------------------
 const hasLines = () => typeof D.lines === "function" && typeof D.source === "function";
-// a source's full key from the end of it ("mistyped-key/config-repo/environments/dev.yml")
+// a source's full key from the end of it ("mistyped-key/config-repo/environments/dev/platform-team/warehouses.yml")
 const KEYS = {};
 const keyOf = (k) => {
   if (k && SC.FILES[k]) k = SC.FILES[k];
@@ -421,8 +422,9 @@ const keyOf = (k) => {
 };
 // Short names for the files the overview's screens show (any full key, or the end of one, works too)
 SC.FILES = {
-  "dev.yml": "example/config-repo/environments/dev.yml",
-  "dev.yml-before": "example/before/config-repo/environments/dev.yml",
+  "warehouses.yml": "example/config-repo/environments/dev/platform-team/warehouses.yml",
+  "warehouses.yml-before": "example/before/config-repo/environments/dev/platform-team/warehouses.yml",
+  "env.yml": "example/config-repo/environments/dev/env.yml",
   "foundation-main": "example/runbook-repo/stack-types/databricks-foundation/main.tf",
   "foundation-main-before": "example/before/runbook-repo/stack-types/databricks-foundation/main.tf",
   "foundation-variables": "example/runbook-repo/stack-types/databricks-foundation/variables.tf",
@@ -430,6 +432,9 @@ SC.FILES = {
   "service-main-before": "example/before/runbook-repo/stack-types/databricks-service/main.tf",
   // (Version 8) the service layer's new setting, max_clusters (job.2, job.3)
   "service-variables": "example/runbook-repo/stack-types/databricks-service/variables.tf",
+  // (D62) the layer reads the YAML itself: the new option is a line of config.tf
+  "service-config": "example/runbook-repo/stack-types/databricks-service/config.tf",
+  "service-config-before": "example/before/runbook-repo/stack-types/databricks-service/config.tf",
   "service-tests": "example/runbook-repo/stack-types/databricks-service/tests/warehouses.tftest.hcl",
   "module-variables": "example/module-repo/variables.tf",
   "module-workspace": "example/module-repo/workspace.tf",
@@ -558,7 +563,7 @@ SC.ticket = function (o) {
 //   range    the lines shown on a wide screen: one [from, to] pair, or a list of pairs and single
 //            numbers (a dim "⋯" row stands between two that do not meet)
 //   phone    the line numbers a phone shows (default: every line of `range`; never a "⋯" row)
-//   typed    the lines you typed: blue, with a "+" (default: line 44 of dev.yml when it is in range;
+//   typed    the lines you typed: blue, with a "+" (default: lines 7-9 of warehouses.yml when in range;
 //            none for any other file)
 //   typing   0..1: the last typed line types in (the rest keeps its room; a caret while below 1).
 //            (Version 8) Or a piece of that line: typed as far as the end of that piece, the caret
@@ -576,7 +581,7 @@ SC.ticket = function (o) {
 //            line), by number, never retyped; head: "CHANGELOG.md" puts a dim row naming it above them
 //   tree     the repo's file list beside the code (wide): the repo, the branch when one is given,
 //            the file's folder and its neighbours. false: none
-//   foot     the person row under the code: dev.yml has "you" · "on branch …" unless foot: null;
+//   foot     the person row under the code: warehouses.yml has "you" · "on branch …" unless foot: null;
 //            other files have none unless given
 //   The title is the file's: "editor · module repo · variables.tf"; a phone's title is at most 44
 //   characters ("runbook repo · …/databricks-foundation/main.tf" drops "editor · " first).
@@ -591,12 +596,12 @@ SC.ticket = function (o) {
 SC.editor = function (o) {
   o = o || {};
   const key = keyOf(o.source || W.file);
-  const isDev = key === W.file || key === W.before || /config-repo\/environments\/dev\.yml$/.test(key);
-  // (Version 8, ROUND8.md D46) dev's file is block-style YAML, as the real one: your entry is three
-  // lines, 46 to 48 (its name, then its two settings), under `shared`'s 43 to 45
-  const range = o.range || (isDev ? [42, 48] : null);
+  const isDev = key === W.file || key === W.before || /config-repo\/environments\/dev\/platform-team\/warehouses\.yml$/.test(key);
+  // (Version 8, ROUND8.md D46; D62) the team's warehouses file is block-style YAML, as the real one:
+  // your entry is three lines, 7 to 9 (its name, then its two settings), under `shared`'s 4 to 6
+  const range = o.range || (isDev ? [3, 9] : null);
   const ranges = !range ? null : range.length === 2 && typeof range[0] === "number" && typeof range[1] === "number" ? [range] : range;
-  const typed = o.typed || (key === W.file ? [46, 47, 48].filter((n) => !ranges || ranges.some((r) => (typeof r === "number" ? r === n : n >= r[0] && n <= (r[1] == null ? r[0] : r[1])))) : []);
+  const typed = o.typed || (key === W.file ? [7, 8, 9].filter((n) => !ranges || ranges.some((r) => (typeof r === "number" ? r === n : n >= r[0] && n <= (r[1] == null ? r[0] : r[1])))) : []);
   const dims = o.dim || [];
   const last = typed.length ? typed[typed.length - 1] : null;
   // a number typing (0..1) runs through the typed lines in order, one after another
@@ -684,10 +689,12 @@ SC.editor = function (o) {
     tree = [
       { t: W.repo, head: true },
       { t: "⎇ " + branch, dim: true },
-      { t: ".github/workflows/ci.yml" },
       { t: "environments/" },
-      { t: "__DECK_ENV_DEV__.yml", in: 2, sel: true, m: typed.length ? "M" : "" },
-      { t: "scripts/check_vars.py" },
+      { t: "__DECK_ENV_DEV__/", in: 2 },
+      { t: "env.yml", in: 4 },
+      { t: "platform-team/", in: 4 },
+      { t: "warehouses.yml", in: 6, sel: true, m: typed.length ? "M" : "" },
+      { t: "scripts/check_config.py" },
     ];
   } else if (f) {
     // the file's folder and its neighbours (at most five), from the embedded files of the same copy
@@ -781,7 +788,7 @@ SC.diff = function (o) {
   for (let i = p; i < a.length - s; i++) rows.push({ t: a[i], mark: "-", _part: "del", mistake: o.mistake === "-" || undefined, hot: o.hot === "-" ? "amber" : undefined });
   for (let i = p; i < b.length - s; i++) rows.push({ t: b[i], mark: "+", typed: typed || undefined, _part: "add", mistake: o.mistake === "+" || undefined, hot: o.hot === "+" ? "amber" : undefined, id: "added" });
   for (let i = b.length - s; i < bEnd; i++) rows.push({ t: b[i], mark: " ", _part: "ctx" });
-  return done({ zone: null, title: "editor · environments/__DECK_ENV_DEV__.yml · changes", lines: rows, phone: pick(rows, ["hunk", "del", "add"]) });
+  return done({ zone: null, title: "editor · __DECK_ENV_DEV__/platform-team/warehouses.yml · changes", lines: rows, phone: pick(rows, ["hunk", "del", "add"]) });
 };
 
 // The pull request (GROUNDED 3.3, FACTS-SURFACES 2).
@@ -790,7 +797,7 @@ SC.diff = function (o) {
 //     review: "waiting" | "reviewed" | null, reviewer: "a teammate", merge: "off" | "ready" | "pressed" | "merged",
 //     meta: false, focus, phone: [part names] }
 //   repo     the repo's GitHub name: "platform-config" (default) or "databricks-runbook", ...
-//   diff     true (default, the config repo): line 44 of dev.yml, blue. An object: the lines that
+//   diff     true (default, the config repo): line 7 of warehouses.yml, blue. An object: the lines that
 //            differ between two copies of a file, worked out line by line, each with its number:
 //            { before: "foundation-main-before", after: "foundation-main", typed: true (default:
 //            your change, blue), cut: [17] (a phone's form of a long line, as the editor's),
@@ -840,8 +847,8 @@ SC.pullRequest = function (o) {
         return { t: c ? cutText(x.t, c === true ? null : c) : x.t, no: x.b, mark: "+", typed: typed || undefined, id: "diff-" + x.b, _part: "diff" };
       });
   } else if (o.diff !== false) {
-    const t = lineOf(W.file, 44);
-    rows.push({ t, no: 44, mark: "+", typed: true, id: "diff", _part: "diff" });
+    const t = lineOf(W.file, 7);
+    rows.push({ t, no: 7, mark: "+", typed: true, id: "diff", _part: "diff" });
   }
   const checks = o.checks || (ownRepo ? [{ state: "passed" }] : []);
   checks.forEach((c, i) => {
@@ -850,7 +857,7 @@ SC.pullRequest = function (o) {
     rows.push({ row: "check", name: c.name || W.check, state: st, required: c.required || st === "failed", dim: c.dim, sep: i === 0, mistake: c.mistake, hot: c.hot, id: i ? "check-" + i : "check", _part: "check" });
     if (c.out !== false) {
       // its output, under it: the room is kept until the check has finished
-      const key = st === "failed" ? "check-vars-mistyped-key" : "check-vars-pass";
+      const key = st === "failed" ? "check-config-mistyped-key" : "check-config-pass";
       const t = typeof c.out === "string" ? c.out : (lines(key, [[2, 2]])[0] || {}).t || "";
       rows.push({ row: "out", t, tone: st === "failed" ? "fail" : "", chars: fin ? null : 0, id: "check-out", _part: "out" });
     }
@@ -922,12 +929,12 @@ SC.previewPullRequest = function (o) {
 SC.checkOutput = function (o) {
   o = o || {};
   const st = o.state || "passed", fin = st === "passed" || st === "failed";
-  const key = st === "failed" ? "check-vars-mistyped-key" : "check-vars-pass";
+  const key = st === "failed" ? "check-config-mistyped-key" : "check-config-pass";
   const cmd = lines("example/config-repo/.github/workflows/ci.yml", [[40, 40]])[0];
   const out = lines(key, [[2, 2]])[0] || { t: "" };
   const raw = rawText(key), exit = raw.filter((l) => /^\[exit code \d+\]$/.test(l))[0] || "";
   const rows = [
-    { row: "check", name: "vars keys are declared", state: st, required: st === "failed", id: "step", _part: "step" },
+    { row: "check", name: "config keys are read by the layers", state: st, required: st === "failed", id: "step", _part: "step" },
     { t: cmd ? cmd.t.trim().replace(/^run:\s*/, "") : "", dim: true, phone: false, _part: "cmd" },
     { row: "out", t: out.t, tone: st === "failed" ? "fail" : "", chars: fin ? null : 0, id: "out", _part: "out" },
   ];
@@ -937,7 +944,7 @@ SC.checkOutput = function (o) {
 
 // The Spacelift stack: its runs, or its settings (GROUNDED 3.5).
 //   { stack, tab: "Tracked runs" | "PRs" | "Environment", runs: [{ title, by, state, delta, blockedBy, none, mistake, hot }],
-//     env: [{ name, value, typed, secret, mistake, hot }], settings: "after" | "before", trigger: null | "show" | "pressed" }
+//     env: [{ name, value, typed, secret, mistake, hot }], trigger: null | "show" | "pressed" }
 //   A run with wait: true keeps its room unseen (the run a Trigger click starts, later in the step).
 SC.stack = function (o) {
   o = o || {};
@@ -949,21 +956,10 @@ SC.stack = function (o) {
       rows.push({ row: "run", title: r.title || W.prTitle, by: r.by || "triggered by you", state: r.state || "Queued", kind: kindOf(r.state || "Queued"), delta: r.delta, none: r.none, blockedBy: r.blockedBy, mistake: r.mistake, hot: r.hot, wait: r.wait || undefined, id: r.id || "run-" + i, _part: "run" })
     );
   else {
-    // the values, as the admin stack set them (captured-r8/admin-settings-*), never retyped
-    const key = o.settings === "before" ? "admin-settings-before" : "admin-settings-after";
-    const have = {};
-    for (const l of lines(key)) {
-      const m = /^\s*"(TF_VAR_[A-Za-z0-9_]+)" = (".*")\s*$/.exec(l.t);
-      if (m) {
-        try {
-          have[m[1]] = JSON.parse(m[2]);
-        } catch (e) {
-          have[m[1]] = m[2];
-        }
-      }
-    }
-    (o.env || [{ name: "TF_VAR_warehouses", typed: "\"analytics\":{\"auto_stop_mins\":10,\"size\":\"2X-Small\"}" }]).forEach((e, i) =>
-      rows.push({ row: "env", name: e.name, value: e.value != null ? e.value : have[e.name], typed: e.typed && String(e.value != null ? e.value : have[e.name] || "").indexOf(e.typed) >= 0 ? e.typed : null, secret: e.secret, mistake: e.mistake, hot: e.hot, id: "env-" + (e.name || i), sep: i === 0, _part: "env" })
+    // (D62) the stack's environment variables, as a scene gives them: the config no longer
+    // arrives here (the layers read the YAML themselves), so there is no default row
+    (o.env || []).forEach((e, i) =>
+      rows.push({ row: "env", name: e.name, value: e.value, typed: e.typed && String(e.value || "").indexOf(e.typed) >= 0 ? e.typed : null, secret: e.secret, mistake: e.mistake, hot: e.hot, id: "env-" + (e.name || i), sep: i === 0, _part: "env" })
     );
   }
   const runs = rows.filter((r) => r._part === "run");
@@ -1006,8 +1002,8 @@ SC.stack = function (o) {
 //            the dim buttons, on a phone too (path.5: "a teammate decides")
 //   confirmPlain  (deck 7) Confirm drawn as a plain button, not the filled main one (rename.0,
 //            rename.1: Discard is the move, and Confirm must not look like the way on)
-//   config   { line: 44, add: "max_clusters: 3", id }: a first row with dev's file's line, the
-//            piece `add` blue, written into the line's braces from dev.yml's own line (job.8)
+//   config   { line: 7, add: "max_clusters: 3", id }: a first row with the team's file's line, the
+//            piece `add` blue, on a new line under it (job.8)
 //   plan.ids    { <line>: "<id>" }: ids for plan lines (job.8 "change-max", manual.1
 //               "change-autostop"), for a step's ⊕
 //   plan.plain  { <line>: "words" }: a phone shows the deck's plain words in that line's place, in
@@ -1160,14 +1156,13 @@ SC.run = function (o) {
   }
   // the deck's own rows (notes): at the top, under the title; at the end, under everything
   const notes = (o.notes || []).map((n, i) => ({ row: "say", t: n.t, typed: n.typed || undefined, id: n.id || "note-" + i, wait: n.wait || undefined, _part: "note", _at: n.at === "end" ? "end" : "top", phone: n.phone }));
-  // (Version 7) dev's line, first (job.8): the file's own line 44 with the new setting written into it
-  // (Version 8, D46) the analytics team's entry, block style: its name's line (46, dim) and the one line
-  // added under it (49, blue: from the capture's scratch copy, FACTS-R8 10.3)
+  // (Version 8, D46; D62) the analytics team's entry in its warehouses file, block style: its name's
+  // line (7, dim) and the one line added under it (10, blue: from the capture's scratch copy, FACTS-R8 10.3)
   if (o.config) {
-    const cf = o.config, no = cf.line || 46, raw = lineOf(W.file, no) || "";
+    const cf = o.config, no = cf.line || 7, raw = lineOf(W.file, no) || "";
     // (review N6) headed as the config repo's file, so it never reads as Spacelift's
-    const rows = [{ row: "say", t: cf.head || "__DECK_REPO_CONFIG_TITLE__ · __DECK_ENV_DEV__'s file", id: (cf.id || "devline") + "-head", _part: "note", _at: "top" }, { row: "devline", no, t: raw.replace(/^\s+/, "  "), dim: true, id: cf.id || "devline", _part: "note", _at: "top" }];
-    if (cf.add) rows.push({ row: "devline", no: cf.addNo || 49, t: "    " + cf.add, typed: cf.add, mark: "+", id: (cf.id || "devline") + "-add", _part: "note", _at: "top" });
+    const rows = [{ row: "say", t: cf.head || "__DECK_REPO_CONFIG_TITLE__ · __DECK_ENV_DEV__ · warehouses.yml", id: (cf.id || "devline") + "-head", _part: "note", _at: "top" }, { row: "devline", no, t: raw.replace(/^\s+/, "  "), dim: true, id: cf.id || "devline", _part: "note", _at: "top" }];
+    if (cf.add) rows.push({ row: "devline", no: cf.addNo || 10, t: "    " + cf.add, typed: cf.add, mark: "+", id: (cf.id || "devline") + "-add", _part: "note", _at: "top" });
     notes.unshift(...rows);
   }
   const tops = notes.filter((n) => n._at === "top"), ends = notes.filter((n) => n._at === "end");
@@ -1542,14 +1537,14 @@ SC.docs = function (o) {
 // scene.3, path.4; GROUNDED section 8). A plain bone rim, no zone, no product mark, no call-out.
 //   { which: "analytics" | "shared", record: "state" | "Terraform's record", n: 0..3 rows shown (their
 //     room is kept), agree: true | false, state: "running" | "stopped", typed: false }
-//   Rows: [1-2] "the file" · the warehouse's line of dev.yml (44 for analytics, 43 for shared; blue
+//   Rows: [1-2] "the file" · the warehouse's line of warehouses.yml (7 for analytics, 4 for shared; blue
 //   only with typed: true), [3] the record (`record`'s word) · its name, [4] "really there" · its
 //   name and State, [5] dim: "all three agree" (agree: default true for analytics, false for shared)
 SC.places = function (o) {
   o = o || {};
   const which = o.which === "shared" ? "shared" : "analytics";
   // (Version 8, D46) the entry, block style: its name's line, then its two settings under it
-  const name = "dev-" + which, no = which === "shared" ? 43 : 46;
+  const name = "dev-" + which, no = which === "shared" ? 4 : 7;
   const n = o.n == null ? 3 : o.n;
   const record = o.record || "state";
   const fileLine = (lineOf(W.file, no) || "").trim();

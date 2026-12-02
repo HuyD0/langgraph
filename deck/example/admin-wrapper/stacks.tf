@@ -1,5 +1,5 @@
 # One stack per environment x layer, from the template. The stack points at
-# the __DECK_REPO_CONFIG_TITLE__ (project_root = environments/<env>), which holds only YAML;
+# the environment folder in the config repo (project_root = environments/<env>), which holds the YAML;
 # the runbook context copies the layer's Terraform in before init.
 
 resource "spacelift_stack" "layer" {
@@ -20,7 +20,7 @@ resource "spacelift_stack" "layer" {
 
   # Foundational layers auto-confirm; everything else waits for a human. An
   # environment can override a layer with `autodeploy: { <layer>: <bool> }`.
-  autodeploy = try(each.value.cfg.autodeploy[each.value.layer.name], each.value.layer.autodeploy, false)
+  autodeploy = try(each.value.settings.autodeploy[each.value.layer.name], each.value.layer.autodeploy, false)
 }
 
 # Which runbook folder to copy in.
@@ -44,25 +44,14 @@ resource "spacelift_environment_variable" "backend" {
   name     = "TF_CLI_ARGS_init"
   value = join(" ", concat(
     [
-      "-backend-config=resource_group_name=${each.value.cfg.state.resource_group}",
-      "-backend-config=storage_account_name=${each.value.cfg.state.storage_account}",
-      "-backend-config=container_name=${each.value.cfg.state.container}",
+      "-backend-config=resource_group_name=${each.value.settings.state.resource_group}",
+      "-backend-config=storage_account_name=${each.value.settings.state.storage_account}",
+      "-backend-config=container_name=${each.value.settings.state.container}",
       "-backend-config=key=${each.value.env}/${each.value.stack_type}.tfstate",
       "-backend-config=use_azuread_auth=true",
     ],
     var.azure_auth_mode == "oidc" ? ["-backend-config=use_oidc=true"] : [],
   ))
-  # Not a secret: keep it readable so run logs and the Environment tab show it.
-  write_only = false
-}
-
-# Environment YAML `vars` => TF_VAR_* on every stack of that environment.
-resource "spacelift_environment_variable" "tfvars" {
-  for_each = local.stack_vars
-
-  stack_id = spacelift_stack.layer[each.value.stack].id
-  name     = each.value.name
-  value    = each.value.value
   # Not a secret: keep it readable so run logs and the Environment tab show it.
   write_only = false
 }

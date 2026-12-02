@@ -1,5 +1,4 @@
-# Consumed by the databricks-service stack through Spacelift dependency output
-# references (each becomes TF_VAR_<name> there). Keep the names stable.
+# Consumed by the other layers through Spacelift dependency output references.
 
 output "workspace_url" {
   value = module.workspace.workspace_url

@@ -21,7 +21,7 @@ terraform {
 provider "databricks" {
   alias      = "accounts"
   host       = "https://accounts.azuredatabricks.net"
-  account_id = var.databricks_account_id
+  account_id = local.databricks_account_id
 }
 
 # Workspace level: catalog, schemas, grants, the cluster policy, SQL warehouses.

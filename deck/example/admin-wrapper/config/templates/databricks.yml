@@ -1,12 +1,12 @@
-# Stack-set template for a Databricks environment. Every environment YAML in
-# the __DECK_REPO_CONFIG_TITLE__ gets one stack per layer below, named <env>-<layer name>.
+# Stack-set template for a Databricks environment. Every environment folder in
+# the config repo gets one stack per layer below, named <env>-<layer name>.
 #
 # layer:      label value used by policies
 # stack_type: folder under stack-types/ in the __DECK_REPO_RUNBOOK_TITLE__ that is copied in
 # labels:     extra stack labels; "terraform" and "azure" pull in the policies
 #             and the credential context through autoattach
 # autodeploy: true => tracked runs apply without a human confirming
-# depends_on: upstream layer plus the outputs handed down as TF_VAR_* inputs
+# depends_on: upstream layer plus the outputs handed down to it as variables (Spacelift dependency references)
 layers:
   - name: databricks-foundation
     layer: foundational

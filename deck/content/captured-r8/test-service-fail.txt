@@ -1,12 +1,12 @@
 # terraform test   (Terraform v1.17.1, ran offline: providers from a folder on disk, no network, no workspace)
 tests/warehouses.tftest.hcl... in progress
-  run "one_warehouse_per_key"... pass
-  run "name_is_env_then_key"... fail
+  run "one_warehouse_per_entry"... pass
+  run "name_is_env_then_entry"... fail
 
 Error: Test assertion failed
 
-  on tests/warehouses.tftest.hcl line 61, in run "name_is_env_then_key":
-  61:     condition     = databricks_sql_endpoint.team["analytics"].name == "analytics-dev"
+  on tests/warehouses.tftest.hcl line 56, in run "name_is_env_then_entry":
+  56:     condition     = databricks_sql_endpoint.team["dev-analytics"].name == "analytics-dev"
     ├────────────────
     │ Diff:
     │ --- actual
@@ -15,12 +15,11 @@ Error: Test assertion failed
     │ + "analytics-dev"
 
 
-A warehouse must be named <env>-<key>.
-  run "auto_stop_mins_passes_through"... pass
+A warehouse must be named <env>-<entry>.
+  run "size_and_auto_stop_pass_through"... pass
   run "auto_stop_zero_is_refused"... pass
-  run "unknown_size_is_refused"... pass
 tests/warehouses.tftest.hcl... tearing down
 tests/warehouses.tftest.hcl... fail
 
-Failure! 4 passed, 1 failed.
+Failure! 3 passed, 1 failed.
 [exit code 1]

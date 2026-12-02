@@ -12,9 +12,9 @@ into the run's working folder, which is the __DECK_REPO_CONFIG_TITLE__'s
 | `databricks-service` | Databricks | `databricks`, account level and workspace level | Metastore assignment, groups and workspace access, storage credential, external location, catalog, schemas, grants, cluster policy, SQL warehouses |
 
 The service layer reads the foundation layer's outputs through Spacelift
-dependency output references, which arrive as `TF_VAR_*`. All inputs come from
-environment variables set by the admin stack from the environment YAML; there
-are no tfvars files in the __DECK_REPO_CONFIG_TITLE__.
+dependency output references, which arrive as `TF_VAR_*`. The layers read the
+config themselves: each layer's config.tf reads the environment folder's YAML
+with `yamldecode`. Nothing is copied into variables, and there are no tfvars files.
 
 Remote state: `backend "azurerm" {}` is empty on purpose. The admin stack
 passes the storage account, container and key through `TF_CLI_ARGS_init`, so

@@ -90,9 +90,9 @@
     beats: [
       {
         words: "You merge a runbook change. Which run starts by itself?",
-        caption: "Your change tags each warehouse with its entry's name.",
+        caption: "Your change tags each warehouse with its name.",
         map: ["go runbook", "ping runbook", "reach prod~unchecked"], // the minimap (34-map.js, D54)
-        note: "The next week you check your branch's plan, then merge a small runbook change: it gives each warehouse a tag, a label with its entry's name. Then you go to lunch without starting anything.",
+        note: "The next week you check your branch's plan, then merge a small runbook change: it gives each warehouse a tag, a label with its name. Then you go to lunch without starting anything.",
         mood: "github",
         cam: "codeMerge",
         zone: "github",
@@ -289,7 +289,7 @@
         predict: {
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
-          why: "The plan would destroy `analytics`, the warehouse `dev-analytics`: a new entry name means a new warehouse. Confirm deletes the one the analytics team uses, and renaming back only makes another; Discard changes nothing.",
+          why: "The plan would destroy `dev-analytics`: a new entry name means a new warehouse name, so a new warehouse. Confirm deletes the one the analytics team uses, and renaming back only makes another; Discard changes nothing.",
         },
       },
       {
@@ -333,7 +333,7 @@
       o.units.shared.set({ state: "running" });
       o.tags(1, 0, false);
       const plan = (st, ctl, btns) => SCR.run({ title: "", by: "started by their merge", state: st, head: { by: false, pill: true }, buttons: btns || (st === "Unconfirmed" ? "show" : null), ctlSay: ctl, confirmPlain: true,
-        plan: { source: "plan-rename-key", lines: [[9], [100]], phone: [[9], [100]], hot: 9, plain: { 9: "`analytics` will be destroyed" } }, phone: ["head", "plan", "ctl"] });
+        plan: { source: "plan-rename-key", lines: [[9], [100]], phone: [[9], [100]], hot: 9, plain: { 9: "`dev-analytics` will be destroyed" } }, phone: ["head", "plan", "ctl"] });
       if (b === 0) {
         o.focus({ spacelift: 1, databricks: 1, azure: 0.5 }).desks("spacelift");
         o.subject(["stack.service", "unit.analytics", "unit.spare"]);

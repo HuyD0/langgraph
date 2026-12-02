@@ -4,6 +4,9 @@
 # checks on a pull request, never in a stack:
 #
 #   terraform init -backend=false && terraform test
+#
+# The warehouses come from YAML: each run points config_dir at a fixture folder
+# (tests/config is the example environment; tests/fixtures/<case> changes one value).
 
 # Workspace level (the default provider).
 mock_provider "databricks" {}
@@ -25,91 +28,62 @@ mock_provider "databricks" {
 }
 
 variables {
-  env                   = "dev"
-  databricks_account_id = "00000000-0000-0000-0000-000000000002"
-  databricks_client_id  = "00000000-0000-0000-0000-000000000003"
-  metastore_id          = "00000000-0000-0000-0000-000000000001"
+  config_dir            = "tests/config"
   workspace_url         = "https://adb-1000000000000000.0.azuredatabricks.net"
   workspace_resource_id = "1000000000000000"
   access_connector_id   = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-databricks-dbx-dev/providers/Microsoft.Databricks/accessConnectors/dbx-dev-ac"
   uc_storage_url        = "abfss://unity-catalog@dbxdevuc.dfs.core.windows.net"
-
-  warehouses = {
-    shared    = { size = "2X-Small", auto_stop_mins = 10 }
-    analytics = { size = "2X-Small", auto_stop_mins = 10 }
-  }
 }
 
-run "one_warehouse_per_key" {
+run "one_warehouse_per_entry" {
   command = plan
 
   assert {
     condition     = length(databricks_sql_endpoint.team) == 2
-    error_message = "Two keys in var.warehouses must plan exactly two warehouses."
+    error_message = "Two entries in the team's warehouses.yml must plan exactly two warehouses."
   }
 
   assert {
-    condition     = sort(keys(databricks_sql_endpoint.team)) == tolist(["analytics", "shared"])
-    error_message = "Each warehouse must be addressed by its key in var.warehouses."
+    condition     = sort(keys(databricks_sql_endpoint.team)) == tolist(["dev-analytics", "dev-shared"])
+    error_message = "Each warehouse must be addressed by its name, <env>-<entry>."
   }
 }
 
-run "name_is_env_then_key" {
+run "name_is_env_then_entry" {
   command = plan
 
   assert {
-    condition     = databricks_sql_endpoint.team["analytics"].name == "dev-analytics"
-    error_message = "A warehouse must be named <env>-<key>."
+    condition     = databricks_sql_endpoint.team["dev-analytics"].name == "dev-analytics"
+    error_message = "A warehouse must be named <env>-<entry>."
   }
 
   assert {
-    condition     = databricks_sql_endpoint.team["shared"].name == "dev-shared"
-    error_message = "A warehouse must be named <env>-<key>."
+    condition     = databricks_sql_endpoint.team["dev-shared"].name == "dev-shared"
+    error_message = "A warehouse must be named <env>-<entry>."
   }
 }
 
-run "auto_stop_mins_passes_through" {
+run "size_and_auto_stop_pass_through" {
   command = plan
 
-  variables {
-    warehouses = {
-      analytics = { size = "Small", auto_stop_mins = 45 }
-    }
-  }
-
   assert {
-    condition     = databricks_sql_endpoint.team["analytics"].auto_stop_mins == 45
+    condition     = databricks_sql_endpoint.team["dev-analytics"].auto_stop_mins == 10
     error_message = "auto_stop_mins must reach the warehouse unchanged."
   }
 
   assert {
-    condition     = databricks_sql_endpoint.team["analytics"].cluster_size == "Small"
+    condition     = databricks_sql_endpoint.team["dev-analytics"].cluster_size == "2X-Small"
     error_message = "size must reach the warehouse as cluster_size."
   }
 }
 
-# 0 means "never stop" to Databricks. The variable's validation must refuse it
-# before any plan is made.
+# 0 means "never stop" to Databricks. The precondition must stop the plan.
 run "auto_stop_zero_is_refused" {
   command = plan
 
   variables {
-    warehouses = {
-      shared = { size = "2X-Small", auto_stop_mins = 0 }
-    }
+    config_dir = "tests/fixtures/auto-stop-zero"
   }
 
-  expect_failures = [var.warehouses]
-}
-
-run "unknown_size_is_refused" {
-  command = plan
-
-  variables {
-    warehouses = {
-      shared = { size = "Tiny", auto_stop_mins = 10 }
-    }
-  }
-
-  expect_failures = [var.warehouses]
+  expect_failures = [terraform_data.config_checks]
 }
