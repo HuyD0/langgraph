@@ -298,7 +298,7 @@
         cine: { keys: [[0, "night"], [0.36, "night"], [0.5, "nightClose", "push"], [0.56, "nightClose"], [0.6, "nightHit", "snap"], [0.7, "nightHit"], [0.88, "night"]], bars: [0.16, 0.94], freeze: [0.6, 0.7], hits: [[0.25, "warn"]] },
         term: {
           word: "drift",
-          means: "when what's really there no longer matches the files and the record; a click in the UI is the usual cause",
+          means: "when what's really there no longer matches the files and the record; a UI click is the usual cause. Spacelift can look for it on a schedule",
         },
       },
       {
@@ -307,7 +307,7 @@
         map: ["plan analytics~drift:analytics", "ping none"], // the minimap (34-map.js, D54)
         caption: "It cost $72.00 since Tue 09:00; with auto stop it would be $24.50.",
         // (D94) the ⊕ line is gone (it lay on the developer once the step holds for the move): its fact is here
-        note: "Nothing alerts you to drift, but the next plan shows it. Ask who changed it (Databricks' audit log says) and why. If it was a mistake, Confirm sets 10; if not, change the file.",
+        note: "Spacelift's drift detection finds this on a schedule, if the stack has it on; otherwise the next plan does. Ask who changed it and why. A mistake: Confirm sets 10; wanted: change the file.",
         mood: "crosswind",
         cam: "catch",
         zone: "spacelift",

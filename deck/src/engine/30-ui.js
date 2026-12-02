@@ -113,6 +113,92 @@ D.zoneFor = function (sc, b) {
 };
 const chapterName = (k) => (D.CHAPTERS.find((c) => c.key === k) || { name: "" }).name;
 const rich = (s) => esc(s == null ? "" : s).replace(/`([^`]+)`/g, "<code>$1</code>");
+// (D95) a word the codex defines, met by now, marked in the running text (dotted, the structure teal):
+// a tap shows its meaning in place. At most two a block, the longer words first, each once; never
+// inside code; common words that are also terms (plan, test, ...) are left plain
+const TW_SKIP = new Set(["plan", "test", "order", "option", "default", "owner", "log", "api", "yaml", "tag", "module"]);
+function linkTerms(html, sc, b) {
+  if (!html || !UI.termsAt || !sc || sc.act === "detail") return html;
+  const met = UI.termsAt(sc, b).filter((t) => !TW_SKIP.has(String(t.word).toLowerCase()) && !/__DECK_/.test(t.word) && t.word.length >= 4);
+  met.sort((a, c) => c.word.length - a.word.length);
+  const parts = html.split(/(<code>[\s\S]*?<\/code>|<[^>]+>)/);
+  let n = 0;
+  const used = new Set();
+  for (const t of met) {
+    if (n >= 2) break;
+    const w = String(t.word).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), re = new RegExp("\\b(" + w + "s?)\\b", "i");
+    for (let i = 0; i < parts.length; i++) {
+      if (!parts[i] || parts[i][0] === "<" || used.has(t.word)) continue;
+      const m = re.exec(parts[i]);
+      if (!m) continue;
+      parts[i] = parts[i].slice(0, m.index) + '<span class="tw" role="button" tabindex="0" data-tw="' + esc(t.word) + '">' + m[1] + "</span>" + parts[i].slice(m.index + m[1].length);
+      used.add(t.word);
+      n++;
+      break;
+    }
+  }
+  return parts.join("");
+}
+UI.linkTerms = linkTerms;
+// the meaning, in place: a small card under the word, with a link into the codex; Esc, a tap
+// elsewhere or the word again closes it
+UI.showTerm = function (el) {
+  let pop = document.getElementById("twpop");
+  if (pop && !pop.hidden && pop._for === el) return void UI.hideTerm();
+  const t = DECK.terms.find((x) => x.word === el.dataset.tw);
+  if (!t) return;
+  if (!pop) {
+    pop = document.createElement("div");
+    pop.id = "twpop";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", "What this word means");
+    document.body.appendChild(pop);
+    pop.addEventListener("click", (e) => {
+      const go = e.target.closest("[data-tw-codex]");
+      if (go) {
+        UI.hideTerm();
+        if (UI.openTermAt) UI.openTermAt(go.dataset.twCodex);
+      }
+    });
+  }
+  pop.innerHTML = '<p class="twp-w">' + rich(t.word) + '</p><p class="twp-m">' + rich(t.means) + '</p><button type="button" class="twp-go" data-tw-codex="' + esc(t.word) + '">In the codex</button>';
+  pop.hidden = false;
+  pop._for = el;
+  const r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, pw = Math.min(320, vw - 32);
+  pop.style.width = pw + "px";
+  const ph = pop.offsetHeight;
+  const l = Math.max(16, Math.min(vw - 16 - pw, r.left + r.width / 2 - pw / 2));
+  const top = r.bottom + 8 + ph <= vh - 8 ? r.bottom + 8 : Math.max(8, r.top - 8 - ph);
+  pop.style.transform = "translate(" + Math.round(l) + "px," + Math.round(top) + "px)";
+};
+UI.hideTerm = function () {
+  const pop = document.getElementById("twpop");
+  if (pop && !pop.hidden) {
+    pop.hidden = true;
+    if (pop._for && pop._for.isConnected) pop._for.focus({ preventScroll: true });
+    pop._for = null;
+  }
+};
+document.addEventListener("click", (e) => {
+  const w = e.target.closest && e.target.closest(".tw");
+  if (w) {
+    e.stopPropagation();
+    return void UI.showTerm(w);
+  }
+  if (!(e.target.closest && e.target.closest("#twpop"))) UI.hideTerm();
+}, true);
+document.addEventListener("keydown", (e) => {
+  const w = e.target.closest && e.target.closest(".tw");
+  if (w && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return void UI.showTerm(w);
+  }
+  if (e.key === "Escape" && document.getElementById("twpop") && !document.getElementById("twpop").hidden) {
+    e.stopImmediatePropagation();
+    UI.hideTerm();
+  }
+}, true);
 D.rich = rich;
 
 const svg = (d) =>
@@ -304,10 +390,12 @@ function fillNote(beat) {
   if (rest && /\?$/.test(text.trim()) && !/\?$/.test(beat.words || "")) (one = text), (rest = "");
   // two layers in one place: all of it (unseen while closed, so the narration keeps its room and the
   // picture never moves when More is tapped) and the first sentence over it, at the bottom
+  // (D95) defined words marked, in each layer
+  const sc = D.current(), bi = D.state.beat, L = (h) => linkTerms(h, sc, bi);
   note.innerHTML = rest
-    ? '<span class="n-all" id="n-all">' + rich(one) + " " + rich(rest) + ' <button type="button" class="n-more" aria-controls="n-all">Less</button></span>' +
-      '<span class="n-one">' + rich(one) + ' <button type="button" class="n-more" aria-controls="n-all">More</button></span>'
-    : rich(one);
+    ? '<span class="n-all" id="n-all">' + L(rich(one) + " " + rich(rest)) + ' <button type="button" class="n-more" aria-controls="n-all">Less</button></span>' +
+      '<span class="n-one">' + L(rich(one)) + ' <button type="button" class="n-more" aria-controls="n-all">More</button></span>'
+    : L(rich(one));
   setMore(moreOpen, true);
 }
 function setMore(open, quiet) {
@@ -1561,7 +1649,7 @@ UI.show = function (sc, b, o) {
   h.dataset.face = "head";
   $("words").dataset.ask = !detail && beat.ask ? "1" : "0";
   const cap = $("caption");
-  cap.innerHTML = !detail && beat.caption ? rich(beat.caption) : "";
+  cap.innerHTML = !detail && beat.caption ? linkTerms(rich(beat.caption), sc, b) : ""; // (D95) defined words marked
   cap.hidden = !cap.innerHTML;
 
   // Version 7: a card step (the mission, a chapter, the final card) shows its card; its words are
