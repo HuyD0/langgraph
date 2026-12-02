@@ -1,13 +1,13 @@
 locals {
   tags = merge(
-    { env = var.env, managed_by = "terraform", stack_type = "databricks-foundation" },
-    var.tags,
+    { env = local.env, managed_by = "terraform", stack_type = "databricks-foundation" },
+    local.config_tags,
   )
 }
 
 resource "azurerm_resource_group" "this" {
-  name     = var.resource_group_name
-  location = var.location
+  name     = local.resource_group_name
+  location = local.location
   tags     = local.tags
 }
 
@@ -16,13 +16,13 @@ resource "azurerm_resource_group" "this" {
 module "workspace" {
   source = "git::https://github.com/example-org/__DECK_REPO_MODULE_NAME__.git?ref=v0.3.0"
 
-  workspace_name        = var.workspace_name
+  workspace_name        = local.workspace_name
   resource_group_name   = azurerm_resource_group.this.name
   location              = azurerm_resource_group.this.location
-  enable_vnet_injection = var.enable_vnet_injection
-  vnet_cidr             = var.vnet_cidr
-  enable_nat_gateway    = var.enable_nat_gateway
+  enable_vnet_injection = local.enable_vnet_injection
+  vnet_cidr             = local.vnet_cidr
+  enable_nat_gateway    = local.enable_nat_gateway
   tags                  = local.tags
 
-  enhanced_security_monitoring_enabled = var.enhanced_security_monitoring_enabled
+  enhanced_security_monitoring_enabled = local.enhanced_security_monitoring_enabled
 }

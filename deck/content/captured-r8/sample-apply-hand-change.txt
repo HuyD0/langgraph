@@ -1,5 +1,5 @@
 SAMPLE OUTPUT: written by hand in Terraform's own format; Terraform cannot print apply lines without a workspace. Stands for: terraform apply of the confirmed plan in plan-hand-change.txt.
-databricks_sql_endpoint.team["shared"]: Modifying... [id=0000000000000001]
-databricks_sql_endpoint.team["shared"]: Modifications complete after 2s [id=0000000000000001]
+databricks_sql_endpoint.team["dev-shared"]: Modifying... [id=0000000000000001]
+databricks_sql_endpoint.team["dev-shared"]: Modifications complete after 2s [id=0000000000000001]
 
 Apply complete! Resources: 0 added, 1 changed, 0 destroyed.

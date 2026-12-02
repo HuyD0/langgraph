@@ -7,7 +7,7 @@ output "cluster_policy_id" {
 }
 
 output "warehouse_ids" {
-  description = "Warehouse id per key of var.warehouses"
+  description = "Warehouse id per warehouse name (<env>-<entry>)"
   value       = { for key, warehouse in databricks_sql_endpoint.team : key => warehouse.id }
 }
 

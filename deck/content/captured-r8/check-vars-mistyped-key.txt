@@ -1,3 +1,0 @@
-# python3 scripts/check_vars.py --runbook ../runbook-repo   (Python 3.13.16 with PyYAML, ran offline: the script only reads files)
-__DECK_ENV_DEV__.yml: vars.warehouse matches no variable in stack-types/*/*.tf (typo?)
-[exit code 1]

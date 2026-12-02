@@ -1,4 +1,4 @@
-# terraform test -verbose -test-directory=plans -filter=plans/lost-state.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 4-367 of example/_capture/raw/plan-lost-state.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/lost-state.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 4-372 of example/_capture/raw/plan-lost-state.log, unchanged.
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   + create
@@ -253,7 +253,7 @@ Terraform will perform the following actions:
       + schema_id                      = (known after apply)
     }
 
-  # databricks_sql_endpoint.team["analytics"] will be created
+  # databricks_sql_endpoint.team["dev-analytics"] will be created
   + resource "databricks_sql_endpoint" "team" {
       + auto_stop_mins            = 10
       + cluster_size              = "2X-Small"
@@ -295,7 +295,7 @@ Terraform will perform the following actions:
         }
     }
 
-  # databricks_sql_endpoint.team["shared"] will be created
+  # databricks_sql_endpoint.team["dev-shared"] will be created
   + resource "databricks_sql_endpoint" "team" {
       + auto_stop_mins            = 10
       + cluster_size              = "2X-Small"
@@ -353,13 +353,18 @@ Terraform will perform the following actions:
         }
     }
 
-Plan: 19 to add, 0 to change, 0 to destroy.
+  # terraform_data.config_checks will be created
+  + resource "terraform_data" "config_checks" {
+      + id = (known after apply)
+    }
+
+Plan: 20 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
   + catalog_name        = "dev"
   + cluster_policy_id   = (known after apply)
   + warehouse_ids       = {
-      + analytics = (known after apply)
-      + shared    = (known after apply)
+      + dev-analytics = (known after apply)
+      + dev-shared    = (known after apply)
     }
   + warehouse_jdbc_urls = (sensitive value)

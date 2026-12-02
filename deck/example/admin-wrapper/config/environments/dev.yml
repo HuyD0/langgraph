@@ -1,0 +1,17 @@
+# Spacelift stack settings for the dev environment. Kept with the admin
+# wrapper, not in the config repo: they say how Spacelift runs the stacks, and
+# nobody who edits the environment's configuration needs to touch them.
+
+space: dev
+description: Development environment of the Databricks platform.
+
+# azurerm backend shared by every stack in this environment. Key is
+# <env>/<stack-type>.tfstate, set by the admin stack.
+state:
+  resource_group: rg-tfstate-dev
+  storage_account: sttfstatedev0000
+  container: tfstate
+
+# Foundation waits for Confirm (the template auto-confirms it).
+autodeploy:
+  databricks-foundation: false

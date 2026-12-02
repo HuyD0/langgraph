@@ -82,8 +82,8 @@
   // viewer's browser ----
   const CHECKS = [
     // (V9, ROUND8.md D58, D59, brief D) chapter 1's, on job.0's card
-    { id: "C1.1", q: "Prod needs the warehouse __DECK_ENV_DEV__ has. What do you change?", options: ["An entry in prod's file", "Prod's own runbook code", "Nothing: __DECK_ENV_DEV__'s entry does it"], answer: 0,
-      why: "Each environment has its own file in the __DECK_REPO_CONFIG_TITLE__, and all of them run the same runbook code. One entry in prod's file says prod should have it.", replay: ["path.2", "path.4"] },
+    { id: "C1.1", q: "Prod needs the warehouse __DECK_ENV_DEV__ has. What do you change?", options: ["An entry in prod's folder", "Prod's own runbook code", "Nothing: __DECK_ENV_DEV__'s entry does it"], answer: 0,
+      why: "Each environment has its own folder in the __DECK_REPO_CONFIG_TITLE__, and all of them run the same runbook code. One entry in prod's folder says prod should have it.", replay: ["path.2", "path.4"] },
     { id: "C1.2", q: "Your merge's run plans right, but nobody confirms it. What happens?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits, holding the stack"], answer: 2,
       why: "No run applies on its own: autodeploy is off on every stack. The plan waits for a teammate's Confirm, and until then nothing in Databricks changes.", replay: ["path.5", "path.6"] },
     { id: "C1.3", q: "Your pull request's plan says 1 to add. What makes the warehouse?", options: ["Confirm its proposed run", "The merge's tracked run", "Trigger the admin stack"], answer: 1,
@@ -105,7 +105,7 @@
     { id: "F1", final: true, q: "Your next runbook pull request passed tests and review. What next?", options: ["Wait for its proposed run", "Merge it: the tests passed", "See your branch's plan"], answer: 2,
       why: "No stack watches the __DECK_REPO_RUNBOOK_TITLE__, so its pull request gets no plan; its tests use a stand-in. See your branch's plan via a config pull request you close unmerged.", replay: ["job.7", "job.8"] },
     { id: "F2", final: true, q: "A team's 3 clusters work in UAT. They want them in prod. What now?", options: ["Trigger prod's stack", "Pull request, change request", "Nothing: the code is in prod"], answer: 1,
-      why: "The code is already in prod, but prod's file needs the entry: open its pull request and a change request. The DevOps team merges it and confirms its run.", replay: ["job.8", "job.10"] },
+      why: "The code is already in prod, but prod's folder needs the entry: open its pull request and a change request. The DevOps team merges it and confirms its run.", replay: ["job.8", "job.10"] },
     { id: "F3", final: true, q: "A team wants a new warehouse setting. Where do you check it exists?", options: ["The provider's page", "Today's runbook code", "Databricks' API docs"], answer: 0,
       why: "Today's code shows only what it already passes on, and the API can offer what the provider lacks. The provider's Registry page lists every setting, at your runs' version.", replay: ["job.3", "job.4"] },
     { id: "F4", final: true, q: "A teammate's plan for their entry also tags both warehouses. Why?", options: ["Drift from a UI change", "The admin stack added it", "A runbook merge with no run"], answer: 2,

@@ -95,10 +95,10 @@
         },
       },
       {
-        words: "Add a warehouse entry to the __DECK_ENV_DEV__ environment's file.",
+        words: "Add a warehouse entry to your team's file in __DECK_ENV_DEV__.",
         map: ["go config"], // the minimap (34-map.js, D54)
         caption: "YAML: plain values, no code. Your entry will become `dev-analytics`.",
-        note: "The __DECK_REPO_CONFIG_TITLE__ says what each environment has, in YAML: plain values, no code. Your entry asks for a small warehouse that stops after 10 idle minutes.",
+        note: "The __DECK_REPO_CONFIG_TITLE__ says what each environment has, in YAML: plain values, no code. Each environment is a folder; each team has its own files. Your entry asks for a small warehouse that stops after 10 idle minutes.",
         mood: "desk",
         cam: "deskRepo",
         zone: "github",
@@ -108,16 +108,16 @@
           means: "the repo whose files say what each environment, such as __DECK_ENV_DEV__, should have",
         }, {
           word: "environment",
-          means: "__DECK_ENV_DEV__, UAT (user acceptance testing) or prod: each has its own config files, its own stacks and its own Databricks workspace",
+          means: "__DECK_ENV_DEV__, UAT (user acceptance testing) or prod: each has its own folder of config files, its own stacks and its own Databricks workspace",
         }, {
           word: "YAML",
           means: "a plain text format for values, like `size: 2X-Small`; no code",
         }],
         doit: {
           at: 0.3,
-          target: "row-46",
+          target: "row-7",
           say: "Your move: tap the glowing line",
-          done: "✓ Your entry is in __DECK_ENV_DEV__'s file.",
+          done: "✓ Your entry is in your team's file.",
         },
       },
       {
@@ -143,7 +143,7 @@
         words: "The __DECK_REPO_RUNBOOK_TITLE__'s code says how warehouses are made.",
         map: ["go service"], // the minimap (34-map.js, D54)
         caption: "The code is in HCL, Terraform's language. You don't change it today.",
-        note: "Spacelift, a service, runs Terraform in stacks. __DECK_ENV_DEV_CAP__'s service stack reads your entry and runs this code, the same code in every environment, prod included.",
+        note: "Spacelift, a service, runs Terraform in stacks. __DECK_ENV_DEV_CAP__'s service stack runs this code in __DECK_ENV_DEV__'s folder, and the code reads your entry from the YAML itself. It is the same code in every environment, prod included.",
         mood: "spacelift",
         cam: "meet",
         camFrom: "github",
@@ -154,7 +154,7 @@
           means: "the repo whose code says how each thing is made; every environment, prod included, runs the same code",
         }, {
           word: "stack",
-          means: "where Spacelift runs Terraform for one part of one environment, with its own settings and runs",
+          means: "where Spacelift runs Terraform for one part of one environment. Its settings say how it runs (repo, branch, folder); the config files say what to make",
         }],
         // (V9, ROUND8.md D58, brief D) the admin stack's role is on its label; the ⊕ says the rest
         explore: {
@@ -166,8 +166,8 @@
         words: "First, Terraform makes a plan.",
         map: ["plan analytics~add:analytics"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.4 and D) the merge's tracked run, on screen (C1.3)
-        caption: "Your merge started this tracked run, in __DECK_ENV_DEV__ only: __DECK_ENV_DEV__'s file changed.",
-        note: "Your merge started a tracked run on __DECK_ENV_DEV__'s stacks alone, since only __DECK_ENV_DEV__'s file changed. A run starts with a plan: what Terraform would change in Databricks to match the file. Nothing is made yet.",
+        caption: "Your merge started this tracked run, in __DECK_ENV_DEV__ only: its folder changed.",
+        note: "Your merge started a tracked run on __DECK_ENV_DEV__'s stacks alone, since only __DECK_ENV_DEV__'s folder changed. A run starts with a plan: what Terraform would change in Databricks to match the files. Nothing is made yet.",
         mood: "spacelift",
         cam: "planBay",
         zone: "spacelift",
@@ -255,8 +255,8 @@
         if (after > 0) o.entry("config.branch", { a: U.seq(after, 0, 0.06), bars: Math.max(1, Math.ceil(3 * U.seq(after, 0, 0.36) - 0.001)), label: after < 0.9 ? "your entry" : 0 });
         o.nameTag(after > 0.38 ? "dev-analytics" : null, "tile", U.seq(after, 0.38, 0.46));
         o.label("config", after >= 0.6 ? "__DECK_REPO_CONFIG_TITLE__ · what each environment has" : 0);
-        o.screen.show(SCR.editor({ ghost: true, typing: ty, title: "__DECK_REPO_CONFIG_TITLE__ · __DECK_ENV_DEV__'s file · YAML", foot: null, gloss: after > 0.38 ? { 46: "→ `dev-analytics`" } : undefined })).from("dev");
-        point(o, s, AT, "row-46", after);
+        o.screen.show(SCR.editor({ ghost: true, typing: ty, title: "__DECK_REPO_CONFIG_TITLE__ · __DECK_ENV_DEV__ · warehouses.yml", foot: null, gloss: after > 0.38 ? { 7: "→ `dev-analytics`" } : undefined })).from("dev");
+        point(o, s, AT, "row-7", after);
         return;
       }
       if (b === 3) {

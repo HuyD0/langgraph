@@ -6,7 +6,7 @@ variable "github_namespace" {
 }
 
 variable "config_repo" {
-  description = "Repository holding per-environment YAML under environments/<env>.yml. The layer stacks point at it."
+  description = "Repository holding one folder per environment: environments/<env>/ (env.yml and the team folders). The layer stacks point at it."
   type        = string
   default     = "__DECK_REPO_CONFIG_NAME__"
 }

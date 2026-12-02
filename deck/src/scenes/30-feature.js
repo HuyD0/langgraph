@@ -87,7 +87,7 @@
       },
       {
         words: "An entry can only use options the __DECK_REPO_RUNBOOK_TITLE__'s code has.",
-        caption: "A line with no option, like `max_clusters: 3`, is ignored: no error.",
+        caption: "Terraform skips a line the code doesn't read, like `max_clusters: 3`.",
         note: "Your entry uses `size`, one of the code's options. Every environment, prod included, runs this same code, so a change to it reaches them all. It has no option for more clusters yet.",
         mood: "github",
         cam: "sockets",
@@ -107,6 +107,13 @@
         cam: "regions",
         zone: false,
         dur: 11,
+        term: [{
+          word: "module",
+          means: "a package of Terraform code that other Terraform code reuses, passing it inputs, like a workspace's name",
+        }, {
+          word: "__DECK_REPO_MODULE_TITLE__",
+          means: "the repo holding the workspace module, the code for a workspace itself: its network, its storage, the workspace",
+        }],
       },
       {
         words: "Look up the Databricks setting for more clusters.",
@@ -147,7 +154,7 @@
       },
       {
         words: "Tests check your option against a stand-in for Databricks.",
-        caption: "Your option allows 1 to 4 clusters. Tests: `8 passed, 0 failed`.", // (a no-break space: never "0 / failed" on a phone)
+        caption: "Your option allows 1 to 4 clusters. Tests: `7 passed, 0 failed`.", // (a no-break space: never "0 / failed" on a phone)
         note: "You add tests, and your runbook pull request runs them on a stand-in for Databricks: left out gives 1 cluster, 3 gives 3, and your rule refuses 5.",
         mood: "bench",
         cam: "testPair",
@@ -205,9 +212,9 @@
         dur: 10,
         // (D53) a push on the third socket as the new line's pin reaches it; a snap closer as it seats; hold; back out
         cine: { keys: [[0, "sockets"], [0.28, "sockets"], [0.5, "sockIn", "push"], [0.6, "sockIn"], [0.63, "sockSnap", "snap"], [0.84, "sockSnap"], [0.97, "sockets"]], bars: [0.28, 0.95], phoneBars: false, hits: [0.62] },
-        // (V9, ROUND8.md D56, brief C.6) the line on environments, on the screen's "dev's file" row (wide)
+        // (V9, ROUND8.md D56, brief C.6) the line on environments, on the screen's file row (wide)
         explore: {
-          "cell.devline-head": "Only __DECK_ENV_DEV__'s file has this line. Nothing copies it to UAT or prod: compare files first.",
+          "cell.devline-head": "Only __DECK_ENV_DEV__'s folder has this line. Nothing copies it to UAT or prod: compare folders first.",
         },
       },
       {
@@ -360,11 +367,12 @@
         o.label("branch", ph ? 0 : 1).label("socket", o.answered() && k > 0.7 && !ph ? 1 : 0);
         o.label("code", ph ? 0 : "__DECK_REPO_RUNBOOK_TITLE__ · your branch");
         if (ph) o.codeCard("code.branch", { sockets: BRANCH, lit: { max_clusters: o.answered() ? U.seq(k, 0.6, 1) : 0 }, label: "__DECK_REPO_RUNBOOK_TITLE__ · your branch" });
-        // (review E1) both edits: the option in variables.tf, and main.tf's line 163, which passed 1 for
-        // every warehouse and now passes the entry's option on to Databricks
-        const PRE = "optional(number, ";
-        o.screen.show(SCR.editor({ source: "service-variables", range: [81, 82], phone: [82], typed: [82], typing: o.answered() ? { from: PRE, k: U.seq(k, 0, 0.4) } : PRE, dim: [81], tree: false, squeeze: true,
-          gloss: o.isPhone() ? undefined : { 81: "an option your entry uses", 82: "a new option: a team's entry may use it" },
+        // (review E1; D62) both edits: the option in config.tf, the line that reads it from a team's
+        // entry (1 when left out), and main.tf's line 163, which passed 1 for every warehouse and now
+        // passes the entry's option on to Databricks
+        const PRE = "max_clusters   = try(w.max_clusters, ";
+        o.screen.show(SCR.editor({ source: "service-config", range: [34, 35], phone: [35], typed: [35], typing: o.answered() ? { from: PRE, k: U.seq(k, 0, 0.4) } : PRE, dim: [34], tree: false, squeeze: true, elide: { 35: "w.max_clusters" },
+          gloss: o.isPhone() ? undefined : { 34: "an option your entry uses", 35: "a new option: read from a team's entry" },
           more: o.isPhone()
             ? [{ source: "service-main", lines: [163], mark: "+", typed: true, phone: true, head: "main.tf, this line used to say 1:" }]
             : [
@@ -454,7 +462,7 @@
         if (!o.isPhone()) o.label("config", p >= 0.6 ? "__DECK_REPO_CONFIG_TITLE__ · what each environment has" : 0).label("code", "__DECK_REPO_RUNBOOK_TITLE__ · how it's made");
         o.label("module", 0);
         const planned = p > 0.66;
-        o.screen.show(SCR.run({ title: "", by: "started by the merge", state: planned ? "Finished" : "Planning", head: { by: false, pill: true }, buttons: null, confirmedBy: planned ? "a teammate" : undefined, ctlSay: planned ? undefined : "a teammate confirms or discards", config: { line: 46, add: "max_clusters: 3", addNo: 49 },
+        o.screen.show(SCR.run({ title: "", by: "started by the merge", state: planned ? "Finished" : "Planning", head: { by: false, pill: true }, buttons: null, confirmedBy: planned ? "a teammate" : undefined, ctlSay: planned ? undefined : "a teammate confirms or discards", config: { line: 7, add: "max_clusters: 3", addNo: 10 },
           plan: { source: "plan-max-clusters-3", lines: [[11], [18]], phone: [[11], [18]], plain: { 11: "`max_num_clusters` 1 → 3 · changed in place" }, hot: 18, band: "plain", wait: !planned }, phone: ["plan", "ctl"] })).from(null);
         return;
       }

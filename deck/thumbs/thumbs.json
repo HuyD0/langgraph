@@ -13,17 +13,17 @@
     "job": {
       "file": "30-feature.js",
       "beats": 11,
-      "hash": "3873b600d07a"
+      "hash": "d2b762395576"
     },
     "manual": {
       "file": "40-mistakes.js",
       "beats": 2,
-      "hash": "241bb5cafec2"
+      "hash": "29c7233ed8dd"
     },
     "merge": {
       "file": "40-mistakes.js",
       "beats": 2,
-      "hash": "241bb5cafec2"
+      "hash": "29c7233ed8dd"
     },
     "mission": {
       "file": "10-mission.js",
@@ -33,17 +33,17 @@
     "path": {
       "file": "20-path.js",
       "beats": 8,
-      "hash": "7e9cd759b50c"
+      "hash": "56e89f13d0e7"
     },
     "rename": {
       "file": "40-mistakes.js",
       "beats": 3,
-      "hash": "241bb5cafec2"
+      "hash": "29c7233ed8dd"
     },
     "trouble": {
       "file": "40-mistakes.js",
       "beats": 1,
-      "hash": "241bb5cafec2"
+      "hash": "29c7233ed8dd"
     }
   }
 }

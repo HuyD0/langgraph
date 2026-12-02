@@ -1,11 +1,11 @@
-# terraform test -verbose -test-directory=plans -filter=plans/tag-warehouse.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 391-429 of example/_capture/raw/plan-tag-warehouse.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/tag-warehouse.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 396-434 of example/_capture/raw/plan-tag-warehouse.log, unchanged.
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   ~ update in-place
 
 Terraform will perform the following actions:
 
-  # databricks_sql_endpoint.team["analytics"] will be updated in-place
+  # databricks_sql_endpoint.team["dev-analytics"] will be updated in-place
   ~ resource "databricks_sql_endpoint" "team" {
         id                        = "0000000000000002"
         name                      = "dev-analytics"
@@ -14,14 +14,14 @@ Terraform will perform the following actions:
       ~ tags {
           + custom_tags {
               + key   = "warehouse"
-              + value = "analytics"
+              + value = "dev-analytics"
             }
 
             # (4 unchanged blocks hidden)
         }
     }
 
-  # databricks_sql_endpoint.team["shared"] will be updated in-place
+  # databricks_sql_endpoint.team["dev-shared"] will be updated in-place
   ~ resource "databricks_sql_endpoint" "team" {
         id                        = "0000000000000001"
         name                      = "dev-shared"
@@ -30,7 +30,7 @@ Terraform will perform the following actions:
       ~ tags {
           + custom_tags {
               + key   = "warehouse"
-              + value = "shared"
+              + value = "dev-shared"
             }
 
             # (4 unchanged blocks hidden)

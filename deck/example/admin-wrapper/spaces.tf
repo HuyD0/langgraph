@@ -24,7 +24,7 @@ resource "spacelift_space" "databricks" {
 }
 
 resource "spacelift_space" "env" {
-  for_each = local.environments
+  for_each = local.settings
 
   name             = try(each.value.space, each.key)
   parent_space_id  = spacelift_space.databricks.id
