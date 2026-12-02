@@ -113,6 +113,92 @@ D.zoneFor = function (sc, b) {
 };
 const chapterName = (k) => (D.CHAPTERS.find((c) => c.key === k) || { name: "" }).name;
 const rich = (s) => esc(s == null ? "" : s).replace(/`([^`]+)`/g, "<code>$1</code>");
+// (D95) a word the codex defines, met by now, marked in the running text (dotted, the structure teal):
+// a tap shows its meaning in place. At most two a block, the longer words first, each once; never
+// inside code; common words that are also terms (plan, test, ...) are left plain
+const TW_SKIP = new Set(["plan", "test", "order", "option", "default", "owner", "log", "api", "yaml", "tag", "module"]);
+function linkTerms(html, sc, b) {
+  if (!html || !UI.termsAt || !sc || sc.act === "detail") return html;
+  const met = UI.termsAt(sc, b).filter((t) => !TW_SKIP.has(String(t.word).toLowerCase()) && !/__DECK_/.test(t.word) && t.word.length >= 4);
+  met.sort((a, c) => c.word.length - a.word.length);
+  const parts = html.split(/(<code>[\s\S]*?<\/code>|<[^>]+>)/);
+  let n = 0;
+  const used = new Set();
+  for (const t of met) {
+    if (n >= 2) break;
+    const w = String(t.word).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), re = new RegExp("\\b(" + w + "s?)\\b", "i");
+    for (let i = 0; i < parts.length; i++) {
+      if (!parts[i] || parts[i][0] === "<" || used.has(t.word)) continue;
+      const m = re.exec(parts[i]);
+      if (!m) continue;
+      parts[i] = parts[i].slice(0, m.index) + '<span class="tw" role="button" tabindex="0" data-tw="' + esc(t.word) + '">' + m[1] + "</span>" + parts[i].slice(m.index + m[1].length);
+      used.add(t.word);
+      n++;
+      break;
+    }
+  }
+  return parts.join("");
+}
+UI.linkTerms = linkTerms;
+// the meaning, in place: a small card under the word, with a link into the codex; Esc, a tap
+// elsewhere or the word again closes it
+UI.showTerm = function (el) {
+  let pop = document.getElementById("twpop");
+  if (pop && !pop.hidden && pop._for === el) return void UI.hideTerm();
+  const t = DECK.terms.find((x) => x.word === el.dataset.tw);
+  if (!t) return;
+  if (!pop) {
+    pop = document.createElement("div");
+    pop.id = "twpop";
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", "What this word means");
+    document.body.appendChild(pop);
+    pop.addEventListener("click", (e) => {
+      const go = e.target.closest("[data-tw-codex]");
+      if (go) {
+        UI.hideTerm();
+        if (UI.openTermAt) UI.openTermAt(go.dataset.twCodex);
+      }
+    });
+  }
+  pop.innerHTML = '<p class="twp-w">' + rich(t.word) + '</p><p class="twp-m">' + rich(t.means) + '</p><button type="button" class="twp-go" data-tw-codex="' + esc(t.word) + '">In the codex</button>';
+  pop.hidden = false;
+  pop._for = el;
+  const r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, pw = Math.min(320, vw - 32);
+  pop.style.width = pw + "px";
+  const ph = pop.offsetHeight;
+  const l = Math.max(16, Math.min(vw - 16 - pw, r.left + r.width / 2 - pw / 2));
+  const top = r.bottom + 8 + ph <= vh - 8 ? r.bottom + 8 : Math.max(8, r.top - 8 - ph);
+  pop.style.transform = "translate(" + Math.round(l) + "px," + Math.round(top) + "px)";
+};
+UI.hideTerm = function () {
+  const pop = document.getElementById("twpop");
+  if (pop && !pop.hidden) {
+    pop.hidden = true;
+    if (pop._for && pop._for.isConnected) pop._for.focus({ preventScroll: true });
+    pop._for = null;
+  }
+};
+document.addEventListener("click", (e) => {
+  const w = e.target.closest && e.target.closest(".tw");
+  if (w) {
+    e.stopPropagation();
+    return void UI.showTerm(w);
+  }
+  if (!(e.target.closest && e.target.closest("#twpop"))) UI.hideTerm();
+}, true);
+document.addEventListener("keydown", (e) => {
+  const w = e.target.closest && e.target.closest(".tw");
+  if (w && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return void UI.showTerm(w);
+  }
+  if (e.key === "Escape" && document.getElementById("twpop") && !document.getElementById("twpop").hidden) {
+    e.stopImmediatePropagation();
+    UI.hideTerm();
+  }
+}, true);
 D.rich = rich;
 
 const svg = (d) =>
@@ -188,6 +274,7 @@ UI.init = function () {
     const p = e.target.closest("button[data-pick]");
     if (p) return D.pick(parseInt(p.dataset.pick, 10));
     if (e.target.closest("button[data-retry]")) return void D.retry();
+    if (e.target.closest("button[data-show]")) return void D.showAnswer();
     // a move's chip: the hand and its words are the viewer's own tap; "Play it for me" is the skip
     const dz = e.target.closest("button[data-doit]");
     if (dz) return void (dz.dataset.doit === "you" ? tapMove() : D.doit("auto"));
@@ -303,10 +390,12 @@ function fillNote(beat) {
   if (rest && /\?$/.test(text.trim()) && !/\?$/.test(beat.words || "")) (one = text), (rest = "");
   // two layers in one place: all of it (unseen while closed, so the narration keeps its room and the
   // picture never moves when More is tapped) and the first sentence over it, at the bottom
+  // (D95) defined words marked, in each layer
+  const sc = D.current(), bi = D.state.beat, L = (h) => linkTerms(h, sc, bi);
   note.innerHTML = rest
-    ? '<span class="n-all" id="n-all">' + rich(one) + " " + rich(rest) + ' <button type="button" class="n-more" aria-controls="n-all">Less</button></span>' +
-      '<span class="n-one">' + rich(one) + ' <button type="button" class="n-more" aria-controls="n-all">More</button></span>'
-    : rich(one);
+    ? '<span class="n-all" id="n-all">' + L(rich(one) + " " + rich(rest)) + ' <button type="button" class="n-more" aria-controls="n-all">Less</button></span>' +
+      '<span class="n-one">' + L(rich(one)) + ' <button type="button" class="n-more" aria-controls="n-all">More</button></span>'
+    : L(rich(one));
   setMore(moreOpen, true);
 }
 function setMore(open, quiet) {
@@ -634,9 +723,9 @@ function fillTerms() {
   const row = (t) => {
     const on = termMet(t, n), isNew = on && story && t.scene === story.id && t.step === nowB;
     const where = UI.stepLabel(D.byId[t.scene], t.step);
-    if (!on) return '<div class="term unmet"><dt>' + rich(t.word) + '</dt><dd>Not met yet</dd></div>';
+    if (!on) return '<div class="term unmet" data-word="' + esc(t.word) + '"><dt>' + rich(t.word) + '</dt><dd>Not met yet</dd></div>';
     return (
-      '<div class="term met' + (isNew ? " new" : "") + '"><dt>' + rich(t.word) + (isNew ? ' <span class="term-new">New</span>' : "") + "</dt><dd>" + rich(t.means) +
+      '<div class="term met' + (isNew ? " new" : "") + '" data-word="' + esc(t.word) + '"><dt>' + rich(t.word) + (isNew ? ' <span class="term-new">New</span>' : "") + "</dt><dd>" + rich(t.means) +
       '<button type="button" class="term-seen" data-scene="' + esc(t.scene) + '" data-step="' + t.step + '" aria-label="Seen in ' + esc(where) + ': watch it again">Seen in ' + esc(where) + "</button></dd></div>"
     );
   };
@@ -743,6 +832,22 @@ function newTermsTop(box) {
   }
   return Math.max(0, top);
 }
+// (D93) the codex opened at one word (a question's "In the codex" link): scrolled to it, briefly lit
+UI.openTermAt = function (word) {
+  const box = $("terms");
+  if (!box || !DECK.terms.length) return;
+  if (box.hidden) UI.toggleTerms();
+  const want = String(word || "").toLowerCase();
+  const rowEl = [...box.querySelectorAll(".term[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  if (!rowEl) return;
+  const list = box.querySelector(".terms-list");
+  if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
+  rowEl.classList.remove("lit");
+  void rowEl.offsetWidth;
+  rowEl.classList.add("lit");
+  if (typeof fillJump === "function") fillJump();
+};
+
 UI.toggleTerms = function () {
   const box = $("terms");
   if (!box || !DECK.terms.length) return;
@@ -829,6 +934,16 @@ function buildTraining() {
     fillTrainingCount();
   });
   box.addEventListener("click", (e) => {
+    const tt = e.target.closest(".train-test");
+    if (tt) {
+      const id = tt.dataset.trainTest;
+      TRAIN.testing = TRAIN.testing === id ? null : id;
+      if (TRAIN.testing && UI.checkReset) UI.checkReset("train." + id);
+      UI.refreshTraining();
+      const f = box.querySelector('[data-train-ck="' + id + '"] .ck-opts button');
+      if (f) f.focus({ preventScroll: true });
+      return;
+    }
     const seen = e.target.closest(".train-seen");
     if (seen) {
       TRAIN.from = null;
@@ -869,6 +984,17 @@ function fillTrainingFoot() {
       ? '<p class="train-ask-clear">Clear all ' + n + (n === 1 ? " tick?" : " ticks?") + '</p><button type="button" class="train-clear">Clear ticks</button><button type="button" class="train-keep">Keep them</button>'
       : '<button type="button" class="train-reset">Reset</button>';
 }
+// (D94) the Test yourself blocks again (a pick, the clue, Next), without moving the list
+UI.refreshTraining = function () {
+  const box = $("training");
+  if (!box || box.hidden) return;
+  for (const el of box.querySelectorAll("[data-train-ck]")) {
+    const id = el.dataset.trainCk;
+    el.innerHTML = TRAIN.testing === id && UI.checkBlock ? UI.checkBlock("train." + id) : "";
+    const btn = box.querySelector('[data-train-test="' + id + '"]');
+    if (btn) btn.setAttribute("aria-expanded", TRAIN.testing === id && el.innerHTML ? "true" : "false");
+  }
+};
 function fillTraining() {
   const box = $("training");
   if (!box) return;
@@ -885,6 +1011,8 @@ function fillTraining() {
         '<span class="train-box" aria-hidden="true">' + CHECK + '</span><span class="train-text"><span class="train-do"><span class="train-n">' + (i + 1) + ".</span> " + rich(r.do) + "</span>" +
         (r.ask ? '<span class="train-ask">Ask your team how</span>' : "") + '<span class="train-how">' + rich(r.how) + "</span></span></label>" +
         (sc ? '<button type="button" class="train-seen" data-scene="' + esc(sid) + '" data-step="' + b + '" aria-label="Taught in ' + esc(where) + ': watch it again">Taught in ' + esc(where) + "</button>" : "") +
+        // (D94) one question to test yourself on this row, asked again (never kept), opened in place
+        (r.test && D.checks && D.checks.byId("W." + r.test) ? '<button type="button" class="train-test" data-train-test="' + esc(r.id) + '" aria-expanded="' + (TRAIN.testing === r.id ? "true" : "false") + '">Test yourself</button><div class="train-ck" data-train-ck="' + esc(r.id) + '">' + (TRAIN.testing === r.id && UI.checkBlock ? UI.checkBlock("train." + r.id) : "") + "</div>" : "") +
         "</li>"
       );
     })
@@ -1521,7 +1649,7 @@ UI.show = function (sc, b, o) {
   h.dataset.face = "head";
   $("words").dataset.ask = !detail && beat.ask ? "1" : "0";
   const cap = $("caption");
-  cap.innerHTML = !detail && beat.caption ? rich(beat.caption) : "";
+  cap.innerHTML = !detail && beat.caption ? linkTerms(rich(beat.caption), sc, b) : ""; // (D95) defined words marked
   cap.hidden = !cap.innerHTML;
 
   // Version 7: a card step (the mission, a chapter, the final card) shows its card; its words are
@@ -1655,6 +1783,27 @@ UI.show = function (sc, b, o) {
     if (s.key === sc.station) btn.setAttribute("aria-current", "step");
     else btn.removeAttribute("aria-current");
   });
+};
+
+// (D93) a first wrong pick on a step's question: that choice struck, a clue, the others still open,
+// and a quiet "Show the answer" (which keeps the first pick). Nothing kept against the learner.
+UI.showClue = function (sc, b, i) {
+  const beat = sc.beats[b], choice = $("choice");
+  const btns = choice.querySelectorAll("button[data-pick]");
+  btns.forEach((btn, k) => {
+    if (k === i) {
+      btn.disabled = true;
+      btn.classList.add("wrong");
+    }
+  });
+  const why = choice.querySelector(".why");
+  // an encounter can also see the moment again, choices open; any question can be told the answer
+  why.innerHTML = '<b>Not quite. A clue:</b> ' + rich(beat.predict.clue) + (beat.encounter ? ' <button type="button" class="retry" data-retry="1">See it again</button>' : "") + ' <button type="button" class="retry" data-show="1">Show the answer</button>';
+  why.className = "why clue";
+  why.hidden = false;
+  const f = choice.querySelector("button[data-pick]:not([disabled])");
+  if (f) f.focus({ preventScroll: true });
+  if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
 };
 
 UI.showPick = function (sc, b, i, o) {
@@ -1823,6 +1972,8 @@ function cardHtml(c, sc, b) {
       '<div class="cd-scroll' + (resume ? " is-resume" : "") + '">' +
       // (D80) a returning viewer: where they were, before anything else
       (resume && UI.lastTime ? '<p class="cd-lasttime"><b>Last time:</b> ' + rich(UI.lastTime) + "</p>" : "") +
+      // (D94) one warm-up question from where they were (never kept, never scored)
+      (resume && UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
       '<p class="cd-head">' + esc(plain(c.header || "YOUR MISSION")) + "</p>" +
       '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
       (Array.isArray(c.rows) ? c.rows.map((r) => '<p class="cd-row">' + cardRich(r) + "</p>").join("") : "") +

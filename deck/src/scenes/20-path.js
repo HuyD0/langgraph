@@ -254,12 +254,10 @@
         o.entry("config.rise", { a: U.seq(p, 0.25, 0.36), blue: 0, s: 0.9 });
         if (k > 0) o.change.link(ROAD, k, { color: "track", thickness: o.isPhone() ? 0.11 : 0.06, alpha: 1 });
         // (D65) the map, once: the three stops named in plain words, their floors named too
-        o.label("config", p > 0.25 ? "GitHub · files say what should exist" : 0);
-        o.units.shared.name(p > 0.8 ? "Databricks · this is what's real" : false);
-        o.label("dial", p > 0.5 ? 1 : 0); // (review) a phone names Spacelift too
+        // (D91) the three places named by their district signs, in turn, not by labels on the things in them
+        o.zoneNames({ github: U.seq(p, 0.25, 0.32), spacelift: U.seq(p, 0.5, 0.57), databricks: U.seq(p, 0.8, 0.87), azure: o.isPhone() ? 0 : 0.55 * U.seq(p, 0.6, 0.7) });
         o.floorNames({ github: 0.4, spacelift: 0.4 * U.seq(p, 0.45, 0.55), databricks: 0.4 * U.seq(p, 0.75, 0.85), azure: 0.08 });
         o.bay("shared", U.seq(p, 0.8, 0.9));
-        if (!o.isPhone()) o.zoneNames({ azure: 0.55 * U.seq(p, 0.6, 0.7) });
         return;
       }
       if (b === 2) {

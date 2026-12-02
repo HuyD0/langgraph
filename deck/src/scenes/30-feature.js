@@ -78,6 +78,8 @@
         zone: "databricks",
         dur: 6,
         check: ["C1.1", "C1.7", "C1.5", "C1.2", "C1.3", "C1.6"],
+        // (D94) one ticket the chapter's questions follow
+        ticket: "the data science team wants its warehouse in prod too.",
         card: {
           kind: "chapter",
           goal: 2,
@@ -156,6 +158,7 @@
         zone: "github",
         dur: 8,
         predict: {
+          clue: "Old entries don't mention the option. What keeps them as they are today?",
           options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
           answer: 1,
           why: "A default of 1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost, and an error would break every entry already written.",
@@ -256,6 +259,7 @@
         // place"; the frame's amber is the drift's alarm alone)
         cine: { keys: [[0, "yard"], [0.18, "queue"], [0.38, "queue"], [0.5, "queueIn", "push"], [0.72, "queueIn"], [0.86, "queue"]], bars: [0.18, 0.9] },
         check: ["F3", "C2.4", "C2.1", "C2.5", "F1", "C2.6", "C2.3"],
+        ticket: "a team asks for a new warehouse setting.",
       },
     ],
     update(s, o) {

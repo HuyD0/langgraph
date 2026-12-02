@@ -606,6 +606,12 @@ D.pick = function (i) {
   if (!b || !b.predict) return;
   const key = sc.id + "." + S.beat;
   if (S.picks[key] != null) return;
+  // (D93) a clue first: the first wrong pick shows the step's clue, not the answer (this visit only)
+  S.clued = S.clued || Object.create(null);
+  if (b.predict.clue && i !== b.predict.answer && S.clued[key] == null && !S.still) {
+    S.clued[key] = i;
+    return void UI.showClue(sc, S.beat, i);
+  }
   S.picks[key] = i;
   delete S.revealed[key];
   save("picks");
@@ -618,11 +624,20 @@ D.pick = function (i) {
 // (D82) "See it again", after a wrong pick on an encounter (a mistake's question, chapter 3): the pick
 // is forgotten (no count of tries is kept), and the step plays again from its start with its choices
 // open, as the first time. A move already made stays made, as with R
+// (D93) "Show the answer" after a clue: the first wrong pick is kept, and the answer explained
+D.showAnswer = function () {
+  const sc = D.current(), b = sc.beats[S.beat], key = sc.id + "." + S.beat;
+  if (!b || !b.predict || S.picks[key] != null || !S.clued || S.clued[key] == null) return;
+  D.pick(S.clued[key]); // (clued already: the pick is kept)
+};
+
 D.retry = function () {
   const sc = D.current(), b = sc.beats[S.beat];
   if (!b || !b.predict || !b.encounter) return false;
   const key = sc.id + "." + S.beat;
-  if (S.picks[key] == null || S.revealed[key] || S.picks[key] === b.predict.answer) return false;
+  const fromClue = S.picks[key] == null && S.clued && S.clued[key] != null;
+  if (!fromClue && (S.picks[key] == null || S.revealed[key] || S.picks[key] === b.predict.answer)) return false;
+  if (S.clued) delete S.clued[key];
   delete S.picks[key];
   delete S.revealed[key];
   if (S.pickT) delete S.pickT[key];
