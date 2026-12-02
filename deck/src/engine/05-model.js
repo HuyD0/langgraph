@@ -349,7 +349,15 @@ Deck.checks = {
   get defined() {
     return CHECKS.defined;
   },
-  byId: (id) => CHECKS.byId[id] || null,
+  // (D94) "W.<id>": the same question, asked again (a warm-up on return, Training's Test yourself),
+  // its pick kept apart and never stored
+  byId: (id) => {
+    if (CHECKS.byId[id]) return CHECKS.byId[id];
+    const m = /^W\.(.+)$/.exec(String(id || ""));
+    const c = m && CHECKS.byId[m[1]];
+    if (!c) return null;
+    return (CHECKS.byId[id] = Object.freeze(Object.assign({}, c, { id, final: false, again: true })));
+  },
   define(list) {
     if (CHECKS.defined) throw new Error("Deck.checks.define: the checks are already defined. Call it once, beside Deck.goals.define");
     if (!Array.isArray(list) || !list.length) throw new Error("Deck.checks.define: give a list of checks, each { id, q, options, answer, why, replay }");

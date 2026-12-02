@@ -35,7 +35,9 @@
   function save() {
     if (still()) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify({ picks: CK.picks, done: CK.done }));
+      // (D94) a question asked again (W.) and its block are never kept
+      const keep = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !/^W\.|^train\.|^mission\./.test(k)));
+      localStorage.setItem(KEY, JSON.stringify({ picks: keep(CK.picks), done: keep(CK.done) }));
     } catch (e) {}
   }
   UI.checksForget = function () {
@@ -54,7 +56,30 @@
 
   // the checks of a step, and the step's block key
   const beatOf = (sc, b) => (sc && sc.beats ? sc.beats[b] : null);
-  const idsOf = (beat) => (beat && Array.isArray(beat.check) && D.checks ? beat.check.filter((id) => D.checks.byId(id)) : []);
+  // (D94) the mission card, on a return: one warm-up question from where they were
+  const idsOf = (beat) => {
+    if (beat && beat.card && beat.card.kind === "mission") return warmUp() ? [warmUp()] : [];
+    return beat && Array.isArray(beat.check) && D.checks ? beat.check.filter((id) => D.checks.byId(id)) : [];
+  };
+  // the question: from the steps before the saved place, the latest chapter's; one answered wrong
+  // first, else one never answered, else the latest one. Worked out once a visit
+  function warmUp() {
+    if (CK.warm !== undefined) return CK.warm;
+    const key = D.state && D.state.resumeKey, n = UI.resumeAt || 0;
+    if (!key || n <= 1 || !D.order || !D.checks) return null;
+    CK.warm = null;
+    const [rid, rb] = String(key).split(".");
+    const ri = D.order.findIndex((s) => s.id === rid);
+    const pool = [];
+    for (let i = 0; i <= ri; i++)
+      D.order[i].beats.forEach((bt, b) => {
+        if (i === ri && b > (parseInt(rb, 10) || 0)) return;
+        if (Array.isArray(bt.check)) for (const id of bt.check) if (D.checks.byId(id) && !D.checks.byId(id).final) pool.push(id);
+      });
+    const rev = pool.slice().reverse();
+    const pick = rev.find((id) => CK.picks[id] != null && CK.picks[id] !== D.checks.byId(id).answer) || rev.find((id) => CK.picks[id] == null) || rev[0];
+    return (CK.warm = pick ? "W." + pick : null);
+  }
   const keyOf = (sc, b) => sc.id + "." + b;
   // a still picture: ?check=open (the first question), ?check=N (N answered with their right
   // answer), ?check=wrong (the first answered wrongly); default: the block as a viewer with no
@@ -98,7 +123,10 @@
     // (D71) one count for the whole card (the final card holds chapter 3's questions, then the final
     // check's: two counts, "1 of 3" then "1 of 5", read as a wrong number); the question's kind beside it
     // (a phone drops the words before the count, so the count, the kind and Skip share one row)
-    const head = '<i class="ck-kind">' + (inFinal ? "FINAL CHECK · " : "CHECK YOURSELF · ") + "</i>" + (i + 1) + " OF " + ids.length;
+    const head = c.again ? (key.indexOf("train.") === 0 ? "TEST YOURSELF" : "WARM-UP · FROM LAST TIME") : '<i class="ck-kind">' + (inFinal ? "FINAL CHECK · " : "CHECK YOURSELF · ") + "</i>" + (i + 1) + " OF " + ids.length;
+    // (D94) the chapter's ticket, once, over its first question
+    const ks = key.split("."), bt = D.byId && D.byId[ks[0]] ? D.byId[ks[0]].beats[parseInt(ks[1], 10) || 0] : null;
+    const ticket = bt && bt.ticket && i === 0 && !c.again ? '<p class="ck-ticket"><b>Ticket</b> ' + rich(bt.ticket) + "</p>" : "";
     const cat = c.cat ? '<span class="ck-cat">' + esc(c.cat) + "</span>" : "";
     const pick = CK.picks[id];
     const picked = pick != null;
@@ -136,6 +164,7 @@
     return (
       '<div class="ck" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
       '<p class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
+      ticket +
       '<p class="ck-q">' + rich(c.q) + "</p>" +
       '<ol class="ck-opts">' + opts + "</ol>" +
       after +
@@ -182,6 +211,17 @@
 
   // ---- the card's part (30-ui.js cardHtml asks): the block, or for the final card the rows' gate ----
   // checkFor(card, sc, b) -> { html, gate }: gate true on the final card while its block waits
+  // (D94) a block outside a card (Training's Test yourself): its html, or "" once done
+  UI.checkBlock = function (key) {
+    const ids = idsOfKey(key);
+    return ids.length && !finished(key) ? blockHtml(key, ids, false) : "";
+  };
+  UI.checkReset = function (key) {
+    for (const id of idsOfKey(key)) delete CK.picks[id];
+    if (CK.clued) for (const id of idsOfKey(key)) delete CK.clued[id];
+    delete CK.done[key];
+    delete CK.pos[key];
+  };
   UI.checkForCard = function (c, sc, b) {
     const beat = beatOf(sc, b), ids = idsOf(beat);
     if (!ids.length) return { html: "", gate: false, score: "" };
@@ -189,6 +229,7 @@
     applyStill(key, ids);
     const fin = finished(key);
     if (c.kind === "final") return { html: fin ? "" : blockHtml(key, ids, true), gate: !fin, score: fin ? scoreHtml(ids) : "" };
+    if (c.kind === "mission") return { html: fin ? "" : blockHtml(key, ids, false), gate: false, score: "" };
     if (fin) {
       const n = ids.filter((x) => CK.picks[x] != null).length;
       return { html: '<p class="ck-doneline">' + (n ? "✓ Check yourself · " + n + " of " + ids.length + " answered" : "Check yourself · skipped") + "</p>", gate: false, score: "" };
@@ -298,6 +339,11 @@
     return box ? box.dataset.block : "";
   }
   function idsOfKey(key) {
+    // (D94) Training's Test yourself: "train.<row id>"
+    if (key.indexOf("train.") === 0) {
+      const r = (D.training || []).find((x) => "train." + x.id === key);
+      return r && r.test && D.checks.byId("W." + r.test) ? ["W." + r.test] : [];
+    }
     const [sid, bs] = key.split(".");
     const sc = D.byId && D.byId[sid];
     return sc ? idsOf(beatOf(sc, parseInt(bs, 10) || 0)) : [];
@@ -305,6 +351,7 @@
   function redraw() {
     const sc = D.current();
     if (UI.refreshCard) UI.refreshCard(sc, D.state.beat);
+    if (UI.refreshTraining) UI.refreshTraining();
     const el = document.getElementById("cksheet");
     if (el) el._key = "";
     UI.checkFrame();
@@ -386,7 +433,7 @@
     }
   }
   document.addEventListener("click", (e) => {
-    if (e.target.closest && e.target.closest("#card [data-ck]")) onClick(e);
+    if (e.target.closest && e.target.closest("#card [data-ck], #training [data-ck]")) onClick(e); // (D94) and Training's Test yourself
   });
 
   // back to the check (the chip, or Next on the replayed step)

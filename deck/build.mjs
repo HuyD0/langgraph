@@ -1499,8 +1499,9 @@ if (anyModel && !arg("only", "")) {
 // ---- Version 7: moves, cards, goals and minutes over the whole build (ROUND8-V7-PLAN 2.1, 2.2, 3) ----
 {
   const real = story.filter((s) => !isStandIn(s));
-  // (Version 8, ROUND8.md D46: at most four "Your move" taps: add the entry, see your branch's plan, start the run after a merge, Discard)
-  if (moves.length > 4) newError(`the deck has ${moves.length} moves (doit): at most 4 (${moves.join(", ")})`);
+  // (Version 8, ROUND8.md D46: at most four "Your move" taps: add the entry, see your branch's plan, start the run after a merge, Discard;
+  // D94 adds a fifth, a reading one: tap the line that drifted in a plan)
+  if (moves.length > 5) newError(`the deck has ${moves.length} moves (doit): at most 5 (${moves.join(", ")})`);
   const steps = Deck.stepList ? Deck.stepList(real) : [];
   const idx = (id) => steps.findIndex((x) => x.scene + "." + x.beat === id);
   const whole = !arg("only", "");

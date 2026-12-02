@@ -306,13 +306,18 @@
         objective: "Find the drift in the next plan",
         map: ["plan analytics~drift:analytics", "ping none"], // the minimap (34-map.js, D54)
         caption: "It cost $72.00 since Tue 09:00; with auto stop it would be $24.50.",
-        note: "Nothing alerts you to drift, but the next plan shows it. Ask who made the change and why. If it was a mistake, Confirm sets 10; if the team wants it, change the file.",
+        // (D94) the ⊕ line is gone (it lay on the developer once the step holds for the move): its fact is here
+        note: "Nothing alerts you to drift, but the next plan shows it. Ask who changed it (Databricks' audit log says) and why. If it was a mistake, Confirm sets 10; if not, change the file.",
         mood: "crosswind",
         cam: "catch",
         zone: "spacelift",
         dur: 9,
-        explore: {
-          "name.analytics": "Who switched it off? The Databricks audit log shows who changed what.",
+        // (D94) spot it: the learner finds the drifted line in the plan before anything is said about it
+        doit: {
+          at: 0.3,
+          target: "change-autostop",
+          say: "Your move: tap the line that drifted",
+          done: "✓ That line puts the file's 10 back.",
         },
       },
     ],
@@ -371,7 +376,7 @@
       o.screen.show(SCR.run({ title: "", by: "triggered by a teammate", state: p > 0.5 ? "Finished" : "Unconfirmed", clock: "Wed 08:50", head: { by: false, pill: true }, buttons: p > 0.5 ? "dim" : "show",
         // (deck 7 round 2) the run is confirmed only after asking: the words say so beside it
         ctlSay: p > 0.5 ? "you asked: it was a mistake" : undefined,
-        plan: { source: "plan-hand-change-analytics", lines: [[10], [18]], phone: [[10], [18]], hot: 10, red: "0", ids: { 10: "change-autostop" } }, notes: [{ t: "the warehouse says 0 (off), the file 10", at: "top", phone: true },
+        plan: { source: "plan-hand-change-analytics", lines: [[10], [18]], phone: [[10], [18]], hot: o.didIt() ? 10 : undefined, red: o.didIt() ? "0" : undefined, ids: { 10: "change-autostop" } }, notes: [{ t: "the warehouse says 0 (off), the file 10", at: "top", phone: true },
           // (Version 12 review) what a real plan prints above such a change (the captures, from tests, have no refresh)
           { t: "a real plan prints \u201cNote: Objects have changed outside of Terraform\u201d above this", at: "end", id: "drift-note" }], phone: ["head", "plan", "ctl"] })).from(null); // a teammate's run: no call-out from your monitor (deck 7 round 2: its two lines ran off behind the narration)
       if (p < 0.5) o.screen.pointer("confirm", U.seq(p, 0.3, 0.45), U.seq(p, 0.45, 0.5));

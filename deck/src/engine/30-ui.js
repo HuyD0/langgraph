@@ -846,6 +846,16 @@ function buildTraining() {
     fillTrainingCount();
   });
   box.addEventListener("click", (e) => {
+    const tt = e.target.closest(".train-test");
+    if (tt) {
+      const id = tt.dataset.trainTest;
+      TRAIN.testing = TRAIN.testing === id ? null : id;
+      if (TRAIN.testing && UI.checkReset) UI.checkReset("train." + id);
+      UI.refreshTraining();
+      const f = box.querySelector('[data-train-ck="' + id + '"] .ck-opts button');
+      if (f) f.focus({ preventScroll: true });
+      return;
+    }
     const seen = e.target.closest(".train-seen");
     if (seen) {
       TRAIN.from = null;
@@ -886,6 +896,17 @@ function fillTrainingFoot() {
       ? '<p class="train-ask-clear">Clear all ' + n + (n === 1 ? " tick?" : " ticks?") + '</p><button type="button" class="train-clear">Clear ticks</button><button type="button" class="train-keep">Keep them</button>'
       : '<button type="button" class="train-reset">Reset</button>';
 }
+// (D94) the Test yourself blocks again (a pick, the clue, Next), without moving the list
+UI.refreshTraining = function () {
+  const box = $("training");
+  if (!box || box.hidden) return;
+  for (const el of box.querySelectorAll("[data-train-ck]")) {
+    const id = el.dataset.trainCk;
+    el.innerHTML = TRAIN.testing === id && UI.checkBlock ? UI.checkBlock("train." + id) : "";
+    const btn = box.querySelector('[data-train-test="' + id + '"]');
+    if (btn) btn.setAttribute("aria-expanded", TRAIN.testing === id && el.innerHTML ? "true" : "false");
+  }
+};
 function fillTraining() {
   const box = $("training");
   if (!box) return;
@@ -902,6 +923,8 @@ function fillTraining() {
         '<span class="train-box" aria-hidden="true">' + CHECK + '</span><span class="train-text"><span class="train-do"><span class="train-n">' + (i + 1) + ".</span> " + rich(r.do) + "</span>" +
         (r.ask ? '<span class="train-ask">Ask your team how</span>' : "") + '<span class="train-how">' + rich(r.how) + "</span></span></label>" +
         (sc ? '<button type="button" class="train-seen" data-scene="' + esc(sid) + '" data-step="' + b + '" aria-label="Taught in ' + esc(where) + ': watch it again">Taught in ' + esc(where) + "</button>" : "") +
+        // (D94) one question to test yourself on this row, asked again (never kept), opened in place
+        (r.test && D.checks && D.checks.byId("W." + r.test) ? '<button type="button" class="train-test" data-train-test="' + esc(r.id) + '" aria-expanded="' + (TRAIN.testing === r.id ? "true" : "false") + '">Test yourself</button><div class="train-ck" data-train-ck="' + esc(r.id) + '">' + (TRAIN.testing === r.id && UI.checkBlock ? UI.checkBlock("train." + r.id) : "") + "</div>" : "") +
         "</li>"
       );
     })
@@ -1861,6 +1884,8 @@ function cardHtml(c, sc, b) {
       '<div class="cd-scroll' + (resume ? " is-resume" : "") + '">' +
       // (D80) a returning viewer: where they were, before anything else
       (resume && UI.lastTime ? '<p class="cd-lasttime"><b>Last time:</b> ' + rich(UI.lastTime) + "</p>" : "") +
+      // (D94) one warm-up question from where they were (never kept, never scored)
+      (resume && UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
       '<p class="cd-head">' + esc(plain(c.header || "YOUR MISSION")) + "</p>" +
       '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
       (Array.isArray(c.rows) ? c.rows.map((r) => '<p class="cd-row">' + cardRich(r) + "</p>").join("") : "") +
