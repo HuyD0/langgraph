@@ -1506,7 +1506,8 @@ if (anyModel && !arg("only", "")) {
         if (!g.reached) newError(`goals: goal ${g.n} is never reached (a model entry { at, goal: ${g.n} })`);
       }
       const lens = gl.goals.map((g) => g.steps);
-      const want = [7, 10, 7]; // (Version 8: chapter 2 has the map of where a feature goes and the growth as steps of their own)
+      const want = [7, 10, 9]; // (D72, D74: chapter 3 gains merge.2, the plan lines that are not yours, and merge.3, a failed run)
+      // was [7, 10, 7]: // (Version 8: chapter 2 has the map of where a feature goes and the growth as steps of their own)
       if (gl.goals.length === 3 && gl.goals.every((g) => g.card && g.reached) && lens.some((n, k) => n !== want[k])) warn("other", `goals: the chapters are ${lens.join(", ")} steps after their cards; OUTLINE.md's are ${want.join(", ")}`);
       if (Deck.minutes) {
         const m = Deck.minutes(real);

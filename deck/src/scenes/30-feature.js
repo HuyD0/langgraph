@@ -9,7 +9,7 @@
   const MAP = { config: 1, wrapper: 1, admin: 1, code: 1, module: 1 };
   const MADE = { exist: 1, record: 1, state: "running" };
   const CAMS = {
-    // job.0, job.10 (ROUND8-VISUAL queue): dev-analytics and its queue (above the sheet on job.0's card)
+    // job.0, job.10 (ROUND8-VISUAL queue): dev-data-science and its queue (above the sheet on job.0's card)
     queueCard: CAM([2.6, 0.5, -0.3], 10.5, 24, -14, PHS([2.6, 0.5, -0.4], 11, 26, -14, -250)),
     queue: CAM([2.6, 0.5, -0.3], 10.5, 24, -14, PHS([2.8, 0.5, -0.5], 9.5, 26, -12, 60)),
     // job.1, job.6, job.9 (repoPair): the config repo and the runbook repo close, the gap between them centred
@@ -20,7 +20,7 @@
     testPair: CAM([-10.3, 0.5, -0.6], 8.5, 24, -2, PHS([-10.35, 0.5, -0.6], 8, 30, -4, 60), [24, 110]),
     // job.2: the three places a feature can go: the yard, the account, the module repo
     regions: CAM([-2.6, 0.3, 0.6], 25, 44, -4, PHS([-4.4, 0.3, -0.4], 52, 60, -70, -60)),
-    // job.3: the plug on the service pile centred, the crossing and dev-analytics on its right
+    // job.3: the plug on the service pile centred, the crossing and dev-data-science on its right
     plugRun: CAM([-0.6, 0.5, 0.6], 15, 30, -20, PHS([-1.4, 0.5, 0.4], 17, 38, -48, -30)),
     // job.4 (defaults): both warehouses' lids, front on, close
     defaults: CAM([1.0, 0.7, -0.6], 11, 22, -8, PHS([1.7, 0.7, -1.0], 12, 24, 0, 70)),
@@ -36,7 +36,7 @@
   // job.9's push on the third socket and the snap as the pin seats; job.10's push on the warehouse as it grows
   CAMS.queueCardIn = PL.closer(CAMS.queueCard, 0.86, 0.9);
   // (job.7 wide: the push leans toward the service stack and both warehouses, where the reads come back;
-  // a phone keeps its pose: its picture under the docked run is short, and a push loses dev-analytics)
+  // a phone keeps its pose: its picture under the docked run is short, and a push loses dev-data-science)
   CAMS.branchIn = CAM([-2.4, -0.8, -0.4], 19, 36, -2, CAMS.branchPlan.phone);
   // (V9, repo looks) job.9's push and snap now lean on the sockets pose: the entry and the code card at
   // reading size (05-place.js "config.big", "code.big"), so closer() keeps both, a phone too
@@ -120,8 +120,9 @@
       },
       {
         words: "Look up the Databricks setting for more clusters.",
+        path3: [2], // (review) the provider, on the service stack in Spacelift
         caption: "Use these five steps to find the setting for any new feature.",
-        note: "Next, check that Databricks can do it. The code passes each option through the provider, Terraform's plugin for Databricks, to a setting. The Terraform Registry website lists every setting; read the page for the version your runs use.",
+        note: "Next, check that Databricks can do it. Your code already names the resource: `databricks_sql_endpoint`, the old name for a SQL warehouse. Its page on the Terraform Registry lists every setting; read the version your runs use.",
         mood: "desk",
         cam: "plugRun",
         zone: false,
@@ -141,24 +142,24 @@
         term: { word: "default", means: "the value used when a setting or an option is left out" },
       },
       {
-        words: "Your new option: what should its default be?",
+        words: "An entry leaves your option out. What should it get?",
         map: ["go runbook"], // the minimap (34-map.js, D54)
-        caption: "Your option `max_clusters` sets Databricks' `max_num_clusters`.",
-        note: "Your team names its own options. You add `max_clusters`, with a rule that allows 1 to 4 because each cluster costs money, and use it where the code said 1. Today's entries leave it out, so they get your default.",
+        caption: "A default is the value used when an entry does not set one.",
+        note: "You add the option `max_clusters`, with a rule that allows 1 to 4 because each cluster costs money. It sets Databricks' `max_num_clusters`, where the code said 1. Entries written before today do not mention it.",
         mood: "desk",
         cam: "branchCard",
         zone: "github",
         dur: 8,
         predict: {
-          options: ["3: so every team can scale", "1: what each has today", "Required: teams must set it"],
+          options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
           answer: 1,
-          why: "Left out, a warehouse gets 1, the one cluster today's code gives it: nothing changes until a team asks. 3 would change every warehouse and its cost; Required would break every entry that leaves it out.",
+          why: "A default of 1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost, and an error would break every entry already written.",
         },
       },
       {
         words: "Tests check your option against a stand-in for Databricks.",
         caption: "Your option allows 1 to 4 clusters. Tests: `7 passed, 0 failed`.", // (a no-break space: never "0 / failed" on a phone)
-        note: "You add tests, and your runbook pull request runs them on a stand-in for Databricks: left out gives 1 cluster, 3 gives 3, and your rule refuses 5.",
+        note: "You write the rule and its tests, then run them with `terraform test` before you open the pull request. They use a stand-in for Databricks: left out gives 1 cluster, 3 gives 3, and your rule refuses 5.",
         mood: "bench",
         cam: "testPair",
         zone: "github",
@@ -317,22 +318,25 @@
           notes: [
             { t: "① what you want: a busy warehouse adds clusters", id: "m1", hot: step === 0 },
             { t: "② what Databricks calls it: Scaling, max clusters", id: "m2", hot: step === 1 },
-            { t: "③ its resource: a SQL warehouse is `databricks_sql_endpoint`", id: "m3", hot: step === 2, phone: false },
+            { t: "③ its resource, from your code: `databricks_sql_endpoint`", id: "m3", hot: step === 2, phone: false },
             // (Version 12) a phone's one-line forms of ③ and the last row, so the seven rows still fit
-            { t: "③ its resource: `databricks_sql_endpoint`", id: "m3", hot: step === 2, wide: false },
+            { t: "③ in your code: `databricks_sql_endpoint`", id: "m3", hot: step === 2, wide: false },
             { t: "④ under Argument reference: is it required? Its default?", id: "m4", hot: step === 3 },
             { t: "⑤ the version your runs use, `v1.141.0`: a run's log names it", id: "ver-chip", hot: step >= 4, phone: false },
             { t: "⑤ your runs' version, `v1.141.0`: in a run's log", id: "ver-chip", hot: step >= 4, wide: false },
             // (Version 12, D51 point 2) the deck's own last row, dim, lit after the version row; its
             // row is there from the step's start, so a phone's docked screen never grows
-            { t: "No such setting? First check a newer provider version (more in Go deeper)", id: "m6", dim: step < 5, hot: step === 5, phone: false },
+            // (D65) a short window leaves this one out (Go deeper says it again)
+            { t: "No such setting? First check a newer provider version (more in Go deeper)", id: "m6", dim: step < 5, hot: step === 5, phone: false, wide: !o.isMid() },
             { t: "No setting? Try a newer provider version (Go deeper)", id: "m6", dim: step < 5, hot: step === 5, wide: false },
           ],
-          title: "Terraform Registry · databricks/databricks · Documentation", titlePhone: "Terraform Registry · databricks" })).from("dev");
+          // (the link "open ↗" sits in the title bar: a short window takes the short title, so the bar stays one row)
+          title: o.isMid() ? "Terraform Registry · databricks" : "Terraform Registry · databricks/databricks · Documentation", titlePhone: "Terraform Registry · databricks" })).from("plug");
         if (p < 0.32) o.screen.pointer(step === 0 ? "m1" : "m2", U.seq(p, 0.02, 0.08));
         else if (p < 0.5) o.screen.pointer("filter", U.seq(p, 0.32, 0.36));
         else if (p < 0.7) o.screen.pointer(o.isPhone() ? "m3" : "nav-resource", U.seq(p, 0.5, 0.56));
         else if (p < 0.86) o.screen.pointer("ver-chip", U.seq(p, 0.74, 0.8));
+        else if (o.isMid()) o.screen.pointer("ver-chip", U.seq(p, 0.74, 0.8)); // (review) the last row is left out there
         else o.screen.pointer("m6", U.seq(p, 0.86, 0.92));
         return;
       }
@@ -347,12 +351,15 @@
         if (r2 > 0 && r2 < 1) o.change.read("plug.service", "block.analytics", r2);
         o.chip("shared", r1 >= 1 ? 1 : 0).chip("analytics", r2 >= 1 ? 1 : 0);
         o.label("empty", p > 0.7 ? "today's code sets 1, the default" : 0);
-        o.units.analytics.name(p > 0.7 ? "dev-analytics · 1 cluster" : false);
-        o.screen.show(SCR.docs({ view: "section", args: ["name", "cluster_size", "max_num_clusters"], hot: p > 0.62 ? "max_num_clusters" : undefined, version: "1.141.0", latest: "1.141.0",
+        o.units.analytics.name(p > 0.7 ? "dev-data-science · 1 cluster" : false);
+        // (D65) a short window (1024x768): the one setting the step is about, so the page fits
+        const short = o.isMid();
+        o.screen.show(SCR.docs({ view: "section", args: short ? ["max_num_clusters"] : ["name", "cluster_size", "max_num_clusters"], hot: p > 0.62 ? "max_num_clusters" : undefined, version: "1.141.0", latest: "1.141.0",
           notes: [{ t: "④ under Argument reference: is it required? Its default?", id: "m4", hot: true, wide: false }],
           gloss: { cluster_size: "your entry's `size` goes here" }, phoneArgs: ["name", "cluster_size", "max_num_clusters"], tag: "the version your runs use",
           title: "Terraform Registry · databricks_sql_endpoint Resource", titlePhone: "Registry · sql_endpoint" })).from(null);
-        if (p < 0.3) o.screen.pointer("arg-name", U.seq(p, 0.02, 0.1));
+        if (short) o.screen.pointer("arg-max_num_clusters", U.seq(p, 0.5, 0.58));
+        else if (p < 0.3) o.screen.pointer("arg-name", U.seq(p, 0.02, 0.1));
         else if (p < 0.5) o.screen.pointer("arg-cluster_size", U.seq(p, 0.3, 0.36));
         else o.screen.pointer("arg-max_num_clusters", U.seq(p, 0.5, 0.58));
         return;
@@ -403,6 +410,19 @@
         // phone's runbook plate too, where the ticks' first line ran into it (the card has the look)
         o.label("config", 0);
         if (o.isPhone()) o.label("code", 0);
+        // (D74) what you wrote, and how you run it: the rule, its tests, the command (the review found
+        // a first-timer could not write or run either from the picture alone)
+        o.screen.show(SCR.card({ title: "your rule, its tests, the command", tag: "__DECK_REPO_RUNBOOK_TITLE__", n: p < 0.08 ? 0 : p < 0.36 ? 1 : p < 0.62 ? 2 : 3,
+          rows: o.isPhone() ? [
+            { name: "the rule", t: "`max_clusters`: 1 to 4", id: "row-rule" },
+            { name: "the tests", t: "none: 1 · 3: 3 · 5: refused", id: "row-tests" },
+            { name: "run them", t: "`terraform test`", id: "row-cmd" },
+          ] : [
+            { name: "the rule · config.tf", t: "`max_clusters` must be between 1 and 4 · else the plan stops with your message", id: "row-rule" },
+            { name: "the tests · tests/warehouses.tftest.hcl", t: "one case each: left out gives 1 · 3 gives 3 · 5 is refused", id: "row-tests" },
+            { name: "run them · `terraform test`", t: "in the layer's folder, before the pull request · `7 passed, 0 failed`", id: "row-cmd" },
+          ],
+          titlePhone: "rule, tests, command" })).from(null);
         return;
       }
       if (b === 7) {
@@ -487,11 +507,11 @@
       o.plan(rd, [["analytics", "same"]], {});
       o.agree("analytics", U.seq(p, 0.92, 1));
       const word = p < 0.38 ? "up to 3 clusters" : p < 0.72 ? (grow >= 1 ? "3 clusters" : "up to 3 clusters") : shrink >= 1 ? "back to 1 cluster" : "3 clusters";
-      o.units.analytics.name("dev-analytics · " + word);
+      o.units.analytics.name("dev-data-science · " + word);
       o.light("afternoon", U.seq(p, 0.35, 0.9));
       const running = Math.round(1 + 2 * grow - 2 * shrink);
       // the warehouse's own page: Scaling up to 3, the clusters running now; then the next plan's words
-      o.screen.show(SCR.warehouse({ name: "dev-analytics", state: "running", scaling: { min: 1, max: 3 }, running, runningSay: running > 1 ? "busy" : p > 0.7 ? "quiet again" : "quiet",
+      o.screen.show(SCR.warehouse({ name: "dev-data-science", state: "running", scaling: { min: 1, max: 3 }, running, runningSay: running > 1 ? "busy" : p > 0.7 ? "quiet again" : "quiet",
         hot: p > 0.38 && p < 0.86 ? "running" : p < 0.38 ? "scaling" : undefined, say: "Next plan: `No changes.` The file, the record and the warehouse match.", sayWait: rd < 0.72 })).from(null);
     },
   });

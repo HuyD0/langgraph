@@ -6,13 +6,13 @@ tests/warehouses.tftest.hcl... in progress
 Error: Test assertion failed
 
   on tests/warehouses.tftest.hcl line 56, in run "name_is_env_then_entry":
-  56:     condition     = databricks_sql_endpoint.team["dev-analytics"].name == "analytics-dev"
+  56:     condition     = databricks_sql_endpoint.team["dev-data-science"].name == "data-science-dev"
     ├────────────────
     │ Diff:
     │ --- actual
     │ +++ expected
-    │ - "dev-analytics"
-    │ + "analytics-dev"
+    │ - "dev-data-science"
+    │ + "data-science-dev"
 
 
 A warehouse must be named <env>-<entry>.

@@ -933,6 +933,23 @@ UI.show = function (sc, b, o) {
     else delete zel.dataset.zone;
     $("eyebrow").classList.toggle("has-zone", !!zid);
   }
+  // (D65) where this step is on the way from file to warehouse: three stops. A step lights the stop
+  // of its zone (GitHub 1, Spacelift 2, Azure or Databricks 3); its own `path3` wins: "all" (the map
+  // step), a list of stops ([2, 3]: Go deeper's drift steps), or false. A card shows no path.
+  const p3 = $("path3");
+  if (p3) {
+    const STOP = { github: 1, spacelift: 2, azure: 3, databricks: 3 };
+    const spec = detail || beat.card ? false : beat.path3 !== undefined ? beat.path3 : STOP[zid] ? [STOP[zid]] : false;
+    const lit = spec === "all" ? [1, 2, 3] : Array.isArray(spec) ? spec : [];
+    const W3 = [["GitHub", "the file"], ["Spacelift", "the run"], ["Databricks", "the warehouse"]];
+    p3.innerHTML = W3.map((w, i) => {
+      const on = lit.indexOf(i + 1) >= 0;
+      // the whole stop once, for a screen reader; the pill's parts are drawing only
+      return '<li class="' + (on ? "on" : "") + '"' + (on && lit.length === 1 ? ' aria-current="step"' : "") + '><span class="vh">Stop ' + (i + 1) + " of 3: " + esc(w[0]) + ", " + esc(w[1]) + (on ? " (here)" : "") + '</span><i aria-hidden="true">' + (i + 1) + '</i><b aria-hidden="true">' + esc(w[0]) + '</b><span class="p3w" aria-hidden="true"> · ' + esc(w[1]) + "</span></li>";
+    }).join("");
+    p3.hidden = !lit.length;
+    $("eyebrow").classList.toggle("has-path3", !!lit.length);
+  }
   // a chapter's name only in a deck that still has more than one (the overview has none)
   const act = $("act");
   act.innerHTML = detail ? 'Behind this stop<span class="wide-only"> · the files and the output</span>' : DECK.chapters > 1 ? esc(chapterName(sc.chapter)) : "";
@@ -979,6 +996,7 @@ UI.show = function (sc, b, o) {
   showCard(cardDef, sc, b, o);
   // a prediction: choices under the words; a move: its chip; an act: one button that does the next step
   document.body.classList.remove("picked");
+  document.body.classList.remove("asking");
   document.body.classList.toggle("has-doit", !detail && !!beat.doit);
   // a question with choices: a smaller headline, so the choices, the narration and the picture all fit
   document.body.classList.toggle("has-predict", !detail && !!beat.predict);
@@ -992,10 +1010,12 @@ UI.show = function (sc, b, o) {
     choice.dataset.kind = "predict";
     choice.innerHTML =
       // the portrait slot only where a guide's face exists (Round 7); Round 8 has no portrait (GROUNDED 6.2)
-      '<div class="coach">' + (D.guideFace ? '<span class="face"></span>' : "") + '<p class="lead">Think first · pick one</p></div><ol>' +
+      '<div class="coach">' + (D.guideFace ? '<span class="face"></span>' : "") + '<p class="lead"><i class="q-dot" aria-hidden="true"></i>Your turn · tap an answer</p></div><ol>' +
       beat.predict.options.map((t, i) => '<li><button type="button" data-pick="' + i + '"><kbd>' + (i + 1) + "</kbd><span>" + rich(t) + "</span></button></li>").join("") +
       '</ol><p class="why" hidden></p>';
     UI.setFace("clue");
+    // (D69) an open question: the scene falls back (dim, a soft blur) until an answer is picked
+    document.body.classList.toggle("asking", picked == null);
     if (picked != null) UI.showPick(sc, b, picked, { revealed: !!D.state.revealed[key] });
   } else if (!detail && beat.doit) {
     // a move: the chip's room is there from the step's start, empty until the hold (nothing moves)
@@ -1106,6 +1126,7 @@ UI.showPick = function (sc, b, i, o) {
   if (UI.atEnd() && D.current() === sc && D.state.beat === b && nb && nb.dataset.end !== "1") setTimeout(() => UI.show(sc, b, { instant: true }), 0);
   // the explanation takes the narration's place, so the two never collide
   document.body.classList.add("picked");
+  document.body.classList.remove("asking");
   const choice = $("choice");
   const btns = choice.querySelectorAll("button[data-pick]");
   btns.forEach((btn, k) => {

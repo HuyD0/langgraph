@@ -44,7 +44,7 @@ run "one_warehouse_per_entry" {
   }
 
   assert {
-    condition     = sort(keys(databricks_sql_endpoint.team)) == tolist(["dev-analytics", "dev-shared"])
+    condition     = sort(keys(databricks_sql_endpoint.team)) == tolist(["dev-data-science", "dev-shared"])
     error_message = "Each warehouse must be addressed by its name, <env>-<entry>."
   }
 }
@@ -53,7 +53,7 @@ run "name_is_env_then_entry" {
   command = plan
 
   assert {
-    condition     = databricks_sql_endpoint.team["dev-analytics"].name == "dev-analytics"
+    condition     = databricks_sql_endpoint.team["dev-data-science"].name == "dev-data-science"
     error_message = "A warehouse must be named <env>-<entry>."
   }
 
@@ -67,12 +67,12 @@ run "size_and_auto_stop_pass_through" {
   command = plan
 
   assert {
-    condition     = databricks_sql_endpoint.team["dev-analytics"].auto_stop_mins == 10
+    condition     = databricks_sql_endpoint.team["dev-data-science"].auto_stop_mins == 10
     error_message = "auto_stop_mins must reach the warehouse unchanged."
   }
 
   assert {
-    condition     = databricks_sql_endpoint.team["dev-analytics"].cluster_size == "2X-Small"
+    condition     = databricks_sql_endpoint.team["dev-data-science"].cluster_size == "2X-Small"
     error_message = "size must reach the warehouse as cluster_size."
   }
 }
@@ -94,7 +94,7 @@ run "max_clusters_defaults_to_one" {
   command = plan
 
   assert {
-    condition     = databricks_sql_endpoint.team["dev-analytics"].max_num_clusters == 1
+    condition     = databricks_sql_endpoint.team["dev-data-science"].max_num_clusters == 1
     error_message = "A warehouse without max_clusters must keep max_num_clusters = 1."
   }
 
@@ -112,12 +112,12 @@ run "max_clusters_passes_through" {
   }
 
   assert {
-    condition     = databricks_sql_endpoint.team["dev-analytics"].max_num_clusters == 3
+    condition     = databricks_sql_endpoint.team["dev-data-science"].max_num_clusters == 3
     error_message = "max_clusters must reach the warehouse as max_num_clusters."
   }
 
   assert {
-    condition     = databricks_sql_endpoint.team["dev-analytics"].min_num_clusters == 1
+    condition     = databricks_sql_endpoint.team["dev-data-science"].min_num_clusters == 1
     error_message = "A warehouse must still start with one cluster."
   }
 }

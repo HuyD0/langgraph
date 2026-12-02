@@ -253,7 +253,7 @@ Terraform will perform the following actions:
       + schema_id                      = (known after apply)
     }
 
-  # databricks_sql_endpoint.team["dev-analytics"] will be created
+  # databricks_sql_endpoint.team["dev-data-science"] will be created
   + resource "databricks_sql_endpoint" "team" {
       + auto_stop_mins            = 10
       + cluster_size              = "2X-Small"
@@ -267,7 +267,7 @@ Terraform will perform the following actions:
       + max_dbu                   = (known after apply)
       + max_num_clusters          = 1
       + min_num_clusters          = 1
-      + name                      = "dev-analytics"
+      + name                      = "dev-data-science"
       + num_active_sessions       = (known after apply)
       + num_clusters              = (known after apply)
       + odbc_params               = (known after apply)
@@ -364,7 +364,7 @@ Changes to Outputs:
   + catalog_name        = "dev"
   + cluster_policy_id   = (known after apply)
   + warehouse_ids       = {
-      + dev-analytics = (known after apply)
-      + dev-shared    = (known after apply)
+      + dev-data-science = (known after apply)
+      + dev-shared       = (known after apply)
     }
   + warehouse_jdbc_urls = (sensitive value)

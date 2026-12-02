@@ -95,7 +95,10 @@
     const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id);
     const finals = ids.filter((x) => D.checks.byId(x).final), chap = ids.filter((x) => !D.checks.byId(x).final);
     const inFinal = c.final, list = inFinal ? finals : chap, k = list.indexOf(id) + 1;
-    const head = (inFinal ? "FINAL CHECK · " : "CHECK YOURSELF · ") + k + " OF " + list.length;
+    // (D71) one count for the whole card (the final card holds chapter 3's questions, then the final
+    // check's: two counts, "1 of 3" then "1 of 5", read as a wrong number); the question's kind beside it
+    const head = (inFinal ? "FINAL CHECK · " : "CHECK YOURSELF · ") + (i + 1) + " OF " + ids.length;
+    const cat = c.cat ? '<span class="ck-cat">' + esc(c.cat) + "</span>" : "";
     const pick = CK.picks[id];
     const picked = pick != null;
     const opts = c.options
@@ -120,7 +123,7 @@
     }
     return (
       '<div class="ck" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
-      '<p class="ck-head"><span>' + head + '</span><button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
+      '<p class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
       '<p class="ck-q">' + rich(c.q) + "</p>" +
       '<ol class="ck-opts">' + opts + "</ol>" +
       after +

@@ -15,7 +15,7 @@
   const CAMS = {
     // deep.0: the service pile's plug close, the arch behind it; a phone: the plug above the card
     plugClose: CAM([-2.4, 0.9, 1.1], 5.6, 12, -22, PHS([-2.6, 0.8, 1.2], 10, 18, -40, -200)),
-    // deep.1 to deep.4: the plug at the lower left, the arch in the middle, dev-analytics at the right,
+    // deep.1 to deep.4: the plug at the lower left, the arch in the middle, dev-data-science at the right,
     // all under the docked screen, the arch's face a little to you; a phone: the same line, further
     apiGate: CAM([-0.75, 0.5, 0.6], 11, 16, -24, PHS([-1.3, 0.6, 0.85], 17, 20, -36, -10)),
     // deep.3: the same, nearer the pile (the two chips that meet there)
@@ -26,7 +26,7 @@
     // deep.5: the plug and the road to the arch, from a little above
     // (Version 12 review: a phone looks at the middle of the stones, the plug above them)
     lacks: CAM([-2.1, 0.0, 1.8], 9, 32, -22, PHS([-1.75, 0.3, 1.95], 11, 46, 30, 30)),
-    // deep.6: both small things by dev-analytics, the pile and the small record card beside it; a
+    // deep.6: both small things by dev-data-science, the pile and the small record card beside it; a
     // phone looks along the line from the pile's side (its screen is a strip here: the check's
     // sheet rises in the hold, under the two small things)
     // (Version 12 review: a phone looks at the two small things side by side, each under its label)
@@ -84,6 +84,7 @@
         mood: "hood",
         cam: "apiGate",
         zone: false,
+        path3: [2, 3], // (review) a plan in Spacelift reading Databricks
         dur: 11,
         term: {
           word: "API",
@@ -98,6 +99,7 @@
         mood: "hood",
         cam: "apiGate",
         zone: false,
+        path3: [2, 3], // (review) a plan in Spacelift reading Databricks
         dur: 11,
       },
       {
@@ -108,6 +110,7 @@
         mood: "hood",
         cam: "apiGateRead",
         zone: false,
+        path3: [2, 3], // (review) a plan in Spacelift reading Databricks
         dur: 10,
       },
       {
@@ -117,6 +120,7 @@
         mood: "hood",
         cam: "apiGateEdit",
         zone: false,
+        path3: [2, 3], // (review) a plan in Spacelift reading Databricks
         dur: 10,
       },
       {
@@ -126,6 +130,7 @@
         mood: "hood",
         cam: "lacks",
         zone: false,
+        path3: [2, 3], // (review) a plan in Spacelift reading Databricks
         dur: 11,
         term: {
           word: "data source",
@@ -140,6 +145,7 @@
         mood: "hood",
         cam: "twoWays",
         zone: false,
+        path3: [2, 3], // (review) a plan in Spacelift reading Databricks
         dur: 12,
         term: {
           word: "generic REST provider",
@@ -199,7 +205,7 @@
           ] })).from(null);
         return;
       }
-      // (dev-shared, not in the subject, dims hard: the calls go to dev-analytics)
+      // (dev-shared, not in the subject, dims hard: the calls go to dev-data-science)
       o.subject(["stack.service", "plug", "unit.analytics"], 0.12);
       o.plug(1, 0.6);
       o.arch(1, 1, b === 1 ? 1 : 0.4);
@@ -269,7 +275,7 @@
         if (!(unit.exist > 0)) unit.plan = 1;
         if (rd >= 1) Object.assign(unit, { state: "running" });
         else if (make >= 1) Object.assign(unit, { state: "starting" });
-        o.units.analytics.set(unit).name(make > 0.3 ? (rd >= 1 ? "dev-analytics · Running" : "dev-analytics") : false);
+        o.units.analytics.set(unit).name(make > 0.3 ? (rd >= 1 ? "dev-data-science · Running" : "dev-data-science") : false);
         o.change.record({ shared: 1, analytics: rep >= 1 ? 1 : 0 });
         // the reply chip "id" rides back through the arch to the pile, where Terraform records it
         if (rep > 0 && rep < 1) o.say(0, "reply: its id", up(o.along(back, rep), 0.3), 1);
@@ -285,7 +291,7 @@
         const replyOn = rep >= 1;
         const body = (wide) => [
           { t: wide ? CREATE : "`POST …/api/2.0/sql/warehouses`", gloss: wide ? "signed in as the stacks' machine account" : undefined, id: "req" },
-          { t: '`"name": "dev-analytics",`', id: "f-name" },
+          { t: '`"name": "dev-data-science",`', id: "f-name" },
           { t: '`"cluster_size": "2X-Small",`', gloss: "your `size`", hot: go > 0 && !replyOn ? "plain" : undefined, id: "f-size" },
           { t: '`"auto_stop_mins": 10,`', gloss: "your `auto_stop_mins`", id: "f-stop" },
         ].concat(wide
@@ -330,7 +336,7 @@
         const noted = (wide) => ({ t: wide ? "Note: Objects have changed outside of Terraform" : "Objects have changed outside of Terraform", dim: true, wait: meet < 0.6, id: "plan-note" });
         const body = (wide) => [
           { t: wide ? READ : "`GET …/sql/warehouses/0000000000000002`", gloss: wide ? "signed in as the stacks' machine account" : undefined, id: "req" },
-        ].concat(wide ? [{ t: '`"name": "dev-analytics",`', dim: true, id: "f-name" }] : [])
+        ].concat(wide ? [{ t: '`"name": "dev-data-science",`', dim: true, id: "f-name" }] : [])
           .concat([
             { t: '`"auto_stop_mins": 0,`', hot: ans ? "amber" : undefined, gloss: "the file says 10", id: "f-stop" },
             { t: '`"state": "RUNNING",`', dim: true, id: "f-state" },
@@ -365,7 +371,7 @@
         const sent = go > 0, done = rep >= 1;
         const body = (wide) => [
           { t: wide ? EDIT : "`POST …/0000000000000002/edit`", gloss: wide ? "signed in as the stacks' machine account" : undefined, id: "req" },
-          { t: '`"name": "dev-analytics",`', dim: true, id: "f-name" },
+          { t: '`"name": "dev-data-science",`', dim: true, id: "f-name" },
           { t: '`"cluster_size": "2X-Small",`', dim: true, id: "f-size" },
           { t: '`"max_num_clusters": 3,`', typed: true, hot: sent ? "plain" : undefined, gloss: "the change", id: "f-max" },
           { t: '`"auto_stop_mins": 10,`', dim: true, id: "f-stop" },

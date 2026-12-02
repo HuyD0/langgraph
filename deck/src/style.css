@@ -42,10 +42,10 @@
   --bone: #cdc9de;
   --plate: #151424;
   /* the four zones' inks (Deck.zones): used for a zone's mark and name only, never for a meaning */
-  --z-github-ink: #b7c3a2;
-  --z-spacelift-ink: #bfb5d9;
-  --z-azure-ink: #749fb4;
-  --z-databricks-ink: #b8937a;
+  --z-github-ink: #5fed83;
+  --z-spacelift-ink: #b79cff;
+  --z-azure-ink: #5ea0ef;
+  --z-databricks-ink: #ff8f78;
 
   --head: "Kaisei Tokumin", Georgia, serif;
   --moment: "Yuji Boku", "Kaisei Tokumin", Georgia, serif;
@@ -170,6 +170,22 @@ body.mode-detail #act { color: var(--accent); }
 #pips i.was { background: var(--muted); }
 #pips i.on { background: var(--fg); }
 
+/* (D65) where this step is: three stops from file to warehouse, the step's own lit */
+#path3 { list-style: none; margin: 0 auto; padding: 0; display: flex; align-items: center; gap: 6px; min-width: 0; pointer-events: none; }
+#path3[hidden] { display: none; }
+#path3 li { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 7px; border-radius: 999px; border: 1px solid var(--line); background: rgba(19, 18, 28, 0.72); color: var(--muted); font: 500 14px/1 var(--body); white-space: nowrap; }
+#path3 li + li::before { content: ""; width: 14px; height: 1px; margin: 0 6px 0 -14px; background: var(--line); }
+#path3 li i { flex: none; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--sunk); font: 700 14px/1 var(--mono); font-style: normal; color: var(--muted); }
+#path3 li b { font-weight: 600; }
+#path3 li.on { border-color: var(--track); color: var(--fg); background: rgba(19, 18, 28, 0.92); box-shadow: 0 0 0 3px rgba(52, 216, 196, 0.16); }
+#path3 li.on i { background: var(--track); color: #04201d; }
+#path3 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* (review) the plain words from 1500px; the names from 1200px; below that only the lit stop names
+   itself; below 1010px the zone chip stands in (measured: the path met the rail from 761 to 1000) */
+@media (min-width: 1010px) { #eyebrow.has-path3 #zone { display: none; } }
+@media (max-width: 1499px) { #path3 li .p3w { display: none; } }
+@media (max-width: 1199px) { #path3 li:not(.on) b { display: none; } #path3 li { padding-right: 7px; } #path3 li.on { padding-right: 12px; } }
+@media (max-width: 1009px) { #path3 { display: none; } }
 #rail { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 2px; pointer-events: auto; transition: opacity 0.4s; }
 #rail button {
   all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 8px;
@@ -645,6 +661,8 @@ body.still .pp-caret { opacity: 1; }
 .pp-zone svg { flex: none; width: 16px; height: 16px; }
 .pp-zone b { font-weight: inherit; }
 /* at the header's right: the clock, then the tag. Together they wrap under the title when it is long */
+.pp-link { pointer-events: auto; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-block: -10px; padding-inline: 4px; font: 600 14px/1.35 var(--body); color: var(--accent, #8fb4ff); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.pp-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 6px; }
 .pp-right { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
 .pp-clock { flex: none; font: 600 14px/1.35 var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
 /* a long tag ("printed by Terraform, offline, with pretend providers") wraps inside its header */
@@ -957,7 +975,7 @@ body.still .sg-arc { animation: none; }
 /* the editor, wide: the repo's file list beside the code */
 .pp-ed { display: grid; grid-template-columns: minmax(150px, 27%) minmax(0, 1fr); align-items: stretch; padding-right: 0 !important; }
 .sc-tree { display: flex; align-items: baseline; gap: 6px; padding: 0 10px 0 2px; border-right: 1px solid var(--line); font: 400 14px/1.55 var(--body); color: var(--muted); }
-.sc-tree .sc-tn { min-width: 0; padding-left: calc(var(--in, 0) * 0.6em); overflow-wrap: anywhere; }
+.sc-tree .sc-tn { flex: 1 1 auto; min-width: 0; padding-left: calc(var(--in, 0) * 0.6em); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* (D65) one line each: a wrapped name opened gaps in the code beside it */
 .sc-tree.dim { color: var(--tool-muted); }
 .sc-tree.head { font-weight: 600; color: var(--fg); }
 .sc-tree.sel { color: var(--fg); background: rgba(205, 201, 222, 0.08); }
@@ -1237,6 +1255,26 @@ body[data-card="mission"] #count, body[data-card="mission"] #pips { display: non
 
 /* ---- a question: "Think first · pick one" in the track ink (never the blue of a move) ---- */
 #choice[data-kind="predict"] .lead { justify-self: start; display: inline-flex; padding: 5px 9px; border-radius: 999px; background: rgba(52, 216, 196, 0.12); color: var(--track-ink); }
+/* (D69) a question must look like one: its choices sit in one framed block in the track ink, each
+   with its number badge, and a dot beats by "Your turn" until an answer is picked */
+#choice[data-kind="predict"] { padding: 10px; border-radius: 16px; background: rgba(7, 7, 15, 0.86); box-shadow: inset 0 0 0 1px rgba(52, 216, 196, 0.38), 0 6px 22px rgba(7, 7, 15, 0.5); }
+#choice[data-kind="predict"] .lead { align-items: center; gap: 7px; }
+#choice .q-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--track-ink); animation: q-beat 1.6s ease-in-out infinite; }
+body.picked #choice .q-dot { animation: none; }
+@keyframes q-beat { 0%, 100% { box-shadow: 0 0 0 0 rgba(52, 216, 196, 0.6); } 50% { box-shadow: 0 0 0 7px rgba(52, 216, 196, 0); } }
+#choice[data-kind="predict"] ol button { border-color: rgba(52, 216, 196, 0.5); border-radius: 12px; }
+#choice[data-kind="predict"] ol button:not(:disabled):hover { border-color: var(--track-ink); }
+#choice[data-kind="predict"] ol button:not(.right):not(.wrong) kbd { background: rgba(52, 216, 196, 0.16); color: var(--track-ink); }
+@media (max-width: 760px) {
+  #choice[data-kind="predict"] { padding: 8px; }
+  #choice[data-kind="predict"] ol kbd { display: grid; width: 22px; height: 22px; }
+  #choice[data-kind="predict"] ol button { justify-content: flex-start; text-align: left; }
+}
+/* (D69) while a question is open the scene and its labels fall back; the code panel and the
+   choices stay sharp. The answer brings the scene back. */
+#stage, #labels { transition: filter 0.45s ease, opacity 0.45s ease; }
+body.asking #stage { filter: blur(3px) brightness(0.55) saturate(0.8); }
+body.asking #labels { opacity: 0.35; filter: blur(1.5px); }
 #choice .why.told { background: #0e2422; box-shadow: inset 0 0 0 1px rgba(52, 216, 196, 0.3); color: var(--fg); }
 #choice .why .lbl { display: block; margin-bottom: 3px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); }
 @media (max-width: 760px) {
@@ -1348,7 +1386,8 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 /* (Version 8, ROUND8.md D47; ROUND8-INTERACTION 5.5) Check yourself and the final check: track ink,
    never the blue of "Your move" nor the chip of "Think first" */
 .ck { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(140, 207, 197, 0.35); background: rgba(12, 11, 20, 0.6); }
-.ck-head { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; color: var(--track-ink); }
+.ck-cat { margin-right: auto; padding: 2px 8px; border-radius: 999px; background: rgba(52, 216, 196, 0.12); font: 600 12px/1.4 var(--body); letter-spacing: 0; color: var(--fg); white-space: nowrap; }
+.ck-head { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; color: var(--track-ink); }
 .ck-skip { min-height: 32px; padding: 4px 10px; border: 0; background: none; color: var(--muted); font: 500 13px/1 var(--body); letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 8px; }
 .ck-skip:focus-visible, .ck button:focus-visible, #ckback:focus-visible { outline: 2px solid var(--track-ink); outline-offset: 2px; }
 .ck-q { margin: 0; font: 600 15px/1.4 var(--body); color: var(--fg); }
@@ -1703,4 +1742,14 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
   .mb-zones { height: 46px; }
   .mb-zn { letter-spacing: 0.03em; }
   .mb-zn br.ph { display: inline; }
+}
+
+/* (D65) mid-size windows: below 1200px the editor drops its file list (the title names the file);
+   below 1440px a gloss stands whole on its own line under its code line, never cut (review: the ellipsis lost words) */
+@media (max-width: 1199px) {
+  .pp-ed { grid-template-columns: minmax(0, 1fr); }
+  .pp-ed > .sc-tree { display: none; }
+}
+@media (max-width: 1439px) {
+  #boards .pp-gloss { display: block; white-space: normal; text-indent: 0; }
 }
