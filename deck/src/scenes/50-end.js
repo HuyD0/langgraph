@@ -43,7 +43,7 @@
           kind: "final",
           title: "Mission complete.",
           // (deck 7 round 2) the mission's two tasks are said done, before what you can now do
-          last: "The analytics team has its warehouse, and it adds clusters when it's busy. Now you can change the platform safely.",
+          last: "The data science team has its warehouse, and it adds clusters when it's busy. Now you can change the platform safely.",
           // (Version 12, D51 point 3) the way into Go deeper (60-deeper.js); its minutes are computed
           deeper: "What the provider sends to Databricks, and how to read a run. Optional, about 3 minutes.",
         },

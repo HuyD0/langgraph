@@ -57,7 +57,7 @@ const W = (SC.WORDS = {
   // the two mistake copies of the file: their keys are looked up by their ending (keyOf)
   typo: "mistyped-key/config-repo/environments/dev/platform-team/warehouses.yml",
   rename: "renamed-key/config-repo/environments/dev/platform-team/warehouses.yml",
-  ticket: "the analytics team needs a SQL warehouse in __DECK_ENV_DEV__",
+  ticket: "the data science team needs a SQL warehouse in __DECK_ENV_DEV__",
   terraformName: "`databricks_sql_endpoint` is Terraform's name for a SQL warehouse",
   teammateOnly: "a teammate confirms, not the author",
 });
@@ -1156,7 +1156,7 @@ SC.run = function (o) {
   }
   // the deck's own rows (notes): at the top, under the title; at the end, under everything
   const notes = (o.notes || []).map((n, i) => ({ row: "say", t: n.t, typed: n.typed || undefined, id: n.id || "note-" + i, wait: n.wait || undefined, _part: "note", _at: n.at === "end" ? "end" : "top", phone: n.phone }));
-  // (Version 8, D46; D62) the analytics team's entry in its warehouses file, block style: its name's
+  // (Version 8, D46; D62) the data science team's entry in its warehouses file, block style: its name's
   // line (7, dim) and the one line added under it (10, blue: from the capture's scratch copy, FACTS-R8 10.3)
   if (o.config) {
     const cf = o.config, no = cf.line || 7, raw = lineOf(W.file, no) || "";

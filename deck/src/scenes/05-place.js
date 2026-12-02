@@ -88,13 +88,19 @@
       why: "No run applies on its own: autodeploy is off on every stack. The plan waits for a teammate's Confirm, and until then nothing in Databricks changes.", replay: ["path.5", "path.6"] },
     { id: "C1.3", q: "Your pull request's plan says 1 to add. What makes the warehouse?", options: ["Confirm its proposed run", "The merge's tracked run", "Trigger the admin stack"], answer: 1,
       why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on __DECK_ENV_DEV__'s stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", replay: ["path.3", "path.5"] },
+    // (D64) the stack's settings and the config files, apart (path.4's "stack")
+    { id: "C1.4", q: "Which says the branch a stack runs from?", options: ["Your team's warehouses file", "The stack's settings", "__DECK_ENV_DEV__'s env.yml"], answer: 1,
+      why: "Config files say what to make; a stack's settings say how it runs: its repo, its branch, its folder. The admin stack keeps those settings, apart from the config.", replay: ["path.4"] },
     // chapter 2's, on job.10 (a story step: its own sheet, after the picture)
-    { id: "C2.1", q: "An entry says `max_cluster: 3`, missing its s. What happens?", options: ["The config check rejects it", "It merges and does nothing", "Its warehouse gets 3"], answer: 1,
-      why: "The config check reads only top-level names, and the code ignores a key it doesn't offer. Its plan says No changes, the clue to catch in review; merged, nothing changes.", replay: ["path.3", "job.1"] },
+    { id: "C2.1", q: "An entry says `max_cluster: 3`, missing its s. What happens?", options: ["The config check rejects it", "It merges and does nothing", "Its warehouse gets 3"], answer: 0,
+      why: "Terraform would skip a key the code doesn't read, but the config check knows every key the code reads, so it fails the pull request: fix the typo before it merges.", replay: ["path.3", "job.1"] },
     { id: "C2.2", q: "If your default had been 3, which plans would change?", options: ["__DECK_ENV_DEV_CAP__'s, UAT's and prod's", "None until a team asks", "Only __DECK_ENV_DEV__'s, where you tested"], answer: 0,
       why: "Every environment, prod included, runs the same runbook code, and an entry that leaves the option out gets the default. Each one's next plan would go from 1 to 3.", replay: ["job.5", "job.8"] },
-    { id: "C2.3", q: "The analytics team asked for more clusters. How do you know it worked?", options: ["The run finished applying", "Its page says Max 3", "3 running, when it's busy"], answer: 2,
+    { id: "C2.3", q: "Data science asked for more clusters. How do you know it worked?", options: ["The run finished applying", "Its page says Max 3", "3 running, when it's busy"], answer: 2,
       why: "A finished run and the Max setting only say what should happen. While it was busy, the warehouse's page showed 3 clusters running, and the queue drained.", replay: ["job.9", "job.10"] },
+    // (D64) the two layers (job.2)
+    { id: "C2.4", q: "__DECK_ENV_DEV_CAP__'s workspace needs a bigger network. Whose code changes?", options: ["The service stack's", "The __DECK_REPO_MODULE_TITLE__'s", "Your team's warehouses file"], answer: 1,
+      why: "The network is part of the workspace itself, which the foundation stack makes with the __DECK_REPO_MODULE_TITLE__'s code. The service stack only fills the workspace.", replay: ["job.2"] },
     // chapter 3's, then the final check's, on end.0's card (one at a time: no why answers a later one)
     { id: "C3.1", q: "A plan sets `size` to 2X-Small, its file's value for months. Why?", options: ["The record lost its size", "A change in the UI", "A newer provider version"], answer: 1,
       why: "The file hasn't changed, so someone changed the warehouse outside the files, usually in the UI. That's drift: ask who changed it, and why.", replay: ["manual.0", "manual.1"] },
@@ -763,7 +769,7 @@
       R.labels["chip." + id] = kit.label2d("1", { parent: group, at: R.units[id].at("blocks"), size: narrow ? 15 : 16, color: "fg", bg: "plate", valign: "bottom", offset: [0, -10] });
       R.labels["chip." + id]._base = "1";
     }
-    // ---- P12 the three regions of "where a feature goes": dashed bone outlines on the ground ----
+    // ---- P12 the regions of job.2 (the workspace, the account, the module): outlines on the ground ----
     const yz = L.zones.databricks, sz = L.zones.spacelift, mr = L.repos.module, fp = L.stacks.foundation;
     const rect = (x0, z0, x1, z1, y) => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [x0, y, z0]];
     const REG = {
@@ -1091,6 +1097,8 @@
         "card.front": R.tray.at("name"),
         // the provider's plug on the service pile, the stand-in on the page, the yard's front
         "plug.service": plugAt("service"), mock: mockAt,
+        // (D63) the module repo's top and the foundation pile's: job.2's module -> foundation line
+        "module.top": L.repos.module.top, "foundation.top": L.stacks.foundation.top,
         yard: [L.zones.databricks.x, L.zones.databricks.top + 0.1, L.zones.databricks.z + L.zones.databricks.d / 2 - 0.3],
         // (Version 8) the runbook repo's branch line and main; your Spacelift desk's monitor
         "branch.code": branchCode, "main.code": mainCode,
@@ -1168,13 +1176,15 @@
     // (the two labels of path.4 stood edge to edge over their piles: each leans away from the other)
     lab("service", "service stack", L.stacks.service.top, { offset: [30, -22] });
     lab("admin", "admin stack", L.stacks.admin.top, { offset: [-26, -10] });
+    // (D63) job.2's two layers: the pile that builds the workspace, named where the module repo's line lands
+    lab("foundation", "foundation stack", L.stacks.foundation.top, { offset: [-30, -10] });
     lab("plug", "databricks provider", [sv.at[0] + 0.25, sv.at[1] + sv.h * 0.45, sv.at[2] + sv.d / 2], { valign: "middle", align: "left", offset: [12, 0] });
     // (Version 8) the stand-in, its label at its left (its ticks stand over it)
     // (deck 6: at its left the label sat on the config repo's files, so that repo read as the
     // stand-in; now it hangs under the plug, on the page in front of it)
     lab("mock", "stand-in", [mockAt[0], L.zones.github.top, mockAt[2] + 0.55], { valign: "top", offset: [0, 6] });
     lab("card", "state", R.tray.at("name"), { valign: "top", offset: [0, 8] }); // (path.7: "state"; the record card)
-    lab("empty", "the analytics team's warehouse goes here", L.bays.analytics.front, { valign: "top", offset: [0, 10] });
+    lab("empty", "the data science team's warehouse goes here", L.bays.analytics.front, { valign: "top", offset: [0, 10] });
     // a unit's own labels: "queries waiting" over dev-analytics' queue, and one on its tag chip
     // ("new tag", "key: analytics"): o.label("queue", 1), o.label("tag", "key: analytics")
     lab("queue", "queries waiting", R.units.analytics.at("queue"), { valign: "top", offset: [0, 16] });
@@ -1453,7 +1463,7 @@
     // in front of it), module ("module repo"), branch ("your branch", the runbook repo's branch
     // line), main ("`main`: the merged files"), service ("service stack"), admin ("admin stack"),
     // plug ("databricks provider"), mock ("stand-in"), card ("state", the record card), empty
-    // ("the analytics team's warehouse goes here"), queue ("queries waiting", over dev-analytics'
+    // ("the data science team's warehouse goes here"), queue ("queries waiting", over dev-analytics'
     // queue), tag ("new tag", on dev-analytics' tag chip; "key: analytics" with a string), and
     // (Version 7) pr ("config pull request", riding on the config repo's small pull request),
     // ghost ("someone else's run · + your change", riding with o.ghostRun), creature ("the

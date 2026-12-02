@@ -77,18 +77,18 @@
         cine: { keys: [[0, "queueCard"], [1, "queueCardIn"]], bars: [0, 1] },
         zone: "databricks",
         dur: 6,
-        check: ["C1.1", "C1.2", "C1.3"],
+        check: ["C1.1", "C1.2", "C1.3", "C1.4"],
         card: {
           kind: "chapter",
           goal: 2,
           title: "Add a new option to the code",
-          youll: "A week later, the analytics team's warehouse is slow when busy. The __DECK_REPO_RUNBOOK_TITLE__'s code has no option for more clusters, so you'll add one.",
+          youll: "A week later, the data science team's warehouse is slow when busy. The __DECK_REPO_RUNBOOK_TITLE__'s code has no option for more clusters, so you'll add one.",
         },
       },
       {
-        words: "An entry can only use options the __DECK_REPO_RUNBOOK_TITLE__'s code has.",
-        caption: "Terraform skips a line the code doesn't read, like `max_clusters: 3`.",
-        note: "Your entry uses `size`, one of the code's options. Every environment, prod included, runs this same code, so a change to it reaches them all. It has no option for more clusters yet.",
+        words: "Adding `max_clusters: 3` to your entry does nothing.",
+        caption: "The code reads only `size` and `auto_stop_mins`, not this new line.",
+        note: "Your chapter 1 entry sets `size` and `auto_stop_mins`, the two options the __DECK_REPO_RUNBOOK_TITLE__'s code reads. Add `max_clusters: 3` and nothing reads it, so nothing changes. The config check on your pull request flags it.",
         mood: "github",
         cam: "sockets",
         camFrom: "yard",
@@ -101,8 +101,8 @@
       },
       {
         words: "A warehouse option goes in the service layer's code.",
-        caption: "The service layer: the runbook code that service stacks run.",
-        note: "The table shows where each kind of feature goes. A warehouse is inside a workspace, so its option goes in the service layer: the part of the __DECK_REPO_RUNBOOK_TITLE__'s code that service stacks run.",
+        caption: "A warehouse lives inside the workspace, so the service stack makes it.",
+        note: "Each environment is built in two steps: first the foundation stack makes the workspace, with the __DECK_REPO_MODULE_TITLE__'s code. Then the service stack fills it, with the __DECK_REPO_RUNBOOK_TITLE__'s code. A warehouse goes inside, so its option is service code.",
         mood: "survey",
         cam: "regions",
         zone: false,
@@ -113,6 +113,9 @@
         }, {
           word: "__DECK_REPO_MODULE_TITLE__",
           means: "the repo holding the workspace module, the code for a workspace itself: its network, its storage, the workspace",
+        }, {
+          word: "foundation stack",
+          means: "the stack that makes an environment's workspace in Azure with the __DECK_REPO_MODULE_TITLE__'s code; the service stack runs after it",
         }],
       },
       {
@@ -202,7 +205,7 @@
         dur: 10,
       },
       {
-        words: "The analytics team asks for up to 3 clusters.",
+        words: "The data science team asks for up to 3 clusters.",
         map: ["go none@0.12-0.2", "go config@0.2-0.26", "go service@0.26-0.56", "plan analytics~change:analytics@0.56-0.86"], // the minimap (34-map.js, D54)
         caption: "The plan shows the same warehouse changed in place: up to 3 clusters.",
         note: "You add `max_clusters: 3` to their entry, through the same steps as in chapter 1: a config pull request, a merge, then a tracked run on __DECK_ENV_DEV__'s stacks. A teammate checks its plan and confirms it.",
@@ -232,7 +235,7 @@
         // drains; back out as it shrinks. (No amber frame: the warehouse's own amber edges say "changed in
         // place"; the frame's amber is the drift's alarm alone)
         cine: { keys: [[0, "yard"], [0.18, "queue"], [0.38, "queue"], [0.5, "queueIn", "push"], [0.72, "queueIn"], [0.86, "queue"]], bars: [0.18, 0.9] },
-        check: ["C2.1", "C2.2", "C2.3"],
+        check: ["C2.1", "C2.2", "C2.3", "C2.4"],
       },
     ],
     update(s, o) {
@@ -259,7 +262,7 @@
         const a = U.seq(p, 0.06, 0.16), ph = o.isPhone();
         // (V9, D55: a phone names the two cards themselves, "config repo · YAML", "runbook repo · HCL":
         // the piles' own nameplates stood at the screen's edges there)
-        o.entry("config.big", { a, label: p < 0.4 ? "the analytics team's entry" : ph ? "__DECK_REPO_CONFIG_TITLE__ · YAML" : 0, stray: U.seq(p, 0.4, 0.88) });
+        o.entry("config.big", { a, label: p < 0.4 ? "the data science team's entry" : ph ? "__DECK_REPO_CONFIG_TITLE__ · YAML" : 0, stray: U.seq(p, 0.4, 0.88) });
         o.codeCard("code.big", { a, sockets: BEFORE, label: ph && p > 0.15 ? "__DECK_REPO_RUNBOOK_TITLE__ · HCL" : 0, lit: { size: U.seq(p, 0.3, 0.36), auto_stop_mins: U.seq(p, 0.38, 0.44) } });
         if (ph) o.label("config", 0).label("code", 0);
         // (review M5) the first pin once the camera has come to rest
@@ -270,24 +273,25 @@
         return;
       }
       if (b === 2) {
-        // where a feature goes: inside a workspace (the service layer); the whole account (the
-        // service layer too, at account level); the workspace itself (the module). Lit in turn
-        o.focus({ github: 0.6, spacelift: 0.6, databricks: 1, azure: 0.4 });
-        o.subject(["unit.shared", "unit.analytics", "stack.service", "repo.code", "repo.module", "stack.foundation"]);
-        const a1 = U.seq(p, 0.12, 0.3), a2 = U.seq(p, 0.36, 0.52), a3 = U.seq(p, 0.58, 0.74);
-        const back = U.seq(p, 0.8, 0.9);
-        // (review S5) the current region at full strength, the other two at a quarter
-        o.region("workspace", a1 * (1 - 0.75 * U.seq(p, 0.36, 0.44) + 0.75 * back));
-        o.region("account", a2 * (1 - 0.75 * U.seq(p, 0.58, 0.66)));
-        o.region("module", a3 * (1 - 0.75 * back));
-        o.stack("service", back);
-        o.repo("code", back);
-        const n = p < 0.12 ? 0 : p < 0.36 ? 1 : p < 0.58 ? 2 : 3;
-        o.screen.show(SCR.card({ title: "where a feature goes", tag: "an illustration", n, hot: p >= 0.8 ? 0 : undefined,
+        // (D63) two layers, one row each, lit in turn: 1. the foundation stack makes the workspace with
+        // the module repo's code (a line from one to the other); 2. the service stack fills it with the
+        // runbook repo's code. A warehouse is inside the workspace, so its option is service code
+        o.focus({ github: 0.6, spacelift: 0.7, databricks: 1, azure: 0.5 });
+        o.subject(["repo.module", "stack.foundation", "repo.code", "stack.service", "unit.shared", "unit.analytics"]);
+        const a1 = U.seq(p, 0.1, 0.3), a2 = U.seq(p, 0.5, 0.66), off1 = U.seq(p, 0.46, 0.56);
+        o.region("module", a1 * (1 - off1));
+        o.repo("module", a1 * (1 - 0.6 * off1)).stack("foundation", a1 * (1 - 0.6 * off1));
+        if (a1 > 0) o.change.link(["module.top", "foundation.top"], a1, { color: "boneLight", thickness: 0.04, alpha: 0.95 * (1 - 0.6 * off1), arrow: true });
+        o.region("workspace", a2);
+        o.stack("service", a2).repo("code", a2);
+        // (a phone: the card's rows name both stacks; no room for more names on the picture)
+        const ph = o.isPhone();
+        o.label("foundation", !ph && a1 > 0.5 && off1 < 0.5 ? 1 : 0).label("service", !ph && a2 > 0.5 ? 1 : 0);
+        const n = p < 0.1 ? 0 : p < 0.5 ? 1 : 2;
+        o.screen.show(SCR.card({ title: "two layers, two stacks", tag: "an illustration", n, hot: p >= 0.8 ? 1 : undefined,
           rows: [
-            { name: "inside a workspace", t: "warehouses, clusters, catalogs of tables → the service layer", wide: ["at workspace level"], id: "row-ws" },
-            { name: "the whole account", t: "groups, who may enter a workspace → the service layer too", wide: ["at account level"], id: "row-acct" },
-            { name: "the workspace itself", t: "its network, its storage → the workspace module, its own repo", id: "row-mod" },
+            { name: "1 · foundation stack", t: "makes the workspace: its network, its storage · code: the __DECK_REPO_MODULE_TITLE__", id: "row-fnd" },
+            { name: "2 · service stack", t: "fills it: warehouses, clusters, catalogs, groups · code: the __DECK_REPO_RUNBOOK_TITLE__", id: "row-svc" },
           ] })).from(null);
         return;
       }
@@ -446,13 +450,13 @@
         return;
       }
       if (b === 9) {
-        // the new option used: the analytics team's entry gains one line, which pins into the now-solid
+        // the new option used: the data science team's entry gains one line, which pins into the now-solid
         // third socket where chapter 2's first thread found nothing (job.1 reversed)
         o.focus("github");
         o.subject(["repo.config", "repo.code"]);
         const grow = U.seq(p, 0.12, 0.3);
         const ph = o.isPhone();
-        o.entry("config.big", { bars: grow > 0.5 ? 4 : 3, label: p < 0.6 ? "the analytics team's entry" : ph ? "__DECK_REPO_CONFIG_TITLE__ · YAML" : 0 });
+        o.entry("config.big", { bars: grow > 0.5 ? 4 : 3, label: p < 0.6 ? "the data science team's entry" : ph ? "__DECK_REPO_CONFIG_TITLE__ · YAML" : 0 });
         o.codeCard("code.big", { sockets: MERGED, label: ph ? "__DECK_REPO_RUNBOOK_TITLE__ · HCL" : 0, lit: { size: 1, auto_stop_mins: 1, max_clusters: p > 0.62 ? 1 : 0 } });
         if (ph) o.label("config", 0).label("code", 0);
         o.pin(1, "size", 1);

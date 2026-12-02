@@ -281,7 +281,7 @@
       {
         words: "A teammate renamed an entry. What do you do with the run?",
         map: ["ping config", "plan yard~destroy:analytics,add:spare"], // the minimap (34-map.js, D54)
-        note: "Thursday, a teammate renamed the entry `analytics` to `analytics-team`. Its pull request's plan showed the destroy, but nobody caught it, and it merged. Its tracked run waits for you, while the analytics team uses `dev-analytics`.",
+        note: "Thursday, a teammate renamed the entry `analytics` to `analytics-team`. Its pull request's plan showed the destroy, but nobody caught it, and it merged. Its tracked run waits for you, while the data science team uses `dev-analytics`.",
         mood: "held",
         cam: "stall",
         zone: "spacelift",
@@ -289,7 +289,7 @@
         predict: {
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
-          why: "The plan would destroy `dev-analytics`: a new entry name means a new warehouse name, so a new warehouse. Confirm deletes the one the analytics team uses, and renaming back only makes another; Discard changes nothing.",
+          why: "The plan would destroy `dev-analytics`: a new entry name means a new warehouse name, so a new warehouse. Confirm deletes the one the data science team uses, and renaming back only makes another; Discard changes nothing.",
         },
       },
       {

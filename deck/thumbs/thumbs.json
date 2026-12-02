@@ -8,42 +8,42 @@
     "end": {
       "file": "50-end.js",
       "beats": 1,
-      "hash": "451da738dd49"
+      "hash": "7c41c1cfbcf4"
     },
     "job": {
       "file": "30-feature.js",
       "beats": 11,
-      "hash": "d2b762395576"
+      "hash": "04c419098c6b"
     },
     "manual": {
       "file": "40-mistakes.js",
       "beats": 2,
-      "hash": "29c7233ed8dd"
+      "hash": "2e67421fde39"
     },
     "merge": {
       "file": "40-mistakes.js",
       "beats": 2,
-      "hash": "29c7233ed8dd"
+      "hash": "2e67421fde39"
     },
     "mission": {
       "file": "10-mission.js",
       "beats": 1,
-      "hash": "2528414c1d2c"
+      "hash": "6df7ba7ec379"
     },
     "path": {
       "file": "20-path.js",
       "beats": 8,
-      "hash": "56e89f13d0e7"
+      "hash": "46f206cfbcc9"
     },
     "rename": {
       "file": "40-mistakes.js",
       "beats": 3,
-      "hash": "29c7233ed8dd"
+      "hash": "2e67421fde39"
     },
     "trouble": {
       "file": "40-mistakes.js",
       "beats": 1,
-      "hash": "29c7233ed8dd"
+      "hash": "2e67421fde39"
     }
   }
 }

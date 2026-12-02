@@ -78,7 +78,7 @@
           kind: "chapter",
           goal: 1,
           title: "From a file to a warehouse",
-          youll: "The analytics team asked for a SQL warehouse. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
+          youll: "The data science team asked for a SQL warehouse. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
         },
       },
       {
@@ -217,12 +217,12 @@
       o.units.shared.set({ state: "running" });
       unitScale(o, "analytics", 1);
       if (b === 0) {
-        // an empty place waits for the analytics team's warehouse: its outline draws round and glows once
+        // an empty place waits for the data science team's warehouse: its outline draws round and glows once
         o.focus({ databricks: 1, azure: 0.5, spacelift: 0, github: 0 });
         o.subject(["unit.analytics"]);
         o.change.record({}); // (review M2) no teal thread before path.7 introduces it
         o.bay("analytics", U.seq(p, 0.1, 0.5) * (1 + 0.6 * Math.sin(Math.PI * U.seq(p, 0.5, 0.8))));
-        o.label("empty", "the analytics team's warehouse goes here");
+        o.label("empty", "the data science team's warehouse goes here");
         return;
       }
       if (b === 1) {
