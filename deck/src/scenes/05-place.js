@@ -3209,6 +3209,7 @@
     // phone too (path.1: GitHub and Databricks name themselves, Spacelift and Azure dim and unnamed;
     // path.7: Azure names itself under the record card); otherwise a phone shows no zone name
     if (!v.zoneNames) for (const id of ZONES) if ((phone || id !== v.zoneName) && P[id].label) P[id].label.set(0);
+    P.subAlways = v.zoneNames && typeof v.zoneNames === "object" && !Array.isArray(v.zoneNames) ? v.zoneNames : null;
     if (v.zoneNames && typeof v.zoneNames === "object") for (const id of ZONES) if (P[id].label) P[id].label.set(v.zoneNames[id] || 0);
     // (D66, review) the landmarks follow the floor names' rule; set only when the strength changes
     for (const id of ZONES) {

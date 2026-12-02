@@ -2040,6 +2040,16 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 .help-tour button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
 #tour .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* (D91) a district's sign, apart from the labels on things: body type, a rounded plate edged and lit
+   in the district's own colour, its name in that colour, what it does under it */
+.l2d.zsign {
+  padding: 6px 14px 7px; border-radius: 14px; border: 1.5px solid var(--zc); background: rgba(7, 7, 15, 0.86);
+  font: 800 16px/1.2 var(--body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--zc);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--zc) 45%, transparent), inset 0 0 10px color-mix(in srgb, var(--zc) 14%, transparent);
+}
+.l2d.zsign span { text-transform: none; letter-spacing: 0; color: var(--fg); }
+.l2d.zsign svg { color: var(--zc); }
+
 </style>
 
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -6824,12 +6834,12 @@ D.fail = function (where, err) {
 //   top     how high the zone's top surface is above what it stands on (the same at every size)
 D.zones = {
   github: {
-    name: "GitHub", sub: "write and review", mood: "github", top: 0.09,
+    name: "GitHub", sub: "files say what should exist", mood: "github", top: 0.09,
     ink: "#5fed83", edge: "#1f9d47", ground: "#0d1a12", groundLit: "#13281a", pool: "#8cf2a6",
     mark: { o: "M6 4 H19 L26 11 V28 H6 Z", i: "M10 14 H22 M10 19 H22 M10 24 H22", dots: [] },
   },
   spacelift: {
-    name: "Spacelift", sub: "runs Terraform", mood: "spacelift", top: 0.19,
+    name: "Spacelift", sub: "Terraform runs here", mood: "spacelift", top: 0.19,
     ink: "#b79cff", edge: "#7c47fc", ground: "#171721", groundLit: "#22203a", pool: "#94ffeb",
     mark: { o: "M4 16 A12 12 0 1 0 28 16 A12 12 0 1 0 4 16 Z", i: "M9.5 16 A6.5 6.5 0 1 0 22.5 16 A6.5 6.5 0 1 0 9.5 16 Z", dots: [[16, 16, 1.8]] },
   },
@@ -6839,7 +6849,7 @@ D.zones = {
     mark: { o: "M7 9 H25 V17 H29 V26 H3 V17 H7 Z", i: "M8 24.5 L12.5 19 M15 24.5 L19.5 19 M22 24.5 L26.5 19", dots: [] },
   },
   databricks: {
-    name: "Databricks", sub: "where the warehouse lives", mood: "databricks", top: 0.1,
+    name: "Databricks", sub: "this is what's real", mood: "databricks", top: 0.1,
     ink: "#ff8f78", edge: "#e0482f", ground: "#0b2026", groundLit: "#143d4a", pool: "#ff9e94",
     mark: {
       o: "M10 4 H22 A6 6 0 0 1 28 10 V22 A6 6 0 0 1 22 28 H10 A6 6 0 0 1 4 22 V10 A6 6 0 0 1 10 4 Z", i: "",
@@ -12699,6 +12709,10 @@ D.parts.zone = function (kit, id, opts) {
     label = kit.label2d(nameStr, { parent: inner, at: [at[0], top + 0.02, at[1]], size: 15, color: def.ink, font: "body", weight: 700, align: centred ? "center" : "left" });
     const dress = () => {
       const el = label.el;
+      // (D91) a district's sign: its own look, apart from the labels on things (body type, the district's colour)
+      el.classList.add("zsign");
+      el.dataset.zone = id;
+      el.style.setProperty("--zc", def.ink);
       el.insertAdjacentHTML("afterbegin", '<span style="display:inline-block;vertical-align:-4px;margin-right:6px;line-height:0">' + D.parts.zoneMark(id, 18) + "</span>");
       if (subStr) {
         subEl = document.createElement("span");
@@ -12796,7 +12810,8 @@ D.parts.zone = function (kit, id, opts) {
       // the name shows when the zone is the subject; the small line too, on a wide screen
       if (label) {
         label.set(p * U.clamp01((f - 0.5) / 0.25));
-        const want = !!subEl && st.subOk && f > 0.75 && !isPhone;
+        // (D91) a sign the step names on purpose (o.zoneNames) says what the place does, on a phone too
+        const want = !!subEl && (st.subOk === "always" || (st.subOk && f > 0.75 && !isPhone));
         if (subEl && want !== subOn) {
           subOn = want;
           subEl.style.display = want ? "block" : "none";
@@ -12813,7 +12828,7 @@ D.parts.zone = function (kit, id, opts) {
       return z.set(st.p, k == null ? 1 : k, st.s);
     },
     showSub(on) {
-      st.subOk = on !== false;
+      st.subOk = on === "always" ? "always" : on !== false;
       return z;
     },
     focus: () => st.f,
@@ -13095,7 +13110,8 @@ D.parts.platform = function (kit, opts) {
       for (const id of ZONE_IDS) {
         const f = focus == null || focus === "all" ? 1 : focus === "none" ? 0 : one ? (focus === id ? 1 : 0) : +focus[id] || 0;
         // the small line under a name only when one zone is the subject
-        zones[id].showSub(one).set(p, f, s);
+        // (D91) or always, on a sign the step names on purpose (P.subAlways, set by 05-place.js)
+        zones[id].showSub(P.subAlways && P.subAlways[id] ? "always" : one).set(p, f, s);
         // a phone: no zone name in the picture (ROUND8-GROUNDED 2.6 and 10.1: the screen's title bar
         // and the page's top line name the zone), except in an all-four view
         // (also a map of the four, as ticket.2 lights them in turn: 05-place.js hides the names a
@@ -26678,6 +26694,7 @@ Deck.parts.spirit = function (kit) {
     // phone too (path.1: GitHub and Databricks name themselves, Spacelift and Azure dim and unnamed;
     // path.7: Azure names itself under the record card); otherwise a phone shows no zone name
     if (!v.zoneNames) for (const id of ZONES) if ((phone || id !== v.zoneName) && P[id].label) P[id].label.set(0);
+    P.subAlways = v.zoneNames && typeof v.zoneNames === "object" && !Array.isArray(v.zoneNames) ? v.zoneNames : null;
     if (v.zoneNames && typeof v.zoneNames === "object") for (const id of ZONES) if (P[id].label) P[id].label.set(v.zoneNames[id] || 0);
     // (D66, review) the landmarks follow the floor names' rule; set only when the strength changes
     for (const id of ZONES) {
@@ -28193,12 +28210,10 @@ Deck.parts.spirit = function (kit) {
         o.entry("config.rise", { a: U.seq(p, 0.25, 0.36), blue: 0, s: 0.9 });
         if (k > 0) o.change.link(ROAD, k, { color: "track", thickness: o.isPhone() ? 0.11 : 0.06, alpha: 1 });
         // (D65) the map, once: the three stops named in plain words, their floors named too
-        o.label("config", p > 0.25 ? "GitHub · files say what should exist" : 0);
-        o.units.shared.name(p > 0.8 ? "Databricks · this is what's real" : false);
-        o.label("dial", p > 0.5 ? 1 : 0); // (review) a phone names Spacelift too
+        // (D91) the three places named by their district signs, in turn, not by labels on the things in them
+        o.zoneNames({ github: U.seq(p, 0.25, 0.32), spacelift: U.seq(p, 0.5, 0.57), databricks: U.seq(p, 0.8, 0.87), azure: o.isPhone() ? 0 : 0.55 * U.seq(p, 0.6, 0.7) });
         o.floorNames({ github: 0.4, spacelift: 0.4 * U.seq(p, 0.45, 0.55), databricks: 0.4 * U.seq(p, 0.75, 0.85), azure: 0.08 });
         o.bay("shared", U.seq(p, 0.8, 0.9));
-        if (!o.isPhone()) o.zoneNames({ azure: 0.55 * U.seq(p, 0.6, 0.7) });
         return;
       }
       if (b === 2) {

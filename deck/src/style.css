@@ -2035,3 +2035,13 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 }
 .help-tour button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
 #tour .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* (D91) a district's sign, apart from the labels on things: body type, a rounded plate edged and lit
+   in the district's own colour, its name in that colour, what it does under it */
+.l2d.zsign {
+  padding: 6px 14px 7px; border-radius: 14px; border: 1.5px solid var(--zc); background: rgba(7, 7, 15, 0.86);
+  font: 800 16px/1.2 var(--body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--zc);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--zc) 45%, transparent), inset 0 0 10px color-mix(in srgb, var(--zc) 14%, transparent);
+}
+.l2d.zsign span { text-transform: none; letter-spacing: 0; color: var(--fg); }
+.l2d.zsign svg { color: var(--zc); }

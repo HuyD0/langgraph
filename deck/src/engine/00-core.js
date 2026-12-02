@@ -131,12 +131,12 @@ D.fail = function (where, err) {
 //   top     how high the zone's top surface is above what it stands on (the same at every size)
 D.zones = {
   github: {
-    name: "GitHub", sub: "write and review", mood: "github", top: 0.09,
+    name: "GitHub", sub: "files say what should exist", mood: "github", top: 0.09,
     ink: "#5fed83", edge: "#1f9d47", ground: "#0d1a12", groundLit: "#13281a", pool: "#8cf2a6",
     mark: { o: "M6 4 H19 L26 11 V28 H6 Z", i: "M10 14 H22 M10 19 H22 M10 24 H22", dots: [] },
   },
   spacelift: {
-    name: "Spacelift", sub: "runs Terraform", mood: "spacelift", top: 0.19,
+    name: "Spacelift", sub: "Terraform runs here", mood: "spacelift", top: 0.19,
     ink: "#b79cff", edge: "#7c47fc", ground: "#171721", groundLit: "#22203a", pool: "#94ffeb",
     mark: { o: "M4 16 A12 12 0 1 0 28 16 A12 12 0 1 0 4 16 Z", i: "M9.5 16 A6.5 6.5 0 1 0 22.5 16 A6.5 6.5 0 1 0 9.5 16 Z", dots: [[16, 16, 1.8]] },
   },
@@ -146,7 +146,7 @@ D.zones = {
     mark: { o: "M7 9 H25 V17 H29 V26 H3 V17 H7 Z", i: "M8 24.5 L12.5 19 M15 24.5 L19.5 19 M22 24.5 L26.5 19", dots: [] },
   },
   databricks: {
-    name: "Databricks", sub: "where the warehouse lives", mood: "databricks", top: 0.1,
+    name: "Databricks", sub: "this is what's real", mood: "databricks", top: 0.1,
     ink: "#ff8f78", edge: "#e0482f", ground: "#0b2026", groundLit: "#143d4a", pool: "#ff9e94",
     mark: {
       o: "M10 4 H22 A6 6 0 0 1 28 10 V22 A6 6 0 0 1 22 28 H10 A6 6 0 0 1 4 22 V10 A6 6 0 0 1 10 4 Z", i: "",
