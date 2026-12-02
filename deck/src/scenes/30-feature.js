@@ -179,8 +179,9 @@
         words: "Before you merge, see your branch's plan.",
         objective: "Read your branch's plan before you merge",
         map: ["go service", "plan yard", "go runbook"], // the minimap (34-map.js, D54)
-        caption: "A config pull request runs your branch's code; you close it unmerged.",
-        note: "A runbook pull request makes no plan: no stack watches that repo. So you open a config pull request telling __DECK_ENV_DEV__'s service stack to use your branch. Its plan compares your code with real __DECK_ENV_DEV__; then you close it unmerged.",
+        caption: "In Spacelift, set the stack's branch variable to your branch.",
+        // (D92) the team's way, confirmed by the owner: the stack's branch variable in Spacelift
+        note: "A runbook pull request makes no plan: no stack watches that repo. So on __DECK_ENV_DEV__'s service stack you set `RUNBOOK_REF` to your branch and trigger a run. Read its plan, discard it, then set `RUNBOOK_REF` back.",
         mood: "spacelift",
         cam: "branchIn", // (D53) where its cutscene comes to rest
         zone: "spacelift",
@@ -190,15 +191,18 @@
         // (a phone keeps its pose and has no bars: its picture under the docked run is short, and bars
         // with nothing moving only crop it)
         cine: { keys: [[0, "branchPlan"], [0.31, "branchPlan"], [0.52, "branchIn", "push"]], bars: [0.31, 0.97], phoneBars: false },
-        term: {
+        term: [{
           word: "your branch's plan",
-          means: "your branch's code planned through a config pull request you close unmerged; check it says \"runbook code: your branch\"",
-        },
+          means: "a run of your branch's code on __DECK_ENV_DEV__'s stack, before you merge: read it, discard it, change nothing",
+        }, {
+          word: "branch variable",
+          means: "`RUNBOOK_REF`, a setting on a stack in Spacelift: which branch of the __DECK_REPO_RUNBOOK_TITLE__ its runs use. Normally `__DECK_BRANCH__`",
+        }],
         doit: {
           at: 0.3,
-          target: "open-run",
-          say: "Your move: open your branch's plan",
-          done: "✓ The run used your branch: No changes. Close it, unmerged.",
+          target: "trigger",
+          say: "Your move: trigger your branch",
+          done: "✓ Your branch planned No changes. Discard, set it back.",
         },
       },
       {
@@ -451,8 +455,6 @@
         o.subject(["repo.config", "repo.code", "stack.service", "unit.shared", "unit.analytics"]);
         o.links(MAP, 0.3);
         const land = U.seq(p, 0.03, 0.18), close = U.seq(after, 0.8, 0.95), arrow = U.seq(after, 0.02, 0.2) * (1 - close);
-        o.pr("config", land, close > 0 ? "closed" : "open", close);
-        o.label("pr", close < 0.4 ? 1 : 0);
         o.links({ code: 1, "branch.service": arrow }, 1);
         const ride = U.seq(after, 0.2, 0.4);
         o.codeCard(ride <= 0 ? "code.branch" : ride < 1 ? { ride: "branch.service", k: ride } : "service.code", { sockets: BRANCH, label: ride > 0 && ride < 1 ? "your branch's code" : 0, a: 1 - U.seq(after, 0.85, 0.97) });
@@ -460,12 +462,14 @@
         o.plan(pk, [["shared", "same"], ["analytics", "same"]], {});
         o.agree("shared", U.seq(after, 0.56, 0.72)).agree("analytics", U.seq(after, 0.72, 0.88));
         o.units.analytics.name(after > 0.78 ? "nothing changes" : false);
-        if (!did) o.screen.show(SCR.previewPullRequest({ link: "wait" })).from("dev");
-        else o.screen.show(SCR.run({ title: "Preview max_clusters (do not merge)", kind: "Proposed run", by: "from your config pull request", state: after < 0.78 ? "Planning" : "Finished", head: false,
+        // (D92) the stack's Environment: RUNBOOK_REF typed to your branch, then Trigger; the run plans
+        // your branch's code (No changes), is discarded, and RUNBOOK_REF goes back to the main branch
+        if (!did) o.screen.show(SCR.stack({ tab: "Environment", env: [{ name: "RUNBOOK_REF", value: "add-max-clusters", typed: "add-max-clusters", hot: true }], trigger: "show" })).from("dev");
+        else o.screen.show(SCR.run({ title: "Plan of add-max-clusters", kind: "Tracked run", by: "triggered by you", state: after < 0.78 ? "Planning" : close > 0 ? "Discarded" : "Unconfirmed", head: false,
           plan: { source: "plan-branch-max-clusters", lines: [[2]], phone: [[2]], hot: 2, band: "plain", wait: after < 0.76 },
-          notes: [{ t: "runbook code: your branch", typed: "your branch", id: "branch-row", at: "top", wait: after < 0.04 }, { t: "closed without merging", at: "end", phone: true, wait: close <= 0 }],
+          notes: [{ t: "RUNBOOK_REF = add-max-clusters", typed: "add-max-clusters", id: "branch-row", at: "top", wait: after < 0.04 }, { t: "discarded · RUNBOOK_REF back to __DECK_BRANCH__", at: "end", phone: true, wait: close <= 0 }],
           phone: ["plan", "state"] })).from("dev");
-        point(o, s, AT, "open-run", after);
+        point(o, s, AT, "trigger", after);
         return;
       }
       if (b === 8) {
