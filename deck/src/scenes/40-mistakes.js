@@ -82,17 +82,17 @@
   Deck.place.stop({
     id: "merge",
     station: "merge",
-    stationName: "After a code merge",
-    title: "After a code merge",
+    stationName: "After a runbook merge",
+    title: "After a runbook merge",
     zone: "github",
     model: [{ at: 1, lamp: 1 }],
     cams: CAMS,
     beats: [
       {
         words: "You merge a runbook change. Which run starts by itself?",
-        objective: "Predict what your code merge starts",
+        objective: "Predict what your runbook merge starts",
         // (D88) a ticket for the change, and the point said: what follows a code merge, not the tag
-        caption: "New ticket: cost reports should show each warehouse by name.",
+        caption: "New ticket: tag each warehouse, so cost reports show it by name.",
         map: ["go runbook", "ping runbook", "reach prod~unchecked"], // the minimap (34-map.js, D54)
         note: "You tag each warehouse in the runbook code: a label, `warehouse = <its name>`. A small change; what matters is what follows. You merge, then go to lunch.",
         mood: "github",
@@ -105,16 +105,18 @@
           clue: "In chapter 2, which kind of merge started a run?",
           options: ["The service stack's run", "Every stack's run", "No run at all"],
           answer: 2,
-          why: "A runbook merge starts no run; a config merge does. Until you start one, your tags wait, then go out unchecked in the next run anyone starts, prod too.",
+          // (D104) "the tag change you merged": the caption has tied the tags to the ticket by now
+          why: "A runbook merge starts no run; a config merge does. The tag change you merged sits on `__DECK_BRANCH__`, not applied, until a run starts: anyone's, prod's too.",
         },
       },
       {
         words: "Nothing ran. Start the run yourself and read it all.",
         objective: "Start the run and read the whole plan",
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"], // the minimap (34-map.js, D54)
-        caption: "Its plan: `2 to change`, your tags only. Checked; a teammate confirms.",
+        caption: "Every line checked: your tags only. A teammate confirms.",
         // (D71) the rule said outright: a plan shows every difference, whoever caused it
-        note: "A code merge starts no run, so your tags wait on `__DECK_BRANCH__`. Left there, they ride into the next run anyone starts, in a plan they did not expect. Start __DECK_ENV_DEV__'s run and read it now.",
+        // (D106) first sentence: the rule; then what UAT and prod do (they take it at their next run)
+        note: "Read every line, not only yours: a plan shows every difference on the stack. Here: `2 to change`, your tags only. UAT and prod take them at their next run; read those plans too.",
         term: {
           word: "tag",
           means: "a label on a resource, a key and a value. Databricks copies a warehouse's tags into its usage records, so costs show per warehouse",
@@ -132,10 +134,10 @@
       },
       // (D72) the rule taught on its own step: a plan's lines that are not yours, sorted by cause
       {
-        words: "The other side: a teammate merged code and never ran it.",
-        objective: "Find who owns a line before anyone confirms",
+        words: "Flip side: a teammate's unrun merge is in your plan.",
+        objective: "Watch: who owns each line, before Confirm",
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"],
-        caption: "Next week, your entry's run also shows their tags. Don't confirm yet.",
+        caption: "Your next plan also shows their runbook change. Don't confirm yet.",
         note: "A teammate merged runbook tags and went to lunch, as you nearly did. Your own lines are fine. Ask the teammate to read this plan: Confirm if they say it's right, otherwise Discard.",
         mood: "spacelift",
         cam: "mergeRun",
@@ -152,7 +154,7 @@
       // (D74) a run that fails: the main story had no failure path (it was only in Go deeper)
       {
         words: "A run fails: read its log, fix the file, run again.",
-        objective: "Read the failed run's log, then fix the file",
+        objective: "Watch: a failed run's log, then the fix",
         map: ["go service", "ping none"],
         caption: "A failed run holds nothing: the stack stays free.",
         note: "A run can fail while planning or applying. Anything made before the error stays and is in state, so never finish the change in the UI. Fix the file in a new pull request and start a new run.",
@@ -284,7 +286,7 @@
     beats: [
       {
         words: "Tuesday: someone turns off auto stop in the Databricks UI.",
-        objective: "Notice a change made outside the files",
+        objective: "Watch: a change made outside the files",
         map: ["go none", "ping analytics"], // the minimap (34-map.js, D54)
         note: "It was a click, not a change in a file. The file still says to stop after 10 idle minutes, so the warehouse has drifted from it. It runs all night.",
         mood: "night",
@@ -303,12 +305,12 @@
       },
       {
         // (D97) the owner's stacks have drift detection on: it is what finds the drift here
-        words: "Drift detection catches the manual change.",
+        words: "Drift detection catches the UI change.",
         objective: "Find the drifted line in its plan",
         map: ["plan analytics~drift:analytics", "ping none"], // the minimap (34-map.js, D54)
         caption: "It cost $72.00 since Tue 09:00; with auto stop it would be $24.50.",
         // (D94) the ⊕ line is gone (it lay on the developer once the step holds for the move): its fact is here
-        note: "Overnight, Spacelift's drift detection planned the stack and flagged it as drifted. Ask who changed it (the audit log says) and why. A mistake: a run puts 10 back; wanted: change the file.",
+        note: "Overnight, Spacelift's drift detection planned the stack and flagged it as drifted. Ask who changed it (the audit log says) and why. If it was a mistake, a run puts 10 back; if it was wanted, change the file.",
         mood: "crosswind",
         cam: "catch",
         zone: "spacelift",
@@ -415,7 +417,7 @@
         objective: "Discard the run so nothing is deleted",
         caption: "Terraform knows a warehouse by its entry's name: new name, new one.",
         map: ["plan none"], // the minimap (34-map.js, D54)
-        note: "Discard throws the run away, so nothing changes in Databricks. But the new name is still in the __DECK_REPO_CONFIG_TITLE__, so the next run plans the same delete.",
+        note: "The rename is still in the __DECK_REPO_CONFIG_TITLE__, so the next run plans the same delete. Discard only throws this run away: nothing changes in Databricks.",
         mood: "held",
         cam: "stall",
         zone: "spacelift",
@@ -430,12 +432,13 @@
           done: "✓ You discarded the run. Nothing in Databricks changed.",
         },
         explore: {
-          tag: "Safe renames come later: you tell Terraform it's the same one.",
+          // (D106) no later step keeps a promise: name the real tool instead
+          tag: "Safe renames exist: a `moved` block. Ask your team.",
         },
       },
       {
         words: "Put the old name back in the __DECK_REPO_CONFIG_TITLE__.",
-        objective: "Put the old name back in a pull request",
+        objective: "Watch: the old name put back in a pull request",
         map: ["go config", "go service", "plan yard", "ping none"], // the minimap (34-map.js, D54)
         caption: "The next plan says `No changes.`",
         note: "Tell your teammate, and put the old name back in a pull request: its plan says `No changes`. Once it is merged, its tracked run says `No changes` too, so there is nothing to confirm.",

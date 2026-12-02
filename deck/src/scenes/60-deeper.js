@@ -78,10 +78,10 @@
       },
       {
         words: "The provider calls Databricks' API.",
-        objective: "See how the provider talks to Databricks",
+        objective: "Watch: how the provider talks to Databricks",
         map: ["go plug", "go analytics", "go none"], // the minimap (34-map.js, D54)
         caption: "One API call each to create, read, edit or delete a warehouse.",
-        note: "An API is a set of web addresses a program calls to make, read, change or delete things. The provider uses Databricks' REST API, with one call for each of these four jobs on a warehouse.",
+        note: "Each time Terraform makes, reads, edits or deletes a warehouse, the provider sends one web request. It goes to Databricks' API, the web addresses a program calls; REST is its style, one address per kind of thing.",
         mood: "hood",
         cam: "apiGate",
         zone: false,
@@ -94,10 +94,10 @@
       },
       {
         words: "The provider creates the warehouse with one POST request.",
-        objective: "Follow the request that made the warehouse",
+        objective: "Watch: the request that made the warehouse",
         map: ["go plug", "go analytics", "go none"], // the minimap (34-map.js, D54)
-        caption: "Your entry's `size` is `cluster_size` in the code and in the request.",
-        note: "Chapter 1's apply sent this request: your entry's values, written in JSON. Databricks answered with the warehouse's id, which Terraform records in state. The provider then reads the warehouse until it is `RUNNING`.",
+        caption: "The entry's `size` is `cluster_size` in the code and in the request.",
+        note: "Chapter 1's apply sent this POST, the request that creates: the entry's values in JSON, a plain text format. Databricks answered with the warehouse's id, which Terraform records in state. The provider then reads the warehouse until it is `RUNNING`.",
         mood: "hood",
         cam: "apiGate",
         zone: false,
@@ -106,7 +106,7 @@
       },
       {
         words: "A plan reads each warehouse first, so it can find drift.",
-        objective: "See how a plan reads each warehouse",
+        objective: "Watch: how a plan reads each warehouse",
         map: ["plan analytics~drift:analytics"], // the minimap (34-map.js, D54)
         caption: "`GET` only reads; then the plan shows `~ auto_stop_mins = 0 -> 10`.",
         note: "Before planning, the provider reads each warehouse through the API. After Tuesday's change in the UI, Databricks answered `\"auto_stop_mins\": 0`; the file said 10. So the plan noted a change made outside Terraform and planned `0 -> 10`.",
@@ -118,9 +118,9 @@
       },
       {
         words: "The apply's edit request carries every setting.",
-        objective: "Follow the edit request for more clusters",
+        objective: "Watch: the edit request for more clusters",
         caption: "Chapter 2's `~ max_num_clusters = 1 -> 3` went as one edit request.",
-        note: "For your entry's `max_clusters: 3`, the apply sent one edit request with every value your code sets, not only the new `max_num_clusters` 3. Databricks answered with an empty `{}`. An edit changes the same warehouse in place.",
+        note: "For the entry's `max_clusters: 3`, the apply sent one edit request with every value your code sets, not only the new `max_num_clusters` 3. Databricks answered with an empty `{}`. An edit changes the same warehouse in place.",
         mood: "hood",
         cam: "apiGateEdit",
         zone: false,
@@ -129,7 +129,7 @@
       },
       {
         words: "When the provider lacks a resource, try these in order.",
-        objective: "Know what to try when a resource is missing",
+        objective: "Watch: what to try when a resource is missing",
         caption: "Look inside the Databricks provider before using other tools.",
         note: "First, search a newer provider version's changelog for the setting. Then look for another resource that covers it, or a data source if you only read it. If none fits, ask in a feature request on the provider's project.",
         mood: "hood",
@@ -144,7 +144,7 @@
       },
       {
         words: "A plan cannot see a value set outside a resource.",
-        objective: "Spot the values a plan cannot see",
+        objective: "Watch: the values a plan cannot see",
         map: ["fog script", "plan yard"], // the minimap (34-map.js, D54)
         caption: "Plans check only resources, because only resources are in state.",
         note: "A generic REST provider makes a resource, so it is in state and each plan reads it. A script's change, or a warehouse made by clicking, is not in state, so no plan sees it.",
@@ -206,7 +206,7 @@
         o.screen.show(SCR.card({ title: "reading a run", tag: "an illustration", n, hot: n >= 1 && n <= 3 ? n - 1 : undefined,
           rows: [
             { name: "Queued", t: "behind a run holding the stack, often one left Unconfirmed", wide: ["find it, and have it confirmed or discarded"], id: "run-q" },
-            { name: "Unconfirmed", t: "waits for a teammate's Confirm; none applies on its own", wide: ["autodeploy is off on every stack"], id: "run-u" },
+            { name: "Unconfirmed", t: "waits for a teammate's Confirm; none applies on its own", wide: ["that is how __DECK_ENV_DEV__'s stacks are set"], id: "run-u" },
             { name: "Failed", t: "its log names the step, and the error or the policy", wide: ["a failed run holds nothing: fix it, then start a new run"], id: "run-f" },
             { name: "policies", t: "rules every run must pass, written in Rego code", wide: ["your team helps write the Databricks stacks' policies"], id: "run-p" },
           ] })).from(null);

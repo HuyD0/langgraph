@@ -1594,6 +1594,8 @@ if (!arg("only", "")) {
     if (!c || !c.name || !c.zone) { newError("tool cards: a card needs a name and a zone"); continue; }
     // (ROUND8.md D84) the step that lights the card: a story step, as a term's is
     if (c.at != null && !story.filter((s) => !s.optional).some((s) => s.beats.some((_, i) => s.id + "." + i === c.at))) newError(`tool card ${c.name}: "at" must be a story step ("path.5"); "${c.at}" is not one`);
+    // (D106) the step whose mistake lights the "Watch for" row: a story step too
+    if (c.watchAt != null && !story.filter((s) => !s.optional).some((s) => s.beats.some((_, i) => s.id + "." + i === c.watchAt))) newError(`tool card ${c.name}: "watchAt" must be a story step ("merge.0"); "${c.watchAt}" is not one`);
     for (const k of ["does", "never", "watch"]) {
       const t = c[k];
       if (typeof t !== "string" || !t.trim()) newError(`tool card ${c.name}: its "${k}" row is missing`);

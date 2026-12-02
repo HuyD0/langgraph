@@ -149,7 +149,9 @@ const chip = (who, t) => '<span class="sc-who">' + personMark(who) + "<b>" + esc
 // a line of code: its number, its diff mark, its text (a line being typed: `chars` show, the
 // rest keeps its room unseen, a caret after the typed part)
 // a long name may break after an underscore or a dot, never inside a word
-const codeBreaks = (h) => h.replace(/[^ ]{25,}/g, (tok) => tok.replace(/([A-Za-z0-9])_(?=[A-Za-z0-9])/g, "$1_<wbr>").replace(/\.(?=[A-Za-z])/g, ".<wbr>"));
+// (D105) and before a "[", as the panels break an address (10-kit.js), so
+// local.team_names[dirname(f)] breaks before its index, not inside a name
+const codeBreaks = (h) => (D.kit && D.kit._wbr ? D.kit._wbr(h) : h);
 function codeHtml(d) {
   const text = String(d.t == null ? "" : d.t);
   const lead = /^ */.exec(text)[0].length, rest = text.slice(lead);
