@@ -188,6 +188,7 @@ UI.init = function () {
     const p = e.target.closest("button[data-pick]");
     if (p) return D.pick(parseInt(p.dataset.pick, 10));
     if (e.target.closest("button[data-retry]")) return void D.retry();
+    if (e.target.closest("button[data-show]")) return void D.showAnswer();
     // a move's chip: the hand and its words are the viewer's own tap; "Play it for me" is the skip
     const dz = e.target.closest("button[data-doit]");
     if (dz) return void (dz.dataset.doit === "you" ? tapMove() : D.doit("auto"));
@@ -634,9 +635,9 @@ function fillTerms() {
   const row = (t) => {
     const on = termMet(t, n), isNew = on && story && t.scene === story.id && t.step === nowB;
     const where = UI.stepLabel(D.byId[t.scene], t.step);
-    if (!on) return '<div class="term unmet"><dt>' + rich(t.word) + '</dt><dd>Not met yet</dd></div>';
+    if (!on) return '<div class="term unmet" data-word="' + esc(t.word) + '"><dt>' + rich(t.word) + '</dt><dd>Not met yet</dd></div>';
     return (
-      '<div class="term met' + (isNew ? " new" : "") + '"><dt>' + rich(t.word) + (isNew ? ' <span class="term-new">New</span>' : "") + "</dt><dd>" + rich(t.means) +
+      '<div class="term met' + (isNew ? " new" : "") + '" data-word="' + esc(t.word) + '"><dt>' + rich(t.word) + (isNew ? ' <span class="term-new">New</span>' : "") + "</dt><dd>" + rich(t.means) +
       '<button type="button" class="term-seen" data-scene="' + esc(t.scene) + '" data-step="' + t.step + '" aria-label="Seen in ' + esc(where) + ': watch it again">Seen in ' + esc(where) + "</button></dd></div>"
     );
   };
@@ -743,6 +744,22 @@ function newTermsTop(box) {
   }
   return Math.max(0, top);
 }
+// (D93) the codex opened at one word (a question's "In the codex" link): scrolled to it, briefly lit
+UI.openTermAt = function (word) {
+  const box = $("terms");
+  if (!box || !DECK.terms.length) return;
+  if (box.hidden) UI.toggleTerms();
+  const want = String(word || "").toLowerCase();
+  const rowEl = [...box.querySelectorAll(".term[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  if (!rowEl) return;
+  const list = box.querySelector(".terms-list");
+  if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
+  rowEl.classList.remove("lit");
+  void rowEl.offsetWidth;
+  rowEl.classList.add("lit");
+  if (typeof fillJump === "function") fillJump();
+};
+
 UI.toggleTerms = function () {
   const box = $("terms");
   if (!box || !DECK.terms.length) return;
@@ -1655,6 +1672,27 @@ UI.show = function (sc, b, o) {
     if (s.key === sc.station) btn.setAttribute("aria-current", "step");
     else btn.removeAttribute("aria-current");
   });
+};
+
+// (D93) a first wrong pick on a step's question: that choice struck, a clue, the others still open,
+// and a quiet "Show the answer" (which keeps the first pick). Nothing kept against the learner.
+UI.showClue = function (sc, b, i) {
+  const beat = sc.beats[b], choice = $("choice");
+  const btns = choice.querySelectorAll("button[data-pick]");
+  btns.forEach((btn, k) => {
+    if (k === i) {
+      btn.disabled = true;
+      btn.classList.add("wrong");
+    }
+  });
+  const why = choice.querySelector(".why");
+  // an encounter can also see the moment again, choices open; any question can be told the answer
+  why.innerHTML = '<b>Not quite. A clue:</b> ' + rich(beat.predict.clue) + (beat.encounter ? ' <button type="button" class="retry" data-retry="1">See it again</button>' : "") + ' <button type="button" class="retry" data-show="1">Show the answer</button>';
+  why.className = "why clue";
+  why.hidden = false;
+  const f = choice.querySelector("button[data-pick]:not([disabled])");
+  if (f) f.focus({ preventScroll: true });
+  if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
 };
 
 UI.showPick = function (sc, b, i, o) {

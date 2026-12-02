@@ -156,6 +156,7 @@
         zone: "github",
         dur: 8,
         predict: {
+          clue: "Old entries don't mention the option. What keeps them as they are today?",
           options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
           answer: 1,
           why: "A default of 1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost, and an error would break every entry already written.",

@@ -358,7 +358,7 @@ Deck.checks = {
       if (CHECKS.byId[c.id]) throw new Error("Deck.checks.define: check " + c.id + " is defined twice");
       if (typeof c.q !== "string" || !Array.isArray(c.options) || !Number.isInteger(c.answer) || typeof c.why !== "string" || !Array.isArray(c.replay))
         throw new Error("Deck.checks.define: check " + c.id + " needs q, options, answer (an index), why and replay (a list of step ids)");
-      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "" });
+      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "" });
       CHECKS.list.push(one);
       CHECKS.byId[c.id] = one;
     }

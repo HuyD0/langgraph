@@ -102,6 +102,7 @@
         // (D82) a mistake's question is an encounter: the light falls and the fog closes in while it is open
         encounter: true,
         predict: {
+          clue: "In chapter 2, which kind of merge started a run?",
           options: ["The service stack's run", "Every stack's run", "No run at all"],
           answer: 2,
           why: "A runbook merge starts no run; a config merge does. Until you start one, your tags wait, then go out unchecked in the next run anyone starts, prod too.",
@@ -397,6 +398,7 @@
         dur: 8,
         encounter: true, // (D82)
         predict: {
+          clue: "Read the plan's last line: what would it destroy?",
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
           why: "The plan would destroy `dev-data-science`: a new entry name means a new warehouse name, so a new warehouse. Confirm deletes the one the data science team uses, and renaming back only makes another; Discard changes nothing.",

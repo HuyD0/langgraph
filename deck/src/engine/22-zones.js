@@ -739,6 +739,10 @@ D.parts.zone = function (kit, id, opts) {
     label = kit.label2d(nameStr, { parent: inner, at: [at[0], top + 0.02, at[1]], size: 15, color: def.ink, font: "body", weight: 700, align: centred ? "center" : "left" });
     const dress = () => {
       const el = label.el;
+      // (D91) a district's sign: its own look, apart from the labels on things (body type, the district's colour)
+      el.classList.add("zsign");
+      el.dataset.zone = id;
+      el.style.setProperty("--zc", def.ink);
       el.insertAdjacentHTML("afterbegin", '<span style="display:inline-block;vertical-align:-4px;margin-right:6px;line-height:0">' + D.parts.zoneMark(id, 18) + "</span>");
       if (subStr) {
         subEl = document.createElement("span");
@@ -836,7 +840,8 @@ D.parts.zone = function (kit, id, opts) {
       // the name shows when the zone is the subject; the small line too, on a wide screen
       if (label) {
         label.set(p * U.clamp01((f - 0.5) / 0.25));
-        const want = !!subEl && st.subOk && f > 0.75 && !isPhone;
+        // (D91) a sign the step names on purpose (o.zoneNames) says what the place does, on a phone too
+        const want = !!subEl && (st.subOk === "always" || (st.subOk && f > 0.75 && !isPhone));
         if (subEl && want !== subOn) {
           subOn = want;
           subEl.style.display = want ? "block" : "none";
@@ -853,7 +858,7 @@ D.parts.zone = function (kit, id, opts) {
       return z.set(st.p, k == null ? 1 : k, st.s);
     },
     showSub(on) {
-      st.subOk = on !== false;
+      st.subOk = on === "always" ? "always" : on !== false;
       return z;
     },
     focus: () => st.f,
@@ -1135,7 +1140,8 @@ D.parts.platform = function (kit, opts) {
       for (const id of ZONE_IDS) {
         const f = focus == null || focus === "all" ? 1 : focus === "none" ? 0 : one ? (focus === id ? 1 : 0) : +focus[id] || 0;
         // the small line under a name only when one zone is the subject
-        zones[id].showSub(one).set(p, f, s);
+        // (D91) or always, on a sign the step names on purpose (P.subAlways, set by 05-place.js)
+        zones[id].showSub(P.subAlways && P.subAlways[id] ? "always" : one).set(p, f, s);
         // a phone: no zone name in the picture (ROUND8-GROUNDED 2.6 and 10.1: the screen's title bar
         // and the page's top line name the zone), except in an all-four view
         // (also a map of the four, as ticket.2 lights them in turn: 05-place.js hides the names a

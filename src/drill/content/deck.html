@@ -2040,6 +2040,28 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 .help-tour button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
 #tour .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* (D91) a district's sign, apart from the labels on things: body type, a rounded plate edged and lit
+   in the district's own colour, its name in that colour, what it does under it */
+.l2d.zsign {
+  padding: 6px 14px 7px; border-radius: 14px; border: 1.5px solid var(--zc); background: rgba(7, 7, 15, 0.86);
+  font: 800 16px/1.2 var(--body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--zc);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--zc) 45%, transparent), inset 0 0 10px color-mix(in srgb, var(--zc) 14%, transparent);
+}
+.l2d.zsign span { text-transform: none; letter-spacing: 0; color: var(--fg); }
+.l2d.zsign svg { color: var(--zc); }
+
+/* (D93) a clue first: amber (look again), the struck choice stays visible, the answer one tap away */
+#choice .why.clue, .ck-why.clue { background: rgba(240, 180, 41, 0.1); box-shadow: inset 0 0 0 1px rgba(240, 180, 41, 0.45); color: var(--fg); }
+#choice .why.clue b, .ck-why.clue b { color: var(--hint); }
+.ck-cluego { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.ck-show, .ck-term {
+  all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center;
+  border-radius: 10px; font: 500 14px/1.3 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
+}
+.ck-show:focus-visible, .ck-term:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#terms .term.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+@keyframes term-lit { 0% { box-shadow: 0 0 0 2px var(--accent); background: rgba(91, 140, 255, 0.14); } 100% { box-shadow: 0 0 0 2px transparent; background: transparent; } }
+
 </style>
 
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -6824,12 +6846,12 @@ D.fail = function (where, err) {
 //   top     how high the zone's top surface is above what it stands on (the same at every size)
 D.zones = {
   github: {
-    name: "GitHub", sub: "write and review", mood: "github", top: 0.09,
+    name: "GitHub", sub: "files say what should exist", mood: "github", top: 0.09,
     ink: "#5fed83", edge: "#1f9d47", ground: "#0d1a12", groundLit: "#13281a", pool: "#8cf2a6",
     mark: { o: "M6 4 H19 L26 11 V28 H6 Z", i: "M10 14 H22 M10 19 H22 M10 24 H22", dots: [] },
   },
   spacelift: {
-    name: "Spacelift", sub: "runs Terraform", mood: "spacelift", top: 0.19,
+    name: "Spacelift", sub: "Terraform runs here", mood: "spacelift", top: 0.19,
     ink: "#b79cff", edge: "#7c47fc", ground: "#171721", groundLit: "#22203a", pool: "#94ffeb",
     mark: { o: "M4 16 A12 12 0 1 0 28 16 A12 12 0 1 0 4 16 Z", i: "M9.5 16 A6.5 6.5 0 1 0 22.5 16 A6.5 6.5 0 1 0 9.5 16 Z", dots: [[16, 16, 1.8]] },
   },
@@ -6839,7 +6861,7 @@ D.zones = {
     mark: { o: "M7 9 H25 V17 H29 V26 H3 V17 H7 Z", i: "M8 24.5 L12.5 19 M15 24.5 L19.5 19 M22 24.5 L26.5 19", dots: [] },
   },
   databricks: {
-    name: "Databricks", sub: "where the warehouse lives", mood: "databricks", top: 0.1,
+    name: "Databricks", sub: "this is what's real", mood: "databricks", top: 0.1,
     ink: "#ff8f78", edge: "#e0482f", ground: "#0b2026", groundLit: "#143d4a", pool: "#ff9e94",
     mark: {
       o: "M10 4 H22 A6 6 0 0 1 28 10 V22 A6 6 0 0 1 22 28 H10 A6 6 0 0 1 4 22 V10 A6 6 0 0 1 10 4 Z", i: "",
@@ -7552,7 +7574,7 @@ Deck.checks = {
       if (CHECKS.byId[c.id]) throw new Error("Deck.checks.define: check " + c.id + " is defined twice");
       if (typeof c.q !== "string" || !Array.isArray(c.options) || !Number.isInteger(c.answer) || typeof c.why !== "string" || !Array.isArray(c.replay))
         throw new Error("Deck.checks.define: check " + c.id + " needs q, options, answer (an index), why and replay (a list of step ids)");
-      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "" });
+      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "" });
       CHECKS.list.push(one);
       CHECKS.byId[c.id] = one;
     }
@@ -12699,6 +12721,10 @@ D.parts.zone = function (kit, id, opts) {
     label = kit.label2d(nameStr, { parent: inner, at: [at[0], top + 0.02, at[1]], size: 15, color: def.ink, font: "body", weight: 700, align: centred ? "center" : "left" });
     const dress = () => {
       const el = label.el;
+      // (D91) a district's sign: its own look, apart from the labels on things (body type, the district's colour)
+      el.classList.add("zsign");
+      el.dataset.zone = id;
+      el.style.setProperty("--zc", def.ink);
       el.insertAdjacentHTML("afterbegin", '<span style="display:inline-block;vertical-align:-4px;margin-right:6px;line-height:0">' + D.parts.zoneMark(id, 18) + "</span>");
       if (subStr) {
         subEl = document.createElement("span");
@@ -12796,7 +12822,8 @@ D.parts.zone = function (kit, id, opts) {
       // the name shows when the zone is the subject; the small line too, on a wide screen
       if (label) {
         label.set(p * U.clamp01((f - 0.5) / 0.25));
-        const want = !!subEl && st.subOk && f > 0.75 && !isPhone;
+        // (D91) a sign the step names on purpose (o.zoneNames) says what the place does, on a phone too
+        const want = !!subEl && (st.subOk === "always" || (st.subOk && f > 0.75 && !isPhone));
         if (subEl && want !== subOn) {
           subOn = want;
           subEl.style.display = want ? "block" : "none";
@@ -12813,7 +12840,7 @@ D.parts.zone = function (kit, id, opts) {
       return z.set(st.p, k == null ? 1 : k, st.s);
     },
     showSub(on) {
-      st.subOk = on !== false;
+      st.subOk = on === "always" ? "always" : on !== false;
       return z;
     },
     focus: () => st.f,
@@ -13095,7 +13122,8 @@ D.parts.platform = function (kit, opts) {
       for (const id of ZONE_IDS) {
         const f = focus == null || focus === "all" ? 1 : focus === "none" ? 0 : one ? (focus === id ? 1 : 0) : +focus[id] || 0;
         // the small line under a name only when one zone is the subject
-        zones[id].showSub(one).set(p, f, s);
+        // (D91) or always, on a sign the step names on purpose (P.subAlways, set by 05-place.js)
+        zones[id].showSub(P.subAlways && P.subAlways[id] ? "always" : one).set(p, f, s);
         // a phone: no zone name in the picture (ROUND8-GROUNDED 2.6 and 10.1: the screen's title bar
         // and the page's top line name the zone), except in an all-four view
         // (also a map of the four, as ticket.2 lights them in turn: 05-place.js hides the names a
@@ -18122,6 +18150,7 @@ UI.init = function () {
     const p = e.target.closest("button[data-pick]");
     if (p) return D.pick(parseInt(p.dataset.pick, 10));
     if (e.target.closest("button[data-retry]")) return void D.retry();
+    if (e.target.closest("button[data-show]")) return void D.showAnswer();
     // a move's chip: the hand and its words are the viewer's own tap; "Play it for me" is the skip
     const dz = e.target.closest("button[data-doit]");
     if (dz) return void (dz.dataset.doit === "you" ? tapMove() : D.doit("auto"));
@@ -18568,9 +18597,9 @@ function fillTerms() {
   const row = (t) => {
     const on = termMet(t, n), isNew = on && story && t.scene === story.id && t.step === nowB;
     const where = UI.stepLabel(D.byId[t.scene], t.step);
-    if (!on) return '<div class="term unmet"><dt>' + rich(t.word) + '</dt><dd>Not met yet</dd></div>';
+    if (!on) return '<div class="term unmet" data-word="' + esc(t.word) + '"><dt>' + rich(t.word) + '</dt><dd>Not met yet</dd></div>';
     return (
-      '<div class="term met' + (isNew ? " new" : "") + '"><dt>' + rich(t.word) + (isNew ? ' <span class="term-new">New</span>' : "") + "</dt><dd>" + rich(t.means) +
+      '<div class="term met' + (isNew ? " new" : "") + '" data-word="' + esc(t.word) + '"><dt>' + rich(t.word) + (isNew ? ' <span class="term-new">New</span>' : "") + "</dt><dd>" + rich(t.means) +
       '<button type="button" class="term-seen" data-scene="' + esc(t.scene) + '" data-step="' + t.step + '" aria-label="Seen in ' + esc(where) + ': watch it again">Seen in ' + esc(where) + "</button></dd></div>"
     );
   };
@@ -18677,6 +18706,22 @@ function newTermsTop(box) {
   }
   return Math.max(0, top);
 }
+// (D93) the codex opened at one word (a question's "In the codex" link): scrolled to it, briefly lit
+UI.openTermAt = function (word) {
+  const box = $("terms");
+  if (!box || !DECK.terms.length) return;
+  if (box.hidden) UI.toggleTerms();
+  const want = String(word || "").toLowerCase();
+  const rowEl = [...box.querySelectorAll(".term[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  if (!rowEl) return;
+  const list = box.querySelector(".terms-list");
+  if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
+  rowEl.classList.remove("lit");
+  void rowEl.offsetWidth;
+  rowEl.classList.add("lit");
+  if (typeof fillJump === "function") fillJump();
+};
+
 UI.toggleTerms = function () {
   const box = $("terms");
   if (!box || !DECK.terms.length) return;
@@ -19589,6 +19634,27 @@ UI.show = function (sc, b, o) {
     if (s.key === sc.station) btn.setAttribute("aria-current", "step");
     else btn.removeAttribute("aria-current");
   });
+};
+
+// (D93) a first wrong pick on a step's question: that choice struck, a clue, the others still open,
+// and a quiet "Show the answer" (which keeps the first pick). Nothing kept against the learner.
+UI.showClue = function (sc, b, i) {
+  const beat = sc.beats[b], choice = $("choice");
+  const btns = choice.querySelectorAll("button[data-pick]");
+  btns.forEach((btn, k) => {
+    if (k === i) {
+      btn.disabled = true;
+      btn.classList.add("wrong");
+    }
+  });
+  const why = choice.querySelector(".why");
+  // an encounter can also see the moment again, choices open; any question can be told the answer
+  why.innerHTML = '<b>Not quite. A clue:</b> ' + rich(beat.predict.clue) + (beat.encounter ? ' <button type="button" class="retry" data-retry="1">See it again</button>' : "") + ' <button type="button" class="retry" data-show="1">Show the answer</button>';
+  why.className = "why clue";
+  why.hidden = false;
+  const f = choice.querySelector("button[data-pick]:not([disabled])");
+  if (f) f.focus({ preventScroll: true });
+  if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
 };
 
 UI.showPick = function (sc, b, i, o) {
@@ -21090,13 +21156,22 @@ P.audit = function () {
     const cat = c.cat ? '<span class="ck-cat">' + esc(c.cat) + "</span>" : "";
     const pick = CK.picks[id];
     const picked = pick != null;
+    // (D93) a clue first, then the answer: after a first wrong pick (kept this visit only), that choice
+    // is struck, the clue shows, and the others stay open; "Show the answer" keeps the first pick
+    const clued = !picked && CK.clued && CK.clued[id] != null ? CK.clued[id] : null;
     const opts = c.options
       .map((t, j) => {
-        const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : "";
-        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (picked ? " disabled" : "") + ">" + rich(t) + "</button></li>";
+        const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : j === clued ? "wrong" : "";
+        const off = picked || j === clued;
+        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + rich(t) + "</button></li>";
       })
       .join("");
+    const termBtn = c.term && UI.openTermAt ? '<button type="button" class="ck-term" data-ck="term" data-term="' + esc(c.term) + '">In the codex: ' + rich(c.term) + "</button>" : "";
     let after = "";
+    if (clued != null)
+      after =
+        '<p class="ck-why clue"><b>Not quite. A clue:</b> ' + rich(c.clue) + "</p>" +
+        '<p class="ck-go ck-cluego">' + termBtn + '<button type="button" class="ck-show" data-ck="show">Show the answer</button></p>';
     if (picked) {
       const links = c.replay
         .map((r) => {
@@ -21110,7 +21185,7 @@ P.audit = function () {
         // (D77) Next comes straight after the why, before the replay links: under them it fell below
         // the card's fold on a phone and had to be scrolled to
         '<p class="ck-go"><button type="button" class="ck-next" data-ck="next">' + (last ? "Done" : "Next question ›") + "</button></p>" +
-        (links ? '<p class="ck-links"><span class="ck-again">Look again:</span>' + links + "</p>" : "");
+        (links || termBtn ? '<p class="ck-links"><span class="ck-again">Look again:</span>' + links + termBtn + "</p>" : "");
     }
     return (
       '<div class="ck" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
@@ -21297,13 +21372,37 @@ P.audit = function () {
     const key = blockOf(t) || keyOf(D.current(), D.state.beat);
     const ids = idsOfKey(key);
     if (act === "pick") {
-      const i = posOf(key, ids), id = ids[i];
-      if (CK.picks[id] == null) CK.picks[id] = parseInt(t.dataset.i, 10) || 0;
+      const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id), j = parseInt(t.dataset.i, 10) || 0;
+      CK.clued = CK.clued || {};
+      // (D93) a first wrong pick on a question with a clue: the clue, not the answer (this visit only)
+      if (CK.picks[id] == null && c && c.clue && j !== c.answer && CK.clued[id] == null && !still()) {
+        CK.clued[id] = j;
+        CK.pos[key] = i;
+        redraw();
+        const f = document.querySelector('.ck[data-block="' + key + '"] .ck-opts button:not([disabled])');
+        if (f) f.focus({ preventScroll: true });
+        return;
+      }
+      if (CK.picks[id] == null) CK.picks[id] = j;
       CK.pos[key] = i;
       save();
       redraw();
       const f = document.querySelector('.ck[data-block="' + key + '"] .ck-next');
       if (f && !still()) f.focus({ preventScroll: true });
+      return;
+    }
+    if (act === "show") {
+      const i = posOf(key, ids), id = ids[i];
+      if (CK.picks[id] == null && CK.clued && CK.clued[id] != null) CK.picks[id] = CK.clued[id];
+      CK.pos[key] = i;
+      save();
+      redraw();
+      const f = document.querySelector('.ck[data-block="' + key + '"] .ck-next');
+      if (f && !still()) f.focus({ preventScroll: true });
+      return;
+    }
+    if (act === "term") {
+      if (UI.openTermAt) UI.openTermAt(t.dataset.term || "");
       return;
     }
     if (act === "next") {
@@ -23554,71 +23653,71 @@ Deck.parts.spirit = function (kit) {
   const CHECKS = [
     // (V9, ROUND8.md D58, D59, brief D) chapter 1's, on job.0's card
     { id: "C1.1", cat: "Where a change goes", q: "Prod needs the warehouse dev has. What do you change?", options: ["An entry in prod's folder", "Prod's own runbook code", "Nothing: dev's entry does it"], answer: 0,
-      why: "Each environment has its own folder in the config repo, and all of them run the same runbook code. One entry in prod's folder says prod should have it.", replay: ["path.2", "path.4"] },
+      why: "Each environment has its own folder in the config repo, and all of them run the same runbook code. One entry in prod's folder says prod should have it.", clue: "Each environment has its own folder of config files.", term: "environment", replay: ["path.2", "path.4"] },
     { id: "C1.2", cat: "Runs and confirming", q: "Your merge's run plans right, but nobody confirms it. What happens?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits, holding the stack"], answer: 2,
-      why: "No run applies on its own: autodeploy is off on every stack. The plan waits for a teammate's Confirm, and until then nothing in Databricks changes.", replay: ["path.5", "path.6"] },
+      why: "No run applies on its own: autodeploy is off on every stack. The plan waits for a teammate's Confirm, and until then nothing in Databricks changes.", clue: "No run applies on its own: someone must press Confirm.", term: "Confirm and Discard", replay: ["path.5", "path.6"] },
     { id: "C1.3", cat: "Runs and confirming", q: "Your pull request's plan says 1 to add. What makes the warehouse?", options: ["The proposed run, confirmed", "The tracked run, confirmed", "The admin stack, triggered"], answer: 1,
-      why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on dev's stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", replay: ["path.3", "path.5"] },
+      why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on dev's stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", clue: "A pull request's run only previews. Which run starts after the merge?", term: "tracked run", replay: ["path.3", "path.5"] },
     // (D64) the stack's settings and the config files, apart (path.4's "stack")
     // (D77) YAML's indentation (path.2): one space off breaks the file, and the config check says where
     { id: "C1.7", cat: "Before you merge", q: "Your entry's `size:` line sits one space too far left. What happens?", options: ["The config check fails", "Terraform guesses the level", "The warehouse gets no size"], answer: 0,
-      why: "In YAML, indentation is the structure, so one space off breaks the file. The config check fails and names the line: fix the spaces and push again.", replay: ["path.2", "path.3"] },
+      why: "In YAML, indentation is the structure, so one space off breaks the file. The config check fails and names the line: fix the spaces and push again.", clue: "In YAML the spaces are the structure. What checks the file?", term: "indentation", replay: ["path.2", "path.3"] },
     // (D75) chapter 1's own skills: read a plan's last line, know what state is for (C1.4, where a
     // stack's branch is set, was recall and is gone)
     { id: "C1.5", cat: "Reading a plan", q: "A plan ends `1 to add, 0 to change, 0 to destroy`. Confirm does what?", options: ["Makes one new warehouse", "Changes dev-shared too", "Nothing: it only plans"], answer: 0,
-      why: "The last line counts what the run will do: one thing made, nothing changed or destroyed. Read it first on every plan, then the lines above it.", replay: ["path.5", "path.6"] },
+      why: "The last line counts what the run will do: one thing made, nothing changed or destroyed. Read it first on every plan, then the lines above it.", clue: "The last line counts what the run will add, change and destroy.", term: "plan", replay: ["path.5", "path.6"] },
     { id: "C1.6", cat: "Reading a plan", q: "What is Terraform's state for?", options: ["Its record of what it made", "A backup of your files", "The plan's list of steps"], answer: 0,
-      why: "State is Terraform's record of what it made, kept in cloud storage. Each plan compares three things: the files, the record and Databricks itself.", replay: ["path.7"] },
+      why: "State is Terraform's record of what it made, kept in cloud storage. Each plan compares three things: the files, the record and Databricks itself.", clue: "Terraform keeps a note of everything it made. Where?", term: "state", replay: ["path.7"] },
     // chapter 2's, on job.10 (a story step: its own sheet, after the picture)
     { id: "C2.1", cat: "Before you merge", q: "An entry says `max_cluster: 3`, missing its s. What happens?", options: ["The config check rejects it", "It merges and does nothing", "Its warehouse gets 3"], answer: 0,
-      why: "The config check knows every key the code reads, so it fails your pull request: fix the typo first. Without the check, Terraform would skip the key silently.", replay: ["path.3", "job.1"] },
+      why: "The config check knows every key the code reads, so it fails your pull request: fix the typo first. Without the check, Terraform would skip the key silently.", clue: "Something on the pull request knows every key the code reads.", term: "config check", replay: ["path.3", "job.1"] },
     { id: "F8", cat: "Before you merge", final: true, q: "If your default had been 3, which plans would change?", options: ["Dev's, UAT's and prod's", "None until a team asks", "Only dev's, where you tested"], answer: 0,
-      why: "Every environment, prod included, runs the same runbook code, and an entry that leaves the option out gets the default. Each one's next plan would go from 1 to 3.", replay: ["job.5", "job.8"] },
+      why: "Every environment, prod included, runs the same runbook code, and an entry that leaves the option out gets the default. Each one's next plan would go from 1 to 3.", clue: "Every environment runs the same runbook code.", term: "default", replay: ["job.5", "job.8"] },
     { id: "C2.3", cat: "Runs and confirming", q: "The run finished. What shows your option reached Databricks?", options: ["Its page: Scaling, max 3", "The run says Finished", "The pull request merged"], answer: 0,
-      why: "A merge and a finished run only say the change was sent. The warehouse's own page shows what Databricks has now: Scaling, max 3.", replay: ["job.9", "job.10"] },
+      why: "A merge and a finished run only say the change was sent. The warehouse's own page shows what Databricks has now: Scaling, max 3.", clue: "A merge or a finished run says the change was sent. What shows what Databricks has?", term: "option", replay: ["job.9", "job.10"] },
     // (D77) the order of a change across the repos (job.8, job.9)
     { id: "C2.6", cat: "Before you merge", q: "A new option needs code and an entry. Which is merged first?", options: ["The code that reads it", "The entry that uses it", "Either: order is free"], answer: 0,
-      why: "The code must read an option before an entry uses it; the other way round, the config check refuses the unknown key. With a module change too: module, runbook, config.", replay: ["job.8", "job.9"] },
+      why: "The code must read an option before an entry uses it; the other way round, the config check refuses the unknown key. With a module change too: module, runbook, config.", clue: "What is read must exist before anything reads it.", term: "order", replay: ["job.8", "job.9"] },
     // (D75) what a rule's test must show (job.6)
     { id: "C2.5", cat: "Before you merge", q: "Your rule allows 1 to 4 clusters. Which test proves the rule?", options: ["Asking 5 is refused", "Asking 3 gives 3", "Left out gives 1"], answer: 0,
-      why: "A rule is proved by a value it must refuse: 5 fails, with your message. The other two cases prove the option and its default, not the rule.", replay: ["job.6"] },
+      why: "A rule is proved by a value it must refuse: 5 fails, with your message. The other two cases prove the option and its default, not the rule.", clue: "A rule says what is not allowed. Which case breaks it?", term: "test", replay: ["job.6"] },
     // (D64) the two layers (job.2)
     { id: "C2.4", cat: "Where a change goes", q: "Dev's workspace needs a bigger network. Whose code changes?", options: ["The service stack's", "The module repo's", "Your team's warehouses file"], answer: 1,
-      why: "The network is part of the workspace itself, which the foundation stack makes with the module repo's code. The service stack only fills the workspace.", replay: ["job.2"] },
+      why: "The network is part of the workspace itself, which the foundation stack makes with the module repo's code. The service stack only fills the workspace.", clue: "The network is part of the workspace. Which stack makes the workspace?", term: "foundation stack", replay: ["job.2"] },
     // chapter 3's, then the final check's, on end.0's card (one at a time: no why answers a later one)
     { id: "C3.1", cat: "Reading a plan", q: "Nobody edited the file, yet a plan changes `size` back. Why?", options: ["The record lost its size", "Someone changed it in the UI", "A newer provider version"], answer: 1,
-      why: "The file still says 2X-Small, so someone changed the warehouse itself, usually in the UI. That's drift: the plan puts the file's value back.", replay: ["manual.0", "manual.1"] },
+      why: "The file still says 2X-Small, so someone changed the warehouse itself, usually in the UI. That's drift: the plan puts the file's value back.", clue: "The file didn't change, so something changed the warehouse itself.", term: "drift", replay: ["manual.0", "manual.1"] },
     { id: "C3.2", cat: "Where a change goes", q: "A setting changed in the UI should stay. What do you do?", options: ["Put it in the team's file", "Confirm the next plan", "Edit the stack's settings"], answer: 0,
-      why: "Terraform makes Databricks match the files, so the next plan would put the old value back. Write the new value in the team's file and it stays.", replay: ["manual.1", "path.4"] },
+      why: "Terraform makes Databricks match the files, so the next plan would put the old value back. Write the new value in the team's file and it stays.", clue: "Terraform makes Databricks match the files.", term: "drift", replay: ["manual.1", "path.4"] },
     { id: "C3.3", cat: "Reading a plan", q: "A rename is still on `main` after you discarded its run. What next?", options: ["Discard each run it starts", "Rename it in the UI too", "Put the old name back"], answer: 2,
-      why: "Discard throws one run away, but the rename stays in the file. A pull request putting the old name back plans No changes, and so does its merge's run.", replay: ["rename.1", "rename.2"] },
+      why: "Discard throws one run away, but the rename stays in the file. A pull request putting the old name back plans No changes, and so does its merge's run.", clue: "Discard throws away one run. Where is the rename itself?", term: "Confirm and Discard", replay: ["rename.1", "rename.2"] },
     { id: "F1", cat: "Before you merge", q: "Your next runbook pull request passed tests and review. What next?", options: ["Wait for its proposed run", "Merge it: the tests passed", "See your branch's plan"], answer: 2,
-      why: "Set the stack's `RUNBOOK_REF` to your branch, trigger, read, discard, set it back. The runbook repo's pull request gets no plan, only tests.", replay: ["job.7", "job.8"] },
+      why: "Set the stack's `RUNBOOK_REF` to your branch, trigger, read, discard, set it back. The runbook repo's pull request gets no plan, only tests.", clue: "Its pull request gets no plan. How do you see what your code would do?", term: "your branch's plan", replay: ["job.7", "job.8"] },
     { id: "F2", cat: "Where a change goes", final: true, q: "A team's 3 clusters work in UAT. They want them in prod. What now?", options: ["Trigger prod's stack", "Pull request, change request", "Nothing: the code is in prod"], answer: 1,
-      why: "The code is already in prod, but prod's folder needs the entry: open its pull request and a change request. The DevOps team merges it and confirms its run.", replay: ["job.8", "job.10"] },
+      why: "The code is already in prod, but prod's folder needs the entry: open its pull request and a change request. The DevOps team merges it and confirms its run.", clue: "Prod has its own folder, and prod's changes need sign-off.", term: "environment", replay: ["job.8", "job.10"] },
     { id: "F3", cat: "Finding a setting", q: "A team wants a new warehouse setting. Where do you check it exists?", options: ["The provider's page", "Today's runbook code", "Databricks' own UI"], answer: 0,
-      why: "The provider's Registry page lists every setting Terraform can make, at your runs' version. Today's code shows only what it uses; the UI can offer more.", replay: ["job.3", "job.4"] },
+      why: "The provider's Registry page lists every setting Terraform can make, at your runs' version. Today's code shows only what it uses; the UI can offer more.", clue: "The provider is the plugin that talks to Databricks. Who lists its settings?", term: "provider", replay: ["job.3", "job.4"] },
     { id: "F4", cat: "Reading a plan", final: true, q: "Your entry's plan also shows a teammate's tags, never run. What now?", options: ["Confirm: they're only tags", "First, find who merged them", "Discard, and ignore it"], answer: 1,
-      why: "A plan shows every difference on the stack, not only yours: here, a teammate's runbook tags merged with no run. Don't confirm until they have read the plan.", replay: ["merge.1", "merge.2"] },
+      why: "A plan shows every difference on the stack, not only yours: here, a teammate's runbook tags merged with no run. Don't confirm until they have read the plan.", clue: "A plan shows every difference on the stack, not only yours.", term: "unexpected lines", replay: ["merge.1", "merge.2"] },
     // (D74) a failed run (merge.3), and a replace read in a plan (rename.0)
     { id: "C3.4", cat: "Runs and confirming", q: "The apply failed halfway. What do you do first?", options: ["Read the log, fix the file", "Finish the change in the UI", "Confirm the same run again"], answer: 0,
-      why: "The log marks the step that failed and its error. Fix the file in a new pull request and start a new run; what was already made stays, in state.", replay: ["merge.3"] },
+      why: "The log marks the step that failed and its error. Fix the file in a new pull request and start a new run; what was already made stays, in state.", clue: "A failed run says where it stopped. Where?", term: "log", replay: ["merge.3"] },
     { id: "F7", cat: "Reading a plan", final: true, q: "One setting changed; the plan says 1 to add, 1 to destroy. Why?", options: ["It replaces the warehouse", "It changes it in place", "It adds a second one"], answer: 0,
-      why: "Some settings can't change in place, so Terraform destroys the warehouse and makes a new one: a replace. Treat it as a destroy: Discard, and ask before any new run.", replay: ["rename.0", "merge.2"] },
+      why: "Some settings can't change in place, so Terraform destroys the warehouse and makes a new one: a replace. Treat it as a destroy: Discard, and ask before any new run.", clue: "Some settings can't change in place. What does Terraform do then?", term: "plan", replay: ["rename.0", "merge.2"] },
     // (D73) undoing an applied change: no undo, a pull request that reverts it
     { id: "F6", cat: "Runs and confirming", final: true, q: "A change you applied turns out wrong. How do you undo it?", options: ["A pull request reverting it", "Edit it back in the UI", "Discard its finished run"], answer: 0,
-      why: "The files are the truth, so a pull request that reverts the change, and its run, puts things back. A UI edit would be drift, and a finished run can't be discarded.", replay: ["rename.2", "merge.2"] },
+      why: "The files are the truth, so a pull request that reverts the change, and its run, puts things back. A UI edit would be drift, and a finished run can't be discarded.", clue: "The files are the truth. How do the files change?", replay: ["rename.2", "merge.2"] },
     { id: "F5", cat: "Reading a plan", final: true, q: "Entry `shared` is renamed `shared-dev`. What would its run make?", options: ["dev-shared-dev", "shared-dev", "dev-shared, renamed"], answer: 0,
-      why: "Dev plus the entry's name: dev-shared-dev, a new warehouse. Its plan would also destroy dev-shared, which teams use.", replay: ["path.4", "rename.0"] },
+      why: "Dev plus the entry's name: dev-shared-dev, a new warehouse. Its plan would also destroy dev-shared, which teams use.", clue: "A warehouse's name is the environment plus the entry's name.", term: "SQL warehouse", replay: ["path.4", "rename.0"] },
     // Go deeper's own check, on deep.7: only what Go deeper taught
     { id: "D1", cat: "Reading a plan", q: "How does a plan find drift?", options: ["It reads each warehouse", "It reads the state file only", "Databricks sends an alert"], answer: 0,
-      why: "Before planning, the provider reads each warehouse through Databricks' API, then compares the answer with the file and the record.", replay: ["deep.3"] },
+      why: "Before planning, the provider reads each warehouse through Databricks' API, then compares the answer with the file and the record.", clue: "Before planning, the provider asks Databricks something.", term: "drift", replay: ["deep.3"] },
     { id: "D2", cat: "Finding a setting", q: "The provider has no resource for what you need. What do you try first?", options: ["A provider feature request", "A newer provider version", "A script after the apply"], answer: 1,
-      why: "Newer versions add resources: search the changelog first. Then another resource that covers it, then a feature request; a script is the last resort.", replay: ["deep.5"] },
+      why: "Newer versions add resources: search the changelog first. Then another resource that covers it, then a feature request; a script is the last resort.", clue: "Providers add resources in new versions.", term: "provider", replay: ["deep.5"] },
     { id: "D3", cat: "Reading a plan", q: "A script set what the provider lacks. Which plan sees it change?", options: ["The next plan, as drift", "Only the run that ran it", "No plan ever"], answer: 2,
-      why: "A plan reads only what its resources cover, and a script's value is in no resource and not in state. So no plan ever sees it change.", replay: ["deep.6"] },
+      why: "A plan reads only what its resources cover, and a script's value is in no resource and not in state. So no plan ever sees it change.", clue: "A plan sees only what its resources cover.", term: "plan", replay: ["deep.6"] },
     { id: "D4", cat: "Runs and confirming", q: "Your run has sat Queued for an hour. What do you look for?", options: ["A teammate to Confirm yours", "An older run, Unconfirmed", "A failed run before it"], answer: 1,
-      why: "A Queued run waits behind the run holding the stack, often one left Unconfirmed; a failed run holds nothing. Ask whoever started it to confirm or discard it.", replay: ["deep.7"] },
+      why: "A Queued run waits behind the run holding the stack, often one left Unconfirmed; a failed run holds nothing. Ask whoever started it to confirm or discard it.", clue: "One run holds a stack at a time. What holds it?", term: "Confirm and Discard", replay: ["deep.7"] },
   ];
   if (Deck.checks && typeof Deck.checks.define === "function") Deck.checks.define(CHECKS);
 
@@ -26678,6 +26777,7 @@ Deck.parts.spirit = function (kit) {
     // phone too (path.1: GitHub and Databricks name themselves, Spacelift and Azure dim and unnamed;
     // path.7: Azure names itself under the record card); otherwise a phone shows no zone name
     if (!v.zoneNames) for (const id of ZONES) if ((phone || id !== v.zoneName) && P[id].label) P[id].label.set(0);
+    P.subAlways = v.zoneNames && typeof v.zoneNames === "object" && !Array.isArray(v.zoneNames) ? v.zoneNames : null;
     if (v.zoneNames && typeof v.zoneNames === "object") for (const id of ZONES) if (P[id].label) P[id].label.set(v.zoneNames[id] || 0);
     // (D66, review) the landmarks follow the floor names' rule; set only when the strength changes
     for (const id of ZONES) {
@@ -28193,12 +28293,10 @@ Deck.parts.spirit = function (kit) {
         o.entry("config.rise", { a: U.seq(p, 0.25, 0.36), blue: 0, s: 0.9 });
         if (k > 0) o.change.link(ROAD, k, { color: "track", thickness: o.isPhone() ? 0.11 : 0.06, alpha: 1 });
         // (D65) the map, once: the three stops named in plain words, their floors named too
-        o.label("config", p > 0.25 ? "GitHub · files say what should exist" : 0);
-        o.units.shared.name(p > 0.8 ? "Databricks · this is what's real" : false);
-        o.label("dial", p > 0.5 ? 1 : 0); // (review) a phone names Spacelift too
+        // (D91) the three places named by their district signs, in turn, not by labels on the things in them
+        o.zoneNames({ github: U.seq(p, 0.25, 0.32), spacelift: U.seq(p, 0.5, 0.57), databricks: U.seq(p, 0.8, 0.87), azure: o.isPhone() ? 0 : 0.55 * U.seq(p, 0.6, 0.7) });
         o.floorNames({ github: 0.4, spacelift: 0.4 * U.seq(p, 0.45, 0.55), databricks: 0.4 * U.seq(p, 0.75, 0.85), azure: 0.08 });
         o.bay("shared", U.seq(p, 0.8, 0.9));
-        if (!o.isPhone()) o.zoneNames({ azure: 0.55 * U.seq(p, 0.6, 0.7) });
         return;
       }
       if (b === 2) {
@@ -28508,6 +28606,7 @@ Deck.parts.spirit = function (kit) {
         zone: "github",
         dur: 8,
         predict: {
+          clue: "Old entries don't mention the option. What keeps them as they are today?",
           options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
           answer: 1,
           why: "A default of 1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost, and an error would break every entry already written.",
@@ -29003,6 +29102,7 @@ Deck.parts.spirit = function (kit) {
         // (D82) a mistake's question is an encounter: the light falls and the fog closes in while it is open
         encounter: true,
         predict: {
+          clue: "In chapter 2, which kind of merge started a run?",
           options: ["The service stack's run", "Every stack's run", "No run at all"],
           answer: 2,
           why: "A runbook merge starts no run; a config merge does. Until you start one, your tags wait, then go out unchecked in the next run anyone starts, prod too.",
@@ -29298,6 +29398,7 @@ Deck.parts.spirit = function (kit) {
         dur: 8,
         encounter: true, // (D82)
         predict: {
+          clue: "Read the plan's last line: what would it destroy?",
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
           why: "The plan would destroy `dev-data-science`: a new entry name means a new warehouse name, so a new warehouse. Confirm deletes the one the data science team uses, and renaming back only makes another; Discard changes nothing.",
@@ -30613,6 +30714,12 @@ D.pick = function (i) {
   if (!b || !b.predict) return;
   const key = sc.id + "." + S.beat;
   if (S.picks[key] != null) return;
+  // (D93) a clue first: the first wrong pick shows the step's clue, not the answer (this visit only)
+  S.clued = S.clued || Object.create(null);
+  if (b.predict.clue && i !== b.predict.answer && S.clued[key] == null && !S.still) {
+    S.clued[key] = i;
+    return void UI.showClue(sc, S.beat, i);
+  }
   S.picks[key] = i;
   delete S.revealed[key];
   save("picks");
@@ -30625,11 +30732,20 @@ D.pick = function (i) {
 // (D82) "See it again", after a wrong pick on an encounter (a mistake's question, chapter 3): the pick
 // is forgotten (no count of tries is kept), and the step plays again from its start with its choices
 // open, as the first time. A move already made stays made, as with R
+// (D93) "Show the answer" after a clue: the first wrong pick is kept, and the answer explained
+D.showAnswer = function () {
+  const sc = D.current(), b = sc.beats[S.beat], key = sc.id + "." + S.beat;
+  if (!b || !b.predict || S.picks[key] != null || !S.clued || S.clued[key] == null) return;
+  D.pick(S.clued[key]); // (clued already: the pick is kept)
+};
+
 D.retry = function () {
   const sc = D.current(), b = sc.beats[S.beat];
   if (!b || !b.predict || !b.encounter) return false;
   const key = sc.id + "." + S.beat;
-  if (S.picks[key] == null || S.revealed[key] || S.picks[key] === b.predict.answer) return false;
+  const fromClue = S.picks[key] == null && S.clued && S.clued[key] != null;
+  if (!fromClue && (S.picks[key] == null || S.revealed[key] || S.picks[key] === b.predict.answer)) return false;
+  if (S.clued) delete S.clued[key];
   delete S.picks[key];
   delete S.revealed[key];
   if (S.pickT) delete S.pickT[key];

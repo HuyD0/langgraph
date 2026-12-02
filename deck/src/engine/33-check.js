@@ -102,13 +102,22 @@
     const cat = c.cat ? '<span class="ck-cat">' + esc(c.cat) + "</span>" : "";
     const pick = CK.picks[id];
     const picked = pick != null;
+    // (D93) a clue first, then the answer: after a first wrong pick (kept this visit only), that choice
+    // is struck, the clue shows, and the others stay open; "Show the answer" keeps the first pick
+    const clued = !picked && CK.clued && CK.clued[id] != null ? CK.clued[id] : null;
     const opts = c.options
       .map((t, j) => {
-        const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : "";
-        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (picked ? " disabled" : "") + ">" + rich(t) + "</button></li>";
+        const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : j === clued ? "wrong" : "";
+        const off = picked || j === clued;
+        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + rich(t) + "</button></li>";
       })
       .join("");
+    const termBtn = c.term && UI.openTermAt ? '<button type="button" class="ck-term" data-ck="term" data-term="' + esc(c.term) + '">In the codex: ' + rich(c.term) + "</button>" : "";
     let after = "";
+    if (clued != null)
+      after =
+        '<p class="ck-why clue"><b>Not quite. A clue:</b> ' + rich(c.clue) + "</p>" +
+        '<p class="ck-go ck-cluego">' + termBtn + '<button type="button" class="ck-show" data-ck="show">Show the answer</button></p>';
     if (picked) {
       const links = c.replay
         .map((r) => {
@@ -122,7 +131,7 @@
         // (D77) Next comes straight after the why, before the replay links: under them it fell below
         // the card's fold on a phone and had to be scrolled to
         '<p class="ck-go"><button type="button" class="ck-next" data-ck="next">' + (last ? "Done" : "Next question ›") + "</button></p>" +
-        (links ? '<p class="ck-links"><span class="ck-again">Look again:</span>' + links + "</p>" : "");
+        (links || termBtn ? '<p class="ck-links"><span class="ck-again">Look again:</span>' + links + termBtn + "</p>" : "");
     }
     return (
       '<div class="ck" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
@@ -309,13 +318,37 @@
     const key = blockOf(t) || keyOf(D.current(), D.state.beat);
     const ids = idsOfKey(key);
     if (act === "pick") {
-      const i = posOf(key, ids), id = ids[i];
-      if (CK.picks[id] == null) CK.picks[id] = parseInt(t.dataset.i, 10) || 0;
+      const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id), j = parseInt(t.dataset.i, 10) || 0;
+      CK.clued = CK.clued || {};
+      // (D93) a first wrong pick on a question with a clue: the clue, not the answer (this visit only)
+      if (CK.picks[id] == null && c && c.clue && j !== c.answer && CK.clued[id] == null && !still()) {
+        CK.clued[id] = j;
+        CK.pos[key] = i;
+        redraw();
+        const f = document.querySelector('.ck[data-block="' + key + '"] .ck-opts button:not([disabled])');
+        if (f) f.focus({ preventScroll: true });
+        return;
+      }
+      if (CK.picks[id] == null) CK.picks[id] = j;
       CK.pos[key] = i;
       save();
       redraw();
       const f = document.querySelector('.ck[data-block="' + key + '"] .ck-next');
       if (f && !still()) f.focus({ preventScroll: true });
+      return;
+    }
+    if (act === "show") {
+      const i = posOf(key, ids), id = ids[i];
+      if (CK.picks[id] == null && CK.clued && CK.clued[id] != null) CK.picks[id] = CK.clued[id];
+      CK.pos[key] = i;
+      save();
+      redraw();
+      const f = document.querySelector('.ck[data-block="' + key + '"] .ck-next');
+      if (f && !still()) f.focus({ preventScroll: true });
+      return;
+    }
+    if (act === "term") {
+      if (UI.openTermAt) UI.openTermAt(t.dataset.term || "");
       return;
     }
     if (act === "next") {
