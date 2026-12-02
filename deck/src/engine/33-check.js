@@ -97,7 +97,8 @@
     const inFinal = c.final, list = inFinal ? finals : chap, k = list.indexOf(id) + 1;
     // (D71) one count for the whole card (the final card holds chapter 3's questions, then the final
     // check's: two counts, "1 of 3" then "1 of 5", read as a wrong number); the question's kind beside it
-    const head = (inFinal ? "FINAL CHECK · " : "CHECK YOURSELF · ") + (i + 1) + " OF " + ids.length;
+    // (a phone drops the words before the count, so the count, the kind and Skip share one row)
+    const head = '<i class="ck-kind">' + (inFinal ? "FINAL CHECK · " : "CHECK YOURSELF · ") + "</i>" + (i + 1) + " OF " + ids.length;
     const cat = c.cat ? '<span class="ck-cat">' + esc(c.cat) + "</span>" : "";
     const pick = CK.picks[id];
     const picked = pick != null;

@@ -1386,6 +1386,8 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 /* (Version 8, ROUND8.md D47; ROUND8-INTERACTION 5.5) Check yourself and the final check: track ink,
    never the blue of "Your move" nor the chip of "Think first" */
 .ck { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(140, 207, 197, 0.35); background: rgba(12, 11, 20, 0.6); }
+.ck-kind { font-style: normal; }
+@media (max-width: 760px) { .ck-kind { display: none; } }
 .ck-cat { margin-right: auto; padding: 2px 8px; border-radius: 999px; background: rgba(52, 216, 196, 0.12); font: 600 12px/1.4 var(--body); letter-spacing: 0; color: var(--fg); white-space: nowrap; }
 .ck-head { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; color: var(--track-ink); }
 .ck-skip { min-height: 32px; padding: 4px 10px; border: 0; background: none; color: var(--muted); font: 500 13px/1 var(--body); letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 8px; }

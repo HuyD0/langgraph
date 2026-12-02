@@ -269,7 +269,7 @@ function roundRect(w, h, r, n) {
 // ---------------------------------------------------------------------------
 const N = {
   PW: 2.2, PH: 0.08, PD: 1.3, // the plinth
-  BW: 1.9, BH: 0.84, BD: 1.0, R: 0.06, GAP: 0.05, // one body; GAP between two (units: 2)
+  BW: 1.9, BH: 0.6, BD: 1.0, R: 0.06, GAP: 0.05, // one body; GAP between two (units: 2). (D75) BH was 0.84: a low, wide pavilion, not a tall box
   lampX: -0.66, ringOut: 0.15, ringIn: 0.115, dot: 0.074, arcIn: 0.105, arcOut: 0.16, // the lamp: 0.30 across
   slits: 12, slitW: 0.03, slitH: 0.4, pitch: 0.105, slitX: -0.36, // the grille
   eye: 0.07, // the eyelet's radius

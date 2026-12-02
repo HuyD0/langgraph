@@ -1750,7 +1750,7 @@ const deckStartHtml = () => deckOn && !deckSeen() && (progress.focus === "platfo
       <span class="meta">A 3D walk-through: how a change gets from a file to Databricks, how an option is added, and three mistakes to spot. Then the lessons go one piece at a time.</span>
       <a class="btn" href="deck.html" data-deck>${ic("play")}Open the platform deck</a></section>` : "";
 const deckPointerHtml = id => deckOn && id === firstPlatformLesson()
-  ? `<p class="callout deckpoint">${ic("play")}<span>New to the platform? <a href="deck.html" data-deck>The platform deck</a> shows the whole road in about 12 minutes, before this lesson takes it one piece at a time.</span></p>` : "";
+  ? `<p class="callout deckpoint">${ic("play")}<span>New to the platform? <a href="deck.html" data-deck>The platform deck</a> shows the whole road in about 15 minutes, before this lesson takes it one piece at a time.</span></p>` : "";
 const TEAM_LINE = "At work, your manager can see your progress, your study list and the questions you ask the tutor.";
 function aiOffNote() {
   let hidden = false; try { hidden = sessionStorage.getItem("drill-aihide") === "1"; } catch {}
