@@ -3,7 +3,7 @@
 // GitHub's page (folded corner), Spacelift's dial (double rim), Azure's footing (cut corners) with
 // the Databricks yard standing on it, and, past a wall at the far end, production (other
 // environments). On them, small: the config and runbook repos, the admin, service and foundation
-// stacks, the provider's plug, the record (state), dev-shared, dev-analytics and the spare bay.
+// stacks, the provider's plug, the record (state), dev-shared, dev-data-science and the spare bay.
 //
 // The looks (the judges' fixes: a fog that is true, and that reads as fog):
 //   not reached  the place is an empty outline (the story has not been there yet)
@@ -162,7 +162,7 @@ const NAMES = {
   service: ["service stack", "runs Terraform for __DECK_ENV_DEV__: plan, then apply"],
   record: ["the record", "Terraform's state, in Azure: what it made, and what the next plan reads back"],
   shared: ["dev-shared", "a warehouse in the record: the next plan reads it"],
-  analytics: ["dev-analytics", "your warehouse, in the record: the next plan reads it, so a click that changes it is found"],
+  analytics: ["dev-data-science", "your warehouse, in the record: the next plan reads it, so a click that changes it is found"],
   scratch: ["scratch-test", "made by clicking: in no file and no record, so no plan ever sees it"],
   prod: ["UAT and prod", "each with its own files, stacks, record and workspace, on the same runbook code; nothing in this story runs there"],
 };
@@ -728,12 +728,12 @@ function sayPlace(k) {
 // one line: where your change is and what the step shows (the small map's label)
 function sayState(F, parts) {
   if (!F) return "";
-  const where = { config: "in the __DECK_REPO_CONFIG_TITLE__", main: "merged, on __DECK_BRANCH__", runbook: "in the __DECK_REPO_RUNBOOK_TITLE__", admin: "at the admin stack", service: "at the service stack", plug: "at the provider", analytics: "in dev-analytics" };
+  const where = { config: "in the __DECK_REPO_CONFIG_TITLE__", main: "merged, on __DECK_BRANCH__", runbook: "in the __DECK_REPO_RUNBOOK_TITLE__", admin: "at the admin stack", service: "at the service stack", plug: "at the provider", analytics: "in dev-data-science" };
   const bits = [];
   if (F.dotPlace) bits.push("your change is " + (where[F.dotPlace] || F.dotPlace));
-  if (F.ward) bits.push("a plan reads " + (F.ward.place === "yard" ? "the warehouses" : F.ward.place === "analytics" ? "dev-analytics" : "dev-shared"));
-  if (F.ping === "analytics" && !F.ward) bits.push("dev-analytics was changed outside Terraform; nothing has noticed yet");
-  else if (F.ping) bits.push("a mistake is marked at " + (F.ping === "analytics" ? "dev-analytics" : F.ping === "config" ? "the __DECK_REPO_CONFIG_TITLE__" : "the __DECK_REPO_RUNBOOK_TITLE__"));
+  if (F.ward) bits.push("a plan reads " + (F.ward.place === "yard" ? "the warehouses" : F.ward.place === "analytics" ? "dev-data-science" : "dev-shared"));
+  if (F.ping === "analytics" && !F.ward) bits.push("dev-data-science was changed outside Terraform; nothing has noticed yet");
+  else if (F.ping) bits.push("a mistake is marked at " + (F.ping === "analytics" ? "dev-data-science" : F.ping === "config" ? "the __DECK_REPO_CONFIG_TITLE__" : "the __DECK_REPO_RUNBOOK_TITLE__"));
   if (F.check) bits.push("the mistake is caught");
   if (F.reach) bits.push("UAT's and prod's next runs take this merge too");
   if (!bits.length) bits.push(parts.workspace ? "the places the story has reached are lit" : "nothing reached yet");

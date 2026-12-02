@@ -9,7 +9,7 @@
   const MAP = { config: 1, wrapper: 1, admin: 1, code: 1, module: 1 };
   const MADE = { exist: 1, record: 1, state: "running" };
   const CAMS = {
-    // end.0: the repo map and the crossing to dev-analytics (the out thread), above the final sheet
+    // end.0: the repo map and the crossing to dev-data-science (the out thread), above the final sheet
     // (Version 12 review: the card docks right on a wide screen, so the picture stands at its left: the
     // service stack where the two halves meet, the plug, the way out; a phone: the same line in the
     // strip above the sheet)
@@ -38,7 +38,7 @@
         zone: "github",
         dur: 10,
         cine: { keys: [[0, "mapOut"], [0.76, "mapOut"], [0.94, "mapIn", "push"]], bars: [0, 1] },
-        check: ["C3.1", "C3.2", "C3.3", "F1", "F2", "F3", "F4", "F5"],
+        check: ["C3.1", "C3.2", "C3.3", "C3.4", "F1", "F2", "F3", "F4", "F7", "F6", "F5"],
         card: {
           kind: "final",
           title: "Mission complete.",
@@ -55,7 +55,7 @@
       o.units.shared.set({ state: "running" });
       o.tags(1, 0, false);
       // the whole road, from the two halves to the warehouse: your entry and the code ride once more
-      // and meet at the service stack (path.4's picture, small), then the way out to dev-analytics
+      // and meet at the service stack (path.4's picture, small), then the way out to dev-data-science
       o.focus({ github: 1, spacelift: 1, databricks: 0.7, azure: 0.4 });
       o.subject(["repo.config", "repo.code", "stack.admin", "stack.service", "plug", "unit.analytics"]);
       o.links(Object.assign({ watched: 1 }, MAP), 0.3);
@@ -68,7 +68,7 @@
         o.pin(2, "auto_stop_mins", U.seq(p, 0.45, 0.55));
         o.pin(3, "max_clusters", U.seq(p, 0.5, 0.6));
       }
-      // (Version 12) the way out to dev-analytics, then the provider's plug last: it lights and stays
+      // (Version 12) the way out to dev-data-science, then the provider's plug last: it lights and stays
       // lit a moment, the thing Go deeper opens
       o.threads({ out: U.seq(p, 0.58, 0.8) });
       o.plug(1, U.seq(p, 0.8, 0.9));

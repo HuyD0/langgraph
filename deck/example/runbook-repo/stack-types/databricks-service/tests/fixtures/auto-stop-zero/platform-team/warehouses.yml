@@ -2,6 +2,6 @@ warehouses:
   shared:
     size: 2X-Small
     auto_stop_mins: 0
-  analytics:
+  data-science:
     size: 2X-Small
     auto_stop_mins: 10

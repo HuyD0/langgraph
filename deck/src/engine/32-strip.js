@@ -185,12 +185,12 @@ const YOU =
 const TICK = '<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.6l2.7 2.7L10 3.2"/></svg>';
 const mark = (z, px) => (D.parts && D.parts.zoneMark ? D.parts.zoneMark(z, px) : "");
 // the words of each part, from the steps' own labels ("part: the code repo" -> "the code repo");
-// a part placed with no label (dev-analytics, the blue one) is named here
+// a part placed with no label (dev-data-science, the blue one) is named here
 let NAMES = null;
 function partNames() {
   if (NAMES) return NAMES;
   // (deck 7 round 2) the names a viewer has met, never the parts' ids ("code", "stack", "pr")
-  NAMES = { warehouse: "dev-analytics", config: "__DECK_REPO_CONFIG_TITLE__", code: "__DECK_REPO_RUNBOOK_TITLE__", pr: "pull request", wrapper: "admin stack's code", module: "__DECK_REPO_MODULE_TITLE__",
+  NAMES = { warehouse: "dev-data-science", config: "__DECK_REPO_CONFIG_TITLE__", code: "__DECK_REPO_RUNBOOK_TITLE__", pr: "pull request", wrapper: "admin stack's code", module: "__DECK_REPO_MODULE_TITLE__",
     admin: "admin stack", stack: "service stack", stacks: "service stack", terraform: "Terraform", provider: "provider", workspace: "Databricks", state: "state", you: "your branch's plan" };
   for (const sc of D.scenes || []) for (const m of Array.isArray(sc.model) ? sc.model : []) if (m && Array.isArray(m.add) && typeof m.label === "string" && /^part: /.test(m.label)) for (const id of m.add) NAMES[id] = m.label.slice(6);
   return NAMES;

@@ -43,8 +43,8 @@ const W = (SC.WORDS = {
   foundation: "__DECK_STACK_FOUNDATION__",
   adminStack: "__DECK_STACK_ADMIN__",
   repo: "__DECK_REPO_CONFIG_NAME__",
-  branch: "add-analytics-warehouse",
-  prTitle: "Add analytics warehouse (__DECK_ENV_DEV__)",
+  branch: "add-data-science-warehouse",
+  prTitle: "Add data science warehouse (__DECK_ENV_DEV__)",
   check: "config keys match the layers", // the job's real name (ci.yml:17)
   workflow: "ci",
   workspace: "dbx-dev",
@@ -75,7 +75,7 @@ const rich = (t) =>
   esc(t)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
-// a value that must not break at its hyphen (2X-Small, add-analytics-warehouse, sttfstatedev0000)
+// a value that must not break at its hyphen (2X-Small, add-data-science-warehouse, sttfstatedev0000)
 // (a dot stays a place to break: a long file name may wrap after "databricks-foundation.")
 const nobreak = (html) => html.replace(/([A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)+)/g, '<span class="sc-nw">$1</span>').replace(/\.(?=[a-z])/g, ".<wbr>");
 
@@ -298,7 +298,7 @@ Object.assign(KINDS, {
   ed: (d) => {
     const t = d.tree || {}, l = d.line || {};
     return (
-      '<span class="sc-tree' + (t.sel ? " sel" : "") + (t.head ? " head" : "") + (t.dim ? " dim" : "") + '"><span class="sc-tn" style="--in:' + (t.in || 0) + '">' + nobreak(esc(t.t || "")) + "</span>" + (t.m ? '<span class="sc-m">' + esc(t.m) + "</span>" : "") + "</span>" +
+      '<span class="sc-tree' + (t.sel ? " sel" : "") + (t.head ? " head" : "") + (t.dim ? " dim" : "") + '"><span class="sc-tn" style="--in:' + (t.in || 0) + '">' + esc(t.t || "") + "</span>" + (t.m ? '<span class="sc-m">' + esc(t.m) + "</span>" : "") + "</span>" +
       '<span class="sc-code' + (l.typed ? " typed" : "") + (l.dim ? " dim" : "") + '">' + codeHtml(l) + "</span>"
     );
   },
@@ -1007,7 +1007,7 @@ SC.stack = function (o) {
 //   plan.ids    { <line>: "<id>" }: ids for plan lines (job.8 "change-max", manual.1
 //               "change-autostop"), for a step's ⊕
 //   plan.plain  { <line>: "words" }: a phone shows the deck's plain words in that line's place, in
-//               its band (rename.0: "`analytics` will be destroyed"); a wide screen the line
+//               its band (rename.0: "`data-science` will be destroyed"); a wide screen the line
 //   The head row's state pill has the id "state-chip" (path.5's ⊕)
 //   titlePhone  the title bar on a phone (default "service stack" for dev's service stack)
 SC.run = function (o) {
@@ -1231,7 +1231,7 @@ SC.stateFile = function (o) {
   o = o || {};
   // an instance named by a known key takes that warehouse's values for what it leaves out
   // ({ key: "analytics", show: k } is enough)
-  const KNOWN = { shared: { key: "shared", id: "0000000000000001", name: "dev-shared", mins: 10 }, analytics: { key: "analytics", id: "0000000000000002", name: "dev-analytics", mins: 10 } };
+  const KNOWN = { shared: { key: "shared", id: "0000000000000001", name: "dev-shared", mins: 10 }, analytics: { key: "analytics", id: "0000000000000002", name: "dev-data-science", mins: 10 } };
   const ins = (o.instances || [KNOWN.shared, KNOWN.analytics]).map((i) => Object.assign({}, KNOWN[i.key] || {}, i));
   const rows = [
     { t: "{", _part: "open" },
@@ -1530,7 +1530,9 @@ SC.docs = function (o) {
   // (Version 8) the deck's glosses beside an argument (job.4: "your entry's `size` goes here")
   for (const r of rows.concat(phone)) if (r.row === "arg" && o.gloss && o.gloss[r.name]) r.note = o.gloss[r.name];
   const title = o.title || "Terraform Registry · " + (view === "find" ? "databricks/databricks · Documentation" : "databricks_sql_endpoint Resource");
-  return done({ zone: null, title, titlePhone: o.titlePhone || (view === "find" ? "Terraform Registry · databricks" : "Registry · sql_endpoint"), tag: o.tag || undefined, clock: o.clock || "", lines: rows, phone });
+  // the real page, one tap away (the latest version's; the page has its own version picker)
+  const link = "https://registry.terraform.io/providers/databricks/databricks/latest/docs" + (view === "find" ? "" : "/resources/sql_endpoint");
+  return done({ zone: null, title, titlePhone: o.titlePhone || (view === "find" ? "Terraform Registry · databricks" : "Registry · sql_endpoint"), tag: o.tag || undefined, link, clock: o.clock || "", lines: rows, phone });
 };
 
 // The three places of one warehouse: the deck's own card, not a product's screen (ROUND8-OVERVIEW
@@ -1544,7 +1546,8 @@ SC.places = function (o) {
   o = o || {};
   const which = o.which === "shared" ? "shared" : "analytics";
   // (Version 8, D46) the entry, block style: its name's line, then its two settings under it
-  const name = "dev-" + which, no = which === "shared" ? 4 : 7;
+  // (the unit's code name stays "analytics"; the warehouse a viewer reads is dev-data-science)
+  const name = which === "shared" ? "dev-shared" : "dev-data-science", no = which === "shared" ? 4 : 7;
   const n = o.n == null ? 3 : o.n;
   const record = o.record || "state";
   const fileLine = (lineOf(W.file, no) || "").trim();
@@ -1751,6 +1754,7 @@ D.parts.screen = function (kit, opts) {
     const narrow = !!(D.world && D.world.narrow);
     panel.title((narrow && sp.titlePhone) || sp.title || "");
     panel.tag(sp.tag || "");
+    panel.link(sp.link || "");
     panel.clock(sp.clock || "");
     const cols = sp.cols || null;
     if (cols !== st.cols) {

@@ -17,15 +17,15 @@
     // merge.0: previewDesk's wide pose; (deck 7 round 3) a phone holds the runbook repo, the service stack
     // and your empty desk, so "no run started" lands on the stack the viewer may have picked
     codeMerge: Object.assign({}, PL.cams.previewDesk, { phone: PHS([-7.2, 0.3, 0.6], 25, 40, -6, 50) }),
-    // manual.0 (deck 7 round 3: a phone pulled back so dev-analytics' thread is in the frame: dashed amber
+    // manual.0 (deck 7 round 3: a phone pulled back so dev-data-science' thread is in the frame: dashed amber
     // where it drifted, beside dev-shared's solid one)
     night: CAM([4.6, 1.0, -0.3], 14, 20, -8, PHS([3.6, 0.6, 0.2], 15, 28, -10, 40)),
     catch: CAM([-2.2, 0.2, 2.6], 20, 21, -10, PH([-0.4, 1.0, 0.4], 24, 28, -38)),
-    // rename.0, rename.1: the service pile, two bays, dev-analytics' front left whole (the stall)
-    // (deck 7: a phone holds dev-analytics higher, clear of the narration, so what Confirm would do shows)
+    // rename.0, rename.1: the service pile, two bays, dev-data-science' front left whole (the stall)
+    // (deck 7: a phone holds dev-data-science higher, clear of the narration, so what Confirm would do shows)
     stall: CAM([-4.4, 0.3, 2.4], 25, 22, 8, PHS([3.2, 0.6, -0.4], 15, 28, -16, 30)),
     renameFrom: CAM([-7.0, 0.6, 0.8], 15, 32, -8, PH([-7.6, 0.6, 0.2], 24, 46, 62)),
-    // (review S10) a phone: path.7's pose, the config repo at the bottom and dev-analytics at the top
+    // (review S10) a phone: path.7's pose, the config repo at the bottom and dev-data-science at the top
     fix: CAM([-3.0, 0.2, 2.0], 22, 20, -14, PHS([-3.5, 0.4, 0.4], 56, 66, -112, -40)),
   };
   // (D53, draft D) the cutscenes' own poses: trouble.0's slow push; manual.0 pushed in on the click,
@@ -36,7 +36,7 @@
   // so the drift's amber dashes beside the warehouse stay above the bottom bar)
   CAMS.nightClose = PL.closer(CAMS.night, 0.92, 0.93);
   CAMS.nightHit = PL.closer(CAMS.night, 0.84, 0.88);
-  // (rename.1 wide: the push leans toward dev-analytics, at the right of the stall pose)
+  // (rename.1 wide: the push leans toward dev-data-science, at the right of the stall pose)
   CAMS.stallIn = CAM([-0.2, 0.4, 1.0], 19.5, 22, 8, PL.closer(CAMS.stall, 1, 0.86).phone);
   let SCR = null;
   // a move's pointer and tap (ROUND8-V7-PLAN 2.5)
@@ -107,7 +107,12 @@
         words: "After a runbook merge, start __DECK_ENV_DEV__'s run and read it all.",
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"], // the minimap (34-map.js, D54)
         caption: "Waiting ships it unchecked. Its plan: `2 to change`, your tag only.",
-        note: "No run started: a runbook merge starts none. Wait, and your code goes out unchecked inside someone else's change. Start __DECK_ENV_DEV__'s run now and read its whole plan; UAT's and prod's next plans show it too.",
+        // (D71) the rule said outright: a plan shows every difference, whoever caused it
+        note: "A plan shows every difference between the files and Databricks, not just the newest change. A runbook merge starts no run, so your tag would appear in a teammate's plan. Start __DECK_ENV_DEV__'s run now and read it all.",
+        term: {
+          word: "unexpected lines",
+          means: "plan lines you didn't cause: code merged with no run, or a change made in the UI. Find the cause before anyone confirms",
+        },
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
@@ -117,6 +122,36 @@
           target: "trigger",
           say: "Your move: start the run",
           done: "✓ You started the run. Its plan shows only your change.",
+        },
+      },
+      // (D72) the rule taught on its own step: a plan's lines that are not yours, sorted by cause
+      {
+        words: "Not your line in the plan? Find its owner before Confirm.",
+        map: ["go service", "plan yard~change:shared,change:analytics", "ping none"],
+        caption: "Don't undo your own change: it isn't the cause.",
+        note: "Your change is fine, so keep it. Ask whoever caused the other lines to read this plan: if they are right, Confirm applies both. If not, Discard: the stack is free again and nothing is lost.",
+        mood: "spacelift",
+        cam: "mergeRun",
+        zone: "spacelift",
+        dur: 14,
+        term: {
+          word: "owner",
+          means: "whoever caused a plan line: the repo's history shows who merged code, the stack's runs show whose run never finished",
+        },
+      },
+      // (D74) a run that fails: the main story had no failure path (it was only in Go deeper)
+      {
+        words: "A run fails: read its log, fix the file, run again.",
+        map: ["go service", "ping none"],
+        caption: "A failed run holds nothing: the stack stays free.",
+        note: "A run can fail while planning or applying. Anything made before the error stays and is in state, so never finish the change in the UI. Fix the file in a new pull request and start a new run.",
+        mood: "spacelift",
+        cam: "mergeRun",
+        zone: "spacelift",
+        dur: 13,
+        term: {
+          word: "log",
+          means: "the run's own record of each step, in Spacelift: the failed step is marked, with its error",
         },
       },
     ],
@@ -147,6 +182,54 @@
         // (a phone has room for one: there the service stack's label says it for every stack)
         if (pick === 1 && o.isPhone() && said > 0) o.label("service", "no stack's run started");
         else if (pick === 1) o.label("admin", said > 0 ? "admin stack · no run started" : 0);
+        return;
+      }
+      if (s.beat === 3) {
+        // (D74) a failed run, and the four moves that follow it
+        o.focus({ github: 0.6, spacelift: 1, databricks: 0.8 }).desks("spacelift");
+        o.subject(["stack.service"]);
+        o.dev.pose("reading").you(1);
+        o.label("service", "your run · Failed");
+        const n = p < 0.08 ? 0 : p < 0.3 ? 1 : p < 0.52 ? 2 : p < 0.74 ? 3 : 4;
+        o.screen.show(SCR.card({ title: "a run failed: what to do", tag: "an illustration", n, hot: p >= 0.86 ? 3 : undefined,
+          rows: o.isPhone() ? [
+            { name: "1 · Read its log", t: "the step, the error", id: "row-log" },
+            { name: "2 · Nothing is undone", t: "what was made stays", id: "row-stays" },
+            { name: "3 · Fix it in the files", t: "never in the UI", id: "row-fix" },
+            { name: "4 · Start a new run", t: "the stack is free", id: "row-again" },
+          ] : [
+            { name: "1 · Read its log", t: "it marks the step that stopped, with the error or the policy that refused it", id: "row-log" },
+            { name: "2 · Nothing is undone", t: "what was made before the error stays, and is in state", id: "row-stays" },
+            { name: "3 · Fix it in the files", t: "a new pull request · never finish the change in the UI", id: "row-fix" },
+            { name: "4 · Start a new run", t: "a failed run holds nothing: the stack is free · read the new plan as always", id: "row-again" },
+          ],
+          titlePhone: "a run failed: what to do" })).from(null);
+        return;
+      }
+      if (s.beat === 2) {
+        // (D72) a waiting run and the sorting card: four kinds of line that are not yours, each with
+        // its cause and what to do; the rows come one at a time, the last (a destroy) lit at the end
+        o.focus({ github: 0.6, spacelift: 1, databricks: 0.8 }).desks("spacelift");
+        o.subject(["stack.service", "unit.shared", "unit.analytics"]);
+        o.mate.show(1);
+        o.dev.pose("reading").you(1);
+        o.runStage(2);
+        o.label("service", "a run waits · Unconfirmed");
+        const n = p < 0.08 ? 0 : p < 0.3 ? 1 : p < 0.52 ? 2 : p < 0.74 ? 3 : 4;
+        o.screen.show(SCR.card({ title: "a plan line that isn't yours: what to do", tag: "an illustration", n, hot: p >= 0.86 ? 3 : undefined,
+          // (a phone: each row on one line, so all four show)
+          rows: o.isPhone() ? [
+            { name: "1 · Don't confirm yet", t: "runs behind it wait", id: "row-wait" },
+            { name: "2 · Find who caused it", t: "they read the plan", id: "row-owner" },
+            { name: "3 · They say it's right", t: "Confirm: both apply", id: "row-confirm" },
+            { name: "4 · Unsure, or a destroy", t: "Discard, then fix", id: "row-discard" },
+          ] : [
+            { name: "1 · Don't confirm yet", t: "nothing changes while the run waits · but runs behind it queue, so decide soon", id: "row-wait" },
+            { name: "2 · Find who caused it", t: "the repo's history: who merged · the stack's runs: whose run never finished · ask them to read this plan", id: "row-owner" },
+            { name: "3 · They say it's right", t: "Confirm: this one run applies their change and yours", id: "row-confirm" },
+            { name: "4 · Unsure, or it destroys or replaces", t: "Discard: the stack is free, your merge stays · the fix is a new pull request, then a new run", id: "row-discard" },
+          ],
+          titlePhone: "not your line: what to do" })).from(null);
         return;
       }
       const AT = 0.34, after = U.seq(p, AT, 1), did = o.didIt();
@@ -233,13 +316,13 @@
         const h = U.lerp(9.25, 27, U.seq(p, 0.3, 0.95));
         const rec = o.tl.week3.atClock(Deck.cost.clock(h), h >= 24 ? 1 : 0);
         // (deck 7 round 2) the disagreement named on the warehouse itself, on a phone too, where the thread is off the frame
-        o.units.analytics.set(Object.assign({}, MADE, rec.unit)).name(saved ? "dev-analytics · drifted from its file" : "Running");
+        o.units.analytics.set(Object.assign({}, MADE, rec.unit)).name(saved ? "dev-data-science · drifted from its file" : "Running");
         // (D53) the freeze-frame's vignette and impact lines centre on the creature and the counter above it
         if (o.raw.units.analytics) Deck.cine.focus(o.raw.units.analytics.group.parent, o.raw.units.analytics.at("top"));
         o.cost.analytics(rec, o.costSay(o.tl.week3, rec));
         o.light("deepnight", U.seq(p, 0.55, 0.95));
         const wed = p >= 0.6;
-        o.screen.show(SCR.warehouse({ name: "dev-analytics", state: "running", autoStop: { on: !off, mins: 10 }, mistake: saved || undefined, save: saved ? "Saved" : p >= 0.21 ? "pressed" : "Save",
+        o.screen.show(SCR.warehouse({ name: "dev-data-science", state: "running", autoStop: { on: !off, mins: 10 }, mistake: saved || undefined, save: saved ? "Saved" : p >= 0.21 ? "pressed" : "Save",
           say: "No queries since 17:00.", sayWait: !wed, clock: wed ? "Wed 03:00" : "Tue 09:14" })).from(null);
         if (!saved) o.screen.pointer(off ? "save" : "autostop", off ? U.seq(p, 0.14, 0.2) : U.seq(p, 0.02, 0.09), off ? U.seq(p, 0.2, 0.23) : U.seq(p, 0.09, 0.12), off ? "autostop" : undefined);
         return;
@@ -281,7 +364,7 @@
       {
         words: "A teammate renamed an entry. What do you do with the run?",
         map: ["ping config", "plan yard~destroy:analytics,add:spare"], // the minimap (34-map.js, D54)
-        note: "Thursday, a teammate renamed the entry `analytics` to `analytics-team`. Its pull request's plan showed the destroy, but nobody caught it, and it merged. Its tracked run waits for you, while the data science team uses `dev-analytics`.",
+        note: "Thursday, a teammate renamed the entry `data-science` to `data-science-team`. Its pull request's plan showed the destroy, but nobody caught it, and it merged. Its tracked run waits for you, while the data science team uses `dev-data-science`.",
         mood: "held",
         cam: "stall",
         zone: "spacelift",
@@ -289,11 +372,11 @@
         predict: {
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
-          why: "The plan would destroy `dev-analytics`: a new entry name means a new warehouse name, so a new warehouse. Confirm deletes the one the data science team uses, and renaming back only makes another; Discard changes nothing.",
+          why: "The plan would destroy `dev-data-science`: a new entry name means a new warehouse name, so a new warehouse. Confirm deletes the one the data science team uses, and renaming back only makes another; Discard changes nothing.",
         },
       },
       {
-        words: "Discard the run: dev-analytics is not deleted.",
+        words: "Discard the run: dev-data-science is not deleted.",
         caption: "Terraform knows a warehouse by its entry's name: new name, new one.",
         map: ["plan none"], // the minimap (34-map.js, D54)
         note: "Discard throws the run away, so nothing changes in Databricks. But the new name is still in the __DECK_REPO_CONFIG_TITLE__, so the next run plans the same delete.",
@@ -311,7 +394,7 @@
           done: "✓ You discarded the run. Nothing in Databricks changed.",
         },
         explore: {
-          tag: "Renaming an entry safely is a later topic: Terraform must be told it's the same warehouse.",
+          tag: "Safe renames come later: you tell Terraform it's the same one.",
         },
       },
       {
@@ -333,21 +416,23 @@
       o.units.shared.set({ state: "running" });
       o.tags(1, 0, false);
       const plan = (st, ctl, btns) => SCR.run({ title: "", by: "started by their merge", state: st, head: { by: false, pill: true }, buttons: btns || (st === "Unconfirmed" ? "show" : null), ctlSay: ctl, confirmPlain: true,
-        plan: { source: "plan-rename-key", lines: [[9], [100]], phone: [[9], [100]], hot: 9, plain: { 9: "`dev-analytics` will be destroyed" } }, phone: ["head", "plan", "ctl"] });
+        plan: { source: "plan-rename-key", lines: [[9], [100]], phone: [[9], [100]], hot: 9, plain: { 9: "`dev-data-science` will be destroyed" } }, phone: ["head", "plan", "ctl"] });
       if (b === 0) {
         o.focus({ spacelift: 1, databricks: 1, azure: 0.5 }).desks("spacelift");
+        // (D65) a short window: the choices stand where you sit, so the desk is left empty
+        if (o.isMid()) o.dev.away(1);
         o.subject(["stack.service", "unit.analytics", "unit.spare"]);
-        // the renamed entry, its tag now analytics-team, rides in on the line the service stack watches
+        // the renamed entry, its tag now data-science-team, rides in on the line the service stack watches
         // (V9, D56: no admin stack on the way); the warehouse's own name pulls loose
         const rideIn = U.seq(p, 0.02, 0.2);
         if (rideIn < 1) o.entry({ from: { ride: "watched.service", k: 0.8 }, to: "service.entry", k: rideIn, hop: 0.4 }, { tag: null, label: "the renamed entry" });
-        o.nameTag(rideIn < 1 ? "analytics-team" : "analytics", rideIn < 1 ? "tile" : "analytics", rideIn < 1 ? 1 : 1 - U.seq(p, 0.3, 0.45));
+        o.nameTag(rideIn < 1 ? "data-science-team" : "analytics", rideIn < 1 ? "tile" : "analytics", rideIn < 1 ? 1 : 1 - U.seq(p, 0.3, 0.45));
         o.plan(U.seq(p, 0.05, 0.45), [["shared", "same"], ["analytics", "differs"]], {});
         o.tie("shared", 1).tie("analytics", 1, { file: U.seq(p, 0.3, 0.4) });
         const t = o.answeredFor(), k = t < 0 ? 0 : Math.min(1, t / 4);
-        o.units.analytics.set({ leaving: k }).name(k > 0.05 ? "if Confirmed: dev-analytics deleted" : "dev-analytics · in use");
-        o.units.spare.set({ exist: 0, plan: U.seq(k, 0.3, 1) }).name(k > 0.5 ? "if Confirmed: a new dev-analytics-team" : false);
-        if (k > 0.5) o.nameTag("analytics-team", "spare", U.seq(k, 0.5, 0.8));
+        o.units.analytics.set({ leaving: k }).name(k > 0.05 ? "if Confirmed: dev-data-science deleted" : "dev-data-science · in use");
+        o.units.spare.set({ exist: 0, plan: U.seq(k, 0.3, 1) }).name(k > 0.5 ? "if Confirmed: a new dev-data-science-team" : false);
+        if (k > 0.5) o.nameTag("data-science-team", "spare", U.seq(k, 0.5, 0.8));
         o.queue("analytics", 4, 1, { stall: k });
         if (o.answered()) o.creature.on("analytics").enter(k);
         // (deck 7 round 2) the question's options are the choice here: the screen's Confirm and Discard
@@ -361,14 +446,14 @@
         o.subject(["stack.service", "unit.analytics", "unit.spare"]);
         o.dev.pose(after > 0 ? "typing" : "reading").you(1);
         const k = U.seq(after, 0.1, 0.4);
-        o.units.analytics.set({ leaving: 1 - k }).name(k > 0.5 ? "Running" : "if Confirmed: dev-analytics deleted");
+        o.units.analytics.set({ leaving: 1 - k }).name(k > 0.5 ? "Running" : "if Confirmed: dev-data-science deleted");
         o.units.spare.set({ exist: 0, plan: 1 - k });
-        if (k < 0.1) o.units.spare.name("if Confirmed: a new dev-analytics-team");
+        if (k < 0.1) o.units.spare.name("if Confirmed: a new dev-data-science-team");
         o.queue("analytics", 4, 1 + 3 * U.seq(after, 0.4, 0.95), { stall: 1 - k });
-        o.tags(1, U.seq(after, 0.5, 0.65), false).label("tag", after > 0.5 ? "name in the file: `analytics`" : 0);
+        o.tags(1, U.seq(after, 0.5, 0.65), false).label("tag", after > 0.5 ? "its entry: `data-science`" : 0);
         // (a phone: the warehouse's own name "Running" and the file's name tag already stand over it; a
         // third, blue name tag only piled up on the roof)
-        if (!o.isPhone()) o.nameTag("dev-analytics", "analytics", U.seq(after, 0.55, 0.7));
+        if (!o.isPhone()) o.nameTag("dev-data-science", "analytics", U.seq(after, 0.55, 0.7));
         o.units.spare.name(k > 0.1 && k < 0.6 ? "You discarded the run: nothing changed" : false);
         o.tie("shared", 1).tie("analytics", 1, { file: 1 });
         // (D53, the judges' fix) Discard knocks the creature off the warehouse: it is safe. It tips off the
@@ -409,12 +494,12 @@
       if (o.isPhone() && p > 0.04 && p < 0.36) o.label("creature", "still merged: the rename");
       o.label("service", 1);
       o.agree("analytics", U.seq(p, 0.88, 0.98));
-      o.units.analytics.name(p > 0.9 ? "dev-analytics · matches its file again" : "dev-analytics · Running");
+      o.units.analytics.name(p > 0.9 ? "dev-data-science · matches its file again" : "dev-data-science · Running");
       o.dev.pose(p < 0.36 ? "typing" : "reading").you(1);
       // the merge's tracked run: no run until the merge, then Planning, then Finished with No changes
       // (its rows kept from the step's start, so the docked screen keeps its height on a phone)
       const fin = pk >= 0.72;
-      o.screen.show(SCR.run({ title: started ? "Put back the name analytics" : "", by: started ? "started by the merge" : "\u00a0", state: !started ? null : fin ? "Finished" : "Planning", head: { by: started, pill: started },
+      o.screen.show(SCR.run({ title: started ? "Put back the name data-science" : "", by: started ? "started by the merge" : "\u00a0", state: !started ? null : fin ? "Finished" : "Planning", head: { by: started, pill: started },
         buttons: fin ? null : "wait", ctlSay: fin ? "No changes: nothing to confirm" : undefined,
         plan: { source: "plan-no-changes", lines: [[2]], phone: [[2]], wait: pk < 0.7, hot: 2, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");
     },

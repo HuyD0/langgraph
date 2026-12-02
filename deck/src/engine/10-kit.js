@@ -1407,6 +1407,10 @@ kit.panel = function (lines, o) {
       setHead(P, { title: str == null ? "" : String(str) });
       return P;
     },
+    link(url) {
+      setHead(P, { link: url == null ? "" : String(url) });
+      return P;
+    },
     tag(str) {
       setHead(P, { tag: str == null ? "" : Array.isArray(str) ? str.filter(Boolean).map(String) : String(str) });
       return P;
@@ -1467,7 +1471,10 @@ function setHead(P, h) {
   // a tag may be a list of tags ("Tracked run", "sample output"): one small tag each, in order
   const title = h.title != null ? h.title : P._title || "", tag = h.tag != null ? (Array.isArray(h.tag) ? h.tag.join("\u0001") : h.tag) : P._tag || "";
   const zone = h.zone != null ? h.zone : P._zone || "", clock = h.clock != null ? h.clock : P._clock || "";
-  if (title === P._title && tag === P._tag && zone === P._zone && clock === P._clock) return;
+  // a link out to the real page the screen stands for (job.3: the Terraform Registry): "open ↗"
+  const link = h.link != null ? h.link : P._link || "";
+  if (title === P._title && tag === P._tag && zone === P._zone && clock === P._clock && link === P._link) return;
+  P._link = link;
   P._title = title;
   P._tag = tag;
   P._zone = zone;
@@ -1476,7 +1483,8 @@ function setHead(P, h) {
   P.head.innerHTML =
     (z ? '<span class="pp-zone" style="color:' + z.ink + '">' + (D.parts && D.parts.zoneMark ? D.parts.zoneMark(zone, 16) : "") + "<b>" + escText(z.name) + "</b></span>" : "") +
     (title ? '<span class="pp-title">' + escText(title) + "</span>" : "") +
-    (clock || tag ? '<span class="pp-right">' + (clock ? '<span class="pp-clock">' + escText(clock) + "</span>" : "") + (tag ? tag.split("\u0001").map(tagHtml).join("") : "") + "</span>" : "");
+    (clock || tag || link ? '<span class="pp-right">' + (clock ? '<span class="pp-clock">' + escText(clock) + "</span>" : "") + (tag ? tag.split("\u0001").map(tagHtml).join("") : "") +
+      (/^https:\/\//.test(link) ? '<a class="pp-link" href="' + escText(link).replace(/"/g, "&quot;") + '" target="_blank" rel="noopener noreferrer" aria-label="open the real page in a new tab">open <span aria-hidden="true">↗</span></a>' : "") + "</span>" : "");
   // the rim takes the zone's edge tint (a tint, not a meaning); no zone: the plain rim
   P.el.style.borderColor = z ? z.edge : "";
   if (z) P.el.dataset.zone = zone;
@@ -1936,7 +1944,8 @@ function stageRoom(w, h) {
   if (D.strip && D.strip.on && D.strip.wideBottom) top = Math.max(top, D.strip.wideBottom() + 8);
   const r = w - STAGE.right;
   const l = Math.max(Math.round(w * STAGE.left), Math.round(r - w * STAGE.maxW));
-  return { l, t: Math.round(top), r, maxH: Math.round(h * STAGE.maxH) };
+  // (D65) a small window (a tablet, 1024x768): a little more of the height, so a long page keeps its lines
+  return { l, t: Math.round(top), r, maxH: Math.round(h * (w < 1200 && h < 800 ? 0.54 : STAGE.maxH)) };
 }
 // the room left for the picture under a staged panel (its box b), in px
 function stageBand(b, w, h) {

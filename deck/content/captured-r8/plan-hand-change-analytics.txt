@@ -5,11 +5,11 @@ plan. Resource actions are indicated with the following symbols:
 
 Terraform will perform the following actions:
 
-  # databricks_sql_endpoint.team["dev-analytics"] will be updated in-place
+  # databricks_sql_endpoint.team["dev-data-science"] will be updated in-place
   ~ resource "databricks_sql_endpoint" "team" {
       ~ auto_stop_mins            = 0 -> 10
         id                        = "0000000000000002"
-        name                      = "dev-analytics"
+        name                      = "dev-data-science"
         # (15 unchanged attributes hidden)
 
         # (1 unchanged block hidden)
