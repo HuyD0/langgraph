@@ -164,15 +164,20 @@ UI.setMode = function (m) {
   if (UI.toast) UI.toast(MODE === "hard" ? "Hard: new cases, the real lines, less help." : "Normal: the clue first, three choices.");
 };
 // the switch: two quiet buttons, the chosen one pressed
+// (D102) two described choices, a radio group: what each mode means, said where it is chosen
 UI.modeSwitch = function () {
-  const m = UI.mode(), b = (k, w) => '<button type="button" class="mode-b" data-mode="' + k + '" aria-pressed="' + (m === k) + '">' + w + "</button>";
-  return '<p class="mode-sw" role="group" aria-label="Questions"><span class="mode-l">Questions</span>' + b("normal", "Normal") + b("hard", "Hard") + "</p>";
+  const m = UI.mode();
+  const b = (k, w, say) => '<button type="button" class="mode-b" role="radio" data-mode="' + k + '" aria-checked="' + (m === k) + '"><b>' + w + "</b><span>" + say + "</span></button>";
+  return '<div class="mode-sw"><p class="mode-l" id="mode-l">Questions</p><div class="mode-pick" role="radiogroup" aria-labelledby="mode-l">' +
+    b("normal", "Normal", "Three choices, a clue first") + b("hard", "Hard", "New cases: tap the real line, less help") + "</div></div>";
 };
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("button.mode-b");
   if (b) {
     e.stopPropagation();
     UI.setMode(b.dataset.mode);
+    const again = document.querySelector('button.mode-b[data-mode="' + b.dataset.mode + '"]');
+    if (again) again.focus({ preventScroll: true });
   }
 }, true);
 // the meaning, in place: a small card under the word, with a link into the codex; Esc, a tap
@@ -1977,6 +1982,8 @@ function buildCard() {
       return void D.nav.next();
     }
     if (act === "next") return void D.nav.next();
+    // (D102) the tour, chosen: it opens on the first story step once that has settled
+    if (act === "tourgo") return void (UI.tour && UI.tour.queue(), D.nav.next());
     if (act === "again") return void D.nav.restart();
     if (act === "back") return void UI.backToFinal();
     if (act === "review") return void UI.toggleOverview();
@@ -2014,12 +2021,10 @@ function cardHtml(c, sc, b) {
       (Array.isArray(c.rows) ? c.rows.map((r) => '<p class="cd-row">' + cardRich(r) + "</p>").join("") : "") +
       (c.lead ? '<p class="cd-lead">' + cardRich(plain(c.lead)) + "</p>" : "") +
       (goals.length ? '<ol class="cd-goals">' + goals.map((g) => '<li data-goal="' + g.n + '"><b class="cd-n">' + CIRCLED[g.n - 1] + "</b><span>" + rich(g.long) + "</span></li>").join("") + "</ol>" : "") +
-      (c.how ? '<p class="cd-how">' + cardRich(howMinutes(UI.tour && UI.tour.fresh ? String(c.how).replace("Tap Next or swipe to go on.", "A short tour shows you around after Start.") : c.how)) + "</p>" : "") +
+      (c.how ? '<p class="cd-how">' + cardRich(howMinutes(c.how)) + "</p>" : "") +
       "</div>" +
       '<div class="cd-btns">' +
       (resume ? btn("resume", UI.resumeIn ? "Pick up in " + esc(UI.resumeIn) : "Pick up at step " + UI.resumeAt, true) + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : btn("start", esc(plain(c.button || "Start")), true)) +
-      // (D98) Easy or Hard, beside Start on a first visit (a returning viewer finds it under "?")
-      (resume ? "" : UI.modeSwitch()) +
       "</div>"
     );
   }
@@ -2050,12 +2055,14 @@ function cardHtml(c, sc, b) {
       (c.youll ? '<p class="cd-youll">' + cardRich(c.youll) + "</p>" : "") +
       (len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
       (prev ? '<p class="cd-done"><i class="cd-tick">' + CHECK + '</i><span><b>Done</b> ' + rich(prev.learned) + "</span></p>" : "") +
+      // (D102) chapter 1's card: the questions' mode, chosen before the first question (also under "?")
+      (c.goal === 1 ? '<div class="cd-setup">' + UI.modeSwitch() + "</div>" : "") +
       // (Version 8, D47) the closing chapter's Check yourself, under its lesson
       (UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
       "</div>" +
       // (the save point stands beside Go on: no extra height on a phone's card)
       // (chapter 1's card is the deck's second step: no stop is due there yet)
-      '<div class="cd-btns">' + btn("next", "Go on", true) + (c.goal > 1 ? savePoint() : "") + "</div>"
+      '<div class="cd-btns">' + btn("next", "Go on", true) + (c.goal === 1 && UI.tour ? '<button type="button" data-act="tourgo">Go on with a short tour</button>' : "") + (c.goal > 1 ? savePoint() : "") + "</div>"
     );
   }
   // the final card: (Version 8, D47) chapter 3's Check yourself and the final check first, in the
