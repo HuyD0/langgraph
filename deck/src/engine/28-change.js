@@ -429,11 +429,15 @@ D.parts.change = function (kit, opts) {
   // ---- links: a thread on the ground between any places (ch.link) ----
   const linkWays = Object.create(null);
   // the height of the ground at (x, z): the highest ground there, else the neutral floor
+  // (D85) a platform built with Spacelift's square plate (plate: true) is tested by the box for
+  // every ground (the plate stands on the same 5 x 5 box the round dial had), so a thread in one
+  // of its corners lies on the plate; a platform with the round dial keeps the circle
+  const square = !!(o.platform && o.platform.plate);
   const groundY = (x, z) => {
     let y = 0;
     for (const id in L.zones) {
       const q = L.zones[id];
-      const inside = q.r ? Math.hypot(x - q.x, z - q.z) <= q.r : Math.abs(x - q.x) <= q.w / 2 && Math.abs(z - q.z) <= q.d / 2;
+      const inside = q.r && !square ? Math.hypot(x - q.x, z - q.z) <= q.r : Math.abs(x - q.x) <= q.w / 2 && Math.abs(z - q.z) <= q.d / 2;
       if (inside && q.top > y) y = q.top;
     }
     return y;

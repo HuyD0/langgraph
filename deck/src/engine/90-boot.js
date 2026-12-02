@@ -13,13 +13,18 @@ const S = (D.state = { idx: 0, beat: 0, p: 1, t: 0, ft: 0, delay: 0, dur: 1.6, d
 //   doitMode  a still picture's move: "auto" (the default: the step's end), "you", or "wait" (the held frame)
 //   idleT     seconds since the viewer last touched anything; heldFor: seconds held at a move with no
 //             input; nudge 0..1: the drawn pointer's one idle tap (10-kit.js reads it)
+// (D80) learned  "<scene>.<step>" -> true: a step the viewer has finished (played to its end, its
+//             move made, its question answered), in any visit. Kept in "deck.done" beside the moves
+//             (a learned step with no move is kept as "seen"); the districts light up from it
+//   kept      what "deck.done" held when the deck opened (a move's "you" / "auto" stays as it was)
+Object.assign(S, { learned: Object.create(null), kept: Object.create(null), litVer: 0 });
 Object.assign(S, { done: Object.create(null), doneT: Object.create(null), revealed: Object.create(null), seen: Object.create(null), tips: Object.create(null), doitMode: "auto", idleT: 0, heldFor: 0, nudge: 0, nudged: Object.create(null) });
 
 D.current = () => D.order[S.idx];
 
 // ---- the viewer's state, kept in this browser (every access in try/catch: the deck works without it) ----
 const STORE = { at: "deck.at", picks: "deck.picks", done: "deck.done", tips: "deck.tips" };
-const TIP_KEYS = ["coach"];
+const TIP_KEYS = ["coach", "tour"];
 function load(name) {
   try {
     const v = localStorage.getItem(STORE[name]);
@@ -31,10 +36,18 @@ function load(name) {
 function save(name) {
   if (S.still) return;
   try {
-    const v = name === "at" ? S.atKey : JSON.stringify(name === "picks" ? { picks: S.picks, revealed: S.revealed } : name === "done" ? S.done : S.tips);
+    const v = name === "at" ? S.atKey : JSON.stringify(name === "picks" ? { picks: S.picks, revealed: S.revealed } : name === "done" ? doneOut() : S.tips);
     if (v != null) localStorage.setItem(STORE[name], v);
   } catch (e) {}
 }
+// deck.done: the moves made, and (D80) every learned step ("seen" when it had no move)
+function doneOut() {
+  const o = {};
+  for (const k in S.learned) o[k] = S.kept[k] === "you" || S.kept[k] === "auto" ? S.kept[k] : "seen";
+  return Object.assign(o, S.done);
+}
+// Start over, Start again: the place, the answers and the moves are forgotten; (D80) the districts
+// already lit stay lit (what was learned stays learned), so deck.done keeps the learned steps only
 function forget() {
   for (const k of Object.keys(STORE)) {
     if (k === "tips") continue;
@@ -42,8 +55,82 @@ function forget() {
       localStorage.removeItem(STORE[k]);
     } catch (e) {}
   }
+  S.kept = Object.create(null);
+  if (Object.keys(S.learned).length) save("done");
 }
 D.store = { load, save, forget };
+// can this browser keep the viewer's place? (a private window or blocked storage: no)
+D.store.works = (() => {
+  let ok = null;
+  return () => {
+    if (ok !== null) return ok;
+    try {
+      localStorage.setItem("deck.probe", "1");
+      localStorage.removeItem("deck.probe");
+      ok = true;
+    } catch (e) {
+      ok = false;
+    }
+    return ok;
+  };
+})();
+
+// ---- (D80) the districts light up as the viewer learns ----
+// Each story step (not Go deeper's) belongs to the district of its zone (Azure's steps to Databricks,
+// which stands on it); a step with no zone to none. D.lit(zone) is how much of that district's
+// steps are learned, 0..1. A still picture (the audit, the shots) has no visit: every story step
+// before the one shown counts as learned, so a picture shows the city as far as the story has come.
+const DISTRICT_OF = { github: "github", spacelift: "spacelift", azure: "databricks", databricks: "databricks" };
+let litSteps = null, litCache = { key: "", m: null };
+function districtSteps() {
+  if (litSteps) return litSteps;
+  litSteps = [];
+  let n = 0;
+  for (const sc of D.story) {
+    if (sc.optional) continue;
+    for (let b = 0; b < sc.beats.length; b++) {
+      const z = D.zoneFor ? D.zoneFor(sc, b) : null;
+      litSteps.push({ key: sc.id + "." + b, d: z ? DISTRICT_OF[z] || null : null, n: n++ });
+    }
+  }
+  return litSteps;
+}
+// where the shown step stands among the story's steps (Go deeper: after all of them)
+function storyPos() {
+  const sc = D.current();
+  if (!sc) return 0;
+  if (sc.optional) return Infinity;
+  const story = sc.act === "detail" ? D.byId[D.stations[sc.station].story] : sc, b = sc.act === "detail" ? story.beats.length - 1 : S.beat;
+  const it = districtSteps().find((x) => x.key === story.id + "." + b);
+  return it ? it.n : 0;
+}
+D.lit = function (zone) {
+  const d = DISTRICT_OF[zone];
+  if (!d) return 1;
+  const key = S.still ? "s" + S.idx + "." + S.beat : "v" + S.litVer;
+  if (litCache.key !== key) {
+    const at = S.still ? storyPos() : 0, all = {}, got = {};
+    for (const x of districtSteps()) {
+      if (!x.d) continue;
+      all[x.d] = (all[x.d] || 0) + 1;
+      if (S.still ? x.n < at : S.learned[x.key]) got[x.d] = (got[x.d] || 0) + 1;
+    }
+    const m = {};
+    for (const k in all) m[k] = (got[k] || 0) / all[k];
+    litCache = { key, m };
+  }
+  return litCache.m[d] == null ? 1 : litCache.m[d];
+};
+// the step on screen is learned once it has played to its end with nothing left waiting
+function learnNow() {
+  if (S.still || S.p < 1 || S.delay > 0) return;
+  const sc = D.current();
+  if (!sc || sc.act === "detail" || S.learned[keyNow()] || D.waiting()) return;
+  S.learned[keyNow()] = true;
+  S.litVer++;
+  save("done");
+  if (UI.districtsLit) UI.districtsLit();
+}
 
 // the current step's beat, and its key "<scene>.<step>"
 const beatNow = () => {
@@ -421,7 +508,7 @@ function lerpPose(A, B, k) {
 }
 function holdMove() {
   const mv = S.move;
-  if (!mv || (W.flying && W.flying())) return;
+  if (!mv || S.looking || (W.flying && W.flying())) return;
   if (mv.keys) return void W.hold(D.cine.poseAt(mv.keys, S.p, lerpPose));
   W.hold(lerpPose(mv.from, mv.to, U.inOut(U.seq(S.p, mv.a, mv.b))));
 }
@@ -464,6 +551,11 @@ function setHash(id) {
 
 function goto(idx, beat, o) {
   o = o || {};
+  // (D87) a new step ends a look round a district (the camera goes to the step's own pose below)
+  if (S.looking) {
+    S.looking = null;
+    if (UI.lookChanged) UI.lookChanged();
+  }
   idx = U.clamp(idx, 0, D.order.length - 1);
   const sc = D.order[idx];
   beat = U.clamp(beat, 0, Math.max(0, sc.beats.length - 1));
@@ -521,6 +613,67 @@ D.pick = function (i) {
   // to play (end.2: the run applies). A still picture with ?pick=N has no time: it is long done
   (S.pickT || (S.pickT = Object.create(null)))[key] = S.t;
   UI.showPick(sc, S.beat, i);
+};
+
+// (D82) "See it again", after a wrong pick on an encounter (a mistake's question, chapter 3): the pick
+// is forgotten (no count of tries is kept), and the step plays again from its start with its choices
+// open, as the first time. A move already made stays made, as with R
+D.retry = function () {
+  const sc = D.current(), b = sc.beats[S.beat];
+  if (!b || !b.predict || !b.encounter) return false;
+  const key = sc.id + "." + S.beat;
+  if (S.picks[key] == null || S.revealed[key] || S.picks[key] === b.predict.answer) return false;
+  delete S.picks[key];
+  delete S.revealed[key];
+  if (S.pickT) delete S.pickT[key];
+  save("picks");
+  if (UI.unpeek) UI.unpeek();
+  goto(S.idx, S.beat, { replay: true });
+  const first = document.querySelector('#choice button[data-pick="0"]');
+  if (first) first.focus({ preventScroll: true });
+  return true;
+};
+
+// (D87) Look around this district (light): from a story step whose zone is a district, the camera
+// frames that whole district (its own wide pose, Deck.platformLayout.CAMS[zone]) with the district's
+// call-out cards (05-place.js reads Deck.state.looking); the step waits where it is. Back to the step
+// flies back to exactly the step's pose at its progress, and the step goes on. No free camera.
+//   D.look.zoneOf(sc, b)   the district a step can be looked round from, or null (not a card, a
+//                          question, a move, a page behind a stop)
+//   D.look.open(zone)      D.look.close()      D.look.on(): the district looked round now, or null
+const LOOK_ZONES = ["github", "spacelift", "azure", "databricks"];
+D.look = {
+  zoneOf(sc, b) {
+    if (!sc || sc.act === "detail") return null;
+    const beat = sc.beats && sc.beats[b];
+    if (!beat || beat.card || beat.predict || beat.doit) return null;
+    const z = D.zoneFor ? D.zoneFor(sc, b) : null;
+    const cams = D.platformLayout && D.platformLayout.CAMS;
+    return z && LOOK_ZONES.indexOf(z) >= 0 && cams && cams[z] && D.stations[sc.station] ? z : null;
+  },
+  on: () => S.looking || null,
+  open(zone) {
+    const sc = D.current();
+    if (!zone || zone !== D.look.zoneOf(sc, S.beat) || S.looking === zone) return;
+    if (UI.unpeek) UI.unpeek();
+    S.looking = zone;
+    // (D88) a district's look pose of its own if the place gives one (D.place.lookCams), else its wide pose
+    const lc = D.place && D.place.lookCams && D.place.lookCams[zone];
+    const pose = placed(lc || D.platformLayout.CAMS[zone], sc.world ? 0 : D.stations[sc.station].x);
+    if (S.still || S.reduced) W.hold(pose);
+    else W.flyTo(pose, U.clamp(0.9 + W.distanceTo(pose) * 0.05, 1, 2));
+    if (UI.lookChanged) UI.lookChanged();
+  },
+  close() {
+    if (!S.looking) return;
+    S.looking = null;
+    const sc = D.current(), mv = S.move;
+    // the step's own pose at its progress: where its camera move (or cutscene) stands now
+    const pose = mv ? (mv.keys ? D.cine.poseAt(mv.keys, S.p, lerpPose) : lerpPose(mv.from, mv.to, U.inOut(U.seq(S.p, mv.a, mv.b)))) : poseFor(sc, S.beat);
+    if (S.still || S.reduced) W.hold(pose);
+    else W.flyTo(pose, U.clamp(0.9 + W.distanceTo(pose) * 0.05, 1, 2));
+    if (UI.lookChanged) UI.lookChanged();
+  },
 };
 
 D.nav = {
@@ -608,14 +761,20 @@ D.nav = {
     if (UI.unpeek) UI.unpeek();
     goto(S.idx, S.beat, { replay: true });
   },
-  // "Continue from step N" (the mission card): this browser's last visit, its moves and answers
+  // "Pick up at step N" (the mission card): this browser's last visit, its moves and answers
   resume() {
     const at = S.resumeKey || load("at"), picks = load("picks"), done = load("done");
     UI.resumeAt = 0;
     S.resumeKey = "";
     if (picks && picks.picks) Object.assign(S.picks, picks.picks);
     if (picks && picks.revealed) Object.assign(S.revealed, picks.revealed);
-    if (done) Object.assign(S.done, done);
+    // (D80) only the moves come back as moves; a learned step's "seen" lights its district only
+    if (done && typeof done === "object")
+      for (const k in done) {
+        if (done[k] === "you" || done[k] === "auto") S.done[k] = done[k];
+        if (typeof done[k] === "string") S.learned[k] = true;
+      }
+    S.litVer++;
     const [id, b] = String(at || "").split(".");
     const i = indexOfId(id);
     if (i < 0) return goto(S.idx, S.beat);
@@ -688,7 +847,7 @@ function updateScenes(dt) {
 }
 
 function step(dt) {
-  if (S.paused && !S.still) {} // the bigger map is open: the step waits (34-map.js, D54)
+  if ((S.paused || S.looking) && !S.still) {} // the bigger map is open, or (D87) the viewer looks round a district: the step waits (34-map.js, D54)
   else if (S.delay > 0) S.delay -= dt;
   // (a still picture holds its p: mid-step pictures of a cutscene drifted on by the time they were taken)
   else if (S.p < 1 && !S.still) S.p = Math.min(1, S.p + dt / S.dur);
@@ -706,6 +865,7 @@ function step(dt) {
     if (h != null && n >= 0.7) S.nudged[k] = true;
   }
   holdMove();
+  learnNow();
   // (draft D) the world's clock stops while a freeze-frame holds
   const cb = beatNow() ? beatNow().cine : null;
   if (S.still) S.ft = S.t;
@@ -785,22 +945,43 @@ async function boot() {
   } else if (location.hash.length > 1 && D.byId[location.hash.slice(1)]) {
     idx = indexOfId(location.hash.slice(1));
   } else {
-    // a returning viewer: the mission card offers "Continue from step N" (this browser only)
+    // a returning viewer: the mission card offers "Pick up at step N" (this browser only)
     const at = load("at"), [id, b] = String(at || "").split(".");
     const i = indexOfId(id);
     if (i >= 0 && D.order[i].act !== "detail") {
       const n = UI.stepNumber ? UI.stepNumber(D.order[i], parseInt(b, 10) || 0) : 0;
       if (n > 1) {
         UI.resumeAt = n;
-        // (Version 12) left inside Go deeper: "Continue in Go deeper"
+        // (Version 12) left inside Go deeper: "Pick up in Go deeper"
         UI.resumeIn = D.order[i].optional ? D.order[i].stationName || D.order[i].title : "";
         S.resumeKey = at; // (deck.at is written again as soon as the deck opens: keep where they were)
+        // (D80) "Last time: <that step's headline>." on the mission card, before anything else
+        const lb = D.order[i].beats[U.clamp(parseInt(b, 10) || 0, 0, D.order[i].beats.length - 1)] || {};
+        const said = String(lb.words || (lb.card && lb.card.title) || D.order[i].title || "").replace(/\*\*/g, "").trim();
+        UI.lastTime = said ? (/[.?!]$/.test(said) ? said : said + ".") : "";
       }
     }
+  }
+  // (D80) the steps learned in earlier visits light their districts from the start (not a still picture)
+  if (!still) {
+    const dn = load("done");
+    if (dn && typeof dn === "object" && !Array.isArray(dn))
+      for (const k in dn)
+        if (typeof dn[k] === "string") {
+          S.kept[k] = dn[k];
+          S.learned[k] = true;
+        }
+    S.litVer++;
   }
   // only the tips the deck knows are taken from this browser's store (the one-time coach mark)
   const tips = load("tips");
   if (tips && typeof tips === "object") for (const k of TIP_KEYS) if (tips[k] === true) S.tips[k] = true;
+  // (D90) a first visit (taken here, before the first step: deck.done fills and UI.resumeAt clears as soon as the deck moves)
+  {
+    const dn0 = still ? null : load("done");
+    const kept = dn0 && typeof dn0 === "object" && Object.keys(dn0).length > 0;
+    if (UI.tour) UI.tour.fresh = !still && UI.tour.auto() && !S.tips.tour && !kept && !UI.resumeAt && !(location.hash.length > 1);
+  }
   goto(idx, beat, { instant: true, p });
   step(0);
   if (still && q.get("peek") && UI.peekKey) UI.peekKey(q.get("peek"));
@@ -830,6 +1011,14 @@ async function boot() {
 
 // Hooks for the tools in tools/ (still pictures and the walk-through test).
 D.test = {
+  // (D90) the tour: open stop n on this step, frozen (0 closes it); its state now
+  tour(n) {
+    if (!UI.tour) return null;
+    if (!n) return UI.tour.close(false), UI.tour.state();
+    if (UI.tour.open()) UI.tour.close(false);
+    UI.tour.start({ at: n, replay: true });
+    return UI.tour.state();
+  },
   // Freeze the deck on one step and draw it. Resolves once it is on screen.
   //   opts  { doit: "auto" (default) | "you" | "wait" (the held frame), pick: N (that answer
   //         picked), revealed: true (answered by Next), peek: "<key>" (that ⊕ open),
@@ -868,11 +1057,15 @@ D.test = {
   // a fresh visit: no move made, no question answered, no hint shown, nothing kept in this browser
   reset() {
     if (UI.checksForget) UI.checksForget();
+    if (UI.trainingForget) UI.trainingForget();
     S.done = Object.create(null);
     S.picks = Object.create(null);
     S.revealed = Object.create(null);
     S.tips = Object.create(null);
     S.nudged = Object.create(null);
+    S.learned = Object.create(null);
+    S.kept = Object.create(null);
+    S.litVer++;
     UI.resumeAt = 0;
     S.resumeKey = "";
     forget();

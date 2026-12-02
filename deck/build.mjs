@@ -894,7 +894,7 @@ for (const s of Deck.scenes) {
     const where = `${at} step ${i}`;
     // (Version 7: a card step has no narration: the card is all it says)
     if (!b.note && !(b.card && typeof b.card === "object")) errors.push(`${where}: needs a note (the narration)`);
-    for (const k of ["words", "caption", "note", "callout", "part"]) {
+    for (const k of ["words", "caption", "note", "callout", "part", "objective"]) {
       if (typeof b[k] !== "string") continue;
       const bad = badText(b[k]);
       if (bad) errors.push(`${where}: ${k} contains ${bad}`);
@@ -1061,6 +1061,21 @@ for (const s of Deck.scenes) {
       if (!b.words) errors.push(`${where}: needs words (the headline)`);
       else if (b.words.length > 60 && !isStandIn(s)) warn("headline", `${where}: headline is ${b.words.length} characters; at most 60`);
       if (typeof b.caption === "string" && b.caption.length > 70 && !isStandIn(s)) warn("caption", `${where}: caption is ${b.caption.length} characters; at most 70`);
+      // (D79) the objective line: what the learner is doing on this step, as a goal ("Add your team's
+      // entry"). Every story step that is not a card has one, 48 characters at most, starting with a
+      // verb; a card has none. On an optional stop (Go deeper) a missing one is only a warning.
+      if (b.objective !== undefined) {
+        if (b.card) newError(`${where}: a card step has no objective (the card says what the chapter is for)`);
+        else if (!isWord(b.objective)) newError(`${where}: objective is one short line, a string ("Add your team's entry")`);
+        else {
+          if (b.objective.length > 48) newError(`${where}: objective is ${b.objective.length} characters; at most 48 (one line on a 400px phone)`);
+          if (/[.?!]$/.test(b.objective.trim())) newError(`${where}: objective is a goal, not a sentence: no full stop or question mark at its end`);
+          if (!/^[A-Z]/.test(b.objective)) newError(`${where}: objective starts with a verb and a capital ("Read the plan before anyone confirms")`);
+        }
+      } else if (!b.card && s.act !== "detail" && !isStandIn(s)) {
+        if (s.optional) warn("other", `${where}: no objective (the goal line over the headline); an optional stop may leave it out, but the line helps`);
+        else newError(`${where}: a story step needs an objective: what the learner is doing, as a goal, 48 characters at most ("Add your team's entry")`);
+      }
       if (b.cam && cams && !cams[b.cam]) errors.push(`${where}: cam "${b.cam}" is not in cams`);
       if (b.predict) {
         const pr = b.predict;
@@ -1074,6 +1089,11 @@ for (const s of Deck.scenes) {
         if (!pr.why) errors.push(`${where}: predict needs why (one or two sentences shown after the pick)`);
         // the question is the headline, or (ROUND8-OVERVIEW docs.0) the caption or the note's last sentence
         if (!/\?$/.test(b.words || "") && !/\?$/.test(String(b.caption || "").trim()) && !/\?$/.test(String(b.note || "").trim())) errors.push(`${where}: a predict step's words (or its caption, or its note's last sentence) must be the question, ending with ?`);
+      }
+      // (D82) an encounter is a mistake's question: true, on a question step of the story
+      if (b.encounter !== undefined) {
+        if (b.encounter !== true) newError(`${where}: encounter is true or left out`);
+        else if (!b.predict || b.card || s.optional) newError(`${where}: encounter marks a mistake's question: a story step with predict`);
       }
       if (b.act && typeof b.act !== "string") errors.push(`${where}: act must be the button's text, a short imperative like "Open the pull request"`);
       if (b.act && i === s.beats.length - 1) errors.push(`${where}: an act step cannot be the last step; its result is the next step`);
@@ -1555,6 +1575,55 @@ if (anyModel && !arg("only", "")) {
       }
     });
     if (whole) for (const c of Deck.checks.list) if (!used.has(c.id)) newError(`check ${c.id} is defined but on no step`);
+  }
+}
+
+// (ROUND8.md D81) the codex's tool cards: four, each with a name and exactly three short rows
+if (!arg("only", "")) {
+  const cards = Deck.toolCards;
+  if (!Array.isArray(cards) || cards.length !== 4) newError(`tool cards: Deck.toolCards must list four cards (GitHub, Spacelift, Terraform, Databricks); it lists ${Array.isArray(cards) ? cards.length : "none"}`);
+  else for (const c of cards) {
+    if (!c || !c.name || !c.zone) { newError("tool cards: a card needs a name and a zone"); continue; }
+    // (ROUND8.md D84) the step that lights the card: a story step, as a term's is
+    if (c.at != null && !story.filter((s) => !s.optional).some((s) => s.beats.some((_, i) => s.id + "." + i === c.at))) newError(`tool card ${c.name}: "at" must be a story step ("path.5"); "${c.at}" is not one`);
+    for (const k of ["does", "never", "watch"]) {
+      const t = c[k];
+      if (typeof t !== "string" || !t.trim()) newError(`tool card ${c.name}: its "${k}" row is missing`);
+      else {
+        if (t.length > 70) newError(`tool card ${c.name}: its "${k}" row is ${t.length} characters; at most 70`);
+        if (/[.!?]$/.test(t)) newError(`tool card ${c.name}: its "${k}" row ends in a full stop; a row is a line, not a sentence`);
+        for (const h of bannedIn(t)) newError(`tool card ${c.name}: contains ${sayBanned(h)}`);
+      }
+    }
+  }
+}
+
+// (ROUND8.md D83) Training: your first feature: each row an id, a short action, one plain line and
+// the story step that taught it
+if (!arg("only", "")) {
+  const list = Deck.training;
+  const stepIds = new Set(story.filter((s) => !s.optional).flatMap((s) => s.beats.map((_, i) => s.id + "." + i)));
+  if (!Array.isArray(list) || list.length < 6) newError(`training: Deck.training must list the real steps of a first feature (at least 6); it lists ${Array.isArray(list) ? list.length : "none"}`);
+  else {
+    const ids = new Set();
+    list.forEach((r, i) => {
+      const at = `training row ${i + 1}${r && r.id ? ` (${r.id})` : ""}`;
+      if (!r || !r.id || !/^[a-z0-9-]+$/.test(r.id)) return void newError(`${at}: needs an id of small letters, digits or -`);
+      if (ids.has(r.id)) newError(`${at}: its id is used twice`);
+      ids.add(r.id);
+      if (typeof r.do !== "string" || !r.do.trim()) newError(`${at}: its "do" line is missing`);
+      else {
+        if (r.do.length > 52) newError(`${at}: its "do" line is ${r.do.length} characters; at most 52`);
+        if (/[.!?]$/.test(r.do)) newError(`${at}: its "do" line ends in a full stop; it is a line, not a sentence`);
+      }
+      if (typeof r.how !== "string" || !r.how.trim()) newError(`${at}: its "how" line is missing`);
+      else {
+        if (r.how.length > 120) newError(`${at}: its "how" line is ${r.how.length} characters; at most 120`);
+        if ((r.how.match(/[.!?](\s|$)/g) || []).length > 2) newError(`${at}: its "how" line is two sentences at most`);
+      }
+      if (!stepIds.has(r.at)) newError(`${at}: "at" must be the story step that taught it ("job.3"); "${r.at}" is not one`);
+      for (const t of [r.do, r.how]) if (typeof t === "string") for (const h of bannedIn(t)) newError(`${at}: contains ${sayBanned(h)}`);
+    });
   }
 }
 

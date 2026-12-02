@@ -6,19 +6,21 @@
 </style>
 
 <canvas id="stage" aria-hidden="true"></canvas>
+<div id="mist" aria-hidden="true"></div>
 <div id="veil" aria-hidden="true"></div>
 <div id="labels" aria-hidden="true"></div>
 
 <main id="hud">
   <div id="boards"></div>
   <header id="top">
-    <p id="eyebrow"><span id="zone" hidden></span><span id="act" hidden></span><span id="where"></span><span id="count" hidden></span><span id="pips" aria-hidden="true"></span></p>
+    <p id="eyebrow"><span id="zone" hidden></span><span id="act" hidden></span><span id="where"></span><span id="count" hidden></span><span id="chline" aria-hidden="true" hidden><i class="chl-fill"></i></span><span id="pips" aria-hidden="true"></span></p>
     <ol id="path3" aria-label="Where this step is, from file to warehouse" hidden></ol>
     <ol id="rail" aria-label="Stops on the path"></ol>
   </header>
   <div id="mid">
     <aside id="platform" aria-label="The platform so far" hidden></aside>
     <section id="words" aria-live="polite">
+      <p id="objective" hidden><span class="ob-l">Objective</span> <span class="ob-t"></span></p>
       <p id="part" hidden></p>
       <h1 id="headline" data-face="head"></h1>
       <p id="caption" hidden></p>
@@ -30,6 +32,7 @@
   </div>
   <footer id="bottom">
     <aside id="notes" aria-label="Narration"><p id="note"></p><div id="peek" role="status" hidden><p class="pk-t"><b class="pk-n"></b> <span class="pk-l"></span></p><button type="button" class="pk-x" aria-label="Close">&times;</button></div></aside>
+    <button id="look" type="button" hidden></button><span id="look-say" class="vh" role="status"></span>
     <nav id="controls" aria-label="Slide controls"></nav>
   </footer>
   <div id="drawer" hidden></div>
@@ -40,7 +43,8 @@
 <p id="coach" role="status" hidden>Tap a &#8853; name to see what it is.</p>
 <div id="overview" role="dialog" aria-label="All slides" hidden></div>
 <div id="help" role="dialog" aria-label="Keys and colours" hidden></div>
-<div id="terms" role="dialog" aria-label="Terms so far" hidden></div>
+<div id="terms" role="dialog" aria-label="Codex: tools and terms" hidden></div>
+<div id="training" role="dialog" aria-label="Training: your first feature" hidden></div>
 <div id="mapbig" role="dialog" aria-label="Map" hidden></div>
 <p id="toast" role="status" hidden></p>
 <div id="loading"><p>Drawing the floor</p></div>

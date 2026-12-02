@@ -962,6 +962,8 @@ kit.svgPlane = function (svg, o) {
 //   leader    false: never draw the leader line;  leaderDot: false: a plain leader with no dot at
 //             its point (a counter on a stem: the stem already shows where it belongs)
 //   maxMove   how far it may move from its point, in px (default 220; 190 on a phone)
+//   stem      true: (D87) the leader is drawn whenever the label stands off its point (its offset
+//             puts it there on purpose, as a call-out card does), not only once the layout moved it
 //   key       the label's name for the page (Version 7): el.dataset.key. A step's `explore` names
 //             a label by its key (kit.labelByKey) to give it a ⊕ and one plain line
 // Returns { el, anchor, set(alpha), text(str), at(x, y, z), explore(line), key }. Call set(alpha)
@@ -1035,6 +1037,7 @@ kit.label2d = function (str, o) {
     covers: o.covers ? (Array.isArray(o.covers) ? o.covers : [o.covers]) : [],
     leader: o.leader !== false,
     leaderDot: o.leaderDot !== false,
+    stem: !!o.stem,
     maxMove: o.maxMove || 0,
     _dirty: true,
     set(a) {
@@ -2923,7 +2926,7 @@ kit._placeLabels = function (camera, scene, hideAll, st) {
     if (L._op !== op) L.el.style.opacity = L._op = op;
     // the leader: from the pin point to the nearest edge of the label, once it has moved off its point
     let lead = false;
-    if (L.leader && (Math.abs(L._cx) > 1 || Math.abs(L._cy) > 1)) {
+    if (L.leader && (L.stem || Math.abs(L._cx) > 1 || Math.abs(L._cy) > 1)) {
       const nx = Math.max(x, Math.min(L._ax, x + L._w)), ny = Math.max(y, Math.min(L._ay, y + L._h));
       const len = Math.hypot(nx - L._ax, ny - L._ay);
       if (len > 7) {

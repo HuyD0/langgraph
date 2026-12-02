@@ -208,6 +208,10 @@ D.moods = {
   //   deepnight  manual.0: the night deepening towards 03:00, darker and bluer than night; the fill
   //              light keeps a warehouse's front and the counter readable
   afternoon:  mood(["#0b0805", "#1f150d", "#4a2f1a"], 0.55, "#120e0b", [40, 170], "#17120f", ["#6e5644", 0.50], ["#b08a70", 0.40], [1, 4],   ["#ffcf9a", 3.2], [14, 8, 6],   ["#e0c8b0", 1.00], ["#d89a6a", 0.85], 1.12, ["#f4dcc0", 0.18, 90, 0.02, 0.06, 0]),
+  //   encounter  (D82) a mistake's question, chapter 3 (05-place.js o.encounter): the light falls and the
+  //              fog closes in near the camera, so the subject stays faintly readable and the rest
+  //              goes dark; a fill light keeps the creature and a warehouse's front from going black
+  encounter:  mood(["#020102", "#060305", "#0f070a"], 0.10, "#080506", [8, 40],   "#0a0809", ["#3a2c2e", 0.20], ["#5c4648", 0.14], [1, 4],   ["#c8c4dc", 1.2], [-12, 6, 7],  ["#746c84", 0.70], ["#ff8f9e", 0.22], 1.04, ["#d0bcc4", 0.12, 30, 0, 0.02, 0], { fill: ["#a8a2c4", 0.75] }),
   deepnight:  mood(["#010102", "#040406", "#0b0b10"], 0.12, "#050506", [14, 52],  "#0b0a0a", ["#3a302c", 0.24], ["#5c4e46", 0.16], [1, 4],   ["#a8b8ff", 1.1], [-12, 6, 7],  ["#6c7490", 0.75], ["#7e6a5a", 0.18], 1.04, ["#b8bcd8", 0.08, 18, 0, 0, 0], { fill: ["#9aa4cc", 0.75] }),
 };
 

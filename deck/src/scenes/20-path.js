@@ -22,6 +22,9 @@
     planBay: CAM([0.3, 0.4, 0.2], 13.5, 26, -6, PHS([2.6, 0.5, -0.9], 11, 30, -14, 60)),
     // path.6: dev-data-science, large; dev-shared dim beside it
     newOne: CAM([2.4, 0.6, -0.6], 9.5, 20, -8, PHS([2.9, 0.6, -0.8], 8.5, 24, -8, 40)),
+    // (D88) path.6's opening: the confirm gate, the plaza and the teammate's desk in front of it, the
+    // empty bay behind, so the teammate's Confirm is seen before Terraform makes the warehouse
+    newConfirm: CAM([-0.9, 0.3, 3.4], 15.5, 40, -2, PHS([-1.1, 0.3, 4.7], 17, 50, -6, 40)),
     // path.7 (threeEnds): the config repo, the record card and dev-data-science; a phone stacks them up the frame
     threeEnds: Object.assign({}, PL.cams.far, { phone: PHS([-3.5, 0.4, 0.4], 56, 66, -112, -40) }),
   };
@@ -83,6 +86,7 @@
       },
       {
         words: "Files in GitHub list what Databricks should have.",
+        objective: "See how a file in GitHub becomes a warehouse",
         path3: "all", // (D65) the map: all three stops lit, as the floor names them
         note: "Files list what should exist, and a tool, Terraform, makes Databricks match. This is infrastructure as code. A change starts in GitHub and ends in Databricks.",
         mood: "survey",
@@ -97,9 +101,11 @@
       },
       {
         words: "Add a warehouse entry to your team's file in __DECK_ENV_DEV__.",
+        objective: "Add your team's warehouse entry",
         map: ["go config"], // the minimap (34-map.js, D54)
-        caption: "YAML: plain values, no code. Your entry becomes `dev-data-science`.",
-        note: "The __DECK_REPO_CONFIG_TITLE__ says what each environment has, in YAML: plain values, no code. Each environment is a folder; each team has its own files. Your entry asks for a small warehouse that stops after 10 idle minutes.",
+        caption: "YAML: plain values, no code. Its indentation is the structure.",
+        // (D77) YAML's indentation, said early: it is the structure, and what catches a slip
+        note: "The __DECK_REPO_CONFIG_TITLE__ says what each environment has, in YAML. Indentation is its structure: your entry sits two spaces under `warehouses:`, its values two more. One space off breaks the file; the config check names the line.",
         mood: "desk",
         cam: "deskRepo",
         zone: "github",
@@ -113,6 +119,9 @@
         }, {
           word: "YAML",
           means: "a plain text format for values, like `size: 2X-Small`; no code",
+        }, {
+          word: "indentation",
+          means: "the spaces at a line's start. In YAML they say what belongs to what: use spaces, never tabs, two for each level",
         }],
         doit: {
           at: 0.3,
@@ -123,6 +132,7 @@
       },
       {
         words: "Your entry is checked, reviewed and merged.",
+        objective: "Get your entry checked, reviewed and merged",
         map: ["go main"], // the minimap (34-map.js, D54)
         note: "A config check tests that each top-level name is one the platform knows. A proposed run shows your change in a plan. A teammate reviews both; merging puts your entry on `__DECK_BRANCH__`.",
         mood: "github",
@@ -142,6 +152,7 @@
       },
       {
         words: "The __DECK_REPO_RUNBOOK_TITLE__'s code says how warehouses are made.",
+        objective: "Find the code that reads your entry",
         map: ["go service"], // the minimap (34-map.js, D54)
         caption: "The code is in HCL, Terraform's language. You don't change it today.",
         note: "Spacelift, a service, runs Terraform in stacks. __DECK_ENV_DEV_CAP__'s service stack runs this code in __DECK_ENV_DEV__'s folder, and the code reads your entry from the YAML itself. It is the same code in every environment, prod included.",
@@ -165,6 +176,7 @@
       },
       {
         words: "First, Terraform makes a plan.",
+        objective: "Read the plan before anything is made",
         map: ["plan analytics~add:analytics"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.4 and D) the merge's tracked run, on screen (C1.3)
         caption: "Your merge started this tracked run, in __DECK_ENV_DEV__ only: its folder changed.",
@@ -183,6 +195,7 @@
       },
       {
         words: "A teammate confirms the plan. Terraform makes the warehouse.",
+        objective: "Watch a teammate confirm the plan",
         map: ["go analytics"], // the minimap (34-map.js, D54)
         caption: "No run applies on its own. About $3.00 an hour; costs are examples.",
         note: "The plan waits: Confirm carries it out, Discard throws it away; no run applies on its own. The warehouse is `dev-data-science`, __DECK_ENV_DEV__ plus your entry's name, and it starts to cost money.",
@@ -192,7 +205,9 @@
         dur: 9,
         // (D53) a step back on the dashed outline; a push-in as the write rides to it; a snap closer
         // as it turns solid (the warehouse is real); hold; back out for the counter and the first query
-        cine: { keys: [[0, "newWide"], [0.1, "newWide"], [0.28, "newOne", "push"], [0.3, "newOne"], [0.33, "newClose", "snap"], [0.6, "newClose"], [0.8, "newOne"]], bars: [0.08, 0.88], hits: [0.3] },
+        // (D88) it opens on the confirm (the gate, the plaza, the teammate), then glides to the step back
+        // on the outline: the confirm comes first, then the apply; the keys after are D53's, later by 0.08
+        cine: { keys: [[0, "newConfirm"], [0.13, "newConfirm"], [0.2, "newWide"], [0.36, "newOne", "push"], [0.38, "newOne"], [0.41, "newClose", "snap"], [0.64, "newClose"], [0.82, "newOne"]], bars: [0.16, 0.88], hits: [0.38] },
         term: {
           word: "Confirm and Discard",
           means: "a waiting plan's choice: Confirm applies it, Discard throws it away; by team practice a teammate confirms, not the author",
@@ -200,6 +215,7 @@
       },
       {
         words: "Terraform saves a record of what it made.",
+        objective: "Check the file, record and warehouse match",
         map: ["go none"], // the minimap (34-map.js, D54)
         note: "The record is called state and is kept in cloud storage. Now the file, the record and the warehouse match. Each plan compares all three.",
         mood: "vault",
@@ -311,7 +327,6 @@
         return;
       }
       if (b === 5) {
-        o.runStage(1); // (D67 draft) the run lane: planning
         // a plan is a preview, drawn dashed: nothing is real. (V9, D56, brief C.2) your merge started
         // the tracked run: a blue dot runs from the config repo down the line the stack watches; a
         // read comes back amber from the empty bay; a bone dashed outline rises
@@ -327,17 +342,28 @@
         o.nameTag(pk > 0.8 ? "dev-data-science" : null, "analytics", U.seq(pk, 0.8, 0.95));
         if (pk > 0.9) o.units.analytics.name("planned, not made");
         const planned = pk >= 0.7;
+        // (D88) the run lane: planning, then waiting at the gate (amber) once the plan waits, as the screen says
+        o.runStage(planned ? 2 : 1);
+        // (D87) the stack that makes the plan, then the gate the plan waits at, named as cards
+        o.callout("service", U.seq(p, 0.08, 0.16)).callout("gate", U.seq(pk, 0.7, 0.8));
         o.screen.show(SCR.run({ state: !pressed ? null : planned ? "Unconfirmed" : "Planning", by: "started by your merge", head: { by: pressed, pill: true },
           buttons: planned ? "dim" : "wait", ctlSay: "waits, holding the stack", // (V9, D58) an Unconfirmed run holds the stack (D4)
           plan: { source: "plan-create", lines: [[10, 11], [22], [50]], phone: [[22], [50]], wait: !planned, hot: 50, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");
         return;
       }
       if (b === 6) {
-        o.runStage(p < 0.45 ? 2 : 3); // (D67 draft) the run lane: confirm, then apply
+        // (D88) confirm first, then apply: the run waits at the gate (amber) for a breath, a teammate
+        // confirms from their own desk (the pulse runs from their monitor to the gate, which swings
+        // open), and only then does the apply start (from p 0.16)
+        o.runStage(p < 0.03 ? 2 : 3, { confirm: U.seq(p, 0.03, 0.15) });
+        const opening = 1 - U.seq(p, 0.14, 0.2);
+        if (opening > 0) o.desks("spacelift").phone("mate").districtLight("spacelift", opening).mate.show(opening);
+        if (opening > 0) o.dev.show(0);
         // applying makes the plan real: a write runs in, the outline turns solid, one block lights
-        const m = o.seq.create.at(U.seq(p, 0.08, 0.8));
+        const m = o.seq.create.at(U.seq(p, 0.16, 0.84));
         const tl = o.tl.week1, rec = tl.atClock(Deck.cost.clock(U.lerp(10, 10 + 1 / 60, U.seq(p, 0.7, 0.96))));
-        o.focus({ databricks: 1, azure: 0.5 });
+        // (the opening lights Spacelift too: the gate and the plaza are where the confirm happens)
+        o.focus(opening > 0 ? { databricks: 1, azure: 0.5, spacelift: opening } : { databricks: 1, azure: 0.5 });
         o.subject(["unit.analytics"]);
         o.bay("analytics", m.bay);
         o.change.record({}); // (review) no record thread before the state step teaches state
@@ -345,12 +371,14 @@
         const unit = Object.assign({}, m.unit, { record: 0, query: 0 });
         if (!(unit.exist > 0)) unit.plan = 1;
         // (D53) anime timing on the one real event, the write landing (the outline starts to turn
-        // solid at 0.296): anticipation (it draws in a little), the snap (a touch over size), the hold
-        const LAND = 0.296, ant = U.seq(p, LAND - 0.025, LAND), snap = U.seq(p, LAND, LAND + 0.01), settle = U.seq(p, LAND + 0.01, LAND + 0.07);
+        // solid at 0.364: 0.3 of the create sequence): anticipation (it draws in a little), the snap (a touch over size), the hold
+        const LAND = 0.364, ant = U.seq(p, LAND - 0.025, LAND), snap = U.seq(p, LAND, LAND + 0.01), settle = U.seq(p, LAND + 0.01, LAND + 0.07);
         if (!s.reduced || p < 1) unitScale(o, "analytics", p < LAND ? 1 - 0.035 * U.inOut(ant) : 1 + 0.045 * (1 - U.out(settle)) * snap);
         if (o.raw.units.analytics) Deck.cine.focus(o.raw.units.analytics.group.parent, o.raw.units.analytics.at("center"));
         o.units.analytics.set(unit).name(m.unit.exist > 0.3 ? (m.word ? "dev-data-science · " + m.word : "dev-data-science") : false);
         if (m.unit.costShow > 0) o.cost.analytics(rec, o.costSay(tl, rec), m.unit.costShow);
+        // (D87) once it stands, its card: new, and what the entry asked for
+        o.callout("unit.analytics", U.seq(p, 0.84, 0.94), { tag: "new", lines: ["small · stops after 10 idle minutes"] });
         o.queries("analytics", 0.92 * U.seq(p, 0.82, 0.99));
         return;
       }
@@ -368,7 +396,10 @@
       o.units.analytics.set({ exist: 1, record: kt > 0 ? 1 : 0, state: "running" }).name(kt >= 0.85 ? "the warehouse · dev-data-science" : "dev-data-science");
       o.zoneNames({}); // (review N11, D34) no Azure name here: "a record kept in cloud storage"
       o.label("config", kt > 0.05 && kt < 0.5 ? "the file" : 0);
+      // (D87) the record as the board's card: Terraform's state, one row for each warehouse (its
+      // label "state" stands under it, and shows if a phone has no room for the card)
       o.label("card", kt >= 0.45 ? (kt < 0.8 ? "the record · state" : "state") : 0);
+      o.callout("state", U.seq(kt, 0.45, 0.6), { title: kt < 0.8 ? "the record · Terraform's state" : "Terraform's state", lines: ["one row for each warehouse", "kept in cloud storage"] });
       o.cost.analytics(rec, o.costSay(tl, rec));
       o.agree("analytics", U.seq(p, 0.86, 1));
       o.screen.show(SCR.places({ title: "file, record, warehouse: each plan compares them", record: "the record", phoneOne: true, n: kt > 0 ? (kt >= 1 ? 3 : kt >= 0.5 ? 2 : 1) : 0 })).from(null);
