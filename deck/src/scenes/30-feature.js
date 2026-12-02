@@ -77,7 +77,7 @@
         cine: { keys: [[0, "queueCard"], [1, "queueCardIn"]], bars: [0, 1] },
         zone: "databricks",
         dur: 6,
-        check: ["C1.1", "C1.2", "C1.3", "C1.4"],
+        check: ["C1.1", "C1.5", "C1.2", "C1.3", "C1.6"],
         card: {
           kind: "chapter",
           goal: 2,
@@ -236,7 +236,7 @@
         // drains; back out as it shrinks. (No amber frame: the warehouse's own amber edges say "changed in
         // place"; the frame's amber is the drift's alarm alone)
         cine: { keys: [[0, "yard"], [0.18, "queue"], [0.38, "queue"], [0.5, "queueIn", "push"], [0.72, "queueIn"], [0.86, "queue"]], bars: [0.18, 0.9] },
-        check: ["C2.1", "C2.2", "C2.3", "C2.4"],
+        check: ["F3", "C2.4", "C2.1", "C2.5", "F1", "C2.3"],
       },
     ],
     update(s, o) {

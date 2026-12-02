@@ -38,7 +38,7 @@
         zone: "github",
         dur: 10,
         cine: { keys: [[0, "mapOut"], [0.76, "mapOut"], [0.94, "mapIn", "push"]], bars: [0, 1] },
-        check: ["C3.1", "C3.2", "C3.3", "C3.4", "F1", "F2", "F3", "F4", "F7", "F6", "F5"],
+        check: ["C3.1", "C3.2", "C3.3", "C3.4", "F2", "F8", "F4", "F7", "F6", "F5"],
         card: {
           kind: "final",
           title: "Mission complete.",
