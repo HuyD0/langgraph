@@ -59,7 +59,9 @@
   // (D94) the mission card, on a return: one warm-up question from where they were
   const idsOf = (beat) => {
     if (beat && beat.card && beat.card.kind === "mission") return warmUp() ? [warmUp()] : [];
-    return beat && Array.isArray(beat.check) && D.checks ? beat.check.filter((id) => D.checks.byId(id)) : [];
+    // (D98) Hard mode: the card's Hard questions, where it has them
+    const list = UI.mode && UI.mode() === "hard" && beat && Array.isArray(beat.checkHard) ? beat.checkHard : beat && beat.check;
+    return Array.isArray(list) && D.checks ? list.filter((id) => D.checks.byId(id)) : [];
   };
   // the question: from the steps before the saved place, the latest chapter's; one answered wrong
   // first, else one never answered, else the latest one. Worked out once a visit
@@ -118,8 +120,7 @@
   // the block's html: one question, its options; after a pick, the why, the replay links, Next question
   function blockHtml(key, ids, final) {
     const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id);
-    const finals = ids.filter((x) => D.checks.byId(x).final), chap = ids.filter((x) => !D.checks.byId(x).final);
-    const inFinal = c.final, list = inFinal ? finals : chap, k = list.indexOf(id) + 1;
+    const inFinal = c.final; // (D71: one count for the card, so the final and chapter lists are no longer counted apart)
     // (D71) one count for the whole card (the final card holds chapter 3's questions, then the final
     // check's: two counts, "1 of 3" then "1 of 5", read as a wrong number); the question's kind beside it
     // (a phone drops the words before the count, so the count, the kind and Skip share one row)
@@ -132,17 +133,22 @@
     const picked = pick != null;
     // (D93) a clue first, then the answer: after a first wrong pick (kept this visit only), that choice
     // is struck, the clue shows, and the others stay open; "Show the answer" keeps the first pick
-    const clued = !picked && CK.clued && CK.clued[id] != null ? CK.clued[id] : null;
+    // (D98) Hard mode holds the clue back once: the first miss says only "look again"
+    const miss = !picked && CK.miss && CK.miss[id] ? CK.miss[id] : [];
+    const clued = miss.length ? miss[0] : null;
     const opts = c.options
       .map((t, j) => {
-        const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : j === clued ? "wrong" : "";
-        const off = picked || j === clued;
-        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + rich(t) + "</button></li>";
+        const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : miss.includes(j) ? "wrong" : "";
+        const off = picked || miss.includes(j);
+        // (D98) a spot question's options are lines of a plan, a log or a file: code, one a row
+        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + (c.spot ? "<code>" + esc(t) + "</code>" : rich(t)) + "</button></li>";
       })
       .join("");
     const termBtn = c.term && UI.openTermAt ? '<button type="button" class="ck-term" data-ck="term" data-term="' + esc(c.term) + '">In the codex: ' + rich(c.term) + "</button>" : "";
     let after = "";
-    if (clued != null)
+    if (clued != null && c.hard && miss.length === 1)
+      after = '<p class="ck-why clue"><b>Not quite. Look again.</b> Read every line once more.</p>';
+    else if (clued != null)
       after =
         '<p class="ck-why clue"><b>Not quite. A clue:</b> ' + rich(c.clue) + "</p>" +
         '<p class="ck-go ck-cluego">' + termBtn + '<button type="button" class="ck-show" data-ck="show">Show the answer</button></p>';
@@ -166,7 +172,8 @@
       '<p class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
       ticket +
       '<p class="ck-q">' + rich(c.q) + "</p>" +
-      '<ol class="ck-opts">' + opts + "</ol>" +
+      (c.spot && c.src ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      '<ol class="ck-opts' + (c.spot ? " ck-spot" : "") + '">' + opts + "</ol>" +
       after +
       "</div>"
     );
@@ -218,7 +225,7 @@
   };
   UI.checkReset = function (key) {
     for (const id of idsOfKey(key)) delete CK.picks[id];
-    if (CK.clued) for (const id of idsOfKey(key)) delete CK.clued[id];
+    if (CK.miss) for (const id of idsOfKey(key)) delete CK.miss[id];
     delete CK.done[key];
     delete CK.pos[key];
   };
@@ -366,10 +373,12 @@
     const ids = idsOfKey(key);
     if (act === "pick") {
       const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id), j = parseInt(t.dataset.i, 10) || 0;
-      CK.clued = CK.clued || {};
-      // (D93) a first wrong pick on a question with a clue: the clue, not the answer (this visit only)
-      if (CK.picks[id] == null && c && c.clue && j !== c.answer && CK.clued[id] == null && !still()) {
-        CK.clued[id] = j;
+      CK.miss = CK.miss || {};
+      // (D93) a first wrong pick on a question with a clue: the clue, not the answer (this visit only);
+      // (D98) a Hard question takes two misses before the clue's last chance
+      const ms = CK.miss[id] || [], room = c && c.hard ? 2 : 1;
+      if (CK.picks[id] == null && c && c.clue && j !== c.answer && ms.length < room && !ms.includes(j) && !still()) {
+        CK.miss[id] = ms.concat([j]);
         CK.pos[key] = i;
         redraw();
         const f = document.querySelector('.ck[data-block="' + key + '"] .ck-opts button:not([disabled])');
@@ -386,7 +395,7 @@
     }
     if (act === "show") {
       const i = posOf(key, ids), id = ids[i];
-      if (CK.picks[id] == null && CK.clued && CK.clued[id] != null) CK.picks[id] = CK.clued[id];
+      if (CK.picks[id] == null && CK.miss && CK.miss[id] && CK.miss[id].length) CK.picks[id] = CK.miss[id][0];
       CK.pos[key] = i;
       save();
       redraw();

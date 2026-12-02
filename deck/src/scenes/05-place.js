@@ -94,6 +94,70 @@
     // (D77) YAML's indentation (path.2): one space off breaks the file, and the config check says where
     { id: "C1.7", cat: "Before you merge", q: "Your entry's `size:` line sits one space too far left. What happens?", options: ["The config check fails", "Terraform guesses the level", "The warehouse gets no size"], answer: 0,
       why: "In YAML, indentation is the structure, so one space off breaks the file. The config check fails and names the line: fix the spaces and push again.", clue: "In YAML the spaces are the structure. What checks the file?", term: "indentation", replay: ["path.2", "path.3"] },
+    // (D98) Hard mode: the situations a platform team really meets, where the wrong move is plausible
+    // and costly. A spot question shows the real lines (a plan, a log, a file): tap the one that answers.
+    // Lines marked "an illustration" in src are written in Terraform's and Spacelift's own format, not
+    // captured. Chapter 1's (job.0's card):
+    { id: "H1", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's service stack (an illustration)", q: "You give data science access to a warehouse. Tap the line that hurts.",
+      options: ["# databricks_permissions.warehouse will be updated in-place", "    + group_name       = \"data-science\"", "    + permission_level = \"CAN_USE\"", "    - group_name       = \"finance\" -> null", "Plan: 0 to add, 1 to change, 0 to destroy."], answer: 3,
+      clue: "The summary says nothing is destroyed. Is anything taken away?", term: "plan",
+      why: "This resource owns the warehouse's whole access list: finance's access, granted in the UI, isn't in the file, so the apply removes it. Add it to the file first.", replay: ["path.5", "path.7"] },
+    { id: "H2", hard: true, spot: true, cat: "Where a change goes", src: "plan · uat's service stack (an illustration)", q: "You meant to add a warehouse in dev. Tap the line that shows the slip.",
+      options: ["Stack: uat-databricks-service · triggered by your merge", "# databricks_sql_endpoint.team[\"uat-finance\"] will be created", "    + cluster_size   = \"2X-Small\"", "    + auto_stop_mins = 10", "Plan: 1 to add, 0 to change, 0 to destroy."], answer: 1,
+      clue: "A warehouse's name starts with its environment's.", term: "environment",
+      why: "The entry went into uat's folder, so uat's stack plans `uat-finance`. Valid YAML in the wrong folder passes every check: read the name before anyone confirms.", replay: ["path.2", "path.5"] },
+    { id: "H3", hard: true, spot: true, cat: "Runs and confirming", src: "run log · dev's service stack (an illustration)", q: "Your run failed to start. Tap the line that says who to talk to.",
+      options: ["Error: Error acquiring the state lock", "Lock Info:", "  Operation: OperationTypeApply", "  Who:       spacelift-run-a-teammate", "  Created:   Tue 16:42"], answer: 3,
+      clue: "The state is locked by a run. Which line names whose?", term: "state",
+      why: "Another run holds the state's lock. Ask whoever started it; never force the lock open while a run may still be writing, or the record can break.", replay: ["path.7", "path.6"] },
+    // (D99) a team added in UAT without its setup: the config check passes (it checks key names only),
+    // the plan fails. Captured: Terraform 1.17.1 on the example's config.tf, a uat folder whose
+    // data-science-team has warehouses.yml but no team.yml (design/ROUND8.md D99)
+    { id: "H12", hard: true, spot: true, cat: "Where a change goes", src: "proposed run · uat's service stack · captured", q: "The config check passed, but UAT's plan failed. Tap what's missing.",
+      options: ["Error: Invalid index", "  on config.tf line 36, in locals:", "  36:  team = local.team_names[dirname(f)]", "    │ local.team_names is object with 1 attribute \"platform-team\"", "The given key does not identify an element in this collection value."], answer: 3,
+      clue: "The code knows some teams. Which ones, and is yours there?", term: "config check",
+      why: "UAT knows only platform-team: data science has warehouses there but no team.yml. Add its team.yml, as in dev; the config check only checks key names.", replay: ["path.2", "path.3"] },
+    // (D100) three more from commonly reported Databricks issues (Databricks KB, the provider's docs and
+    // community answers): warehouse access is not data access; the identity that runs Terraform can't
+    // also take ownership; a plan that never settles means two owners
+    { id: "H14", hard: true, cat: "Where a change goes", q: "Data science has CAN_USE on its warehouse, yet queries fail. Missing?", options: ["USE_CATALOG on the catalog", "CAN_MANAGE on the warehouse", "A bigger cluster size"], answer: 0,
+      clue: "Using a warehouse and reading data are two separate rights.", term: "SQL warehouse",
+      why: "CAN_USE lets the team run the warehouse, not read data. It also needs USE_CATALOG on the catalog, then USE_SCHEMA and SELECT below it.", replay: ["path.1", "path.6"] },
+    // chapter 2's (job.10's card):
+    { id: "H4", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's foundation stack (an illustration)", q: "A teammate's small setting change. Tap the line that makes it risky.",
+      options: ["# azurerm_storage_account.this must be replaced", "-/+ resource \"azurerm_storage_account\" \"this\" {", "~ infrastructure_encryption_enabled = false -> true # forces replacement", "Plan: 1 to add, 0 to change, 1 to destroy."], answer: 2,
+      clue: "Something on one line explains why a small change rebuilds a whole thing.", term: "foundation stack",
+      why: "That setting forces a new storage account: the old one, and what it holds, is destroyed. Discard, and plan the move with the team first.", replay: ["job.2", "job.9"] },
+    { id: "H5", hard: true, cat: "Reading a plan", q: "You only bumped the provider. Three warehouses change. Why?", options: ["A default changed upstream", "Someone used the UI", "The state file is broken"], answer: 0,
+      clue: "Nothing else changed: not the files, not Databricks. What did?", term: "provider",
+      why: "A newer provider can set a new default on every warehouse. Read its changelog and the plan; set the value in the code if you want the old one.", replay: ["job.3", "job.4"] },
+    { id: "H6", hard: true, spot: true, cat: "Runs and confirming", src: "run log · your branch's tests", q: "Your runbook pull request's tests failed. Tap the line that says why.",
+      options: ["run \"left_out\"... pass", "run \"three\"... pass", "run \"five_refused\"... fail", "  Error: Test assertion failed: expected an error, got none", "Failure! 2 passed, 1 failed."], answer: 3,
+      clue: "One test's run failed. Which line says what it expected?", term: "test",
+      why: "The test asked for 5 to be refused, and nothing refused it: your rule is missing or wrong. Fix the rule, not the test.", replay: ["job.6"] },
+    { id: "H7", hard: true, cat: "Before you merge", q: "Your branch's plan said No changes. You log off. What did you forget?", options: ["Set RUNBOOK_REF back", "Confirm the run", "Close a pull request"], answer: 0,
+      clue: "You changed one setting on the stack to see your branch.", term: "branch variable",
+      why: "Left on your branch, every later run on that stack uses your unmerged code, unchecked. Set `RUNBOOK_REF` back to `__DECK_BRANCH__` the moment you're done.", replay: ["job.7"] },
+    { id: "H13", hard: true, cat: "Runs and confirming", q: "The code makes Terraform's own identity the owner. Why does it fail?", options: ["It already has CAN_MANAGE", "The warehouse is running", "Owners must be a group"], answer: 0,
+      clue: "What does the provider already give the identity that runs it?", term: "provider",
+      why: "The provider gives the identity running Terraform CAN_MANAGE, so making it IS_OWNER fails (\"Cannot delete permissions\"). Make a group or another principal the owner.", replay: ["job.3"] },
+    { id: "H15", hard: true, final: true, cat: "Reading a plan", q: "Drift detection flags the same grants every night, with no edits. You:", options: ["Find what keeps writing them", "Confirm it every morning", "Turn drift detection off"], answer: 0,
+      clue: "If nothing in the files changed, something else is writing.", term: "drift",
+      why: "A plan that never settles means two owners: a resource, a script or the UI keeps rewriting the grants. Give them one: one databricks_grants, or databricks_grant.", replay: ["manual.1"] },
+    // the final card's:
+    { id: "H8", hard: true, final: true, cat: "Reading a plan", q: "Your entry's plan also has drift and stray tags. Sort first:", options: ["The stray tags' owner", "The drift: ask the team", "Your own entry"], answer: 1,
+      clue: "Which line changes a warehouse a team is using right now?", term: "drift",
+      why: "Confirming would undo the team's UI change on a warehouse in use: ask them first. Then whoever merged the tags; your entry is fine.", replay: ["manual.1", "merge.2"] },
+    { id: "H9", hard: true, final: true, cat: "Reading a plan", q: "Drift detection flagged a stack overnight. Before any run, you check:", options: ["Who changed it, and why", "That reconcile is on", "The provider's version"], answer: 0,
+      clue: "Drift is a person's change. Whose, and on purpose?", term: "drift",
+      why: "If it was wanted, put it in the file; if not, a run puts the file's value back. Either way, ask first: a run would undo someone's work.", replay: ["manual.1"] },
+    { id: "H10", hard: true, final: true, spot: true, cat: "Runs and confirming", src: "apply · dev's service stack (an illustration)", q: "The apply failed halfway. Tap the line that state now holds.",
+      options: ["databricks_sql_endpoint.team[\"dev-a\"]: Creating...", "databricks_sql_endpoint.team[\"dev-a\"]: Creation complete [id=4c1f]", "databricks_sql_endpoint.team[\"dev-b\"]: Creating...", "Error: cannot create the warehouse: quota exceeded"], answer: 1,
+      clue: "Only what finished is in the record.", term: "state",
+      why: "`dev-a` was made and is in state; `dev-b` was not. Fix the cause, then a new run plans only `dev-b`: never finish it in the UI.", replay: ["merge.3", "path.7"] },
+    { id: "H11", hard: true, final: true, cat: "Where a change goes", q: "A warehouse made in the UI should now be in Terraform. You:", options: ["Import it, then its entry", "Add its entry and apply", "Delete it, then add it"], answer: 0,
+      clue: "Terraform only knows what its record holds.", term: "state",
+      why: "An entry alone makes Terraform create a second one. Import it into state first (an `import` block), so its plan reads No changes; deleting it loses the team's warehouse.", replay: ["path.7"] },
     // (D75) chapter 1's own skills: read a plan's last line, know what state is for (C1.4, where a
     // stack's branch is set, was recall and is gone)
     { id: "C1.5", cat: "Reading a plan", q: "A plan ends `1 to add, 0 to change, 0 to destroy`. Confirm does what?", options: ["Makes one new warehouse", "Changes dev-shared too", "Nothing: it only plans"], answer: 0,

@@ -140,6 +140,41 @@ function linkTerms(html, sc, b) {
   return parts.join("");
 }
 UI.linkTerms = linkTerms;
+// (D98) Normal or Hard: which questions the chapter checks ask. Normal is the default; the choice is
+// kept in this browser ("deck.mode"); ?mode=hard for a picture or a test. Nothing is locked.
+let MODE = null;
+UI.mode = function () {
+  if (MODE) return MODE;
+  let m = "normal";
+  try {
+    const q = new URLSearchParams(location.search).get("mode");
+    m = q === "hard" || q === "normal" ? q : localStorage.getItem("deck.mode") === "hard" ? "hard" : "normal";
+  } catch (e) {}
+  return (MODE = m);
+};
+UI.setMode = function (m) {
+  MODE = m === "hard" ? "hard" : "normal";
+  try {
+    localStorage.setItem("deck.mode", MODE);
+  } catch (e) {}
+  document.body.dataset.mode = MODE;
+  const sc = D.current && D.current();
+  if (sc && UI.refreshCard) UI.refreshCard(sc, D.state.beat);
+  if (!$("help").hidden) buildHelp(), ($("help").hidden = false);
+  if (UI.toast) UI.toast(MODE === "hard" ? "Hard: new cases, the real lines, less help." : "Normal: the clue first, three choices.");
+};
+// the switch: two quiet buttons, the chosen one pressed
+UI.modeSwitch = function () {
+  const m = UI.mode(), b = (k, w) => '<button type="button" class="mode-b" data-mode="' + k + '" aria-pressed="' + (m === k) + '">' + w + "</button>";
+  return '<p class="mode-sw" role="group" aria-label="Questions"><span class="mode-l">Questions</span>' + b("normal", "Normal") + b("hard", "Hard") + "</p>";
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("button.mode-b");
+  if (b) {
+    e.stopPropagation();
+    UI.setMode(b.dataset.mode);
+  }
+}, true);
 // the meaning, in place: a small card under the word, with a link into the codex; Esc, a tap
 // elsewhere or the word again closes it
 UI.showTerm = function (el) {
@@ -614,7 +649,7 @@ function buildHelp() {
   // keys and colours side by side on a wide screen, so the whole key fits without scrolling; on a
   // phone the order is: the platform so far, places, colours, then touch and keys (style.css)
   $("help").innerHTML =
-    '<div class="help-in"><section class="help-keys"><p class="help-tour"><button type="button" id="help-tour">Show me around again</button></p><h2 class="kbd">Keys</h2><div class="kbd">' + dl(rows) + '</div><h2 class="touch">Touch</h2><div class="touch">' + dl(touch) + "</div>" +
+    '<div class="help-in"><section class="help-keys"><p class="help-tour"><button type="button" id="help-tour">Show me around again</button></p>' + UI.modeSwitch() + '<h2 class="kbd">Keys</h2><div class="kbd">' + dl(rows) + '</div><h2 class="touch">Touch</h2><div class="touch">' + dl(touch) + "</div>" +
     '</section><section class="help-colours"><h2>Colours</h2><p class="key-lead">The same look means the same thing at every stop.</p>' + colourKey() +
     '<p class="key-note">Screens are drawings of the real ones, with their real words. A screen tagged <b>sample</b> shows output written like a real run&rsquo;s, not captured from one. Cost figures are illustrative.</p>' +
     "</section>" + placesKey() + stripKey() + '<button type="button" id="help-close" class="help-close">Close</button><button type="button" class="help-close end">Close</button></div>';
@@ -1983,6 +2018,8 @@ function cardHtml(c, sc, b) {
       "</div>" +
       '<div class="cd-btns">' +
       (resume ? btn("resume", UI.resumeIn ? "Pick up in " + esc(UI.resumeIn) : "Pick up at step " + UI.resumeAt, true) + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : btn("start", esc(plain(c.button || "Start")), true)) +
+      // (D98) Easy or Hard, beside Start on a first visit (a returning viewer finds it under "?")
+      (resume ? "" : UI.modeSwitch()) +
       "</div>"
     );
   }

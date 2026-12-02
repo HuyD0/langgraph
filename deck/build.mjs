@@ -1554,15 +1554,22 @@ if (anyModel && !arg("only", "")) {
       if (b.doit || b.predict || b.term) newError(`${where}: a Check yourself never sits on a step with a move, a question or a term`);
       const prev = steps[i - 1] && steps[i - 1].def, next = steps[i + 1] && steps[i + 1].def;
       if (!b.card && ((prev && prev.predict) || (next && next.predict))) newError(`${where}: a Check yourself on a story step never stands next to a "Think first" question (two question screens in a row)`);
-      for (const id of b.check) {
+      // (D98) Hard mode's questions (checkHard) follow the same rules; a spot question's options are
+      // lines of a plan, a log or a file (3 to 8 of them, 72 characters at most)
+      for (const id of b.check.concat(Array.isArray(b.checkHard) ? b.checkHard : [])) {
         const c = Deck.checks.byId(id);
         if (!c) { newError(`${where}: check "${id}" is not defined (Deck.checks.define in 05-place.js)`); continue; }
         if (used.has(id)) newError(`${where}: check "${id}" is used twice (first at ${used.get(id)})`);
         used.set(id, where);
         if (c.final && !(b.card && b.card.kind === "final")) newError(`${where}: check "${id}" is the final check's: it goes on the final card`);
         if (c.q.length > 70) newError(`check ${id}: the question is ${c.q.length} characters; at most 70`);
-        if (c.options.length !== 3) newError(`check ${id}: three options, not ${c.options.length}`);
-        for (const op of c.options) if (op.length > 28) newError(`check ${id}: option "${op}" is ${op.length} characters; at most 28`);
+        if (c.spot) {
+          if (c.options.length < 3 || c.options.length > 8) newError(`check ${id}: a spot question has 3 to 8 lines, not ${c.options.length}`);
+          for (const op of c.options) if (op.length > 72) newError(`check ${id}: line "${op.slice(0, 30)}…" is ${op.length} characters; at most 72`);
+        } else {
+          if (c.options.length !== 3) newError(`check ${id}: three options, not ${c.options.length}`);
+          for (const op of c.options) if (op.length > 28) newError(`check ${id}: option "${op}" is ${op.length} characters; at most 28`);
+        }
         if (!(c.answer >= 0 && c.answer < c.options.length)) newError(`check ${id}: answer ${c.answer} is not one of its options`);
         if (c.why.length > 170) newError(`check ${id}: its why is ${c.why.length} characters; at most 170`);
         if ((c.why.match(/[.!?](\s|$)/g) || []).length > 2) newError(`check ${id}: its why is two sentences at most`);
@@ -1572,7 +1579,7 @@ if (anyModel && !arg("only", "")) {
           // (its own step, on a story step: the check rises after the step's picture, which it may replay)
           else if (j > i || (j === i && b.card)) newError(`check ${id}: replay step "${r}" comes after the check (${where})`);
         }
-        for (const t of [c.q, c.why].concat(c.options)) for (const h of bannedIn(t)) newError(`check ${id}: contains ${sayBanned(h)}`);
+        for (const t of [c.q, c.why].concat(c.spot ? [] : c.options)) for (const h of bannedIn(t)) newError(`check ${id}: contains ${sayBanned(h)}`);
       }
     });
     if (whole) for (const c of Deck.checks.list) if (!used.has(c.id)) newError(`check ${c.id} is defined but on no step`);

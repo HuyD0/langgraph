@@ -2087,6 +2087,22 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 #twpop .twp-go { all: unset; cursor: pointer; box-sizing: border-box; min-height: 44px; display: inline-flex; align-items: center; font: 500 14px/1.3 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 #twpop .twp-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* (D98) Hard mode: the switch, a spot question's lines (code, one a row, tapped), its source */
+.mode-sw { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mode-l { margin-right: 4px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.mode-b {
+  all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; min-width: 64px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: 999px; font: 600 14px/1.2 var(--body); color: var(--muted);
+}
+.mode-b[aria-pressed="true"] { border-color: var(--track); color: var(--fg); background: rgba(52, 216, 196, 0.12); }
+.mode-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ck-src { margin: 0; font: 600 12px/1.4 var(--mono); letter-spacing: 0.04em; color: var(--muted); }
+.ck-opts.ck-spot, #card .ck-opts.ck-spot { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.ck-opts.ck-spot button, #card .ck-opts.ck-spot button { justify-content: flex-start; text-align: left; min-height: 44px; padding: 6px 10px; }
+.ck-opts.ck-spot code { font: 500 13px/1.35 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); background: none; }
+.cd-btns .mode-sw { margin-left: auto; }
+.cd-btns .mode-sw .mode-l { display: none; }
+
 </style>
 
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -7607,7 +7623,7 @@ Deck.checks = {
       if (CHECKS.byId[c.id]) throw new Error("Deck.checks.define: check " + c.id + " is defined twice");
       if (typeof c.q !== "string" || !Array.isArray(c.options) || !Number.isInteger(c.answer) || typeof c.why !== "string" || !Array.isArray(c.replay))
         throw new Error("Deck.checks.define: check " + c.id + " needs q, options, answer (an index), why and replay (a list of step ids)");
-      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "" });
+      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard });
       CHECKS.list.push(one);
       CHECKS.byId[c.id] = one;
     }
@@ -18135,6 +18151,41 @@ function linkTerms(html, sc, b) {
   return parts.join("");
 }
 UI.linkTerms = linkTerms;
+// (D98) Normal or Hard: which questions the chapter checks ask. Normal is the default; the choice is
+// kept in this browser ("deck.mode"); ?mode=hard for a picture or a test. Nothing is locked.
+let MODE = null;
+UI.mode = function () {
+  if (MODE) return MODE;
+  let m = "normal";
+  try {
+    const q = new URLSearchParams(location.search).get("mode");
+    m = q === "hard" || q === "normal" ? q : localStorage.getItem("deck.mode") === "hard" ? "hard" : "normal";
+  } catch (e) {}
+  return (MODE = m);
+};
+UI.setMode = function (m) {
+  MODE = m === "hard" ? "hard" : "normal";
+  try {
+    localStorage.setItem("deck.mode", MODE);
+  } catch (e) {}
+  document.body.dataset.mode = MODE;
+  const sc = D.current && D.current();
+  if (sc && UI.refreshCard) UI.refreshCard(sc, D.state.beat);
+  if (!$("help").hidden) buildHelp(), ($("help").hidden = false);
+  if (UI.toast) UI.toast(MODE === "hard" ? "Hard: new cases, the real lines, less help." : "Normal: the clue first, three choices.");
+};
+// the switch: two quiet buttons, the chosen one pressed
+UI.modeSwitch = function () {
+  const m = UI.mode(), b = (k, w) => '<button type="button" class="mode-b" data-mode="' + k + '" aria-pressed="' + (m === k) + '">' + w + "</button>";
+  return '<p class="mode-sw" role="group" aria-label="Questions"><span class="mode-l">Questions</span>' + b("normal", "Normal") + b("hard", "Hard") + "</p>";
+};
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("button.mode-b");
+  if (b) {
+    e.stopPropagation();
+    UI.setMode(b.dataset.mode);
+  }
+}, true);
 // the meaning, in place: a small card under the word, with a link into the codex; Esc, a tap
 // elsewhere or the word again closes it
 UI.showTerm = function (el) {
@@ -18609,7 +18660,7 @@ function buildHelp() {
   // keys and colours side by side on a wide screen, so the whole key fits without scrolling; on a
   // phone the order is: the platform so far, places, colours, then touch and keys (style.css)
   $("help").innerHTML =
-    '<div class="help-in"><section class="help-keys"><p class="help-tour"><button type="button" id="help-tour">Show me around again</button></p><h2 class="kbd">Keys</h2><div class="kbd">' + dl(rows) + '</div><h2 class="touch">Touch</h2><div class="touch">' + dl(touch) + "</div>" +
+    '<div class="help-in"><section class="help-keys"><p class="help-tour"><button type="button" id="help-tour">Show me around again</button></p>' + UI.modeSwitch() + '<h2 class="kbd">Keys</h2><div class="kbd">' + dl(rows) + '</div><h2 class="touch">Touch</h2><div class="touch">' + dl(touch) + "</div>" +
     '</section><section class="help-colours"><h2>Colours</h2><p class="key-lead">The same look means the same thing at every stop.</p>' + colourKey() +
     '<p class="key-note">Screens are drawings of the real ones, with their real words. A screen tagged <b>sample</b> shows output written like a real run&rsquo;s, not captured from one. Cost figures are illustrative.</p>' +
     "</section>" + placesKey() + stripKey() + '<button type="button" id="help-close" class="help-close">Close</button><button type="button" class="help-close end">Close</button></div>';
@@ -19978,6 +20029,8 @@ function cardHtml(c, sc, b) {
       "</div>" +
       '<div class="cd-btns">' +
       (resume ? btn("resume", UI.resumeIn ? "Pick up in " + esc(UI.resumeIn) : "Pick up at step " + UI.resumeAt, true) + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : btn("start", esc(plain(c.button || "Start")), true)) +
+      // (D98) Easy or Hard, beside Start on a first visit (a returning viewer finds it under "?")
+      (resume ? "" : UI.modeSwitch()) +
       "</div>"
     );
   }
@@ -21259,7 +21312,9 @@ P.audit = function () {
   // (D94) the mission card, on a return: one warm-up question from where they were
   const idsOf = (beat) => {
     if (beat && beat.card && beat.card.kind === "mission") return warmUp() ? [warmUp()] : [];
-    return beat && Array.isArray(beat.check) && D.checks ? beat.check.filter((id) => D.checks.byId(id)) : [];
+    // (D98) Hard mode: the card's Hard questions, where it has them
+    const list = UI.mode && UI.mode() === "hard" && beat && Array.isArray(beat.checkHard) ? beat.checkHard : beat && beat.check;
+    return Array.isArray(list) && D.checks ? list.filter((id) => D.checks.byId(id)) : [];
   };
   // the question: from the steps before the saved place, the latest chapter's; one answered wrong
   // first, else one never answered, else the latest one. Worked out once a visit
@@ -21318,8 +21373,7 @@ P.audit = function () {
   // the block's html: one question, its options; after a pick, the why, the replay links, Next question
   function blockHtml(key, ids, final) {
     const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id);
-    const finals = ids.filter((x) => D.checks.byId(x).final), chap = ids.filter((x) => !D.checks.byId(x).final);
-    const inFinal = c.final, list = inFinal ? finals : chap, k = list.indexOf(id) + 1;
+    const inFinal = c.final; // (D71: one count for the card, so the final and chapter lists are no longer counted apart)
     // (D71) one count for the whole card (the final card holds chapter 3's questions, then the final
     // check's: two counts, "1 of 3" then "1 of 5", read as a wrong number); the question's kind beside it
     // (a phone drops the words before the count, so the count, the kind and Skip share one row)
@@ -21332,17 +21386,22 @@ P.audit = function () {
     const picked = pick != null;
     // (D93) a clue first, then the answer: after a first wrong pick (kept this visit only), that choice
     // is struck, the clue shows, and the others stay open; "Show the answer" keeps the first pick
-    const clued = !picked && CK.clued && CK.clued[id] != null ? CK.clued[id] : null;
+    // (D98) Hard mode holds the clue back once: the first miss says only "look again"
+    const miss = !picked && CK.miss && CK.miss[id] ? CK.miss[id] : [];
+    const clued = miss.length ? miss[0] : null;
     const opts = c.options
       .map((t, j) => {
-        const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : j === clued ? "wrong" : "";
-        const off = picked || j === clued;
-        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + rich(t) + "</button></li>";
+        const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : miss.includes(j) ? "wrong" : "";
+        const off = picked || miss.includes(j);
+        // (D98) a spot question's options are lines of a plan, a log or a file: code, one a row
+        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + (c.spot ? "<code>" + esc(t) + "</code>" : rich(t)) + "</button></li>";
       })
       .join("");
     const termBtn = c.term && UI.openTermAt ? '<button type="button" class="ck-term" data-ck="term" data-term="' + esc(c.term) + '">In the codex: ' + rich(c.term) + "</button>" : "";
     let after = "";
-    if (clued != null)
+    if (clued != null && c.hard && miss.length === 1)
+      after = '<p class="ck-why clue"><b>Not quite. Look again.</b> Read every line once more.</p>';
+    else if (clued != null)
       after =
         '<p class="ck-why clue"><b>Not quite. A clue:</b> ' + rich(c.clue) + "</p>" +
         '<p class="ck-go ck-cluego">' + termBtn + '<button type="button" class="ck-show" data-ck="show">Show the answer</button></p>';
@@ -21366,7 +21425,8 @@ P.audit = function () {
       '<p class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
       ticket +
       '<p class="ck-q">' + rich(c.q) + "</p>" +
-      '<ol class="ck-opts">' + opts + "</ol>" +
+      (c.spot && c.src ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      '<ol class="ck-opts' + (c.spot ? " ck-spot" : "") + '">' + opts + "</ol>" +
       after +
       "</div>"
     );
@@ -21418,7 +21478,7 @@ P.audit = function () {
   };
   UI.checkReset = function (key) {
     for (const id of idsOfKey(key)) delete CK.picks[id];
-    if (CK.clued) for (const id of idsOfKey(key)) delete CK.clued[id];
+    if (CK.miss) for (const id of idsOfKey(key)) delete CK.miss[id];
     delete CK.done[key];
     delete CK.pos[key];
   };
@@ -21566,10 +21626,12 @@ P.audit = function () {
     const ids = idsOfKey(key);
     if (act === "pick") {
       const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id), j = parseInt(t.dataset.i, 10) || 0;
-      CK.clued = CK.clued || {};
-      // (D93) a first wrong pick on a question with a clue: the clue, not the answer (this visit only)
-      if (CK.picks[id] == null && c && c.clue && j !== c.answer && CK.clued[id] == null && !still()) {
-        CK.clued[id] = j;
+      CK.miss = CK.miss || {};
+      // (D93) a first wrong pick on a question with a clue: the clue, not the answer (this visit only);
+      // (D98) a Hard question takes two misses before the clue's last chance
+      const ms = CK.miss[id] || [], room = c && c.hard ? 2 : 1;
+      if (CK.picks[id] == null && c && c.clue && j !== c.answer && ms.length < room && !ms.includes(j) && !still()) {
+        CK.miss[id] = ms.concat([j]);
         CK.pos[key] = i;
         redraw();
         const f = document.querySelector('.ck[data-block="' + key + '"] .ck-opts button:not([disabled])');
@@ -21586,7 +21648,7 @@ P.audit = function () {
     }
     if (act === "show") {
       const i = posOf(key, ids), id = ids[i];
-      if (CK.picks[id] == null && CK.clued && CK.clued[id] != null) CK.picks[id] = CK.clued[id];
+      if (CK.picks[id] == null && CK.miss && CK.miss[id] && CK.miss[id].length) CK.picks[id] = CK.miss[id][0];
       CK.pos[key] = i;
       save();
       redraw();
@@ -23855,6 +23917,70 @@ Deck.parts.spirit = function (kit) {
     // (D77) YAML's indentation (path.2): one space off breaks the file, and the config check says where
     { id: "C1.7", cat: "Before you merge", q: "Your entry's `size:` line sits one space too far left. What happens?", options: ["The config check fails", "Terraform guesses the level", "The warehouse gets no size"], answer: 0,
       why: "In YAML, indentation is the structure, so one space off breaks the file. The config check fails and names the line: fix the spaces and push again.", clue: "In YAML the spaces are the structure. What checks the file?", term: "indentation", replay: ["path.2", "path.3"] },
+    // (D98) Hard mode: the situations a platform team really meets, where the wrong move is plausible
+    // and costly. A spot question shows the real lines (a plan, a log, a file): tap the one that answers.
+    // Lines marked "an illustration" in src are written in Terraform's and Spacelift's own format, not
+    // captured. Chapter 1's (job.0's card):
+    { id: "H1", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's service stack (an illustration)", q: "You give data science access to a warehouse. Tap the line that hurts.",
+      options: ["# databricks_permissions.warehouse will be updated in-place", "    + group_name       = \"data-science\"", "    + permission_level = \"CAN_USE\"", "    - group_name       = \"finance\" -> null", "Plan: 0 to add, 1 to change, 0 to destroy."], answer: 3,
+      clue: "The summary says nothing is destroyed. Is anything taken away?", term: "plan",
+      why: "This resource owns the warehouse's whole access list: finance's access, granted in the UI, isn't in the file, so the apply removes it. Add it to the file first.", replay: ["path.5", "path.7"] },
+    { id: "H2", hard: true, spot: true, cat: "Where a change goes", src: "plan · uat's service stack (an illustration)", q: "You meant to add a warehouse in dev. Tap the line that shows the slip.",
+      options: ["Stack: uat-databricks-service · triggered by your merge", "# databricks_sql_endpoint.team[\"uat-finance\"] will be created", "    + cluster_size   = \"2X-Small\"", "    + auto_stop_mins = 10", "Plan: 1 to add, 0 to change, 0 to destroy."], answer: 1,
+      clue: "A warehouse's name starts with its environment's.", term: "environment",
+      why: "The entry went into uat's folder, so uat's stack plans `uat-finance`. Valid YAML in the wrong folder passes every check: read the name before anyone confirms.", replay: ["path.2", "path.5"] },
+    { id: "H3", hard: true, spot: true, cat: "Runs and confirming", src: "run log · dev's service stack (an illustration)", q: "Your run failed to start. Tap the line that says who to talk to.",
+      options: ["Error: Error acquiring the state lock", "Lock Info:", "  Operation: OperationTypeApply", "  Who:       spacelift-run-a-teammate", "  Created:   Tue 16:42"], answer: 3,
+      clue: "The state is locked by a run. Which line names whose?", term: "state",
+      why: "Another run holds the state's lock. Ask whoever started it; never force the lock open while a run may still be writing, or the record can break.", replay: ["path.7", "path.6"] },
+    // (D99) a team added in UAT without its setup: the config check passes (it checks key names only),
+    // the plan fails. Captured: Terraform 1.17.1 on the example's config.tf, a uat folder whose
+    // data-science-team has warehouses.yml but no team.yml (design/ROUND8.md D99)
+    { id: "H12", hard: true, spot: true, cat: "Where a change goes", src: "proposed run · uat's service stack · captured", q: "The config check passed, but UAT's plan failed. Tap what's missing.",
+      options: ["Error: Invalid index", "  on config.tf line 36, in locals:", "  36:  team = local.team_names[dirname(f)]", "    │ local.team_names is object with 1 attribute \"platform-team\"", "The given key does not identify an element in this collection value."], answer: 3,
+      clue: "The code knows some teams. Which ones, and is yours there?", term: "config check",
+      why: "UAT knows only platform-team: data science has warehouses there but no team.yml. Add its team.yml, as in dev; the config check only checks key names.", replay: ["path.2", "path.3"] },
+    // (D100) three more from commonly reported Databricks issues (Databricks KB, the provider's docs and
+    // community answers): warehouse access is not data access; the identity that runs Terraform can't
+    // also take ownership; a plan that never settles means two owners
+    { id: "H14", hard: true, cat: "Where a change goes", q: "Data science has CAN_USE on its warehouse, yet queries fail. Missing?", options: ["USE_CATALOG on the catalog", "CAN_MANAGE on the warehouse", "A bigger cluster size"], answer: 0,
+      clue: "Using a warehouse and reading data are two separate rights.", term: "SQL warehouse",
+      why: "CAN_USE lets the team run the warehouse, not read data. It also needs USE_CATALOG on the catalog, then USE_SCHEMA and SELECT below it.", replay: ["path.1", "path.6"] },
+    // chapter 2's (job.10's card):
+    { id: "H4", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's foundation stack (an illustration)", q: "A teammate's small setting change. Tap the line that makes it risky.",
+      options: ["# azurerm_storage_account.this must be replaced", "-/+ resource \"azurerm_storage_account\" \"this\" {", "~ infrastructure_encryption_enabled = false -> true # forces replacement", "Plan: 1 to add, 0 to change, 1 to destroy."], answer: 2,
+      clue: "Something on one line explains why a small change rebuilds a whole thing.", term: "foundation stack",
+      why: "That setting forces a new storage account: the old one, and what it holds, is destroyed. Discard, and plan the move with the team first.", replay: ["job.2", "job.9"] },
+    { id: "H5", hard: true, cat: "Reading a plan", q: "You only bumped the provider. Three warehouses change. Why?", options: ["A default changed upstream", "Someone used the UI", "The state file is broken"], answer: 0,
+      clue: "Nothing else changed: not the files, not Databricks. What did?", term: "provider",
+      why: "A newer provider can set a new default on every warehouse. Read its changelog and the plan; set the value in the code if you want the old one.", replay: ["job.3", "job.4"] },
+    { id: "H6", hard: true, spot: true, cat: "Runs and confirming", src: "run log · your branch's tests", q: "Your runbook pull request's tests failed. Tap the line that says why.",
+      options: ["run \"left_out\"... pass", "run \"three\"... pass", "run \"five_refused\"... fail", "  Error: Test assertion failed: expected an error, got none", "Failure! 2 passed, 1 failed."], answer: 3,
+      clue: "One test's run failed. Which line says what it expected?", term: "test",
+      why: "The test asked for 5 to be refused, and nothing refused it: your rule is missing or wrong. Fix the rule, not the test.", replay: ["job.6"] },
+    { id: "H7", hard: true, cat: "Before you merge", q: "Your branch's plan said No changes. You log off. What did you forget?", options: ["Set RUNBOOK_REF back", "Confirm the run", "Close a pull request"], answer: 0,
+      clue: "You changed one setting on the stack to see your branch.", term: "branch variable",
+      why: "Left on your branch, every later run on that stack uses your unmerged code, unchecked. Set `RUNBOOK_REF` back to `main` the moment you're done.", replay: ["job.7"] },
+    { id: "H13", hard: true, cat: "Runs and confirming", q: "The code makes Terraform's own identity the owner. Why does it fail?", options: ["It already has CAN_MANAGE", "The warehouse is running", "Owners must be a group"], answer: 0,
+      clue: "What does the provider already give the identity that runs it?", term: "provider",
+      why: "The provider gives the identity running Terraform CAN_MANAGE, so making it IS_OWNER fails (\"Cannot delete permissions\"). Make a group or another principal the owner.", replay: ["job.3"] },
+    { id: "H15", hard: true, final: true, cat: "Reading a plan", q: "Drift detection flags the same grants every night, with no edits. You:", options: ["Find what keeps writing them", "Confirm it every morning", "Turn drift detection off"], answer: 0,
+      clue: "If nothing in the files changed, something else is writing.", term: "drift",
+      why: "A plan that never settles means two owners: a resource, a script or the UI keeps rewriting the grants. Give them one: one databricks_grants, or databricks_grant.", replay: ["manual.1"] },
+    // the final card's:
+    { id: "H8", hard: true, final: true, cat: "Reading a plan", q: "Your entry's plan also has drift and stray tags. Sort first:", options: ["The stray tags' owner", "The drift: ask the team", "Your own entry"], answer: 1,
+      clue: "Which line changes a warehouse a team is using right now?", term: "drift",
+      why: "Confirming would undo the team's UI change on a warehouse in use: ask them first. Then whoever merged the tags; your entry is fine.", replay: ["manual.1", "merge.2"] },
+    { id: "H9", hard: true, final: true, cat: "Reading a plan", q: "Drift detection flagged a stack overnight. Before any run, you check:", options: ["Who changed it, and why", "That reconcile is on", "The provider's version"], answer: 0,
+      clue: "Drift is a person's change. Whose, and on purpose?", term: "drift",
+      why: "If it was wanted, put it in the file; if not, a run puts the file's value back. Either way, ask first: a run would undo someone's work.", replay: ["manual.1"] },
+    { id: "H10", hard: true, final: true, spot: true, cat: "Runs and confirming", src: "apply · dev's service stack (an illustration)", q: "The apply failed halfway. Tap the line that state now holds.",
+      options: ["databricks_sql_endpoint.team[\"dev-a\"]: Creating...", "databricks_sql_endpoint.team[\"dev-a\"]: Creation complete [id=4c1f]", "databricks_sql_endpoint.team[\"dev-b\"]: Creating...", "Error: cannot create the warehouse: quota exceeded"], answer: 1,
+      clue: "Only what finished is in the record.", term: "state",
+      why: "`dev-a` was made and is in state; `dev-b` was not. Fix the cause, then a new run plans only `dev-b`: never finish it in the UI.", replay: ["merge.3", "path.7"] },
+    { id: "H11", hard: true, final: true, cat: "Where a change goes", q: "A warehouse made in the UI should now be in Terraform. You:", options: ["Import it, then its entry", "Add its entry and apply", "Delete it, then add it"], answer: 0,
+      clue: "Terraform only knows what its record holds.", term: "state",
+      why: "An entry alone makes Terraform create a second one. Import it into state first (an `import` block), so its plan reads No changes; deleting it loses the team's warehouse.", replay: ["path.7"] },
     // (D75) chapter 1's own skills: read a plan's last line, know what state is for (C1.4, where a
     // stack's branch is set, was recall and is gone)
     { id: "C1.5", cat: "Reading a plan", q: "A plan ends `1 to add, 0 to change, 0 to destroy`. Confirm does what?", options: ["Makes one new warehouse", "Changes dev-shared too", "Nothing: it only plans"], answer: 0,
@@ -28721,6 +28847,7 @@ Deck.parts.spirit = function (kit) {
         zone: "databricks",
         dur: 6,
         check: ["C1.1", "C1.7", "C1.5", "C1.2", "C1.3", "C1.6"],
+        checkHard: ["H1", "H2", "H12", "H14", "H3"], // (D98) Hard mode's
         // (D94) one ticket the chapter's questions follow
         ticket: "the data science team wants its warehouse in prod too.",
         card: {
@@ -28902,6 +29029,7 @@ Deck.parts.spirit = function (kit) {
         // place"; the frame's amber is the drift's alarm alone)
         cine: { keys: [[0, "yard"], [0.18, "queue"], [0.38, "queue"], [0.5, "queueIn", "push"], [0.72, "queueIn"], [0.86, "queue"]], bars: [0.18, 0.9] },
         check: ["F3", "C2.4", "C2.1", "C2.5", "F1", "C2.6", "C2.3"],
+        checkHard: ["H4", "H5", "H13", "H6", "H7"],
         ticket: "a team asks for a new warehouse setting.",
       },
     ],
@@ -29101,7 +29229,7 @@ Deck.parts.spirit = function (kit) {
         o.focus({ github: 1, spacelift: 1, databricks: 0.9, azure: 0.4 });
         o.subject(["repo.config", "repo.code", "stack.service", "unit.shared", "unit.analytics"]);
         o.links(MAP, 0.3);
-        const land = U.seq(p, 0.03, 0.18), close = U.seq(after, 0.8, 0.95), arrow = U.seq(after, 0.02, 0.2) * (1 - close);
+        const close = U.seq(after, 0.8, 0.95), arrow = U.seq(after, 0.02, 0.2) * (1 - close); // (D92: no config pull request lands any more)
         o.links({ code: 1, "branch.service": arrow }, 1);
         const ride = U.seq(after, 0.2, 0.4);
         o.codeCard(ride <= 0 ? "code.branch" : ride < 1 ? { ride: "branch.service", k: ride } : "service.code", { sockets: BRANCH, label: ride > 0 && ride < 1 ? "your branch's code" : 0, a: 1 - U.seq(after, 0.85, 0.97) });
@@ -29786,6 +29914,7 @@ Deck.parts.spirit = function (kit) {
         dur: 10,
         cine: { keys: [[0, "mapOut"], [0.76, "mapOut"], [0.94, "mapIn", "push"]], bars: [0, 1] },
         check: ["C3.1", "C3.2", "C3.3", "C3.4", "F2", "F8", "F4", "F7", "F6", "F5"],
+        checkHard: ["H8", "H9", "H15", "H10", "H11"],
         ticket: "a week on call: surprises in the plans, then calls to make.",
         card: {
           kind: "final",
