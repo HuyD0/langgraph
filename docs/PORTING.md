@@ -130,9 +130,10 @@ today; nothing promises any of it yet.
 |---|---|
 | Before each commit | `make check` (`uv run drill dev check`): builds the page, writes the tutor map, runs `pytest -q -m "not slow"` (includes the scrub) |
 | Before each push, once set up | `scripts/hooks/pre-push` (`git config core.hooksPath scripts/hooks`): `uv run pytest -q tests/test_scrub.py` |
-| CI, `.github/workflows/tests.yml` | `uv sync --dev`, then the full `uv run pytest -q` (with the `slow` notebook tests) on Python 3.12 with no cloud credentials; `make check` on Windows; a job that fails if a `notebooks/m*.ipynb` has no `NotImplementedError` left |
+| CI, `.github/workflows/test.yml` (every push and pull request, and weekly) | `uv sync --dev`, then the full `uv run pytest -q` (with the `slow` notebook tests) on Python 3.12 with no cloud credentials; `make check` on Windows; a job that fails if a `notebooks/m*.ipynb` has no `NotImplementedError` left |
 | CI, `.github/workflows/codeql.yml` | CodeQL `security-and-quality` on Python and JavaScript, pull requests to `main` and weekly |
 | GitHub settings | Secret scanning and push protection are on |
+| Dependabot, `.github/dependabot.yml` | Monthly update pull requests: Python (uv) minor and patch grouped, majors one each; GitHub Actions grouped |
 
 **Releases are tags.** Each time `main` is published to the claude.ai page as version N, that commit
 is tagged `v0.N`, so a tag is a build someone has looked at. `git tag` lists them; the work copy merges
