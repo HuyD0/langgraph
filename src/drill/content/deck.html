@@ -2076,7 +2076,7 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 @media (max-width: 760px) { #card .ck-ticket { display: none; } }
 
 /* (D95) a defined word in the running text: dotted, the structure teal; a tap shows its meaning */
-.tw { cursor: pointer; text-decoration: underline dotted var(--track-ink); text-decoration-thickness: 2px; text-underline-offset: 4px; border-radius: 4px; position: relative; }
+.tw { pointer-events: auto; /* (the page's text layer lets taps through to the picture; this word takes them) */ cursor: pointer; text-decoration: underline dotted var(--track-ink); text-decoration-thickness: 2px; text-underline-offset: 4px; border-radius: 4px; position: relative; }
 .tw::after { content: ""; position: absolute; left: -2px; right: -2px; top: 50%; height: 44px; transform: translateY(-50%); }
 .tw:hover { color: var(--fg); background: rgba(52, 216, 196, 0.1); }
 .tw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
