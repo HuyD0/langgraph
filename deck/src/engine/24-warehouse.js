@@ -1089,7 +1089,7 @@ const FORMS = {
     after: 3.0, // seconds it has been Running when this form starts (the end of the short form)
     beats: [
       ["record", 3.0, "the new state is written to the state file"],
-      ["query", 2.5, "the analytics team runs its first query"],
+      ["query", 2.5, "the data science team runs its first query"],
     ],
   },
   full: {
@@ -1106,7 +1106,7 @@ const FORMS = {
       ["complete", 1.5, "the apply's second line: Creation complete"],
       ["record", 3.0, "the new state is written to the state file"],
       ["finished", 1.0, "the apply's last line; the run is Finished"],
-      ["query", 2.5, "the analytics team runs its first query"],
+      ["query", 2.5, "the data science team runs its first query"],
       ["autostop", 3.5, "Auto Stop: ten idle minutes, then Stopping, Stopped"],
     ],
   },
