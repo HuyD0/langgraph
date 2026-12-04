@@ -25135,7 +25135,7 @@ Deck.parts.spirit = function (kit) {
     // (the runs of example/runbook-repo/stack-types/databricks-service/tests/warehouses.tftest.hcl)
     { id: "C2.5", cat: "Before you merge",
       lead: "You gave `max_clusters` a rule: an entry may ask for 1 to 4 clusters, because each cluster costs money. You wrote three tests, and each one feeds the code one entry.",
-      q: "Which test proves that the rule itself works?", options: ["Asking 5 is refused", "Asking 3 gives 3", "Left out gives 1"], answer: 0, show: [2, 1, 0],
+      q: "Which test proves that the rule itself works?", options: ["Asks for 5: refused", "Asks for 3: gets 3", "No `max_clusters`: gets 1"], answer: 0, show: [2, 1, 0],
       sub: ["`max_clusters_above_four_is_refused`", "`max_clusters_passes_through`", "`max_clusters_defaults_to_one`"],
       why: "A rule is proved by a value it must refuse: 5 fails, with your message. The other two cases prove the option and its default, not the rule.", clue: "A rule says what is not allowed. Which case breaks it?", term: "test", replay: ["job.6"] },
     // (D107) in F1's place: what passing tests cannot tell you, and the one check that can
@@ -25147,7 +25147,7 @@ Deck.parts.spirit = function (kit) {
       lead: "You ran `terraform test` on your branch. The tests run your `max_clusters` code, with its rule of 1 to 4, on a stand-in for Databricks, never on a real warehouse.",
       src: "terraform test · your branch · captured",
       ctx: ["run \"max_clusters_defaults_to_one\"... pass", "run \"max_clusters_passes_through\"... pass", "run \"max_clusters_above_four_is_refused\"... pass", "Success! 7 passed, 0 failed."],
-      q: "What can these passing tests not tell you?", options: ["Whether asking 5 is refused", "What changes in Databricks", "Whether left out gives 1"], answer: 1,
+      q: "What can these passing tests not tell you?", options: ["If asking for 5 is refused", "What changes in Databricks", "If no `max_clusters` gets 1"], answer: 1,
       why: "Tests run your code against a stand-in, so they prove its rules, not its effect. Only your branch's plan shows what real warehouses would change.", clue: "Two of these are tests in the list. Which one is not?", term: "the safety net", replay: ["job.6", "job.7"] },
     // (D107) in C2.1's place: which check catches a misspelt key (example/config-repo/scripts/check_config.py:
     // "unknown key ... (no layer reads it; typo?)"), and what would happen without it
@@ -25207,7 +25207,7 @@ Deck.parts.spirit = function (kit) {
       q: "No entry asks for `max_clusters`, yet 2 warehouses change. Why?",
       options: ["Someone used the UI", "Your default isn't 1", "Your rule allows up to 4"], answer: 1,
       clue: "No entry mentions it. So what do the entries get?", term: "default",
-      why: "Entries that leave an option out get its default, so a default of 3 raises every warehouse, prod's too once merged. Discard, set it to 1, and plan your branch again.", replay: ["job.5", "job.7"] },
+      why: "Entries without an option get its default, so a default of 3 raises every warehouse, prod's too once merged. Discard, set it to 1, and plan your branch again.", replay: ["job.5", "job.7"] },
     // (D111) what the stack shows once the run has finished (an illustration, in Spacelift's words)
     { id: "H7", hard: true, cat: "Before you merge",
       lead: "To see your branch's plan you set `RUNBOOK_REF` to your branch on dev's service stack and pressed Trigger. The plan said `No changes`, the run finished, and you log off.",
@@ -25329,7 +25329,7 @@ Deck.parts.spirit = function (kit) {
       src: "runbook code · config.tf, the changed line (an illustration)",
       ctx: ["max_clusters   = try(w.max_clusters, 2)"],
       q: "Which environments' warehouses change at their next run?", options: ["Only dev's, tested there", "None until a team asks", "Dev's, UAT's and prod's"], answer: 2,
-      why: "Every environment's stacks copy in the same runbook code, so at its next run each entry that leaves the option out takes the new default, prod's too.", clue: "Does a default wait for a team to ask?", term: "default", replay: ["job.5", "job.8"] },
+      why: "Every environment's stacks copy in the same runbook code, so at its next run each entry without the option takes the new default, prod's too.", clue: "Does a default wait for a team to ask?", term: "default", replay: ["job.5", "job.8"] },
     // (D107) in F5's place (a third rename question): chapter 3's first mistake had no card question
     { id: "F9", cat: "Runs and confirming", final: true,
       lead: "Friday, 4 pm: your pull request in the runbook repo has just merged. Stacks start a run when the config repo changes; none of them watches the runbook repo.",
@@ -25362,11 +25362,11 @@ Deck.parts.spirit = function (kit) {
     // without their 8 spaces of indent, so a phone shows the default's line whole)
     // (D112) the situation says what `try( , 2)` means, so the line is read, not matched by its name
     { id: "H22", hard: true, final: true, spot: true, cat: "How it connects", src: "runbook code · config.tf, after a tidy-up (an illustration)",
-      lead: "A teammate tidied the runbook code that every environment runs. Before, an entry without `max_clusters` got 1; `try(w.x, 2)` is an entry's x, or 2 when x is left out.",
+      lead: "A teammate tidied the runbook code that every environment runs. Before, an entry without `max_clusters` got 1; `try(w.x, 2)` is an entry's x, or 2 if it has none.",
       q: "Tap the line that changes warehouses in every environment.",
       options: ["size           = w.size", "auto_stop_mins = w.auto_stop_mins", "max_clusters   = try(w.max_clusters, 2)", "team           = local.team_names[dirname(f)]"], answer: 2,
       clue: "Which value do entries get without asking for it?", term: "default",
-      why: "Left out, `max_clusters` is now 2, not 1: every entry without it changes, in every environment, prod's too, at its next run. Ask for 1 back before it merges.", replay: ["job.5", "job.8"] },
+      why: "An entry without `max_clusters` now gets 2, not 1: each one changes, in every environment, prod's too, at its next run. Ask for 1 back before it merges.", replay: ["job.5", "job.8"] },
     { id: "H24", hard: true, final: true, spot: true, cat: "Reading a plan", src: "plan · prod's service stack (an illustration)",
       lead: "Monday you merged tags into the runbook code and started a run in dev only. Thursday a teammate adds the entry `finance` in prod, and its run plans this:",
       q: "Tap the line your Monday merge put in their plan.",
@@ -25507,7 +25507,7 @@ Deck.parts.spirit = function (kit) {
       how: "`try(w.max_clusters, 1)` changes nothing for entries without it; the rule allows 1 to 4." },
     { id: "tests", test: "C2.5", at: "job.6",
       do: "Write the tests and run `terraform test`",
-      how: "One case each: left out gives 1, a normal value (3) gives 3, a value past the rule (5) is refused." },
+      how: "One case each: no `max_clusters` gives 1, a normal value (3) gives 3, a value past the rule (5) is refused." },
     { id: "pr", test: "C2.8", at: "job.7",
       do: "Open the runbook pull request",
       how: "Say what the option does and that its tests pass; a teammate reviews it. It gets no plan." },
@@ -30473,12 +30473,12 @@ Deck.parts.spirit = function (kit) {
       {
         words: "Each setting is required, or optional with a default.",
         objective: "Watch: which settings are required",
-        note: "`max_num_clusters`, the most clusters Databricks may start when busy, is optional and defaults to 1. On the provider's page, a setting left out takes its default; one marked \"(Required)\" cannot be left out. Today's code sets it to 1.",
+        note: "`max_num_clusters`, the most clusters Databricks may start when busy, is optional and defaults to 1. On the provider's page, a setting you don't write takes its default; one marked \"(Required)\" must be written. Today's code sets it to 1.",
         mood: "desk",
         cam: "defaults",
         zone: "databricks",
         dur: 9,
-        term: { word: "default", means: "the value used when a setting or an option is left out" },
+        term: { word: "default", means: "the value used when a setting or an option is not set" },
       },
       {
         // (D111) the owner's picture of this step ("An entry leaves your option out. What should it
@@ -30497,8 +30497,8 @@ Deck.parts.spirit = function (kit) {
         zone: "github",
         dur: 8,
         predict: {
-          lead: "You add the option `max_clusters`: the most clusters a busy warehouse may start, each one billed. Entries written before today leave it out, and prod runs this code too.",
-          q: "Left out, what should `max_clusters` be?",
+          lead: "You add the option `max_clusters`: the most clusters a busy warehouse may start, each one billed. Entries written before today don't set it, and prod runs this code too.",
+          q: "What should those entries get?",
           // (the lead says prod runs this code: the clue points at who has asked for anything, not at prod again)
           // (D112) by the story's own cause: one team's warehouse is slow when busy ("No team has asked
           // for more clusters yet" went against the chapter's card and job.1)
@@ -30515,7 +30515,7 @@ Deck.parts.spirit = function (kit) {
         words: "Tests check your option against a stand-in for Databricks.",
         objective: "Watch: tests run before the pull request",
         caption: "Rule: 1 to 4. `7 passed, 0 failed`: your 3 tests, 4 old ones.", // (a no-break space: never "0 / failed" on a phone)
-        note: "You write the rule and its tests, then run them with `terraform test` before you open the pull request. They use a stand-in for Databricks: left out gives 1 cluster, 3 gives 3, and your rule refuses 5.",
+        note: "You write the rule and its tests, then run them with `terraform test` before you open the pull request. They use a stand-in for Databricks: no `max_clusters` gives 1 cluster, 3 gives 3, and your rule refuses 5.",
         mood: "bench",
         cam: "testPair",
         zone: "github",
@@ -30774,7 +30774,7 @@ Deck.parts.spirit = function (kit) {
         const PRE = "max_clusters   = try(w.max_clusters, ";
         const done = o.answered();
         o.screen.show(SCR.editor({ source: "service-config", range: [34, 35], phone: [35], typed: [35], typing: done ? { from: PRE, k: U.seq(k, 0, 0.4) } : PRE, dim: [34], tree: false, squeeze: true, elide: { 35: "w.max_clusters" },
-          gloss: o.isPhone() ? undefined : { 34: "an option your entry uses", 35: done && k >= 0.4 ? "left out, it is 1: nothing changes" : "a new option: read from a team's entry" },
+          gloss: o.isPhone() ? undefined : { 34: "an option your entry uses", 35: done && k >= 0.4 ? "not set, it is 1: nothing changes" : "a new option: read from a team's entry" },
           more: o.isPhone()
             ? [{ source: "service-main", lines: [163], mark: "+", typed: true, phone: true, head: done ? "main.tf, this line used to say 1:" : "main.tf passes it on to Databricks:" }]
             : (done ? [{ source: "service-main-before", lines: [163], mark: "-", dim: true, head: "main.tf: this line used to say 1" }] : []).concat([
@@ -30795,7 +30795,7 @@ Deck.parts.spirit = function (kit) {
           o.change.read("branch.code", "mock", U.seq(p, a, a + 0.09));
           o.change.read("mock", "branch.code", U.seq(p, a + 0.1, a + 0.19), { color: Deck.kit.C.thread });
         }
-        o.ticks(p < 0.41 ? 0 : p < 0.63 ? 1 : p < 0.85 ? 2 : 3, ["left out: 1 cluster", "asks 3: gets 3", "asks 5: refused"]);
+        o.ticks(p < 0.41 ? 0 : p < 0.63 ? 1 : p < 0.85 ? 2 : 3, ["not set: 1 cluster", "asks 3: gets 3", "asks 5: refused"]);
         // (V9 final, art MUST-FIX 5) the dimmed config repo's plate steps aside for the ticks (wide); a
         // phone's runbook plate too, where the ticks' first line ran into it (the card has the look)
         o.label("config", 0);
@@ -30809,7 +30809,7 @@ Deck.parts.spirit = function (kit) {
             { name: "run them", t: "`terraform test`", id: "row-cmd" },
           ] : [
             { name: "the rule · config.tf", t: "`max_clusters` must be between 1 and 4 · else the plan stops with your message", id: "row-rule" },
-            { name: "the tests · tests/warehouses.tftest.hcl", t: "one case each: left out gives 1 · 3 gives 3 · 5 is refused", id: "row-tests" },
+            { name: "the tests · tests/warehouses.tftest.hcl", t: "one case each: not set gives 1 · 3 gives 3 · 5 is refused", id: "row-tests" },
             { name: "run them · `terraform test`", t: "in the layer's folder, before the pull request · `7 passed, 0 failed`", id: "row-cmd" },
           ],
           titlePhone: "rule, tests, command" })).from(null);

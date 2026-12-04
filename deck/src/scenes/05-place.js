@@ -261,7 +261,7 @@
     // (the runs of example/runbook-repo/stack-types/databricks-service/tests/warehouses.tftest.hcl)
     { id: "C2.5", cat: "Before you merge",
       lead: "You gave `max_clusters` a rule: an entry may ask for 1 to 4 clusters, because each cluster costs money. You wrote three tests, and each one feeds the code one entry.",
-      q: "Which test proves that the rule itself works?", options: ["Asking 5 is refused", "Asking 3 gives 3", "Left out gives 1"], answer: 0, show: [2, 1, 0],
+      q: "Which test proves that the rule itself works?", options: ["Asks for 5: refused", "Asks for 3: gets 3", "No `max_clusters`: gets 1"], answer: 0, show: [2, 1, 0],
       sub: ["`max_clusters_above_four_is_refused`", "`max_clusters_passes_through`", "`max_clusters_defaults_to_one`"],
       why: "A rule is proved by a value it must refuse: 5 fails, with your message. The other two cases prove the option and its default, not the rule.", clue: "A rule says what is not allowed. Which case breaks it?", term: "test", replay: ["job.6"] },
     // (D107) in F1's place: what passing tests cannot tell you, and the one check that can
@@ -273,7 +273,7 @@
       lead: "You ran `terraform test` on your branch. The tests run your `max_clusters` code, with its rule of 1 to 4, on a stand-in for Databricks, never on a real warehouse.",
       src: "terraform test · your branch · captured",
       ctx: ["run \"max_clusters_defaults_to_one\"... pass", "run \"max_clusters_passes_through\"... pass", "run \"max_clusters_above_four_is_refused\"... pass", "Success! 7 passed, 0 failed."],
-      q: "What can these passing tests not tell you?", options: ["Whether asking 5 is refused", "What changes in Databricks", "Whether left out gives 1"], answer: 1,
+      q: "What can these passing tests not tell you?", options: ["If asking for 5 is refused", "What changes in Databricks", "If no `max_clusters` gets 1"], answer: 1,
       why: "Tests run your code against a stand-in, so they prove its rules, not its effect. Only your branch's plan shows what real warehouses would change.", clue: "Two of these are tests in the list. Which one is not?", term: "the safety net", replay: ["job.6", "job.7"] },
     // (D107) in C2.1's place: which check catches a misspelt key (example/config-repo/scripts/check_config.py:
     // "unknown key ... (no layer reads it; typo?)"), and what would happen without it
@@ -333,7 +333,7 @@
       q: "No entry asks for `max_clusters`, yet 2 warehouses change. Why?",
       options: ["Someone used the UI", "Your default isn't 1", "Your rule allows up to 4"], answer: 1,
       clue: "No entry mentions it. So what do the entries get?", term: "default",
-      why: "Entries that leave an option out get its default, so a default of 3 raises every warehouse, prod's too once merged. Discard, set it to 1, and plan your branch again.", replay: ["job.5", "job.7"] },
+      why: "Entries without an option get its default, so a default of 3 raises every warehouse, prod's too once merged. Discard, set it to 1, and plan your branch again.", replay: ["job.5", "job.7"] },
     // (D111) what the stack shows once the run has finished (an illustration, in Spacelift's words)
     { id: "H7", hard: true, cat: "Before you merge",
       lead: "To see your branch's plan you set `RUNBOOK_REF` to your branch on __DECK_ENV_DEV__'s service stack and pressed Trigger. The plan said `No changes`, the run finished, and you log off.",
@@ -455,7 +455,7 @@
       src: "runbook code · config.tf, the changed line (an illustration)",
       ctx: ["max_clusters   = try(w.max_clusters, 2)"],
       q: "Which environments' warehouses change at their next run?", options: ["Only __DECK_ENV_DEV__'s, tested there", "None until a team asks", "__DECK_ENV_DEV_CAP__'s, UAT's and prod's"], answer: 2,
-      why: "Every environment's stacks copy in the same runbook code, so at its next run each entry that leaves the option out takes the new default, prod's too.", clue: "Does a default wait for a team to ask?", term: "default", replay: ["job.5", "job.8"] },
+      why: "Every environment's stacks copy in the same runbook code, so at its next run each entry without the option takes the new default, prod's too.", clue: "Does a default wait for a team to ask?", term: "default", replay: ["job.5", "job.8"] },
     // (D107) in F5's place (a third rename question): chapter 3's first mistake had no card question
     { id: "F9", cat: "Runs and confirming", final: true,
       lead: "Friday, 4 pm: your pull request in the __DECK_REPO_RUNBOOK_TITLE__ has just merged. Stacks start a run when the __DECK_REPO_CONFIG_TITLE__ changes; none of them watches the __DECK_REPO_RUNBOOK_TITLE__.",
@@ -488,11 +488,11 @@
     // without their 8 spaces of indent, so a phone shows the default's line whole)
     // (D112) the situation says what `try( , 2)` means, so the line is read, not matched by its name
     { id: "H22", hard: true, final: true, spot: true, cat: "How it connects", src: "runbook code · config.tf, after a tidy-up (an illustration)",
-      lead: "A teammate tidied the runbook code that every environment runs. Before, an entry without `max_clusters` got 1; `try(w.x, 2)` is an entry's x, or 2 when x is left out.",
+      lead: "A teammate tidied the runbook code that every environment runs. Before, an entry without `max_clusters` got 1; `try(w.x, 2)` is an entry's x, or 2 if it has none.",
       q: "Tap the line that changes warehouses in every environment.",
       options: ["size           = w.size", "auto_stop_mins = w.auto_stop_mins", "max_clusters   = try(w.max_clusters, 2)", "team           = local.team_names[dirname(f)]"], answer: 2,
       clue: "Which value do entries get without asking for it?", term: "default",
-      why: "Left out, `max_clusters` is now 2, not 1: every entry without it changes, in every environment, prod's too, at its next run. Ask for 1 back before it merges.", replay: ["job.5", "job.8"] },
+      why: "An entry without `max_clusters` now gets 2, not 1: each one changes, in every environment, prod's too, at its next run. Ask for 1 back before it merges.", replay: ["job.5", "job.8"] },
     { id: "H24", hard: true, final: true, spot: true, cat: "Reading a plan", src: "plan · prod's service stack (an illustration)",
       lead: "Monday you merged tags into the runbook code and started a run in __DECK_ENV_DEV__ only. Thursday a teammate adds the entry `finance` in prod, and its run plans this:",
       q: "Tap the line your Monday merge put in their plan.",
@@ -633,7 +633,7 @@
       how: "`try(w.max_clusters, 1)` changes nothing for entries without it; the rule allows 1 to 4." },
     { id: "tests", test: "C2.5", at: "job.6",
       do: "Write the tests and run `terraform test`",
-      how: "One case each: left out gives 1, a normal value (3) gives 3, a value past the rule (5) is refused." },
+      how: "One case each: no `max_clusters` gives 1, a normal value (3) gives 3, a value past the rule (5) is refused." },
     { id: "pr", test: "C2.8", at: "job.7",
       do: "Open the runbook pull request",
       how: "Say what the option does and that its tests pass; a teammate reviews it. It gets no plan." },

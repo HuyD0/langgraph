@@ -553,6 +553,9 @@ const BANNED = [
   // Version 7 (design/ROUND8-V7-PLAN.md 3: the build's banned list): whole words; "endpoint" only in
   // prose (a `databricks_sql_endpoint` in backticks is code and passes)
   "lab", "lamp", "break-glass", "point it back", "point the stack", "read at", "endpoint",
+  // (D113, the owner, 2026-12-04, at "Left out gives 1": "This language is confusing"): say what is
+  // missing in a full sentence ("an entry with no `max_clusters`", "a setting that is not set")
+  "left out", "leave it out", "leave the option out",
 ];
 // phrases that are allowed inside a backtick code span (they are banned only in prose)
 const PROSE_ONLY = new Set(["endpoint"]);
@@ -565,6 +568,8 @@ const FORMS = {
   "stands in for": "(?:stands|stood|standing|stand(?=\\s))" + SP + "in" + SP + "for",
   blueprint: "blueprints?", stamp: "stamp(?:s|ed|ing)?", trick: "tricks?", "answer lamp": "answer" + SP + "lamps?", lectern: "lecterns?", unveil: "unveil(?:s|ed|ing)?", gotcha: "gotchas?",
   lab: "labs?", lamp: "lamps?", endpoint: "endpoints?",
+  "leave it out": "leav(?:e|es|ing)" + SP + "(?:it|them|one|this|that)" + SP + "out",
+  "leave the option out": "leav(?:e|es|ing)" + SP + "(?:the|an?|its|your|their|that|this)" + SP + "[\\w`]+" + SP + "out",
 };
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const bannedRe = BANNED.map((p) => {
