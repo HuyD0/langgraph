@@ -15,6 +15,7 @@ Every command runs from the repository's root. Why it works this way, with the r
 | Lessons go stale | Product names and steps move on | The page warns on a lesson whose sources are over 180 days old |
 | Security | A new CodeQL query, or a new finding | CodeQL runs weekly and on every pull request; GitHub emails you |
 | Cost | Tokens, an app left running | `app.yaml` sets the token budgets, and the app stops after 30 idle minutes |
+| The deck hosted on its own ([deploy/deck/README.md](../deploy/deck/README.md)) | Its web server gets security fixes only when its image is built again; visits past the free amount are billed | Dependabot's monthly pull request for `deploy/deck/Dockerfile`; **Cost analysis** in the Azure portal |
 | The work copy falls behind | It only takes release tags | Tag a release (below); the work copy merges it |
 
 ## Every month (about 30 minutes)
@@ -25,6 +26,8 @@ Every command runs from the repository's root. Why it works this way, with the r
    Claude Code to explain the failure before changing anything.
 4. Open the app at phone size: one lesson, the Notebook and the platform deck.
 5. `uv run drill cloud stop`.
+6. If you host the deck on its own ([deploy/deck/README.md](../deploy/deck/README.md)): open its
+   address once, and look at **Cost analysis** in the Azure portal.
 
 ## Every quarter
 

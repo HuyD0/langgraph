@@ -28,6 +28,8 @@ sync:
     - design-review/**
     # the platform deck's source; the app serves only the built src/drill/content/deck.html
     - deck/**
+    # the deck's own container image, for a host other than this app (deploy/deck/README.md)
+    - deploy/**
     - evals/**
     - Brewfile
     - setup-mac.sh

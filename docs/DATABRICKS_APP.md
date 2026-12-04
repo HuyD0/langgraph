@@ -45,6 +45,8 @@ still comes 30 minutes after the last one, even while someone reads it or you pr
 app (`uv run drill cloud start`) before you share the deck's link or begin a talk. A tab that is
 already open keeps working after the app stops; only a reload needs the app running again. The
 30-minute idle stop stays: keeping the app up for the deck would bill for every hour it is up.
+To share the deck without starting the app, host it on its own:
+[deploy/deck/README.md](../deploy/deck/README.md).
 
 ## How it is put together
 
