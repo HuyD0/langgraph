@@ -190,17 +190,17 @@
         },
       },
       {
-        words: "Tests check your option against a stand-in for Databricks.",
+        words: "Before your code touches a real warehouse, you test it.",
         objective: "Watch: tests run before the pull request",
-        caption: "Rule: 1 to 4. `7 passed, 0 failed`: your 3 tests, 4 old ones.", // (a no-break space: never "0 / failed" on a phone)
-        note: "You write the rule and its tests, then run them with `terraform test` before you open the pull request. They use a stand-in for Databricks: no `max_clusters` gives 1 cluster, 3 gives 3, and your rule refuses 5.",
+        caption: "A mistake here could add billed clusters everywhere, prod too.",
+        note: "A test is code that checks your code: it feeds in a made-up entry and says what should come out. `terraform test` runs your 3 tests on a stand-in for Databricks, touching nothing real. The 4 older tests still pass.",
         mood: "bench",
         cam: "testPair",
         zone: "github",
         dur: 10,
         term: {
           word: "test",
-          means: "runs the code against a stand-in for Databricks, touching nothing real, and checks the result",
+          means: "code that checks your code, on a stand-in. Tests stay in the repo; `terraform test` runs them all, so one fails if a later change breaks your option",
         },
       },
       {
@@ -473,7 +473,7 @@
           o.change.read("branch.code", "mock", U.seq(p, a, a + 0.09));
           o.change.read("mock", "branch.code", U.seq(p, a + 0.1, a + 0.19), { color: Deck.kit.C.thread });
         }
-        o.ticks(p < 0.41 ? 0 : p < 0.63 ? 1 : p < 0.85 ? 2 : 3, ["not set: 1 cluster", "asks 3: gets 3", "asks 5: refused"]);
+        o.ticks(p < 0.41 ? 0 : p < 0.63 ? 1 : p < 0.85 ? 2 : 3, ["not set: 1 cluster", "asks for 3: gets 3", "asks for 5: refused"]);
         // (V9 final, art MUST-FIX 5) the dimmed config repo's plate steps aside for the ticks (wide); a
         // phone's runbook plate too, where the ticks' first line ran into it (the card has the look)
         o.label("config", 0);
@@ -483,7 +483,7 @@
         o.screen.show(SCR.card({ title: "your rule, its tests, the command", tag: "__DECK_REPO_RUNBOOK_TITLE__", n: p < 0.08 ? 0 : p < 0.36 ? 1 : p < 0.62 ? 2 : 3,
           rows: o.isPhone() ? [
             { name: "the rule", t: "`max_clusters`: 1 to 4", id: "row-rule" },
-            { name: "the tests", t: "none: 1 · 3: 3 · 5: refused", id: "row-tests" },
+            { name: "the tests", t: "not set: 1 · 3 is allowed · 5 is refused", id: "row-tests" },
             { name: "run them", t: "`terraform test`", id: "row-cmd" },
           ] : [
             { name: "the rule · config.tf", t: "`max_clusters` must be between 1 and 4 · else the plan stops with your message", id: "row-rule" },
