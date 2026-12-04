@@ -44,7 +44,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build the image, start it, read the page back
         run: sh deploy/deck/check.sh
@@ -61,7 +61,7 @@ jobs:
       # The exact image just pushed; empty when nothing was published (a work copy).
       image: ${{ steps.push.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build the image and push it to ghcr.io
         id: push
@@ -132,7 +132,7 @@ jobs:
       APP: ${{ vars.DECK_APP || 'deck' }}
     steps:
       - name: Sign in to Azure (no stored secret)
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
