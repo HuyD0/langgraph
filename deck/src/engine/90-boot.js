@@ -58,7 +58,47 @@ function forget() {
   S.kept = Object.create(null);
   if (Object.keys(S.learned).length) save("done");
 }
-D.store = { load, save, forget };
+// (D109) Step names kept by the deck as it was before. A step is named by its place in its stop
+// ("path.5"): deck.at holds one, and deck.done, deck.picks and the checks' finished blocks are kept
+// under them. A step added inside a stop moves the steps after it up by one (Deck.stepMoves,
+// 05-place.js), so a name kept before would point one step too early. When the deck opens, every
+// kept name is brought forward, once: "deck.steps" holds the number of the last change this store
+// has had. So a saved place resumes on the same step as before, the steps learned stay learned, and
+// a step that is new is simply not learned yet. A store that cannot be read is left as it is.
+const STEPS_AT = "deck.steps";
+function bringForward() {
+  const latest = D.stepMovesLatest ? D.stepMovesLatest() : 0;
+  if (!latest) return;
+  try {
+    const had = Math.max(0, parseInt(localStorage.getItem(STEPS_AT), 10) || 0);
+    if (had >= latest) return;
+    const now = (k) => D.stepKeyNow(k, had);
+    // every name is worked out before any is written: one step's new name is another's old one
+    const rekey = (o) => {
+      const out = {};
+      for (const k of Object.keys(o)) out[now(k)] = o[k];
+      return out;
+    };
+    const json = (name) => {
+      try {
+        const v = JSON.parse(localStorage.getItem(STORE[name]) || "null");
+        return v && typeof v === "object" && !Array.isArray(v) ? v : null;
+      } catch (e) {
+        return null;
+      }
+    };
+    const at = localStorage.getItem(STORE.at), done = json("done"), picks = json("picks");
+    if (at && now(at) !== at) localStorage.setItem(STORE.at, now(at));
+    if (done) localStorage.setItem(STORE.done, JSON.stringify(rekey(done)));
+    if (picks) {
+      for (const part of ["picks", "revealed"]) if (picks[part] && typeof picks[part] === "object") picks[part] = rekey(picks[part]);
+      localStorage.setItem(STORE.picks, JSON.stringify(picks));
+    }
+    if (UI.checksRekey) UI.checksRekey(now);
+    localStorage.setItem(STEPS_AT, String(latest));
+  } catch (e) {}
+}
+D.store = { load, save, forget, bringForward };
 // can this browser keep the viewer's place? (a private window or blocked storage: no)
 D.store.works = (() => {
   let ok = null;
@@ -929,6 +969,8 @@ async function boot() {
     D.fail("deck", new Error("no scenes"));
     return;
   }
+  // (D109) before anything reads the store: names kept before a step moved are brought forward
+  bringForward();
   await loadFonts();
   if (!W.init(document.getElementById("stage"))) UI.noWebGL();
   buildWorld();

@@ -21,6 +21,11 @@ It reads names only; it does not run Terraform and needs no cloud login.
 
 Run it (from this repo's root, with the __DECK_REPO_RUNBOOK_TITLE__ checked out next to it)
     python3 scripts/check_config.py --runbook ../runbook-repo
+It needs PyYAML, which Python does not come with. Install it once, as the
+pull request's job does:
+    python3 -m pip install pyyaml
+(If pip refuses with "externally-managed-environment", the environment
+folder's README has the three lines that give the check its own Python.)
 
 Exit codes: 0 = all keys known, 1 = unknown or missing keys or placeholders,
 2 = could not read the runbook (wrong --runbook path).

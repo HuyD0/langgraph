@@ -1142,6 +1142,10 @@ body.still .sg-arc { animation: none; }
 #dock .pp-ln.pp-out { padding-left: 33px; }
 .pp-out .sc-fail { color: var(--fail); }
 .pp-out .sc-dim { color: var(--tool-muted); }
+/* (D109) the config check on your own computer (path.3): on a phone what it printed stands 17px in,
+   so its lines wrap at the same widths as the code line shown before it, and the docked screen
+   keeps its height when the one follows the other (measured from 345 to 460px wide) */
+#dock .pp[data-screen="localCheck"] .pp-ln.pp-out { padding-left: 17px; }
 /* a run in the stack's list: two lines */
 .pp-run { display: grid; gap: 1px; padding-block: 5px; border-bottom: 1px solid rgba(43, 40, 54, 0.7); }
 .sc-r1 { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -1676,6 +1680,11 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 .ck-go { margin: 0; display: flex; justify-content: flex-end; }
 .ck-next { min-height: 40px; padding: 6px 16px; border-radius: 10px; border: 1.5px solid var(--track-ink); background: rgba(140, 207, 197, 0.12); color: var(--fg); font: 600 14px/1 var(--body); cursor: pointer; }
 .ck-doneline { margin: 0; font: 500 13px/1.4 var(--mono); color: var(--track-ink); }
+/* (D110) a closed block with questions left: its line is a way in. Take it is a full tap target, a
+   quiet link in the structure's teal, as a passed sheet's and the final card's are */
+.ck-doneline.has-take { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2px; }
+.ck-doneline.has-take button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 8px; color: var(--track-ink); font: 600 14px/1 var(--body); text-decoration: underline; text-underline-offset: 3px; }
+.ck-doneline.has-take button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ck-score { margin: 0; display: grid; gap: 6px; font: 400 14px/1.45 var(--body); color: var(--fg); }
 .ck-score p { margin: 0; }
 .ck-score button[data-ck="take"] { border: 0; background: none; color: var(--track-ink); font: 600 14px/1 var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 2px; }

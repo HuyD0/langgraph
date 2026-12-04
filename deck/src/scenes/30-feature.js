@@ -77,9 +77,11 @@
         cine: { keys: [[0, "queueCard"], [1, "queueCardIn"]], bars: [0, 1] },
         zone: "databricks",
         dur: 6,
-        // (D107) in the story's order: the folder, the check, the runs, how far it reached, the record
-        check: ["C1.1", "C1.7", "C1.3", "C1.2", "C1.8", "C1.9"],
-        checkHard: ["H16", "H12", "H1", "H17", "H3"], // (D98) Hard mode's
+        // (D107) in the story's order: the folder, the look-up, the runs, how far it reached, the record
+        // (D109: C1.10, where an entry's keys are written, in C1.7's place; Hard gains H26, what the config
+        // check reads, after H12, whose config check passed while its plan failed)
+        check: ["C1.1", "C1.10", "C1.3", "C1.2", "C1.8", "C1.9"],
+        checkHard: ["H16", "H12", "H26", "H1", "H17", "H3"], // (D98) Hard mode's
         // (D94) one ticket the chapter's questions follow
         ticket: "the data science team wants its warehouse in prod too.",
         card: {
@@ -108,7 +110,7 @@
         words: "A warehouse option goes in the service stack's code.",
         objective: "Watch: which code a warehouse option belongs in",
         // (D107) the one-line map of the three repos, which the questions on how it connects rest on
-        // (the note and the card say the two stacks; path.4 says who watches what)
+        // (the note and the card say the two stacks; path.5 says who watches what)
         caption: "Three repos: config says what, runbook how, module makes workspaces.",
         // (D106) both stacks run __DECK_REPO_RUNBOOK_TITLE__ code: the foundation's calls the module repo's module
         note: "A warehouse lives inside a workspace, so its option goes in the service stack's code. The foundation stack's code makes the workspace from the __DECK_REPO_MODULE_TITLE__'s module. Both stacks' code is in the __DECK_REPO_RUNBOOK_TITLE__.",
@@ -116,12 +118,10 @@
         cam: "regions",
         zone: false,
         dur: 11,
+        // (D110) the module repo's own word is path.3's now, where the story first names it
         term: [{
           word: "module",
           means: "a package of Terraform code that other Terraform code reuses, passing it inputs, like a workspace's name",
-        }, {
-          word: "__DECK_REPO_MODULE_TITLE__",
-          means: "the repo holding the workspace module, the code for a workspace itself: its network, its storage, the workspace",
         }, {
           word: "foundation stack",
           means: "the stack that makes an environment's workspace in Azure, from the __DECK_REPO_MODULE_TITLE__'s module; the service stack runs after it",

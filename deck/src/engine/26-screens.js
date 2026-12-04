@@ -576,6 +576,8 @@ SC.ticket = function (o) {
 //            in front ("…databricks-workspace-module.git?ref=v0.2.1\""). A wide screen shows it whole
 //   clip     on a phone, a long line ends after a piece of it, with "…": { 17: "(default `false`," }
 //   trim     the same at every size: { 118: "on the workspace:" } (a wide screen keeps one row for it)
+//   rows     (D109) on a phone, a line keeps the height of n rows whatever it wraps to: { 59: 2 }
+//            (a docked screen that another follows stays the same height at every width)
 //   elide    on a phone, a piece in the middle of a line gives way to "…": { 49: "enhanced_security" }
 //            ("dynamic \"…_compliance\" {"), or [a, b]: everything between the first a and the
 //            last b ({ 118: ["\"", "\""] }: description = "…")
@@ -735,6 +737,7 @@ SC.editor = function (o) {
   const phoneCode = code
     .filter((d) => d.no != null && (!want || want.indexOf(d.no) >= 0))
     .map((d) => {
+      if (o.rows && o.rows[d.no] > 1) d = Object.assign({}, d, { minRows: o.rows[d.no] });
       const c = cutFor(o.cut, d.no), cl = o.clip && o.clip[d.no], el = o.elide && o.elide[d.no];
       // elide: a piece in the middle gives way to "…" (a phone's rows are few)
       if (el) {
@@ -806,6 +809,9 @@ SC.diff = function (o) {
 //            phone: [17] (the "+" lines a phone shows, by number; default the first) }. Blank lines
 //            are left out. Wide also shows the file's path, dim, and the "-" lines
 //   checks   [] for none (a repo whose only checks are its own: the runbook and module repos)
+//            (D109) a check may name the capture its output line is taken from, `source`: chapter
+//            1's pull request prints what the check printed then ("check-config-entry-pass": two
+//            warehouse keys), not what it prints after chapter 2's option
 //   spacelift  null: no proposed run (only the config repo's pull requests get one)
 //   Part names for `phone`: title, meta, path, del, diff, check, out, spacelift, review, merge.
 //   (Version 7)
@@ -859,7 +865,7 @@ SC.pullRequest = function (o) {
     rows.push({ row: "check", name: c.name || W.check, state: st, required: c.required || st === "failed", dim: c.dim, sep: i === 0, mistake: c.mistake, hot: c.hot, id: i ? "check-" + i : "check", _part: "check" });
     if (c.out !== false) {
       // its output, under it: the room is kept until the check has finished
-      const key = st === "failed" ? "check-config-mistyped-key" : "check-config-pass";
+      const key = c.source || (st === "failed" ? "check-config-mistyped-key" : "check-config-pass");
       const t = typeof c.out === "string" ? c.out : (lines(key, [[2, 2]])[0] || {}).t || "";
       rows.push({ row: "out", t, tone: st === "failed" ? "fail" : "", chars: fin ? null : 0, id: "check-out", _part: "out" });
     }
@@ -944,6 +950,42 @@ SC.checkOutput = function (o) {
   return done({ zone: "github", title: W.workflow + " / " + W.check, lines: rows, phone: null });
 };
 
+// (D109) The config check as you run it on your own computer, before the pull request (path.3):
+// the command, as the example's script says to run it, and what it printed. Your own machine, as
+// the editor is: a plain rim, no zone. Nothing is retyped: the command is the capture's own first
+// line (the command that printed it), the output the capture's own lines.
+//   { source: a capture of the check ("check-config-entry-pass"), typing: 0..1 (the command typed
+//     in; default 1: whole), out: false (the output keeps its room, unseen, until the command is
+//     whole and this is not false),
+//     also: { source, line, from, lead } (wide only, under a thin rule: the deck's dim words `lead`,
+//     then one line of another capture of the check, from the piece `from` on: what a misspelt key prints),
+//     say: the deck's own dim line last, or (D110) a list of such lines (wide only), sayPhone: a phone's own short last line
+//     (path.3: with it the docked screen is as tall as the editor it follows, so nothing moves),
+//     title, titlePhone, clock }
+//   Ids the pointer can travel to: "cmd" (the command), "out" (what it printed), "also"
+SC.localCheck = function (o) {
+  o = o || {};
+  const key = o.source || "check-config-pass";
+  const src = hasLines() ? D.source(keyOf(key)) : null;
+  const cmd = "$ " + ((src && src.cmd) || "");
+  const typing = o.typing == null ? 1 : Math.max(0, Math.min(1, o.typing));
+  const shown = o.out !== false && typing >= 1;
+  const out = (lines(key, [[2, 2]])[0] || { t: "" }).t;
+  const raw = rawText(key), failed = raw.some((l) => /^\[exit code [1-9]\d*\]$/.test(l));
+  const rows = [
+    { t: cmd, typed: true, chars: typing >= 1 ? null : Math.round(2 + (cmd.length - 2) * typing), caret: (typing > 0 && typing < 1) || undefined, id: "cmd", _part: "cmd" },
+    { row: "out", t: out, tone: failed ? "fail" : "", chars: shown ? null : 0, id: "out", _part: "out" },
+  ];
+  if (o.also) {
+    const n = o.also.line || 2, al = (lines(o.also.source, [[n, n]])[0] || { t: "" }).t, i = o.also.from ? al.indexOf(o.also.from) : -1;
+    rows.push({ row: "say", t: o.also.lead || "", sep: true, phone: false, wait: !shown || undefined, _part: "also" });
+    rows.push({ row: "out", t: i > 0 ? "…" + al.slice(i) : al, tone: "dim", chars: shown ? null : 0, phone: false, id: "also", _part: "also" });
+  }
+  for (const t of [].concat(o.say || [])) if (t) rows.push({ row: "say", t, phone: false, wait: !shown || undefined, _part: "say" });
+  const phone = pick(rows, ["cmd", "out"]).concat(o.sayPhone ? [{ row: "say", t: o.sayPhone, wait: !shown || undefined, _part: "say" }] : []);
+  return done({ zone: null, title: o.title || "your computer · the config check", titlePhone: o.titlePhone, clock: o.clock || "", lines: rows, phone });
+};
+
 // The Spacelift stack: its runs, or its settings (GROUNDED 3.5).
 //   { stack, tab: "Tracked runs" | "PRs" | "Environment", runs: [{ title, by, state, delta, blockedBy, none, mistake, hot }],
 //     env: [{ name, value, typed, secret, mistake, hot }], trigger: null | "show" | "pressed" }
@@ -998,10 +1040,10 @@ SC.stack = function (o) {
 //            note's room, unseen, until it shows (job.6's "closed without merging")
 //   (Version 7)
 //   buttons  also "dim": Confirm · Discard drawn dim, as a picture of what will come, with no
-//            ids (path.5: not a control yet)
+//            ids (path.6: not a control yet)
 //   ctlSay   words that stand in the buttons' room once they are gone (rename.1: "the rename is
 //            still on `main`"), dim, the same height. (deck 7) With buttons: "dim", words beside
-//            the dim buttons, on a phone too (path.5: "a teammate decides")
+//            the dim buttons, on a phone too (path.6: "a teammate decides")
 //   confirmPlain  (deck 7) Confirm drawn as a plain button, not the filled main one (rename.0,
 //            rename.1: Discard is the move, and Confirm must not look like the way on)
 //   config   { line: 7, add: "max_clusters: 3", id }: a first row with the team's file's line, the
@@ -1010,7 +1052,7 @@ SC.stack = function (o) {
 //               "change-autostop"), for a step's ⊕
 //   plan.plain  { <line>: "words" }: a phone shows the deck's plain words in that line's place, in
 //               its band (rename.0: "`data-science` will be destroyed"); a wide screen the line
-//   The head row's state pill has the id "state-chip" (path.5's ⊕)
+//   The head row's state pill has the id "state-chip" (path.6's ⊕)
 //   titlePhone  the title bar on a phone (default "service stack" for dev's service stack)
 SC.run = function (o) {
   o = o || {};
@@ -1608,7 +1650,7 @@ SC.card = function (o) {
 };
 
 // every builder's result says which screen it is (for tests and the page: data-screen)
-for (const k of ["ticket", "editor", "diff", "pullRequest", "previewPullRequest", "checkOutput", "stack", "run", "container", "versions", "stateFile", "warehouses", "warehouse", "docs", "places", "card"]) {
+for (const k of ["ticket", "editor", "diff", "pullRequest", "previewPullRequest", "checkOutput", "localCheck", "stack", "run", "container", "versions", "stateFile", "warehouses", "warehouse", "docs", "places", "card"]) {
   const f = SC[k];
   SC[k] = function (o) {
     const r = f(o);
@@ -1695,7 +1737,7 @@ const SCREEN_CSS =
   ".pp-ln.pp-devline{font-family:var(--mono)}" +
   ".sc-cell{border-radius:3px}" +
   // a title row that holds a button in one state and a pill or words in the next keeps the
-  // button's height in both, so a docked screen does not move at the tap (path.3, path.5, merge.1)
+  // button's height in both, so a docked screen does not move at the tap (path.4, path.6, merge.1)
   ".pp-ln.sc-btnroom{min-height:1.93em}" +
   // (deck 7) a setting switched off reads as off, in the look-again colour (manual.0's Auto Stop)
   ".sc-ftx.warn{color:var(--hint);font-weight:600}";

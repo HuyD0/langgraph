@@ -96,22 +96,26 @@
     // because a stored pick is an option's index, and takes `show`, the order they stand in on the page.
     // ---- chapter 1's, on job.0's card: the change from file to record ----
     { id: "C1.1", cat: "Where a change goes", q: "Prod needs the warehouse __DECK_ENV_DEV__ has. What do you change?", options: ["An entry in prod's folder", "Prod's own runbook code", "Nothing: __DECK_ENV_DEV__'s entry does it"], answer: 0,
-      why: "Each environment has its own folder in the __DECK_REPO_CONFIG_TITLE__, and all of them run the same runbook code. One entry in prod's folder says prod should have it.", clue: "Does prod read __DECK_ENV_DEV__'s folder?", term: "environment", replay: ["path.2", "path.4"] },
-    // (D77) YAML's indentation (path.2): one space off breaks the file, and the config check says where
-    // (D108) its kind is "Before you merge" again: "Which check catches it" pointed at the one option that names a check
-    { id: "C1.7", cat: "Before you merge", q: "Your entry's `size:` line sits one space too far left. What happens?", options: ["The config check fails", "Nothing: spaces are ignored", "The warehouse gets no size"], answer: 0, show: [1, 2, 0],
-      why: "In YAML, indentation is the structure, so one space off breaks the file. The config check fails and names the line: fix the spaces and push again.", clue: "A check reads your file on the pull request. Can it still read it?", term: "indentation", replay: ["path.2", "path.3"] },
+      why: "Each environment has its own folder in the __DECK_REPO_CONFIG_TITLE__, and all of them run the same runbook code. One entry in prod's folder says prod should have it.", clue: "Does prod read __DECK_ENV_DEV__'s folder?", term: "environment", replay: ["path.2", "path.5"] },
+    // (D109) the owner's question, in C1.7's place (YAML's indentation: its skill, which check catches a
+    // slip in an entry, is asked again by C2.9): where an entry's keys and their rules are written. The
+    // runbook repo's code is the one place that reads an entry (example/runbook-repo/stack-types/
+    // databricks-service/config.tf: `w.size`, `w.auto_stop_mins`, the preconditions under them); the
+    // module repo's code makes the workspace; Databricks never reads the YAML. Its answer stands third
+    // (D108: the card's answers stay spread over the three places)
+    { id: "C1.10", cat: "How it connects", q: "Where do you look up an entry's keys and the values each allows?", options: ["The __DECK_REPO_MODULE_TITLE__'s code", "The Databricks UI", "The __DECK_REPO_RUNBOOK_TITLE__'s code"], answer: 2,
+      why: "The __DECK_REPO_RUNBOOK_TITLE__'s code is the one place that reads an entry: it lists each key and its rule. The __DECK_REPO_MODULE_TITLE__ builds the workspace; the UI never sees your YAML.", clue: "Something reads your entry to make the warehouse. What?", term: "key", replay: ["path.3", "path.5"] },
     { id: "C1.3", cat: "Runs and confirming", q: "Your pull request's plan says 1 to add. What makes the warehouse?", options: ["The proposed run, confirmed", "The tracked run, confirmed", "The admin stack, triggered"], answer: 1,
-      why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on __DECK_ENV_DEV__'s stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", clue: "A pull request's run only previews. Which run starts after the merge?", term: "tracked run", replay: ["path.3", "path.5"] },
+      why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on __DECK_ENV_DEV__'s stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", clue: "A pull request's run only previews. Which run starts after the merge?", term: "tracked run", replay: ["path.4", "path.6"] },
     { id: "C1.2", cat: "Runs and confirming", q: "Your merge's plan looks right, but nobody confirms it. Then?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits, holding the stack"], answer: 2,
-      why: "On __DECK_ENV_DEV__'s stacks nothing applies until someone presses Confirm, so the run waits and holds the stack; runs behind it queue. Databricks stays as it was.", clue: "Who must act before Terraform changes anything?", term: "Confirm and Discard", replay: ["path.5", "path.6"] },
+      why: "On __DECK_ENV_DEV__'s stacks nothing applies until someone presses Confirm, so the run waits and holds the stack; runs behind it queue. Databricks stays as it was.", clue: "Who must act before Terraform changes anything?", term: "Confirm and Discard", replay: ["path.6", "path.7"] },
     // (D107) how far a config change reaches: only the stacks that read that environment's folder
     { id: "C1.8", cat: "How it connects", q: "You change __DECK_ENV_DEV__'s warehouses file. Which warehouses can it change?", options: ["Only __DECK_ENV_DEV__'s", "__DECK_ENV_DEV_CAP__'s and UAT's", "__DECK_ENV_DEV_CAP__'s, UAT's and prod's"], answer: 0,
-      why: "Only __DECK_ENV_DEV__'s stacks read __DECK_ENV_DEV__'s folder, so its plan can touch only the warehouses its entries describe. UAT and prod read their own folders.", clue: "Which stacks read __DECK_ENV_DEV__'s folder?", term: "environment", replay: ["path.4", "path.5"] },
+      why: "Only __DECK_ENV_DEV__'s stacks read __DECK_ENV_DEV__'s folder, so its plan can touch only the warehouses its entries describe. UAT and prod read their own folders.", clue: "Which stacks read __DECK_ENV_DEV__'s folder?", term: "environment", replay: ["path.5", "path.6"] },
     // (D107) in C1.6's place (what state is for: recall): what the record and the file decide together.
     // example/runbook-repo/stack-types/databricks-service/main.tf: "taking one out removes that warehouse"
     { id: "C1.9", cat: "Reading a plan", q: "You delete the `data-science` entry. What does the next plan say?", options: ["No changes: state keeps it", "1 to destroy: its warehouse", "1 to change: it is stopped"], answer: 1,
-      why: "The record says Terraform made it, and the file no longer asks for it, so the plan destroys it. Terraform makes Databricks match the files.", clue: "The record has it; the file doesn't. Which one wins?", term: "state", replay: ["path.5", "path.7"] },
+      why: "The record says Terraform made it, and the file no longer asks for it, so the plan destroys it. Terraform makes Databricks match the files.", clue: "The record has it; the file doesn't. Which one wins?", term: "state", replay: ["path.6", "path.8"] },
     // (D98) Hard mode: the situations a platform team really meets, where the wrong move is plausible
     // and costly. A spot question shows the real lines (a plan, a log, a file): tap the one that answers.
     // Lines marked "an illustration" in src are written in Terraform's and Spacelift's own format, not
@@ -121,7 +125,7 @@
     { id: "H16", hard: true, spot: true, cat: "How it connects", src: "plan · the run your merge started (an illustration)", q: "You meant to add a warehouse in __DECK_ENV_DEV__. Tap the line that shows the slip.",
       options: ["  # databricks_sql_endpoint.team[\"uat-data-science\"] will be created", "  + resource \"databricks_sql_endpoint\" \"team\" {", "      + auto_stop_mins            = 10", "      + cluster_size              = \"2X-Small\"", "Plan: 1 to add, 0 to change, 0 to destroy."], answer: 0,
       clue: "A # line names the warehouse. Which environment starts its name?", term: "environment",
-      why: "A plan's # line is not a comment: it names the resource, here uat-data-science, so the entry went into uat's folder. Valid YAML in the wrong folder passes every check.", replay: ["path.2", "path.5"] },
+      why: "A plan's # line is not a comment: it names the resource, here uat-data-science, so the entry went into uat's folder. Valid YAML in the wrong folder passes every check.", replay: ["path.2", "path.6"] },
     // (D99) a team added in UAT without its setup: the config check passes (it checks key names only),
     // the plan fails. Captured: Terraform 1.17.1 on the example's config.tf, a uat folder whose
     // data-science-team has warehouses.yml but no team.yml (design/ROUND8.md D99)
@@ -131,21 +135,34 @@
       ctx: ["Error: Invalid index", "", "  on config.tf line 36, in locals:", "  36:         team           = local.team_names[dirname(f)]", "    ├────────────────", "    │ local.team_names is object with 1 attribute \"platform-team\""],
       options: ["A team.yml for data science", "A key in warehouses.yml", "UAT's own runbook code"], answer: 0,
       clue: "The code knows the teams that have a team.yml. Which team does UAT know?", term: "environment",
-      why: "A team needs two files in each environment, team.yml and warehouses.yml. UAT knows only platform-team: add data science's team.yml, as in dev.", replay: ["path.2", "path.3"] },
+      why: "A team needs two files in each environment, team.yml and warehouses.yml. UAT knows only platform-team: add data science's team.yml, as in dev.", replay: ["path.2", "path.4"] },
     { id: "H1", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's service stack (an illustration)", q: "You add data science's access. Tap the line you didn't ask for.",
       options: ["  # databricks_permissions.warehouse will be updated in-place", "          + group_name       = \"data-science\"", "          + permission_level = \"CAN_USE\"", "          - group_name       = \"finance\" -> null", "Plan: 0 to add, 1 to change, 0 to destroy."], answer: 3,
       clue: "The summary says nothing is destroyed. Is anything taken away?", term: "plan",
-      why: "This resource owns the warehouse's whole access list: finance's access, granted in the UI, isn't in the file, so the apply removes it. Add it to the file first.", replay: ["path.5", "path.7"] },
+      why: "This resource owns the warehouse's whole access list: finance's access, granted in the UI, isn't in the file, so the apply removes it. Add it to the file first.", replay: ["path.6", "path.8"] },
     // (D107) in H14's place (catalog rights: never taught): who confirms a waiting run
     { id: "H17", hard: true, cat: "Runs and confirming", q: "Merged an hour ago; no warehouse. Its run says Unconfirmed. You:", options: ["Trigger a new run", "Confirm it yourself", "Ask a teammate to confirm"], answer: 2,
       clue: "In chapter 1, who pressed Confirm on your run?", term: "Confirm and Discard",
-      why: "The run planned and waits for a Confirm; by team practice a teammate confirms, not the author. A new run would only queue behind it.", replay: ["path.5", "path.6"] },
+      why: "The run planned and waits for a Confirm; by team practice a teammate confirms, not the author. A new run would only queue behind it.", replay: ["path.6", "path.7"] },
     // (D104) Terraform writes a lock's holder as user@host, and Spacelift queues its own runs, so the
     // holder is a teammate's run from their own computer; the stem no longer repeats the "Who:" line's word
     { id: "H3", hard: true, spot: true, cat: "Runs and confirming", src: "run log · dev's service stack (an illustration)", q: "Your plan stopped on this error. Tap the line that names the holder.",
       options: ["Error: Error acquiring the state lock", "Lock Info:", "  Operation: OperationTypeApply", "  Who:       a.teammate@their-computer", "  Created:   2026-11-24 16:42:07 +0000 UTC"], answer: 3,
       clue: "You can't free a lock you don't hold. Who does?", term: "state",
-      why: "A teammate ran Terraform on their own computer and still holds the state's lock. Ask them; never force it open while it may be writing, or the record can break.", replay: ["path.7", "path.6"] },
+      why: "A teammate ran Terraform on their own computer and still holds the state's lock. Ask them; never force it open while it may be writing, or the record can break.", replay: ["path.8", "path.7"] },
+    // (D109) what the config check reads, and what it cannot: an entry with a wrong value and a misspelt
+    // key. Run on the example (FACTS-R8 section 13): the check prints only "unknown key 'auto_stop_min'
+    // (no layer reads it; typo?)" and that the required key is missing; `size: Tiny` alone passes it,
+    // and the plan stops on the code's rule ("Each warehouse's size must be one of: ...")
+    // (D110) four lines, not three: the file's own first key stands above the entry, so the clue (it
+    // comes after two misses in Hard) still leaves a choice; with three lines it came when one was
+    // left. The lead ("A teammate copied `shared` and changed it.") is folded into the source line,
+    // which wins the row back. H26 had not shipped (it is in no exported copy), so its lines could
+    // change under the same id
+    { id: "H26", hard: true, spot: true, cat: "Which check catches it", src: "__DECK_ENV_DEV__'s warehouses file · a copy of shared (an illustration)", q: "This entry has two slips. Tap the one the config check refuses.",
+      options: ["warehouses:", "  reports:", "    size: Tiny", "    auto_stop_min: 10"], answer: 3,
+      clue: "The check reads names, not values. Which name is wrong?", term: "config check",
+      why: "The check reads key names only: `auto_stop_min` lacks its s, so no code reads it. `Tiny` passes it; the code's rule refuses it when the plan runs.", replay: ["path.3"] },
     // ---- chapter 2's, on job.10 (a story step: its own sheet, after the picture): find the setting,
     // place the code, test it, what tests can't tell, the entry, the proof ----
     { id: "F3", cat: "Finding a setting", q: "Where do you check Terraform can set a new warehouse setting?", options: ["The provider's page", "Today's runbook code", "Databricks' own UI"], answer: 0,
@@ -203,7 +220,7 @@
     { id: "C3.1", cat: "Reading a plan", q: "Nobody edited the file, yet a plan changes `size` back. Why?", options: ["The record lost its size", "Someone changed it in the UI", "A newer provider version"], answer: 1,
       why: "The file still says 2X-Small, so someone changed the warehouse itself, usually in the UI. That's drift: the plan puts the file's value back.", clue: "What can change without a pull request: file, record or warehouse?", term: "drift", replay: ["manual.0", "manual.1"] },
     { id: "C3.2", cat: "Where a change goes", q: "A setting changed in the UI should stay. What do you do?", options: ["Put it in the team's file", "Confirm the next plan", "Edit the stack's settings"], answer: 0, show: [1, 2, 0],
-      why: "Terraform makes Databricks match the files, so the next plan would put the old value back. Write the new value in the team's file and it stays.", clue: "The file still has the old value. What will the next plan do?", term: "drift", replay: ["manual.1", "path.4"] },
+      why: "Terraform makes Databricks match the files, so the next plan would put the old value back. Write the new value in the team's file and it stays.", clue: "The file still has the old value. What will the next plan do?", term: "drift", replay: ["manual.1", "path.5"] },
     // (D107) in F7's place (one setting forcing a replace: never shown on the Normal path): reading a
     // plan's `1 to destroy`, as the rename's plan showed it (content/captured-r8/plan-rename-key.txt)
     { id: "C3.5", cat: "Reading a plan", q: "A plan says `1 to add, 0 to change, 1 to destroy`. Confirm would:", options: ["Delete one, make another", "Change one in place", "Add one, keep the old"], answer: 0,
@@ -224,7 +241,7 @@
     { id: "H10", hard: true, spot: true, cat: "Runs and confirming", src: "apply · dev's service stack (an illustration)", q: "The apply failed halfway. Tap the line whose warehouse is in state.",
       options: ["team[\"dev-a\"]: Creating...", "team[\"dev-a\"]: Creation complete after 9s", "team[\"dev-b\"]: Creating...", "Error: cannot create the warehouse: internal error"], answer: 1,
       clue: "Only what finished is in the record.", term: "state",
-      why: "`dev-a` was made and is in state; `dev-b` was not. Fix the cause, then a new run plans only `dev-b`: never finish it in the UI.", replay: ["merge.3", "path.7"] },
+      why: "`dev-a` was made and is in state; `dev-b` was not. Fix the cause, then a new run plans only `dev-b`: never finish it in the UI.", replay: ["merge.3", "path.8"] },
     { id: "H15", hard: true, cat: "Reading a plan", q: "Every night, drift flags the same access. No file changed. You:", options: ["Find what keeps changing it", "Confirm its run each day", "Turn drift detection off"], answer: 0,
       clue: "If nothing in the files changed, something else is writing.", term: "drift",
       why: "A plan that never settles means two owners: the file, and a script or person who keeps rewriting it. Find it and agree on one owner.", replay: ["manual.1"] },
@@ -238,7 +255,7 @@
       why: "Renaming `reports` to `reporting` deletes `dev-reports`, in use, and makes a new `dev-reporting`. Discard, then put the old name back in a pull request.", replay: ["rename.0", "rename.1"] },
     { id: "H11", hard: true, cat: "Where a change goes", q: "A warehouse made in the UI should now be in Terraform. You:", options: ["Tell Terraform it exists", "Add its entry and apply", "Delete it, then add it"], answer: 0, show: [1, 0, 2],
       clue: "Does Terraform's record list a warehouse made in the UI?", term: "state",
-      why: "Terraform knows only what's in state, so an entry alone makes a second warehouse. An `import` block adds this one to state; its plan says 1 to import.", replay: ["path.7"] },
+      why: "Terraform knows only what's in state, so an entry alone makes a second warehouse. An `import` block adds this one to state; its plan says 1 to import.", replay: ["path.8"] },
     // ---- (D107) the final check's, on end.0's card: your first solo feature, from the ask to prod. Five,
     // one each: how the repos connect, how far a change reaches, the runbook merge that starts no run
     // (chapter 3's first mistake), which check catches what, and prod ----
@@ -255,7 +272,7 @@
     // (D107) the automatic checks test how a change is written, not what it does: a destroy passes
     // every one of them (a renamed entry's keys are all known: check_config.py reads names only)
     { id: "F11", cat: "Which check catches it", final: true, q: "Config check passed; the plan destroys a warehouse. What catches it?", options: ["The config check, run again", "Drift detection, that night", "A person reading the plan"], answer: 2,
-      why: "The config check tests how a change is written; drift detection finds changes made outside the files. Only a person reading the plan sees what this change does.", clue: "Does the config check look at what a change does, or how it is written?", term: "the safety net", replay: ["path.3", "rename.0"] },
+      why: "The config check tests how a change is written; drift detection finds changes made outside the files. Only a person reading the plan sees what this change does.", clue: "Does the config check look at what a change does, or how it is written?", term: "the safety net", replay: ["path.4", "rename.0"] },
     { id: "F2", cat: "Where a change goes", final: true, q: "A team's 3 clusters work in UAT. They want them in prod. What now?", options: ["Trigger prod's stack", "Pull request, change request", "Nothing: the code is in prod"], answer: 1,
       why: "The code is already in prod, but prod's folder needs the entry: open its pull request and a change request. The DevOps team merges it and confirms its run.", clue: "Prod has its own folder, and prod's changes need sign-off.", term: "environment", replay: ["job.8", "job.10"] },
     // the final check's Hard: the same five skills, in cases with less help
@@ -293,11 +310,24 @@
   ];
   // (D107) ids that once named a question and are gone (replaced by a question with a new id, or left
   // out). None is ever given to a new question (the build checks): picks are stored under ids
-  const RETIRED = ["C1.4", "C1.5", "C1.6", "C2.1", "C2.2", "C2.4", "C2.6", "C3.3", "F1", "F5", "F7", "F8", "H2", "H8", "H9", "H13", "H14"];
+  // (D109) C1.7 too: its place on chapter 1's card is C1.10's
+  const RETIRED = ["C1.4", "C1.5", "C1.6", "C1.7", "C2.1", "C2.2", "C2.4", "C2.6", "C3.3", "F1", "F5", "F7", "F8", "H2", "H8", "H9", "H13", "H14"];
   if (Deck.checks && typeof Deck.checks.define === "function") {
     Deck.checks.define(CHECKS);
     Deck.checks.retired = RETIRED;
   }
+
+  // ---- (D109) the steps that moved (05-model.js section 6). This browser keeps step names: the saved
+  // place (deck.at), the steps learned and the moves made (deck.done), a step's own answer (deck.picks)
+  // and the checks' finished blocks (deck.check). When a step is added inside a stop, the steps after it
+  // take the next number, so each such change is written here once, and the page brings the kept names
+  // forward as it opens (90-boot.js). `was`: how many steps each stop it touches had before the change.
+  // Add a change at the end, with the next `v`; never edit one that has shipped ----
+  Deck.stepMoves = [
+    // 1. chapter 1 gains path.3, "How do you know the entry is right?": the pull request and every
+    //    step after it move up by one
+    { v: 1, was: { path: 8 }, map: { "path.3": "path.4", "path.4": "path.5", "path.5": "path.6", "path.6": "path.7", "path.7": "path.8" } },
+  ];
 
   // ---- (ROUND8.md D81) the codex's four tool cards: what each tool does on this platform, what it
   // never does, and the one mistake to watch for. Each row at most 70 characters (the build checks),
@@ -307,19 +337,19 @@
   // yet", as an unlit term is. `watchAt` (D106): the chapter 3 step where its mistake is met; until
   // then its "Watch for" row says only "Met in chapter 3", so chapter 1 shows no lesson not yet taught ----
   Deck.toolCards = [
-    { name: "GitHub", zone: "github", at: "path.5",
+    { name: "GitHub", zone: "github", at: "path.6",
       does: "Keeps the files; a pull request is checked, reviewed, then merged",
       never: "Never changes Databricks by itself: a Spacelift run does that",
       watch: "A runbook merge starts no run: start one, then read the whole plan", watchAt: "merge.0" },
-    { name: "Spacelift", zone: "spacelift", at: "path.6",
+    { name: "Spacelift", zone: "spacelift", at: "path.7",
       does: "Runs Terraform for each stack: a plan first, then apply on Confirm",
       never: "Never applies a proposed run: only a confirmed tracked run",
       watch: "Plan lines you didn't cause: find their owner before Confirm", watchAt: "merge.2" },
-    { name: "Terraform", zone: "track", at: "path.7",
+    { name: "Terraform", zone: "track", at: "path.8",
       does: "Compares the files, its record and what is real, then plans the gap",
       never: "Never touches what isn't in its files or its record",
       watch: "A renamed entry: the plan destroys the old one and makes a new one", watchAt: "rename.0" },
-    { name: "Databricks", zone: "databricks", at: "path.5",
+    { name: "Databricks", zone: "databricks", at: "path.6",
       does: "Runs the SQL warehouses that answer each team's queries",
       never: "Never reads your YAML: Terraform tells it what the files say",
       watch: "A setting changed in its UI, not a file: the next plan would undo it", watchAt: "manual.0" },
@@ -332,19 +362,21 @@
   // unlit until then). `name` at most 32 characters, `catches` and `cant` at most 70, read after
   // "Catches" and "Can't" (the build checks). `Deck.safetyNetNote`: the one idea under the list ----
   Deck.safetyNet = [
+    // (D109) taught at path.3, where you run it yourself; the pull request (path.4) runs it again. It
+    // reads names only: a value outside its rule passes it (`size: Tiny`: FACTS-R8 section 13)
     { name: "The config check", at: "path.3",
-      catches: "A misspelt key or broken indentation, on a config pull request",
-      cant: "Tell what a change does: a rename's destroy passes it" },
+      catches: "A misspelt key or broken indentation, before and on the pull request",
+      cant: "Judge a value, or what a change does: a rename's destroy passes it" },
     { name: "`terraform test`", at: "job.6",
       catches: "Your code breaking its rules, on a stand-in, before the pull request",
       cant: "Show what real warehouses would change" },
-    { name: "A teammate's review", at: "path.3",
+    { name: "A teammate's review", at: "path.4",
       catches: "What a second reader sees in the change and its plan",
       cant: "Catch a line nobody reads: a missed destroy still merges" },
     { name: "Your branch's plan", at: "job.7",
       catches: "What your runbook code would change in __DECK_ENV_DEV__, before you merge",
       cant: "Show UAT's or prod's changes: read their next plans too" },
-    { name: "Confirm", at: "path.6",
+    { name: "Confirm", at: "path.7",
       catches: "Anything a person sees in the plan, before it applies",
       cant: "Help if nobody reads: it is only as good as the reading" },
     { name: "The warehouse's own page", at: "job.10",
@@ -386,10 +418,11 @@
     { id: "plan", test: "F4", at: "merge.2",
       do: "Read the whole plan before anyone confirms",
       how: "Your lines, and any you didn't cause: find who owns each one and ask them to read it." },
-    { id: "entry", test: "C1.7", at: "job.9",
+    // (D109) the look-up and your own run of the check, in path.3's words; its Test yourself is C1.10
+    { id: "entry", test: "C1.10", at: "job.9",
       do: "Add the option to a team's entry",
-      how: "Mind the YAML's indentation. Then a config pull request: check, review and merge, as in chapter 1." },
-    { id: "confirm", test: "C1.2", at: "path.6",
+      how: "Look up its key in the __DECK_REPO_RUNBOOK_TITLE__'s code, run the config check yourself, then open a config pull request." },
+    { id: "confirm", test: "C1.2", at: "path.7",
       do: "A teammate confirms its plan",
       how: "Read it together first: one warehouse changed in place, up to 3 clusters." },
     { id: "page", test: "C2.3", at: "job.10",
@@ -430,11 +463,11 @@
   // the service pile close, GitHub's page at the left edge (the creature 56px or more on a phone)
   const STACK_LOOK = [-4.2, 0.6, 1.4];
   const STACK = CAM(STACK_LOOK, 12.5, 22, -12, 34, PH([-3.7, 0.5, 1.4], 9.5, 30, -6));
-  // the admin stack and the service pile, and the way between them (path.4, path.5)
+  // the admin stack and the service pile, and the way between them (path.5, path.6)
   const PILES = CAM([-5.0, 0.5, 1.2], 13, 24, -8, 34, PH([-5.0, 0.5, 0.9], 11, 34, 0));
   // GitHub's repos close: config, runbook and module, the stand-in between the first two (job.5)
   const REPOS = CAM([-10.4, 0.8, 0.2], 12.5, 18, -4, 34, PH([-10.2, 0.7, -0.6], 11.5, 26, 0));
-  // the four grounds side by side, filling the width (path.1, path.7, trouble.0: "the road you
+  // the four grounds side by side, filling the width (path.1, path.8, trouble.0: "the road you
   // travelled"). A phone: along the guide line from GitHub's front left, the four grounds stacked
   // up the portrait frame, a little below the middle
   // (deck 7 round 2: a phone 30px higher, so path.1's "GitHub" name stands clear of the narration)
@@ -460,7 +493,7 @@
     // Spacelift, read at a desk with the yard in view (the proof's RUN); a phone: you at your desk
     // (Trigger, Discard)
     you: Object.assign({}, RUN, { phone: DEV_S }),
-    // the service pile close; the admin and service piles (path.4, path.5)
+    // the service pile close; the admin and service piles (path.5, path.6)
     stack: STACK,
     piles: PILES,
     // the developer at the Databricks desk, the yard behind (mission.0)
@@ -2632,7 +2665,7 @@
     // "your branch" names the runbook repo's branch line, where your branch's arrow leaves
     lab("branch", "your branch", R.pts.branchCode, { valign: "top", offset: [0, 8] });
     lab("main", "`__DECK_BRANCH__`: the merged files", L.points.main, { valign: "top", offset: [0, 8] });
-    // (the two labels of path.4 stood edge to edge over their piles: each leans away from the other)
+    // (the two labels of path.5 stood edge to edge over their piles: each leans away from the other)
     lab("service", "service stack", L.stacks.service.top, { offset: [30, -22] });
     lab("admin", "admin stack", L.stacks.admin.top, { offset: [-26, -10] });
     // (D65) path.1's map: the run's ground named in plain words, beside GitHub's and Databricks'
@@ -2644,7 +2677,7 @@
     // (deck 6: at its left the label sat on the config repo's files, so that repo read as the
     // stand-in; now it hangs under the plug, on the page in front of it)
     lab("mock", "stand-in", [mockAt[0], L.zones.github.top, mockAt[2] + 0.55], { valign: "top", offset: [0, 6] });
-    lab("card", "state", R.tray.at("name"), { valign: "top", offset: [0, 8] }); // (path.7: "state"; the record card)
+    lab("card", "state", R.tray.at("name"), { valign: "top", offset: [0, 8] }); // (path.8: "state"; the record card)
     lab("empty", "the data science team's warehouse goes here", L.bays.analytics.front, { valign: "top", offset: [0, 10] });
     // a unit's own labels: "queries waiting" over dev-data-science' queue, and one on its tag chip
     // ("new tag", "key: analytics"): o.label("queue", 1), o.label("tag", "key: analytics")
@@ -2808,7 +2841,7 @@
     // not theirs to give); confirm: the teammate's Confirm at k 0..1, timed by the step (the pulse
     // to the lock 0..0.6, the gate's swing 0.55..1) instead of eased by the frame
     // (D88) o.districtLight(id, a): a district's own pieces (its board look: the pads, the gate, the
-    // plaza, the terraces, its neon) at least at a, though the step is in another district (path.6's
+    // plaza, the terraces, its neon) at least at a, though the step is in another district (path.7's
     // opening: Spacelift's gate and plaza, where the teammate's Confirm lands)
     o.districtLight = (id, a) => ((need().districtA = Object.assign({}, v.districtA || {}, { [id]: a == null ? 1 : a })), o);
     o.runStage = (n, opt) => {
@@ -2925,7 +2958,7 @@
       },
       // with no leg: which warehouses are on record (their threads are drawn); default { shared: 1 }
       // with a leg: a warehouse it names as 0 has no thread (the leg draws the others): record({})
-      // before state is taught (path.4) keeps dev-shared's thread out of a GitHub step
+      // before state is taught (path.5) keeps dev-shared's thread out of a GitHub step
       record(map) {
         need().change.record = Object.assign({ shared: 0, analytics: 0 }, map || {});
         v.change.recordSaid = true;
@@ -3385,7 +3418,7 @@
     // a zone's name only in the step that enters it (GROUNDED 2.6); all four with zoneNames(true),
     // on a phone too; (Version 7) a list or alphas: exactly those names, whatever the focus, on a
     // phone too (path.1: GitHub and Databricks name themselves, Spacelift and Azure dim and unnamed;
-    // path.7: Azure names itself under the record card); otherwise a phone shows no zone name
+    // path.8: Azure names itself under the record card); otherwise a phone shows no zone name
     if (!v.zoneNames) for (const id of ZONES) if ((phone || id !== v.zoneName) && P[id].label) P[id].label.set(0);
     P.subAlways = v.zoneNames && typeof v.zoneNames === "object" && !Array.isArray(v.zoneNames) ? v.zoneNames : null;
     if (v.zoneNames && typeof v.zoneNames === "object") for (const id of ZONES) if (P[id].label) P[id].label.set(v.zoneNames[id] || 0);
@@ -3522,7 +3555,7 @@
       pl.reads.forEach((rd, i) => {
         const q = U.seq(rk, i / n, (i + 1) / n), bay = rd[0], how = rd[1] || "same";
         const back = { color: how === "same" ? kit.C.thread : kit.C.warn };
-        // (Version 7) "card": the read visits the record card first (path.5: "finds nothing
+        // (Version 7) "card": the read visits the record card first (path.6: "finds nothing
         // recorded for analytics"): to the row of the next read's warehouse (or dev-data-science')
         if (bay === "card") {
           const nx = pl.reads[i + 1] && L.bays[pl.reads[i + 1][0]] ? pl.reads[i + 1][0] : "analytics";
@@ -4130,7 +4163,7 @@
     const cardFront = v.code && v.code.a > 0 && typeof v.code.at === "string" && /^code\.(rise|branch|main|big)$/.test(v.code.at) ? v.code.a : 0;
     // (the same for the config repo's face while its entry stands in front of it at reading size)
     // (at reading size it stands for the sheet: the face goes; on the repo's own lines, a quarter
-    // of it stays, path.2, path.3: its label never lies on the sheet's lines)
+    // of it stays, path.2, path.4: its label never lies on the sheet's lines)
     const ea = v.entry && v.entry.a > 0 ? v.entry.at : null, eTo = ea && typeof ea === "object" ? ea.to || ea.from : ea;
     const tileFront = ea === "config.big" ? v.entry.a : 0;
     const tileNear = typeof eTo === "string" && /^config\.(rise|branch|main)$/.test(eTo) ? v.entry.a : 0;

@@ -41,7 +41,7 @@ locals {
 
 # The checks the variables' validation blocks used to make. A resource's
 # precondition stops the plan with an error; a check block would only warn.
-# The size is not checked here: the provider already refuses a size it does not know.
+# The size is checked here too, though the provider also refuses a size it does not know.
 resource "terraform_data" "config_checks" {
   lifecycle {
     precondition {

@@ -1,0 +1,4 @@
+# python3 scripts/check_config.py --runbook ../runbook-repo   (Python 3.13.16 with PyYAML, ran offline: the script only reads files)
+environments/dev/platform-team/warehouses.yml/data-science: unknown key 'auto_stop_min' (no layer reads it; typo?)
+environments/dev/platform-team/warehouses.yml/data-science: required key 'auto_stop_mins' is missing
+[exit code 1]

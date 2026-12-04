@@ -2282,6 +2282,8 @@ function showCard(c, sc, b, o) {
     el.innerHTML = '<div class="cd-in">' + cardHtml(c, sc, b) + "</div>";
     el.hidden = false;
     if (!o.instant) restart(el.firstChild);
+    // (D110) a check already begun: its question on show is brought into view (33-check.js)
+    if (UI.checkOpened) UI.checkOpened(sc, b);
   }
   if (fly && fly.length) requestAnimationFrame(() => flyGoals(fly));
   if (!D.state.still) {
@@ -2363,7 +2365,7 @@ UI.peek = function (name, line, src) {
   document.body.classList.add("peeking");
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
   // (deck 7 round 2) the line never covers the name it explains: when the tapped name sits where the
-  // line shows (path.1's "GitHub", path.7's "state" on a phone), the line rises above it
+  // line shows (path.1's "GitHub", path.8's "state" on a phone), the line rises above it
   pk.style.transform = "";
   const lift = () => {
     if (!PEEK.open || !src || !src.el || !src.el.getBoundingClientRect) return;
