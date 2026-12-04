@@ -166,7 +166,7 @@
         objective: "Watch: a failed run's log, then the fix",
         map: ["go service", "ping none"],
         caption: "A failed run holds nothing: the stack stays free.",
-        note: "A run can fail while planning or applying. Anything made before the error stays and is in state, so never finish the change in the UI. Fix the file in a new pull request and start a new run.",
+        note: "The log names the failed step and its error, so you fix the cause. Anything made before the error stays, in state: never finish it in the UI. Fix the file in a new pull request and run again.",
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
@@ -437,6 +437,11 @@
         cam: "stall",
         zone: "spacelift",
         dur: 9,
+        // (D121) the explore tag names a `moved` block: the word says what it is and what it prevents
+        term: {
+          word: "moved block",
+          means: "a few lines of Terraform that say an old name is now a new one, so a rename keeps the resource instead of destroying it",
+        },
         // (D53) held wide while you choose; on Discard a short impact and a push-in on the warehouse as
         // what Confirm would do shrinks away and the creature is knocked off it; back out as the queries go in again
         cine: { keys: [[0, "stall"], [0.31, "stall"], [0.46, "stallIn", "push"], [0.74, "stallIn"], [0.92, "stall"]], bars: [0.31, 0.95], hits: [0.34] },
@@ -462,7 +467,7 @@
         camFrom: "renameFrom",
         zone: "spacelift",
         dur: 16,
-        // (D107) chapter 3's questions, here as chapter 2's sit on job.12 (its own sheet, once the
+        // (D107) chapter 3's questions, here as chapter 2's sit on job.13 (its own sheet, once the
         // picture has played): the week on call, in its order. The final card keeps five
         check: ["F4", "C3.4", "C3.1", "C3.2", "C3.5", "F6"],
         checkHard: ["H19", "H10", "H15", "H20", "H11", "H28"], // (D117) H28: a module release that renames with no `moved` block

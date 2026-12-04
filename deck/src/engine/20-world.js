@@ -74,7 +74,7 @@ W.pose = function (c, narrow) {
 //   W.moodFor(scene, step)           which mood a step asks for (see below)
 //   W.moodBlend(name, k)             (Version 7) the light inside one step: on top of the step's
 //                                    own mood, blend k (0..1) of another mood. A pure function of
-//                                    k, so a still picture at any p is right: job.10 "morning going
+//                                    k, so a still picture at any p is right: job.11 "morning going
 //                                    to afternoon" is W.moodBlend("afternoon", k), manual.0's night
 //                                    that deepens W.moodBlend("deepnight", k). k 0 (or name null):
 //                                    no blend. The shared place calls it every frame from o.light

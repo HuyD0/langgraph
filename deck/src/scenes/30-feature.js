@@ -1,4 +1,4 @@
-// 30-feature.js: Chapter 2, goal 2: add a new option, safely (ROUND8-OVERVIEW 8, job.0 to job.12).
+// 30-feature.js: Chapter 2, goal 2: add a new option, safely (ROUND8-OVERVIEW 8, job.0 to job.13).
 // Words: ROUND8-OVERVIEW.md section 8, exactly (Version 11: D45, D46, D48, the cold read). Pictures:
 // design/ROUND8-VISUAL.md section 3: teams ask, the code offers (the sockets), the option passed on
 // through the provider, the default that changes nothing, then the option used and checked.
@@ -9,12 +9,12 @@
   const MAP = { config: 1, wrapper: 1, admin: 1, code: 1, module: 1 };
   const MADE = { exist: 1, record: 1, state: "running" };
   const CAMS = {
-    // job.0, job.12 (ROUND8-VISUAL queue): dev-data-science and its queue (above the sheet on job.0's card)
+    // job.0, job.13 (ROUND8-VISUAL queue): dev-data-science and its queue (above the sheet on job.0's card)
     queueCard: CAM([2.6, 0.5, -0.3], 10.5, 24, -14, PHS([2.6, 0.5, -0.4], 11, 26, -14, -250)),
     queue: CAM([2.6, 0.5, -0.3], 10.5, 24, -14, PHS([2.8, 0.5, -0.5], 9.5, 26, -12, 60)),
-    // job.1, job.6, job.11 (repoPair): the config repo and the runbook repo close, the gap between them centred
+    // job.1, job.6, job.12 (repoPair): the config repo and the runbook repo close, the gap between them centred
     repoPair: CAM([-10.5, 0.5, -0.5], 8.5, 24, -4, PHS([-10.55, 0.5, -0.6], 8.5, 30, -4, 60), [24, 110]),
-    // (repo looks) job.1, job.11: the entry and the code card at reading size (05-place.js "config.big",
+    // (repo looks) job.1, job.12: the entry and the code card at reading size (05-place.js "config.big",
     // "code.big"); a phone: the entry above, the card below it
     sockets: CAM([-9.85, 0.55, -0.5], 8.6, 22, -4, PHS([-10.75, 0.6, -0.55], 7.5, 22, -2, 45), [24, 110]),
     // (D117) job.5: you at GitHub's desk and the module repo, where the change starts; job.6: the module
@@ -28,25 +28,25 @@
     plugRun: CAM([-0.6, 0.5, 0.6], 15, 30, -20, PHS([-1.4, 0.5, 0.4], 17, 38, -48, -30)),
     // job.4 (defaults): both warehouses' lids, front on, close
     defaults: CAM([1.0, 0.7, -0.6], 11, 22, -8, PHS([1.7, 0.7, -1.0], 12, 24, 0, 70)),
-    // job.8 (branchCard): the code card on the runbook repo's branch line, above the choices
+    // job.9 (branchCard): the code card on the runbook repo's branch line, above the choices
     // (repo looks: a phone holds the card whole between the choices and the narration)
     branchCard: CAM([-10.2, 0.6, -0.4], 8, 26, -6, PHS([-10.05, 0.45, -0.4], 8.2, 22, -6, 40), [24, 110]),
-    // job.9: the place's preview, aimed lower; a phone higher and further so both warehouses clear the narration
+    // job.10: the place's preview, aimed lower; a phone higher and further so both warehouses clear the narration
     branchPlan: CAM([-4.2, -1.2, -0.2], 22.5, 36, -2, PHS([-1.6, 0.4, 0.4], 24, 46, -12, -40)),
-    // job.10: previewDesk's wide pose; a phone holds you whole at your Spacelift desk, the pile and the runbook repo above
+    // job.11: previewDesk's wide pose; a phone holds you whole at your Spacelift desk, the pile and the runbook repo above
     startRun: Object.assign({}, PL.cams.previewDesk, { phone: PHS([-5.8, 0.4, 1.6], 17, 38, -14, 40) }),
   };
-  // (D53, draft D) the cutscenes' own poses: job.0's slow push; job.9's push-in on your branch's run;
-  // job.11's push on the third socket and the snap as the pin seats; job.12's push on the warehouse as it grows
-// (D117) job.7, the release: job.2's wide pose again (the module repo, the stack, both warehouses)
+  // (D53, draft D) the cutscenes' own poses: job.0's slow push; job.10's push-in on your branch's run;
+  // job.12's push on the third socket and the snap as the pin seats; job.13's push on the warehouse as it grows
+// (D117) job.8, the release: job.2's wide pose again (the module repo, the stack, both warehouses)
   CAMS.release = CAMS.regions;
-  // (D117) the module repo's version tag follows the story: v0.2.1 until job.7, the release, then v0.3.0
-  PL.moduleRelease = { stop: "job", beat: 7, before: "v0.2.1", after: "v0.3.0" };
+  // (D117) the module repo's version tag follows the story: v0.2.1 until job.8, the release, then v0.3.0
+  PL.moduleRelease = { stop: "job", beat: 8, before: "v0.2.1", after: "v0.3.0" };
   CAMS.queueCardIn = PL.closer(CAMS.queueCard, 0.86, 0.9);
-  // (job.9 wide: the push leans toward the service stack and both warehouses, where the reads come back;
+  // (job.10 wide: the push leans toward the service stack and both warehouses, where the reads come back;
   // a phone keeps its pose: its picture under the docked run is short, and a push loses dev-data-science)
   CAMS.branchIn = CAM([-2.4, -0.8, -0.4], 19, 36, -2, CAMS.branchPlan.phone);
-  // (V9, repo looks) job.11's push and snap now lean on the sockets pose: the entry and the code card at
+  // (V9, repo looks) job.12's push and snap now lean on the sockets pose: the entry and the code card at
   // reading size (05-place.js "config.big", "code.big"), so closer() keeps both, a phone too
   // (a phone pushes in less: the entry and the card keep their rims in the picture)
   CAMS.sockIn = PL.closer(CAMS.sockets, 0.86, 0.96);
@@ -72,8 +72,8 @@
     zone: "databricks",
     model: [
       { at: 3, add: ["provider"] },
-      { at: 9, add: ["you"], label: "added: your branch's plan" },
-      { at: 12, goal: 2 },
+      { at: 10, add: ["you"], label: "added: your branch's plan" },
+      { at: 13, goal: 2 },
     ],
     cams: CAMS,
     beats: [
@@ -142,7 +142,7 @@
         // (D115) the service stack's code hands each entry to the module repo's module; the foundation
         // stack makes the workspace with code of its own (it said: from the module repo's module)
         // (D116) "in the runbook repo": the one sentence that ties the service stack's code to its repo
-        // was lost here, and job.8 speaks of a branch of the runbook repo three steps on
+        // was lost here, and job.9 speaks of a branch of the runbook repo three steps on
         // (D117) the two stacks are the card's last row and the picture's two regions; the note is the path
         note: "The __DECK_REPO_RUNBOOK_TITLE__'s code reads the entry and hands it to the __DECK_REPO_MODULE_TITLE__'s code, the workspace module, which makes the warehouse. Neither knows `max_clusters`. So the change starts at the far end: module, then runbook, then the entry.",
         mood: "survey",
@@ -152,7 +152,7 @@
         // (D110) the module repo's own word is path.3's now, where the story first names it
         term: [{
           word: "module",
-          means: "a package of Terraform code that other Terraform code reuses at a version, passing it inputs, like the warehouses to make",
+          means: "a package of Terraform code that other code reuses at a version, passing it inputs, like the warehouses to make, so each is made the same way",
         }, {
           word: "foundation stack",
           means: "the stack that makes an environment's workspace in Azure, with code of its own; the service stack runs after it and fills the workspace",
@@ -206,7 +206,7 @@
         caption: "Teams write `max_clusters`; Databricks gets `max_num_clusters`.",
         // (D118) the rule in the first sentence, the one a phone shows: the next step's card says "5 is
         // refused", and a phone has no row for the rule on this step's screen
-        note: "On a branch of the __DECK_REPO_MODULE_TITLE__, you add `max_clusters` to the module's input, with a rule: 1 to 4, because each cluster is billed. Then the warehouse's line sets `max_num_clusters` from it.",
+        note: "On a branch of the __DECK_REPO_MODULE_TITLE__, you add `max_clusters` to the module's input, with a rule: 1 to 4, because each cluster is billed. Without it, a slip such as 40 would pass. The warehouse's line then sets it.",
         mood: "desk",
         cam: "moduleDesk",
         zone: "github",
@@ -227,15 +227,35 @@
         words: "Before your code touches a real warehouse, you test it.",
         objective: "Watch: tests run on a stand-in for Databricks",
         caption: "A mistake here could add billed clusters everywhere, prod too.",
-        note: "A test is code that checks your code: it feeds in a made-up entry and says what should come out. `terraform test` runs your 3 and the __DECK_REPO_MODULE_TITLE__'s 4 older tests on a stand-in for Databricks, touching nothing real.",
+        // (D121) why before how, one idea: why you test (this code runs everywhere and can't be tried on a
+        // real warehouse), what a test is, and why a stand-in (example/module-repo/tests/warehouses.tftest.hcl
+        // lines 1 to 11: mock_provider, nothing signs in). What each test proves, and why they stay, is job.7's
+        note: "You can't try this code on real warehouses. A test feeds the code a made-up entry and says what should come out. You write 3; `terraform test` runs them and 4 older ones on a stand-in, touching nothing real.",
         mood: "bench",
         cam: "moduleTests",
         zone: "github",
         dur: 10,
-        term: {
+        term: [{
+          // (D121) the word gains its why: they stay, and `terraform test` runs them all before each later change merges (the example has no job that runs them by itself)
           word: "test",
-          means: "code that checks your code, on a stand-in. Tests stay in the repo; `terraform test` runs them all, so one fails if a later change breaks your option",
-        },
+          means: "a small check you write once. Tests stay in the repo; `terraform test` runs them all, so a later change that breaks one is caught before merging",
+        }, {
+          word: "stand-in",
+          means: "a fake Databricks that tests talk to, so nothing real is touched: a run takes seconds and costs nothing",
+        }],
+      },
+      {
+        // (D121) NEW, split from job.6: what each of your tests proves, why they stay in the repo (the 4
+        // older ones guard other people's options: one_warehouse_per_key, size_and_auto_stop..., auto_stop_zero
+        // and the policy's), and what no test can tell: what changes in the real Databricks, the plan's job
+        words: "Your 3 tests stay in the repo and guard `max_clusters`.",
+        objective: "Watch: what your tests prove, now and later",
+        caption: "Tests can't show what changes in Databricks: your branch's plan will.",
+        note: "Whoever changes this code next runs all the tests, so a change that breaks `max_clusters` is caught before it merges. The 4 older tests are other people's: they guard their options from you.",
+        mood: "bench",
+        cam: "moduleTests",
+        zone: "github",
+        dur: 10,
       },
       {
         // (D117) NEW. The release, and the point the learner leaves with: nothing has changed anywhere
@@ -312,9 +332,9 @@
         words: "Before the runbook merge, see your branch's plan.",
         objective: "Trigger your branch, then read its plan",
         map: ["go service", "plan yard", "go runbook"], // the minimap (34-map.js, D54)
-        caption: "In Spacelift, set the stack's branch variable to your branch.",
+        caption: "A runbook merge reaches every environment, so plan your branch first.",
         // (D92) the team's way, confirmed by the owner: the stack's branch variable in Spacelift
-        // (D104) a plan of No changes finishes with nothing to confirm or discard (as job.10's does)
+        // (D104) a plan of No changes finishes with nothing to confirm or discard (as job.11's does)
         note: "A runbook pull request gets no plan: no stack watches that repo. So on __DECK_ENV_DEV__'s service stack, set `RUNBOOK_REF` to your branch, trigger, and read the plan. `No changes` finishes with no Confirm; then set `RUNBOOK_REF` back.",
         mood: "spacelift",
         cam: "branchIn", // (D53) where its cutscene comes to rest
@@ -373,9 +393,9 @@
           // set beside "code that reads the entry" it pointed at the entry first)
           means: "what is used must exist first: a module's new version, then the runbook code that uses it, then the config entry that uses the code",
         }, {
-          // (D106) here, not on job.12: a step with a check teaches no term. These steps, in prod, need one
+          // (D106) here, not on job.13: a step with a check teaches no term. These steps, in prod, need one
           word: "change request",
-          means: "the sign-off a prod change needs; DevOps, the team that runs prod, merge its pull request and confirm its run",
+          means: "the sign-off a prod change needs, so the team that runs prod agrees first; DevOps, that team, merge its pull request and confirm its run",
         }],
         explore: {
           "cell.devline-head": "Only __DECK_ENV_DEV__'s folder has this line. Nothing copies it to UAT or prod: compare folders first.",
@@ -386,7 +406,7 @@
         objective: "Check the warehouse grows, then shrinks back",
         map: ["go analytics", "go none", "grow analytics"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.6 and D) prod's way, on screen (F2); the cost went to the note
-        caption: "Next UAT, then prod. Prod's pull request also needs a change request.",
+        caption: "UAT next, so users try it before prod; prod needs a change request.",
         // (D106) the proof is the warehouse's own page (C2.3); the caption says UAT and prod
         note: "Its own page in Databricks shows Scaling max 3: proof the change arrived, not just a finished run. Busy, it used 3 clusters, about $9.00 an hour, and the queue drained.",
         mood: "build",
@@ -565,7 +585,7 @@
         o.label("module", "__DECK_REPO_MODULE_TITLE__ · your branch").label("code", 0).label("config", 0);
         // the screen: the module repo's two files, the lines themselves (example/module-repo/variables.tf
         // lines 44, 45 and 72; warehouses.tf line 10). Line 45 ends at "optional(number": what the module
-        // does for a caller that passes no value is not this step's (the default is job.8's question)
+        // does for a caller that passes no value is not this step's (the default is job.9's question)
         o.screen.show(SCR.editor({ source: "module-variables", range: [44, 45], phone: [44, 45], typed: [45], dim: [44], tree: false, squeeze: true, trim: { 45: "optional(number" },
           gloss: ph ? undefined : { 44: "what a warehouse may carry today", 45: "new: a team's entry may ask for it" },
           more: [{ source: "module-warehouses", lines: [10], phone: true, mark: "+", typed: true, wait: k2 < 0.5 || undefined, head: ph ? "__DECK_REPO_MODULE_TITLE__ · __DECK_FILE_MODULE_WAREHOUSES__:" : "__DECK_REPO_MODULE_TITLE__ · __DECK_FILE_MODULE_WAREHOUSES__: it said 1; now the input sets it", gloss: ph ? undefined : { 10: "Databricks' name for it" } }]
@@ -573,42 +593,65 @@
           title: "__DECK_REPO_MODULE_TITLE__'s code" })).from("dev");
         return;
       }
-      if (b === 6) {
+      if (b === 6 || b === 7) {
         // (D117) the tests are the module repo's, so the picture is too (it stood on the runbook repo: a
         // pull request mark on its branch line, its code card): the module repo lit, the stand-in (the
         // provider's plug, drawn dashed) in front of it, three trips there and back, a tick for each
+        // (D121) job.7 holds the same picture, every tick standing: its card says what each one proves
+        const q = b === 7 ? 1 : p;
         o.focus({ github: 1, spacelift: 0.3 });
         o.subject(["repo.module", "mock"]);
         o.repo("module", 1);
         const spot = o.mockAt("module"), ph = o.isPhone();
         o.mock(1, 0.6, "module").label("mock", "stand-in for Databricks");
-        for (let i = 0; i < 3; i++) {
+        if (b === 6) for (let i = 0; i < 3; i++) {
           const a = 0.22 + i * 0.22;
           o.change.read("module.top", spot, U.seq(p, a, a + 0.09));
           o.change.read(spot, "module.top", U.seq(p, a + 0.1, a + 0.19), { color: Deck.kit.C.thread });
         }
-        o.ticks(p < 0.41 ? 0 : p < 0.63 ? 1 : p < 0.85 ? 2 : 3, ["not set: 1 cluster", "asks for 3: gets 3", "asks for 5: refused"]);
+        o.ticks(q < 0.41 ? 0 : q < 0.63 ? 1 : q < 0.85 ? 2 : 3, ["not set: 1 cluster", "asks for 3: gets 3", "asks for 5: refused"]);
         // (the module repo's plate steps aside once the first tick stands by it: the card's tag names the repo)
-        o.label("config", 0).label("code", 0).label("module", ph || p >= 0.41 ? 0 : "__DECK_REPO_MODULE_TITLE__ · your branch");
-        // (D74) what you wrote, and how you run it: the rule, its tests, the command
+        o.label("config", 0).label("code", 0).label("module", ph || q >= 0.41 ? 0 : "__DECK_REPO_MODULE_TITLE__ · your branch");
         // (D117) the run's own words: the three run lines and the count are the capture's (content/
         // captured-r8/test-module-pass-v0.3.0.txt lines 10 to 12 and 16), never retyped
         const cap = (n) => { const l = Deck.lines ? Deck.lines("test-module-pass-v0.3.0", [[n, n]]) : null; return l && l[0] ? String(l[0].t).trim() : ""; };
         const runs = [10, 11, 12].map((n) => "`" + cap(n).replace(/^run "|"\.\.\. pass$/g, "") + "`"), count = cap(16).replace(/^Success! |\.$/g, "").replace(", 0 failed", ", 0\u00a0failed");
-        o.screen.show(SCR.card({ title: "your tests, and how you run them", tag: "__DECK_REPO_MODULE_TITLE__", n: p < 0.08 ? 0 : p < 0.36 ? 1 : p < 0.62 ? 2 : 3,
+        const n = p < 0.08 ? 0 : p < 0.36 ? 1 : p < 0.62 ? 2 : 3;
+        if (b === 6) {
+          // (D121) why you test, why on a stand-in, then how you run them
+          // (review) what a test is sits on the card itself, not only behind More; the phone's rows keep
+          // their subjects (a fake Databricks; your 3 and 4 older)
+          const n4 = p < 0.08 ? 0 : p < 0.3 ? 1 : p < 0.5 ? 2 : p < 0.7 ? 3 : 4;
+          o.screen.show(SCR.card({ title: "why you test, and how", tag: "__DECK_REPO_MODULE_TITLE__", n: n4,
+            rows: ph ? [
+              { name: "why test", t: "you can't try it on real warehouses", id: "row-why" },
+              { name: "a test", t: "a check you write once: a made-up entry in, what should come out", id: "row-test" },
+              { name: "on a stand-in", t: "a fake Databricks: nothing real, seconds, no cost", id: "row-stand" },
+              { name: "run them", t: "`terraform test`: your 3 and 4 older: `" + count + "`", id: "row-cmd" },
+            ] : [
+              { name: "why test", t: "this code runs in every environment, prod too, and can't be tried on a real warehouse", id: "row-why" },
+              { name: "a test", t: "a check you write once: a made-up entry in, what should come out", id: "row-test" },
+              { name: "on a stand-in", t: "a fake Databricks: nothing real is touched, a run takes seconds and costs nothing", id: "row-stand" },
+              { name: "run them · `terraform test`", t: "in the __DECK_REPO_MODULE_TITLE__'s folder, before its pull request · `" + count + "`: your 3 tests, 4 old ones", id: "row-cmd" },
+            ],
+            titlePhone: "why you test, and how" })).from(null);
+          return;
+        }
+        // (D121) job.7: what each test proves, why they stay, what no test can tell
+        o.screen.show(SCR.card({ title: "what your tests prove", tag: "__DECK_REPO_MODULE_TITLE__", n,
           rows: ph ? [
-            { name: "the tests", t: "not set: 1 · 3 is allowed · 5 is refused", id: "row-tests" },
-            { name: "run them", t: "`terraform test`: `" + count + "`", id: "row-cmd" },
-            { name: "they stay", t: "a later change that breaks this fails", id: "row-stay" },
+            { name: "they prove", t: "an entry with no `max_clusters` keeps 1 · 3 gives 3 · 5 is refused", id: "row-tests" },
+            { name: "they stay", t: "the next change runs them too", id: "row-stay" },
+            { name: "they can't", t: "show what changes in Databricks", id: "row-cant" },
           ] : [
-            { name: "the tests · tests/warehouses.tftest.hcl", t: "one made-up entry each: not set gives 1 · 3 gives 3 · 5 is refused", wide: runs, id: "row-tests" },
-            { name: "run them · `terraform test`", t: "in the __DECK_REPO_MODULE_TITLE__'s folder, before its pull request · `" + count + "`: your 3 tests, 4 old ones", id: "row-cmd" },
-            { name: "they stay in the repo", t: "every later change runs them too · what changes in the real Databricks is the plan's job", id: "row-stay" },
+            { name: "the tests · tests/warehouses.tftest.hcl", t: "an entry with no `max_clusters` keeps 1 · asking for 3 gives 3 · asking for 5 is refused", wide: runs, id: "row-tests" },
+            { name: "they stay in the repo", t: "whoever changes this code next runs them: a change that breaks `max_clusters` is caught before it merges · the 4 older tests guard other people's options", id: "row-stay" },
+            { name: "what they can't tell", t: "what changes in the real Databricks: that is the plan's job", id: "row-cant" },
           ],
-          titlePhone: "tests, and how to run them" })).from(null);
+          titlePhone: "what your tests prove" })).from(null);
         return;
       }
-      if (b === 7) {
+      if (b === 8) {
         // (D117) the release. The module repo's tag turns to v0.3.0; its thin line to the service pile
         // stays dim (no code asks for the new version); a plan reads both warehouses and finds nothing
         // to change (content/captured-r8/plan-after-module-release.txt). Then the contrast, as a card
@@ -648,7 +691,7 @@
         }
         return;
       }
-      if (b === 8) {
+      if (b === 9) {
         // your new option goes into the code on your branch only: a dashed blue socket
         o.focus("github").desks("github");
         // (D117) the module repo beside it: once answered, a line from it to your branch's card, the version
@@ -684,7 +727,7 @@
           title: "__DECK_REPO_RUNBOOK_TITLE__'s code" })).from("dev");
         return;
       }
-      if (b === 9) {
+      if (b === 10) {
         // your branch's plan: the stack runs your branch's code, and nothing would change
         const AT = 0.3, after = U.seq(p, AT, 1), did = o.didIt();
         o.focus({ github: 1, spacelift: 1, databricks: 0.9, azure: 0.4 });
@@ -725,7 +768,7 @@
         point(o, s, AT, "trigger", after);
         return;
       }
-      if (b === 10) {
+      if (b === 11) {
         // a merge in the runbook repo starts nothing: stillness; then you start the run
         o.focus({ github: 1, spacelift: 1, databricks: 0.6 }).desks("spacelift");
         o.subject(["repo.code", "stack.service"]);
@@ -745,7 +788,7 @@
         if (!pressed) o.screen.pointer("trigger", U.seq(p, 0.4, 0.5), press);
         return;
       }
-      if (b === 11) {
+      if (b === 12) {
         // the new option used: the data science team's entry gains one line, which pins into the now-solid
         // third socket where chapter 2's first thread found nothing (job.1 reversed)
         o.focus("github");

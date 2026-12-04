@@ -96,6 +96,8 @@
       {
         words: "Files in GitHub list what Databricks should have.",
         objective: "Watch: how a file in GitHub becomes a warehouse",
+        // (D121) why files, before how they become a warehouse
+        caption: "In files, every change is seen and reviewed, not a click nobody sees.",
         path3: "all", // (D65) the map: all three stops lit, as the floor names them
         note: "A tool, Terraform, makes Databricks match the files: infrastructure as code. A change starts in GitHub, runs in Spacelift, ends in Databricks.",
         mood: "survey",
@@ -180,7 +182,7 @@
           // repo's makes the warehouse (it read "says how each thing is made", beside "makes each
           // warehouse": a newcomer could not say which of the two repos makes one)
           word: "__DECK_REPO_RUNBOOK_TITLE__",
-          means: "the repo whose code reads each entry and hands it on to be made; every environment, prod included, runs the same code",
+          means: "the repo whose code reads each entry and hands it on to be made; every environment, prod included, runs the same code, so a team writes only an entry",
         }, {
           // (D110) here, where the caption first names it (it was job.2's, two steps after chapter 1's
           // card offers it as an answer). Said without "module", which job.2 still teaches
@@ -212,6 +214,8 @@
       {
         words: "The `data-science` entry is checked, reviewed and merged.",
         objective: "Watch: a pull request, checked then merged",
+        // (D121) why a pull request and a review, before how
+        caption: "Checks and a teammate's review catch a slip before the stacks run it.",
         map: ["go main"], // the minimap (34-map.js, D54)
         // (D106) pull request, branch, merge and `main` said before they are used
         // (D109) the config check was run by you one step before: here it runs again, and the plan is the last check
@@ -272,7 +276,7 @@
         map: ["plan analytics~add:analytics"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.4 and D) the merge's tracked run, on screen (C1.3)
         caption: "Your merge started this tracked run, in __DECK_ENV_DEV__ only: its folder changed.",
-        note: "A run starts with a plan: what Terraform would add, change or destroy to match the files. Nothing is made yet. This one says `1 to add`.",
+        note: "A run starts with a plan: what Terraform would add, change or destroy to match the files. Nothing is made yet, so a mistake is seen before it costs anything. This one says `1 to add`.",
         mood: "spacelift",
         cam: "planBay",
         zone: "spacelift",
@@ -293,7 +297,7 @@
         objective: "Watch: a teammate confirms the plan",
         map: ["go analytics"], // the minimap (34-map.js, D54)
         caption: "`dev-data-science` exists now. About $3.00 an hour (example cost).",
-        note: "The plan waits until a teammate confirms it: no run applies on its own. Then the apply makes `dev-data-science`, __DECK_ENV_DEV__ plus the entry's name. It starts to cost money.",
+        note: "The plan waits until a teammate confirms it, so a second person reads it before anything real changes. Then the apply makes `dev-data-science`, __DECK_ENV_DEV__ plus the entry's name. It starts to cost money.",
         mood: "build",
         cam: "newOne",
         zone: "databricks",
@@ -315,7 +319,7 @@
         words: "Terraform saves a record of what it made.",
         objective: "Watch: the file, record and warehouse match",
         map: ["go none"], // the minimap (34-map.js, D54)
-        note: "The record is called state and is kept in cloud storage. Now the file, the record and the warehouse match. Each plan compares all three.",
+        note: "The record is called state, kept in cloud storage. Without it, Terraform could not tell what it already made. Each plan compares the file, the record and the warehouse.",
         mood: "vault",
         cam: "threeEnds",
         zone: false,

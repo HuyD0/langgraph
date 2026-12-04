@@ -16,7 +16,7 @@
 //       draws them; kept for the proof scene)
 //       sl.group; sl.set(a)
 //   Deck.parts.pullRequest(kit, { size })  (Version 7) a small pull request: an upright sheet with
-//       GitHub's branch mark on its face, standing on a repo's branch line (job.8, job.6, rename.2,
+//       GitHub's branch mark on its face, standing on a repo's branch line (job.9, job.6, rename.2,
 //       end.0: "a small pull request lands on the config repo", "merges", "closes")
 //       pr.group     origin on the ground under the middle of the sheet, its face towards +Z
 //       pr.set(a)    0..1 the whole sheet;  pr.grey(k) 0..1 its rim and mark go grey (closed)

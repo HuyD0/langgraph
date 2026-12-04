@@ -374,7 +374,7 @@ KINDS.linkrow = (d) =>
   // the link on a line of its own, at the right: on a phone it no longer crowds "Proposed run" (job.6)
   (d.link ? '<span class="sc-linkwrap"><span class="sc-link' + (d.link.pressed ? " pressed" : "") + '"' + (d.link.id ? ' data-id="' + attr(d.link.id) + '"' : "") + ">" + esc(d.link.t) + "</span></span>" : "");
 // (Version 7) a line of a file shown on another screen, its number and a piece of it blue (what
-// you typed): { row: "devline", no, t, typed } (job.10's run: dev's line 44 asking for 3 clusters)
+// you typed): { row: "devline", no, t, typed } (job.11's run: dev's line 44 asking for 3 clusters)
 KINDS.devline = (d) => {
   const t = String(d.t || "");
   const lead = /^ */.exec(t)[0].length, body = t.slice(lead);
@@ -639,7 +639,7 @@ SC.editor = function (o) {
     if (ty != null) {
       const lead = /^ */.exec(l.t)[0].length;
       if (ty && typeof ty === "object") {
-        // (review N15) { from: piece, k }: typing goes on from the end of a piece already shown (job.8:
+        // (review N15) { from: piece, k }: typing goes on from the end of a piece already shown (job.9:
         // the line stays whole up to "optional(number, " after the pick, and types the rest)
         const at0 = l.t.indexOf(ty.from), from = at0 < 0 ? lead : at0 + ty.from.length;
         const k = Math.max(0, Math.min(1, ty.k || 0));
@@ -777,7 +777,7 @@ SC.editor = function (o) {
         if (a >= 0) {
           t = full.slice(0, a) + "…" + full.slice(z);
           // (D111) a line still being typed stays so on a phone: what is typed so far, counted in the
-          // elided line (job.8 showed its whole line, the default's value with it, while its question
+          // elided line (job.9 showed its whole line, the default's value with it, while its question
           // was open: the elided line had lost how far it was typed)
           const typing = d.chars != null && d.chars < full.length;
           const n = !typing ? undefined : d.chars <= a ? d.chars : d.chars >= z ? d.chars - (z - a) + 1 : a + 1;
@@ -804,7 +804,7 @@ SC.editor = function (o) {
       return lead > 1 ? Object.assign({}, d, { t: d.t.slice(lead - keep), chars: d.chars == null ? undefined : Math.max(0, d.chars - (lead - keep)) }) : d;
     });
   const phoneFoot = footRow && foot.done ? Object.assign({}, footRow, { t: null }) : footRow;
-  // (review E1) another file's rows a phone shows too (job.8: main.tf's line 163, before and after)
+  // (review E1) another file's rows a phone shows too (job.9: main.tf's line 163, before and after)
   const phoneMore = more.filter((r) => r.phone).map((r) => {
     const m = r._m || {}, cl = r.no != null && m.clip && m.clip[r.no], c = r.no != null ? cutFor(m.cut, r.no) : null;
     let d = m.rows && m.rows[r.no] > 1 ? Object.assign({}, r, { minRows: m.rows[r.no] }) : r;
@@ -1099,8 +1099,8 @@ SC.stack = function (o) {
 //   confirmPlain  (deck 7) Confirm drawn as a plain button, not the filled main one (rename.0,
 //            rename.1: Discard is the move, and Confirm must not look like the way on)
 //   config   { line: 7, add: "max_clusters: 3", id }: a first row with the team's file's line, the
-//            piece `add` blue, on a new line under it (job.10)
-//   plan.ids    { <line>: "<id>" }: ids for plan lines (job.10 "change-max", manual.1
+//            piece `add` blue, on a new line under it (job.11)
+//   plan.ids    { <line>: "<id>" }: ids for plan lines (job.11 "change-max", manual.1
 //               "change-autostop"), for a step's ⊕
 //   plan.plain  { <line>: "words" }: a phone shows the deck's plain words in that line's place, in
 //               its band (rename.0: "`data-science` will be destroyed"); a wide screen the line

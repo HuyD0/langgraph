@@ -1620,7 +1620,8 @@ if (anyModel && !arg("only", "")) {
         if (!g.reached) newError(`goals: goal ${g.n} is never reached (a model entry { at, goal: ${g.n} })`);
       }
       const lens = gl.goals.map((g) => g.steps);
-      const want = [8, 12, 9]; // (D117: chapter 2 gains the module's own step, job.5, and its release, job.7)
+      const want = [8, 13, 9]; // (D121: chapter 2's tests get two steps, job.6 and job.7)
+      // was [8, 12, 9]: (D117: chapter 2 gains the module's own step, job.5, and its release, job.7)
       // was [8, 10, 9]: (D109: chapter 1 gains path.3, how you know the entry is right)
       // was [7, 10, 9]: (D72, D74: chapter 3 gains merge.2, the plan lines that are not yours, and merge.3, a failed run)
       // was [7, 10, 7]: // (Version 8: chapter 2 has the map of where a feature goes and the growth as steps of their own)
