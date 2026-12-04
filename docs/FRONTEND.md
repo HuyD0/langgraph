@@ -198,7 +198,8 @@ its own terms, because it may be watched alone. A new module on the path needs i
 which is committed. `deck/` is a copy of a deck authored elsewhere, so change it there and copy it
 again ([deck/README.md](../deck/README.md)). The deck embeds `page/horizon.js` and
 `page/horizon.css` for its guide, so a change to either needs the deck built again:
-`tests/test_deck.py` runs `node deck/build.mjs --verify` and fails on a stale page.
+`tests/test_deck.py` runs `node deck/build.mjs --verify` and fails on a stale page. How a lead hands
+the deck to someone, and what follows it, is in [DECK_FOR_LEADS.md](DECK_FOR_LEADS.md).
 
 **Add a module or a track.** A module file plus its place in `PATH` or `TRACKS` in
 `modules/__init__.py`; a sprite symbol `s-<lesson id>` in `page/sprite.svg` for each lesson's sticker; `MOD_ICON` for the
