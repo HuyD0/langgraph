@@ -355,7 +355,7 @@ Deck.minutes = function (story, from, to) {
 //              what they are; q, the ask; then the options. sub: a second line under each option,
 //              for options that are names of checks, tools, stacks, repos or places: what that thing
 //              is or looks at, in the codex's words (44 characters or fewer; all of them or none)
-//   A step carries its checks by id: check: ["C1.1", "C1.2"] (job.0's card; job.10 and rename.2, story
+//   A step carries its checks by id: check: ["C1.1", "C1.2"] (job.0's card; job.13 and rename.2, story
 //   steps, show theirs in a sheet); the final card's five are the final check's (final: true).
 //   checkHard: the same card's questions in Hard mode. The page draws them (33-check.js); the picks
 //   stay in the viewer's browser only, under the ids.
@@ -391,7 +391,7 @@ Deck.checks = {
       if (c.show !== undefined && !(Array.isArray(c.show) && c.show.length === c.options.length && c.options.every((_, j) => c.show.includes(j))))
         throw new Error("Deck.checks.define: check " + c.id + ": show lists each option's index once (three options: [2, 0, 1])");
       // (D111) sub: each option's second line, one for every option or none at all (the build checks)
-      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null, sub: Array.isArray(c.sub) ? c.sub.slice() : null });
+      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null, sub: Array.isArray(c.sub) ? c.sub.slice() : null, from: Array.isArray(c.from) ? c.from.slice() : null }); // (D118) from: a spot question's lines, each one's place
       CHECKS.list.push(one);
       CHECKS.byId[c.id] = one;
     }

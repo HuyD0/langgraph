@@ -1,7 +1,12 @@
-# Unit tests for the SQL warehouses. Both databricks providers are mocked, so
-# nothing signs in and no workspace is touched. mock_provider needs Terraform
-# 1.7 or newer; the stacks run 1.5.7, so these tests run in this repo's own
-# checks on a pull request, never in a stack:
+# Unit tests for what this layer does with the teams' warehouses.yml: it reads
+# every entry, names it <env>-<entry>, gives a left-out key its default and
+# passes the result to the workspace module. The rules for the values, and the
+# warehouse itself, are the module's: they are tested in the __DECK_REPO_MODULE_TITLE__.
+#
+# Both databricks providers are mocked, so nothing signs in and no workspace
+# is touched. mock_provider needs Terraform 1.7 or newer; the stacks run
+# 1.5.7, so these tests run in this repo's own checks on a pull request,
+# never in a stack:
 #
 #   terraform init -backend=false && terraform test
 #
@@ -35,16 +40,17 @@ variables {
   uc_storage_url        = "abfss://unity-catalog@dbxdevuc.dfs.core.windows.net"
 }
 
+# The module's output names the warehouses it plans.
 run "one_warehouse_per_entry" {
   command = plan
 
   assert {
-    condition     = length(databricks_sql_endpoint.team) == 2
+    condition     = length(module.workspace.warehouse_ids) == 2
     error_message = "Two entries in the team's warehouses.yml must plan exactly two warehouses."
   }
 
   assert {
-    condition     = sort(keys(databricks_sql_endpoint.team)) == tolist(["dev-data-science", "dev-shared"])
+    condition     = sort(keys(module.workspace.warehouse_ids)) == tolist(["dev-data-science", "dev-shared"])
     error_message = "Each warehouse must be addressed by its name, <env>-<entry>."
   }
 }
@@ -53,12 +59,12 @@ run "name_is_env_then_entry" {
   command = plan
 
   assert {
-    condition     = databricks_sql_endpoint.team["dev-data-science"].name == "dev-data-science"
+    condition     = keys(local.warehouses)[0] == "dev-data-science"
     error_message = "A warehouse must be named <env>-<entry>."
   }
 
   assert {
-    condition     = databricks_sql_endpoint.team["dev-shared"].name == "dev-shared"
+    condition     = keys(local.warehouses)[1] == "dev-shared"
     error_message = "A warehouse must be named <env>-<entry>."
   }
 }
@@ -67,23 +73,12 @@ run "size_and_auto_stop_pass_through" {
   command = plan
 
   assert {
-    condition     = databricks_sql_endpoint.team["dev-data-science"].auto_stop_mins == 10
-    error_message = "auto_stop_mins must reach the warehouse unchanged."
+    condition     = local.warehouses["dev-data-science"].auto_stop_mins == 10
+    error_message = "auto_stop_mins must reach the module unchanged."
   }
 
   assert {
-    condition     = databricks_sql_endpoint.team["dev-data-science"].cluster_size == "2X-Small"
-    error_message = "size must reach the warehouse as cluster_size."
+    condition     = local.warehouses["dev-data-science"].size == "2X-Small"
+    error_message = "size must reach the module unchanged."
   }
-}
-
-# 0 means "never stop" to Databricks. The precondition must stop the plan.
-run "auto_stop_zero_is_refused" {
-  command = plan
-
-  variables {
-    config_dir = "tests/fixtures/auto-stop-zero"
-  }
-
-  expect_failures = [terraform_data.config_checks]
 }

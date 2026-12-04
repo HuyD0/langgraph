@@ -1,5 +1,5 @@
 SAMPLE OUTPUT: written by hand in Terraform's own format; Terraform cannot print apply lines without a workspace. Stands for: terraform apply of the confirmed plan in plan-remove.txt.
-databricks_sql_endpoint.team["dev-data-science"]: Destroying... [id=0000000000000002]
-databricks_sql_endpoint.team["dev-data-science"]: Destruction complete after 1s
+module.workspace.databricks_sql_endpoint.team["dev-data-science"]: Destroying... [id=0000000000000002]
+module.workspace.databricks_sql_endpoint.team["dev-data-science"]: Destruction complete after 1s
 
 Apply complete! Resources: 0 added, 0 changed, 1 destroyed.

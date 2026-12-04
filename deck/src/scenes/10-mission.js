@@ -37,7 +37,7 @@
           title: "You've joined the AI/ML platform team.",
           rows: [
             "Teams use Databricks to query data and build models. Your team sets up and runs what they use, like SQL warehouses (compute that answers a team's SQL queries), and changes it only through code.",
-            "**Your two tasks:** first, give the data science team a SQL warehouse. Second, add an option a team can ask for, so its warehouse can add clusters (more groups of machines) when many queries are waiting.",
+            "**Your two tasks:** first, give the data science team a SQL warehouse. Second, add an option teams can ask for, in three places, so a busy warehouse can add clusters (more groups of machines).",
           ],
           lead: "**By the end you'll know**",
           how: "About 12 minutes. Tap Next or swipe to go on. When something glows, tap it. ⊕ marks an optional extra.",

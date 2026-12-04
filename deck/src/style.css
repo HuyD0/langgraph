@@ -2189,6 +2189,9 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 .ck-opts.ck-spot button, #card .ck-opts.ck-spot button { justify-content: flex-start; text-align: left; min-height: 44px; padding: 6px 12px; white-space: pre; }
 .ck-opts.ck-spot code, .ck-ctx { font: 500 13px/1.45 var(--mono); white-space: pre; overflow-wrap: normal; tab-size: 2; color: var(--fg); background: none; }
 @media (max-width: 760px) { .ck-opts.ck-spot code, .ck-ctx { font-size: 12px; } }
+/* (D118) a tap-the-line question whose lines come from several places: each line's place, small, over it */
+.ck-ln { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
+.ck-from { font: 600 11px/1.3 var(--mono); letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
 /* (D105) options with a long name that must not break (a path) stand one a row, even in a card's row of three */
 #card .ck-opts.ck-stack, .ck-opts.ck-stack { grid-template-columns: 1fr; }
 .ck-nw { white-space: nowrap; }

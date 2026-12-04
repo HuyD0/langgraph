@@ -1396,7 +1396,7 @@ UI.rects = function () {
     for (const el of choice.querySelectorAll("button, .why, .lead, .face")) add("choice." + i++, "choice", el, el.tagName === "BUTTON" || el.classList.contains("why") || el.classList.contains("face"));
     // (D112) a question's whole card (kind "qcard"): its situation, its lines and its ask are words to
     // read too, so the page's labels keep off all of it. Only its buttons and its why were listed, and
-    // on a phone a scene label was laid across the situation ("config repo · YAML" over job.5's)
+    // on a phone a scene label was laid across the situation ("config repo · YAML" over job.9's)
     if (choice.dataset.kind === "predict") add("qcard", "qcard", choice, true);
   }
   if (!document.body.classList.contains("no-notes") && !document.body.classList.contains("picked")) add("note", "note", $("note"));

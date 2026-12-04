@@ -1,4 +1,4 @@
-# terraform test -verbose -test-directory=plans -filter=plans/lost-state.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 4-372 of example/_capture/raw/plan-lost-state.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/lost-state.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 4-367 of example/_capture/raw/plan-lost-state.log, unchanged.
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   + create
@@ -30,54 +30,6 @@ Terraform will perform the following actions:
       + storage_root                   = "abfss://unity-catalog@dbxdevuc.dfs.core.windows.net"
       + updated_at                     = (known after apply)
       + updated_by                     = (known after apply)
-    }
-
-  # databricks_cluster_policy.single_node will be created
-  + resource "databricks_cluster_policy" "single_node" {
-      + definition = jsonencode(
-            {
-              + autotermination_minutes                       = {
-                  + defaultValue = 15
-                  + maxValue     = 20
-                  + type         = "range"
-                }
-              + "custom_tags.ResourceClass"                   = {
-                  + hidden = true
-                  + type   = "fixed"
-                  + value  = "SingleNode"
-                }
-              + data_security_mode                            = {
-                  + type  = "fixed"
-                  + value = "SINGLE_USER"
-                }
-              + node_type_id                                  = {
-                  + defaultValue = "Standard_DS3_v2"
-                  + type         = "allowlist"
-                  + values       = [
-                      + "Standard_DS3_v2",
-                      + "Standard_D4ds_v4",
-                    ]
-                }
-              + num_workers                                   = {
-                  + hidden = true
-                  + type   = "fixed"
-                  + value  = 0
-                }
-              + "spark_conf.spark.databricks.cluster.profile" = {
-                  + hidden = true
-                  + type   = "fixed"
-                  + value  = "singleNode"
-                }
-              + "spark_conf.spark.master"                     = {
-                  + hidden = true
-                  + type   = "fixed"
-                  + value  = "local[*, 4]"
-                }
-            }
-        )
-      + id         = (known after apply)
-      + name       = "dev-single-node"
-      + policy_id  = (known after apply)
     }
 
   # databricks_external_location.this will be created
@@ -207,18 +159,6 @@ Terraform will perform the following actions:
       + workspace_id = 1000000000000000
     }
 
-  # databricks_permissions.policy_users will be created
-  + resource "databricks_permissions" "policy_users" {
-      + cluster_policy_id = (known after apply)
-      + id                = (known after apply)
-      + object_type       = (known after apply)
-
-      + access_control {
-          + group_name       = "dbx-dev-users"
-          + permission_level = "CAN_USE"
-        }
-    }
-
   # databricks_schema.this["curated"] will be created
   + resource "databricks_schema" "this" {
       + catalog_name                   = "dev"
@@ -253,7 +193,83 @@ Terraform will perform the following actions:
       + schema_id                      = (known after apply)
     }
 
-  # databricks_sql_endpoint.team["dev-data-science"] will be created
+  # databricks_storage_credential.this will be created
+  + resource "databricks_storage_credential" "this" {
+      + comment               = "Access Connector MSI for the dev catalog storage"
+      + id                    = (known after apply)
+      + isolation_mode        = (known after apply)
+      + metastore_id          = (known after apply)
+      + name                  = "dev-ac-credential"
+      + owner                 = "dbx-dev-admins"
+      + storage_credential_id = (known after apply)
+
+      + azure_managed_identity {
+          + access_connector_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-databricks-dbx-dev/providers/Microsoft.Databricks/accessConnectors/dbx-dev-ac"
+          + credential_id       = (known after apply)
+        }
+    }
+
+  # module.workspace.databricks_cluster_policy.single_node will be created
+  + resource "databricks_cluster_policy" "single_node" {
+      + definition = jsonencode(
+            {
+              + autotermination_minutes                       = {
+                  + defaultValue = 15
+                  + maxValue     = 20
+                  + type         = "range"
+                }
+              + "custom_tags.ResourceClass"                   = {
+                  + hidden = true
+                  + type   = "fixed"
+                  + value  = "SingleNode"
+                }
+              + data_security_mode                            = {
+                  + type  = "fixed"
+                  + value = "SINGLE_USER"
+                }
+              + node_type_id                                  = {
+                  + defaultValue = "Standard_DS3_v2"
+                  + type         = "allowlist"
+                  + values       = [
+                      + "Standard_DS3_v2",
+                      + "Standard_D4ds_v4",
+                    ]
+                }
+              + num_workers                                   = {
+                  + hidden = true
+                  + type   = "fixed"
+                  + value  = 0
+                }
+              + "spark_conf.spark.databricks.cluster.profile" = {
+                  + hidden = true
+                  + type   = "fixed"
+                  + value  = "singleNode"
+                }
+              + "spark_conf.spark.master"                     = {
+                  + hidden = true
+                  + type   = "fixed"
+                  + value  = "local[*, 4]"
+                }
+            }
+        )
+      + id         = (known after apply)
+      + name       = "dev-single-node"
+      + policy_id  = (known after apply)
+    }
+
+  # module.workspace.databricks_permissions.policy_users will be created
+  + resource "databricks_permissions" "policy_users" {
+      + cluster_policy_id = (known after apply)
+      + id                = (known after apply)
+      + object_type       = (known after apply)
+
+      + access_control {
+          + group_name       = "dbx-dev-users"
+          + permission_level = "CAN_USE"
+        }
+    }
+
+  # module.workspace.databricks_sql_endpoint.team["dev-data-science"] will be created
   + resource "databricks_sql_endpoint" "team" {
       + auto_stop_mins            = 10
       + cluster_size              = "2X-Small"
@@ -295,7 +311,7 @@ Terraform will perform the following actions:
         }
     }
 
-  # databricks_sql_endpoint.team["dev-shared"] will be created
+  # module.workspace.databricks_sql_endpoint.team["dev-shared"] will be created
   + resource "databricks_sql_endpoint" "team" {
       + auto_stop_mins            = 10
       + cluster_size              = "2X-Small"
@@ -337,28 +353,7 @@ Terraform will perform the following actions:
         }
     }
 
-  # databricks_storage_credential.this will be created
-  + resource "databricks_storage_credential" "this" {
-      + comment               = "Access Connector MSI for the dev catalog storage"
-      + id                    = (known after apply)
-      + isolation_mode        = (known after apply)
-      + metastore_id          = (known after apply)
-      + name                  = "dev-ac-credential"
-      + owner                 = "dbx-dev-admins"
-      + storage_credential_id = (known after apply)
-
-      + azure_managed_identity {
-          + access_connector_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-databricks-dbx-dev/providers/Microsoft.Databricks/accessConnectors/dbx-dev-ac"
-          + credential_id       = (known after apply)
-        }
-    }
-
-  # terraform_data.config_checks will be created
-  + resource "terraform_data" "config_checks" {
-      + id = (known after apply)
-    }
-
-Plan: 20 to add, 0 to change, 0 to destroy.
+Plan: 19 to add, 0 to change, 0 to destroy.
 
 Changes to Outputs:
   + catalog_name        = "dev"

@@ -1,0 +1,5 @@
+# terraform test -verbose -test-directory=plans -filter=plans/option-added.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 374-377 of example/_capture/raw/foundation-plan-option-added.log, unchanged.
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.

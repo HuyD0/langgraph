@@ -29,6 +29,13 @@ folder's README has the three lines that give the check its own Python.)
 
 Exit codes: 0 = all keys known, 1 = unknown or missing keys or placeholders,
 2 = could not read the runbook (wrong --runbook path).
+
+What it cannot see
+    It reads the __DECK_REPO_RUNBOOK_TITLE__'s code only. The service layer hands each
+    warehouse to the workspace module, which takes only the keys its
+    variables.tf lists, at the version the layer asks for. A key the layer
+    reads but that version does not list passes this check, and is then left
+    out with no error. So read the plan: it must show the change you asked for.
 """
 
 import argparse

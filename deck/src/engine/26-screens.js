@@ -374,7 +374,7 @@ KINDS.linkrow = (d) =>
   // the link on a line of its own, at the right: on a phone it no longer crowds "Proposed run" (job.6)
   (d.link ? '<span class="sc-linkwrap"><span class="sc-link' + (d.link.pressed ? " pressed" : "") + '"' + (d.link.id ? ' data-id="' + attr(d.link.id) + '"' : "") + ">" + esc(d.link.t) + "</span></span>" : "");
 // (Version 7) a line of a file shown on another screen, its number and a piece of it blue (what
-// you typed): { row: "devline", no, t, typed } (job.8's run: dev's line 44 asking for 3 clusters)
+// you typed): { row: "devline", no, t, typed } (job.11's run: dev's line 44 asking for 3 clusters)
 KINDS.devline = (d) => {
   const t = String(d.t || "");
   const lead = /^ */.exec(t)[0].length, body = t.slice(lead);
@@ -430,18 +430,23 @@ SC.FILES = {
   "foundation-main": "example/runbook-repo/stack-types/databricks-foundation/main.tf",
   "foundation-main-before": "example/before/runbook-repo/stack-types/databricks-foundation/main.tf",
   "foundation-variables": "example/runbook-repo/stack-types/databricks-foundation/variables.tf",
+  // (D115) the service layer calls the workspace module: main.tf's line 135 asks for its version
+  // (v0.2.1 before chapter 2's change, v0.3.0 after), line 147 hands it the warehouses
   "service-main": "example/runbook-repo/stack-types/databricks-service/main.tf",
   "service-main-before": "example/before/runbook-repo/stack-types/databricks-service/main.tf",
-  // (Version 8) the service layer's new setting, max_clusters (job.2, job.3)
   "service-variables": "example/runbook-repo/stack-types/databricks-service/variables.tf",
   // (D62) the layer reads the YAML itself: the new option is a line of config.tf
   "service-config": "example/runbook-repo/stack-types/databricks-service/config.tf",
   "service-config-before": "example/before/runbook-repo/stack-types/databricks-service/config.tf",
   "service-tests": "example/runbook-repo/stack-types/databricks-service/tests/warehouses.tftest.hcl",
+  // (D115) the workspace module: what a warehouse may carry and the rules for its values
+  // (variables.tf), the warehouse itself (warehouses.tf); "-before" is the module at v0.2.1
   "module-variables": "example/module-repo/variables.tf",
-  "module-workspace": "example/module-repo/workspace.tf",
+  "module-variables-before": "example/before/module-repo/variables.tf",
+  "module-warehouses": "example/module-repo/warehouses.tf",
+  "module-warehouses-before": "example/before/module-repo/warehouses.tf",
   "module-changelog": "example/module-repo/CHANGELOG.md",
-  "module-tests": "example/module-repo/tests/validations.tftest.hcl",
+  "module-tests": "example/module-repo/tests/warehouses.tftest.hcl",
 };
 // the four repos: the words on screen, and the GitHub names (content/FACTS-R8.md section 1)
 const REPO_WORDS = { "config-repo": "__DECK_REPO_CONFIG_TITLE__", "admin-wrapper": "__DECK_REPO_ADMIN_TITLE__", "runbook-repo": "__DECK_REPO_RUNBOOK_TITLE__", "module-repo": "__DECK_REPO_MODULE_TITLE__" };
@@ -527,6 +532,7 @@ const strip = (rows) => rows.map((r) => {
   const o = Object.assign({}, r);
   delete o._part;
   delete o._full;
+  delete o._m;
   return o;
 });
 function done(spec) {
@@ -582,7 +588,11 @@ SC.ticket = function (o) {
 //            ("dynamic \"…_compliance\" {"), or [a, b]: everything between the first a and the
 //            last b ({ 118: ["\"", "\""] }: description = "…")
 //   more     rows under the code, wide only: lines of another source (a test's result, a CHANGELOG
-//            line), by number, never retyped; head: "CHANGELOG.md" puts a dim row naming it above them
+//            line), by number, never retyped; head: "CHANGELOG.md" puts a dim row naming it above them.
+//            phone: true shows them on a phone too (headPhone: false: without the head, where the
+//            title bar names the other file). (D115) trim, cut, clip and rows as the code's own,
+//            by line number; dim: true or a list of line numbers; elide: { 135: ['"', "?ref="] }
+//            at every size: what stands between the two pieces gives way to "…"
 //   tree     the repo's file list beside the code (wide): the repo, the branch when one is given,
 //            the file's folder and its neighbours. false: none
 //   foot     the person row under the code: warehouses.yml has "you" · "on branch …" unless foot: null;
@@ -629,7 +639,7 @@ SC.editor = function (o) {
     if (ty != null) {
       const lead = /^ */.exec(l.t)[0].length;
       if (ty && typeof ty === "object") {
-        // (review N15) { from: piece, k }: typing goes on from the end of a piece already shown (job.5:
+        // (review N15) { from: piece, k }: typing goes on from the end of a piece already shown (job.9:
         // the line stays whole up to "optional(number, " after the pick, and types the rest)
         const at0 = l.t.indexOf(ty.from), from = at0 < 0 ? lead : at0 + ty.from.length;
         const k = Math.max(0, Math.min(1, ty.k || 0));
@@ -678,9 +688,25 @@ SC.editor = function (o) {
     // head: a dim row naming the other source above its lines ("CHANGELOG.md"), so its line numbers
     // are not read as the file's own
     // (review E1) phone: true shows them on a phone too; mark ("-" | "+") and gloss ({ no: words }) as the code's
-    if (m.head) more.push({ t: m.head, dim: true, phone: !!m.phone, _part: "more" });
+    // (D115) headPhone: false keeps the head off a phone; a line of another source may be trimmed,
+    // cut and clipped as the code's own lines are (path.3: the module repo's two rules)
+    if (m.head) more.push({ t: m.head, dim: true, phone: !!m.phone && m.headPhone !== false, _part: "more" });
     for (const l of lines(m.source, m.lines || null, { numbers: m.numbers })) {
-      const r = { t: l.t, no: l.no, dim: m.dim || l.dim, typed: m.typed || undefined, phone: !!m.phone, _part: "more" };
+      // the "⋯" between two of its lines that do not meet: wide only, as the code's own
+      if (l.no == null && l.t === "⋯") {
+        more.push({ t: l.t, dim: true, _part: "more" });
+        continue;
+      }
+      const tr = m.trim && m.trim[l.no], ti = tr ? l.t.indexOf(tr) : -1;
+      const dimmed = Array.isArray(m.dim) ? m.dim.indexOf(l.no) >= 0 : m.dim;
+      const r = { t: ti >= 0 ? l.t.slice(0, ti + tr.length) + " …" : l.t, no: l.no, dim: dimmed || l.dim, typed: m.typed || undefined, phone: !!m.phone, _part: "more", _full: l.t, _m: m };
+      // elide: [a, b]: at every size, what stands between the first a and the last b gives way to
+      // "…" (a module's source line: source = "…?ref=v0.3.0")
+      const el = m.elide && m.elide[l.no];
+      if (Array.isArray(el)) {
+        const i = l.t.indexOf(el[0]), j = l.t.lastIndexOf(el[1]);
+        if (i >= 0 && j > i) r.t = r._full = l.t.slice(0, i + el[0].length) + "…" + l.t.slice(j);
+      }
       if (m.mark) r.mark = m.mark;
       if (m.gloss && m.gloss[l.no]) r.gloss = m.gloss[l.no];
       if (m.id) r.id = m.id + "-" + l.no;
@@ -751,7 +777,7 @@ SC.editor = function (o) {
         if (a >= 0) {
           t = full.slice(0, a) + "…" + full.slice(z);
           // (D111) a line still being typed stays so on a phone: what is typed so far, counted in the
-          // elided line (job.5 showed its whole line, the default's value with it, while its question
+          // elided line (job.9 showed its whole line, the default's value with it, while its question
           // was open: the elided line had lost how far it was typed)
           const typing = d.chars != null && d.chars < full.length;
           const n = !typing ? undefined : d.chars <= a ? d.chars : d.chars >= z ? d.chars - (z - a) + 1 : a + 1;
@@ -778,8 +804,20 @@ SC.editor = function (o) {
       return lead > 1 ? Object.assign({}, d, { t: d.t.slice(lead - keep), chars: d.chars == null ? undefined : Math.max(0, d.chars - (lead - keep)) }) : d;
     });
   const phoneFoot = footRow && foot.done ? Object.assign({}, footRow, { t: null }) : footRow;
-  // (review E1) another file's rows a phone shows too (job.5: main.tf's line 163, before and after)
-  const phoneMore = more.filter((r) => r.phone).map((r) => (o.squeeze && r.t ? Object.assign({}, r, { t: r.t.replace(/(\S) {2,}(?=\S)/g, "$1 ").replace(/^ +/, "") }) : r));
+  // (review E1) another file's rows a phone shows too (job.9: main.tf's line 163, before and after)
+  const phoneMore = more.filter((r) => r.phone).map((r) => {
+    const m = r._m || {}, cl = r.no != null && m.clip && m.clip[r.no], c = r.no != null ? cutFor(m.cut, r.no) : null;
+    let d = m.rows && m.rows[r.no] > 1 ? Object.assign({}, r, { minRows: m.rows[r.no] }) : r;
+    if (cl || c) {
+      // (from the whole line: a trim for the wide screen does not cut what a phone shows)
+      let x = r._full != null ? r._full : r.t;
+      const i = cl ? x.indexOf(cl) : -1;
+      if (i >= 0) x = x.slice(0, i + cl.length) + " …";
+      if (c) x = cutText(x, c === true ? null : c);
+      return Object.assign({}, d, { t: x });
+    }
+    return o.squeeze && d.t ? Object.assign({}, d, { t: d.t.replace(/(\S) {2,}(?=\S)/g, "$1 ").replace(/^ +/, "") }) : d;
+  });
   const phone = phoneCode.concat(phoneMore, phoneFoot ? [phoneFoot] : []);
   const title = o.title || "editor · " + fileTitle(key);
   const titlePhone = o.titlePhone || (title.length <= 44 ? title : fileTitle(key, 44));
@@ -1033,7 +1071,7 @@ SC.stack = function (o) {
 //     head: { title, by, pill } | false, phone: [part names] }
 //   stack    "dev-databricks-service" (default) or "dev-databricks-foundation" (Deck.screens.WORDS.foundation)
 //   plan.mistake  the creature's mark beside that line, wide only (phoneMark: true on a phone too)
-//   plan     any capture: plan-create, plan-hand-change-analytics, foundation-plan-pin-moved,
+//   plan     any capture: plan-create, plan-hand-change-analytics, plan-max-clusters-lost,
 //            foundation-plan-feature-on, sample-foundation-plan-replace ... A plan that says
 //            "No changes." runs Planning › Finished (nothing to confirm). A capture of sample output
 //            adds the tag "sample output"
@@ -1061,8 +1099,8 @@ SC.stack = function (o) {
 //   confirmPlain  (deck 7) Confirm drawn as a plain button, not the filled main one (rename.0,
 //            rename.1: Discard is the move, and Confirm must not look like the way on)
 //   config   { line: 7, add: "max_clusters: 3", id }: a first row with the team's file's line, the
-//            piece `add` blue, on a new line under it (job.8)
-//   plan.ids    { <line>: "<id>" }: ids for plan lines (job.8 "change-max", manual.1
+//            piece `add` blue, on a new line under it (job.11)
+//   plan.ids    { <line>: "<id>" }: ids for plan lines (job.11 "change-max", manual.1
 //               "change-autostop"), for a step's ⊕
 //   plan.plain  { <line>: "words" }: a phone shows the deck's plain words in that line's place, in
 //               its band (rename.0: "`data-science` will be destroyed"); a wide screen the line
@@ -1296,7 +1334,7 @@ SC.stateFile = function (o) {
     { t: '  "version": 4,', _part: "version" },
     { t: '  "serial": ' + (o.serial == null ? 12 : o.serial) + ",", id: "serial", _part: "serial" },
     { t: '  "resources": [', _part: "res" },
-    { t: '    { "type": "databricks_sql_endpoint", "name": "team",', _part: "type" },
+    { t: '    { "module": "module.workspace", "type": "databricks_sql_endpoint", "name": "team",', _part: "type" },
     { t: '      "instances": [', _part: "inst" },
   ];
   const hot = o.hot != null ? o.hot : null;

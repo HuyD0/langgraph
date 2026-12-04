@@ -1,24 +1,17 @@
 # terraform test   (Terraform v1.17.1, ran offline: providers from a folder on disk, no network, no workspace)
-tests/validations.tftest.hcl... in progress
-  run "defaults_plan_succeeds"... pass
-  run "nat_gateway_can_be_disabled"... pass
-  run "vnet_injection_off_creates_no_network"... pass
-  run "rejects_vnet_injection_without_cidr"... pass
-  run "explicit_storage_account_name_wins"... pass
-  run "derived_storage_account_name_is_truncated_to_24"... pass
-  run "rejects_invalid_sku"... pass
-  run "rejects_vnet_too_small_for_databricks_subnets"... pass
-  run "rejects_malformed_cidr"... pass
-  run "rejects_workspace_name_with_uppercase_or_underscore"... pass
-  run "rejects_workspace_name_too_long_for_storage_slug"... pass
-  run "rejects_nat_idle_timeout_out_of_range"... pass
-  run "rejects_invalid_storage_account_name"... pass
-  run "rejects_invalid_replication_type"... pass
-  run "enhanced_security_monitoring_off_by_default"... pass
-  run "enhanced_security_monitoring_can_be_enabled"... pass
-  run "rejects_enhanced_security_monitoring_without_premium"... pass
-tests/validations.tftest.hcl... tearing down
-tests/validations.tftest.hcl... pass
+tests/policy.tftest.hcl... in progress
+  run "policy_is_single_node_with_the_limits_given"... pass
+tests/policy.tftest.hcl... tearing down
+tests/policy.tftest.hcl... pass
+tests/warehouses.tftest.hcl... in progress
+  run "one_warehouse_per_key"... pass
+  run "size_and_auto_stop_reach_the_warehouse"... pass
+  run "auto_stop_zero_is_refused"... pass
+  run "max_clusters_defaults_to_one"... pass
+  run "max_clusters_passes_through"... pass
+  run "max_clusters_above_four_is_refused"... pass
+tests/warehouses.tftest.hcl... tearing down
+tests/warehouses.tftest.hcl... pass
 
-Success! 17 passed, 0 failed.
+Success! 7 passed, 0 failed.
 [exit code 0]

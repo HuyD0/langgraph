@@ -18,7 +18,7 @@ locals {
   max_autotermination_minutes = local.cfg.max_autotermination_minutes
   config_tags                 = local.cfg.tags
 
-  # Teams: every folder with a team.yml. The team's name tags its warehouses.
+  # Teams: every folder with a team.yml. A team is registered before it has warehouses.
   team_names = {
     for f in fileset(var.config_dir, "*/team.yml") :
     dirname(f) => yamldecode(file("${var.config_dir}/${f}")).name
@@ -39,33 +39,6 @@ locals {
   ]...)
 }
 
-# The checks the variables' validation blocks used to make. A resource's
-# precondition stops the plan with an error; a check block would only warn.
-# The size is checked here too, though the provider also refuses a size it does not know.
-resource "terraform_data" "config_checks" {
-  lifecycle {
-    precondition {
-      condition = alltrue([
-        for w in values(local.warehouses) : contains(
-          ["2X-Small", "X-Small", "Small", "Medium", "Large", "X-Large", "2X-Large", "3X-Large", "4X-Large", "5X-Large"],
-          w.size,
-        )
-      ])
-      error_message = "Each warehouse's size must be one of: 2X-Small, X-Small, Small, Medium, Large, X-Large, 2X-Large, 3X-Large, 4X-Large, 5X-Large."
-    }
-
-    # To Databricks, 0 means "never stop": the warehouse would run, and cost,
-    # all night. The lowest value allowed here is 1.
-    precondition {
-      condition     = alltrue([for w in values(local.warehouses) : w.auto_stop_mins >= 1 && w.auto_stop_mins <= 120])
-      error_message = "Each warehouse's auto_stop_mins must be between 1 and 120. 0 would mean the warehouse never stops."
-    }
-
-    # max_clusters: each extra cluster is billed while it runs, so the platform
-    # allows at most 4. Left out, it is 1.
-    precondition {
-      condition     = alltrue([for w in values(local.warehouses) : w.max_clusters >= 1 && w.max_clusters <= 4])
-      error_message = "Each warehouse's max_clusters must be between 1 and 4. Leave it out for 1."
-    }
-  }
-}
+# This file reads each entry and gives a left-out key its default. Which
+# attributes a warehouse may carry, and the rules for their values, are in the
+# workspace module's variables.tf, at the version main.tf asks for.

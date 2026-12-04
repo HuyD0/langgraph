@@ -122,56 +122,32 @@ resource "databricks_grant" "schema_users" {
   depends_on = [databricks_mws_permission_assignment.users]
 }
 
-# ── Compute guardrails ────────────────────────────────────────────────────────
+# ── What the workspace holds: the compute policy and the SQL warehouses ───────
 
-# People create their own clusters, under this policy: single-node only, short
-# auto-termination, node types inside the quota.
-resource "databricks_cluster_policy" "single_node" {
-  name = "${local.env}-single-node"
-  definition = jsonencode({
-    "spark_conf.spark.databricks.cluster.profile" = { type = "fixed", value = "singleNode", hidden = true }
-    "spark_conf.spark.master"                     = { type = "fixed", value = "local[*, 4]", hidden = true }
-    "custom_tags.ResourceClass"                   = { type = "fixed", value = "SingleNode", hidden = true }
-    "num_workers"                                 = { type = "fixed", value = 0, hidden = true }
-    "node_type_id"                                = { type = "allowlist", values = local.allowed_node_types, defaultValue = local.allowed_node_types[0] }
-    "autotermination_minutes"                     = { type = "range", maxValue = local.max_autotermination_minutes, defaultValue = min(15, local.max_autotermination_minutes) }
-    "data_security_mode"                          = { type = "fixed", value = "SINGLE_USER" }
-  })
-  depends_on = [databricks_mws_permission_assignment.deployer]
-}
+# The workspace module (the __DECK_REPO_MODULE_TITLE__) makes the single-node compute
+# policy and one SQL warehouse per entry in each team's warehouses.yml (see
+# config.tf). Adding an entry adds a warehouse; taking one out removes that
+# warehouse. The module is written once and used here at a version.
+# Pinned by tag on purpose. Upgrading = change the ref by pull request, read
+# that branch's plan before the merge, then run each stack. Rolling back =
+# revert the ref.
+module "workspace" {
+  source = "git::https://github.com/example-org/__DECK_REPO_MODULE_NAME__.git?ref=v0.2.1"
 
-resource "databricks_permissions" "policy_users" {
-  cluster_policy_id = databricks_cluster_policy.single_node.id
+  env                         = local.env
+  user_group                  = local.user_group
+  allowed_node_types          = local.allowed_node_types
+  max_autotermination_minutes = local.max_autotermination_minutes
+  tags                        = local.tags
 
-  access_control {
-    group_name       = local.user_group
-    permission_level = "CAN_USE"
-  }
-  depends_on = [databricks_mws_permission_assignment.users]
-}
+  # Each warehouse as config.tf read it. The module takes only the attributes
+  # that its variables.tf lists at this version. Any other attribute (here:
+  # team) is left out with no error, so a new option needs the version of the
+  # module that lists it.
+  warehouses = local.warehouses
 
-# ── SQL warehouses ────────────────────────────────────────────────────────────
-
-# One SQL warehouse per entry in each team's warehouses.yml (see config.tf).
-# Adding an entry adds a warehouse; taking one out removes that warehouse.
-resource "databricks_sql_endpoint" "team" {
-  for_each = local.warehouses
-
-  name                      = each.key
-  cluster_size              = each.value.size
-  min_num_clusters          = 1
-  max_num_clusters          = 1
-  auto_stop_mins            = each.value.auto_stop_mins
-  enable_serverless_compute = true
-  warehouse_type            = "PRO"
-  tags {
-    dynamic "custom_tags" {
-      for_each = local.tags
-      content {
-        key   = custom_tags.key
-        value = custom_tags.value
-      }
-    }
-  }
-  depends_on = [databricks_mws_permission_assignment.deployer]
+  depends_on = [
+    databricks_mws_permission_assignment.deployer,
+    databricks_mws_permission_assignment.users,
+  ]
 }
