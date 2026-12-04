@@ -19,3 +19,18 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # The two images the deck's own container image is built from (deploy/deck/Dockerfile). Each is
+  # named by its exact contents, so a newer one, with its security fixes, arrives here as a pull
+  # request; merging it publishes the deck's image again (.github/workflows/deck-image.yml).
+  - package-ecosystem: "docker"
+    directory: "/deploy/deck"
+    schedule:
+      interval: "monthly"
+    groups:
+      deck-image:
+        patterns: ["*"]
+    ignore:
+      # Python only runs a 60-line script while the image is built: a newer 3.12 is welcome,
+      # a move to 3.13 or later is noise.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

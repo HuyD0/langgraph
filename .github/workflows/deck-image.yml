@@ -1,0 +1,109 @@
+name: deck image
+
+# The platform deck's own container image (deploy/deck/README.md): one web page behind a small
+# web server, for a host such as Azure Container Apps.
+#
+# - A pull request that touches the deck's page or the image's files builds the image and reads
+#   the page back from it (deploy/deck/check.sh). Nothing is published.
+# - A push to main does the same, then publishes the image to this account's GitHub Container
+#   Registry: ghcr.io/<owner, lower case>/daily-drill-deck, under two names: "latest" (always the
+#   newest) and one of its own (the commit and the run's number), so no two builds share a name.
+#
+# Nothing here signs in to Azure or deploys. Pointing a container app at a new image stays a
+# command you run yourself.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "src/drill/content/deck.html"
+      - "src/drill/server/wrapper.py"
+      - "deploy/deck/**"
+      - ".github/workflows/deck-image.yml"
+  pull_request:
+    paths:
+      - "src/drill/content/deck.html"
+      - "src/drill/server/wrapper.py"
+      - "deploy/deck/**"
+      - ".github/workflows/deck-image.yml"
+  workflow_dispatch:
+
+# Read-only unless a job below asks for more.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image, start it, read the page back
+        run: sh deploy/deck/check.sh
+
+  publish:
+    # Only from main, and only once the check above passed. A pull request never publishes.
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write   # to push the image to ghcr.io
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image and push it to ghcr.io
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # A work copy (an UPSTREAM file at the top, docs/PORTING.md) has its own deck with its
+          # own words; this image holds the public one, so only the public repository publishes it.
+          if [ -f UPSTREAM ]; then
+            echo "A work copy: the deck's image is not published from here." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # An image's name must be lower case, and an account's name may not be.
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          image="ghcr.io/$owner/daily-drill-deck"
+          # The commit, then this run's number: publishing the same commit again gets a new name.
+          tag="$(printf '%s' "$GITHUB_SHA" | cut -c1-12)-$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+
+          # The "source" label links the image to this repository on GitHub. The others replace
+          # what the nginx image says about itself (its own title, version and licence).
+          docker build -f deploy/deck/Dockerfile \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$tag" \
+            --label "org.opencontainers.image.title=daily-drill-deck" \
+            --label "org.opencontainers.image.licenses=" \
+            --label "org.opencontainers.image.description=The platform deck: one web page behind a small web server" \
+            -t "$image:$tag" -t "$image:latest" .
+
+          printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image:$tag"
+          docker push "$image:latest"
+
+          {
+            echo "### The deck's image is published"
+            echo
+            echo "The newest deck, whichever it is (what deploy/deck/README.md step 3 uses):"
+            echo
+            echo "\`$image:latest\`"
+            echo
+            echo "This exact deck:"
+            echo
+            echo "\`$image:$tag\`"
+            echo
+            echo "A container app made with the first name shows this deck by itself, after its next sleep."
+            echo "To switch to it right now (deploy/deck/README.md, step 4), with your resource group's name in place of \`<group>\`:"
+            echo
+            echo '```'
+            echo "az containerapp update --name deck --resource-group <group> --image $image:$tag"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

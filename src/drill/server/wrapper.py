@@ -1,0 +1,63 @@
+"""The wrapper a page is served in: the doctype, the charset and the phone viewport line around
+the page's own text.
+
+The pages in ``src/drill/content/`` (and the built one in ``dist/``) carry no ``<html>`` or
+``<head>`` of their own, because claude.ai adds them when it publishes a page. Two things here add
+the same ones, so the page looks the same wherever it is opened:
+
+- drill-server, for every page it serves (:mod:`drill.server.api`)
+- the platform deck's own container image (``deploy/deck/Dockerfile``), which runs this file by
+  its path, with nothing installed::
+
+      python src/drill/server/wrapper.py src/drill/content/deck.html > index.html
+
+So this file imports nothing but Python's standard library, and nothing from the rest of the
+package (``tests/test_deck_image.py`` checks).
+"""
+
+from __future__ import annotations
+
+import sys
+
+# claude.ai wraps the page in a skeleton like this when it publishes it; serving the same
+# wrapper here keeps the page identical (phone viewport, safe areas, hidden elements).
+# ``lang`` tells screen readers how to pronounce the page (WCAG 3.1.1).
+PAGE_HEAD = (
+    "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+    "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">"
+    "<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}"
+    "body{margin:0;font:14px system-ui,sans-serif;background:#fafafa}img{max-width:100%}[hidden]{display:none!important}</style>"
+    "</head><body>"
+)
+PAGE_TAIL = "</body></html>"
+
+
+def whole_page(page: str) -> str:
+    """The page inside its wrapper, with the ``<title>`` and font ``<link>`` lines at the top of
+    ``page.html`` moved into the ``<head>`` half, where a browser and a validator expect them.
+
+    page.html keeps those lines itself because the built file in ``dist/`` is opened on its own
+    (and claude.ai reads the title from it), so only the served copy is rearranged.
+    """
+    head_lines, rest = [], page
+    while rest.startswith(("<title>", "<link ", "<meta ")):
+        line, _, rest = rest.partition("\n")
+        head_lines.append(line)
+    return PAGE_HEAD.replace("</head>", "".join(head_lines) + "</head>") + rest + PAGE_TAIL
+
+
+def main(argv: list[str] | None = None) -> int:
+    """``python wrapper.py <page file>``: write that page, inside its wrapper, to standard output."""
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1:
+        print("usage: python wrapper.py <page file>   (the whole page goes to standard output)", file=sys.stderr)
+        return 2
+    with open(args[0], encoding="utf-8") as f:
+        page = f.read()
+    # Bytes, not text: the page is UTF-8 with "\n" line ends on every system, as drill-server sends it.
+    sys.stdout.buffer.write(whole_page(page).encode("utf-8"))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

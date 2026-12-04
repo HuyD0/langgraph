@@ -157,6 +157,11 @@ container) and a login in front of it. The package carries its own content and p
 container needs nothing but the repository installed editable from a checkout (`-e .`, the
 last line of `requirements.txt`: the code finds its page, `.env` and state next to the checkout).
 
+**Only the platform deck.** The deck is one page that asks the server for nothing, so it can be hosted
+without the server: [deploy/deck/README.md](../deploy/deck/README.md) builds it into a small container
+image (the page behind nginx) and gives the steps for Azure Container Apps. No sign-in, no database,
+none of the settings above.
+
 ## The leaderboard
 
 A friendly weekly race (`page/board.js`). It is off until a learner joins: from the invitation on

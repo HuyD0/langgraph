@@ -1,0 +1,181 @@
+# The platform deck on its own, in a container
+
+The deck ("The platform, one ticket at a time") is one web page. This folder turns it into a small
+container image: the page behind a web server, and nothing else. Use it to put the deck on a host
+such as [Azure Container Apps](https://learn.microsoft.com/azure/container-apps/overview) without
+running the whole Daily Drill server.
+
+| File | What it is |
+|---|---|
+| `Dockerfile` | Makes the page (the same one the app serves at `/deck.html`) and puts it behind nginx, a small web server |
+| `Dockerfile.dockerignore` | The only three files the build may read |
+| `nginx.conf` | The web server's settings: the page at `/` and `/deck.html`, on port 8080 |
+| `check.sh` | Builds the image, starts it and reads the page back |
+
+## What to know first
+
+- **Anyone with the address can open it.** There is no sign-in. The deck is already public in this
+  repository, so nothing new is shown. A deck built with a work copy's own words is different:
+  don't host that one this way.
+- **Nothing is saved on the server.** A learner's place and answers stay in their own browser, and
+  the web server keeps no record of who visited.
+- **You deploy it, with your own Azure sign-in.** Nothing in this repository signs in to Azure.
+- **The last card's "Practise in Daily Drill" link leads nowhere here.** In the app it opens the
+  platform track. On its own, the deck has no Daily Drill beside it.
+
+## What it costs
+
+Azure Container Apps' Consumption plan gives each subscription a free amount every month: the
+first 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests
+([Billing in Azure Container Apps](https://learn.microsoft.com/azure/container-apps/billing)).
+
+With the settings in step 3 (a quarter of a CPU, half a GiB of memory, at most one copy), that
+free amount works out to about 200 hours a month of the deck being awake. It goes to sleep about
+five minutes after the last visit, and a sleeping app uses none of the free amount. The first
+visit after a sleep is slow: it can take ten seconds or more while Azure starts the deck again.
+
+Three things can still cost money:
+
+- **The deck being awake for more than about 200 hours in a month.** Anyone with the address can
+  visit, robots too. Past the free amount Azure does not stop the app. It charges for the extra time.
+- **Other apps.** Every app in the same subscription shares the one free amount.
+- **Logs.** The logs an environment keeps (a Log Analytics workspace) are billed on their own.
+
+To be told if it ever starts to cost,
+[create a budget](https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets)
+with a small amount and your email address. A budget only sends an email. It does not stop the
+app. Also look at **Cost analysis** in the Azure portal after a few days.
+
+## Reading the commands
+
+In the commands below, swap each `<...>` for your own value, and leave out the `<` and `>`.
+
+## 1. Get the image
+
+When a change to the deck is merged into `main`, the **deck image** workflow
+(`.github/workflows/deck-image.yml`) builds the image and publishes it to GitHub's container
+registry (where GitHub keeps images). It has two names:
+
+    ghcr.io/<github name>/daily-drill-deck:latest
+    ghcr.io/<github name>/daily-drill-deck:<tag>
+
+`<github name>` is your GitHub name in lower case. The first name always means the newest deck.
+The second is one exact deck: its tag is the commit and the run's number.
+
+To see both names written out: open the repository's **Actions** tab, click **deck image** in the
+list on the left, then click the newest run on `main` with a green tick. Its **Summary** page says
+"The deck's image is published", with the names under it. A pull request's run only checks the
+image: it publishes nothing and shows no name.
+
+No run on `main` yet, or you want a new image without a new change? On that same page click
+**Run workflow**, leave the branch on `main`, and click the green **Run workflow** button.
+
+## 2. Let Azure read the image (once)
+
+A new image on GitHub starts **private**, even when the repository is public. Pick one:
+
+- **Make it public** (simplest). On GitHub: your profile, **Packages**, `daily-drill-deck`,
+  **Package settings**, then under **Danger Zone**, **Change visibility**, **Public**.
+  This cannot be undone: a public package can't be made private again.
+- **Keep it private.** Make a GitHub token that can only read packages:
+  [a classic token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens#creating-a-personal-access-token-classic)
+  with only `read:packages` ticked. In the terminal, type `read -s GHCR_TOKEN`, press Enter, paste
+  the token and press Enter again (nothing shows; this keeps the token out of the terminal's
+  history). Then add these to the `create` command in step 3:
+  `--registry-server ghcr.io --registry-username <github name> --registry-password "$GHCR_TOKEN"`.
+  When the token's date passes, Azure can no longer fetch the image and the deck stops opening.
+  Make a new token, do the `read -s GHCR_TOKEN` step again, then run
+  `az containerapp registry set --name deck --resource-group <group> --server ghcr.io --username <github name> --password "$GHCR_TOKEN"`.
+
+## 3. Create the container app (once)
+
+You need the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). Sign in. A
+browser window opens:
+
+    az login
+
+It ends by asking which subscription to use. Press Enter to keep the one marked `*`, or type the
+number of the one your environment is in and press Enter. Then list the environments you already
+have:
+
+    az containerapp env list --output table
+
+The table shows each environment's name and its resource group. An empty table when you know you
+have an environment means you are in another subscription: `az account list --output table` shows
+them, `az account set --subscription "<its name>"` switches, then list again.
+
+With those two names:
+
+    az containerapp create \
+      --name deck \
+      --resource-group <group> \
+      --environment <environment> \
+      --image ghcr.io/<github name>/daily-drill-deck:latest \
+      --ingress external \
+      --target-port 8080 \
+      --min-replicas 0 \
+      --max-replicas 1 \
+      --cpu 0.25 \
+      --memory 0.5Gi \
+      --query properties.configuration.ingress.fqdn \
+      --output tsv
+
+The last two lines make it print the deck's address. Open `https://<that address>/` on your phone.
+
+**If `create` stops with an error about the image**
+
+- It says `UNAUTHORIZED` or `DENIED`: Azure is not allowed to read the image. Do step 2, then run
+  the same `create` command again.
+- It says `manifest unknown` or `not found`: the image line is wrong. Copy the name again from the
+  run's Summary page (step 1), then run `create` again.
+
+Running `create` again is safe: it does not make a second app.
+
+No environment at all yet? `az containerapp up` makes one (and a resource group and a Log
+Analytics workspace) in one command:
+[Deploy with az containerapp up](https://learn.microsoft.com/azure/container-apps/containerapp-up).
+
+## 4. A newer deck
+
+**Nothing to do.** Each time the app wakes up, Azure fetches the newest image called `latest`
+([Microsoft's note on this](https://learn.microsoft.com/azure/container-apps/managed-identity-image-pull)).
+The app goes to sleep about five minutes after the last visit, so a newly published deck shows on
+the first visit after that.
+
+To switch right now instead of waiting for a sleep, give the app the exact name from the run's
+Summary page (step 1):
+
+    az containerapp update \
+      --name deck \
+      --resource-group <group> \
+      --image ghcr.io/<github name>/daily-drill-deck:<tag>
+
+The app then stays on that exact deck. To follow the newest again, run the same command with
+`latest` in place of the tag.
+
+To see which image the app runs now:
+
+    az containerapp show --name deck --resource-group <group> --query "properties.template.containers[0].image" --output tsv
+
+Forgot the group's name or the deck's address? `az containerapp list --output table` shows both.
+
+## Optional: try it on your computer
+
+1. Start [Docker Desktop](https://docs.docker.com/get-started/get-docker/).
+2. In the repository's top folder, build the image and check it. The last line it prints is
+   "the deck's image is fine":
+
+       sh deploy/deck/check.sh
+
+3. Start it. Only this computer can open it:
+
+       docker run --rm -p 127.0.0.1:8080:8080 daily-drill-deck:check
+
+4. Open http://localhost:8080/ in your browser.
+5. To stop it, press Ctrl+C in the terminal.
+
+## Take it down
+
+    az containerapp delete --name deck --resource-group <group>
+
+This removes the app only. The environment and anything else in the resource group stay.

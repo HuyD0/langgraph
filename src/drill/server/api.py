@@ -49,35 +49,9 @@ from drill.server import activity, team
 from drill.server import retrieve
 from drill.server.retrieve import Retriever
 from drill.server.store import DocStore, open_store
+from drill.server.wrapper import whole_page  # the doctype and viewport wrapper; the deck's image uses it too
 
 log = logging.getLogger("drill.server")
-
-# claude.ai wraps the page in a skeleton like this when it publishes it; serving the same
-# wrapper here keeps the page identical (phone viewport, safe areas, hidden elements).
-# ``lang`` tells screen readers how to pronounce the page (WCAG 3.1.1).
-PAGE_HEAD = (
-    "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
-    "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">"
-    "<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}"
-    "body{margin:0;font:14px system-ui,sans-serif;background:#fafafa}img{max-width:100%}[hidden]{display:none!important}</style>"
-    "</head><body>"
-)
-PAGE_TAIL = "</body></html>"
-
-
-def whole_page(page: str) -> str:
-    """The page inside its wrapper, with the ``<title>`` and font ``<link>`` lines at the top of
-    ``page.html`` moved into the ``<head>`` half, where a browser and a validator expect them.
-
-    page.html keeps those lines itself because the built file in ``dist/`` is opened on its own
-    (and claude.ai reads the title from it), so only the served copy is rearranged.
-    """
-    head_lines, rest = [], page
-    while rest.startswith(("<title>", "<link ", "<meta ")):
-        line, _, rest = rest.partition("\n")
-        head_lines.append(line)
-    return PAGE_HEAD.replace("</head>", "".join(head_lines) + "</head>") + rest + PAGE_TAIL
-
 
 # Cheap protective headers for every answer: the browser must not guess a file's type from
 # its bytes, must not tell other sites where a link came from, and no site may frame the page.
