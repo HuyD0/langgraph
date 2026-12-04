@@ -9,8 +9,12 @@ name: deck image
 #   Registry: ghcr.io/<owner, lower case>/daily-drill-deck, under two names: "latest" (always the
 #   newest) and one of its own (the commit and the run's number), so no two builds share a name.
 #
-# Nothing here signs in to Azure or deploys. Pointing a container app at a new image stays a
-# command you run yourself.
+# - Then, when this repository has the deck's Azure settings (repository variables, listed in
+#   deploy/deck/README.md, "Deploy on every merge"), the deploy job points the container app at
+#   the exact image just published and reads the page back from its address. It signs in to Azure
+#   with GitHub's own short-lived token (OIDC): no password or key is stored here, and the Azure
+#   identity it signs in as may change that one container app and nothing else. Without those
+#   variables (a fork, a work copy) the deploy job is skipped.
 
 on:
   push:
@@ -53,10 +57,14 @@ jobs:
     permissions:
       contents: read
       packages: write   # to push the image to ghcr.io
+    outputs:
+      # The exact image just pushed; empty when nothing was published (a work copy).
+      image: ${{ steps.push.outputs.image }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Build the image and push it to ghcr.io
+        id: push
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -88,6 +96,7 @@ jobs:
           printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$image:$tag"
           docker push "$image:latest"
+          echo "image=$image:$tag" >> "$GITHUB_OUTPUT"
 
           {
             echo "### The deck's image is published"
@@ -107,3 +116,49 @@ jobs:
             echo "az containerapp update --name deck --resource-group <group> --image $image:$tag"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    # Only after a publish, and only where the deck's Azure settings exist (repository variables:
+    # AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID, DECK_RESOURCE_GROUP, and DECK_APP if
+    # the app is not called "deck"). The Azure identity trusts only this repository's main branch.
+    needs: publish
+    if: needs.publish.outputs.image != '' && vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # to ask GitHub for the short-lived token Azure accepts
+    env:
+      IMAGE: ${{ needs.publish.outputs.image }}
+      RESOURCE_GROUP: ${{ vars.DECK_RESOURCE_GROUP }}
+      APP: ${{ vars.DECK_APP || 'deck' }}
+    steps:
+      - name: Sign in to Azure (no stored secret)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Point the container app at the new image
+        run: |
+          az extension add --name containerapp --upgrade --yes --only-show-errors
+          fqdn="$(az containerapp update --name "$APP" --resource-group "$RESOURCE_GROUP" \
+            --image "$IMAGE" --only-show-errors \
+            --query properties.configuration.ingress.fqdn --output tsv)"
+          echo "FQDN=$fqdn" >> "$GITHUB_ENV"
+
+      - name: Read the page back from the app's address
+        run: |
+          # The first visit after a sleep can take a while: try for up to about three minutes.
+          for i in $(seq 1 18); do
+            if curl -fsS --max-time 20 "https://$FQDN/" -o page.html && grep -q "<title>" page.html; then
+              {
+                echo "### The deck is deployed"
+                echo
+                echo "\`$IMAGE\` is live at https://$FQDN/"
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "The app did not answer at https://$FQDN/ after the update." >&2
+          exit 1
