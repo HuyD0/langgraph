@@ -1,4 +1,6 @@
-// 20-path.js: Chapter 1, goal 1: from a file to a warehouse (ROUND8-OVERVIEW 8, path.0 to path.7).
+// 20-path.js: Chapter 1, goal 1: from a file to a warehouse (ROUND8-OVERVIEW 8, path.0 to path.8).
+// (D109) path.3 is new, "How do you know the entry is right?": the steps after it moved up by one
+// (the pull request is path.4 now, the record path.8; Deck.stepMoves in 05-place.js has the old names).
 // Words: ROUND8-OVERVIEW.md section 8, exactly (Version 11). Pictures: design/ROUND8-VISUAL.md
 // section 3: one subject, centred, the rest dimmed; one motion, cause then effect.
 (() => {
@@ -14,26 +16,29 @@
     road: Object.assign({}, PL.cams.far, { phone: PHS([-4.8, 0.3, 0.9], 40, 54, -62, 30) }),
     // path.2 (ROUND8-VISUAL deskRepo): you at the lower left, your monitor and the config repo in one frame
     deskRepo: CAM([-11.2, 0.6, 1.4], 10.5, 30, 2, PHS([-11.6, 0.5, 0.8], 10, 34, -20, 40), [30, 120]),
-    // path.3: close on the config repo's branch line and `main`, where your entry is checked and merged
+    // path.3 (D109): the entry and the runbook repo's code card at reading size (05-place.js "config.big",
+    // "code.big"), in the room under the screen; a phone: both under its docked screen
+    lookup: CAM([-9.85, 0.55, -0.5], 8.6, 22, -4, PHS([-10.75, 0.6, -0.55], 7.6, 22, -2, 30), [24, 110]),
+    // path.4: close on the config repo's branch line and `main`, where your entry is checked and merged
     deskMain: CAM([-11.0, 0.4, 0.2], 9, 34, -2, PHS([-11.25, 0.4, -0.05], 8, 42, -4, 60), [30, 120]),
-    // path.4 (ROUND8-VISUAL meet): both repos low, the admin and service piles above, where the two meet
+    // path.5 (ROUND8-VISUAL meet): both repos low, the admin and service piles above, where the two meet
     meet: CAM([-7.4, 0.3, 0.4], 15.5, 34, -4, PHS([-4.6, 0.8, 1.4], 14, 40, -22, 10)),
-    // path.5 (planBay): the service pile at the left, the empty bay centred
+    // path.6 (planBay): the service pile at the left, the empty bay centred
     planBay: CAM([0.3, 0.4, 0.2], 13.5, 26, -6, PHS([2.6, 0.5, -0.9], 11, 30, -14, 60)),
-    // path.6: dev-data-science, large; dev-shared dim beside it
+    // path.7: dev-data-science, large; dev-shared dim beside it
     newOne: CAM([2.4, 0.6, -0.6], 9.5, 20, -8, PHS([2.9, 0.6, -0.8], 8.5, 24, -8, 40)),
-    // (D88) path.6's opening: the confirm gate, the plaza and the teammate's desk in front of it, the
+    // (D88) path.7's opening: the confirm gate, the plaza and the teammate's desk in front of it, the
     // empty bay behind, so the teammate's Confirm is seen before Terraform makes the warehouse
     newConfirm: CAM([-0.9, 0.3, 3.4], 15.5, 40, -2, PHS([-1.1, 0.3, 4.7], 17, 50, -6, 40)),
-    // path.7 (threeEnds): the config repo, the record card and dev-data-science; a phone stacks them up the frame
+    // path.8 (threeEnds): the config repo, the record card and dev-data-science; a phone stacks them up the frame
     threeEnds: Object.assign({}, PL.cams.far, { phone: PHS([-3.5, 0.4, 0.4], 56, 66, -112, -40) }),
   };
-  // (D53, draft D) the cutscenes' own poses: path.0's slow push on the bay; path.6 from a step back,
+  // (D53, draft D) the cutscenes' own poses: path.0's slow push on the bay; path.7 from a step back,
   // pushed in as the write rides, snapped closer as the outline turns solid
   CAMS.bayCardIn = PL.closer(CAMS.bayCard, 0.86, 0.95);
   CAMS.newWide = PL.closer(CAMS.newOne, 1.28, 1.2);
   CAMS.newClose = PL.closer(CAMS.newOne, 0.76, 0.9);
-  // the warehouse's size about its own base (path.6's anticipation and snap); every frame, so it is pure
+  // the warehouse's size about its own base (path.7's anticipation and snap); every frame, so it is pure
   const BASE = {};
   const unitScale = (o, id, k) => {
     const w = o.raw && o.raw.units && o.raw.units[id];
@@ -50,6 +55,9 @@
   };
   // the road from the config repo's file to dev-shared (path.1): down the page, along the front, through the crossing
   const ROAD = ["repo.config", [-11.3, 0, 2.9], [-2.0, 0, 2.9], [-1.1, 0, 0.35], "side.shared"];
+  // (D109) what the runbook repo's code reads from an entry in chapter 1: two keys, no third yet
+  // (example/before/runbook-repo/stack-types/databricks-service/config.tf, lines 33 and 34)
+  const READS = { size: 1, auto_stop_mins: 1, max_clusters: null };
 
   Deck.place.stop({
     id: "path",
@@ -60,11 +68,12 @@
     model: [
       { at: 1, add: ["workspace"] },
       { at: 2, add: ["config"] },
-      { at: 3, add: ["pr"] },
-      { at: 4, add: ["wrapper", "code", "module", "admin", "stack"] },
-      { at: 5, add: ["terraform"] },
-      { at: 6, add: ["warehouse"] },
-      { at: 7, add: ["state"], goal: 1 },
+      { at: 3, add: ["code"] }, // (D109) the runbook repo's code is first read here, to look the keys up
+      { at: 4, add: ["pr"] },
+      { at: 5, add: ["wrapper", "module", "admin", "stack"] },
+      { at: 6, add: ["terraform"] },
+      { at: 7, add: ["warehouse"] },
+      { at: 8, add: ["state"], goal: 1 },
     ],
     cams: CAMS,
     beats: [
@@ -136,11 +145,59 @@
         },
       },
       {
+        // (D109) the owner's question: how do you know what you wrote is right? Three moves, in the order
+        // a careful newcomer makes them: start from an entry that works (a start, not proof); look its
+        // keys up where they are written, in the runbook repo's code, the one place that reads an entry
+        // (example/before/runbook-repo/stack-types/databricks-service/config.tf: lines 33 and 34 read the
+        // two keys, 52 and 59 say what each allows; `max_clusters` comes in chapter 2); then run the
+        // config check yourself, before the pull request (example/config-repo/scripts/check_config.py, as
+        // its own first lines say to run it; what it printed: content/captured-r8/check-config-entry-pass.txt)
+        // (the headline asks, and the step's move answers: tap the line, look it up)
+        words: "How do you know the entry is right?",
+        objective: "Look up the entry's keys, then check it",
+        // (what the move brings: where the keys are written, and where they are not)
+        caption: "Keys live in the __DECK_REPO_RUNBOOK_TITLE__. The __DECK_REPO_MODULE_TITLE__ builds the workspace.",
+        // (the first sentence is the three moves. The check reads names only: `size: Tiny` passes it, and
+        // the code's rule stops the plan with its own message; run on the example, FACTS-R8 section 13)
+        note: "Copy an entry that works, look up its keys in the __DECK_REPO_RUNBOOK_TITLE__'s code, then run the config check. A copy is a start, not proof. The check refuses a key no code reads; the plan refuses a wrong value.",
+        mood: "desk",
+        cam: "lookup",
+        zone: "github",
+        dur: 12,
+        term: [{
+          // (D109) here, where its code is first read; path.5 says what the code does with the entry
+          word: "__DECK_REPO_RUNBOOK_TITLE__",
+          means: "the repo whose code says how each thing is made; every environment, prod included, runs the same code",
+        }, {
+          // (D110) here, where the caption first names it (it was job.2's, two steps after chapter 1's
+          // card offers it as an answer). Said without "module", which job.2 still teaches
+          word: "__DECK_REPO_MODULE_TITLE__",
+          means: "the repo whose code builds a workspace itself: its network, its storage. Nothing about warehouses is in it",
+        }, {
+          word: "key",
+          means: "the name before the colon in a YAML line, like `size`; an entry may use only the keys the runbook code reads",
+        }, {
+          // (D109) here, where you first run it; it was path.4's (the pull request runs it again)
+          word: "config check",
+          means: "a check that every key, like `size`, is one the runbook code reads; you can run it yourself, and it runs on each config pull request",
+        }],
+        // (D110) the done line says what the tap did, and that the check is still to come: it shows
+        // from the tap on, seconds before the check is on the screen ("The check passes." stood here
+        // before any check was seen). The result is the check's own OK line, and the nameplate's tick
+        doit: {
+          at: 0.3,
+          target: "line-33",
+          say: "Your move: tap the glowing line",
+          done: "✓ Both keys are ones the code reads. Now your check runs.",
+        },
+      },
+      {
         words: "The `data-science` entry is checked, reviewed and merged.",
         objective: "Watch: a pull request, checked then merged",
         map: ["go main"], // the minimap (34-map.js, D54)
         // (D106) pull request, branch, merge and `main` said before they are used
-        note: "A pull request asks to merge your branch into `__DECK_BRANCH__`, the branch the stacks run from. A config check tests each key, like `size`; a proposed run shows the plan. A teammate reviews, then you merge.",
+        // (D109) the config check was run by you one step before: here it runs again, and the plan is the last check
+        note: "A pull request asks to merge your branch into `__DECK_BRANCH__`, the branch the stacks run from. The config check runs again, and a proposed run shows the plan: `1 to add`. A teammate reviews, then you merge.",
         mood: "github",
         cam: "deskMain",
         zone: "github",
@@ -154,9 +211,6 @@
         }, {
           word: "merge",
           means: "joining a branch's changes into `__DECK_BRANCH__`, once its checks pass and a teammate has reviewed it",
-        }, {
-          word: "config check",
-          means: "a check on each config pull request: every key, like `size`, must be one the runbook code reads",
         }, {
           word: "proposed run",
           means: "the plan-only run a pull request gets; its plan shows the change, and anyone with Spacelift access can open it",
@@ -177,13 +231,11 @@
         camFrom: "github",
         zone: "spacelift",
         dur: 12,
-        term: [{
-          word: "__DECK_REPO_RUNBOOK_TITLE__",
-          means: "the repo whose code says how each thing is made; every environment, prod included, runs the same code",
-        }, {
+        // (D109) the runbook repo's own term is path.3's now, where its code is first read
+        term: {
           word: "stack",
           means: "where Spacelift runs Terraform for one part of one environment. Its settings say how it runs (repo, branch, folder); the config files say what to make",
-        }],
+        },
         // (V9, ROUND8.md D58, brief D) the admin stack's role is on its label; the ⊕ says the rest
         explore: {
           admin: "It holds each stack's settings. Your team runs it and confirms its runs.",
@@ -259,7 +311,7 @@
         // an empty place waits for the data science team's warehouse: its outline draws round and glows once
         o.focus({ databricks: 1, azure: 0.5, spacelift: 0, github: 0 });
         o.subject(["unit.analytics"]);
-        o.change.record({}); // (review M2) no teal thread before path.7 introduces it
+        o.change.record({}); // (review M2) no teal thread before path.8 introduces it
         o.bay("analytics", U.seq(p, 0.1, 0.5) * (1 + 0.6 * Math.sin(Math.PI * U.seq(p, 0.5, 0.8))));
         o.label("empty", "the data science team's warehouse goes here");
         return;
@@ -300,6 +352,57 @@
         return;
       }
       if (b === 3) {
+        // (D109) is the entry right? The entry you wrote stands beside the code that reads it, the
+        // runbook repo's, whose lines are on the screen. Your tap looks the keys up: each of the entry's
+        // two lines reaches the socket that reads it and seats (cause: the look-up; effect: both keys
+        // are ones the code reads). Then the config check runs on your own computer: its command,
+        // typed, and what it printed (the screen changes to it once both keys have seated). One motion
+        const AT = 0.3, after = U.seq(p, AT, 1), ph = o.isPhone();
+        const a = U.seq(p, 0.05, 0.16), check = after >= 0.46, passed = after >= 0.72;
+        o.focus("github");
+        o.subject(["repo.config", "repo.code"]);
+        o.change.record({});
+        // (a) the entry started from its neighbour, `shared`: the same two keys; (c) checked by you
+        // (a phone: two short nameplates side by side, each over its own piece)
+        o.entry("config.big", { a, label: a < 0.5 ? 0 : ph ? "your entry" : passed ? "your entry · ✓ config check" : "your entry · same keys as shared" });
+        o.codeCard("code.big", { a, sockets: READS, label: ph && a >= 0.5 ? "__DECK_REPO_RUNBOOK_TITLE__ · HCL" : 0 });
+        // (the entry's own nameplate says whose it is: the config repo's plate would stand on it; a phone
+        // names the code card on the card itself, as job.1 does)
+        o.label("config", 0);
+        if (ph) o.label("code", 0);
+        // (b) the look-up: `size`, then `auto_stop_mins`
+        const k1 = U.seq(after, 0.03, 0.2), k2 = U.seq(after, 0.13, 0.3);
+        o.pin(1, "size", k1);
+        o.pin(2, "auto_stop_mins", k2);
+        if (!check) {
+          // the real lines: 33 and 34 read the entry's two keys; 52 and 59 are the rules' own words
+          // for what each allows (the plan prints them when a value is refused)
+          const lit = k2 >= 1 ? 4 : k1 >= 1 ? 2 : after > 0 ? 1 : 0;
+          o.screen.show(SCR.editor({ source: "service-config-before", range: [[33, 34], [52, 52], [59, 59]], phone: [33, 34, 52, 59],
+            dim: [52, 59].filter(() => lit < 4), tree: false, above: false, squeeze: true,
+            gloss: ph ? undefined : { 33: lit >= 1 ? "reads `size` from your entry" : "", 34: lit >= 2 ? "reads `auto_stop_mins`" : "" },
+            // (a wide screen keeps one row a rule; a phone shows each from its key's name on)
+            trim: { 52: "2X-Small, X-Small,", 59: "between 1 and 120." },
+            cut: { 52: "size must be", 59: "auto_stop_mins must" }, clip: { 52: "2X-Small,", 59: "1 and 120." }, rows: { 59: 2 },
+            title: "__DECK_REPO_RUNBOOK_TITLE__'s code · stack-types/databricks-service/config.tf", titlePhone: "__DECK_REPO_RUNBOOK_TITLE__'s code · config.tf" })).from("repo.code");
+          point(o, s, AT, "line-33", after);
+        } else {
+          // the check: its command typed, then what it printed (nothing more moves in the picture: both
+          // keys are seated; a wide screen's nameplate gains its tick as the line prints)
+          // (D110) what the check cannot do stands on the screen, under its OK line: the rules were shown
+          // one screen before, and a check that then passes reads as if it had tested them. It reads
+          // names only (`size: Tiny` passes it: FACTS-R8 13.2); the plan refuses a wrong value
+          o.screen.show(SCR.localCheck({ source: "check-config-entry-pass", typing: U.seq(after, 0.48, 0.62), out: passed,
+            also: { source: "check-config-entry-typo", from: "unknown key", lead: "a misspelt key, `auto_stop_min`, would fail it:" },
+            say: ["it reads names only: a wrong value passes it, and the plan refuses it",
+              "it runs again on your pull request; then read the plan: `1 to add`, the name you expect"],
+            // (a phone: one short line, so the docked screen keeps the height of the code before it;
+            // the next step says the check runs again on the pull request)
+            sayPhone: "names only: the plan refuses a wrong value" })).from(null);
+        }
+        return;
+      }
+      if (b === 4) {
         // your entry is checked and reviewed before it joins `main`; the drawn pointer opens the pull request
         const open = U.seq(p, 0.16, 0.2), opened = p >= 0.2;
         o.focus("github").desks("github");
@@ -313,11 +416,12 @@
         o.entry({ from: "config.branch", to: "config.main", k: down, hop: 0.2 }, { label: word });
         o.label("main", down >= 1 ? 1 : 0);
         o.screen.show(SCR.pullRequest({ open: opened ? undefined : "wait", state: down >= 0.5 ? "Merged" : "Open", review: rev > 0.5 ? "reviewed" : "waiting",
-          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check" }], spacelift: { state: chk > 0.5 ? "1 to add" : "in progress", dim: true }, phone: ["title", "check", "review"] })).from("dev");
+          // (D109) the check prints here what it printed on your own computer one step before
+          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-entry-pass" }], spacelift: { state: chk > 0.5 ? "1 to add" : "in progress", dim: true }, phone: ["title", "check", "review"] })).from("dev");
         if (!opened) o.screen.pointer("open-pr", U.seq(p, 0.02, 0.15), open);
         return;
       }
-      if (b === 4) {
+      if (b === 5) {
         // the stack makes the warehouse from two halves that arrive together: what (your entry, from
         // the config repo) and how (the runbook repo's code, which does not change)
         o.focus({ github: 1, spacelift: 1, databricks: 0.3 });
@@ -346,7 +450,7 @@
           title: "__DECK_REPO_RUNBOOK_TITLE__'s code · HCL · stack-types/databricks-service/main.tf", titlePhone: "__DECK_REPO_RUNBOOK_TITLE__'s code · HCL" })).from("repo.code");
         return;
       }
-      if (b === 5) {
+      if (b === 6) {
         // a plan is a preview, drawn dashed: nothing is real. (V9, D56, brief C.2) your merge started
         // the tracked run: a blue dot runs from the config repo down the line the stack watches; a
         // read comes back amber from the empty bay; a bone dashed outline rises
@@ -371,7 +475,7 @@
           plan: { source: "plan-create", lines: [[10, 11], [22], [50]], phone: [[22], [50]], wait: !planned, hot: 50, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");
         return;
       }
-      if (b === 6) {
+      if (b === 7) {
         // (D88) confirm first, then apply: the run waits at the gate (amber) for a breath, a teammate
         // confirms from their own desk (the pulse runs from their monitor to the gate, which swings
         // open), and only then does the apply start (from p 0.16)

@@ -25,7 +25,7 @@
     // (deck 7: a phone holds dev-data-science higher, clear of the narration, so what Confirm would do shows)
     stall: CAM([-4.4, 0.3, 2.4], 25, 22, 8, PHS([3.2, 0.6, -0.4], 15, 28, -16, 10)),
     renameFrom: CAM([-7.0, 0.6, 0.8], 15, 32, -8, PH([-7.6, 0.6, 0.2], 24, 46, 62)),
-    // (review S10) a phone: path.7's pose, the config repo at the bottom and dev-data-science at the top
+    // (review S10) a phone: path.8's pose, the config repo at the bottom and dev-data-science at the top
     fix: CAM([-3.0, 0.2, 2.0], 22, 20, -14, PHS([-3.5, 0.4, 0.4], 56, 66, -112, -40)),
   };
   // (D53, draft D) the cutscenes' own poses: trouble.0's slow push; manual.0 pushed in on the click,

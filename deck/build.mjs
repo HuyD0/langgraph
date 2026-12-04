@@ -1200,7 +1200,8 @@ for (const s of Deck.scenes) {
         if (typeof b.coach !== "string" || !b.explore || !Object.prototype.hasOwnProperty.call(b.explore, b.coach)) newError(`${where}: coach names one key of this step's explore (the ⊕ the one-time hint points at), not ${JSON.stringify(b.coach)}`);
       }
       if (b.ask && !/\?$/.test(b.words || "")) errors.push(`${where}: a question step (ask: true) needs words that end with a question mark`);
-      if (!b.ask && !b.predict && /\?$/.test(b.words || "")) warn("other", `${where}: the headline is a question; add ask: true so the learner is told to think first`);
+      // (D109) a move's step may ask in its headline: the move is how the learner answers it (path.3)
+      if (!b.ask && !b.predict && !b.doit && /\?$/.test(b.words || "")) warn("other", `${where}: the headline is a question; add ask: true so the learner is told to think first`);
     }
   } else {
     if (!(s.station in stationOf)) errors.push(`${at}: station "${s.station}" has no story scene`);
@@ -1500,8 +1501,9 @@ if (anyModel && !arg("only", "")) {
 {
   const real = story.filter((s) => !isStandIn(s));
   // (Version 8, ROUND8.md D46: at most four "Your move" taps: add the entry, see your branch's plan, start the run after a merge, Discard;
-  // D94 adds a fifth, a reading one: tap the line that drifted in a plan)
-  if (moves.length > 5) newError(`the deck has ${moves.length} moves (doit): at most 5 (${moves.join(", ")})`);
+  // D94 adds a fifth, a reading one: tap the line that drifted in a plan; D109 a sixth, a reading one
+  // too: tap the runbook code's line that reads your entry's key, to look the keys up)
+  if (moves.length > 6) newError(`the deck has ${moves.length} moves (doit): at most 6 (${moves.join(", ")})`);
   const steps = Deck.stepList ? Deck.stepList(real) : [];
   const idx = (id) => steps.findIndex((x) => x.scene + "." + x.beat === id);
   const whole = !arg("only", "");
@@ -1527,7 +1529,8 @@ if (anyModel && !arg("only", "")) {
         if (!g.reached) newError(`goals: goal ${g.n} is never reached (a model entry { at, goal: ${g.n} })`);
       }
       const lens = gl.goals.map((g) => g.steps);
-      const want = [7, 10, 9]; // (D72, D74: chapter 3 gains merge.2, the plan lines that are not yours, and merge.3, a failed run)
+      const want = [8, 10, 9]; // (D109: chapter 1 gains path.3, how you know the entry is right)
+      // was [7, 10, 9]: (D72, D74: chapter 3 gains merge.2, the plan lines that are not yours, and merge.3, a failed run)
       // was [7, 10, 7]: // (Version 8: chapter 2 has the map of where a feature goes and the growth as steps of their own)
       if (gl.goals.length === 3 && gl.goals.every((g) => g.card && g.reached) && lens.some((n, k) => n !== want[k])) warn("other", `goals: the chapters are ${lens.join(", ")} steps after their cards; OUTLINE.md's are ${want.join(", ")}`);
       if (Deck.minutes) {
@@ -1697,6 +1700,53 @@ if (!arg("only", "")) {
       // (D107) its Test yourself question, where it has one, is a question of the bank
       if (r.test != null && !(Deck.checks && Deck.checks.byId(r.test))) newError(`${at}: its test "${r.test}" is not a check (Deck.checks.define, 05-place.js)`);
       for (const t of [r.do, r.how]) if (typeof t === "string") for (const h of bannedIn(t)) newError(`${at}: contains ${sayBanned(h)}`);
+    });
+  }
+}
+
+// (D109) Deck.stepMoves: the steps that moved when a step was added inside a stop (05-model.js
+// section 6). The page brings every step name this browser kept forward by it, so a slip here would
+// send a returning learner to the wrong step. Checked: the changes are numbered 1, 2, 3 ...; every
+// name is "<stop>.<step>"; of the steps a stop had before a change (`was`), no two end up with one
+// name; and every new name, brought to today by the changes after it, is a step of the deck
+if (!arg("only", "")) {
+  const list = Deck.stepMoves;
+  if (list !== undefined && !Array.isArray(list)) newError("step moves: Deck.stepMoves is a list of { v, was, map }");
+  else {
+    const today = new Map(story.map((s) => [s.id, s.beats.length]));
+    const KEY = /^([a-z][a-z0-9-]*)\.(\d+)$/;
+    (list || []).forEach((m, i) => {
+      const w = `step moves, change ${i + 1}`;
+      if (!m || m.v !== i + 1) return void newError(`${w}: v must be ${i + 1} (the changes are numbered 1, 2, 3 ... in the order they were made, and never renumbered)`);
+      if (!m.map || typeof m.map !== "object" || Array.isArray(m.map) || !Object.keys(m.map).length) return void newError(`${w}: map lists every step that moved, { "<its name before>": "<its name after>" }`);
+      const was = m.was && typeof m.was === "object" && !Array.isArray(m.was) ? m.was : null;
+      if (!was) newError(`${w}: was says how many steps each stop it touches had before the change ({ path: 8 })`);
+      for (const [a, b] of Object.entries(m.map)) {
+        const ka = KEY.exec(a);
+        if (!ka || typeof b !== "string" || !KEY.test(b)) {
+          newError(`${w}: "${a}": ${JSON.stringify(b)} is not a pair of step names ("path.3": "path.4")`);
+          continue;
+        }
+        if (a === b) newError(`${w}: "${a}" is given as moved to itself; leave out a step that kept its name`);
+        if (was && !Number.isInteger(was[ka[1]])) newError(`${w}: "${a}" moved, but was does not say how many steps "${ka[1]}" had`);
+        else if (was && +ka[2] >= was[ka[1]]) newError(`${w}: "${a}" was not a step: "${ka[1]}" had ${was[ka[1]]} steps (0 to ${was[ka[1]] - 1})`);
+        // the new name, brought to today by the changes after this one, is a step of the deck
+        const now = Deck.stepKeyNow(b, m.v), kn = KEY.exec(now);
+        if (!kn || !today.has(kn[1]) || +kn[2] >= today.get(kn[1])) newError(`${w}: "${a}" moved to "${b}", which is "${now}" today: not a step of the deck`);
+      }
+      // of the steps the stops had, no two end up with one name (a step left out of the map keeps its own)
+      const names = new Set();
+      for (const [id, n] of Object.entries(was || {})) {
+        if (!Number.isInteger(n) || n < 1) {
+          newError(`${w}: was.${id} is the number of steps that stop had before the change`);
+          continue;
+        }
+        for (let j = 0; j < n; j++) {
+          const a = id + "." + j, b = Object.prototype.hasOwnProperty.call(m.map, a) ? m.map[a] : a;
+          if (names.has(b)) newError(`${w}: two steps end up named "${b}" (a step that kept its name, and one moved onto it?)`);
+          names.add(b);
+        }
+      }
     });
   }
 }

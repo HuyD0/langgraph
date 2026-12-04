@@ -16,6 +16,9 @@
 // step then shows one line, "Check yourself: skipped · Take it". After every tap the thing to read
 // next (the clue, or the why and Next question) is scrolled into view, and the keyboard follows:
 // the next question's words after Next question; the arrows move between a question's answers.
+// (D110) A chapter card's closed block leaves one line: done, or how many more questions with Take it
+// (never a count of answers). Next question goes to the next question with no answer yet. A card put
+// up on a block already begun brings its question into view. The warm-up asks only what was met.
 // Private: the picks live only in this browser, localStorage "deck.check", every access in
 // try/catch; nothing is sent anywhere. Start from the beginning and Start again clear them.
 
@@ -72,6 +75,18 @@
       localStorage.setItem(KEY, JSON.stringify({ picks: known(keep(CK.picks)), done: keep(CK.done) }));
     } catch (e) {}
   }
+  // (D109) a block is kept under its step's name ("job.10"): when steps have moved since this
+  // browser kept it (Deck.stepMoves), the page brings each name forward once as it opens
+  // (90-boot.js), here for the blocks finished. now(key) gives today's name. The answers
+  // themselves are kept under the questions' ids, which never move
+  UI.checksRekey = function (now) {
+    // (every name is worked out before any is written: one step's new name may be another's old one)
+    const was = Object.keys(CK.done), to = was.map((k) => String(now(k)));
+    if (was.every((k, i) => to[i] === k)) return;
+    for (const k of was) delete CK.done[k];
+    for (const k of to) CK.done[k] = true;
+    save();
+  };
   UI.checksForget = function () {
     for (const k of Object.keys(CK.picks)) delete CK.picks[k];
     for (const k of Object.keys(CK.done)) delete CK.done[k];
@@ -100,6 +115,10 @@
   };
   // the question: from the steps before the saved place, the latest chapter's; one answered wrong
   // first, else one never answered, else the latest one. Worked out once a visit
+  // (D110) "From last time" is only what this browser has met: a question answered before, or one
+  // whose teaching step (its first replay step) was played to its end here. A step added since the
+  // last visit is neither (chapter 1's look-up, for a place kept before it existed: its question was
+  // the warm-up of every such learner, on a step they had never seen). None met: no warm-up
   function warmUp() {
     if (CK.warm !== undefined) return CK.warm;
     const key = D.state && D.state.resumeKey, n = UI.resumeAt || 0;
@@ -107,11 +126,13 @@
     CK.warm = null;
     const [rid, rb] = String(key).split(".");
     const ri = D.order.findIndex((s) => s.id === rid);
+    const learned = (D.state && D.state.learned) || {};
+    const met = (c) => CK.picks[c.id] != null || !c.replay.length || !!learned[c.replay[0]];
     const pool = [];
     for (let i = 0; i <= ri; i++)
       D.order[i].beats.forEach((bt, b) => {
         if (i === ri && b > (parseInt(rb, 10) || 0)) return;
-        if (Array.isArray(bt.check)) for (const id of bt.check) if (D.checks.byId(id) && !D.checks.byId(id).final) pool.push(id);
+        if (Array.isArray(bt.check)) for (const id of bt.check) if (D.checks.byId(id) && !D.checks.byId(id).final && met(D.checks.byId(id))) pool.push(id);
       });
     const rev = pool.slice().reverse();
     const pick = rev.find((id) => CK.picks[id] != null && CK.picks[id] !== D.checks.byId(id).answer) || rev.find((id) => CK.picks[id] == null) || rev[0];
@@ -151,6 +172,10 @@
     return i < 0 ? ids.length - 1 : i;
   }
   const finished = (key) => !!CK.done[key];
+  // (D110) the next question after the one on show that has no answer yet, or -1: Next question goes
+  // there, and reads Done when none is left. Asked in order it is simply the next one; in a block
+  // opened again (Take it, on a card that gained a question) it passes the answers already given
+  const nextLeft = (ids, i) => ids.findIndex((x, k) => k > i && CK.picks[x] == null);
 
   // the block's html: one question, its options; after a pick, the why, the replay links, Next question
   // (D107) a Hard tap-the-line question is an encounter, as a mistake's question is in chapter 3: the
@@ -220,7 +245,7 @@
           return w ? '<button type="button" class="ck-replay" data-ck="replay" data-step="' + esc(r) + '">↺ ' + esc(w.label) + " · " + esc(w.words) + "</button>" : "";
         })
         .join("");
-      const last = i === ids.length - 1;
+      const last = nextLeft(ids, i) < 0;
       after =
         '<p class="ck-why ' + (pick === c.answer ? "pass" : "fail") + '"><b>' + (pick === c.answer ? "Right." : "The answer: " + rich(c.options[c.answer]) + ".") + "</b> " + rich(c.why) + "</p>" +
         // (D77) Next comes straight after the why, before the replay links: under them it fell below
@@ -301,12 +326,19 @@
     const fin = finished(key);
     if (c.kind === "final") return { html: fin ? "" : blockHtml(key, ids, true), gate: !fin, score: fin ? scoreHtml(ids) : "" };
     if (c.kind === "mission") return { html: fin ? "" : blockHtml(key, ids, false), gate: false, score: "" };
-    if (fin) {
-      const n = ids.filter((x) => CK.picks[x] != null).length;
-      return { html: '<p class="ck-doneline">' + (n ? "✓ Check yourself · " + n + " of " + ids.length + " answered" : "Check yourself · skipped") + "</p>", gate: false, score: "" };
-    }
+    if (fin) return { html: cardLineHtml(ids), gate: false, score: "" };
     return { html: blockHtml(key, ids, false), gate: false, score: "" };
   };
+  // (D110) a chapter card's line once its block is closed. Never a count of answers: it went down by
+  // itself when the card gained a question ("5 of 6 answered", to a learner who had answered all six
+  // it had, and no way in to the new one). All answered: done. Questions left, new since or passed:
+  // how many more, and Take it, which opens the block on the first of them (as a sheet's line does)
+  function cardLineHtml(ids) {
+    const left = ids.filter((x) => CK.picks[x] == null).length;
+    if (!left) return '<p class="ck-doneline">✓ Check yourself · done</p>';
+    const words = left < ids.length ? "✓ Check yourself · " + left + " more " + (left === 1 ? "question" : "questions") : "Check yourself · skipped";
+    return '<p class="ck-doneline has-take"><span>' + words + ' ·</span><button type="button" data-ck="take">Take it</button></p>';
+  }
 
   // a still picture's block state (?check=...)
   function applyStill(key, ids) {
@@ -372,6 +404,17 @@
     const box = blockEl(key);
     intoView(box && (sel ? box.querySelector(sel) : box), !sel);
   }
+  // (D110) a card put up on a block already begun (answers kept from before: the card left and come
+  // back to, a replay's way back, a later visit): the question on show is brought into view, as Next
+  // question brings it. The card opened at its top, and a tap-the-line question's last lines, the right
+  // one among them, lay under its fold. A block nobody has touched stays where the card puts it, under
+  // the chapter's title and purpose, which a first look reads first (30-ui.js showCard asks)
+  UI.checkOpened = function (sc, b) {
+    const beat = beatOf(sc, b);
+    if (still() || !beat || !beat.card || beat.card.kind === "mission") return;
+    const ids = idsOf(beat), key = keyOf(sc, b);
+    if (ids.length && !finished(key) && !untouched(ids)) bring(key);
+  };
   // the keyboard goes to a piece of the block (never scrolling the page for it: bring does that)
   function focusIn(key, sel) {
     const box = blockEl(key), el = box && box.querySelector(sel);
@@ -577,14 +620,14 @@
       return;
     }
     if (act === "next") {
-      const i = posOf(key, ids);
-      if (i >= ids.length - 1) CK.done[key] = true;
-      else CK.pos[key] = i + 1;
+      const i = posOf(key, ids), j = nextLeft(ids, i);
+      if (j < 0) CK.done[key] = true;
+      else CK.pos[key] = j;
       save();
       redraw();
       // (D108) the keyboard follows: the next question's words (it was left nowhere, and the next key
       // moved the deck on with questions unasked); after the last one, the way on
-      if (i >= ids.length - 1) focusWayOn(key);
+      if (j < 0) focusWayOn(key);
       else {
         focusIn(key, ".ck-q");
         bring(key);

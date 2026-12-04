@@ -59,7 +59,7 @@
       o.units.shared.set({ state: "running" });
       o.tags(1, 0, false);
       // the whole road, from the two halves to the warehouse: your entry and the code ride once more
-      // and meet at the service stack (path.4's picture, small), then the way out to dev-data-science
+      // and meet at the service stack (path.5's picture, small), then the way out to dev-data-science
       o.focus({ github: 1, spacelift: 1, databricks: 0.7, azure: 0.4 });
       o.subject(["repo.config", "repo.code", "stack.admin", "stack.service", "plug", "unit.analytics"]);
       o.links(Object.assign({ watched: 1 }, MAP), 0.3);

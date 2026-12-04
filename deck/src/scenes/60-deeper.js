@@ -276,7 +276,7 @@
           o.entry(up(at, 0.22), { bars: 3, blueBar: -1, label: "request", s: phone ? 0.62 : 0.5 });
           o.method(0, "POST", up(at, 0.78), 1);
         }
-        // chapter 1's dashed outline turns solid from the bottom up (path.6, short)
+        // chapter 1's dashed outline turns solid from the bottom up (path.7, short)
         const m = o.seq.create.at(make);
         const unit = Object.assign({}, m.unit, { record: 0, query: 0 });
         if (!(unit.exist > 0)) unit.plan = 1;

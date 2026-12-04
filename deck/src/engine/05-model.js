@@ -385,3 +385,27 @@ Deck.checks = {
     CHECKS.defined = true;
   },
 };
+
+// 6. (D109) Steps that moved. A step is named by its place in its stop ("path.3": the stop `path`,
+// its fourth step), and this browser keeps such names: the saved place, the steps learned, the
+// moves made. A step added inside a stop moves the steps after it up by one, so a name kept by the
+// deck as it was before would point at the wrong step. Each such change is written down once:
+//
+//   Deck.stepMoves = [{ v: 1, was: { path: 8 }, map: { "path.3": "path.4", ... } }]     (05-place.js, beside the checks)
+//     v     the change's number: 1, 2, 3 ... in the order the changes were made; never renumbered
+//     was   how many steps each stop the change touches had before it (the build checks the map by it)
+//     map   every step that moved, its name before the change -> its name after it
+//   Deck.stepKeyNow(key, from) -> today's name of the step `key` named when the changes up to
+//     number `from` had been made (0: none of them). A name no later change moved comes back as it is
+//   Deck.stepMovesLatest() -> the number of the last change (0: there is none)
+// The page brings the names it kept forward when it opens, once (90-boot.js: "deck.steps" holds the
+// number of the last change it has applied). The build checks the list (build.mjs).
+Deck.stepMoves = [];
+const stepMoveList = () => (Array.isArray(Deck.stepMoves) ? Deck.stepMoves : []).filter((m) => m && Number.isInteger(m.v) && m.map && typeof m.map === "object");
+Deck.stepMovesLatest = () => stepMoveList().reduce((n, m) => Math.max(n, m.v), 0);
+Deck.stepKeyNow = function (key, from) {
+  let k = String(key);
+  const since = Number.isInteger(from) && from > 0 ? from : 0;
+  for (const m of stepMoveList().filter((x) => x.v > since).sort((a, b) => a.v - b.v)) if (Object.prototype.hasOwnProperty.call(m.map, k)) k = String(m.map[k]);
+  return k;
+};

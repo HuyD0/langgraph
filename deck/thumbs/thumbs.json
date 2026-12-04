@@ -32,8 +32,8 @@
     },
     "path": {
       "file": "20-path.js",
-      "beats": 8,
-      "hash": "46f206cfbcc9"
+      "beats": 9,
+      "hash": "06ac5d8278e2"
     },
     "rename": {
       "file": "40-mistakes.js",
