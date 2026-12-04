@@ -83,7 +83,10 @@
         check: ["C1.1", "C1.10", "C1.3", "C1.2", "C1.8", "C1.9"],
         checkHard: ["H16", "H12", "H26", "H1", "H17", "H3"], // (D98) Hard mode's
         // (D94) one ticket the chapter's questions follow
-        ticket: "the data science team wants its warehouse in prod too.",
+        // (D112) dated: on a phone it stands straight under "A week later, ... slow when busy", and read
+        // as a second ask of the same day. It is week one's, which also gives prod's entry (F2) a cause
+        // (61 characters: one line on a wide card, as the old ticket was; a second line made a laptop's card scroll)
+        ticket: "week one: the data science team wanted its warehouse in prod.",
         card: {
           kind: "chapter",
           goal: 2,
@@ -156,17 +159,31 @@
         term: { word: "default", means: "the value used when a setting or an option is left out" },
       },
       {
-        words: "An entry leaves your option out. What should it get?",
-        objective: "Choose a default for entries without it",
+        // (D111) the owner's picture of this step ("An entry leaves your option out. What should it
+        // get?"): the headline named neither the option nor what "get" meant, and the facts the answer
+        // turns on were in the narration, behind More. The headline names the option; the question's
+        // card says the situation (what the option is, that each cluster is billed, that entries written
+        // before today leave it out, that prod runs this code too) and asks in one short line
+        words: "`max_clusters` needs a default.",
+        objective: "Choose a default for `max_clusters`",
         map: ["go runbook"], // the minimap (34-map.js, D54)
         caption: "Teams write `max_clusters`; Databricks gets `max_num_clusters`.",
-        note: "You add the option `max_clusters`, with a rule that allows 1 to 4 because each cluster costs money. It sets Databricks' `max_num_clusters`, where the code said 1. Entries written before today do not mention it.",
+        // (the narration no longer carries what the question needs: a phone shows the card in its place)
+        note: "You type the option on a branch of the __DECK_REPO_RUNBOOK_TITLE__. It sets Databricks' `max_num_clusters`, where the code said 1 until now. Your rule will allow 1 to 4.",
         mood: "desk",
         cam: "branchCard",
         zone: "github",
         dur: 8,
         predict: {
-          clue: "Prod runs this code too. What should change there today?",
+          lead: "You add the option `max_clusters`: the most clusters a busy warehouse may start, each one billed. Entries written before today leave it out, and prod runs this code too.",
+          q: "Left out, what should `max_clusters` be?",
+          // (the lead says prod runs this code: the clue points at who has asked for anything, not at prod again)
+          // (D112) by the story's own cause: one team's warehouse is slow when busy ("No team has asked
+          // for more clusters yet" went against the chapter's card and job.1)
+          clue: "Only the data science team's warehouse needs more. What should the others get?",
+          // (D112) what the step's screen shows above the card while the question is open: for the page
+          // reviewers read cold (tools/cards.mjs); the walk checks the screen says each
+          screen: ["max_clusters = try(…,", "main.tf passes it on to Databricks:", "max_num_clusters = each.value.max_clusters"],
           options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
           answer: 1,
           why: "1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost; an error would break every old entry.",
@@ -213,7 +230,8 @@
         doit: {
           at: 0.3,
           target: "trigger",
-          say: "Your move: trigger your branch",
+          // (D111) the control named by its own word, and what it starts
+          say: "Your move: Trigger your branch's run",
           done: "✓ No changes, so it finished. RUNBOOK_REF is back on __DECK_BRANCH__.",
         },
       },
@@ -245,7 +263,9 @@
         // (V9, ROUND8.md D56, brief C.6) the line on environments, on the screen's file row (wide)
         term: [{
           word: "order",
-          means: "what is read must exist first: a module's new version, then the runbook code that uses it, then the config entry that uses the code",
+          // (D112) "used", as the rest of the line says it (it read "what is read must exist first":
+          // set beside "code that reads the entry" it pointed at the entry first)
+          means: "what is used must exist first: a module's new version, then the runbook code that uses it, then the config entry that uses the code",
         }, {
           // (D106) here, not on job.10: a step with a check teaches no term. These steps, in prod, need one
           word: "change request",
@@ -275,7 +295,8 @@
         // (D107) find, place, test, what tests can't tell, the entry, the proof
         check: ["F3", "C2.7", "C2.5", "C2.8", "C2.9", "C2.3"],
         checkHard: ["H4", "H5", "H6", "H18", "H7"],
-        ticket: "a team asks for a new warehouse setting.",
+        // (D112) "a new setting": Hard's first question here is a workspace's setting (H4), Normal's a warehouse's (F3)
+        ticket: "a team asks for a new setting.",
       },
     ],
     update(s, o) {
@@ -424,15 +445,19 @@
         // (review E1; D62) both edits: the option in config.tf, the line that reads it from a team's
         // entry (1 when left out), and main.tf's line 163, which passed 1 for every warehouse and now
         // passes the entry's option on to Databricks
+        // (D111) the default's value is the question's answer: while the question is open the line is
+        // typed only as far as the comma, the caret after it, on a phone too (its elided line showed
+        // "try(…, 1)", the answer, over the choices), and nothing on the screen says 1. Once answered,
+        // the value types in and the old line comes with it: the proof
         const PRE = "max_clusters   = try(w.max_clusters, ";
-        o.screen.show(SCR.editor({ source: "service-config", range: [34, 35], phone: [35], typed: [35], typing: o.answered() ? { from: PRE, k: U.seq(k, 0, 0.4) } : PRE, dim: [34], tree: false, squeeze: true, elide: { 35: "w.max_clusters" },
-          gloss: o.isPhone() ? undefined : { 34: "an option your entry uses", 35: "a new option: read from a team's entry" },
+        const done = o.answered();
+        o.screen.show(SCR.editor({ source: "service-config", range: [34, 35], phone: [35], typed: [35], typing: done ? { from: PRE, k: U.seq(k, 0, 0.4) } : PRE, dim: [34], tree: false, squeeze: true, elide: { 35: "w.max_clusters" },
+          gloss: o.isPhone() ? undefined : { 34: "an option your entry uses", 35: done && k >= 0.4 ? "left out, it is 1: nothing changes" : "a new option: read from a team's entry" },
           more: o.isPhone()
-            ? [{ source: "service-main", lines: [163], mark: "+", typed: true, phone: true, head: "main.tf, this line used to say 1:" }]
-            : [
-              { source: "service-main-before", lines: [163], mark: "-", dim: true, head: "main.tf: this line used to say 1" },
-              { source: "service-main", lines: [163], mark: "+", typed: true, gloss: { 163: "passes the entry's value on to Databricks" } },
-            ],
+            ? [{ source: "service-main", lines: [163], mark: "+", typed: true, phone: true, head: done ? "main.tf, this line used to say 1:" : "main.tf passes it on to Databricks:" }]
+            : (done ? [{ source: "service-main-before", lines: [163], mark: "-", dim: true, head: "main.tf: this line used to say 1" }] : []).concat([
+              { source: "service-main", lines: [163], mark: "+", typed: true, head: done ? undefined : "main.tf: the line that passes it on", gloss: { 163: "passes the entry's value on to Databricks" } },
+            ]),
           title: "__DECK_REPO_RUNBOOK_TITLE__'s code" })).from("dev");
         return;
       }

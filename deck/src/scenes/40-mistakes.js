@@ -89,7 +89,9 @@
     cams: CAMS,
     beats: [
       {
-        words: "You merge a runbook change. Which run starts by itself?",
+        // (D111) the question stands on its own: its card says what merged and where; the headline is
+        // the event, the ask is the card's. (D112) and which repo the stacks watch, in chapter 1's words
+        words: "Monday: you merge a runbook change.",
         objective: "Predict what your runbook merge starts",
         // (D88) a ticket for the change, and the point said: what follows a code merge, not the tag
         caption: "New ticket: tag each warehouse, so cost reports show it by name.",
@@ -102,11 +104,18 @@
         // (D82) a mistake's question is an encounter: the light falls and the fog closes in while it is open
         encounter: true,
         predict: {
-          clue: "In chapter 2, which kind of merge started a run?",
+          // (D112) a short phone never shows this step's caption or narration (the card has their room),
+          // so the card itself says what a tag is and what it is for, and the one fact the answer turns
+          // on: which repo the stacks watch (path.6). It was left to recall ("In chapter 1, your merge
+          // in the config repo started a tracked run"), and the codex's "tracked run: started by a merge"
+          // pointed the other way
+          lead: "Your pull request just merged into the __DECK_REPO_RUNBOOK_TITLE__: a tag (a label for cost reports) on every warehouse. Stacks watch the __DECK_REPO_CONFIG_TITLE__, and start a run when it changes.",
+          q: "Which run does this merge start by itself?",
+          clue: "Which repo do the stacks watch, and which repo did you merge into?",
           options: ["The service stack's run", "Every stack's run", "No run at all"],
           answer: 2,
           // (D104) "the tag change you merged": the caption has tied the tags to the ticket by now
-          why: "A runbook merge starts no run; a config merge does. The tag change you merged sits on `__DECK_BRANCH__`, not applied, until a run starts: anyone's, prod's too.",
+          why: "No stack watches the __DECK_REPO_RUNBOOK_TITLE__, so your merge starts no run. The tag change sits on `__DECK_BRANCH__`, not applied, until a run starts: anyone's, prod's too.",
         },
       },
       {
@@ -128,7 +137,7 @@
         doit: {
           at: 0.34,
           target: "trigger",
-          say: "Your move: start the run",
+          say: "Your move: Trigger the run",
           done: "✓ You started the run. Its plan shows only your change.",
         },
       },
@@ -396,20 +405,26 @@
     cams: CAMS,
     beats: [
       {
-        words: "A teammate renamed an entry. What do you do with the run?",
+        // (D111) the card says who renamed what, what waits and who uses the warehouse; the plan's two
+        // lines stand on the screen above it
+        words: "Thursday: a rename waits for your Confirm.",
         objective: "Decide what to do with the waiting run",
         map: ["ping config", "plan yard~destroy:analytics,add:spare"], // the minimap (34-map.js, D54)
-        note: "Thursday, a teammate renamed the entry `data-science` to `data-science-team`. Its pull request's plan showed the destroy, but nobody caught it, and it merged. Its tracked run waits for you, while the data science team uses `dev-data-science`.",
+        note: "The rename's pull request showed the destroy in its plan, but nobody caught it, and it merged. So the last check left is yours: the plan of its tracked run, before Confirm.",
         mood: "held",
         cam: "stall",
         zone: "spacelift",
         dur: 8,
         encounter: true, // (D82)
         predict: {
+          lead: "A teammate renamed the entry `data-science` to `data-science-team`, and it merged. Its tracked run waits for your Confirm; the data science team uses `dev-data-science`.",
+          q: "What do you do with the waiting run?",
           clue: "Read the plan's last line: what would it destroy?",
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
-          why: "Confirm would destroy `dev-data-science`, in use now: a new entry name means a new warehouse. Discard changes nothing; renaming back later only makes another.",
+          why: "Confirm would destroy `dev-data-science`, in use now: a new entry name means a new warehouse. Discard changes nothing; a rename back after Confirm makes one more.",
+          // (D112) what the step's screen shows above the card (tools/cards.mjs prints it; the walk checks it)
+          screen: ["dev-data-science will be destroyed", "Plan: 1 to add, 0 to change, 1 to destroy."],
         },
       },
       {
@@ -479,9 +494,12 @@
         o.units.spare.set({ exist: 0, plan: U.seq(k, 0.3, 1) }).name(k > 0.5 ? "if Confirmed: a new dev-data-science-team" : false);
         if (k > 0.5) o.nameTag("data-science-team", "spare", U.seq(k, 0.5, 0.8));
         o.queue("analytics", 4, 1, { stall: k });
-        // (D82) the encounter: the creature waits on the warehouse in use, faint in the fog; it stays. (A
-        // phone's frame has the warehouse under the open choices: there it comes on with the answer, as before)
-        o.creature.on("analytics").enter(o.isPhone() ? k : Math.max(U.seq(p, 0.45, 0.65), k));
+        // (D82) the encounter: the creature waits on the warehouse in use, faint in the fog; it stays.
+        // (D111) A phone's frame has the warehouse under the question's card, and the card now keeps
+        // every choice once answered (it kept two, and the picture came back above the why): the
+        // creature would stand under the choices there, so on a phone it comes on with the next step,
+        // where it is knocked off. The "Encounter" tag and the mist mark the mistake here
+        o.creature.on("analytics").enter(o.isPhone() ? 0 : Math.max(U.seq(p, 0.45, 0.65), k));
         // (deck 7 round 2) the question's options are the choice here: the screen's Confirm and Discard
         // are drawn dim, so there is only one Discard to tap; rename.1 lights the screen's as the move
         o.screen.show(plan("Unconfirmed", o.answered() ? null : "your choice: below", "dim")).from(null);

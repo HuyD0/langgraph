@@ -581,6 +581,73 @@ const bannedIn = (s) => {
   return hits;
 };
 const quote = (s) => (s.length > 70 ? s.slice(0, 67) + "..." : s).replace(/\s+/g, " ");
+
+// (D111) EVERY QUESTION STANDS ON ITS OWN (design/ROUND8.md D111). A question of any kind (a card's,
+// a sheet's, the final card's, Go deeper's, a step's own) shows, in this order: its situation
+// (lead), the lines the learner would be looking at (ctx, under src), the ask (q), its choices, each
+// with a second line where they are names (sub). What the build can check of that:
+//   lead   there is one; 170 characters and two sentences at most; it does not open with "It",
+//          "This" or "They" (nothing on the card has been named yet)
+//   ctx    one to five lines, 72 characters at most each, under a src line
+//   sub    44 characters at most; every choice has one, or none has (some would point at the answer)
+//   a stand-in word ("your option", "the option", "your rule", "your tests") in the lead or the ask
+//          only once the card has named the thing: a `name` in backticks before it or straight after
+//          it; in the ask, the lines above it count too
+// (D112) the reviews of D111 found three holes, closed here:
+//   - the choices and their second lines are read too (C2.9's choice was "Your option's tests")
+//   - any code span counted as the name, and any lines did: a name is now an identifier in backticks,
+//     alone or with its value (`max_clusters`, `max_clusters: 3`; not `terraform test`); "your rule" is
+//     named only once the rule is said with its numbers ("a rule: 1 to 4", "its rule of 1 to 4"); lines
+//     name "your tests" only when they are a test run's (run "...", passed, failed)
+//   - a lead that opens with "An entry" names nothing either (H17's did): which entry, in which file
+// What it still cannot see: whether the name is the right thing's (a warehouse's name before "your
+// option" passes), a stand-in it has no word for ("an entry" in the middle of a lead, "the team",
+// "the run"), or whether the lines shown are the ones the ask is about. Those stay a reader's job.
+// Returns what is wrong, as a list of sentences (empty: nothing).
+const STAND_IN_WORDS = /\b(?:your|the) option\b|\byour rule\b|\byour tests\b/gi;
+const NAME_SPAN = /`[A-Za-z_][\w-]*(?::[^`]*)?`/;
+const RULE_SAID = /\brule\b[^.?!]*\d/i;
+const TEST_LINES = /\brun "|\bpassed\b|\bfailed\b/;
+function setupProblems(c) {
+  const out = [];
+  const lead = typeof c.lead === "string" ? c.lead.trim() : "", ask = typeof c.q === "string" ? c.q : "";
+  if (!lead) out.push("it has no lead: every question first says its situation (who did what and where, by real names) in one or two plain sentences");
+  else {
+    if (lead.length > 170) out.push(`its lead is ${lead.length} characters; at most 170`);
+    if ((lead.match(/[.!?](\s|$)/g) || []).length > 2) out.push("its lead is two sentences at most");
+    const open = /^(It|This|They|An entry)\b/.exec(lead);
+    if (open) out.push(`its lead opens with "${open[1]}": nothing on the card has been named yet, so name the thing or the person` + (open[1] === "An entry" ? " (which entry, in which file)" : ""));
+    for (const h of bannedIn(lead)) out.push(`its lead contains ${sayBanned(h)}`);
+  }
+  const hasLines = Array.isArray(c.ctx) && c.ctx.length > 0;
+  if (c.ctx != null) {
+    if (!Array.isArray(c.ctx) || !c.ctx.length || c.ctx.length > 5 || !c.ctx.every((l) => typeof l === "string")) out.push(`its ctx is one to five lines, not ${Array.isArray(c.ctx) ? c.ctx.length : JSON.stringify(c.ctx)}`);
+    else for (const l of c.ctx) if (l.length > 72) out.push(`its ctx line "${l.slice(0, 30)}…" is ${l.length} characters; at most 72`);
+    if (hasLines && !(typeof c.src === "string" && c.src.trim())) out.push("its ctx needs a src: one line that says what the lines are (and \"an illustration\" where no tool printed them)");
+  }
+  if (c.sub != null) {
+    const n = Array.isArray(c.options) ? c.options.length : 0;
+    const have = Array.isArray(c.sub) ? c.sub.filter((t) => typeof t === "string" && t.trim()).length : 0;
+    if (!Array.isArray(c.sub) || have !== n || c.sub.length !== n) out.push(`${have} of its ${n} choices have a second line (sub): every choice has one, or none has, so the lines never point at the answer`);
+    else for (const t of c.sub) {
+      if (t.length > 44) out.push(`its second line "${t}" is ${t.length} characters; at most 44`);
+      for (const h of bannedIn(t)) out.push(`its second line "${t}" contains ${sayBanned(h)}`);
+    }
+  }
+  // (a tap-the-line question's choices are lines of a file, not words)
+  const choices = !c.spot && Array.isArray(c.options) ? c.options.filter((t) => typeof t === "string").map((t, k) => [`choice ${k + 1}`, t]) : [];
+  const seconds = Array.isArray(c.sub) ? c.sub.filter((t) => typeof t === "string").map((t, k) => [`choice ${k + 1}'s second line`, t]) : [];
+  const testLines = hasLines && c.ctx.some((l) => typeof l === "string" && TEST_LINES.test(l));
+  for (const [where, text] of [["lead", lead], ["ask", ask]].concat(choices, seconds))
+    for (const m of text.matchAll(STAND_IN_WORDS)) {
+      // what the card has said by then: the lead; for the ask, the lead; for a choice, the lead and the ask
+      const before = (where === "lead" ? "" : where === "ask" ? lead + " " : lead + " " + ask + " ") + text.slice(0, m.index);
+      const rule = /rule/i.test(m[0]), tests = /tests/i.test(m[0]);
+      const named = rule ? RULE_SAID.test(before) : NAME_SPAN.test(before) || new RegExp("^\\s*" + NAME_SPAN.source).test(text.slice(m.index + m[0].length)) || (tests && where !== "lead" && testLines);
+      if (!named) out.push(`its ${where} says "${m[0]}" before the card has named the thing: write its real name (\`max_clusters\`, "the rule that allows 1 to 4 clusters")`);
+    }
+  return out;
+}
 const sayBanned = (h) => `the banned phrase "${h.phrase}"` + (h.found.toLowerCase() !== h.phrase ? ` (as "${h.found}")` : "");
 
 // every string a scene carries as data, with where it sits. Keys that name things (ids, sources,
@@ -1087,8 +1154,25 @@ for (const s of Deck.scenes) {
           for (const [k, o] of pr.options.entries()) if (typeof o === "string" && o.length > 28 && !isStandIn(s)) warn("option", `${where}: option ${k} is ${o.length} characters; at most 28 ("${quote(o)}")`);
         }
         if (!pr.why) errors.push(`${where}: predict needs why (one or two sentences shown after the pick)`);
-        // the question is the headline, or (ROUND8-OVERVIEW docs.0) the caption or the note's last sentence
-        if (!/\?$/.test(b.words || "") && !/\?$/.test(String(b.caption || "").trim()) && !/\?$/.test(String(b.note || "").trim())) errors.push(`${where}: a predict step's words (or its caption, or its note's last sentence) must be the question, ending with ?`);
+        // (D111) the question stands on its own card: its situation (predict.lead), then the ask
+        // (predict.q), which ends with a question mark. It was the headline (or the caption, or the
+        // narration's last sentence), with what it turned on left in the narration
+        if (!isStandIn(s)) {
+          if (!(typeof pr.q === "string" && /\?$/.test(pr.q.trim()))) newError(`${where}: predict needs q, the ask: one short question on the question's own card, ending with ?`);
+          else {
+            if (pr.q.length > 70) newError(`${where}: predict.q is ${pr.q.length} characters; at most 70`);
+            for (const h of bannedIn(pr.q)) newError(`${where}: predict.q contains ${sayBanned(h)}`);
+          }
+          for (const p of setupProblems(pr)) newError(`${where}: the step's question: ${p}`);
+          // (D112) predict.screen: the lines the step's own screen shows above the card while the question
+          // is open, as a phone shows them. Data for tools/cards.mjs (the page reviewers read cold);
+          // the walk checks the screen says each
+          if (pr.screen !== undefined && !(Array.isArray(pr.screen) && pr.screen.length >= 1 && pr.screen.length <= 5 && pr.screen.every((l) => typeof l === "string" && l.trim() && l.length <= 72))) newError(`${where}: predict.screen is one to five lines of the step's screen, each 72 characters at most`);
+          if (typeof pr.why === "string") {
+            if (pr.why.length > 170) newError(`${where}: predict.why is ${pr.why.length} characters; at most 170`);
+            if ((pr.why.match(/[.!?](\s|$)/g) || []).length > 2) newError(`${where}: predict.why is two sentences at most`);
+          }
+        }
       }
       // (D82) an encounter is a mistake's question: true, on a question step of the story
       if (b.encounter !== undefined) {
@@ -1176,6 +1260,8 @@ for (const s of Deck.scenes) {
           else if (d.say.length > 36) newError(`${where}: doit.say is ${d.say.length} characters; at most 36 (one line on a phone)`);
           if (!isWord(d.done) || !d.done.startsWith("\u2713")) newError(`${where}: doit.done starts with "\u2713", not ${JSON.stringify(d.done)}`);
           else if (d.done.length > 60) newError(`${where}: doit.done is ${d.done.length} characters; at most 60`);
+          // (D111) a task stands on its own too: its line names the thing to tap, not how it looks
+          if (isWord(d.say) && /\bglowing\b|\bhighlighted\b|\bthis line\b/i.test(d.say)) newError(`${where}: doit.say names what to tap by what it is ("tap the new entry's line"), not by how it looks ("${d.say}")`);
           textOk("doit.say", d.say);
           textOk("doit.done", d.done);
           if (b.predict) newError(`${where}: a step is never both a move and a question (doit and predict)`);
@@ -1537,7 +1623,7 @@ if (anyModel && !arg("only", "")) {
         const m = Deck.minutes(real);
         // (Version 8) the mission card's figure is computed (30-ui.js howMinutes): only a deck far
         // from a short lesson is reported
-        if (m < 8 || m > 15) warn("other", `the deck takes about ${m.toFixed(1)} minutes (Deck.minutes, R11: each step the longer of its dur and its words at 3.3 a second, + 12 s a question, 6 s a move, 8 s a card, 10 s a check); a self-guided lesson here is 8 to 15`);
+        if (m < 8 || m > 15) warn("other", `the deck takes about ${m.toFixed(1)} minutes (Deck.minutes, R11: each step the longer of its dur and its words at 3.3 a second, + 12 s a question, 6 s a move, 8 s a card, 10 s a check and the reading of its situation); a self-guided lesson here is 8 to 15`);
         else console.log(`note: the deck takes about ${m.toFixed(1)} minutes (the mission card shows the computed figure)`);
         for (const g of gl.goals) if (g.card && g.reached) {
           const cm = Deck.minutes(real, g.card.index + 1, g.reached.index);
@@ -1594,6 +1680,8 @@ if (anyModel && !arg("only", "")) {
         used.set(id, where);
         if (c.final && !(b.card && b.card.kind === "final")) newError(`${where}: check "${id}" is the final check's: it goes on the final card`);
         if (c.q.length > 70) newError(`check ${id}: the question is ${c.q.length} characters; at most 70`);
+        // (D111) every question stands on its own: its situation, its lines, its ask, its choices
+        for (const p of setupProblems(c)) newError(`check ${id}: ${p}`);
         if (!CHECK_KINDS.includes(c.cat)) newError(`check ${id}: its kind (cat) "${c.cat}" is not one of: ${CHECK_KINDS.join(", ")}`);
         if (!c.clue || !c.term) newError(`check ${id}: every question has a clue and a term (the codex word its why leans on)`);
         // (D107) the term is a word the codex has, taught before the question is asked (its "In the

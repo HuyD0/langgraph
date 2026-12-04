@@ -404,6 +404,13 @@ UI.init = function () {
   $("b-help").onclick = () => UI.toggleHelp();
   $("choice").addEventListener("click", (e) => {
     const p = e.target.closest("button[data-pick]");
+    // (D112) a double tap never answers twice: the card scrolls when the clue comes (a short phone has
+    // no room under the choices), so another choice may stand where the finger came down; a second
+    // tap in the same place within 0.7 s does nothing (33-check.js keeps the place and the time)
+    const q = p || e.target.closest("button[data-retry], button[data-show]");
+    const on = q && D.current() ? "step:" + D.current().id + "." + D.state.beat : "";
+    if (q && UI.tapTwice && UI.tapTwice(e, on)) return;
+    if (q && UI.tapNote) UI.tapNote(e, on);
     if (p) return D.pick(parseInt(p.dataset.pick, 10));
     if (e.target.closest("button[data-retry]")) return void D.retry();
     if (e.target.closest("button[data-show]")) return void D.showAnswer();
@@ -1387,6 +1394,10 @@ UI.rects = function () {
   if (vis(choice)) {
     let i = 0;
     for (const el of choice.querySelectorAll("button, .why, .lead, .face")) add("choice." + i++, "choice", el, el.tagName === "BUTTON" || el.classList.contains("why") || el.classList.contains("face"));
+    // (D112) a question's whole card (kind "qcard"): its situation, its lines and its ask are words to
+    // read too, so the page's labels keep off all of it. Only its buttons and its why were listed, and
+    // on a phone a scene label was laid across the situation ("config repo · YAML" over job.5's)
+    if (choice.dataset.kind === "predict") add("qcard", "qcard", choice, true);
   }
   if (!document.body.classList.contains("no-notes") && !document.body.classList.contains("picked")) add("note", "note", $("note"));
   if (!document.body.classList.contains("bare")) {
@@ -1663,6 +1674,7 @@ UI.fitHeadline = function () {
 };
 window.addEventListener("resize", () => {
   UI.fitHeadline();
+  if (UI.fitChoice) UI.fitChoice();
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
 });
 
@@ -1844,6 +1856,7 @@ UI.show = function (sc, b, o) {
   // a prediction: choices under the words; a move: its chip; an act: one button that does the next step
   document.body.classList.remove("picked");
   document.body.classList.remove("asking");
+  document.body.classList.remove("clued");
   document.body.classList.toggle("has-doit", !detail && !!beat.doit);
   // a question with choices: a smaller headline, so the choices, the narration and the picture all fit
   document.body.classList.toggle("has-predict", !detail && !!beat.predict);
@@ -1854,21 +1867,32 @@ UI.show = function (sc, b, o) {
   const choice = $("choice");
   choice.replaceChildren();
   choice.hidden = true;
+  delete choice.dataset.hold; // (D112) a new card takes the room it has
   if (!detail && beat.predict) {
     const key = sc.id + "." + b;
     const picked = D.state.picks[key];
     choice.hidden = false;
     choice.dataset.kind = "predict";
+    // (D111) every question stands on its own. The card shows, always in this order: the situation
+    // (predict.lead: who did what and where, by real names), the lines the learner would be looking
+    // at (predict.ctx, under predict.src), the ask in bold (predict.q), then the choices, each with
+    // a second line where it is a name (predict.sub). Nothing it needs is left in the narration
+    const pr = beat.predict, tint = UI.tintLine || esc;
     choice.innerHTML =
       // the portrait slot only where a guide's face exists (Round 7); Round 8 has no portrait (GROUNDED 6.2)
       '<div class="coach">' + (D.guideFace ? '<span class="face"></span>' : "") +
-      (enc ? '<div class="lead-row"><span class="enc-tag">Encounter</span>' : "") + '<p class="lead"><i class="q-dot" aria-hidden="true"></i>Your turn · tap an answer</p>' + (enc ? "</div>" : "") + "</div><ol>" +
-      beat.predict.options.map((t, i) => '<li><button type="button" data-pick="' + i + '"><kbd>' + (i + 1) + "</kbd><span>" + rich(t) + "</span></button></li>").join("") +
+      (enc ? '<div class="lead-row"><span class="enc-tag">Encounter</span>' : "") + '<p class="lead"><i class="q-dot" aria-hidden="true"></i>Your turn · tap an answer</p>' + (enc ? "</div>" : "") + "</div>" +
+      (pr.lead ? '<p class="pq-lead">' + rich(pr.lead) + "</p>" : "") +
+      (pr.ctx && pr.src ? '<p class="ck-src">' + esc(pr.src) + "</p>" : "") +
+      (pr.ctx ? '<div class="ck-code" role="region" tabindex="0" aria-label="' + esc(pr.src || "Output") + '"><pre class="ck-ctx">' + pr.ctx.map(tint).join("\n") + "</pre></div>" : "") +
+      (pr.q ? '<p class="pq-ask" id="pq-ask">' + rich(pr.q) + "</p>" : "") +
+      "<ol" + (pr.sub ? ' class="pq-subs"' : "") + (pr.q ? ' aria-labelledby="pq-ask"' : "") + ">" +
+      pr.options.map((t, i) => '<li><button type="button" data-pick="' + i + '"><kbd>' + (i + 1) + "</kbd><span>" + (pr.sub ? '<span class="pq-o">' + rich(t) + '</span><span class="pq-sub">' + rich(pr.sub[i] || "") + "</span>" : rich(t)) + "</span></button></li>").join("") +
       '</ol><p class="why" hidden></p>';
     UI.setFace("clue");
     // (D69) an open question: the scene falls back (dim, a soft blur) until an answer is picked
     document.body.classList.toggle("asking", picked == null);
-    if (picked != null) UI.showPick(sc, b, picked, { revealed: !!D.state.revealed[key] });
+    if (picked != null) UI.showPick(sc, b, picked, { revealed: !!D.state.revealed[key], back: true });
   } else if (!detail && beat.doit) {
     // a move: the chip's room is there from the step's start, empty until the hold (nothing moves)
     choice.hidden = false;
@@ -1944,6 +1968,12 @@ UI.show = function (sc, b, o) {
   if (D.strip && D.strip.onShow) D.strip.onShow(sc); // "the platform so far" follows the step (32-strip.js)
   if (D.map && D.map.onShow) D.map.onShow(sc); // the minimap follows the step too (34-map.js, D54)
   UI.fitHeadline();
+  UI.fitChoice(); // (D111) a question's card keeps to its room
+  // (D112) a question left with its clue showing comes back with it: the missed choice struck and
+  // the clue in sight, as it was left. The card was drawn from the answers alone, so it came back
+  // looking untouched, and one wrong tap then gave the whole answer (the clue had been used up)
+  if (!detail && beat.predict && D.state.picks[sc.id + "." + b] == null && D.state.clued && D.state.clued[sc.id + "." + b] != null && !D.state.still)
+    UI.showClue(sc, b, D.state.clued[sc.id + "." + b], { back: true });
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty(); // the words changed: lay the page labels out again
   const curIndex = st ? st.index : -1;
   document.querySelectorAll("#rail li").forEach((li) => {
@@ -1972,9 +2002,12 @@ UI.show = function (sc, b, o) {
 
 // (D93) a first wrong pick on a step's question: that choice struck, a clue, the others still open,
 // and a quiet "Show the answer" (which keeps the first pick). Nothing kept against the learner.
-UI.showClue = function (sc, b, i) {
+// (D112) `o.back`: the step was left with its clue showing and is come back to (UI.show): the card
+// is drawn as it was left, and the keyboard stays where the way there put it
+UI.showClue = function (sc, b, i, o) {
   const beat = sc.beats[b], choice = $("choice");
   const btns = choice.querySelectorAll("button[data-pick]");
+  const was = whyPlace(choice);
   btns.forEach((btn, k) => {
     if (k === i) {
       btn.disabled = true;
@@ -1986,10 +2019,82 @@ UI.showClue = function (sc, b, i) {
   why.innerHTML = '<b>Not quite. A clue:</b> ' + rich(beat.predict.clue) + (beat.encounter ? ' <button type="button" class="retry" data-retry="1">See it again</button>' : "") + ' <button type="button" class="retry" data-show="1">Show the answer</button>';
   why.className = "why clue";
   why.hidden = false;
+  // (D111) the clue stands in the narration's place, never under it (a short phone showed the clue
+  // behind the narration: it was passed unread, and the second tap gave the whole answer)
+  document.body.classList.add("clued");
   const f = choice.querySelector("button[data-pick]:not([disabled])");
-  if (f) f.focus({ preventScroll: true });
+  if (f && !(o && o.back)) f.focus({ preventScroll: true });
+  settleWhy(choice, was, !!(o && o.back));
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
 };
+// (D112) a step's clue or why, and the choices' place. Under the choices where the card has the room
+// to grow (a wide screen, a tall phone): nothing above them moves. Where it has not (a short phone:
+// the card ends at the controls), under them it could only be read by scrolling the card, which
+// moved the choices up by 31px, and another choice then stood where the finger had come down. There
+// it stands above the choices, in a card that keeps the height it had (data-hold, which fitChoice
+// keeps to), and the card scrolls by exactly what was added, so the choices do not move: the
+// situation gives its room to the clue. A card come back to (`back`) is drawn as before, its clue
+// or why under the choices and brought into view
+function whyPlace(choice) {
+  const ol = choice.querySelector("ol"), why = choice.querySelector(".why");
+  return { y: ol ? ol.getBoundingClientRect().top : 0, h: choice.getBoundingClientRect().height, shown: !!why && !why.hidden };
+}
+function settleWhy(choice, was, back) {
+  const why = choice.querySelector(".why"), ol = choice.querySelector("ol");
+  UI.fitChoice();
+  if (back || !ol || !why) return void bringChoice(why);
+  if (!was.shown && why.previousElementSibling === ol && choice.scrollHeight > choice.clientHeight + 1) {
+    ol.before(why);
+    choice.dataset.hold = String(Math.round(was.h));
+    UI.fitChoice();
+  }
+  if (why.nextElementSibling !== ol) return void bringChoice(why);
+  choice.scrollTop += ol.getBoundingClientRect().top - was.y;
+  // (its first line in view, clear of the fade: only where the room above the choices is too small do they move)
+  const pr = choice.getBoundingClientRect(), r = why.getBoundingClientRect();
+  if (r.top < pr.top + 30) choice.scrollTop += r.top - pr.top - 30;
+  UI.fitChoice();
+}
+// (D111) a question's card keeps to the room between its own top and the controls: on a short phone
+// it scrolls inside (never under the buttons), and what is to be read next (the clue, then the why)
+// is brought into view, moved no further than needed
+UI.fitChoice = function () {
+  const choice = $("choice");
+  if (!choice || choice.hidden || choice.dataset.kind !== "predict") {
+    if (choice && choice.style.maxHeight) choice.style.maxHeight = "";
+    if (choice && choice.dataset.more) choice.dataset.more = "";
+    return;
+  }
+  const ctl = $("controls"), cr = ctl ? ctl.getBoundingClientRect() : null;
+  const box = choice.getBoundingClientRect(), top = box.top;
+  // a phone: the controls lie under the card. A wide screen: the window's bottom, less a margin, or
+  // the narration's top while it shows under the card (it gives its place to the clue and the why)
+  let floor = window.innerHeight - 16;
+  if (cr && cr.height && window.innerWidth <= 760) floor = cr.top - 8;
+  else {
+    const notes = $("notes"), note = $("note");
+    const one = notes && notes.classList.contains("has-more") && !notes.classList.contains("more-open") && note ? note.querySelector(".n-one") : null;
+    const nr = notes && note && getComputedStyle(notes).visibility !== "hidden" ? (one || note).getBoundingClientRect() : null;
+    if (nr && nr.height > 1 && nr.left < box.right && nr.right > box.left) floor = Math.min(floor, nr.top - 12);
+  }
+  // (D112) a card that holds its height (its clue or why stands above its choices) grows no further
+  const hold = parseFloat(choice.dataset.hold) || Infinity;
+  const max = Math.max(160, Math.floor(Math.min(floor - top, hold))) + "px";
+  if (choice.style.maxHeight !== max) choice.style.maxHeight = max;
+  // an edge with more of the card beyond it fades, so a card that scrolls never looks cut off
+  const y = choice.scrollTop, more = choice.scrollHeight - choice.clientHeight;
+  const m = more > 1 ? (y > 2 ? "t" : "") + (y < more - 2 ? "b" : "") : "";
+  if ((choice.dataset.more || "") !== m) choice.dataset.more = m;
+};
+// (D112) clear of the fade at the card's edge (28px, style.css): it stopped 6px inside the edge, so
+// the last line of a clue or a why stood under the fade
+function bringChoice(el) {
+  const pane = $("choice");
+  if (!pane || !el || pane.scrollHeight <= pane.clientHeight + 1) return;
+  const pr = pane.getBoundingClientRect(), r = el.getBoundingClientRect();
+  if (r.bottom > pr.bottom - 30) pane.scrollTop += r.bottom - pr.bottom + 30;
+  else if (r.top < pr.top + 30) pane.scrollTop += r.top - pr.top - 30;
+}
 
 UI.showPick = function (sc, b, i, o) {
   const beat = sc.beats[b];
@@ -1998,20 +2103,29 @@ UI.showPick = function (sc, b, i, o) {
   const nb = $("b-next");
   if (UI.atEnd() && D.current() === sc && D.state.beat === b && nb && nb.dataset.end !== "1") setTimeout(() => UI.show(sc, b, { instant: true }), 0);
   // the explanation takes the narration's place, so the two never collide
-  document.body.classList.add("picked");
-  document.body.classList.remove("asking");
   const choice = $("choice");
+  const was = whyPlace(choice); // (D112) before anything changes: the "Your turn" tag goes with the answer
+  document.body.classList.add("picked");
+  document.body.classList.remove("asking", "clued");
   const btns = choice.querySelectorAll("button[data-pick]");
+  // (D111) every choice stays where it stood, readable: the right one green, each one that was
+  // missed (the first miss, struck when the clue came, and a second) red. None is taken away
+  const key = sc.id + "." + b, S = D.state;
+  const first = S.clued && S.clued[key] != null ? S.clued[key] : null;
+  // "Show the answer" after the clue: the learner asked to be told, so the why stands under "The
+  // answer" in the track ink, as when Next gave it; the choice they missed stays struck
+  const told = revealed || !!(S.told && S.told[key]);
   btns.forEach((btn, k) => {
     btn.disabled = true;
     btn.classList.toggle("right", k === beat.predict.answer);
-    btn.classList.toggle("wrong", !revealed && k === i && i !== beat.predict.answer);
+    btn.classList.toggle("wrong", !revealed && (k === i || k === first) && k !== beat.predict.answer);
     btn.classList.toggle("picked", !revealed && k === i);
   });
   const why = choice.querySelector(".why");
   // answered by Next (nobody picked): the right one is marked and the why stands under "The
   // answer", never "Not quite" (ROUND8-INTERACTION section 5)
-  why.innerHTML = (revealed ? '<b class="lbl">The answer</b>' : i === beat.predict.answer ? "<b>Right.</b> " : "<b>Not quite.</b> ") + rich(beat.predict.why || "");
+  // (D111) a last pick that missed names the answer, as a card's question does ("The answer: ...")
+  why.innerHTML = (told ? '<b class="lbl">The answer</b>' : i === beat.predict.answer ? "<b>Right.</b> " : "<b>The answer: " + rich(beat.predict.options[beat.predict.answer]) + ".</b> ") + rich(beat.predict.why || "");
   // (D82) an encounter costs nothing: a wrong pick can see the moment again, its choices open (no count
   // of tries, nothing kept against the learner); the right answer only explains
   if (beat.encounter && !revealed && i !== beat.predict.answer)
@@ -2020,7 +2134,8 @@ UI.showPick = function (sc, b, i, o) {
   choice.dataset.revealed = revealed ? "1" : "0";
   UI.setFace(i === beat.predict.answer ? "right" : "answer");
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
-  why.className = "why " + (revealed ? "told" : i === beat.predict.answer ? "pass" : "fail");
+  why.className = "why " + (told ? "told" : i === beat.predict.answer ? "pass" : "fail");
+  settleWhy(choice, was, !!(o && o.back));
 };
 
 // the guide's portrait (Daily Drill's hzFace): blindfolded for the question, then right or the answer
@@ -2477,6 +2592,8 @@ UI.frame = function () {
   if (!UI.touring) coachMark(b);
   if (UI.tour) UI.tour.frame(); // (D90) the first-visit tour
   if (UI.checkFrame) UI.checkFrame();
+  // (D111) a question's card keeps to its room as the screen above it settles (its rows, the fonts)
+  if (b && b.predict && sc.act !== "detail") UI.fitChoice();
 };
 // any input: the coach mark goes (and is remembered), and so does the word "Next"
 UI.poked = function () {

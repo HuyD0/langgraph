@@ -275,7 +275,7 @@ body.mode-detail #act { color: var(--accent); }
 #choice .face { flex: none; width: 52px; height: 60px; overflow: hidden; border-radius: 12px; border: 1.5px solid #5b8cff; background: #131c35; box-shadow: 0 0 10px rgba(91, 140, 255, 0.55), 0 0 22px rgba(139, 92, 246, 0.25); }
 #choice .face img { display: block; width: 100%; height: 100%; }
 #choice .lead { margin: 0; font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent); }
-body.picked #choice .lead { visibility: hidden; }
+body.picked #choice .lead { display: none; }
 #choice ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 #choice button {
   all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px;
@@ -683,9 +683,10 @@ body.bare #controls, body.bare #rail { display: none; }
   body.has-predict #caption { font-size: 15px; }
   body.has-predict #words { gap: 10px; }
   /* one layout for every question on a phone: the portrait at the left of the choices (no lead
-     line: the buttons say it), the choices two to a row (a third alone, full width), the buttons
-     opaque so the picture never shows through them; once one is picked only the right one (and a
-     wrong pick) stays, so the picture comes back above the "why" */
+     line: the buttons say it), the buttons opaque so the picture never shows through them.
+     (D111) every choice stays once one is picked (a phone took away all but the right one and the
+     last pick: a first miss vanished, and an empty band stood over the two left); a step's own
+     question lays its card out in one column, at the end of this file */
   #choice { grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: start; }
   #choice .coach { display: contents; }
   #choice .lead { display: none; }
@@ -695,7 +696,6 @@ body.bare #controls, body.bare #rail { display: none; }
   #choice ol li:nth-child(odd):last-child { flex-basis: 100%; }
   #choice ol button { min-height: 40px; padding: 6px 10px; gap: 6px; justify-content: center; text-align: center; font-size: 14px; background: rgba(19, 18, 28, 0.94); }
   #choice ol kbd { display: none; }
-  body.picked #choice ol li:has(> button:not(.right):not(.picked)) { display: none; }
   #choice .why { grid-column: 1 / -1; font-size: 14px; padding: 8px 10px; }
 }
 @media (max-height: 520px) {
@@ -2213,6 +2213,120 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 .ck-code:focus-visible { outline: 2px solid var(--track-ink); outline-offset: -1px; }
 .ck-lead { margin: 0; font: 400 14px/1.45 var(--body); color: var(--muted); }
 .ck-lead code { color: var(--fg); }
+
+/* ---- (D111) every question stands on its own: the situation, the lines, the ask, the choices ----
+   A card's question (.ck) and a step's own (#choice[data-kind="predict"]) show the same parts in the
+   same order. The situation is read first, so it has the page's ink (it was muted, as a caption). */
+.ck-lead { color: var(--fg); }
+/* a choice that is a name (a check, a tool, a stack, a repo) over what that thing is: one a row,
+   44px or more, the name in bold, its line in the muted ink */
+.ck-opts.ck-subs button, #card .ck-opts.ck-subs button { display: grid; justify-items: start; align-content: center; gap: 2px; min-height: 52px; padding: 7px 12px; text-align: left; font-size: 14px; line-height: 1.3; }
+.ck-o { font-weight: 600; color: var(--fg); }
+.ck-sub { font: 400 13px/1.35 var(--body); color: var(--muted); }
+.ck-sub code { color: inherit; }
+.ck-opts.ck-subs button.right::before { content: none; }
+.ck-opts.ck-subs button.right .ck-o::before { content: "\2713  "; color: var(--pass); font-weight: 700; }
+/* a card or a sheet that scrolls: the edge with more beyond it fades (33-check.js markFold), so a
+   question whose last choices lie under the fold never looks cut off */
+.cd-scroll[data-more="b"], #cksheet .ck-in[data-more="b"] { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 30px), transparent); }
+.cd-scroll[data-more="t"], #cksheet .ck-in[data-more="t"] { -webkit-mask-image: linear-gradient(180deg, transparent, #000 30px); mask-image: linear-gradient(180deg, transparent, #000 30px); }
+.cd-scroll[data-more="tb"], #cksheet .ck-in[data-more="tb"] { -webkit-mask-image: linear-gradient(180deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(180deg, transparent, #000 30px, #000 calc(100% - 30px), transparent); }
+/* a phone's sheet takes the room between the top bar and the controls (it took 62% of the height:
+   on a short phone a question's choices lay under its fold); a phone's card with questions may be
+   taller too (it stopped at 560px: a tap-the-line question's last lines lay under its fold) */
+@media (max-width: 760px) {
+  #cksheet .ck-in { max-height: calc(100vh - 76px - 96px); max-height: calc(100dvh - 76px - 96px); }
+  #card.k-chapter .cd-in:has(.ck), #card.k-final .cd-in:has(.ck) { max-height: min(640px, calc(100vh - 124px)); max-height: min(640px, calc(100dvh - 124px)); }
+}
+/* a short wide window (a laptop, 1280x720): a chapter card with its check drops its length line and
+   sets its title a size smaller, so the first question, with its situation, shows whole: its ask and
+   its choices lay under the card's fold */
+@media (min-width: 761px) and (max-height: 800px) {
+  #card.k-chapter .cd-scroll:has(.ck) .cd-len { display: none; }
+  #card.k-chapter .cd-scroll:has(.ck) .cd-title { font-size: clamp(30px, 3vw, 40px); }
+  #card.k-chapter .cd-scroll:has(.ck) { gap: 8px; }
+}
+/* a wide screen: a step's question has a wider headline (two lines, not three or four), so its card
+   stands clear above the narration in a short window (1280x720) */
+@media (min-width: 761px) { html body.has-predict #headline { max-width: 22ch; } }
+/* a step's own question: its card keeps to the room it has (30-ui.js fitChoice sets max-height) and
+   scrolls inside, never under the controls. It keeps the width it had (36ch): each step's picture is
+   framed so that the people in it stand clear of the choices */
+#choice[data-kind="predict"] { box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; }
+/* where more of the card lies above or below its edge, that edge fades (data-more: 30-ui.js fitChoice) */
+#choice[data-more="b"] { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent); }
+#choice[data-more="t"] { -webkit-mask-image: linear-gradient(180deg, transparent, #000 26px); mask-image: linear-gradient(180deg, transparent, #000 26px); }
+#choice[data-more="tb"] { -webkit-mask-image: linear-gradient(180deg, transparent, #000 26px, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(180deg, transparent, #000 26px, #000 calc(100% - 26px), transparent); }
+#choice .pq-lead { margin: 0; font: 400 15px/1.45 var(--body); color: var(--fg); }
+#choice .pq-lead code, #choice .pq-ask code { color: var(--fg); }
+#choice .pq-ask { margin: 0; font: 600 16px/1.35 var(--body); color: var(--fg); }
+#choice .pq-o { display: block; font-weight: 600; }
+#choice .pq-sub { display: block; font: 400 13px/1.35 var(--body); color: var(--muted); }
+#choice[data-kind="predict"] .ck-src { margin: 0; }
+/* the clue stands in the narration's place, as the why does: never under it */
+body.clued #notes { visibility: hidden; }
+body.clued #notes::before { display: none; }
+@media (max-width: 760px) {
+  /* a phone: one column. The tag row (the portrait, small, beside "Your turn"), the situation, the
+     lines, the ask, then the choices one a row at their full width, 44px or more each. The
+     narration gives its room to the card: what the question needs is in the card */
+  #choice[data-kind="predict"] { grid-template-columns: minmax(0, 1fr); max-width: none; gap: 7px; }
+  #choice[data-kind="predict"] .coach { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  #choice[data-kind="predict"] .face { grid-column: auto; grid-row: auto; width: 28px; height: 32px; border-radius: 8px; }
+  #choice[data-kind="predict"] .lead, #choice[data-kind="predict"] .lead-row, #choice[data-kind="predict"] .lead-row .lead { grid-column: auto; grid-row: auto; }
+  #choice[data-kind="predict"] ol { grid-column: auto; grid-row: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  #choice[data-kind="predict"] ol li { display: flex; flex: none; }
+  #choice[data-kind="predict"] ol li:nth-child(odd):last-child { flex-basis: auto; }
+  #choice[data-kind="predict"] ol button { min-height: 44px; padding: 6px 10px; }
+  #choice[data-kind="predict"] .why { grid-column: auto; }
+  #choice .pq-lead { font-size: 14px; line-height: 1.42; }
+  #choice .pq-ask { font-size: 15px; }
+  body.has-predict #notes { visibility: hidden; }
+  body.has-predict #notes::before { display: none; }
+}
+/* a short phone (the owner's shows the deck at about 390x690): while a step asks its question the
+   caption and the objective give way (the card's ask says what to do), and the headline is a size
+   smaller, so the situation, the ask and the three choices are in one look */
+@media (max-width: 760px) and (max-height: 760px) {
+  body.has-predict #caption, body.has-predict #objective { display: none; }
+  /* (html body: 31-look.js sets a question's headline to 26px after this sheet) */
+  html body.has-predict #headline { font-size: 22px; }
+  #choice[data-kind="predict"] .coach .face { display: none; }
+}
+
+/* ---- (D112) the reviews of D111 ---------------------------------------------------------------
+   What comes back after a tap (the clue with its two links; then the why, Next question and the
+   links) is one group between the ask and the choices (33-check.js), so the choices never move. */
+.ck-fb { display: grid; gap: 6px; min-width: 0; }
+/* the clue's two links share one row where they fit: the codex's at the left, Show the answer at the right */
+.ck-fb .ck-cluego { justify-content: space-between; gap: 0 8px; }
+.ck-fb .ck-cluego .ck-show { margin-left: auto; }
+.ck-fb .ck-show, .ck-fb .ck-term { padding: 0 4px; }
+/* a sheet that scrolls: its fades are strips in the sheet's own colour, laid over its words, never a
+   mask on the sheet itself (a mask made its background see-through too, and the narration, its More
+   link and the objective behind it were drawn through the words: "Show the answer" stood on the
+   narration). They stay at the sheet's edges while its words scroll under them */
+#cksheet .ck-in[data-more] { -webkit-mask-image: none; mask-image: none; }
+#cksheet .ck-in::before, #cksheet .ck-in::after { content: ""; display: block; position: sticky; z-index: 2; height: 30px; pointer-events: none; opacity: 0; }
+#cksheet .ck-in::before { top: 0; margin: 0 -4px -30px; border-radius: 16px 16px 0 0; background: linear-gradient(180deg, rgb(21, 20, 36) 20%, rgba(21, 20, 36, 0)); }
+#cksheet .ck-in::after { bottom: 0; margin: -30px -4px 0; border-radius: 0 0 16px 16px; background: linear-gradient(0deg, rgb(21, 20, 36) 20%, rgba(21, 20, 36, 0)); }
+#cksheet .ck-in[data-more^="t"]::before, #cksheet .ck-in[data-more$="b"]::after { opacity: 1; }
+#cksheet.is-left .ck-in::before, #cksheet.is-left .ck-in::after { display: none; }
+/* a step's own question: its card hides what is behind it (it let 14% through, and its situation is
+   now words to read). The page's labels keep off the whole card (30-ui.js rects: "qcard") */
+#choice[data-kind="predict"] { background: rgba(7, 7, 15, 0.96); }
+/* the mission card on a phone keeps to the window, so its buttons stay on screen whatever it holds:
+   its height was a share of its grid row, which grows with the card's words, so a returning
+   learner's warm-up question pushed "Pick up at step N" under the screen's edge with nothing left to
+   scroll. With a warm-up it may reach down to the controls, as a chapter's card with its check does
+   (a phone on its side keeps its own rule, above) */
+@media (max-width: 760px) and (min-height: 521px) {
+  #card.k-mission .cd-in { max-height: calc(100vh - 198px - env(safe-area-inset-top, 0px)); max-height: calc(100dvh - 198px - env(safe-area-inset-top, 0px)); }
+  #card.k-mission .cd-in:has(.ck) { max-height: min(640px, calc(100vh - 124px - env(safe-area-inset-top, 0px))); max-height: min(640px, calc(100dvh - 124px - env(safe-area-inset-top, 0px))); }
+}
+/* a tall card on a short phone reaches up to the goal rings: they give way while it does (33-check.js
+   sets card-high), so the card's words never run under them */
+body.card-high #platform .strip { visibility: hidden !important; }
 
 </style>
 
@@ -7676,7 +7790,8 @@ Deck.stepWords = function (b) {
     return n;
   }
   let n = wordsIn(b.words) + wordsIn(b.caption) + wordsIn(b.note);
-  if (b.predict) n += wordsIn(b.predict.why) + (Array.isArray(b.predict.options) ? b.predict.options.reduce((a, o) => a + wordsIn(o), 0) : 0);
+  // (D111) a step's own question is read whole: its situation and its ask too
+  if (b.predict) n += wordsIn(b.predict.lead) + wordsIn(b.predict.q) + wordsIn(b.predict.why) + (Array.isArray(b.predict.options) ? b.predict.options.reduce((a, o) => a + wordsIn(o), 0) : 0);
   if (b.doit) n += wordsIn(b.doit.say) + wordsIn(b.doit.done);
   return n;
 };
@@ -7695,7 +7810,11 @@ Deck.minutes = function (story, from, to) {
     if (b.doit) sec += 6;
     if (b.card) sec += 8;
     // (Version 8, D47) a Check yourself: about 10 s a question for a viewer who takes it
-    if (Array.isArray(b.check)) sec += 10 * b.check.length;
+    // (D111) and the time to read its situation first (its lead; a moment more where it shows lines)
+    if (Array.isArray(b.check)) for (const id of b.check) {
+      const c = CHECKS.byId[id];
+      sec += 10 + (c ? wordsIn(c.lead) / 3.3 + (c.ctx ? 3 : 0) : 0);
+    }
   }
   return sec / 60;
 };
@@ -7712,6 +7831,13 @@ Deck.minutes = function (story, from, to) {
 //     (D108) show: the order the options stand in on the page, as a list of their indexes
 //              ([2, 0, 1]: the third first). For a question that has shipped: its options keep their
 //              indexes (a stored pick is an index), and only where they stand changes. Left out: as written
+//     (D111) every question stands on its own. Its card shows, in this order: lead, the situation
+//              in one or two plain sentences that name things by their real names (170 characters or
+//              fewer; every question has one); ctx, one to five lines the learner would be looking
+//              at (an entry, a plan, a test run; 72 characters or fewer each), under src, which says
+//              what they are; q, the ask; then the options. sub: a second line under each option,
+//              for options that are names of checks, tools, stacks, repos or places: what that thing
+//              is or looks at, in the codex's words (44 characters or fewer; all of them or none)
 //   A step carries its checks by id: check: ["C1.1", "C1.2"] (job.0's card; job.10 and rename.2, story
 //   steps, show theirs in a sheet); the final card's five are the final check's (final: true).
 //   checkHard: the same card's questions in Hard mode. The page draws them (33-check.js); the picks
@@ -7747,7 +7873,8 @@ Deck.checks = {
       // (D108) show: each option's index once, no more and no less
       if (c.show !== undefined && !(Array.isArray(c.show) && c.show.length === c.options.length && c.options.every((_, j) => c.show.includes(j))))
         throw new Error("Deck.checks.define: check " + c.id + ": show lists each option's index once (three options: [2, 0, 1])");
-      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null });
+      // (D111) sub: each option's second line, one for every option or none at all (the build checks)
+      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null, sub: Array.isArray(c.sub) ? c.sub.slice() : null });
       CHECKS.list.push(one);
       CHECKS.byId[c.id] = one;
     }
@@ -9562,7 +9689,8 @@ const visibleUpTo = (obj, scene) => {
 function pageWords(fresh) {
   if (fresh || PAN.frame - PAN.wordsAt > 20) {
     const all = D.ui && D.ui.rects ? D.ui.rects() : [];
-    PAN.all = all.filter((u) => !isPanelKind(u.kind));
+    // (D112) a question's whole card ("qcard") is for the labels only: the screens keep the places they had
+    PAN.all = all.filter((u) => !isPanelKind(u.kind) && u.kind !== "qcard");
     PAN.words = [];
     for (const u of PAN.all) if (u.kind !== "panel" && u.kind !== "callout") for (const ln of u.lines) PAN.words.push(ln);
     PAN.wordsAt = PAN.frame;
@@ -15677,12 +15805,21 @@ SC.editor = function (o) {
       // elide: a piece in the middle gives way to "…" (a phone's rows are few)
       if (el) {
         // (from the whole line: a trim for the wide screen does not cut what a phone elides)
-        let t = d._full || d.t;
+        const full = d._full || d.t;
+        let t = full, a = -1, z = -1; // [a, z): the piece that gives way to "…"
         if (Array.isArray(el)) {
           const i = t.indexOf(el[0]), j = t.lastIndexOf(el[1]);
-          if (i >= 0 && j > i) t = t.slice(0, i + el[0].length) + "…" + t.slice(j);
-        } else if (t.indexOf(el) >= 0) t = t.replace(el, "…");
-        if (t !== (d._full || d.t)) d = Object.assign({}, d, { t, chars: undefined, caret: undefined });
+          if (i >= 0 && j > i) (a = i + el[0].length), (z = j);
+        } else if (t.indexOf(el) >= 0) (a = t.indexOf(el)), (z = a + el.length);
+        if (a >= 0) {
+          t = full.slice(0, a) + "…" + full.slice(z);
+          // (D111) a line still being typed stays so on a phone: what is typed so far, counted in the
+          // elided line (job.5 showed its whole line, the default's value with it, while its question
+          // was open: the elided line had lost how far it was typed)
+          const typing = d.chars != null && d.chars < full.length;
+          const n = !typing ? undefined : d.chars <= a ? d.chars : d.chars >= z ? d.chars - (z - a) + 1 : a + 1;
+          d = Object.assign({}, d, { t, chars: n, caret: typing ? d.caret : undefined });
+        }
       }
       // clip: the line ends after a piece of it, with "…" (a phone's rows are few)
       if (cl) {
@@ -15691,7 +15828,12 @@ SC.editor = function (o) {
       }
       if (c) return Object.assign({}, d, { t: cutText(d.t, c === true ? null : c), chars: undefined, caret: undefined });
       // (Version 8) squeeze: a phone closes the code's aligning runs of spaces ("name      = ..." -> "name = ...")
-      if (o.squeeze && d.t) d = Object.assign({}, d, { t: d.t.replace(/(\S) {2,}(?=\S)/g, "$1 "), chars: undefined });
+      // (D111) a line still being typed keeps how far (counted in the squeezed line)
+      if (o.squeeze && d.t) {
+        const sq = (x) => x.replace(/(\S) {2,}(?=\S)/g, "$1 ");
+        const typing = d.chars != null && d.chars < d.t.length;
+        d = Object.assign({}, d, { t: sq(d.t), chars: typing ? sq(d.t.slice(0, d.chars) + "\u0001").length - 1 : undefined });
+      }
       // a phone: half the indent (every character counts on a 400px screen); (review, D46) never
       // for YAML, whose two-space indent is its structure and whose lines are short
       if (/\.ya?ml$/.test(key)) return d;
@@ -18607,6 +18749,13 @@ UI.init = function () {
   $("b-help").onclick = () => UI.toggleHelp();
   $("choice").addEventListener("click", (e) => {
     const p = e.target.closest("button[data-pick]");
+    // (D112) a double tap never answers twice: the card scrolls when the clue comes (a short phone has
+    // no room under the choices), so another choice may stand where the finger came down; a second
+    // tap in the same place within 0.7 s does nothing (33-check.js keeps the place and the time)
+    const q = p || e.target.closest("button[data-retry], button[data-show]");
+    const on = q && D.current() ? "step:" + D.current().id + "." + D.state.beat : "";
+    if (q && UI.tapTwice && UI.tapTwice(e, on)) return;
+    if (q && UI.tapNote) UI.tapNote(e, on);
     if (p) return D.pick(parseInt(p.dataset.pick, 10));
     if (e.target.closest("button[data-retry]")) return void D.retry();
     if (e.target.closest("button[data-show]")) return void D.showAnswer();
@@ -19590,6 +19739,10 @@ UI.rects = function () {
   if (vis(choice)) {
     let i = 0;
     for (const el of choice.querySelectorAll("button, .why, .lead, .face")) add("choice." + i++, "choice", el, el.tagName === "BUTTON" || el.classList.contains("why") || el.classList.contains("face"));
+    // (D112) a question's whole card (kind "qcard"): its situation, its lines and its ask are words to
+    // read too, so the page's labels keep off all of it. Only its buttons and its why were listed, and
+    // on a phone a scene label was laid across the situation ("config repo · YAML" over job.5's)
+    if (choice.dataset.kind === "predict") add("qcard", "qcard", choice, true);
   }
   if (!document.body.classList.contains("no-notes") && !document.body.classList.contains("picked")) add("note", "note", $("note"));
   if (!document.body.classList.contains("bare")) {
@@ -19866,6 +20019,7 @@ UI.fitHeadline = function () {
 };
 window.addEventListener("resize", () => {
   UI.fitHeadline();
+  if (UI.fitChoice) UI.fitChoice();
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
 });
 
@@ -20047,6 +20201,7 @@ UI.show = function (sc, b, o) {
   // a prediction: choices under the words; a move: its chip; an act: one button that does the next step
   document.body.classList.remove("picked");
   document.body.classList.remove("asking");
+  document.body.classList.remove("clued");
   document.body.classList.toggle("has-doit", !detail && !!beat.doit);
   // a question with choices: a smaller headline, so the choices, the narration and the picture all fit
   document.body.classList.toggle("has-predict", !detail && !!beat.predict);
@@ -20057,21 +20212,32 @@ UI.show = function (sc, b, o) {
   const choice = $("choice");
   choice.replaceChildren();
   choice.hidden = true;
+  delete choice.dataset.hold; // (D112) a new card takes the room it has
   if (!detail && beat.predict) {
     const key = sc.id + "." + b;
     const picked = D.state.picks[key];
     choice.hidden = false;
     choice.dataset.kind = "predict";
+    // (D111) every question stands on its own. The card shows, always in this order: the situation
+    // (predict.lead: who did what and where, by real names), the lines the learner would be looking
+    // at (predict.ctx, under predict.src), the ask in bold (predict.q), then the choices, each with
+    // a second line where it is a name (predict.sub). Nothing it needs is left in the narration
+    const pr = beat.predict, tint = UI.tintLine || esc;
     choice.innerHTML =
       // the portrait slot only where a guide's face exists (Round 7); Round 8 has no portrait (GROUNDED 6.2)
       '<div class="coach">' + (D.guideFace ? '<span class="face"></span>' : "") +
-      (enc ? '<div class="lead-row"><span class="enc-tag">Encounter</span>' : "") + '<p class="lead"><i class="q-dot" aria-hidden="true"></i>Your turn · tap an answer</p>' + (enc ? "</div>" : "") + "</div><ol>" +
-      beat.predict.options.map((t, i) => '<li><button type="button" data-pick="' + i + '"><kbd>' + (i + 1) + "</kbd><span>" + rich(t) + "</span></button></li>").join("") +
+      (enc ? '<div class="lead-row"><span class="enc-tag">Encounter</span>' : "") + '<p class="lead"><i class="q-dot" aria-hidden="true"></i>Your turn · tap an answer</p>' + (enc ? "</div>" : "") + "</div>" +
+      (pr.lead ? '<p class="pq-lead">' + rich(pr.lead) + "</p>" : "") +
+      (pr.ctx && pr.src ? '<p class="ck-src">' + esc(pr.src) + "</p>" : "") +
+      (pr.ctx ? '<div class="ck-code" role="region" tabindex="0" aria-label="' + esc(pr.src || "Output") + '"><pre class="ck-ctx">' + pr.ctx.map(tint).join("\n") + "</pre></div>" : "") +
+      (pr.q ? '<p class="pq-ask" id="pq-ask">' + rich(pr.q) + "</p>" : "") +
+      "<ol" + (pr.sub ? ' class="pq-subs"' : "") + (pr.q ? ' aria-labelledby="pq-ask"' : "") + ">" +
+      pr.options.map((t, i) => '<li><button type="button" data-pick="' + i + '"><kbd>' + (i + 1) + "</kbd><span>" + (pr.sub ? '<span class="pq-o">' + rich(t) + '</span><span class="pq-sub">' + rich(pr.sub[i] || "") + "</span>" : rich(t)) + "</span></button></li>").join("") +
       '</ol><p class="why" hidden></p>';
     UI.setFace("clue");
     // (D69) an open question: the scene falls back (dim, a soft blur) until an answer is picked
     document.body.classList.toggle("asking", picked == null);
-    if (picked != null) UI.showPick(sc, b, picked, { revealed: !!D.state.revealed[key] });
+    if (picked != null) UI.showPick(sc, b, picked, { revealed: !!D.state.revealed[key], back: true });
   } else if (!detail && beat.doit) {
     // a move: the chip's room is there from the step's start, empty until the hold (nothing moves)
     choice.hidden = false;
@@ -20147,6 +20313,12 @@ UI.show = function (sc, b, o) {
   if (D.strip && D.strip.onShow) D.strip.onShow(sc); // "the platform so far" follows the step (32-strip.js)
   if (D.map && D.map.onShow) D.map.onShow(sc); // the minimap follows the step too (34-map.js, D54)
   UI.fitHeadline();
+  UI.fitChoice(); // (D111) a question's card keeps to its room
+  // (D112) a question left with its clue showing comes back with it: the missed choice struck and
+  // the clue in sight, as it was left. The card was drawn from the answers alone, so it came back
+  // looking untouched, and one wrong tap then gave the whole answer (the clue had been used up)
+  if (!detail && beat.predict && D.state.picks[sc.id + "." + b] == null && D.state.clued && D.state.clued[sc.id + "." + b] != null && !D.state.still)
+    UI.showClue(sc, b, D.state.clued[sc.id + "." + b], { back: true });
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty(); // the words changed: lay the page labels out again
   const curIndex = st ? st.index : -1;
   document.querySelectorAll("#rail li").forEach((li) => {
@@ -20175,9 +20347,12 @@ UI.show = function (sc, b, o) {
 
 // (D93) a first wrong pick on a step's question: that choice struck, a clue, the others still open,
 // and a quiet "Show the answer" (which keeps the first pick). Nothing kept against the learner.
-UI.showClue = function (sc, b, i) {
+// (D112) `o.back`: the step was left with its clue showing and is come back to (UI.show): the card
+// is drawn as it was left, and the keyboard stays where the way there put it
+UI.showClue = function (sc, b, i, o) {
   const beat = sc.beats[b], choice = $("choice");
   const btns = choice.querySelectorAll("button[data-pick]");
+  const was = whyPlace(choice);
   btns.forEach((btn, k) => {
     if (k === i) {
       btn.disabled = true;
@@ -20189,10 +20364,82 @@ UI.showClue = function (sc, b, i) {
   why.innerHTML = '<b>Not quite. A clue:</b> ' + rich(beat.predict.clue) + (beat.encounter ? ' <button type="button" class="retry" data-retry="1">See it again</button>' : "") + ' <button type="button" class="retry" data-show="1">Show the answer</button>';
   why.className = "why clue";
   why.hidden = false;
+  // (D111) the clue stands in the narration's place, never under it (a short phone showed the clue
+  // behind the narration: it was passed unread, and the second tap gave the whole answer)
+  document.body.classList.add("clued");
   const f = choice.querySelector("button[data-pick]:not([disabled])");
-  if (f) f.focus({ preventScroll: true });
+  if (f && !(o && o.back)) f.focus({ preventScroll: true });
+  settleWhy(choice, was, !!(o && o.back));
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
 };
+// (D112) a step's clue or why, and the choices' place. Under the choices where the card has the room
+// to grow (a wide screen, a tall phone): nothing above them moves. Where it has not (a short phone:
+// the card ends at the controls), under them it could only be read by scrolling the card, which
+// moved the choices up by 31px, and another choice then stood where the finger had come down. There
+// it stands above the choices, in a card that keeps the height it had (data-hold, which fitChoice
+// keeps to), and the card scrolls by exactly what was added, so the choices do not move: the
+// situation gives its room to the clue. A card come back to (`back`) is drawn as before, its clue
+// or why under the choices and brought into view
+function whyPlace(choice) {
+  const ol = choice.querySelector("ol"), why = choice.querySelector(".why");
+  return { y: ol ? ol.getBoundingClientRect().top : 0, h: choice.getBoundingClientRect().height, shown: !!why && !why.hidden };
+}
+function settleWhy(choice, was, back) {
+  const why = choice.querySelector(".why"), ol = choice.querySelector("ol");
+  UI.fitChoice();
+  if (back || !ol || !why) return void bringChoice(why);
+  if (!was.shown && why.previousElementSibling === ol && choice.scrollHeight > choice.clientHeight + 1) {
+    ol.before(why);
+    choice.dataset.hold = String(Math.round(was.h));
+    UI.fitChoice();
+  }
+  if (why.nextElementSibling !== ol) return void bringChoice(why);
+  choice.scrollTop += ol.getBoundingClientRect().top - was.y;
+  // (its first line in view, clear of the fade: only where the room above the choices is too small do they move)
+  const pr = choice.getBoundingClientRect(), r = why.getBoundingClientRect();
+  if (r.top < pr.top + 30) choice.scrollTop += r.top - pr.top - 30;
+  UI.fitChoice();
+}
+// (D111) a question's card keeps to the room between its own top and the controls: on a short phone
+// it scrolls inside (never under the buttons), and what is to be read next (the clue, then the why)
+// is brought into view, moved no further than needed
+UI.fitChoice = function () {
+  const choice = $("choice");
+  if (!choice || choice.hidden || choice.dataset.kind !== "predict") {
+    if (choice && choice.style.maxHeight) choice.style.maxHeight = "";
+    if (choice && choice.dataset.more) choice.dataset.more = "";
+    return;
+  }
+  const ctl = $("controls"), cr = ctl ? ctl.getBoundingClientRect() : null;
+  const box = choice.getBoundingClientRect(), top = box.top;
+  // a phone: the controls lie under the card. A wide screen: the window's bottom, less a margin, or
+  // the narration's top while it shows under the card (it gives its place to the clue and the why)
+  let floor = window.innerHeight - 16;
+  if (cr && cr.height && window.innerWidth <= 760) floor = cr.top - 8;
+  else {
+    const notes = $("notes"), note = $("note");
+    const one = notes && notes.classList.contains("has-more") && !notes.classList.contains("more-open") && note ? note.querySelector(".n-one") : null;
+    const nr = notes && note && getComputedStyle(notes).visibility !== "hidden" ? (one || note).getBoundingClientRect() : null;
+    if (nr && nr.height > 1 && nr.left < box.right && nr.right > box.left) floor = Math.min(floor, nr.top - 12);
+  }
+  // (D112) a card that holds its height (its clue or why stands above its choices) grows no further
+  const hold = parseFloat(choice.dataset.hold) || Infinity;
+  const max = Math.max(160, Math.floor(Math.min(floor - top, hold))) + "px";
+  if (choice.style.maxHeight !== max) choice.style.maxHeight = max;
+  // an edge with more of the card beyond it fades, so a card that scrolls never looks cut off
+  const y = choice.scrollTop, more = choice.scrollHeight - choice.clientHeight;
+  const m = more > 1 ? (y > 2 ? "t" : "") + (y < more - 2 ? "b" : "") : "";
+  if ((choice.dataset.more || "") !== m) choice.dataset.more = m;
+};
+// (D112) clear of the fade at the card's edge (28px, style.css): it stopped 6px inside the edge, so
+// the last line of a clue or a why stood under the fade
+function bringChoice(el) {
+  const pane = $("choice");
+  if (!pane || !el || pane.scrollHeight <= pane.clientHeight + 1) return;
+  const pr = pane.getBoundingClientRect(), r = el.getBoundingClientRect();
+  if (r.bottom > pr.bottom - 30) pane.scrollTop += r.bottom - pr.bottom + 30;
+  else if (r.top < pr.top + 30) pane.scrollTop += r.top - pr.top - 30;
+}
 
 UI.showPick = function (sc, b, i, o) {
   const beat = sc.beats[b];
@@ -20201,20 +20448,29 @@ UI.showPick = function (sc, b, i, o) {
   const nb = $("b-next");
   if (UI.atEnd() && D.current() === sc && D.state.beat === b && nb && nb.dataset.end !== "1") setTimeout(() => UI.show(sc, b, { instant: true }), 0);
   // the explanation takes the narration's place, so the two never collide
-  document.body.classList.add("picked");
-  document.body.classList.remove("asking");
   const choice = $("choice");
+  const was = whyPlace(choice); // (D112) before anything changes: the "Your turn" tag goes with the answer
+  document.body.classList.add("picked");
+  document.body.classList.remove("asking", "clued");
   const btns = choice.querySelectorAll("button[data-pick]");
+  // (D111) every choice stays where it stood, readable: the right one green, each one that was
+  // missed (the first miss, struck when the clue came, and a second) red. None is taken away
+  const key = sc.id + "." + b, S = D.state;
+  const first = S.clued && S.clued[key] != null ? S.clued[key] : null;
+  // "Show the answer" after the clue: the learner asked to be told, so the why stands under "The
+  // answer" in the track ink, as when Next gave it; the choice they missed stays struck
+  const told = revealed || !!(S.told && S.told[key]);
   btns.forEach((btn, k) => {
     btn.disabled = true;
     btn.classList.toggle("right", k === beat.predict.answer);
-    btn.classList.toggle("wrong", !revealed && k === i && i !== beat.predict.answer);
+    btn.classList.toggle("wrong", !revealed && (k === i || k === first) && k !== beat.predict.answer);
     btn.classList.toggle("picked", !revealed && k === i);
   });
   const why = choice.querySelector(".why");
   // answered by Next (nobody picked): the right one is marked and the why stands under "The
   // answer", never "Not quite" (ROUND8-INTERACTION section 5)
-  why.innerHTML = (revealed ? '<b class="lbl">The answer</b>' : i === beat.predict.answer ? "<b>Right.</b> " : "<b>Not quite.</b> ") + rich(beat.predict.why || "");
+  // (D111) a last pick that missed names the answer, as a card's question does ("The answer: ...")
+  why.innerHTML = (told ? '<b class="lbl">The answer</b>' : i === beat.predict.answer ? "<b>Right.</b> " : "<b>The answer: " + rich(beat.predict.options[beat.predict.answer]) + ".</b> ") + rich(beat.predict.why || "");
   // (D82) an encounter costs nothing: a wrong pick can see the moment again, its choices open (no count
   // of tries, nothing kept against the learner); the right answer only explains
   if (beat.encounter && !revealed && i !== beat.predict.answer)
@@ -20223,7 +20479,8 @@ UI.showPick = function (sc, b, i, o) {
   choice.dataset.revealed = revealed ? "1" : "0";
   UI.setFace(i === beat.predict.answer ? "right" : "answer");
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
-  why.className = "why " + (revealed ? "told" : i === beat.predict.answer ? "pass" : "fail");
+  why.className = "why " + (told ? "told" : i === beat.predict.answer ? "pass" : "fail");
+  settleWhy(choice, was, !!(o && o.back));
 };
 
 // the guide's portrait (Daily Drill's hzFace): blindfolded for the question, then right or the answer
@@ -20680,6 +20937,8 @@ UI.frame = function () {
   if (!UI.touring) coachMark(b);
   if (UI.tour) UI.tour.frame(); // (D90) the first-visit tour
   if (UI.checkFrame) UI.checkFrame();
+  // (D111) a question's card keeps to its room as the screen above it settles (its rows, the fonts)
+  if (b && b.predict && sc.act !== "detail") UI.fitChoice();
 };
 // any input: the coach mark goes (and is remembered), and so does the word "Next"
 UI.poked = function () {
@@ -21623,6 +21882,15 @@ P.audit = function () {
 // (D110) A chapter card's closed block leaves one line: done, or how many more questions with Take it
 // (never a count of answers). Next question goes to the next question with no answer yet. A card put
 // up on a block already begun brings its question into view. The warm-up asks only what was met.
+// (D111) Every question stands on its own: its block shows the situation (lead), the lines the
+// learner would be looking at (ctx, under src), the ask (q) and the choices, always in that order;
+// a choice that is a name carries a second line saying what that thing is (sub).
+// (D112) What comes back after a tap (the clue with its two links; then the why, Next question and
+// the links) stands between the ask and the choices, and the choices keep the place they had: under
+// them it pushed them up a phone's card by 105 to 170px, and Show the answer or the codex link landed
+// where the missed choice had been. A second tap in the same place within 0.7 s is a double tap
+// and does nothing. A card that opens on a question none of whose choices is in sight brings the
+// question into view. The final card's "Steps worth another look" lists steps, by their headlines.
 // Private: the picks live only in this browser, localStorage "deck.check", every access in
 // try/catch; nothing is sent anywhere. Start from the beginning and Start again clear them.
 
@@ -21643,8 +21911,10 @@ P.audit = function () {
     esc(t)
       .replace(/^(\s*)(-\/\+|[+~-])(?= )/, (m, s, k) => s + '<b class="pm ' + ({ "+": "add", "~": "chg" }[k] || "del") + '">' + k + "</b>")
       .replace(/ -&gt; /g, ' <b class="pm chg">-&gt;</b> ');
+  UI.tintLine = tint; // (D111) a step's own question shows its lines the same way (30-ui.js)
   // (D105) a stack of options, one a row, when one holds a long name that must not break (a path)
-  const stacked = (c) => c.options.some((t) => /[/`]/.test(t) || t.split(" ").some((w) => w.length > 15));
+  // (D111) and when each option has a second line (c.sub): a name over what it is
+  const stacked = (c) => !!c.sub || c.options.some((t) => /[/`]/.test(t) || t.split(" ").some((w) => w.length > 15));
   // (D108) where each option stands on the page: a question's `show` (05-model.js), else as written.
   // A pick is always kept as the option's own index (data-i), so an answer stored before an order
   // changed still means the same option. A spot question's lines stay in their file's order
@@ -21831,7 +22101,10 @@ P.audit = function () {
         const off = picked || miss.includes(j);
         // (D98) a spot question's options are lines of a plan, a log or a file: code, one a row
         // (D105) never wrapped: each keeps its indentation, its marks tinted
-        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + (c.spot ? "<code>" + tint(t) + "</code>" : rich(t)) + "</button></li>";
+        // (D111) an option that is a name (a check, a tool, a stack, a repo) carries a second line:
+        // what that thing is or looks at, so the learner reasons from it instead of recalling the name
+        const words = c.spot ? "<code>" + tint(t) + "</code>" : c.sub ? '<span class="ck-o">' + rich(t) + '</span><span class="ck-sub">' + rich(c.sub[j] || "") + "</span>" : rich(t);
+        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + words + "</button></li>";
       })
       .join("");
     const termBtn = c.term && UI.openTermAt ? '<button type="button" class="ck-term" data-ck="term" data-term="' + esc(c.term) + '">In the codex: ' + rich(c.term) + "</button>" : "";
@@ -21861,15 +22134,23 @@ P.audit = function () {
       '<div class="ck' + (c.hard && c.spot ? " ck-enc" + (picked ? " ck-enc-done" : "") : "") + '" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
       '<p class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
       ticket + encounterRow(c, picked) +
+      // (D111) every question stands on its own, always in this order: the situation (lead), what
+      // you are looking at (the lines, under what they are), the ask, then the choices. A tap-the-line
+      // question's lines are its choices: they come after the ask, under what they are
       (c.lead ? '<p class="ck-lead">' + richQ(c.lead) + "</p>" : "") +
-      '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
-      (c.src && (c.spot || c.ctx) ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      (c.src && c.ctx ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
       // (D103) lines to read before answering (not to tap)
       // (D105) code is never wrapped: one block that scrolls sideways (.ck-code), its lines as printed,
       // a fade at the edge where more lies; the swipes and the arrow keys leave it alone (30-ui.js)
       (c.ctx ? '<div class="ck-code" role="region" tabindex="0" aria-label="' + esc(c.src || "Output") + '"><pre class="ck-ctx">' + c.ctx.map(tint).join("\n") + "</pre></div>" : "") +
-      (c.spot ? '<div class="ck-code"><ol class="ck-opts ck-spot">' + opts + "</ol></div>" : '<ol class="ck-opts' + (stacked(c) ? " ck-stack" : "") + '">' + opts + "</ol>") +
-      after +
+      '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
+      // (D112) what comes back after a tap stands here, between the ask and the choices, so the
+      // choices never move: a card or a sheet is held at its bottom edge and grows upward, and under
+      // the choices the clue pushed them up by its own height (keepPlace, below, holds them when the
+      // card scrolls instead of growing)
+      (after ? '<div class="ck-fb">' + after + "</div>" : "") +
+      (c.src && c.spot && !c.ctx ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      (c.spot ? '<div class="ck-code"><ol class="ck-opts ck-spot">' + opts + "</ol></div>" : '<ol class="ck-opts' + (stacked(c) ? " ck-stack" : "") + (c.sub ? " ck-subs" : "") + '">' + opts + "</ol>") +
       "</div>"
     );
   }
@@ -21900,10 +22181,15 @@ P.audit = function () {
     if (answered.length < fin.length) return '<p class="ck-score">Final check: not finished · <button type="button" data-ck="take">Take it</button></p>';
     const misses = fin.filter((x) => CK.picks[x] !== D.checks.byId(x).answer);
     if (!misses.length) return '<p class="ck-score"><b>Final check: done.</b> Nothing to look at again.</p>';
-    const rows = misses
-      .map((x) => {
-        const c = D.checks.byId(x), w = stepWords(c.replay[c.replay.length - 1]);
-        return w ? '<li><span>' + rich(c.q) + '</span> <button type="button" class="ck-replay" data-ck="replay" data-step="' + esc(c.replay[c.replay.length - 1]) + '">↺ ' + esc(w.label) + " · " + esc(w.words) + "</button></li>" : "";
+    // (D112) the steps alone, each once, by its number and headline, as the heading says. A row also
+    // showed its question's ask, which no longer stands on its own ("Which check can stop the
+    // destroy?": the situation that names the destroy is the card's, and this list does not show it)
+    // (in the story's order, not the questions')
+    const steps = [...new Set(misses.map((x) => D.checks.byId(x).replay).map((r) => r[r.length - 1]))].sort((a, b) => ((stepWords(a) || {}).n || 0) - ((stepWords(b) || {}).n || 0));
+    const rows = steps
+      .map((r) => {
+        const w = stepWords(r);
+        return w ? '<li><button type="button" class="ck-replay" data-ck="replay" data-step="' + esc(r) + '">↺ ' + esc(w.label) + " · " + esc(w.words) + "</button></li>" : "";
       })
       .join("");
     return '<div class="ck-score"><p><b>Final check: done.</b> Steps worth another look:</p><ol class="ck-miss">' + rows + "</ol></div>";
@@ -21995,15 +22281,53 @@ P.audit = function () {
     return null;
   }
   const blockEl = (key) => [...document.querySelectorAll('.ck[data-block="' + key + '"]')].find((x) => x.getClientRects().length) || null;
+  // (D112) FADE: the height of the fade at a scrolling card's edge (style.css). A piece brought into
+  // view stops clear of it (it stopped 8px inside the edge, under the fade: Show the answer was
+  // drawn half faded)
+  const FADE = 32;
   function intoView(el, top) {
     const pane = el && paneOf(el);
     if (!pane) return;
     const pr = pane.getBoundingClientRect(), r = el.getBoundingClientRect();
     if (top) {
       if (r.top < pr.top || r.bottom > pr.bottom) pane.scrollTop += r.top - pr.top - 8;
-    } else if (r.bottom > pr.bottom - 8) pane.scrollTop += r.bottom - pr.bottom + 8;
-    else if (r.top < pr.top) pane.scrollTop += r.top - pr.top - 8;
+    } else if (r.bottom > pr.bottom - FADE) pane.scrollTop += r.bottom - pr.bottom + FADE;
+    else if (r.top < pr.top + FADE) pane.scrollTop += r.top - pr.top - FADE;
   }
+  // (D112) the choices keep their place when what comes back after a tap is drawn above them.
+  // placeOf(key): where the choices stand now; keepPlace(key, y): after the block was drawn again,
+  // the card or the sheet is scrolled by however far they moved (a card at its full height does not
+  // grow: its words scroll), then what came back is brought into view from its first line, clear of
+  // the fade. Only where there is no room above the choices for it do they move down
+  const optsOf = (key) => {
+    const box = blockEl(key);
+    return box ? box.querySelector(".ck-opts") : null;
+  };
+  const placeOf = (key) => {
+    const l = optsOf(key);
+    return l ? l.getBoundingClientRect().top : null;
+  };
+  function keepPlace(key, y) {
+    const list = optsOf(key), pane = list && paneOf(list);
+    if (!pane) return;
+    if (y != null) pane.scrollTop += list.getBoundingClientRect().top - y;
+    const fb = blockEl(key).querySelector(".ck-fb");
+    if (!fb) return;
+    const pr = pane.getBoundingClientRect(), r = fb.getBoundingClientRect();
+    if (r.top < pr.top + FADE) pane.scrollTop += r.top - pr.top - FADE;
+  }
+  // (D112) a double tap: a second tap in the place of the tap that has just changed a question (within
+  // 30px, inside 0.7 s, on the same question: `on` names it) does nothing. Whatever stands there now
+  // was not there when the finger came down the first time. A tap on another question (after Next
+  // question, on another step) is never held back, nor is a key press, which has no place (30-ui.js
+  // asks too, for a step's own question)
+  let lastTap = null;
+  UI.tapNote = function (e, on) {
+    lastTap = e && e.detail ? { t: Date.now(), x: e.clientX, y: e.clientY, on: String(on) } : null;
+  };
+  UI.tapTwice = function (e, on) {
+    return !!(e && e.detail && lastTap && lastTap.on === String(on) && Date.now() - lastTap.t < 700 && Math.abs(e.clientX - lastTap.x) < 30 && Math.abs(e.clientY - lastTap.y) < 30);
+  };
   function bring(key, sel) {
     const box = blockEl(key);
     intoView(box && (sel ? box.querySelector(sel) : box), !sel);
@@ -22017,7 +22341,26 @@ P.audit = function () {
     const beat = beatOf(sc, b);
     if (still() || !beat || !beat.card || beat.card.kind === "mission") return;
     const ids = idsOf(beat), key = keyOf(sc, b);
-    if (ids.length && !finished(key) && !untouched(ids)) bring(key);
+    if (!ids.length || finished(key)) return;
+    if (!untouched(ids)) return void bring(key);
+    // (D112) an untouched block whose choices are out of sight: none of them, or, for a tap-the-line
+    // question, any of its lines (Hard's first question on chapter 2's card, "Tap the plan line...",
+    // stood with every line under the card's fold). The card is scrolled no further than the block's
+    // end needs, and never past its head, so the ask and its lines show together; a pick-one block
+    // whose first choice shows stays under the chapter's title, as before. Measured
+    // by layout offsets, on a card just put up (nothing scrolled yet): its parts may still be sliding
+    // in, and a box's rectangle moves with them
+    const box = blockEl(key), pane = box && box.closest(".cd-scroll"), all = box ? box.querySelectorAll(".ck-opts button") : [];
+    const first = all.length ? (box.querySelector(".ck-spot") ? all[all.length - 1] : all[0]) : null;
+    if (!pane || !first || pane.scrollTop > 0 || pane.scrollHeight <= pane.clientHeight + 1) return;
+    const off = (el) => {
+      let y = 0;
+      for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
+      return y;
+    };
+    const fy = off(first) - off(pane), by = off(box) - off(pane);
+    if (fy + first.offsetHeight <= pane.clientHeight) return;
+    pane.scrollTop = Math.max(0, Math.min(by - 8, by + box.offsetHeight + 8 - pane.clientHeight));
   };
   // the keyboard goes to a piece of the block (never scrolling the page for it: bring does that)
   function focusIn(key, sel) {
@@ -22055,8 +22398,31 @@ P.audit = function () {
   document.addEventListener("scroll", (e) => e.target && e.target.classList && e.target.classList.contains("ck-code") && markEdge(e.target), true);
   window.addEventListener("resize", () => UI.codeEdges(true));
 
+  // (D111) a card or a sheet that scrolls never looks cut off: where more of it lies above or below
+  // its edge, that edge fades (data-more "t", "b" or "tb"; the CSS does the rest). With its situation
+  // and its lines a question is taller, and a phone's card shows its last choices only once scrolled
+  function markFold(el) {
+    if (!el || !el.clientHeight) return;
+    const y = el.scrollTop, more = el.scrollHeight - el.clientHeight;
+    const m = more > 1 ? (y > 2 ? "t" : "") + (y < more - 2 ? "b" : "") : "";
+    if ((el.dataset.more || "") !== m) el.dataset.more = m;
+  }
   UI.checkFrame = function () {
     UI.codeEdges(false);
+    markFold(document.querySelector("#card:not([hidden]) .cd-scroll"));
+    markFold(document.querySelector("#cksheet:not([hidden]) .ck-in"));
+    // (D112) a tall card on a short phone reaches up to the goal rings (a card with its check may
+    // take the window's height less 124px): while it does, the rings give way (body.card-high), so
+    // the card's words never run under them
+    {
+      const cardIn = window.innerWidth <= 760 ? document.querySelector("#card:not([hidden]) .cd-in") : null, rings = cardIn && document.querySelector("#platform .st-rings");
+      let high = false;
+      if (rings) {
+        const a = cardIn.getBoundingClientRect(), r = rings.getBoundingClientRect();
+        high = r.height > 0 && a.height > 0 && a.top < r.bottom + 4 && a.bottom > r.top;
+      }
+      if (document.body.classList.contains("card-high") !== high) document.body.classList.toggle("card-high", high);
+    }
     const sc = D.current && D.order ? D.current() : null;
     if (!sc) return;
     const S = D.state, b = S.beat, beat = beatOf(sc, b);
@@ -22179,6 +22545,11 @@ P.audit = function () {
     const act = t.dataset.ck;
     const key = blockOf(t) || keyOf(D.current(), D.state.beat);
     const ids = idsOfKey(key);
+    // (D112) a double tap never answers, shows the answer, opens the codex or leaves the question
+    const on = key + ":" + (ids.length ? ids[posOf(key, ids)] : "");
+    if (UI.tapTwice(e, on)) return;
+    // (any other tap that got this far was meant: what it brings up is new, and is never held back)
+    if (act !== "pick" && act !== "show") UI.tapNote(null);
     if (act === "pick") {
       const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id), j = parseInt(t.dataset.i, 10) || 0;
       CK.miss = CK.miss || {};
@@ -22186,36 +22557,42 @@ P.audit = function () {
       // (D98) a Hard question takes two misses before the clue's last chance
       const ms = CK.miss[id] || [], room = c && c.hard ? 2 : 1;
       if (CK.picks[id] == null && c && c.clue && j !== c.answer && ms.length < room && !ms.includes(j) && !still()) {
+        const y = placeOf(key);
         CK.miss[id] = ms.concat([j]);
         CK.pos[key] = i;
+        UI.tapNote(e, on);
         redraw();
         focusIn(key, ".ck-opts button:not([disabled])");
         // (D108) "Not quite", the clue and Show the answer in view (a phone's card kept them under its fold)
-        bring(key, blockEl(key) && blockEl(key).querySelector(".ck-cluego") ? ".ck-cluego" : ".ck-why");
+        // (D112) above the choices, which stay where they stood
+        keepPlace(key, y);
         return;
       }
+      const y = placeOf(key);
       if (CK.picks[id] == null) {
         CK.picks[id] = j;
         creatureLeaves(id); // (D107)
       }
       CK.pos[key] = i;
+      UI.tapNote(e, on);
       save();
       redraw();
       focusIn(key, ".ck-next");
-      bring(key, ".ck-next"); // (D108) the why and Next question in view
+      keepPlace(key, y); // (D108) the why and Next question in view; (D112) the choices where they stood
       return;
     }
     if (act === "show") {
-      const i = posOf(key, ids), id = ids[i];
+      const i = posOf(key, ids), id = ids[i], y = placeOf(key);
       if (CK.picks[id] == null && CK.miss && CK.miss[id] && CK.miss[id].length) {
         CK.picks[id] = CK.miss[id][0];
         creatureLeaves(id); // (D107)
       }
       CK.pos[key] = i;
+      UI.tapNote(e, on);
       save();
       redraw();
       focusIn(key, ".ck-next");
-      bring(key, ".ck-next");
+      keepPlace(key, y);
       return;
     }
     if (act === "term") {
@@ -22383,7 +22760,9 @@ P.audit = function () {
     const inCode = !!t.closest(".ck-code");
     if (!onButton && !inCode && untouched(idsOfKey(box.dataset.block || ""))) return false;
     // the buttons the arrows move between: the answers, then what follows them (Skip is a Tab away)
-    const list = [...box.querySelectorAll("button:not([disabled]):not(.ck-skip)")].filter((x) => x.getClientRects().length);
+    // (D112) in that order whatever the page's: what came back after a tap stands above the answers
+    const live = [...box.querySelectorAll("button:not([disabled]):not(.ck-skip)")].filter((x) => x.getClientRects().length);
+    const list = live.filter((x) => x.closest(".ck-opts")).concat(live.filter((x) => !x.closest(".ck-opts")));
     const at = list.indexOf(t), fwd = k === "ArrowDown" || k === "ArrowRight", back = k === "ArrowUp" || k === "ArrowLeft";
     const to = fwd ? list[at + 1] : back && at > 0 ? list[at - 1] : null;
     if (to && (fwd || back)) {
@@ -24589,8 +24968,38 @@ Deck.parts.spirit = function (kit) {
     // checks: never more than half of a card's pick-one answers in one place). A question that has
     // never shipped has its options written in that order. One that has shipped keeps them as written,
     // because a stored pick is an option's index, and takes `show`, the order they stand in on the page.
+    // (D111) EVERY QUESTION STANDS ON ITS OWN (the owner, 2026-12-04: "I like the questions where
+    // you're asking about the test but I don't think they are clearly set up or give enough
+    // context/info to understand them"). A card shows, always in this order:
+    //   lead   the situation: who did what and where, in one or two plain sentences, with real names
+    //          ("the `data-science` entry in dev's warehouses file", never "an entry"; `max_clusters`,
+    //          never "your option"). A fact the answer turns on stands here or in the lines, never in a
+    //          narration two steps back
+    //   ctx    what you are looking at, when the question turns on it: the entry, the tests, a plan's
+    //          lines, in the tool's own format, under `src` (which says what they are, and "an
+    //          illustration" where no tool printed them; content/FACTS-R8.md section 14 lists each)
+    //   q      the ask: one short question that says what kind of answer is wanted
+    //   sub    a second line under each choice, where the choices are names (of checks, tools, stacks,
+    //          repos): what that thing is or looks at, in the codex's words. All of them or none
+    // A clue never repeats the lead; a why never needs a word its card has not used. The ids are as
+    // they were: a lead, lines or second lines, or an ask reworded without changing what is asked,
+    // keeps the id, so every stored pick still means the same option.
+    // (D112) the reviews of D111. A situation never says the answer's own word (C1.2's "waits"), nor
+    // lists things in the answer's order (H21); an ask never repeats the label of the line to tap
+    // (H3's "who" over "Who:"); lines never state the answer word for word (C3.5 shows the plan's
+    // last line only); the word a clue turns on stands where a phone shows it (H12's last line is in
+    // two, H19's and H24's addresses by their ends); and the story's days and people hold (H24: Monday's
+    // run was in dev only; C2.9: the slip is yours, the Confirm a teammate's). Where a choice was
+    // reworded its place and its meaning are as they were, so no id changed.
     // ---- chapter 1's, on job.0's card: the change from file to record ----
-    { id: "C1.1", cat: "Where a change goes", q: "Prod needs the warehouse dev has. What do you change?", options: ["An entry in prod's folder", "Prod's own runbook code", "Nothing: dev's entry does it"], answer: 0,
+    { id: "C1.1", cat: "Where a change goes",
+      // (no lines: it is the first question a learner meets, on a card that also says what the chapter
+      // is for, and the situation and the three choices say all it turns on)
+      // (D112) said as week one's, in the past: the card it stands on opens "A week later", and its
+      // ticket (30-feature.js) is dated "week one:", so the two asks no longer read as one day's
+      // (two lines on a wide card, as it was: a third made a laptop's card scroll, which the layout audit refuses)
+      lead: "The `data-science` entry in dev's warehouses file made the warehouse `dev-data-science`. Then the team wanted the same one in prod.",
+      q: "What do you change so prod gets one too?", options: ["An entry in prod's folder", "Prod's own runbook code", "Nothing: dev's entry does it"], answer: 0,
       why: "Each environment has its own folder in the config repo, and all of them run the same runbook code. One entry in prod's folder says prod should have it.", clue: "Does prod read dev's folder?", term: "environment", replay: ["path.2", "path.5"] },
     // (D109) the owner's question, in C1.7's place (YAML's indentation: its skill, which check catches a
     // slip in an entry, is asked again by C2.9): where an entry's keys and their rules are written. The
@@ -24598,18 +25007,45 @@ Deck.parts.spirit = function (kit) {
     // databricks-service/config.tf: `w.size`, `w.auto_stop_mins`, the preconditions under them); the
     // module repo's code makes the workspace; Databricks never reads the YAML. Its answer stands third
     // (D108: the card's answers stay spread over the three places)
-    { id: "C1.10", cat: "How it connects", q: "Where do you look up an entry's keys and the values each allows?", options: ["The module repo's code", "The Databricks UI", "The runbook repo's code"], answer: 2,
-      why: "The runbook repo's code is the one place that reads an entry: it lists each key and its rule. The module repo builds the workspace; the UI never sees your YAML.", clue: "Something reads your entry to make the warehouse. What?", term: "key", replay: ["path.3", "path.5"] },
-    { id: "C1.3", cat: "Runs and confirming", q: "Your pull request's plan says 1 to add. What makes the warehouse?", options: ["The proposed run, confirmed", "The tracked run, confirmed", "The admin stack, triggered"], answer: 1,
-      why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on dev's stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", clue: "A pull request's run only previews. Which run starts after the merge?", term: "tracked run", replay: ["path.4", "path.6"] },
-    { id: "C1.2", cat: "Runs and confirming", q: "Your merge's plan looks right, but nobody confirms it. Then?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits, holding the stack"], answer: 2,
+    // (D111) the entry's own three lines (example/config-repo/environments/dev/platform-team/
+    // warehouses.yml, lines 7 to 9); each place named with what it is, in the codex's words
+    { id: "C1.10", cat: "How it connects",
+      lead: "You wrote the `data-science` entry with two keys, `size` and `auto_stop_mins`. Before the pull request, you wanted to be sure both keys and their values were allowed.",
+      src: "dev's warehouses file · your entry",
+      ctx: ["  data-science:", "    size: 2X-Small", "    auto_stop_mins: 10"],
+      q: "Where are an entry's keys and allowed values written?", options: ["The module repo's code", "The Databricks UI", "The runbook repo's code"], answer: 2,
+      sub: ["builds the workspace: network, storage", "shows the warehouses that exist", "says how each warehouse is made"],
+      why: "The runbook repo's code is the one place that reads an entry: it lists each key and its rule. The module repo builds the workspace; the UI never sees your entry.", clue: "Something reads your entry to make the warehouse. What?", term: "key", replay: ["path.3", "path.5"] },
+    // (D111) the plan's summary line as content/captured-r8/plan-create.txt prints it
+    { id: "C1.3", cat: "Runs and confirming",
+      lead: "You opened a pull request for the `data-science` entry. Its proposed run planned the warehouse `dev-data-science`, and nothing was made yet.",
+      src: "proposed run · the plan's last line · captured",
+      ctx: ["Plan: 1 to add, 0 to change, 0 to destroy."],
+      q: "Which of these makes the warehouse?", options: ["The proposed run, confirmed", "The tracked run, confirmed", "The admin stack, triggered"], answer: 1,
+      sub: ["the plan-only run a pull request gets", "started by your merge, on `main`", "holds each stack's settings"],
+      why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on dev's stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", clue: "Nothing is made before the merge. What starts after it?", term: "tracked run", replay: ["path.4", "path.6"] },
+    { id: "C1.2", cat: "Runs and confirming",
+      lead: "You merged the `data-science` entry. The tracked run on dev's service stack planned `1 to add` and now needs a Confirm, but your teammate is away all day.",
+      q: "What happens to the run while nobody confirms it?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits; later runs queue"], answer: 2,
       why: "On dev's stacks nothing applies until someone presses Confirm, so the run waits and holds the stack; runs behind it queue. Databricks stays as it was.", clue: "Who must act before Terraform changes anything?", term: "Confirm and Discard", replay: ["path.6", "path.7"] },
     // (D107) how far a config change reaches: only the stacks that read that environment's folder
-    { id: "C1.8", cat: "How it connects", q: "You change dev's warehouses file. Which warehouses can it change?", options: ["Only dev's", "Dev's and UAT's", "Dev's, UAT's and prod's"], answer: 0,
+    // (D111) the change as a pull request shows it: the file's path, then the line taken out and the
+    // line put in (the path and the entry are the example's; the change is an illustration)
+    { id: "C1.8", cat: "How it connects",
+      lead: "You change `auto_stop_mins` from 10 to 5 in the `data-science` entry and merge. UAT and prod have folders of their own in the config repo.",
+      src: "your pull request · the file it changes (an illustration)",
+      ctx: ["environments/dev/platform-team/warehouses.yml", "   data-science:", "-    auto_stop_mins: 10", "+    auto_stop_mins: 5"],
+      q: "Which environments' warehouses can this merge change?", options: ["Only dev's", "Dev's and UAT's", "Dev's, UAT's and prod's"], answer: 0,
       why: "Only dev's stacks read dev's folder, so its plan can touch only the warehouses its entries describe. UAT and prod read their own folders.", clue: "Which stacks read dev's folder?", term: "environment", replay: ["path.5", "path.6"] },
     // (D107) in C1.6's place (what state is for: recall): what the record and the file decide together.
     // example/runbook-repo/stack-types/databricks-service/main.tf: "taking one out removes that warehouse"
-    { id: "C1.9", cat: "Reading a plan", q: "You delete the `data-science` entry. What does the next plan say?", options: ["No changes: state keeps it", "1 to destroy: its warehouse", "1 to change: it is stopped"], answer: 1,
+    // (D111) the file once the entry is gone: example/before/config-repo/environments/dev/
+    // platform-team/warehouses.yml, lines 3 to 6
+    { id: "C1.9", cat: "Reading a plan",
+      lead: "The warehouse `dev-data-science` exists, and state, Terraform's record of what it made, lists it. Then you delete the `data-science` entry from the file and merge.",
+      src: "dev's warehouses file · after your delete",
+      ctx: ["warehouses:", "  shared:", "    size: 2X-Small", "    auto_stop_mins: 10"],
+      q: "What does the next plan say?", options: ["No changes: state keeps it", "1 to destroy: its warehouse", "1 to change: it is stopped"], answer: 1,
       why: "The record says Terraform made it, and the file no longer asks for it, so the plan destroys it. Terraform makes Databricks match the files.", clue: "The record has it; the file doesn't. Which one wins?", term: "state", replay: ["path.6", "path.8"] },
     // (D98) Hard mode: the situations a platform team really meets, where the wrong move is plausible
     // and costly. A spot question shows the real lines (a plan, a log, a file): tap the one that answers.
@@ -24617,191 +25053,362 @@ Deck.parts.spirit = function (kit) {
     // captured. Chapter 1's (job.0's card):
     // (D107) in H2's place, which gave its answer away twice (its source line named uat's stack, and a
     // second line, the stack's name, was also right): a line from another environment than yours
-    { id: "H16", hard: true, spot: true, cat: "How it connects", src: "plan · the run your merge started (an illustration)", q: "You meant to add a warehouse in dev. Tap the line that shows the slip.",
+    { id: "H16", hard: true, spot: true, cat: "How it connects", src: "plan · the run your merge started (an illustration)",
+      lead: "You meant to add the warehouse in prod, so you copied the `data-science` entry into another warehouses file and merged. The merge started a run.",
+      q: "Tap the plan line that shows where the entry really went.",
       options: ["  # databricks_sql_endpoint.team[\"uat-data-science\"] will be created", "  + resource \"databricks_sql_endpoint\" \"team\" {", "      + auto_stop_mins            = 10", "      + cluster_size              = \"2X-Small\"", "Plan: 1 to add, 0 to change, 0 to destroy."], answer: 0,
       clue: "A # line names the warehouse. Which environment starts its name?", term: "environment",
       why: "A plan's # line is not a comment: it names the resource, here uat-data-science, so the entry went into uat's folder. Valid YAML in the wrong folder passes every check.", replay: ["path.2", "path.6"] },
     // (D99) a team added in UAT without its setup: the config check passes (it checks key names only),
     // the plan fails. Captured: Terraform 1.17.1 on the example's config.tf, a uat folder whose
     // data-science-team has warehouses.yml but no team.yml (design/ROUND8.md D99)
-    { id: "H12", hard: true, cat: "Where a change goes", src: "proposed run · uat's service stack · captured",
-      q: "UAT's plan failed with this error. What does UAT's folder lack?",
-      lead: "You copied data science's `warehouses.yml` into uat's folder, `environments/uat/data-science-team/`. The config check passed.",
-      ctx: ["Error: Invalid index", "", "  on config.tf line 36, in locals:", "  36:         team           = local.team_names[dirname(f)]", "    ├────────────────", "    │ local.team_names is object with 1 attribute \"platform-team\""],
+    // (D111) five lines: the capture's empty second line is left out (a question shows five at most)
+    // (D112) "shortened": the capture's rule line (├───) is left out too, and its last line stands in
+    // two, so the one word the question turns on, platform-team, is on a phone's screen (it lay off
+    // its edge, and off a desktop card's). No word is changed. The situation says what the error's
+    // last line is; each choice says what that file or code is (team.yml was only a name)
+    { id: "H12", hard: true, cat: "Where a change goes", src: "proposed run · UAT's service stack · captured, shortened",
+      lead: "You copied the data science team's `warehouses.yml` into a new UAT folder. The config check passed, but UAT's plan failed; its error ends with the teams the code knows:",
+      ctx: ["Error: Invalid index", "  on config.tf line 36, in locals:", "  36:         team           = local.team_names[dirname(f)]", "    │ local.team_names is object with", "    │   1 attribute \"platform-team\""],
+      q: "What does UAT's folder lack?",
       options: ["A team.yml for data science", "A key in warehouses.yml", "UAT's own runbook code"], answer: 0,
-      clue: "The code knows the teams that have a team.yml. Which team does UAT know?", term: "environment",
+      sub: ["the file that tells the code a team exists", "a line the entry should have had", "code that only UAT would run"],
+      clue: "Read the error's last line. Which team is not in it?", term: "environment",
       why: "A team needs two files in each environment, team.yml and warehouses.yml. UAT knows only platform-team: add data science's team.yml, as in dev.", replay: ["path.2", "path.4"] },
-    { id: "H1", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's service stack (an illustration)", q: "You add data science's access. Tap the line you didn't ask for.",
-      options: ["  # databricks_permissions.warehouse will be updated in-place", "          + group_name       = \"data-science\"", "          + permission_level = \"CAN_USE\"", "          - group_name       = \"finance\" -> null", "Plan: 0 to add, 1 to change, 0 to destroy."], answer: 3,
-      clue: "The summary says nothing is destroyed. Is anything taken away?", term: "plan",
-      why: "This resource owns the warehouse's whole access list: finance's access, granted in the UI, isn't in the file, so the apply removes it. Add it to the file first.", replay: ["path.6", "path.8"] },
-    // (D107) in H14's place (catalog rights: never taught): who confirms a waiting run
-    { id: "H17", hard: true, cat: "Runs and confirming", q: "Merged an hour ago; no warehouse. Its run says Unconfirmed. You:", options: ["Trigger a new run", "Confirm it yourself", "Ask a teammate to confirm"], answer: 2,
-      clue: "In chapter 1, who pressed Confirm on your run?", term: "Confirm and Discard",
-      why: "The run planned and waits for a Confirm; by team practice a teammate confirms, not the author. A new run would only queue behind it.", replay: ["path.6", "path.7"] },
-    // (D104) Terraform writes a lock's holder as user@host, and Spacelift queues its own runs, so the
-    // holder is a teammate's run from their own computer; the stem no longer repeats the "Who:" line's word
-    { id: "H3", hard: true, spot: true, cat: "Runs and confirming", src: "run log · dev's service stack (an illustration)", q: "Your plan stopped on this error. Tap the line that names the holder.",
-      options: ["Error: Error acquiring the state lock", "Lock Info:", "  Operation: OperationTypeApply", "  Who:       a.teammate@their-computer", "  Created:   2026-11-24 16:42:07 +0000 UTC"], answer: 3,
-      clue: "You can't free a lock you don't hold. Who does?", term: "state",
-      why: "A teammate ran Terraform on their own computer and still holds the state's lock. Ask them; never force it open while it may be writing, or the record can break.", replay: ["path.8", "path.7"] },
     // (D109) what the config check reads, and what it cannot: an entry with a wrong value and a misspelt
     // key. Run on the example (FACTS-R8 section 13): the check prints only "unknown key 'auto_stop_min'
     // (no layer reads it; typo?)" and that the required key is missing; `size: Tiny` alone passes it,
     // and the plan stops on the code's rule ("Each warehouse's size must be one of: ...")
     // (D110) four lines, not three: the file's own first key stands above the entry, so the clue (it
     // comes after two misses in Hard) still leaves a choice; with three lines it came when one was
-    // left. The lead ("A teammate copied `shared` and changed it.") is folded into the source line,
-    // which wins the row back. H26 had not shipped (it is in no exported copy), so its lines could
-    // change under the same id
-    { id: "H26", hard: true, spot: true, cat: "Which check catches it", src: "dev's warehouses file · a copy of shared (an illustration)", q: "This entry has two slips. Tap the one the config check refuses.",
+    // left. H26 had not shipped (it is in no exported copy), so its lines could change under the same id
+    // (D111) its lead is back, as the situation: who wrote the entry, and which two things are wrong
+    // in it. What the check reads is left to the learner (and to the clue)
+    { id: "H26", hard: true, spot: true, cat: "Which check catches it", src: "dev's warehouses file · a copy of shared (an illustration)",
+      lead: "A teammate copied the `shared` entry to make a `reports` warehouse and got two lines wrong. The real keys are `size` and `auto_stop_mins`; `Tiny` is no real size.",
+      q: "Tap the slip that the config check refuses.",
       options: ["warehouses:", "  reports:", "    size: Tiny", "    auto_stop_min: 10"], answer: 3,
       clue: "The check reads names, not values. Which name is wrong?", term: "config check",
       why: "The check reads key names only: `auto_stop_min` lacks its s, so no code reads it. `Tiny` passes it; the code's rule refuses it when the plan runs.", replay: ["path.3"] },
+    // (D111) its why no longer leans on "resource", a word taught two steps after this card
+    // (D112) the level is in the situation (the `+ permission_level` line was also "not asked for"),
+    // the source line says what + and - mean, and the why no longer says "UI"
+    { id: "H1", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's service stack: + is added, - is taken away (an illustration)",
+      lead: "You add the group `data-science`, with the level `CAN_USE`, to a warehouse's access list in dev's config files, and open a pull request. Its proposed run shows this plan.",
+      q: "Tap the line you did not ask for.",
+      options: ["  # databricks_permissions.warehouse will be updated in-place", "          + group_name       = \"data-science\"", "          + permission_level = \"CAN_USE\"", "          - group_name       = \"finance\" -> null", "Plan: 0 to add, 1 to change, 0 to destroy."], answer: 3,
+      clue: "The summary says nothing is destroyed. Is anything taken away?", term: "plan",
+      why: "The file now lists the warehouse's whole access, and finance isn't in it, so the apply takes finance's access away. Add finance to the file first.", replay: ["path.6", "path.8"] },
+    // (D107) in H14's place (catalog rights: never taught): who confirms a waiting run
+    // (D112) the entry, the file and the warehouse by name ("an entry for a new warehouse")
+    { id: "H17", hard: true, cat: "Runs and confirming",
+      lead: "You merged the `reports` entry into dev's warehouses file an hour ago, and `dev-reports` still does not exist. The tracked run your merge started says Unconfirmed.",
+      q: "What is your next move?", options: ["Trigger a new run", "Confirm it yourself", "Ask a teammate to confirm"], answer: 2,
+      clue: "In chapter 1, who pressed Confirm on your run?", term: "Confirm and Discard",
+      why: "The run planned and waits for a Confirm; by team practice a teammate confirms, not the author. A new run would only queue behind it.", replay: ["path.6", "path.7"] },
+    // (D104) Terraform writes a lock's holder as user@host, and Spacelift queues its own runs, so the
+    // holder is a teammate's run from their own computer; the stem no longer repeats the "Who:" line's word
+    // (D112) nor does the ask (D111's "names who holds the lock" did): it asks where the holder ran
+    // Terraform, which is read off the line (a.teammate@their-computer), not matched to its label
+    { id: "H3", hard: true, spot: true, cat: "Runs and confirming", src: "run log · dev's service stack (an illustration)",
+      lead: "You started a run on dev's service stack, and its plan stopped at once. State, Terraform's record, is locked: one run at a time may write it.",
+      q: "Tap the line that shows where the lock's holder ran Terraform.",
+      options: ["Error: Error acquiring the state lock", "Lock Info:", "  Operation: OperationTypeApply", "  Who:       a.teammate@their-computer", "  Created:   2026-11-24 16:42:07 +0000 UTC"], answer: 3,
+      clue: "You can't free a lock you don't hold. Who does?", term: "state",
+      why: "A teammate ran Terraform on their own computer and still holds the state's lock. Ask them; never force it open while it may be writing, or the record can break.", replay: ["path.8", "path.7"] },
     // ---- chapter 2's, on job.10 (a story step: its own sheet, after the picture): find the setting,
     // place the code, test it, what tests can't tell, the entry, the proof ----
-    { id: "F3", cat: "Finding a setting", q: "Where do you check Terraform can set a new warehouse setting?", options: ["The provider's page", "Today's runbook code", "Databricks' own UI"], answer: 0,
+    { id: "F3", cat: "Finding a setting",
+      lead: "A team asks for a warehouse setting that today's code has never used. Before you write any code, you check that Terraform can set it at all.",
+      q: "Where do you check that Terraform can set it?", options: ["The provider's page", "Today's runbook code", "Databricks' own UI"], answer: 0,
+      sub: ["Terraform's plugin for Databricks, its docs", "what your stacks set today", "what a person can set with clicks"],
       why: "The provider's Registry page lists every setting Terraform can make, at your runs' version. Today's code shows only what it uses; the UI can offer more.", clue: "The provider is the plugin that talks to Databricks. Who lists its settings?", term: "provider", replay: ["job.3", "job.4"] },
     // (D104) C2.4 (a bigger network: the module repo) is gone: in the example the network is `vnet_cidr`
     // in dev's env.yml. Its place is taken by C2.7, a new id: a storage setting is the foundation stack's
-    { id: "C2.7", cat: "How it connects", q: "Another ask: a setting for the workspace's storage. Which stack?", options: ["The foundation stack", "The service stack", "The admin stack"], answer: 0, show: [1, 0, 2],
+    { id: "C2.7", cat: "How it connects",
+      lead: "A new ask arrives: change a setting of the storage that dev's workspace was built with. Each environment is built by stacks that run one after another.",
+      q: "Which stack's code does this change belong in?", options: ["The foundation stack", "The service stack", "The admin stack"], answer: 0, show: [1, 0, 2],
+      sub: ["makes the workspace itself, in Azure", "fills the workspace: warehouses, groups", "holds each stack's settings"],
       why: "Storage is part of the workspace itself, which the foundation stack makes with the module repo's code. The service stack only fills the workspace.", clue: "Is storage inside the workspace, or part of it?", term: "foundation stack", replay: ["job.2"] },
     // (D75) what a rule's test must show (job.6)
-    { id: "C2.5", cat: "Before you merge", q: "Your rule allows 1 to 4 clusters. Which test proves the rule?", options: ["Asking 5 is refused", "Asking 3 gives 3", "Left out gives 1"], answer: 0, show: [2, 1, 0],
+    // (D111) each choice is one of your three tests: what it feeds in and expects, over its real name
+    // (the runs of example/runbook-repo/stack-types/databricks-service/tests/warehouses.tftest.hcl)
+    { id: "C2.5", cat: "Before you merge",
+      lead: "You gave `max_clusters` a rule: an entry may ask for 1 to 4 clusters, because each cluster costs money. You wrote three tests, and each one feeds the code one entry.",
+      q: "Which test proves that the rule itself works?", options: ["Asking 5 is refused", "Asking 3 gives 3", "Left out gives 1"], answer: 0, show: [2, 1, 0],
+      sub: ["`max_clusters_above_four_is_refused`", "`max_clusters_passes_through`", "`max_clusters_defaults_to_one`"],
       why: "A rule is proved by a value it must refuse: 5 fails, with your message. The other two cases prove the option and its default, not the rule.", clue: "A rule says what is not allowed. Which case breaks it?", term: "test", replay: ["job.6"] },
     // (D107) in F1's place: what passing tests cannot tell you, and the one check that can
-    { id: "C2.8", cat: "Which check catches it", q: "All your tests pass. What can they not tell you?", options: ["Whether your rule refuses 5", "What changes in Databricks", "Whether left out gives 1"], answer: 1,
-      why: "Tests run your code against a stand-in, so they prove its rules, not its effect. Only your branch's plan shows what real warehouses would change.", clue: "What do the tests run against?", term: "the safety net", replay: ["job.6", "job.7"] },
+    // (D111) the run's own lines: content/captured-r8/test-service-pass-max-clusters.txt, lines 7 to 9
+    // and its last line
+    // (D112) without their two spaces of indent (a phone showed no line's "pass"); the rule is said in
+    // the situation, and the choice says "asking 5 is refused", not "your rule"
+    { id: "C2.8", cat: "Which check catches it",
+      lead: "You ran `terraform test` on your branch. The tests run your `max_clusters` code, with its rule of 1 to 4, on a stand-in for Databricks, never on a real warehouse.",
+      src: "terraform test · your branch · captured",
+      ctx: ["run \"max_clusters_defaults_to_one\"... pass", "run \"max_clusters_passes_through\"... pass", "run \"max_clusters_above_four_is_refused\"... pass", "Success! 7 passed, 0 failed."],
+      q: "What can these passing tests not tell you?", options: ["Whether asking 5 is refused", "What changes in Databricks", "Whether left out gives 1"], answer: 1,
+      why: "Tests run your code against a stand-in, so they prove its rules, not its effect. Only your branch's plan shows what real warehouses would change.", clue: "Two of these are tests in the list. Which one is not?", term: "the safety net", replay: ["job.6", "job.7"] },
     // (D107) in C2.1's place: which check catches a misspelt key (example/config-repo/scripts/check_config.py:
     // "unknown key ... (no layer reads it; typo?)"), and what would happen without it
-    { id: "C2.9", cat: "Which check catches it", q: "An entry says `max_cluster: 3`, missing its s. What catches it first?", options: ["Your option's tests", "The teammate's Confirm", "The config check"], answer: 2,
+    // (D111) the entry with the slip (an illustration: the example's entry with one more line); each
+    // check named with what it looks at, in the safety net's words
+    // (D112) the slip is yours, as the entry is in the story (job.9), so the Confirm is a teammate's,
+    // as the deck teaches (the author never confirms); the tests are named by the option, not "your
+    // option's"; Confirm's second line no longer repeats the ask's "reads ... first"
+    { id: "C2.9", cat: "Which check catches it",
+      lead: "The runbook code now reads `max_clusters`. You add it to the `data-science` entry, misspell the key, and open a pull request.",
+      src: "dev's warehouses file · your entry (an illustration)",
+      ctx: ["  data-science:", "    size: 2X-Small", "    auto_stop_mins: 10", "    max_cluster: 3"],
+      q: "Which check reads this file first?", options: ["The `max_clusters` tests", "A teammate's Confirm", "The config check"], answer: 2,
+      sub: ["run the runbook code on a stand-in", "a person reads the plan before it applies", "reads each key in the YAML files"],
       why: "The config check knows every key the code reads, so it fails the pull request. Tests check code, not entries; unchecked, the code would skip the key silently.", clue: "The slip is in a config file, not in code. What checks those?", term: "config check", replay: ["path.3", "job.1"] },
-    { id: "C2.3", cat: "Which check catches it", q: "The run finished. What shows your option reached Databricks?", options: ["The warehouse's own page", "The run's Finished status", "The merged pull request"], answer: 0,
+    { id: "C2.3", cat: "Which check catches it",
+      lead: "You added `max_clusters: 3` to the `data-science` entry. The pull request merged, a teammate confirmed the plan, and the run says Finished.",
+      q: "Which of these proves the change reached Databricks?", options: ["The warehouse's own page", "The run's Finished status", "The merged pull request"], answer: 0,
+      sub: ["Databricks: what the warehouse has now", "Spacelift: the apply ended, no error", "GitHub: the file change was accepted"],
       why: "The warehouse's own page shows what Databricks has now: Scaling, max 3. A merge or a finished run only says the change was sent.", clue: "Where would you see what the warehouse has right now?", term: "the safety net", replay: ["job.9", "job.10"] },
     // chapter 2's Hard:
     // (D104) the forced replace is on the workspace: the lines of content/captured-r8/sample-foundation-plan-replace.txt
-    { id: "H4", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's foundation stack (an illustration)", q: "One setting changed, yet the workspace is replaced. Tap the cause.",
+    { id: "H4", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's foundation stack (an illustration)",
+      lead: "A teammate changed one line of dev's `env.yml`, a setting of the workspace that the foundation stack makes. The pull request's plan wants far more than one change.",
+      q: "Tap the line that says why the whole workspace is replaced.",
       options: ["  # module.workspace.azurerm_databricks_workspace.this must be replaced", "-/+ resource \"azurerm_databricks_workspace\" \"this\" {", "~ infrastructure_encryption_enabled = true -> false # forces replacement", "Plan: 1 to add, 0 to change, 1 to destroy."], answer: 2,
       clue: "Something on one line explains why a small change rebuilds a whole thing.", term: "foundation stack",
       why: "That one setting forces a new workspace: the old one, and all in it, is destroyed. Discard, and plan the move with the team first.", replay: ["job.2", "job.9"] },
-    { id: "H5", hard: true, cat: "Reading a plan", q: "You only raised the provider version. 3 warehouses change. Why?", options: ["A provider default changed", "Someone used the UI", "The state file broke"], answer: 0,
-      clue: "Nothing else changed: not the files, not Databricks. What did?", term: "provider",
-      why: "A newer provider can set a new default on every warehouse. Read its changelog and the plan; set the value in the code if you want the old one.", replay: ["job.3", "job.4"] },
+    // (D111) the plan's summary line stands on the card (an illustration); the why says "what the
+    // version changed", not "changelog", a word the main story never uses
+    // (D112) the situation rules the UI out itself (the clue did), and the right choice no longer is
+    // the only one that repeats "provider"
+    { id: "H5", hard: true, cat: "Reading a plan",
+      lead: "You raised the version of the Databricks provider, Terraform's plugin for Databricks. No file changed and nobody touched the warehouses, yet the next plan is not empty.",
+      src: "plan · dev's service stack (an illustration)",
+      ctx: ["Plan: 0 to add, 3 to change, 0 to destroy."],
+      q: "Why do 3 warehouses change?", options: ["A setting got a new default", "Someone used the UI", "The state file broke"], answer: 0,
+      clue: "Only the provider's version changed. What can a new version bring with it?", term: "provider",
+      why: "A newer provider can set a new default on every warehouse. Read what the version changed, then the plan; set the value in the code to keep the old one.", replay: ["job.3", "job.4"] },
     // (D104) Terraform's own words for a test that expected a failure and got none; the run names are
     // those of example/runbook-repo/stack-types/databricks-service/tests/warehouses.tftest.hcl
-    { id: "H6", hard: true, spot: true, cat: "Which check catches it", src: "run log · your branch's tests (an illustration)", q: "Your runbook pull request's tests failed. Tap the line that says why.",
+    { id: "H6", hard: true, spot: true, cat: "Which check catches it", src: "terraform test · your branch (an illustration)",
+      lead: "You changed the rule for `max_clusters` on your branch and ran `terraform test`. The test `max_clusters_above_four_is_refused` feeds in 5 and expects an error.",
+      q: "Tap the line that says why that test failed.",
       options: ["  run \"max_clusters_defaults_to_one\"... pass", "  run \"max_clusters_passes_through\"... pass", "  run \"max_clusters_above_four_is_refused\"... fail", "Error: Missing expected failure", "Failure! 6 passed, 1 failed."], answer: 3,
       clue: "One test's run failed. Which line says what it expected?", term: "test",
       why: "The test asked for a value above 4 to be refused, and nothing refused it: your rule is missing or wrong. Fix the rule, not the test.", replay: ["job.6"] },
     // (D107) in H13's place (provider trivia): a change whose reach is wider than it looks. A default
     // reaches every entry that leaves the option out, in every environment (the `~` line as
     // content/captured-r8/plan-max-clusters-3.txt prints it)
-    { id: "H18", hard: true, cat: "How it connects", src: "your branch's plan · dev's service stack (an illustration)", q: "No entry asks for your option, yet 2 warehouses change. Why?",
-      lead: "No entry uses `max_clusters` yet. You read your branch's plan:",
-      ctx: ["  # databricks_sql_endpoint.team[\"dev-data-science\"] will be updated in-place", "      ~ max_num_clusters          = 1 -> 3", "  # databricks_sql_endpoint.team[\"dev-shared\"] will be updated in-place", "      ~ max_num_clusters          = 1 -> 3", "Plan: 0 to add, 2 to change, 0 to destroy."],
+    // (D111) each # line names its warehouse by the end of its address, at the left edge (as H10's and
+    // H20's): whole, it was 77 characters, the warehouse's name off a phone's edge. The other plan
+    // lines a card shows to read (F4, C3.1, C3.5, F11) are written the same way
+    { id: "H18", hard: true, cat: "How it connects", src: "your branch's plan · dev's service stack (an illustration)",
+      lead: "On your branch, the new option `max_clusters` has a default and a rule that allows 1 to 4; no entry uses it yet. You read your branch's plan on dev's service stack:",
+      ctx: ["# team[\"dev-data-science\"] will be updated in-place", "    ~ max_num_clusters = 1 -> 3", "# team[\"dev-shared\"] will be updated in-place", "    ~ max_num_clusters = 1 -> 3", "Plan: 0 to add, 2 to change, 0 to destroy."],
+      q: "No entry asks for `max_clusters`, yet 2 warehouses change. Why?",
       options: ["Someone used the UI", "Your default isn't 1", "Your rule allows up to 4"], answer: 1,
       clue: "No entry mentions it. So what do the entries get?", term: "default",
       why: "Entries that leave an option out get its default, so a default of 3 raises every warehouse, prod's too once merged. Discard, set it to 1, and plan your branch again.", replay: ["job.5", "job.7"] },
-    { id: "H7", hard: true, cat: "Before you merge", q: "Your branch's plan said No changes. You log off. What did you forget?", options: ["Set RUNBOOK_REF back", "Confirm the run", "Close a pull request"], answer: 0, show: [1, 2, 0],
-      clue: "You changed one setting on the stack to see your branch.", term: "branch variable",
+    // (D111) what the stack shows once the run has finished (an illustration, in Spacelift's words)
+    { id: "H7", hard: true, cat: "Before you merge",
+      lead: "To see your branch's plan you set `RUNBOOK_REF` to your branch on dev's service stack and pressed Trigger. The plan said `No changes`, the run finished, and you log off.",
+      src: "Spacelift · dev's service stack (an illustration)",
+      ctx: ["RUNBOOK_REF = add-max-clusters", "Tracked run · Finished · No changes"],
+      q: "What did you forget to do?", options: ["Set RUNBOOK_REF back", "Confirm the run", "Close a pull request"], answer: 0, show: [1, 2, 0],
+      clue: "Which branch will the stack's next run use?", term: "branch variable",
       why: "Left on your branch, every later run on that stack uses your unmerged code, unchecked. Set `RUNBOOK_REF` back to `main` the moment you're done.", replay: ["job.7"] },
     // ---- (D107) chapter 3's, on rename.2 (the last step of chapter 3: its own sheet, as job.10's): the
     // week on call, in its order: a teammate's lines, a failed run, the drift, the rename, an undo ----
-    { id: "F4", cat: "Reading a plan", q: "Your plan also shows tags a teammate merged but never ran. Now?", options: ["Confirm: they're only tags", "First, find who merged them", "Discard, and ignore it"], answer: 1,
-      why: "Those lines are a teammate's, merged and never run: they read the plan before anyone confirms. A plan shows every difference, not only yours.", clue: "Whose lines are those, and have they read them?", term: "unexpected lines", replay: ["merge.1", "merge.2"] },
+    // (D111) the plan's # lines by the end of their addresses, and its summary (an illustration)
+    // (D112) the ask no longer rules two choices out by its own words ("before anyone confirms" against
+    // "Confirm"; "ignore"); the third choice is the same wrong move, the plan thrown away unread
+    { id: "F4", cat: "Reading a plan",
+      lead: "You added one entry, `reports`, and its plan waits for a Confirm. Two more warehouses change in it: a teammate merged tags into the runbook code and never started a run.",
+      src: "your entry's plan · dev's service stack (an illustration)",
+      ctx: ["# team[\"dev-reports\"] will be created", "# team[\"dev-data-science\"] will be updated in-place", "# team[\"dev-shared\"] will be updated in-place", "Plan: 1 to add, 2 to change, 0 to destroy."],
+      q: "What do you do with the waiting plan?", options: ["Confirm: they're only tags", "Ask that teammate to read it", "Discard it, start a new run"], answer: 1,
+      why: "Those lines are the teammate's, merged and never run, so they read this plan before anyone confirms. A new run would only plan the same lines again.", clue: "Whose lines are those, and have they read them?", term: "unexpected lines", replay: ["merge.1", "merge.2"] },
     // (D74) a failed run (merge.3)
-    { id: "C3.4", cat: "Runs and confirming", q: "The apply failed halfway. What do you do first?", options: ["Read the log, fix the file", "Finish the change in the UI", "Confirm the same run again"], answer: 0,
-      why: "The log marks the step that failed and its error. Fix the file in a new pull request and start a new run; what was already made stays, in state.", clue: "A failed run says where it stopped. Where?", term: "log", replay: ["merge.3"] },
-    { id: "C3.1", cat: "Reading a plan", q: "Nobody edited the file, yet a plan changes `size` back. Why?", options: ["The record lost its size", "Someone changed it in the UI", "A newer provider version"], answer: 1,
+    // (D111) the apply's last lines (an illustration, in Terraform's own format, as H10's)
+    // (D112) the log is on the card, so the choice is what you do with it; its error is one a file
+    // change cures (H10's "internal error" is Databricks' own, and argued for a new run, which was no
+    // choice): a warehouse's name must be unique in its workspace (FACTS-R8 14.3)
+    // (its error line is 40 characters: a phone shows it whole, the name and "is taken" with it)
+    { id: "C3.4", cat: "Runs and confirming",
+      lead: "A run on dev's service stack was confirmed and began to apply. It made `dev-a`, then stopped on `dev-b` with an error, and the run says Failed.",
+      src: "the failed run's log · its last lines (an illustration)",
+      ctx: ["team[\"dev-a\"]: Creation complete after 9s", "team[\"dev-b\"]: Creating...", "Error: the warehouse name dev-b is taken"],
+      q: "What do you do next?", options: ["Fix the file, then a new run", "Finish the change in the UI", "Confirm the same run again"], answer: 0,
+      why: "The log marks the step that failed and its error. Fix the file in a new pull request and start a new run; what was already made stays, in state.", clue: "Read the error. Where does the name `dev-b` come from?", term: "log", replay: ["merge.3"] },
+    // (D111) the plan's lines in the form content/captured-r8/plan-hand-change-analytics.txt prints a
+    // drifted setting (an illustration: there it is auto stop, here the size)
+    { id: "C3.1", cat: "Reading a plan",
+      lead: "Nobody has changed dev's warehouses file for weeks: the `data-science` entry still says `size: 2X-Small`. Yet a new plan wants to change the warehouse.",
+      src: "plan · dev's service stack (an illustration)",
+      ctx: ["# team[\"dev-data-science\"] will be updated in-place", "    ~ cluster_size = \"Small\" -> \"2X-Small\"", "Plan: 0 to add, 1 to change, 0 to destroy."],
+      q: "Why does the plan change the size back?", options: ["The record lost its size", "Someone changed it in the UI", "A newer provider version"], answer: 1,
       why: "The file still says 2X-Small, so someone changed the warehouse itself, usually in the UI. That's drift: the plan puts the file's value back.", clue: "What can change without a pull request: file, record or warehouse?", term: "drift", replay: ["manual.0", "manual.1"] },
-    { id: "C3.2", cat: "Where a change goes", q: "A setting changed in the UI should stay. What do you do?", options: ["Put it in the team's file", "Confirm the next plan", "Edit the stack's settings"], answer: 0, show: [1, 2, 0],
+    { id: "C3.2", cat: "Where a change goes",
+      lead: "Someone raised `dev-data-science`'s auto stop to 30 minutes in the Databricks UI, and the team wants to keep it. The `data-science` entry still says `auto_stop_mins: 10`.",
+      q: "What makes the 30 minutes stay?", options: ["Put it in the team's file", "Confirm the next plan", "Edit the stack's settings"], answer: 0, show: [1, 2, 0],
       why: "Terraform makes Databricks match the files, so the next plan would put the old value back. Write the new value in the team's file and it stays.", clue: "The file still has the old value. What will the next plan do?", term: "drift", replay: ["manual.1", "path.5"] },
     // (D107) in F7's place (one setting forcing a replace: never shown on the Normal path): reading a
     // plan's `1 to destroy`, as the rename's plan showed it (content/captured-r8/plan-rename-key.txt)
-    { id: "C3.5", cat: "Reading a plan", q: "A plan says `1 to add, 0 to change, 1 to destroy`. Confirm would:", options: ["Delete one, make another", "Change one in place", "Add one, keep the old"], answer: 0,
-      why: "Destroy deletes a warehouse and add makes a new one, as in the rename's plan. Treat it as a destroy: Discard, and ask why first.", clue: "What does `1 to destroy` do to a warehouse in use?", term: "plan", replay: ["rename.0", "rename.1"] },
+    // (D111) a renamed entry's plan (an illustration: the form is the rename's captured plan)
+    // (D112) its last line only: with the two # lines above it the card said the answer word for word
+    // ("will be destroyed", "will be created"); the counts must be read
+    { id: "C3.5", cat: "Reading a plan",
+      lead: "A teammate renamed an entry in dev's warehouses file from `reports` to `reporting`, and it merged. The run their merge started waits for your Confirm.",
+      src: "plan · the run their merge started · its last line (an illustration)",
+      ctx: ["Plan: 1 to add, 0 to change, 1 to destroy."],
+      q: "What would Confirm do to the warehouses?", options: ["Delete one, make another", "Change one in place", "Add one, keep the old"], answer: 0,
+      why: "Destroy deletes a warehouse and add makes a new one: to Terraform a new entry name is a new warehouse. Treat it as a destroy: Discard, and ask why first.", clue: "A rename, yet the plan says `0 to change`. What do its other two counts do?", term: "plan", replay: ["rename.0", "rename.1"] },
     // (D73) undoing an applied change: no undo button, a pull request that undoes it
-    { id: "F6", cat: "Runs and confirming", q: "A change you applied turns out wrong. How do you undo it?", options: ["A pull request undoing it", "Edit it back in the UI", "Discard its finished run"], answer: 0, show: [1, 2, 0],
+    { id: "F6", cat: "Runs and confirming",
+      lead: "Yesterday your pull request set `auto_stop_mins: 60` on the `data-science` entry; it was merged, confirmed and applied. Today the team says 60 is too long.",
+      q: "How do you put the old value back?", options: ["A pull request undoing it", "Edit it back in the UI", "Discard its finished run"], answer: 0, show: [1, 2, 0],
       why: "The files are the truth, so a pull request that undoes the change, and its run, puts things back. A UI edit would be drift, and a finished run can't be discarded.", clue: "What changes the files, and is reviewed first?", term: "infrastructure as code", replay: ["rename.2", "merge.2"] },
     // chapter 3's Hard:
     // (D107) in H9's place (recall of manual.1): a line you didn't cause, in your own entry's plan
-    { id: "H19", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's service stack (an illustration)", q: "Your entry's plan. Tap the line you didn't cause.",
-      lead: "You added one entry, `reports`.",
-      options: ["  # databricks_sql_endpoint.team[\"dev-reports\"] will be created", "      + cluster_size              = \"2X-Small\"", "  # databricks_sql_endpoint.team[\"dev-shared\"] will be updated in-place", "Plan: 1 to add, 1 to change, 0 to destroy."], answer: 2,
+    // (D112) each # line by the end of its address, as H20's, so "will be created" and "will be
+    // updated" stand on a phone's screen (H24's too)
+    { id: "H19", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's service stack (an illustration)",
+      lead: "You added one entry, `reports`, to dev's warehouses file. The plan of your pull request's proposed run lists more than your warehouse.",
+      q: "Tap the line you did not cause.",
+      options: ["# team[\"dev-reports\"] will be created", "    + cluster_size = \"2X-Small\"", "# team[\"dev-shared\"] will be updated in-place", "Plan: 1 to add, 1 to change, 0 to destroy."], answer: 2,
       clue: "You added one warehouse. What else does the plan touch?", term: "unexpected lines",
       why: "Your entry only adds `dev-reports`; a change to `dev-shared` is someone else's, maybe code merged and never run. Find its owner before anyone confirms.", replay: ["merge.2"] },
     // (D108) each line names its warehouse by the end of its address (`team["dev-a"]`, for Terraform's
     // `databricks_sql_endpoint.team["dev-a"]`): with the whole address a phone showed two lines that read
     // the same, the words that tell them apart off its edge
-    { id: "H10", hard: true, spot: true, cat: "Runs and confirming", src: "apply · dev's service stack (an illustration)", q: "The apply failed halfway. Tap the line whose warehouse is in state.",
+    { id: "H10", hard: true, spot: true, cat: "Runs and confirming", src: "apply · dev's service stack (an illustration)",
+      lead: "A confirmed run was making two new warehouses, `dev-a` and `dev-b`, when it stopped with an error. State is Terraform's record of what it has made.",
+      q: "Tap the line that shows a warehouse is now in state.",
       options: ["team[\"dev-a\"]: Creating...", "team[\"dev-a\"]: Creation complete after 9s", "team[\"dev-b\"]: Creating...", "Error: cannot create the warehouse: internal error"], answer: 1,
       clue: "Only what finished is in the record.", term: "state",
       why: "`dev-a` was made and is in state; `dev-b` was not. Fix the cause, then a new run plans only `dev-b`: never finish it in the UI.", replay: ["merge.3", "path.8"] },
-    { id: "H15", hard: true, cat: "Reading a plan", q: "Every night, drift flags the same access. No file changed. You:", options: ["Find what keeps changing it", "Confirm its run each day", "Turn drift detection off"], answer: 0,
+    { id: "H15", hard: true, cat: "Reading a plan",
+      lead: "Every morning drift detection flags the same change: a group's access to `dev-shared` is gone again. No file changed, and each day's run puts the access back.",
+      q: "What do you do next?", options: ["Find what keeps changing it", "Confirm its run each day", "Turn drift detection off"], answer: 0,
       clue: "If nothing in the files changed, something else is writing.", term: "drift",
       why: "A plan that never settles means two owners: the file, and a script or person who keeps rewriting it. Find it and agree on one owner.", replay: ["manual.1"] },
     // (D107) in H8's place (two right answers, and "stray"): a rename hidden in a tidy-up
     // (D108) as H10: each `#` line names its warehouse by the end of its address, at the left edge, so
     // "will be destroyed" stands on a phone's screen (it lay 176px off it). The warehouse is the one
     // H19 added, `dev-reports`: a short name, so the line fits a narrow phone too
-    { id: "H20", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's service stack (an illustration)", q: "A teammate tidied the team's file. Tap the line that hurts a team.",
+    { id: "H20", hard: true, spot: true, cat: "Reading a plan", src: "plan · dev's service stack (an illustration)",
+      lead: "A teammate tidied dev's warehouses file: they renamed the entry `reports` to `reporting` and raised one auto stop. A team uses `dev-reports` every day.",
+      q: "Tap the plan line that would hurt a team.",
       options: ["# team[\"dev-reports\"] will be destroyed", "# team[\"dev-reporting\"] will be created", "# team[\"dev-shared\"] will be updated in-place", "    ~ auto_stop_mins = 10 -> 15", "Plan: 1 to add, 1 to change, 1 to destroy."], answer: 0,
       clue: "The summary says 1 to destroy. Which warehouse, and who uses it?", term: "plan",
       why: "Renaming `reports` to `reporting` deletes `dev-reports`, in use, and makes a new `dev-reporting`. Discard, then put the old name back in a pull request.", replay: ["rename.0", "rename.1"] },
-    { id: "H11", hard: true, cat: "Where a change goes", q: "A warehouse made in the UI should now be in Terraform. You:", options: ["Tell Terraform it exists", "Add its entry and apply", "Delete it, then add it"], answer: 0, show: [1, 0, 2],
-      clue: "Does Terraform's record list a warehouse made in the UI?", term: "state",
-      why: "Terraform knows only what's in state, so an entry alone makes a second warehouse. An `import` block adds this one to state; its plan says 1 to import.", replay: ["path.8"] },
+    // (D112) an entry alone does not make a second warehouse: it plans one with the same name, and
+    // Databricks refuses the name (FACTS-R8 14.3). The situation says what a plan makes (a newcomer
+    // expects it to notice the warehouse); the right choice says how, not only "tell Terraform"
+    { id: "H11", hard: true, cat: "Where a change goes",
+      lead: "A team relies on `dev-adhoc`, a warehouse made in the Databricks UI, with no entry and not in state. Terraform plans to make whatever has an entry but is not in state.",
+      q: "How do you get Terraform to manage it?", options: ["Add to state, with an entry", "Add its entry and apply", "Delete it, then add it"], answer: 0, show: [1, 0, 2],
+      clue: "An entry alone asks for a new warehouse. What tells Terraform this one is it?", term: "state",
+      why: "Terraform knows only what's in state, so an entry alone plans a new `dev-adhoc`, and Databricks refuses it: the name is taken. An `import` block adds this one to state.", replay: ["path.8"] },
     // ---- (D107) the final check's, on end.0's card: your first solo feature, from the ask to prod. Five,
     // one each: how the repos connect, how far a change reaches, the runbook merge that starts no run
     // (chapter 3's first mistake), which check catches what, and prod ----
     // (D77) the order of a change across the repos (job.2, job.8, job.9). In C2.6's place: the repos named
-    { id: "F12", cat: "How it connects", final: true, q: "A new option needs code and an entry. What do you merge, in order?", options: ["Runbook code, then the entry", "The entry, then runbook code", "Module code, then the entry"], answer: 0,
-      why: "A warehouse option is runbook code, and the code must read an option before an entry uses it. Entry first, and the config check refuses the unknown key.", clue: "Which code reads a team's entry? It must be merged before the entry.", term: "order", replay: ["job.2", "job.9"] },
+    // (D112) the code "offers" an option and the entry "uses" it, as the codex says it ("what is used
+    // must exist first"): "code that reads it" beside the rule "what is read must exist first" pointed
+    // at the wrong order. F2, the card's last, is this option's arrival in prod
+    { id: "F12", cat: "How it connects", final: true,
+      lead: "A team asks for a new warehouse option, `min_clusters`, that today's code does not offer. You need new code that offers it, and a line in the team's entry that uses it.",
+      q: "What do you merge, and in which order?", options: ["Runbook code, then the entry", "The entry, then runbook code", "Module code, then the entry"], answer: 0,
+      why: "A warehouse option is runbook code, and the code must offer an option before an entry uses it. Entry first, and the config check refuses the unknown key.", clue: "An entry can use only the options the code offers. Which code offers a warehouse option?", term: "order", replay: ["job.2", "job.9"] },
     // (D107) in F8's place: how far a runbook change reaches, through a default (config.tf's
     // `try(w.max_clusters, 1)`: every environment's stacks copy the same code in)
-    { id: "F10", cat: "How it connects", final: true, q: "A runbook merge sets a default to 2, not 1. Which warehouses change?", options: ["Only dev's, tested there", "None until a team asks", "Dev's, UAT's and prod's"], answer: 2,
-      why: "Every environment's stacks copy in the same runbook code, so at its next run each entry that leaves the option out takes the new default, prod's too.", clue: "Which environments run the runbook code? Which entries take a default?", term: "default", replay: ["job.5", "job.8"] },
+    // (D111) the changed line: example/runbook-repo/stack-types/databricks-service/config.tf line 35,
+    // its default 2 where the file has 1 (an illustration), without its indent
+    { id: "F10", cat: "How it connects", final: true,
+      lead: "A runbook merge changes one line: an entry without `max_clusters` now gets 2, not 1. Every environment runs this same code, and most entries leave `max_clusters` out.",
+      src: "runbook code · config.tf, the changed line (an illustration)",
+      ctx: ["max_clusters   = try(w.max_clusters, 2)"],
+      q: "Which environments' warehouses change at their next run?", options: ["Only dev's, tested there", "None until a team asks", "Dev's, UAT's and prod's"], answer: 2,
+      why: "Every environment's stacks copy in the same runbook code, so at its next run each entry that leaves the option out takes the new default, prod's too.", clue: "Does a default wait for a team to ask?", term: "default", replay: ["job.5", "job.8"] },
     // (D107) in F5's place (a third rename question): chapter 3's first mistake had no card question
-    { id: "F9", cat: "Runs and confirming", final: true, q: "Friday, 4 pm: your runbook change just merged. Before you log off:", options: ["Confirm the waiting run", "Start its run, read it all", "Nothing: merged is done"], answer: 1,
-      why: "A runbook merge starts no run, so your change would wait, unread, for the next run anyone starts, prod's too. Start a run now and read its whole plan.", clue: "Which kind of merge starts a run by itself?", term: "tracked run", replay: ["merge.0", "merge.1"] },
+    { id: "F9", cat: "Runs and confirming", final: true,
+      lead: "Friday, 4 pm: your pull request in the runbook repo has just merged. Stacks start a run when the config repo changes; none of them watches the runbook repo.",
+      q: "What do you do before you log off?", options: ["Confirm the waiting run", "Start its run, read it all", "Nothing: merged is done"], answer: 1,
+      why: "A runbook merge starts no run, so your change would wait, unread, for the next run anyone starts, prod's too. Start a run now and read its whole plan.", clue: "Is a run waiting? Who would have started it?", term: "tracked run", replay: ["merge.0", "merge.1"] },
     // (D107) the automatic checks test how a change is written, not what it does: a destroy passes
     // every one of them (a renamed entry's keys are all known: check_config.py reads names only)
-    { id: "F11", cat: "Which check catches it", final: true, q: "Config check passed; the plan destroys a warehouse. What catches it?", options: ["The config check, run again", "Drift detection, that night", "A person reading the plan"], answer: 2,
-      why: "The config check tests how a change is written; drift detection finds changes made outside the files. Only a person reading the plan sees what this change does.", clue: "Does the config check look at what a change does, or how it is written?", term: "the safety net", replay: ["path.4", "rename.0"] },
-    { id: "F2", cat: "Where a change goes", final: true, q: "A team's 3 clusters work in UAT. They want them in prod. What now?", options: ["Trigger prod's stack", "Pull request, change request", "Nothing: the code is in prod"], answer: 1,
-      why: "The code is already in prod, but prod's folder needs the entry: open its pull request and a change request. The DevOps team merges it and confirms its run.", clue: "Prod has its own folder, and prod's changes need sign-off.", term: "environment", replay: ["job.8", "job.10"] },
+    // (D111) the plan's two lines as content/captured-r8/plan-rename-key.txt prints them (the # line
+    // by the end of its address); each check named with what it looks at, in the safety net's words
+    { id: "F11", cat: "Which check catches it", final: true,
+      lead: "A pull request renames the `data-science` entry. Every key is spelt right, so the config check passes, but the plan would destroy a warehouse a team uses.",
+      src: "the pull request's plan (an illustration)",
+      ctx: ["# team[\"dev-data-science\"] will be destroyed", "Plan: 1 to add, 0 to change, 1 to destroy."],
+      q: "Which check can stop the destroy?", options: ["The config check, run again", "Drift detection, that night", "A person reading the plan"], answer: 2,
+      sub: ["reads each key in the YAML files", "finds changes made outside the files", "sees what the change would do"],
+      why: "The config check tests how a change is written; drift detection finds changes made outside the files. Only a person reading the plan sees what this change does.", clue: "Is the destroy written in a file, or only in the plan?", term: "the safety net", replay: ["path.4", "rename.0"] },
+    { id: "F2", cat: "Where a change goes", final: true,
+      lead: "A team's `min_clusters: 2` works in UAT, and they want it in prod. Prod runs the same runbook code, and a prod change needs a sign-off: a change request.",
+      q: "What gets `min_clusters: 2` into prod?", options: ["Trigger prod's stack", "Add it to prod's entry", "Nothing: the code is in prod"], answer: 1,
+      why: "The code is already in prod, but prod's entry needs the line: open its pull request and a change request. The DevOps team merges it and confirms its run.", clue: "Prod has its own folder. What is not in it yet?", term: "environment", replay: ["job.8", "job.10"] },
     // the final check's Hard: the same five skills, in cases with less help
-    { id: "H21", hard: true, final: true, cat: "How it connects", q: "Your option also needs a new input from the workspace module. Order?", options: ["Config, runbook, module", "Module, runbook, config", "Runbook, module, config"], answer: 1,
+    // (D112) H21's situation lists the three changes from the entry back, not in the answer's order
+    { id: "H21", hard: true, final: true, cat: "How it connects",
+      lead: "A new option needs three changes: an entry that asks for it, runbook code that passes it to the workspace module, and a new input on that module, in the module repo.",
+      q: "In which order do the three changes merge?", options: ["Config, runbook, module", "Module, runbook, config", "Runbook, module, config"], answer: 1,
       clue: "Which code uses the module, and what uses that code?", term: "order",
-      why: "The runbook code uses the module, and entries use the runbook code, so each must exist before the next reads it: module, then runbook, then config.", replay: ["job.2", "job.9"] },
+      why: "The runbook code uses the module, and entries use the runbook code, so each must exist before the next uses it: module, then runbook, then config.", replay: ["job.2", "job.9"] },
     // a change whose reach is wider than it looks: lines 33 to 36 of
     // example/runbook-repo/stack-types/databricks-service/config.tf, the default no longer 1 (shown
     // without their 8 spaces of indent, so a phone shows the default's line whole)
-    { id: "H22", hard: true, final: true, spot: true, cat: "How it connects", src: "runbook code · config.tf, after a tidy-up (an illustration)", q: "Tap the line that changes warehouses in every environment.",
-      lead: "A teammate tidied the runbook code. Before, an entry without `max_clusters` got 1.",
+    // (D112) the situation says what `try( , 2)` means, so the line is read, not matched by its name
+    { id: "H22", hard: true, final: true, spot: true, cat: "How it connects", src: "runbook code · config.tf, after a tidy-up (an illustration)",
+      lead: "A teammate tidied the runbook code that every environment runs. Before, an entry without `max_clusters` got 1; `try(w.x, 2)` is an entry's x, or 2 when x is left out.",
+      q: "Tap the line that changes warehouses in every environment.",
       options: ["size           = w.size", "auto_stop_mins = w.auto_stop_mins", "max_clusters   = try(w.max_clusters, 2)", "team           = local.team_names[dirname(f)]"], answer: 2,
       clue: "Which value do entries get without asking for it?", term: "default",
       why: "Left out, `max_clusters` is now 2, not 1: every entry without it changes, in every environment, prod's too, at its next run. Ask for 1 back before it merges.", replay: ["job.5", "job.8"] },
-    { id: "H24", hard: true, final: true, spot: true, cat: "Reading a plan", src: "plan · prod's service stack (an illustration)", q: "Tap the line your unrun merge put in their plan.",
-      lead: "Monday you merged runbook tags and started no run. Thursday a teammate's prod entry runs:",
-      options: ["  # databricks_sql_endpoint.team[\"prod-finance\"] will be created", "      + name                      = \"prod-finance\"", "  # databricks_sql_endpoint.team[\"prod-shared\"] will be updated in-place", "Plan: 1 to add, 1 to change, 0 to destroy."], answer: 2,
+    { id: "H24", hard: true, final: true, spot: true, cat: "Reading a plan", src: "plan · prod's service stack (an illustration)",
+      lead: "Monday you merged tags into the runbook code and started a run in dev only. Thursday a teammate adds the entry `finance` in prod, and its run plans this:",
+      q: "Tap the line your Monday merge put in their plan.",
+      options: ["# team[\"prod-finance\"] will be created", "    + name = \"prod-finance\"", "# team[\"prod-shared\"] will be updated in-place", "Plan: 1 to add, 1 to change, 0 to destroy."], answer: 2,
       clue: "Their entry adds one warehouse. Which line did they not ask for?", term: "unexpected lines",
-      why: "Your runbook merge started no run, so its tags waited for the next run anyone started: theirs, in prod. Tell them before anyone confirms.", replay: ["merge.0", "merge.2"] },
-    { id: "H23", hard: true, final: true, cat: "Which check catches it", q: "After your branch's plan, someone uses the UI. What finds the change?", options: ["The config check", "Your branch's plan", "Drift detection"], answer: 2,
-      clue: "Which check plans the stack on a schedule, with no change in the files?", term: "the safety net",
+      why: "Your merge started no run in prod, so its tags waited there for the next run anyone started: theirs. Tell them before anyone confirms.", replay: ["merge.0", "merge.2"] },
+    // (D112) H24: on the story's Monday you did start a run, in dev (merge.1); prod's waited
+    // (D111) each check named with what it looks at, in the safety net's words; the clue no longer
+    // says the schedule (the second line does)
+    { id: "H23", hard: true, final: true, cat: "Which check catches it",
+      lead: "Your branch's plan on dev's service stack said `No changes`, and you set `RUNBOOK_REF` back. An hour later someone changes a warehouse's auto stop in the Databricks UI.",
+      q: "Which check finds the UI change?", options: ["The config check", "Your branch's plan", "Drift detection"], answer: 2,
+      sub: ["reads each key in the YAML files", "one run of your code, already finished", "plans each stack on a schedule"],
+      clue: "No file changed, and nobody starts a run. What still looks?", term: "the safety net",
       why: "Your branch's plan saw one moment, and the config check reads only files. Drift detection plans on a schedule, so it finds a change made outside the files later.", replay: ["job.7", "manual.1"] },
-    { id: "H25", hard: true, final: true, cat: "Runs and confirming", q: "Prod's run for your entry waits, Unconfirmed. Who confirms it?", options: ["DevOps, after sign-off", "You: it's your change", "Any teammate on the team"], answer: 0,
-      clue: "Prod's changes need a sign-off. Which team runs prod?", term: "change request",
+    // (D112) the situation no longer names DevOps just before asking who: each choice says who that is
+    { id: "H25", hard: true, final: true, cat: "Runs and confirming",
+      lead: "Your entry for prod is merged, and its change request, the sign-off a prod change needs, is granted. Prod's run waits, Unconfirmed.",
+      q: "Who confirms prod's run?", options: ["DevOps", "You", "Any teammate"], answer: 0,
+      sub: ["the team that runs prod", "the change's author", "as on dev's stacks"],
+      clue: "Confirm belongs to whoever runs the environment. Who runs prod?", term: "change request",
       why: "Prod needs a change request: DevOps, the team that runs prod, merge its pull request and confirm its run. In dev a teammate confirms; in prod, DevOps.", replay: ["job.9", "job.10"] },
     // Go deeper's own check, on deep.7: only what Go deeper taught
-    { id: "D1", cat: "Reading a plan", q: "Someone turned off auto stop in the UI. How does a plan know?", options: ["It reads each warehouse", "It reads the state file only", "Databricks sends an alert"], answer: 0,
+    // (D111) the drifted line and the summary as content/captured-r8/plan-hand-change-analytics.txt prints them
+    { id: "D1", cat: "Reading a plan",
+      lead: "Someone turned off auto stop on `dev-data-science` in the Databricks UI. No file changed and state still says 10, yet the next plan shows the difference.",
+      src: "the next plan · dev's service stack · captured",
+      ctx: ["      ~ auto_stop_mins            = 0 -> 10", "Plan: 0 to add, 1 to change, 0 to destroy."],
+      q: "How does the plan find a change no file records?", options: ["It reads each warehouse", "It reads the state file only", "Databricks sends an alert"], answer: 0,
       why: "Before planning, the provider reads each warehouse through Databricks' API, then compares the answer with the file and the record.", clue: "What does the provider do just before it plans?", term: "drift", replay: ["deep.3"] },
-    { id: "D2", cat: "Finding a setting", q: "The provider has no resource for what you need. What do you try first?", options: ["A provider feature request", "A newer provider version", "A script after the apply"], answer: 1,
+    { id: "D2", cat: "Finding a setting",
+      lead: "A team asks for a Databricks feature. On the Terraform Registry, the provider's page at your runs' version lists no resource and no setting for it.",
+      q: "What do you try first?", options: ["A provider feature request", "A newer provider version", "A script after the apply"], answer: 1,
       why: "Newer versions add resources: search the changelog first. Then another resource that covers it, then a feature request; a script is the last resort.", clue: "Before asking anyone, what might already exist?", term: "provider", replay: ["deep.5"] },
-    { id: "D3", cat: "Reading a plan", q: "A script set a value. Later it's changed. Which plan notices?", options: ["The next plan, as drift", "Only the run that ran it", "No plan ever"], answer: 2,
-      why: "A plan reads only what its resources cover, and a script's value is in no resource and not in state. So no plan ever sees it change.", clue: "Is a script's value in state?", term: "plan", replay: ["deep.6"] },
-    { id: "D4", cat: "Runs and confirming", q: "Your run has sat Queued for an hour. What do you look for?", options: ["A teammate to Confirm yours", "An older run, Unconfirmed", "A failed run before it"], answer: 1,
-      why: "A Queued run waits behind the run holding the stack, often one left Unconfirmed; a failed run holds nothing. Ask whoever started it to confirm or discard it.", clue: "One run holds a stack at a time. What holds it?", term: "Confirm and Discard", replay: ["deep.7"] },
+    { id: "D3", cat: "Reading a plan",
+      lead: "The provider had no setting for a value, so a script sets it after each apply; the value is in no resource and not in state. Later someone changes it in the UI.",
+      q: "Which plan notices the change?", options: ["The next plan, as drift", "Only the run that ran it", "No plan ever"], answer: 2,
+      why: "A plan reads only what its resources cover, and a script's value is in no resource and not in state. So no plan ever sees it change.", clue: "A plan compares what it tracks. Does it track this value?", term: "plan", replay: ["deep.6"] },
+    { id: "D4", cat: "Runs and confirming",
+      lead: "You started a run on dev's service stack an hour ago, and it still says Queued. A stack runs one run at a time; the others wait in line.",
+      q: "What do you look for on the stack?", options: ["A teammate to Confirm yours", "An older run, Unconfirmed", "A failed run before it"], answer: 1,
+      why: "A Queued run waits behind the run holding the stack, often one left Unconfirmed; a failed run holds nothing. Ask whoever started it to confirm or discard it.", clue: "Which kind of run stops and waits for a person?", term: "Confirm and Discard", replay: ["deep.7"] },
   ];
   // (D107) ids that once named a question and are gone (replaced by a question with a new id, or left
   // out). None is ever given to a new question (the build checks): picks are stored under ids
@@ -29317,7 +29924,8 @@ Deck.parts.spirit = function (kit) {
         doit: {
           at: 0.3,
           target: "row-7",
-          say: "Your move: tap the glowing line",
+          // (D111) the line named by what it is (it read "tap the glowing line")
+          say: "Your move: tap the new entry's line",
           done: "✓ The data-science entry is in the warehouses file.",
         },
       },
@@ -29364,7 +29972,7 @@ Deck.parts.spirit = function (kit) {
         doit: {
           at: 0.3,
           target: "line-33",
-          say: "Your move: tap the glowing line",
+          say: "Your move: tap the line with `size`",
           done: "✓ Both keys are ones the code reads. Now your check runs.",
         },
       },
@@ -29797,7 +30405,10 @@ Deck.parts.spirit = function (kit) {
         check: ["C1.1", "C1.10", "C1.3", "C1.2", "C1.8", "C1.9"],
         checkHard: ["H16", "H12", "H26", "H1", "H17", "H3"], // (D98) Hard mode's
         // (D94) one ticket the chapter's questions follow
-        ticket: "the data science team wants its warehouse in prod too.",
+        // (D112) dated: on a phone it stands straight under "A week later, ... slow when busy", and read
+        // as a second ask of the same day. It is week one's, which also gives prod's entry (F2) a cause
+        // (61 characters: one line on a wide card, as the old ticket was; a second line made a laptop's card scroll)
+        ticket: "week one: the data science team wanted its warehouse in prod.",
         card: {
           kind: "chapter",
           goal: 2,
@@ -29870,17 +30481,31 @@ Deck.parts.spirit = function (kit) {
         term: { word: "default", means: "the value used when a setting or an option is left out" },
       },
       {
-        words: "An entry leaves your option out. What should it get?",
-        objective: "Choose a default for entries without it",
+        // (D111) the owner's picture of this step ("An entry leaves your option out. What should it
+        // get?"): the headline named neither the option nor what "get" meant, and the facts the answer
+        // turns on were in the narration, behind More. The headline names the option; the question's
+        // card says the situation (what the option is, that each cluster is billed, that entries written
+        // before today leave it out, that prod runs this code too) and asks in one short line
+        words: "`max_clusters` needs a default.",
+        objective: "Choose a default for `max_clusters`",
         map: ["go runbook"], // the minimap (34-map.js, D54)
         caption: "Teams write `max_clusters`; Databricks gets `max_num_clusters`.",
-        note: "You add the option `max_clusters`, with a rule that allows 1 to 4 because each cluster costs money. It sets Databricks' `max_num_clusters`, where the code said 1. Entries written before today do not mention it.",
+        // (the narration no longer carries what the question needs: a phone shows the card in its place)
+        note: "You type the option on a branch of the runbook repo. It sets Databricks' `max_num_clusters`, where the code said 1 until now. Your rule will allow 1 to 4.",
         mood: "desk",
         cam: "branchCard",
         zone: "github",
         dur: 8,
         predict: {
-          clue: "Prod runs this code too. What should change there today?",
+          lead: "You add the option `max_clusters`: the most clusters a busy warehouse may start, each one billed. Entries written before today leave it out, and prod runs this code too.",
+          q: "Left out, what should `max_clusters` be?",
+          // (the lead says prod runs this code: the clue points at who has asked for anything, not at prod again)
+          // (D112) by the story's own cause: one team's warehouse is slow when busy ("No team has asked
+          // for more clusters yet" went against the chapter's card and job.1)
+          clue: "Only the data science team's warehouse needs more. What should the others get?",
+          // (D112) what the step's screen shows above the card while the question is open: for the page
+          // reviewers read cold (tools/cards.mjs); the walk checks the screen says each
+          screen: ["max_clusters = try(…,", "main.tf passes it on to Databricks:", "max_num_clusters = each.value.max_clusters"],
           options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
           answer: 1,
           why: "1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost; an error would break every old entry.",
@@ -29927,7 +30552,8 @@ Deck.parts.spirit = function (kit) {
         doit: {
           at: 0.3,
           target: "trigger",
-          say: "Your move: trigger your branch",
+          // (D111) the control named by its own word, and what it starts
+          say: "Your move: Trigger your branch's run",
           done: "✓ No changes, so it finished. RUNBOOK_REF is back on main.",
         },
       },
@@ -29959,7 +30585,9 @@ Deck.parts.spirit = function (kit) {
         // (V9, ROUND8.md D56, brief C.6) the line on environments, on the screen's file row (wide)
         term: [{
           word: "order",
-          means: "what is read must exist first: a module's new version, then the runbook code that uses it, then the config entry that uses the code",
+          // (D112) "used", as the rest of the line says it (it read "what is read must exist first":
+          // set beside "code that reads the entry" it pointed at the entry first)
+          means: "what is used must exist first: a module's new version, then the runbook code that uses it, then the config entry that uses the code",
         }, {
           // (D106) here, not on job.10: a step with a check teaches no term. These steps, in prod, need one
           word: "change request",
@@ -29989,7 +30617,8 @@ Deck.parts.spirit = function (kit) {
         // (D107) find, place, test, what tests can't tell, the entry, the proof
         check: ["F3", "C2.7", "C2.5", "C2.8", "C2.9", "C2.3"],
         checkHard: ["H4", "H5", "H6", "H18", "H7"],
-        ticket: "a team asks for a new warehouse setting.",
+        // (D112) "a new setting": Hard's first question here is a workspace's setting (H4), Normal's a warehouse's (F3)
+        ticket: "a team asks for a new setting.",
       },
     ],
     update(s, o) {
@@ -30138,15 +30767,19 @@ Deck.parts.spirit = function (kit) {
         // (review E1; D62) both edits: the option in config.tf, the line that reads it from a team's
         // entry (1 when left out), and main.tf's line 163, which passed 1 for every warehouse and now
         // passes the entry's option on to Databricks
+        // (D111) the default's value is the question's answer: while the question is open the line is
+        // typed only as far as the comma, the caret after it, on a phone too (its elided line showed
+        // "try(…, 1)", the answer, over the choices), and nothing on the screen says 1. Once answered,
+        // the value types in and the old line comes with it: the proof
         const PRE = "max_clusters   = try(w.max_clusters, ";
-        o.screen.show(SCR.editor({ source: "service-config", range: [34, 35], phone: [35], typed: [35], typing: o.answered() ? { from: PRE, k: U.seq(k, 0, 0.4) } : PRE, dim: [34], tree: false, squeeze: true, elide: { 35: "w.max_clusters" },
-          gloss: o.isPhone() ? undefined : { 34: "an option your entry uses", 35: "a new option: read from a team's entry" },
+        const done = o.answered();
+        o.screen.show(SCR.editor({ source: "service-config", range: [34, 35], phone: [35], typed: [35], typing: done ? { from: PRE, k: U.seq(k, 0, 0.4) } : PRE, dim: [34], tree: false, squeeze: true, elide: { 35: "w.max_clusters" },
+          gloss: o.isPhone() ? undefined : { 34: "an option your entry uses", 35: done && k >= 0.4 ? "left out, it is 1: nothing changes" : "a new option: read from a team's entry" },
           more: o.isPhone()
-            ? [{ source: "service-main", lines: [163], mark: "+", typed: true, phone: true, head: "main.tf, this line used to say 1:" }]
-            : [
-              { source: "service-main-before", lines: [163], mark: "-", dim: true, head: "main.tf: this line used to say 1" },
-              { source: "service-main", lines: [163], mark: "+", typed: true, gloss: { 163: "passes the entry's value on to Databricks" } },
-            ],
+            ? [{ source: "service-main", lines: [163], mark: "+", typed: true, phone: true, head: done ? "main.tf, this line used to say 1:" : "main.tf passes it on to Databricks:" }]
+            : (done ? [{ source: "service-main-before", lines: [163], mark: "-", dim: true, head: "main.tf: this line used to say 1" }] : []).concat([
+              { source: "service-main", lines: [163], mark: "+", typed: true, head: done ? undefined : "main.tf: the line that passes it on", gloss: { 163: "passes the entry's value on to Databricks" } },
+            ]),
           title: "runbook repo's code" })).from("dev");
         return;
       }
@@ -30389,7 +31022,9 @@ Deck.parts.spirit = function (kit) {
     cams: CAMS,
     beats: [
       {
-        words: "You merge a runbook change. Which run starts by itself?",
+        // (D111) the question stands on its own: its card says what merged and where; the headline is
+        // the event, the ask is the card's. (D112) and which repo the stacks watch, in chapter 1's words
+        words: "Monday: you merge a runbook change.",
         objective: "Predict what your runbook merge starts",
         // (D88) a ticket for the change, and the point said: what follows a code merge, not the tag
         caption: "New ticket: tag each warehouse, so cost reports show it by name.",
@@ -30402,11 +31037,18 @@ Deck.parts.spirit = function (kit) {
         // (D82) a mistake's question is an encounter: the light falls and the fog closes in while it is open
         encounter: true,
         predict: {
-          clue: "In chapter 2, which kind of merge started a run?",
+          // (D112) a short phone never shows this step's caption or narration (the card has their room),
+          // so the card itself says what a tag is and what it is for, and the one fact the answer turns
+          // on: which repo the stacks watch (path.6). It was left to recall ("In chapter 1, your merge
+          // in the config repo started a tracked run"), and the codex's "tracked run: started by a merge"
+          // pointed the other way
+          lead: "Your pull request just merged into the runbook repo: a tag (a label for cost reports) on every warehouse. Stacks watch the config repo, and start a run when it changes.",
+          q: "Which run does this merge start by itself?",
+          clue: "Which repo do the stacks watch, and which repo did you merge into?",
           options: ["The service stack's run", "Every stack's run", "No run at all"],
           answer: 2,
           // (D104) "the tag change you merged": the caption has tied the tags to the ticket by now
-          why: "A runbook merge starts no run; a config merge does. The tag change you merged sits on `main`, not applied, until a run starts: anyone's, prod's too.",
+          why: "No stack watches the runbook repo, so your merge starts no run. The tag change sits on `main`, not applied, until a run starts: anyone's, prod's too.",
         },
       },
       {
@@ -30428,7 +31070,7 @@ Deck.parts.spirit = function (kit) {
         doit: {
           at: 0.34,
           target: "trigger",
-          say: "Your move: start the run",
+          say: "Your move: Trigger the run",
           done: "✓ You started the run. Its plan shows only your change.",
         },
       },
@@ -30696,20 +31338,26 @@ Deck.parts.spirit = function (kit) {
     cams: CAMS,
     beats: [
       {
-        words: "A teammate renamed an entry. What do you do with the run?",
+        // (D111) the card says who renamed what, what waits and who uses the warehouse; the plan's two
+        // lines stand on the screen above it
+        words: "Thursday: a rename waits for your Confirm.",
         objective: "Decide what to do with the waiting run",
         map: ["ping config", "plan yard~destroy:analytics,add:spare"], // the minimap (34-map.js, D54)
-        note: "Thursday, a teammate renamed the entry `data-science` to `data-science-team`. Its pull request's plan showed the destroy, but nobody caught it, and it merged. Its tracked run waits for you, while the data science team uses `dev-data-science`.",
+        note: "The rename's pull request showed the destroy in its plan, but nobody caught it, and it merged. So the last check left is yours: the plan of its tracked run, before Confirm.",
         mood: "held",
         cam: "stall",
         zone: "spacelift",
         dur: 8,
         encounter: true, // (D82)
         predict: {
+          lead: "A teammate renamed the entry `data-science` to `data-science-team`, and it merged. Its tracked run waits for your Confirm; the data science team uses `dev-data-science`.",
+          q: "What do you do with the waiting run?",
           clue: "Read the plan's last line: what would it destroy?",
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
-          why: "Confirm would destroy `dev-data-science`, in use now: a new entry name means a new warehouse. Discard changes nothing; renaming back later only makes another.",
+          why: "Confirm would destroy `dev-data-science`, in use now: a new entry name means a new warehouse. Discard changes nothing; a rename back after Confirm makes one more.",
+          // (D112) what the step's screen shows above the card (tools/cards.mjs prints it; the walk checks it)
+          screen: ["dev-data-science will be destroyed", "Plan: 1 to add, 0 to change, 1 to destroy."],
         },
       },
       {
@@ -30779,9 +31427,12 @@ Deck.parts.spirit = function (kit) {
         o.units.spare.set({ exist: 0, plan: U.seq(k, 0.3, 1) }).name(k > 0.5 ? "if Confirmed: a new dev-data-science-team" : false);
         if (k > 0.5) o.nameTag("data-science-team", "spare", U.seq(k, 0.5, 0.8));
         o.queue("analytics", 4, 1, { stall: k });
-        // (D82) the encounter: the creature waits on the warehouse in use, faint in the fog; it stays. (A
-        // phone's frame has the warehouse under the open choices: there it comes on with the answer, as before)
-        o.creature.on("analytics").enter(o.isPhone() ? k : Math.max(U.seq(p, 0.45, 0.65), k));
+        // (D82) the encounter: the creature waits on the warehouse in use, faint in the fog; it stays.
+        // (D111) A phone's frame has the warehouse under the question's card, and the card now keeps
+        // every choice once answered (it kept two, and the picture came back above the why): the
+        // creature would stand under the choices there, so on a phone it comes on with the next step,
+        // where it is knocked off. The "Encounter" tag and the mist mark the mistake here
+        o.creature.on("analytics").enter(o.isPhone() ? 0 : Math.max(U.seq(p, 0.45, 0.65), k));
         // (deck 7 round 2) the question's options are the choice here: the screen's Confirm and Discard
         // are drawn dim, so there is only one Discard to tap; rename.1 lights the screen's as the move
         o.screen.show(plan("Unconfirmed", o.answered() ? null : "your choice: below", "dim")).from(null);
@@ -32094,6 +32745,8 @@ D.pick = function (i) {
 D.showAnswer = function () {
   const sc = D.current(), b = sc.beats[S.beat], key = sc.id + "." + S.beat;
   if (!b || !b.predict || S.picks[key] != null || !S.clued || S.clued[key] == null) return;
+  // (D111) asked for, not missed again: the why stands under "The answer" (this visit only)
+  (S.told || (S.told = Object.create(null)))[key] = true;
   D.pick(S.clued[key]); // (clued already: the pick is kept)
 };
 
@@ -32104,6 +32757,7 @@ D.retry = function () {
   const fromClue = S.picks[key] == null && S.clued && S.clued[key] != null;
   if (!fromClue && (S.picks[key] == null || S.revealed[key] || S.picks[key] === b.predict.answer)) return false;
   if (S.clued) delete S.clued[key];
+  if (S.told) delete S.told[key];
   delete S.picks[key];
   delete S.revealed[key];
   if (S.pickT) delete S.pickT[key];
@@ -32233,6 +32887,9 @@ D.nav = {
     S.done = Object.create(null);
     S.picks = Object.create(null);
     S.revealed = Object.create(null);
+    // (D111) a fresh start gives a clue first again (a question clued before gave its answer at once)
+    S.clued = Object.create(null);
+    S.told = Object.create(null);
     forget();
     S.dug = false;
     goto(0, 0);
@@ -32544,6 +33201,9 @@ D.test = {
     S.done = Object.create(null);
     S.picks = Object.create(null);
     S.revealed = Object.create(null);
+    // (D111) a fresh start gives a clue first again (a question clued before gave its answer at once)
+    S.clued = Object.create(null);
+    S.told = Object.create(null);
     S.tips = Object.create(null);
     S.nudged = Object.create(null);
     S.learned = Object.create(null);

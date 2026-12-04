@@ -307,7 +307,8 @@ Deck.stepWords = function (b) {
     return n;
   }
   let n = wordsIn(b.words) + wordsIn(b.caption) + wordsIn(b.note);
-  if (b.predict) n += wordsIn(b.predict.why) + (Array.isArray(b.predict.options) ? b.predict.options.reduce((a, o) => a + wordsIn(o), 0) : 0);
+  // (D111) a step's own question is read whole: its situation and its ask too
+  if (b.predict) n += wordsIn(b.predict.lead) + wordsIn(b.predict.q) + wordsIn(b.predict.why) + (Array.isArray(b.predict.options) ? b.predict.options.reduce((a, o) => a + wordsIn(o), 0) : 0);
   if (b.doit) n += wordsIn(b.doit.say) + wordsIn(b.doit.done);
   return n;
 };
@@ -326,7 +327,11 @@ Deck.minutes = function (story, from, to) {
     if (b.doit) sec += 6;
     if (b.card) sec += 8;
     // (Version 8, D47) a Check yourself: about 10 s a question for a viewer who takes it
-    if (Array.isArray(b.check)) sec += 10 * b.check.length;
+    // (D111) and the time to read its situation first (its lead; a moment more where it shows lines)
+    if (Array.isArray(b.check)) for (const id of b.check) {
+      const c = CHECKS.byId[id];
+      sec += 10 + (c ? wordsIn(c.lead) / 3.3 + (c.ctx ? 3 : 0) : 0);
+    }
   }
   return sec / 60;
 };
@@ -343,6 +348,13 @@ Deck.minutes = function (story, from, to) {
 //     (D108) show: the order the options stand in on the page, as a list of their indexes
 //              ([2, 0, 1]: the third first). For a question that has shipped: its options keep their
 //              indexes (a stored pick is an index), and only where they stand changes. Left out: as written
+//     (D111) every question stands on its own. Its card shows, in this order: lead, the situation
+//              in one or two plain sentences that name things by their real names (170 characters or
+//              fewer; every question has one); ctx, one to five lines the learner would be looking
+//              at (an entry, a plan, a test run; 72 characters or fewer each), under src, which says
+//              what they are; q, the ask; then the options. sub: a second line under each option,
+//              for options that are names of checks, tools, stacks, repos or places: what that thing
+//              is or looks at, in the codex's words (44 characters or fewer; all of them or none)
 //   A step carries its checks by id: check: ["C1.1", "C1.2"] (job.0's card; job.10 and rename.2, story
 //   steps, show theirs in a sheet); the final card's five are the final check's (final: true).
 //   checkHard: the same card's questions in Hard mode. The page draws them (33-check.js); the picks
@@ -378,7 +390,8 @@ Deck.checks = {
       // (D108) show: each option's index once, no more and no less
       if (c.show !== undefined && !(Array.isArray(c.show) && c.show.length === c.options.length && c.options.every((_, j) => c.show.includes(j))))
         throw new Error("Deck.checks.define: check " + c.id + ": show lists each option's index once (three options: [2, 0, 1])");
-      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null });
+      // (D111) sub: each option's second line, one for every option or none at all (the build checks)
+      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null, sub: Array.isArray(c.sub) ? c.sub.slice() : null });
       CHECKS.list.push(one);
       CHECKS.byId[c.id] = one;
     }

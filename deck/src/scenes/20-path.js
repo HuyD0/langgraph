@@ -140,7 +140,8 @@
         doit: {
           at: 0.3,
           target: "row-7",
-          say: "Your move: tap the glowing line",
+          // (D111) the line named by what it is (it read "tap the glowing line")
+          say: "Your move: tap the new entry's line",
           done: "✓ The data-science entry is in the warehouses file.",
         },
       },
@@ -187,7 +188,7 @@
         doit: {
           at: 0.3,
           target: "line-33",
-          say: "Your move: tap the glowing line",
+          say: "Your move: tap the line with `size`",
           done: "✓ Both keys are ones the code reads. Now your check runs.",
         },
       },

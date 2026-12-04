@@ -1777,7 +1777,8 @@ const visibleUpTo = (obj, scene) => {
 function pageWords(fresh) {
   if (fresh || PAN.frame - PAN.wordsAt > 20) {
     const all = D.ui && D.ui.rects ? D.ui.rects() : [];
-    PAN.all = all.filter((u) => !isPanelKind(u.kind));
+    // (D112) a question's whole card ("qcard") is for the labels only: the screens keep the places they had
+    PAN.all = all.filter((u) => !isPanelKind(u.kind) && u.kind !== "qcard");
     PAN.words = [];
     for (const u of PAN.all) if (u.kind !== "panel" && u.kind !== "callout") for (const ln of u.lines) PAN.words.push(ln);
     PAN.wordsAt = PAN.frame;

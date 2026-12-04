@@ -19,6 +19,15 @@
 // (D110) A chapter card's closed block leaves one line: done, or how many more questions with Take it
 // (never a count of answers). Next question goes to the next question with no answer yet. A card put
 // up on a block already begun brings its question into view. The warm-up asks only what was met.
+// (D111) Every question stands on its own: its block shows the situation (lead), the lines the
+// learner would be looking at (ctx, under src), the ask (q) and the choices, always in that order;
+// a choice that is a name carries a second line saying what that thing is (sub).
+// (D112) What comes back after a tap (the clue with its two links; then the why, Next question and
+// the links) stands between the ask and the choices, and the choices keep the place they had: under
+// them it pushed them up a phone's card by 105 to 170px, and Show the answer or the codex link landed
+// where the missed choice had been. A second tap in the same place within 0.7 s is a double tap
+// and does nothing. A card that opens on a question none of whose choices is in sight brings the
+// question into view. The final card's "Steps worth another look" lists steps, by their headlines.
 // Private: the picks live only in this browser, localStorage "deck.check", every access in
 // try/catch; nothing is sent anywhere. Start from the beginning and Start again clear them.
 
@@ -39,8 +48,10 @@
     esc(t)
       .replace(/^(\s*)(-\/\+|[+~-])(?= )/, (m, s, k) => s + '<b class="pm ' + ({ "+": "add", "~": "chg" }[k] || "del") + '">' + k + "</b>")
       .replace(/ -&gt; /g, ' <b class="pm chg">-&gt;</b> ');
+  UI.tintLine = tint; // (D111) a step's own question shows its lines the same way (30-ui.js)
   // (D105) a stack of options, one a row, when one holds a long name that must not break (a path)
-  const stacked = (c) => c.options.some((t) => /[/`]/.test(t) || t.split(" ").some((w) => w.length > 15));
+  // (D111) and when each option has a second line (c.sub): a name over what it is
+  const stacked = (c) => !!c.sub || c.options.some((t) => /[/`]/.test(t) || t.split(" ").some((w) => w.length > 15));
   // (D108) where each option stands on the page: a question's `show` (05-model.js), else as written.
   // A pick is always kept as the option's own index (data-i), so an answer stored before an order
   // changed still means the same option. A spot question's lines stay in their file's order
@@ -227,7 +238,10 @@
         const off = picked || miss.includes(j);
         // (D98) a spot question's options are lines of a plan, a log or a file: code, one a row
         // (D105) never wrapped: each keeps its indentation, its marks tinted
-        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + (c.spot ? "<code>" + tint(t) + "</code>" : rich(t)) + "</button></li>";
+        // (D111) an option that is a name (a check, a tool, a stack, a repo) carries a second line:
+        // what that thing is or looks at, so the learner reasons from it instead of recalling the name
+        const words = c.spot ? "<code>" + tint(t) + "</code>" : c.sub ? '<span class="ck-o">' + rich(t) + '</span><span class="ck-sub">' + rich(c.sub[j] || "") + "</span>" : rich(t);
+        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + words + "</button></li>";
       })
       .join("");
     const termBtn = c.term && UI.openTermAt ? '<button type="button" class="ck-term" data-ck="term" data-term="' + esc(c.term) + '">In the codex: ' + rich(c.term) + "</button>" : "";
@@ -257,15 +271,23 @@
       '<div class="ck' + (c.hard && c.spot ? " ck-enc" + (picked ? " ck-enc-done" : "") : "") + '" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
       '<p class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
       ticket + encounterRow(c, picked) +
+      // (D111) every question stands on its own, always in this order: the situation (lead), what
+      // you are looking at (the lines, under what they are), the ask, then the choices. A tap-the-line
+      // question's lines are its choices: they come after the ask, under what they are
       (c.lead ? '<p class="ck-lead">' + richQ(c.lead) + "</p>" : "") +
-      '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
-      (c.src && (c.spot || c.ctx) ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      (c.src && c.ctx ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
       // (D103) lines to read before answering (not to tap)
       // (D105) code is never wrapped: one block that scrolls sideways (.ck-code), its lines as printed,
       // a fade at the edge where more lies; the swipes and the arrow keys leave it alone (30-ui.js)
       (c.ctx ? '<div class="ck-code" role="region" tabindex="0" aria-label="' + esc(c.src || "Output") + '"><pre class="ck-ctx">' + c.ctx.map(tint).join("\n") + "</pre></div>" : "") +
-      (c.spot ? '<div class="ck-code"><ol class="ck-opts ck-spot">' + opts + "</ol></div>" : '<ol class="ck-opts' + (stacked(c) ? " ck-stack" : "") + '">' + opts + "</ol>") +
-      after +
+      '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
+      // (D112) what comes back after a tap stands here, between the ask and the choices, so the
+      // choices never move: a card or a sheet is held at its bottom edge and grows upward, and under
+      // the choices the clue pushed them up by its own height (keepPlace, below, holds them when the
+      // card scrolls instead of growing)
+      (after ? '<div class="ck-fb">' + after + "</div>" : "") +
+      (c.src && c.spot && !c.ctx ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      (c.spot ? '<div class="ck-code"><ol class="ck-opts ck-spot">' + opts + "</ol></div>" : '<ol class="ck-opts' + (stacked(c) ? " ck-stack" : "") + (c.sub ? " ck-subs" : "") + '">' + opts + "</ol>") +
       "</div>"
     );
   }
@@ -296,10 +318,15 @@
     if (answered.length < fin.length) return '<p class="ck-score">Final check: not finished · <button type="button" data-ck="take">Take it</button></p>';
     const misses = fin.filter((x) => CK.picks[x] !== D.checks.byId(x).answer);
     if (!misses.length) return '<p class="ck-score"><b>Final check: done.</b> Nothing to look at again.</p>';
-    const rows = misses
-      .map((x) => {
-        const c = D.checks.byId(x), w = stepWords(c.replay[c.replay.length - 1]);
-        return w ? '<li><span>' + rich(c.q) + '</span> <button type="button" class="ck-replay" data-ck="replay" data-step="' + esc(c.replay[c.replay.length - 1]) + '">↺ ' + esc(w.label) + " · " + esc(w.words) + "</button></li>" : "";
+    // (D112) the steps alone, each once, by its number and headline, as the heading says. A row also
+    // showed its question's ask, which no longer stands on its own ("Which check can stop the
+    // destroy?": the situation that names the destroy is the card's, and this list does not show it)
+    // (in the story's order, not the questions')
+    const steps = [...new Set(misses.map((x) => D.checks.byId(x).replay).map((r) => r[r.length - 1]))].sort((a, b) => ((stepWords(a) || {}).n || 0) - ((stepWords(b) || {}).n || 0));
+    const rows = steps
+      .map((r) => {
+        const w = stepWords(r);
+        return w ? '<li><button type="button" class="ck-replay" data-ck="replay" data-step="' + esc(r) + '">↺ ' + esc(w.label) + " · " + esc(w.words) + "</button></li>" : "";
       })
       .join("");
     return '<div class="ck-score"><p><b>Final check: done.</b> Steps worth another look:</p><ol class="ck-miss">' + rows + "</ol></div>";
@@ -391,15 +418,53 @@
     return null;
   }
   const blockEl = (key) => [...document.querySelectorAll('.ck[data-block="' + key + '"]')].find((x) => x.getClientRects().length) || null;
+  // (D112) FADE: the height of the fade at a scrolling card's edge (style.css). A piece brought into
+  // view stops clear of it (it stopped 8px inside the edge, under the fade: Show the answer was
+  // drawn half faded)
+  const FADE = 32;
   function intoView(el, top) {
     const pane = el && paneOf(el);
     if (!pane) return;
     const pr = pane.getBoundingClientRect(), r = el.getBoundingClientRect();
     if (top) {
       if (r.top < pr.top || r.bottom > pr.bottom) pane.scrollTop += r.top - pr.top - 8;
-    } else if (r.bottom > pr.bottom - 8) pane.scrollTop += r.bottom - pr.bottom + 8;
-    else if (r.top < pr.top) pane.scrollTop += r.top - pr.top - 8;
+    } else if (r.bottom > pr.bottom - FADE) pane.scrollTop += r.bottom - pr.bottom + FADE;
+    else if (r.top < pr.top + FADE) pane.scrollTop += r.top - pr.top - FADE;
   }
+  // (D112) the choices keep their place when what comes back after a tap is drawn above them.
+  // placeOf(key): where the choices stand now; keepPlace(key, y): after the block was drawn again,
+  // the card or the sheet is scrolled by however far they moved (a card at its full height does not
+  // grow: its words scroll), then what came back is brought into view from its first line, clear of
+  // the fade. Only where there is no room above the choices for it do they move down
+  const optsOf = (key) => {
+    const box = blockEl(key);
+    return box ? box.querySelector(".ck-opts") : null;
+  };
+  const placeOf = (key) => {
+    const l = optsOf(key);
+    return l ? l.getBoundingClientRect().top : null;
+  };
+  function keepPlace(key, y) {
+    const list = optsOf(key), pane = list && paneOf(list);
+    if (!pane) return;
+    if (y != null) pane.scrollTop += list.getBoundingClientRect().top - y;
+    const fb = blockEl(key).querySelector(".ck-fb");
+    if (!fb) return;
+    const pr = pane.getBoundingClientRect(), r = fb.getBoundingClientRect();
+    if (r.top < pr.top + FADE) pane.scrollTop += r.top - pr.top - FADE;
+  }
+  // (D112) a double tap: a second tap in the place of the tap that has just changed a question (within
+  // 30px, inside 0.7 s, on the same question: `on` names it) does nothing. Whatever stands there now
+  // was not there when the finger came down the first time. A tap on another question (after Next
+  // question, on another step) is never held back, nor is a key press, which has no place (30-ui.js
+  // asks too, for a step's own question)
+  let lastTap = null;
+  UI.tapNote = function (e, on) {
+    lastTap = e && e.detail ? { t: Date.now(), x: e.clientX, y: e.clientY, on: String(on) } : null;
+  };
+  UI.tapTwice = function (e, on) {
+    return !!(e && e.detail && lastTap && lastTap.on === String(on) && Date.now() - lastTap.t < 700 && Math.abs(e.clientX - lastTap.x) < 30 && Math.abs(e.clientY - lastTap.y) < 30);
+  };
   function bring(key, sel) {
     const box = blockEl(key);
     intoView(box && (sel ? box.querySelector(sel) : box), !sel);
@@ -413,7 +478,26 @@
     const beat = beatOf(sc, b);
     if (still() || !beat || !beat.card || beat.card.kind === "mission") return;
     const ids = idsOf(beat), key = keyOf(sc, b);
-    if (ids.length && !finished(key) && !untouched(ids)) bring(key);
+    if (!ids.length || finished(key)) return;
+    if (!untouched(ids)) return void bring(key);
+    // (D112) an untouched block whose choices are out of sight: none of them, or, for a tap-the-line
+    // question, any of its lines (Hard's first question on chapter 2's card, "Tap the plan line...",
+    // stood with every line under the card's fold). The card is scrolled no further than the block's
+    // end needs, and never past its head, so the ask and its lines show together; a pick-one block
+    // whose first choice shows stays under the chapter's title, as before. Measured
+    // by layout offsets, on a card just put up (nothing scrolled yet): its parts may still be sliding
+    // in, and a box's rectangle moves with them
+    const box = blockEl(key), pane = box && box.closest(".cd-scroll"), all = box ? box.querySelectorAll(".ck-opts button") : [];
+    const first = all.length ? (box.querySelector(".ck-spot") ? all[all.length - 1] : all[0]) : null;
+    if (!pane || !first || pane.scrollTop > 0 || pane.scrollHeight <= pane.clientHeight + 1) return;
+    const off = (el) => {
+      let y = 0;
+      for (let n = el; n; n = n.offsetParent) y += n.offsetTop;
+      return y;
+    };
+    const fy = off(first) - off(pane), by = off(box) - off(pane);
+    if (fy + first.offsetHeight <= pane.clientHeight) return;
+    pane.scrollTop = Math.max(0, Math.min(by - 8, by + box.offsetHeight + 8 - pane.clientHeight));
   };
   // the keyboard goes to a piece of the block (never scrolling the page for it: bring does that)
   function focusIn(key, sel) {
@@ -451,8 +535,31 @@
   document.addEventListener("scroll", (e) => e.target && e.target.classList && e.target.classList.contains("ck-code") && markEdge(e.target), true);
   window.addEventListener("resize", () => UI.codeEdges(true));
 
+  // (D111) a card or a sheet that scrolls never looks cut off: where more of it lies above or below
+  // its edge, that edge fades (data-more "t", "b" or "tb"; the CSS does the rest). With its situation
+  // and its lines a question is taller, and a phone's card shows its last choices only once scrolled
+  function markFold(el) {
+    if (!el || !el.clientHeight) return;
+    const y = el.scrollTop, more = el.scrollHeight - el.clientHeight;
+    const m = more > 1 ? (y > 2 ? "t" : "") + (y < more - 2 ? "b" : "") : "";
+    if ((el.dataset.more || "") !== m) el.dataset.more = m;
+  }
   UI.checkFrame = function () {
     UI.codeEdges(false);
+    markFold(document.querySelector("#card:not([hidden]) .cd-scroll"));
+    markFold(document.querySelector("#cksheet:not([hidden]) .ck-in"));
+    // (D112) a tall card on a short phone reaches up to the goal rings (a card with its check may
+    // take the window's height less 124px): while it does, the rings give way (body.card-high), so
+    // the card's words never run under them
+    {
+      const cardIn = window.innerWidth <= 760 ? document.querySelector("#card:not([hidden]) .cd-in") : null, rings = cardIn && document.querySelector("#platform .st-rings");
+      let high = false;
+      if (rings) {
+        const a = cardIn.getBoundingClientRect(), r = rings.getBoundingClientRect();
+        high = r.height > 0 && a.height > 0 && a.top < r.bottom + 4 && a.bottom > r.top;
+      }
+      if (document.body.classList.contains("card-high") !== high) document.body.classList.toggle("card-high", high);
+    }
     const sc = D.current && D.order ? D.current() : null;
     if (!sc) return;
     const S = D.state, b = S.beat, beat = beatOf(sc, b);
@@ -575,6 +682,11 @@
     const act = t.dataset.ck;
     const key = blockOf(t) || keyOf(D.current(), D.state.beat);
     const ids = idsOfKey(key);
+    // (D112) a double tap never answers, shows the answer, opens the codex or leaves the question
+    const on = key + ":" + (ids.length ? ids[posOf(key, ids)] : "");
+    if (UI.tapTwice(e, on)) return;
+    // (any other tap that got this far was meant: what it brings up is new, and is never held back)
+    if (act !== "pick" && act !== "show") UI.tapNote(null);
     if (act === "pick") {
       const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id), j = parseInt(t.dataset.i, 10) || 0;
       CK.miss = CK.miss || {};
@@ -582,36 +694,42 @@
       // (D98) a Hard question takes two misses before the clue's last chance
       const ms = CK.miss[id] || [], room = c && c.hard ? 2 : 1;
       if (CK.picks[id] == null && c && c.clue && j !== c.answer && ms.length < room && !ms.includes(j) && !still()) {
+        const y = placeOf(key);
         CK.miss[id] = ms.concat([j]);
         CK.pos[key] = i;
+        UI.tapNote(e, on);
         redraw();
         focusIn(key, ".ck-opts button:not([disabled])");
         // (D108) "Not quite", the clue and Show the answer in view (a phone's card kept them under its fold)
-        bring(key, blockEl(key) && blockEl(key).querySelector(".ck-cluego") ? ".ck-cluego" : ".ck-why");
+        // (D112) above the choices, which stay where they stood
+        keepPlace(key, y);
         return;
       }
+      const y = placeOf(key);
       if (CK.picks[id] == null) {
         CK.picks[id] = j;
         creatureLeaves(id); // (D107)
       }
       CK.pos[key] = i;
+      UI.tapNote(e, on);
       save();
       redraw();
       focusIn(key, ".ck-next");
-      bring(key, ".ck-next"); // (D108) the why and Next question in view
+      keepPlace(key, y); // (D108) the why and Next question in view; (D112) the choices where they stood
       return;
     }
     if (act === "show") {
-      const i = posOf(key, ids), id = ids[i];
+      const i = posOf(key, ids), id = ids[i], y = placeOf(key);
       if (CK.picks[id] == null && CK.miss && CK.miss[id] && CK.miss[id].length) {
         CK.picks[id] = CK.miss[id][0];
         creatureLeaves(id); // (D107)
       }
       CK.pos[key] = i;
+      UI.tapNote(e, on);
       save();
       redraw();
       focusIn(key, ".ck-next");
-      bring(key, ".ck-next");
+      keepPlace(key, y);
       return;
     }
     if (act === "term") {
@@ -779,7 +897,9 @@
     const inCode = !!t.closest(".ck-code");
     if (!onButton && !inCode && untouched(idsOfKey(box.dataset.block || ""))) return false;
     // the buttons the arrows move between: the answers, then what follows them (Skip is a Tab away)
-    const list = [...box.querySelectorAll("button:not([disabled]):not(.ck-skip)")].filter((x) => x.getClientRects().length);
+    // (D112) in that order whatever the page's: what came back after a tap stands above the answers
+    const live = [...box.querySelectorAll("button:not([disabled]):not(.ck-skip)")].filter((x) => x.getClientRects().length);
+    const list = live.filter((x) => x.closest(".ck-opts")).concat(live.filter((x) => !x.closest(".ck-opts")));
     const at = list.indexOf(t), fwd = k === "ArrowDown" || k === "ArrowRight", back = k === "ArrowUp" || k === "ArrowLeft";
     const to = fwd ? list[at + 1] : back && at > 0 ? list[at - 1] : null;
     if (to && (fwd || back)) {
