@@ -151,12 +151,12 @@
       {
         words: "Each setting is required, or optional with a default.",
         objective: "Watch: which settings are required",
-        note: "`max_num_clusters`, the most clusters Databricks may start when busy, is optional and defaults to 1. On the provider's page, a setting left out takes its default; one marked \"(Required)\" cannot be left out. Today's code sets it to 1.",
+        note: "`max_num_clusters`, the most clusters Databricks may start when busy, is optional and defaults to 1. On the provider's page, a setting you don't write takes its default; one marked \"(Required)\" must be written. Today's code sets it to 1.",
         mood: "desk",
         cam: "defaults",
         zone: "databricks",
         dur: 9,
-        term: { word: "default", means: "the value used when a setting or an option is left out" },
+        term: { word: "default", means: "the value used when a setting or an option is not set" },
       },
       {
         // (D111) the owner's picture of this step ("An entry leaves your option out. What should it
@@ -175,8 +175,8 @@
         zone: "github",
         dur: 8,
         predict: {
-          lead: "You add the option `max_clusters`: the most clusters a busy warehouse may start, each one billed. Entries written before today leave it out, and prod runs this code too.",
-          q: "Left out, what should `max_clusters` be?",
+          lead: "You add the option `max_clusters`: the most clusters a busy warehouse may start, each one billed. Entries written before today don't set it, and prod runs this code too.",
+          q: "What should those entries get?",
           // (the lead says prod runs this code: the clue points at who has asked for anything, not at prod again)
           // (D112) by the story's own cause: one team's warehouse is slow when busy ("No team has asked
           // for more clusters yet" went against the chapter's card and job.1)
@@ -193,7 +193,7 @@
         words: "Tests check your option against a stand-in for Databricks.",
         objective: "Watch: tests run before the pull request",
         caption: "Rule: 1 to 4. `7 passed, 0 failed`: your 3 tests, 4 old ones.", // (a no-break space: never "0 / failed" on a phone)
-        note: "You write the rule and its tests, then run them with `terraform test` before you open the pull request. They use a stand-in for Databricks: left out gives 1 cluster, 3 gives 3, and your rule refuses 5.",
+        note: "You write the rule and its tests, then run them with `terraform test` before you open the pull request. They use a stand-in for Databricks: no `max_clusters` gives 1 cluster, 3 gives 3, and your rule refuses 5.",
         mood: "bench",
         cam: "testPair",
         zone: "github",
@@ -452,7 +452,7 @@
         const PRE = "max_clusters   = try(w.max_clusters, ";
         const done = o.answered();
         o.screen.show(SCR.editor({ source: "service-config", range: [34, 35], phone: [35], typed: [35], typing: done ? { from: PRE, k: U.seq(k, 0, 0.4) } : PRE, dim: [34], tree: false, squeeze: true, elide: { 35: "w.max_clusters" },
-          gloss: o.isPhone() ? undefined : { 34: "an option your entry uses", 35: done && k >= 0.4 ? "left out, it is 1: nothing changes" : "a new option: read from a team's entry" },
+          gloss: o.isPhone() ? undefined : { 34: "an option your entry uses", 35: done && k >= 0.4 ? "not set, it is 1: nothing changes" : "a new option: read from a team's entry" },
           more: o.isPhone()
             ? [{ source: "service-main", lines: [163], mark: "+", typed: true, phone: true, head: done ? "main.tf, this line used to say 1:" : "main.tf passes it on to Databricks:" }]
             : (done ? [{ source: "service-main-before", lines: [163], mark: "-", dim: true, head: "main.tf: this line used to say 1" }] : []).concat([
@@ -473,7 +473,7 @@
           o.change.read("branch.code", "mock", U.seq(p, a, a + 0.09));
           o.change.read("mock", "branch.code", U.seq(p, a + 0.1, a + 0.19), { color: Deck.kit.C.thread });
         }
-        o.ticks(p < 0.41 ? 0 : p < 0.63 ? 1 : p < 0.85 ? 2 : 3, ["left out: 1 cluster", "asks 3: gets 3", "asks 5: refused"]);
+        o.ticks(p < 0.41 ? 0 : p < 0.63 ? 1 : p < 0.85 ? 2 : 3, ["not set: 1 cluster", "asks 3: gets 3", "asks 5: refused"]);
         // (V9 final, art MUST-FIX 5) the dimmed config repo's plate steps aside for the ticks (wide); a
         // phone's runbook plate too, where the ticks' first line ran into it (the card has the look)
         o.label("config", 0);
@@ -487,7 +487,7 @@
             { name: "run them", t: "`terraform test`", id: "row-cmd" },
           ] : [
             { name: "the rule · config.tf", t: "`max_clusters` must be between 1 and 4 · else the plan stops with your message", id: "row-rule" },
-            { name: "the tests · tests/warehouses.tftest.hcl", t: "one case each: left out gives 1 · 3 gives 3 · 5 is refused", id: "row-tests" },
+            { name: "the tests · tests/warehouses.tftest.hcl", t: "one case each: not set gives 1 · 3 gives 3 · 5 is refused", id: "row-tests" },
             { name: "run them · `terraform test`", t: "in the layer's folder, before the pull request · `7 passed, 0 failed`", id: "row-cmd" },
           ],
           titlePhone: "rule, tests, command" })).from(null);
