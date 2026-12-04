@@ -668,6 +668,8 @@ D.pick = function (i) {
 D.showAnswer = function () {
   const sc = D.current(), b = sc.beats[S.beat], key = sc.id + "." + S.beat;
   if (!b || !b.predict || S.picks[key] != null || !S.clued || S.clued[key] == null) return;
+  // (D111) asked for, not missed again: the why stands under "The answer" (this visit only)
+  (S.told || (S.told = Object.create(null)))[key] = true;
   D.pick(S.clued[key]); // (clued already: the pick is kept)
 };
 
@@ -678,6 +680,7 @@ D.retry = function () {
   const fromClue = S.picks[key] == null && S.clued && S.clued[key] != null;
   if (!fromClue && (S.picks[key] == null || S.revealed[key] || S.picks[key] === b.predict.answer)) return false;
   if (S.clued) delete S.clued[key];
+  if (S.told) delete S.told[key];
   delete S.picks[key];
   delete S.revealed[key];
   if (S.pickT) delete S.pickT[key];
@@ -807,6 +810,9 @@ D.nav = {
     S.done = Object.create(null);
     S.picks = Object.create(null);
     S.revealed = Object.create(null);
+    // (D111) a fresh start gives a clue first again (a question clued before gave its answer at once)
+    S.clued = Object.create(null);
+    S.told = Object.create(null);
     forget();
     S.dug = false;
     goto(0, 0);
@@ -1118,6 +1124,9 @@ D.test = {
     S.done = Object.create(null);
     S.picks = Object.create(null);
     S.revealed = Object.create(null);
+    // (D111) a fresh start gives a clue first again (a question clued before gave its answer at once)
+    S.clued = Object.create(null);
+    S.told = Object.create(null);
     S.tips = Object.create(null);
     S.nudged = Object.create(null);
     S.learned = Object.create(null);

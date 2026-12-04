@@ -742,12 +742,21 @@ SC.editor = function (o) {
       // elide: a piece in the middle gives way to "…" (a phone's rows are few)
       if (el) {
         // (from the whole line: a trim for the wide screen does not cut what a phone elides)
-        let t = d._full || d.t;
+        const full = d._full || d.t;
+        let t = full, a = -1, z = -1; // [a, z): the piece that gives way to "…"
         if (Array.isArray(el)) {
           const i = t.indexOf(el[0]), j = t.lastIndexOf(el[1]);
-          if (i >= 0 && j > i) t = t.slice(0, i + el[0].length) + "…" + t.slice(j);
-        } else if (t.indexOf(el) >= 0) t = t.replace(el, "…");
-        if (t !== (d._full || d.t)) d = Object.assign({}, d, { t, chars: undefined, caret: undefined });
+          if (i >= 0 && j > i) (a = i + el[0].length), (z = j);
+        } else if (t.indexOf(el) >= 0) (a = t.indexOf(el)), (z = a + el.length);
+        if (a >= 0) {
+          t = full.slice(0, a) + "…" + full.slice(z);
+          // (D111) a line still being typed stays so on a phone: what is typed so far, counted in the
+          // elided line (job.5 showed its whole line, the default's value with it, while its question
+          // was open: the elided line had lost how far it was typed)
+          const typing = d.chars != null && d.chars < full.length;
+          const n = !typing ? undefined : d.chars <= a ? d.chars : d.chars >= z ? d.chars - (z - a) + 1 : a + 1;
+          d = Object.assign({}, d, { t, chars: n, caret: typing ? d.caret : undefined });
+        }
       }
       // clip: the line ends after a piece of it, with "…" (a phone's rows are few)
       if (cl) {
@@ -756,7 +765,12 @@ SC.editor = function (o) {
       }
       if (c) return Object.assign({}, d, { t: cutText(d.t, c === true ? null : c), chars: undefined, caret: undefined });
       // (Version 8) squeeze: a phone closes the code's aligning runs of spaces ("name      = ..." -> "name = ...")
-      if (o.squeeze && d.t) d = Object.assign({}, d, { t: d.t.replace(/(\S) {2,}(?=\S)/g, "$1 "), chars: undefined });
+      // (D111) a line still being typed keeps how far (counted in the squeezed line)
+      if (o.squeeze && d.t) {
+        const sq = (x) => x.replace(/(\S) {2,}(?=\S)/g, "$1 ");
+        const typing = d.chars != null && d.chars < d.t.length;
+        d = Object.assign({}, d, { t: sq(d.t), chars: typing ? sq(d.t.slice(0, d.chars) + "\u0001").length - 1 : undefined });
+      }
       // a phone: half the indent (every character counts on a 400px screen); (review, D46) never
       // for YAML, whose two-space indent is its structure and whose lines are short
       if (/\.ya?ml$/.test(key)) return d;
