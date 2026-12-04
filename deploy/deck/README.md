@@ -19,7 +19,9 @@ running the whole Daily Drill server.
   don't host that one this way.
 - **Nothing is saved on the server.** A learner's place and answers stay in their own browser, and
   the web server keeps no record of who visited.
-- **You deploy it, with your own Azure sign-in.** Nothing in this repository signs in to Azure.
+- **You create it once, with your own Azure sign-in.** After that, a merge to `main` can deploy
+  each new deck by itself, if you give the repository a narrow Azure identity (see
+  "Deploy on every merge" below). No password or key is stored in GitHub for that.
 - **The last card's "Practise in Daily Drill" link leads nowhere here.** In the app it opens the
   platform track. On its own, the deck has no Daily Drill beside it.
 
@@ -158,6 +160,44 @@ To see which image the app runs now:
     az containerapp show --name deck --resource-group <group> --query "properties.template.containers[0].image" --output tsv
 
 Forgot the group's name or the deck's address? `az containerapp list --output table` shows both.
+
+## Deploy on every merge (optional, set up once)
+
+With this set up, each merge to `main` that changes the deck publishes the image, points the
+container app at that exact image, and reads the page back from the app's address. The run's
+Summary page then says "The deck is deployed". Without it, the deploy job is skipped and step 4
+above still works.
+
+GitHub signs in to Azure with its own short-lived token (OIDC). Azure trusts that token only from
+this repository's `main` branch, and the identity it signs in as may change the deck's container
+app and nothing else.
+
+1. Make the identity, trust `main`, and let it change only the deck's app. Put your GitHub name
+   and repository (as GitHub writes them) in place of `<owner>/<repo>`:
+
+       az identity create --name deck-deployer --resource-group <group>
+       az identity federated-credential create --identity-name deck-deployer --resource-group <group> \
+         --name github-main --issuer https://token.actions.githubusercontent.com \
+         --subject repo:<owner>/<repo>:ref:refs/heads/main --audiences api://AzureADTokenExchange
+       az role assignment create --role Contributor \
+         --assignee-object-id "$(az identity show --name deck-deployer --resource-group <group> --query principalId --output tsv)" \
+         --assignee-principal-type ServicePrincipal \
+         --scope "$(az containerapp show --name deck --resource-group <group> --query id --output tsv)"
+
+2. Give the repository the names it needs. These are ids, not secrets, so they go in as
+   repository **variables** (Settings, Secrets and variables, Actions, Variables), or with `gh`:
+
+       gh variable set AZURE_CLIENT_ID --body "$(az identity show --name deck-deployer --resource-group <group> --query clientId --output tsv)"
+       gh variable set AZURE_TENANT_ID --body "$(az account show --query tenantId --output tsv)"
+       gh variable set AZURE_SUBSCRIPTION_ID --body "$(az account show --query id --output tsv)"
+       gh variable set DECK_RESOURCE_GROUP --body "<group>"
+
+   Add `DECK_APP` too if the app is not called `deck`.
+
+3. Try it: Actions, **deck image**, **Run workflow** on `main`.
+
+To stop deploying by itself, delete the `AZURE_CLIENT_ID` variable. To take the access away for
+good: `az identity delete --name deck-deployer --resource-group <group>`.
 
 ## Optional: try it on your computer
 
