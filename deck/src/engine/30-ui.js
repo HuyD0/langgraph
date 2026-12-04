@@ -594,6 +594,9 @@ function onKey(e) {
   // (D105) inside a code block that scrolls sideways, Left, Right, Home and End scroll it (the
   // browser's own), never the deck
   if (/^(ArrowLeft|ArrowRight|Home|End)$/.test(k) && e.target && e.target.closest && e.target.closest(".ck-code")) return;
+  // (D108) the keyboard is inside an open question block: the arrows move between its answers, and no
+  // key moves the deck on from there with questions left (33-check.js says which it took)
+  if (UI.checkKey && UI.checkKey(e)) return void e.preventDefault();
   let used = true;
   if (k === "ArrowRight" || k === "PageDown" || (k === " " && !onButton) || (k === "Enter" && !onButton)) goOn(true);
   else if (k === "ArrowLeft" || k === "PageUp" || k === "Backspace") D.nav.prev();
@@ -619,11 +622,18 @@ function onKey(e) {
   if (used) e.preventDefault();
 }
 
+// (D108) the question's "In the codex" link that opened the codex: the keyboard goes back to it
+let termsFrom = null;
+function termsOpener() {
+  const el = termsFrom;
+  termsFrom = null;
+  return el && document.contains(el) && el.getClientRects().length ? el : $("b-terms");
+}
 function closeOverlays() {
   // the keyboard goes back to the control that opened what was open
   // (D83) Training gives the keyboard back to what opened it: the codex's row, the final card's link
   if (trainingOpen()) return void closeTraining();
-  const from = !$("terms").hidden ? $("b-terms") : !$("help").hidden ? $("b-help") : $("b-over");
+  const from = !$("terms").hidden ? termsOpener() : !$("help").hidden ? $("b-help") : $("b-over");
   // (D54) the bigger map closes itself and gives the keyboard back to the small map
   if (D.map && D.map.bigOpen && D.map.bigOpen()) return void D.map.closeBig();
   $("overview").hidden = true;
@@ -803,6 +813,28 @@ function toolCardsHtml(n) {
     "</div>"
   );
 }
+// (D107) the safety net: under the tool cards, every check a change meets, in that order, one row each:
+// what it catches and what it cannot. A row is lit once its step (`at`) is met, as a term is; until
+// then only its name and "Not met yet". Under the rows, the one idea they add up to (once the first
+// row is lit). The questions of the kind "Which check catches it" rest on it, and a question whose
+// term is "the safety net" opens the codex here (openTermAt)
+function safetyNetHtml(n) {
+  const rows = Array.isArray(D.safetyNet) ? D.safetyNet : [];
+  if (!rows.length) return "";
+  const met = (id) => { const [sid, sb] = String(id || "").split("."); return !id || !D.byId[sid] || termMet({ scene: sid, step: parseInt(sb, 10) || 0 }, n); };
+  return (
+    '<h3 class="codex-h">The safety net</h3><p class="sn-lead">Each check, in the order a change meets it.</p><ol class="sn-list">' +
+    rows
+      .map((r, i) =>
+        met(r.at)
+          ? '<li class="sn-row"><dl><dt><i>' + (i + 1) + "</i>" + rich(r.name) + '</dt><dd class="sn-yes"><b>Catches</b> ' + rich(r.catches) + '</dd><dd class="sn-no"><b>Can' + "'" + 't</b> ' + rich(r.cant) + "</dd></dl></li>"
+          : '<li class="sn-row unmet"><dl><dt><i>' + (i + 1) + "</i>" + rich(r.name) + '</dt><dd class="tc-unmet">Not met yet</dd></dl></li>'
+      )
+      .join("") +
+    "</ol>" +
+    (D.safetyNetNote && rows.some((r) => met(r.at)) ? '<p class="sn-note">' + rich(D.safetyNetNote) + "</p>" : "")
+  );
+}
 function buildTerms() {
   const box = $("terms");
   if (!box) return;
@@ -810,6 +842,7 @@ function buildTerms() {
     '<div class="terms-in"><header><h2>Codex</h2><p class="terms-count"></p><button type="button" class="terms-close">Close</button></header>' +
     '<p class="terms-lead"></p><button type="button" class="codex-jump"></button>' +
     '<div class="terms-list" tabindex="0">' + (Array.isArray(D.toolCards) && D.toolCards.length ? '<section class="codex-tools" aria-label="The four tools"></section>' : "") +
+    (Array.isArray(D.safetyNet) && D.safetyNet.length ? '<section class="codex-net" data-word="the safety net" aria-label="The safety net"></section>' : "") +
     trainingRowHtml() + '<div class="codex-terms"></div></div></div>';
   box.querySelector(".terms-list").addEventListener("scroll", fillJump, { passive: true });
   box.addEventListener("click", (e) => {
@@ -858,6 +891,8 @@ function fillTerms() {
   const met = DECK.terms.filter((t) => termMet(t, n)).length;
   const tools = box.querySelector(".codex-tools");
   if (tools) tools.innerHTML = toolCardsHtml(n);
+  const net = box.querySelector(".codex-net");
+  if (net) net.innerHTML = safetyNetHtml(n);
   box.querySelector(".terms-count").textContent = met + " of " + all + " terms met";
   const trc = box.querySelector(".train-open .train-done");
   if (trc) trc.textContent = trainingDoneLine();
@@ -942,7 +977,7 @@ function fillJump() {
   const to = above ? "up" : below ? "new" : "";
   btn.dataset.to = to;
   btn.innerHTML = above
-    ? '<span aria-hidden="true">\u2191</span> The tool cards and Training'
+    ? '<span aria-hidden="true">\u2191</span> ' + (box.querySelector(".codex-net") ? "The tools, the safety net and Training" : "The tool cards and Training")
     : below
       ? '<span aria-hidden="true">\u2193</span> New at this step: ' + [...fresh].map((el) => el.querySelector("dt").childNodes[0].textContent.trim()).map(esc).join(", ")
       : "";
@@ -977,12 +1012,15 @@ function newTermsTop(box) {
   return Math.max(0, top);
 }
 // (D93) the codex opened at one word (a question's "In the codex" link): scrolled to it, briefly lit
-UI.openTermAt = function (word) {
+// (D108) `from`: the link that asked; closing the codex gives the keyboard back to it, not to the book
+UI.openTermAt = function (word, from) {
   const box = $("terms");
   if (!box || !DECK.terms.length) return;
   if (box.hidden) UI.toggleTerms();
+  termsFrom = from || null;
   const want = String(word || "").toLowerCase();
-  const rowEl = [...box.querySelectorAll(".term[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  // (D107) "the safety net" is the codex's list of checks, not a term: the same link opens it
+  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-net[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
   if (!rowEl) return;
   const list = box.querySelector(".terms-list");
   if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
@@ -1009,7 +1047,10 @@ UI.toggleTerms = function () {
     list.scrollTop = newTermsTop(box);
     fillJump();
     box.querySelector("button").focus({ preventScroll: true });
-  } else if ($("b-terms")) $("b-terms").focus({ preventScroll: true });
+  } else {
+    termsFrom = null;
+    if ($("b-terms")) $("b-terms").focus({ preventScroll: true });
+  }
 };
 
 // ---- Training: your first feature (ROUND8.md D83) ----
@@ -2419,7 +2460,8 @@ UI.frame = function () {
   }
   // Next breathes when the step has finished and nothing else asks for the viewer
   const next = $("b-next");
-  const ready = !!next && sc.act !== "detail" && S.p >= 1 && S.delay <= 0 && !D.waiting() && !cardKind() && !PEEK.open && !UI.atEnd() && !next.disabled && !UI.touring;
+  // (D108) nor while a sheet's questions wait: the sheet asks for the viewer, not Next
+  const ready = !!next && sc.act !== "detail" && S.p >= 1 && S.delay <= 0 && !D.waiting() && !cardKind() && !PEEK.open && !UI.atEnd() && !next.disabled && !UI.touring && !(UI.checkWaits && UI.checkWaits());
   if (ready !== UI._ready) {
     UI._ready = ready;
     next.classList.toggle("ready", ready);

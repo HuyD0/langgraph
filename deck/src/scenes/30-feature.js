@@ -77,8 +77,9 @@
         cine: { keys: [[0, "queueCard"], [1, "queueCardIn"]], bars: [0, 1] },
         zone: "databricks",
         dur: 6,
-        check: ["C1.1", "C1.7", "C1.5", "C1.2", "C1.3", "C1.6"],
-        checkHard: ["H1", "H2", "H12", "H14", "H3"], // (D98) Hard mode's
+        // (D107) in the story's order: the folder, the check, the runs, how far it reached, the record
+        check: ["C1.1", "C1.7", "C1.3", "C1.2", "C1.8", "C1.9"],
+        checkHard: ["H16", "H12", "H1", "H17", "H3"], // (D98) Hard mode's
         // (D94) one ticket the chapter's questions follow
         ticket: "the data science team wants its warehouse in prod too.",
         card: {
@@ -106,7 +107,9 @@
       {
         words: "A warehouse option goes in the service stack's code.",
         objective: "Watch: which code a warehouse option belongs in",
-        caption: "Two stacks: the foundation makes the workspace; the service fills it.",
+        // (D107) the one-line map of the three repos, which the questions on how it connects rest on
+        // (the note and the card say the two stacks; path.4 says who watches what)
+        caption: "Three repos: config says what, runbook how, module makes workspaces.",
         // (D106) both stacks run __DECK_REPO_RUNBOOK_TITLE__ code: the foundation's calls the module repo's module
         note: "A warehouse lives inside a workspace, so its option goes in the service stack's code. The foundation stack's code makes the workspace from the __DECK_REPO_MODULE_TITLE__'s module. Both stacks' code is in the __DECK_REPO_RUNBOOK_TITLE__.",
         mood: "survey",
@@ -163,10 +166,10 @@
         zone: "github",
         dur: 8,
         predict: {
-          clue: "Old entries don't mention the option. What keeps them as they are today?",
+          clue: "Prod runs this code too. What should change there today?",
           options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
           answer: 1,
-          why: "A default of 1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost, and an error would break every entry already written.",
+          why: "1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost; an error would break every old entry.",
         },
       },
       {
@@ -269,8 +272,9 @@
         // drains; back out as it shrinks. (No amber frame: the warehouse's own amber edges say "changed in
         // place"; the frame's amber is the drift's alarm alone)
         cine: { keys: [[0, "yard"], [0.18, "queue"], [0.38, "queue"], [0.5, "queueIn", "push"], [0.72, "queueIn"], [0.86, "queue"]], bars: [0.18, 0.9] },
-        check: ["F3", "C2.7", "C2.1", "C2.5", "F1", "C2.6", "C2.3"],
-        checkHard: ["H4", "H5", "H13", "H6", "H7"],
+        // (D107) find, place, test, what tests can't tell, the entry, the proof
+        check: ["F3", "C2.7", "C2.5", "C2.8", "C2.9", "C2.3"],
+        checkHard: ["H4", "H5", "H6", "H18", "H7"],
         ticket: "a team asks for a new warehouse setting.",
       },
     ],

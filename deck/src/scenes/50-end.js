@@ -38,9 +38,11 @@
         zone: "github",
         dur: 10,
         cine: { keys: [[0, "mapOut"], [0.76, "mapOut"], [0.94, "mapIn", "push"]], bars: [0, 1] },
-        check: ["C3.1", "C3.2", "C3.3", "C3.4", "F2", "F8", "F4", "F7", "F6", "F5"],
-        checkHard: ["H8", "H9", "H15", "H10", "H11"],
-        ticket: "a week on call: surprises in the plans, then calls to make.",
+        // (D107) five, not ten: chapter 3's went to rename.2. Your first solo feature, from the ask to prod:
+        // how the repos connect, how far a change reaches, the runbook merge, which check catches what, prod
+        check: ["F12", "F10", "F9", "F11", "F2"],
+        checkHard: ["H21", "H22", "H24", "H23", "H25"],
+        ticket: "your first solo feature: a new option, from the ask to prod.",
         card: {
           kind: "final",
           title: "Mission complete.",

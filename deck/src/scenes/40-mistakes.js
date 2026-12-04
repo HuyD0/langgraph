@@ -409,7 +409,7 @@
           clue: "Read the plan's last line: what would it destroy?",
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
-          why: "The plan would destroy `dev-data-science`: a new entry name means a new warehouse name, so a new warehouse. Confirm deletes the one the data science team uses, and renaming back only makes another; Discard changes nothing.",
+          why: "Confirm would destroy `dev-data-science`, in use now: a new entry name means a new warehouse. Discard changes nothing; renaming back later only makes another.",
         },
       },
       {
@@ -438,7 +438,7 @@
       },
       {
         words: "Put the old name back in the __DECK_REPO_CONFIG_TITLE__.",
-        objective: "Watch: the old name put back in a pull request",
+        objective: "See the old name put back, then check yourself",
         map: ["go config", "go service", "plan yard", "ping none"], // the minimap (34-map.js, D54)
         caption: "The next plan says `No changes.`",
         note: "Tell your teammate, and put the old name back in a pull request: its plan says `No changes`. Once it is merged, its tracked run says `No changes` too, so there is nothing to confirm.",
@@ -447,6 +447,11 @@
         camFrom: "renameFrom",
         zone: "spacelift",
         dur: 16,
+        // (D107) chapter 3's questions, here as chapter 2's sit on job.10 (its own sheet, once the
+        // picture has played): the week on call, in its order. The final card keeps five
+        check: ["F4", "C3.4", "C3.1", "C3.2", "C3.5", "F6"],
+        checkHard: ["H19", "H10", "H15", "H20", "H11"],
+        ticket: "a week on call: surprises in the plans, then calls to make.",
       },
     ],
     update(s, o) {

@@ -1545,13 +1545,41 @@ if (anyModel && !arg("only", "")) {
     }
   } else if (cardSteps.some((c) => c.kind === "chapter")) newError("goals: a chapter card names a goal, but the deck has none: call Deck.goals.define({ goals: [...] }) beside Deck.platform.define (05-place.js)");
   // (Version 8, ROUND8.md D47; ROUND8-INTERACTION 5.5) Check yourself and the final check
+  // (D107) the seven kinds of question: the last two test how the platform fits together
+  const CHECK_KINDS = ["Where a change goes", "Reading a plan", "Runs and confirming", "Before you merge", "Finding a setting", "How it connects", "Which check catches it"];
   if (Deck.checks && Deck.checks.defined) {
     const used = new Map();
+    // (D107) the codex words a question's term may be, each with the step that teaches it; "the safety
+    // net" is the codex's list of checks, there from the first step
+    const termAt = new Map();
+    if (typeof Deck.termList === "function") for (const t of Deck.termList(real).list) termAt.set(t.word.toLowerCase(), t.scene + "." + t.step);
+    // (D107) an id that once named a question is never given to a new one: picks are stored under ids
+    for (const id of Array.isArray(Deck.checks.retired) ? Deck.checks.retired : []) if (Deck.checks.byId(id)) newError(`check ${id}: this id is retired (Deck.checks.retired, 05-place.js): it named another question once, so a new question takes a new id`);
     steps.forEach((st, i) => {
       const b = st.def, where = `${st.scene}.${st.beat}`;
       if (b.check === undefined) return;
       if (!Array.isArray(b.check) || !b.check.length) return void newError(`${where}: check is a list of check ids (Deck.checks), not ${JSON.stringify(b.check)}`);
       if (b.doit || b.predict || b.term) newError(`${where}: a Check yourself never sits on a step with a move, a question or a term`);
+      // (D107) a card of the story asks five or six, the final card five (one sitting is enough for a
+      // learner with little to spare); Go deeper's own check is its own
+      if (!st.optional) for (const [k, list] of [["check", b.check], ["checkHard", b.checkHard]]) {
+        if (!Array.isArray(list)) continue;
+        const fin = b.card && b.card.kind === "final";
+        if (fin ? list.length !== 5 : list.length < 5 || list.length > 6) newError(`${where}: ${k} asks ${list.length} questions; ${fin ? "the final card asks five" : "a chapter's check asks five or six"}`);
+        // the final card puts the story together: it asks how the platform connects and which check catches what
+        if (fin) for (const kind of CHECK_KINDS.slice(-2)) if (!list.some((x) => (Deck.checks.byId(x) || {}).cat === kind)) newError(`${where}: ${k} has no question of the kind "${kind}"; the final card asks one of each of: ${CHECK_KINDS.slice(-2).join(", ")}`);
+      }
+      // (D108) where the right answer stands on the page (a question's `show`, else as its options are
+      // written): on no card more than half of the pick-one answers in one place, so a learner who
+      // always taps the first option does not pass. A spot question's answer is a line of its file
+      for (const [k, list] of [["check", b.check], ["checkHard", b.checkHard]]) {
+        if (!Array.isArray(list)) continue;
+        const at = list.map((x) => Deck.checks.byId(x)).filter((c) => c && !c.spot).map((c) => (Array.isArray(c.show) ? c.show.indexOf(c.answer) : c.answer));
+        for (const place of [0, 1, 2]) {
+          const n = at.filter((x) => x === place).length;
+          if (at.length > 1 && n * 2 > at.length) newError(`${where}: ${k} shows the right answer ${["first", "second", "third"][place]} in ${n} of its ${at.length} pick-one questions; at most half in one place (reorder a new question's options; give one that has shipped a "show")`);
+        }
+      }
       const prev = steps[i - 1] && steps[i - 1].def, next = steps[i + 1] && steps[i + 1].def;
       if (!b.card && ((prev && prev.predict) || (next && next.predict))) newError(`${where}: a Check yourself on a story step never stands next to a "Think first" question (two question screens in a row)`);
       // (D98) Hard mode's questions (checkHard) follow the same rules; a spot question's options are
@@ -1563,8 +1591,17 @@ if (anyModel && !arg("only", "")) {
         used.set(id, where);
         if (c.final && !(b.card && b.card.kind === "final")) newError(`${where}: check "${id}" is the final check's: it goes on the final card`);
         if (c.q.length > 70) newError(`check ${id}: the question is ${c.q.length} characters; at most 70`);
+        if (!CHECK_KINDS.includes(c.cat)) newError(`check ${id}: its kind (cat) "${c.cat}" is not one of: ${CHECK_KINDS.join(", ")}`);
+        if (!c.clue || !c.term) newError(`check ${id}: every question has a clue and a term (the codex word its why leans on)`);
+        // (D107) the term is a word the codex has, taught before the question is asked (its "In the
+        // codex" link would open on an unlit row otherwise), or "the safety net"
+        else if (c.term.toLowerCase() === "the safety net") {
+          if (!Array.isArray(Deck.safetyNet)) newError(`check ${id}: its term is "the safety net", but the deck has none (Deck.safetyNet, 05-place.js)`);
+        } else if (!termAt.has(c.term.toLowerCase())) newError(`check ${id}: its term "${c.term}" is not a word in the codex (a step's term), nor "the safety net"`);
+        else if (idx(termAt.get(c.term.toLowerCase())) > i) newError(`check ${id}: its term "${c.term}" is taught at ${termAt.get(c.term.toLowerCase())}, after the question (${where})`);
         if (c.spot) {
           if (c.options.length < 3 || c.options.length > 8) newError(`check ${id}: a spot question has 3 to 8 lines, not ${c.options.length}`);
+          if (c.show) newError(`check ${id}: a spot question's lines stand in their file's order: no "show"`);
           for (const op of c.options) if (op.length > 72) newError(`check ${id}: line "${op.slice(0, 30)}…" is ${op.length} characters; at most 72`);
         } else {
           if (c.options.length !== 3) newError(`check ${id}: three options, not ${c.options.length}`);
@@ -1586,6 +1623,31 @@ if (anyModel && !arg("only", "")) {
   }
 }
 
+// (D107) the codex's safety net: the checks in the order a change meets them, each a story step's
+{
+  const net = Deck.safetyNet;
+  if (net !== undefined && !arg("only", "")) {
+    if (!Array.isArray(net) || net.length < 3) newError("safety net: Deck.safetyNet lists the checks a change meets, three or more");
+    else
+      for (const [i, r] of net.entries()) {
+        const w = `safety net row ${i + 1}`;
+        if (!r || !isWord(r.name) || r.name.length > 32) newError(`${w}: name is one short name, 32 characters or fewer`);
+        for (const k of ["catches", "cant"]) {
+          if (!r || !isWord(r[k])) newError(`${w}: ${k} is one line`);
+          else {
+            if (r[k].length > 70) newError(`${w}: ${k} is ${r[k].length} characters; at most 70`);
+            for (const h of bannedIn(r[k])) newError(`${w}: ${k} contains ${sayBanned(h)}`);
+          }
+        }
+        if (!r || !story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === r.at))) newError(`${w}: "at" must be a story step ("path.3"); "${r && r.at}" is not one`);
+      }
+    const note = Deck.safetyNetNote;
+    if (note !== undefined) {
+      if (!isWord(note) || note.length > 110) newError(`safety net: its note (Deck.safetyNetNote) is one or two short sentences, 110 characters or fewer`);
+      else for (const h of bannedIn(note)) newError(`safety net: its note contains ${sayBanned(h)}`);
+    }
+  }
+}
 // (ROUND8.md D81) the codex's tool cards: four, each with a name and exactly three short rows
 if (!arg("only", "")) {
   const cards = Deck.toolCards;
@@ -1632,6 +1694,8 @@ if (!arg("only", "")) {
         if ((r.how.match(/[.!?](\s|$)/g) || []).length > 2) newError(`${at}: its "how" line is two sentences at most`);
       }
       if (!stepIds.has(r.at)) newError(`${at}: "at" must be the story step that taught it ("job.3"); "${r.at}" is not one`);
+      // (D107) its Test yourself question, where it has one, is a question of the bank
+      if (r.test != null && !(Deck.checks && Deck.checks.byId(r.test))) newError(`${at}: its test "${r.test}" is not a check (Deck.checks.define, 05-place.js)`);
       for (const t of [r.do, r.how]) if (typeof t === "string") for (const h of bannedIn(t)) newError(`${at}: contains ${sayBanned(h)}`);
     });
   }
