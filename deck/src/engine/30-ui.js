@@ -116,7 +116,7 @@ const rich = (s) => esc(s == null ? "" : s).replace(/`([^`]+)`/g, "<code>$1</cod
 // (D95) a word the codex defines, met by now, marked in the running text (dotted, the structure teal):
 // a tap shows its meaning in place. At most two a block, the longer words first, each once; never
 // inside code; common words that are also terms (plan, test, ...) are left plain
-const TW_SKIP = new Set(["plan", "test", "order", "option", "default", "owner", "log", "api", "yaml", "tag", "module"]);
+const TW_SKIP = new Set(["plan", "test", "order", "option", "default", "owner", "log", "api", "yaml", "tag", "module", "merge", "apply", "branch"]);
 function linkTerms(html, sc, b) {
   if (!html || !UI.termsAt || !sc || sc.act === "detail") return html;
   const met = UI.termsAt(sc, b).filter((t) => !TW_SKIP.has(String(t.word).toLowerCase()) && !/__DECK_/.test(t.word) && t.word.length >= 4);
@@ -160,25 +160,50 @@ UI.setMode = function (m) {
   document.body.dataset.mode = MODE;
   const sc = D.current && D.current();
   if (sc && UI.refreshCard) UI.refreshCard(sc, D.state.beat);
-  if (!$("help").hidden) buildHelp(), ($("help").hidden = false);
-  if (UI.toast) UI.toast(MODE === "hard" ? "Hard: new cases, the real lines, less help." : "Normal: the clue first, three choices.");
+  // (D104) every switch on the page shows the choice, Help's too, open or not (Help is not built
+  // again: each rebuild added a click listener, and a closed Help kept the old choice)
+  for (const b of document.querySelectorAll("button.mode-b")) {
+    const on = b.dataset.mode === MODE;
+    b.setAttribute("aria-checked", on ? "true" : "false");
+    b.tabIndex = on ? 0 : -1;
+  }
+  // said, not shown: the tick already shows the choice, and a toast lay over Go on on a phone
+  UI.say(MODE === "hard" ? "Hard chosen: new cases, the real lines, less help." : "Normal chosen: three choices, a clue first.");
 };
-// the switch: two quiet buttons, the chosen one pressed
-// (D102) two described choices, a radio group: what each mode means, said where it is chosen
-UI.modeSwitch = function () {
-  const m = UI.mode();
-  const b = (k, w, say) => '<button type="button" class="mode-b" role="radio" data-mode="' + k + '" aria-checked="' + (m === k) + '"><b>' + w + "</b><span>" + say + "</span></button>";
-  return '<div class="mode-sw"><p class="mode-l" id="mode-l">Questions</p><div class="mode-pick" role="radiogroup" aria-labelledby="mode-l">' +
+// (D102) two described choices, a radio group: what each mode means, said where it is chosen.
+// (D104) `where` ("card" or "help") keeps the label's id unique; the chosen one is the group's one
+// Tab stop, and the arrow keys move the choice inside the group
+UI.modeSwitch = function (where) {
+  const m = UI.mode(), id = "mode-l-" + (where || "card");
+  const b = (k, w, say) => '<button type="button" class="mode-b" role="radio" data-mode="' + k + '" aria-checked="' + (m === k) + '" tabindex="' + (m === k ? 0 : -1) + '"><b>' + w + "</b><span>" + say + "</span></button>";
+  return '<div class="mode-sw"><p class="mode-l" id="' + id + '">Questions</p><div class="mode-pick" role="radiogroup" aria-labelledby="' + id + '">' +
     b("normal", "Normal", "Three choices, a clue first") + b("hard", "Hard", "New cases: tap the real line, less help") + "</div></div>";
 };
+// choose a mode from one of its buttons; the keyboard stays on the chosen one, in the same place
+// (the card is drawn again, so the button is found again there)
+function pickMode(b, mode) {
+  const box = b.closest("#help, #card");
+  UI.setMode(mode);
+  const again = (box || document).querySelector('button.mode-b[data-mode="' + mode + '"]');
+  if (again) again.focus({ preventScroll: true });
+}
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("button.mode-b");
   if (b) {
     e.stopPropagation();
-    UI.setMode(b.dataset.mode);
-    const again = document.querySelector('button.mode-b[data-mode="' + b.dataset.mode + '"]');
-    if (again) again.focus({ preventScroll: true });
+    pickMode(b, b.dataset.mode);
   }
+}, true);
+// (D104) inside the radio group the arrow keys (and Home, End) change the choice and never reach
+// the deck's own keys: Right on a choice moved the deck on
+document.addEventListener("keydown", (e) => {
+  const b = e.target && e.target.closest && e.target.closest("button.mode-b");
+  if (!b || e.metaKey || e.ctrlKey || e.altKey || !/^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(e.key)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const all = [...b.closest('[role="radiogroup"]').querySelectorAll("button.mode-b")], i = all.indexOf(b), k = e.key;
+  const j = k === "Home" ? 0 : k === "End" ? all.length - 1 : (i + (k === "ArrowRight" || k === "ArrowDown" ? 1 : -1) + all.length) % all.length;
+  pickMode(b, all[j].dataset.mode);
 }, true);
 // the meaning, in place: a small card under the word, with a link into the codex; Esc, a tap
 // elsewhere or the word again closes it
@@ -277,6 +302,73 @@ UI.toast = function (msg) {
   UI._toast = setTimeout(() => (t.hidden = true), 2600);
 };
 
+// (D104) words for a screen reader only (page.html's #say, a status): what a choice did, with
+// nothing put over the page
+UI.say = function (msg) {
+  const el = $("say");
+  if (!el) return;
+  // (emptied first, then filled a moment later, so the same words said twice are read twice)
+  el.textContent = "";
+  clearTimeout(UI._say);
+  UI._say = setTimeout(() => (el.textContent = msg), 60);
+};
+
+// (D104) Start again asks a second time, as Training's Reset does: it clears the answers, the moves
+// and the saved place, and it stood where Next is. A small dialog over the page; "Keep them" has
+// the keyboard, Esc and a tap outside keep too, and nothing is cleared until "Clear and start again"
+const ASK = { on: false, from: null, keyFn: null };
+UI.askOpen = () => ASK.on;
+UI.askRestart = function (from) {
+  if (ASK.on) return;
+  let el = $("ask");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "ask";
+    el.setAttribute("role", "alertdialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-labelledby", "ask-h");
+    el.setAttribute("aria-describedby", "ask-w");
+    el.innerHTML =
+      '<div class="ask-in"><p class="ask-h" id="ask-h">Start again?</p><p class="ask-w" id="ask-w">This clears your answers and your saved place.</p>' +
+      '<div class="ask-btns"><button type="button" class="ask-keep">Keep them</button><button type="button" class="ask-clear">Clear and start again</button></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (e.target.closest(".ask-clear")) {
+        askClose(false);
+        D.nav.restart();
+      } else if (e.target.closest(".ask-keep") || e.target === el) askClose(true);
+    });
+  }
+  ASK.on = true;
+  ASK.from = from || null;
+  el.hidden = false;
+  ASK.keyFn = (e) => {
+    const bs = [...el.querySelectorAll("button")], i = bs.indexOf(document.activeElement);
+    e.stopImmediatePropagation();
+    if (e.key === "Escape") return e.preventDefault(), askClose(true);
+    if (e.key === "Tab" || /^Arrow/.test(e.key)) {
+      e.preventDefault();
+      const back = e.shiftKey || e.key === "ArrowLeft" || e.key === "ArrowUp";
+      bs[(Math.max(0, i) + (back ? bs.length - 1 : 1)) % bs.length].focus({ preventScroll: true });
+      return;
+    }
+    // Enter and Space press the button that has the keyboard; every other key does nothing here
+    if (!((e.key === "Enter" || e.key === " ") && i >= 0)) e.preventDefault();
+  };
+  window.addEventListener("keydown", ASK.keyFn, true);
+  el.querySelector(".ask-keep").focus({ preventScroll: true });
+};
+function askClose(giveBack) {
+  if (!ASK.on) return;
+  ASK.on = false;
+  $("ask").hidden = true;
+  window.removeEventListener("keydown", ASK.keyFn, true);
+  ASK.keyFn = null;
+  if (giveBack && ASK.from && ASK.from.isConnected) ASK.from.focus({ preventScroll: true });
+  ASK.from = null;
+}
+
 UI.init = function () {
   measureDeck();
   // the controls: back, on (at the end: "Start again"), then narration, Terms, all slides, "?".
@@ -294,7 +386,7 @@ UI.init = function () {
   $("b-prev").onclick = () => D.nav.prev();
   // (Version 12, ROUND8-INTERACTION 11 row 7) the end of an optional stop (Go deeper): back to
   // Mission complete, never a restart from the control in Next's place
-  $("b-next").onclick = () => (UI.atEnd() && !D.waiting() ? (UI.endIsOptional() ? UI.backToFinal() : D.nav.restart()) : D.nav.next());
+  $("b-next").onclick = () => (UI.atEnd() && !D.waiting() ? (UI.endIsOptional() ? UI.backToFinal() : UI.askRestart($("b-next"))) : D.nav.next());
   if ($("b-dig")) $("b-dig").onclick = () => (D.current().act === "detail" ? D.nav.up() : D.nav.dig());
   if ($("b-terms")) $("b-terms").onclick = () => UI.toggleTerms();
   $("b-notes").onclick = () => UI.toggleNotes();
@@ -360,7 +452,8 @@ UI.init = function () {
   // Swipes, the Next and Back buttons and every key stay. A card (it covers the picture) swipes too.
   // One listener pair on the window, so a swipe that starts on a name (the #labels layer) or a card
   // and ends on the picture still counts (R18: the input that dismisses the coach mark also acts).
-  const swipeFrom = (t) => t && t.closest && (t.id === "stage" || t.closest("#labels") || t.closest("#card")) && !t.closest("button, a, input, select, textarea");
+  // (D105) a code block that scrolls sideways (.ck-code) is never a swipe: its drag scrolls it
+  const swipeFrom = (t) => t && t.closest && (t.id === "stage" || t.closest("#labels") || t.closest("#card")) && !t.closest("button, a, input, select, textarea, .ck-code");
   let down = null;
   window.addEventListener("pointerdown", (e) => {
     down = swipeFrom(e.target) ? { x: e.clientX, y: e.clientY, stage: e.target.id === "stage" } : null;
@@ -401,7 +494,10 @@ UI.init = function () {
 // its answer first (D.nav.next). At the end of the deck it never restarts by itself: it hands the
 // keyboard to "Start again" (the final card's, or the control's), so one more Space or Enter (or
 // a tap on it) starts again.
-function goOn() {
+function goOn(key) {
+  // (D104) a key on a chapter card whose check nobody has touched: the first press goes to its
+  // first question (it used to pass every question without a word); the next one goes on
+  if (key === true && UI.checkOffer && UI.checkOffer()) return;
   // (Version 8) the final card's checks: Next goes past them to its rows
   if (D.waiting() || !UI.atEnd() || (UI.checks && UI.checks.replayFrom) || (UI.checkPending && UI.checkPending())) return D.nav.next();
   const b = document.querySelector("#card:not([hidden]) .cd-btns button.primary") || document.querySelector("#cksheet:not([hidden]) .ck-recap button.primary") || $("b-next");
@@ -495,11 +591,17 @@ function onKey(e) {
     return;
   }
   const onButton = tag === "BUTTON" || tag === "A";
+  // (D105) inside a code block that scrolls sideways, Left, Right, Home and End scroll it (the
+  // browser's own), never the deck
+  if (/^(ArrowLeft|ArrowRight|Home|End)$/.test(k) && e.target && e.target.closest && e.target.closest(".ck-code")) return;
+  // (D108) the keyboard is inside an open question block: the arrows move between its answers, and no
+  // key moves the deck on from there with questions left (33-check.js says which it took)
+  if (UI.checkKey && UI.checkKey(e)) return void e.preventDefault();
   let used = true;
-  if (k === "ArrowRight" || k === "PageDown" || (k === " " && !onButton) || (k === "Enter" && !onButton)) goOn();
+  if (k === "ArrowRight" || k === "PageDown" || (k === " " && !onButton) || (k === "Enter" && !onButton)) goOn(true);
   else if (k === "ArrowLeft" || k === "PageUp" || k === "Backspace") D.nav.prev();
   // a deck with detail pages: down into them and back up. A deck with none: Down and Up are next and back
-  else if (k === "ArrowDown") DECK.details ? D.nav.dig() : goOn();
+  else if (k === "ArrowDown") DECK.details ? D.nav.dig() : goOn(true);
   else if (k === "ArrowUp") DECK.details ? D.nav.up() : D.nav.prev();
   else if (k === "Home") D.nav.first();
   else if (k === "End") D.nav.last();
@@ -520,11 +622,18 @@ function onKey(e) {
   if (used) e.preventDefault();
 }
 
+// (D108) the question's "In the codex" link that opened the codex: the keyboard goes back to it
+let termsFrom = null;
+function termsOpener() {
+  const el = termsFrom;
+  termsFrom = null;
+  return el && document.contains(el) && el.getClientRects().length ? el : $("b-terms");
+}
 function closeOverlays() {
   // the keyboard goes back to the control that opened what was open
   // (D83) Training gives the keyboard back to what opened it: the codex's row, the final card's link
   if (trainingOpen()) return void closeTraining();
-  const from = !$("terms").hidden ? $("b-terms") : !$("help").hidden ? $("b-help") : $("b-over");
+  const from = !$("terms").hidden ? termsOpener() : !$("help").hidden ? $("b-help") : $("b-over");
   // (D54) the bigger map closes itself and gives the keyboard back to the small map
   if (D.map && D.map.bigOpen && D.map.bigOpen()) return void D.map.closeBig();
   $("overview").hidden = true;
@@ -654,10 +763,13 @@ function buildHelp() {
   // keys and colours side by side on a wide screen, so the whole key fits without scrolling; on a
   // phone the order is: the platform so far, places, colours, then touch and keys (style.css)
   $("help").innerHTML =
-    '<div class="help-in"><section class="help-keys"><p class="help-tour"><button type="button" id="help-tour">Show me around again</button></p>' + UI.modeSwitch() + '<h2 class="kbd">Keys</h2><div class="kbd">' + dl(rows) + '</div><h2 class="touch">Touch</h2><div class="touch">' + dl(touch) + "</div>" +
+    '<div class="help-in"><section class="help-keys"><p class="help-tour"><button type="button" id="help-tour">Show me around again</button></p>' + UI.modeSwitch("help") + '<h2 class="kbd">Keys</h2><div class="kbd">' + dl(rows) + '</div><h2 class="touch">Touch</h2><div class="touch">' + dl(touch) + "</div>" +
     '</section><section class="help-colours"><h2>Colours</h2><p class="key-lead">The same look means the same thing at every stop.</p>' + colourKey() +
     '<p class="key-note">Screens are drawings of the real ones, with their real words. A screen tagged <b>sample</b> shows output written like a real run&rsquo;s, not captured from one. Cost figures are illustrative.</p>' +
     "</section>" + placesKey() + stripKey() + '<button type="button" id="help-close" class="help-close">Close</button><button type="button" class="help-close end">Close</button></div>';
+  // (D104) wired once, however often Help is built
+  if ($("help")._wired) return;
+  $("help")._wired = true;
   $("help").addEventListener("click", (e) => {
     if (e.target.classList.contains("help-close") || e.target.id === "help") closeOverlays();
     // (D90) the tour again, on the step you are on
@@ -687,16 +799,40 @@ function toolCardsHtml(n) {
     cards
       .map((c) => {
         const ink = c.zone === "track" ? "var(--track-ink)" : "var(--z-" + esc(c.zone) + "-ink)";
-        const [sid, sb] = String(c.at || "").split("."), on = !c.at || !D.byId[sid] || termMet({ scene: sid, step: parseInt(sb, 10) || 0 }, n);
-        if (!on) return '<article class="tool-card unmet"><h4>' + esc(c.name) + '</h4><p class="tc-unmet">Not met yet</p></article>';
+        const met = (id) => { const [sid, sb] = String(id || "").split("."); return !id || !D.byId[sid] || termMet({ scene: sid, step: parseInt(sb, 10) || 0 }, n); };
+        if (!met(c.at)) return '<article class="tool-card unmet"><h4>' + esc(c.name) + '</h4><p class="tc-unmet">Not met yet</p></article>';
+        // (D106) the "Watch for" row names a chapter 3 mistake: unlit until that mistake is met
+        const later = !met(c.watchAt);
         return (
           '<article class="tool-card" style="--tc:' + ink + '"><h4>' + esc(c.name) + "</h4><dl>" +
-          TOOL_ROWS.map((r) => '<div class="tc-row"><dt>' + r[1] + "</dt><dd>" + rich(c[r[0]]) + "</dd></div>").join("") +
+          TOOL_ROWS.map((r) => '<div class="tc-row' + (r[0] === "watch" && later ? " tc-later" : "") + '"><dt>' + r[1] + "</dt><dd>" + (r[0] === "watch" && later ? "Met in chapter 3" : rich(c[r[0]])) + "</dd></div>").join("") +
           "</dl></article>"
         );
       })
       .join("") +
     "</div>"
+  );
+}
+// (D107) the safety net: under the tool cards, every check a change meets, in that order, one row each:
+// what it catches and what it cannot. A row is lit once its step (`at`) is met, as a term is; until
+// then only its name and "Not met yet". Under the rows, the one idea they add up to (once the first
+// row is lit). The questions of the kind "Which check catches it" rest on it, and a question whose
+// term is "the safety net" opens the codex here (openTermAt)
+function safetyNetHtml(n) {
+  const rows = Array.isArray(D.safetyNet) ? D.safetyNet : [];
+  if (!rows.length) return "";
+  const met = (id) => { const [sid, sb] = String(id || "").split("."); return !id || !D.byId[sid] || termMet({ scene: sid, step: parseInt(sb, 10) || 0 }, n); };
+  return (
+    '<h3 class="codex-h">The safety net</h3><p class="sn-lead">Each check, in the order a change meets it.</p><ol class="sn-list">' +
+    rows
+      .map((r, i) =>
+        met(r.at)
+          ? '<li class="sn-row"><dl><dt><i>' + (i + 1) + "</i>" + rich(r.name) + '</dt><dd class="sn-yes"><b>Catches</b> ' + rich(r.catches) + '</dd><dd class="sn-no"><b>Can' + "'" + 't</b> ' + rich(r.cant) + "</dd></dl></li>"
+          : '<li class="sn-row unmet"><dl><dt><i>' + (i + 1) + "</i>" + rich(r.name) + '</dt><dd class="tc-unmet">Not met yet</dd></dl></li>'
+      )
+      .join("") +
+    "</ol>" +
+    (D.safetyNetNote && rows.some((r) => met(r.at)) ? '<p class="sn-note">' + rich(D.safetyNetNote) + "</p>" : "")
   );
 }
 function buildTerms() {
@@ -706,6 +842,7 @@ function buildTerms() {
     '<div class="terms-in"><header><h2>Codex</h2><p class="terms-count"></p><button type="button" class="terms-close">Close</button></header>' +
     '<p class="terms-lead"></p><button type="button" class="codex-jump"></button>' +
     '<div class="terms-list" tabindex="0">' + (Array.isArray(D.toolCards) && D.toolCards.length ? '<section class="codex-tools" aria-label="The four tools"></section>' : "") +
+    (Array.isArray(D.safetyNet) && D.safetyNet.length ? '<section class="codex-net" data-word="the safety net" aria-label="The safety net"></section>' : "") +
     trainingRowHtml() + '<div class="codex-terms"></div></div></div>';
   box.querySelector(".terms-list").addEventListener("scroll", fillJump, { passive: true });
   box.addEventListener("click", (e) => {
@@ -754,6 +891,8 @@ function fillTerms() {
   const met = DECK.terms.filter((t) => termMet(t, n)).length;
   const tools = box.querySelector(".codex-tools");
   if (tools) tools.innerHTML = toolCardsHtml(n);
+  const net = box.querySelector(".codex-net");
+  if (net) net.innerHTML = safetyNetHtml(n);
   box.querySelector(".terms-count").textContent = met + " of " + all + " terms met";
   const trc = box.querySelector(".train-open .train-done");
   if (trc) trc.textContent = trainingDoneLine();
@@ -838,7 +977,7 @@ function fillJump() {
   const to = above ? "up" : below ? "new" : "";
   btn.dataset.to = to;
   btn.innerHTML = above
-    ? '<span aria-hidden="true">\u2191</span> The tool cards and Training'
+    ? '<span aria-hidden="true">\u2191</span> ' + (box.querySelector(".codex-net") ? "The tools, the safety net and Training" : "The tool cards and Training")
     : below
       ? '<span aria-hidden="true">\u2193</span> New at this step: ' + [...fresh].map((el) => el.querySelector("dt").childNodes[0].textContent.trim()).map(esc).join(", ")
       : "";
@@ -873,12 +1012,15 @@ function newTermsTop(box) {
   return Math.max(0, top);
 }
 // (D93) the codex opened at one word (a question's "In the codex" link): scrolled to it, briefly lit
-UI.openTermAt = function (word) {
+// (D108) `from`: the link that asked; closing the codex gives the keyboard back to it, not to the book
+UI.openTermAt = function (word, from) {
   const box = $("terms");
   if (!box || !DECK.terms.length) return;
   if (box.hidden) UI.toggleTerms();
+  termsFrom = from || null;
   const want = String(word || "").toLowerCase();
-  const rowEl = [...box.querySelectorAll(".term[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  // (D107) "the safety net" is the codex's list of checks, not a term: the same link opens it
+  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-net[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
   if (!rowEl) return;
   const list = box.querySelector(".terms-list");
   if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
@@ -905,7 +1047,10 @@ UI.toggleTerms = function () {
     list.scrollTop = newTermsTop(box);
     fillJump();
     box.querySelector("button").focus({ preventScroll: true });
-  } else if ($("b-terms")) $("b-terms").focus({ preventScroll: true });
+  } else {
+    termsFrom = null;
+    if ($("b-terms")) $("b-terms").focus({ preventScroll: true });
+  }
 };
 
 // ---- Training: your first feature (ROUND8.md D83) ----
@@ -1981,10 +2126,12 @@ function buildCard() {
       UI.resumeAt = 0;
       return void D.nav.next();
     }
-    if (act === "next") return void D.nav.next();
+    // (D104) Space or Enter on Go on (a click with no pointer: detail 0) while the card's check is
+    // untouched: its first question first, as the deck's own keys do; a tap on Go on goes on
+    if (act === "next") return void (e.detail === 0 && UI.checkOffer && UI.checkOffer() ? 0 : D.nav.next());
     // (D102) the tour, chosen: it opens on the first story step once that has settled
     if (act === "tourgo") return void (UI.tour && UI.tour.queue(), D.nav.next());
-    if (act === "again") return void D.nav.restart();
+    if (act === "again") return void UI.askRestart(b);
     if (act === "back") return void UI.backToFinal();
     if (act === "review") return void UI.toggleOverview();
     if (act === "train") return void UI.openTraining(b);
@@ -2056,7 +2203,7 @@ function cardHtml(c, sc, b) {
       (len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
       (prev ? '<p class="cd-done"><i class="cd-tick">' + CHECK + '</i><span><b>Done</b> ' + rich(prev.learned) + "</span></p>" : "") +
       // (D102) chapter 1's card: the questions' mode, chosen before the first question (also under "?")
-      (c.goal === 1 ? '<div class="cd-setup">' + UI.modeSwitch() + "</div>" : "") +
+      (c.goal === 1 ? '<div class="cd-setup">' + UI.modeSwitch("card") + "</div>" : "") +
       // (Version 8, D47) the closing chapter's Check yourself, under its lesson
       (UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
       "</div>" +
@@ -2139,7 +2286,9 @@ function showCard(c, sc, b, o) {
   if (fly && fly.length) requestAnimationFrame(() => flyGoals(fly));
   if (!D.state.still) {
     const first = el.querySelector(".cd-btns button.primary");
-    if (first && document.activeElement !== first) requestAnimationFrame(() => first.focus({ preventScroll: true }));
+    // (D104) never taken back from something in the card that got the keyboard meanwhile (a key
+    // pressed before this frame: the check's first question)
+    if (first && document.activeElement !== first) requestAnimationFrame(() => !el.contains(document.activeElement) && first.focus({ preventScroll: true }));
   }
 }
 function flyGoals(list) {
@@ -2311,7 +2460,8 @@ UI.frame = function () {
   }
   // Next breathes when the step has finished and nothing else asks for the viewer
   const next = $("b-next");
-  const ready = !!next && sc.act !== "detail" && S.p >= 1 && S.delay <= 0 && !D.waiting() && !cardKind() && !PEEK.open && !UI.atEnd() && !next.disabled && !UI.touring;
+  // (D108) nor while a sheet's questions wait: the sheet asks for the viewer, not Next
+  const ready = !!next && sc.act !== "detail" && S.p >= 1 && S.delay <= 0 && !D.waiting() && !cardKind() && !PEEK.open && !UI.atEnd() && !next.disabled && !UI.touring && !(UI.checkWaits && UI.checkWaits());
   if (ready !== UI._ready) {
     UI._ready = ready;
     next.classList.toggle("ready", ready);

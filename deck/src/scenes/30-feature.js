@@ -77,8 +77,9 @@
         cine: { keys: [[0, "queueCard"], [1, "queueCardIn"]], bars: [0, 1] },
         zone: "databricks",
         dur: 6,
-        check: ["C1.1", "C1.7", "C1.5", "C1.2", "C1.3", "C1.6"],
-        checkHard: ["H1", "H2", "H12", "H14", "H3"], // (D98) Hard mode's
+        // (D107) in the story's order: the folder, the check, the runs, how far it reached, the record
+        check: ["C1.1", "C1.7", "C1.3", "C1.2", "C1.8", "C1.9"],
+        checkHard: ["H16", "H12", "H1", "H17", "H3"], // (D98) Hard mode's
         // (D94) one ticket the chapter's questions follow
         ticket: "the data science team wants its warehouse in prod too.",
         card: {
@@ -89,10 +90,10 @@
         },
       },
       {
-        words: "Adding `max_clusters: 3` to your entry does nothing.",
-        objective: "Find out why your new option does nothing",
-        caption: "The code reads only `size` and `auto_stop_mins`, not this new line.",
-        note: "Your chapter 1 entry sets `size` and `auto_stop_mins`, the two options the __DECK_REPO_RUNBOOK_TITLE__'s code reads. Add `max_clusters: 3` and nothing reads it, so nothing changes. The config check on your pull request flags it.",
+        words: "The `data-science` entry can't use `max_clusters: 3` yet.",
+        objective: "Watch: why the code ignores a new line",
+        caption: "Config check: unknown key `max_clusters`. No code reads it yet.",
+        note: "An entry can only use what the __DECK_REPO_RUNBOOK_TITLE__'s code reads: today just `size` and `auto_stop_mins`. So the config check fails a `max_clusters` line.",
         mood: "github",
         cam: "sockets",
         camFrom: "yard",
@@ -104,10 +105,13 @@
         },
       },
       {
-        words: "A warehouse option goes in the service layer's code.",
-        objective: "Find which code a warehouse option belongs in",
-        caption: "A warehouse lives inside the workspace, so the service stack makes it.",
-        note: "Each environment is built in two steps: first the foundation stack makes the workspace, with the __DECK_REPO_MODULE_TITLE__'s code. Then the service stack fills it, with the __DECK_REPO_RUNBOOK_TITLE__'s code. A warehouse goes inside, so its option is service code.",
+        words: "A warehouse option goes in the service stack's code.",
+        objective: "Watch: which code a warehouse option belongs in",
+        // (D107) the one-line map of the three repos, which the questions on how it connects rest on
+        // (the note and the card say the two stacks; path.4 says who watches what)
+        caption: "Three repos: config says what, runbook how, module makes workspaces.",
+        // (D106) both stacks run __DECK_REPO_RUNBOOK_TITLE__ code: the foundation's calls the module repo's module
+        note: "A warehouse lives inside a workspace, so its option goes in the service stack's code. The foundation stack's code makes the workspace from the __DECK_REPO_MODULE_TITLE__'s module. Both stacks' code is in the __DECK_REPO_RUNBOOK_TITLE__.",
         mood: "survey",
         cam: "regions",
         zone: false,
@@ -120,12 +124,12 @@
           means: "the repo holding the workspace module, the code for a workspace itself: its network, its storage, the workspace",
         }, {
           word: "foundation stack",
-          means: "the stack that makes an environment's workspace in Azure with the __DECK_REPO_MODULE_TITLE__'s code; the service stack runs after it",
+          means: "the stack that makes an environment's workspace in Azure, from the __DECK_REPO_MODULE_TITLE__'s module; the service stack runs after it",
         }],
       },
       {
         words: "Look up the Databricks setting for more clusters.",
-        objective: "Find the setting in the provider's docs",
+        objective: "Watch: how to find the setting in the docs",
         path3: [2], // (review) the provider, on the service stack in Spacelift
         caption: "Use these five steps to find the setting for any new feature.",
         note: "Next, check that Databricks can do it. Your code already names the resource: `databricks_sql_endpoint`, the old name for a SQL warehouse. Its page on the Terraform Registry lists every setting; read the version your runs use.",
@@ -133,15 +137,18 @@
         cam: "plugRun",
         zone: false,
         dur: 11,
-        term: {
+        term: [{
           word: "provider",
           means: "the plugin Terraform uses to talk to one service, such as Databricks; its page lists every setting",
-        },
+        }, {
+          word: "resource",
+          means: "one thing Terraform makes and tracks, like one warehouse; the provider names each kind, like `databricks_sql_endpoint`",
+        }],
       },
       {
         words: "Each setting is required, or optional with a default.",
-        objective: "Check which settings are required",
-        note: "On the provider's page, a setting left out takes its default; one marked \"(Required)\" cannot be left out. `max_num_clusters`, the most clusters Databricks may start when busy, defaults to 1. Today's code sets it to 1.",
+        objective: "Watch: which settings are required",
+        note: "`max_num_clusters`, the most clusters Databricks may start when busy, is optional and defaults to 1. On the provider's page, a setting left out takes its default; one marked \"(Required)\" cannot be left out. Today's code sets it to 1.",
         mood: "desk",
         cam: "defaults",
         zone: "databricks",
@@ -152,23 +159,23 @@
         words: "An entry leaves your option out. What should it get?",
         objective: "Choose a default for entries without it",
         map: ["go runbook"], // the minimap (34-map.js, D54)
-        caption: "A default is the value used when an entry does not set one.",
+        caption: "Teams write `max_clusters`; Databricks gets `max_num_clusters`.",
         note: "You add the option `max_clusters`, with a rule that allows 1 to 4 because each cluster costs money. It sets Databricks' `max_num_clusters`, where the code said 1. Entries written before today do not mention it.",
         mood: "desk",
         cam: "branchCard",
         zone: "github",
         dur: 8,
         predict: {
-          clue: "Old entries don't mention the option. What keeps them as they are today?",
+          clue: "Prod runs this code too. What should change there today?",
           options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
           answer: 1,
-          why: "A default of 1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost, and an error would break every entry already written.",
+          why: "1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost; an error would break every old entry.",
         },
       },
       {
         words: "Tests check your option against a stand-in for Databricks.",
-        objective: "Test your option before the pull request",
-        caption: "Your option allows 1 to 4 clusters. Tests: `7 passed, 0 failed`.", // (a no-break space: never "0 / failed" on a phone)
+        objective: "Watch: tests run before the pull request",
+        caption: "Rule: 1 to 4. `7 passed, 0 failed`: your 3 tests, 4 old ones.", // (a no-break space: never "0 / failed" on a phone)
         note: "You write the rule and its tests, then run them with `terraform test` before you open the pull request. They use a stand-in for Databricks: left out gives 1 cluster, 3 gives 3, and your rule refuses 5.",
         mood: "bench",
         cam: "testPair",
@@ -181,15 +188,16 @@
       },
       {
         words: "Before you merge, see your branch's plan.",
-        objective: "Read your branch's plan before you merge",
+        objective: "Trigger your branch, then read its plan",
         map: ["go service", "plan yard", "go runbook"], // the minimap (34-map.js, D54)
         caption: "In Spacelift, set the stack's branch variable to your branch.",
         // (D92) the team's way, confirmed by the owner: the stack's branch variable in Spacelift
-        note: "A runbook pull request makes no plan: no stack watches that repo. So on __DECK_ENV_DEV__'s service stack you set `RUNBOOK_REF` to your branch and trigger a run. Read its plan, discard it, then set `RUNBOOK_REF` back.",
+        // (D104) a plan of No changes finishes with nothing to confirm or discard (as job.8's does)
+        note: "A runbook pull request gets no plan: no stack watches that repo. So on __DECK_ENV_DEV__'s service stack, set `RUNBOOK_REF` to your branch, trigger, and read the plan. `No changes` finishes with no Confirm; then set `RUNBOOK_REF` back.",
         mood: "spacelift",
         cam: "branchIn", // (D53) where its cutscene comes to rest
         zone: "spacelift",
-        dur: 12,
+        dur: 14, // (D106) two seconds more: the run, then its steps as a numbered card
         // (D53) held wide while you choose; after your tap a push-in as your branch's code rides to the
         // stack, held on the two warehouses as the reads come back teal
         // (a phone keeps its pose and has no bars: its picture under the docked run is short, and bars
@@ -197,7 +205,7 @@
         cine: { keys: [[0, "branchPlan"], [0.31, "branchPlan"], [0.52, "branchIn", "push"]], bars: [0.31, 0.97], phoneBars: false },
         term: [{
           word: "your branch's plan",
-          means: "a run of your branch's code on __DECK_ENV_DEV__'s stack, before you merge: read it, discard it, change nothing",
+          means: "a run of your branch's code on __DECK_ENV_DEV__'s stack, before you merge: read its plan, change nothing, then set the branch back",
         }, {
           word: "branch variable",
           means: "`RUNBOOK_REF`, a setting on a stack in Spacelift: which branch of the __DECK_REPO_RUNBOOK_TITLE__ its runs use. Normally `__DECK_BRANCH__`",
@@ -206,12 +214,12 @@
           at: 0.3,
           target: "trigger",
           say: "Your move: trigger your branch",
-          done: "✓ Your branch planned No changes. Discard, set it back.",
+          done: "✓ No changes, so it finished. RUNBOOK_REF is back on __DECK_BRANCH__.",
         },
       },
       {
         words: "Your runbook merge starts no run, so you start one.",
-        objective: "Start a run after your runbook merge",
+        objective: "Watch: a run started after your runbook merge",
         map: ["go service", "plan yard", "reach prod~nochange"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.5 and D) the shared code's reach, on screen (C2.2, F4)
         caption: "No stack watches it. Every environment, prod too, gets it next run.",
@@ -223,11 +231,11 @@
       },
       {
         words: "The data science team asks for up to 3 clusters.",
-        objective: "Add `max_clusters: 3` to the team's entry",
+        objective: "Watch: `max_clusters: 3` added to the entry",
         map: ["go none@0.12-0.2", "go config@0.2-0.26", "go service@0.26-0.56", "plan analytics~change:analytics@0.56-0.86"], // the minimap (34-map.js, D54)
         caption: "The plan shows the same warehouse changed in place: up to 3 clusters.",
         // (D77) the order said outright: the code that reads an option, then the entry that uses it
-        note: "The order matters: the code that reads `max_clusters` is merged and run first, then an entry may use it. So now you add `max_clusters: 3` to their entry, by the same steps as chapter 1; a teammate confirms its plan.",
+        note: "The order matters: the code that reads `max_clusters` is merged and run first, then an entry may use it. So you add `max_clusters: 3` to the `data-science` entry, as in chapter 1; a teammate confirms its plan.",
         mood: "github",
         cam: "sockets",
         zone: "github",
@@ -235,10 +243,14 @@
         // (D53) a push on the third socket as the new line's pin reaches it; a snap closer as it seats; hold; back out
         cine: { keys: [[0, "sockets"], [0.28, "sockets"], [0.5, "sockIn", "push"], [0.6, "sockIn"], [0.63, "sockSnap", "snap"], [0.84, "sockSnap"], [0.97, "sockets"]], bars: [0.28, 0.95], phoneBars: false, hits: [0.62] },
         // (V9, ROUND8.md D56, brief C.6) the line on environments, on the screen's file row (wide)
-        term: {
+        term: [{
           word: "order",
           means: "what is read must exist first: a module's new version, then the runbook code that uses it, then the config entry that uses the code",
-        },
+        }, {
+          // (D106) here, not on job.10: a step with a check teaches no term. These steps, in prod, need one
+          word: "change request",
+          means: "the sign-off a prod change needs; DevOps, the team that runs prod, merge its pull request and confirm its run",
+        }],
         explore: {
           "cell.devline-head": "Only __DECK_ENV_DEV__'s folder has this line. Nothing copies it to UAT or prod: compare folders first.",
         },
@@ -249,7 +261,8 @@
         map: ["go analytics", "go none", "grow analytics"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.6 and D) prod's way, on screen (F2); the cost went to the note
         caption: "Next UAT, then prod. Prod's pull request also needs a change request.",
-        note: "Applied in place, it used 3 clusters, about $9.00 an hour, and the queue drained. Next UAT, then prod, one pull request each once __DECK_ENV_DEV__ works. Prod also needs a change request; DevOps merges it and confirms its run.",
+        // (D106) the proof is the warehouse's own page (C2.3); the caption says UAT and prod
+        note: "Its own page in Databricks shows Scaling max 3: proof the change arrived, not just a finished run. Busy, it used 3 clusters, about $9.00 an hour, and the queue drained.",
         mood: "build",
         cam: "queue",
         camFrom: "yard",
@@ -259,8 +272,9 @@
         // drains; back out as it shrinks. (No amber frame: the warehouse's own amber edges say "changed in
         // place"; the frame's amber is the drift's alarm alone)
         cine: { keys: [[0, "yard"], [0.18, "queue"], [0.38, "queue"], [0.5, "queueIn", "push"], [0.72, "queueIn"], [0.86, "queue"]], bars: [0.18, 0.9] },
-        check: ["F3", "C2.4", "C2.1", "C2.5", "F1", "C2.6", "C2.3"],
-        checkHard: ["H4", "H5", "H13", "H6", "H7"],
+        // (D107) find, place, test, what tests can't tell, the entry, the proof
+        check: ["F3", "C2.7", "C2.5", "C2.8", "C2.9", "C2.3"],
+        checkHard: ["H4", "H5", "H6", "H18", "H7"],
         ticket: "a team asks for a new warehouse setting.",
       },
     ],
@@ -316,7 +330,7 @@
         const n = p < 0.1 ? 0 : p < 0.5 ? 1 : 2;
         o.screen.show(SCR.card({ title: "two layers, two stacks", tag: "an illustration", n, hot: p >= 0.8 ? 1 : undefined,
           rows: [
-            { name: "1 · foundation stack", t: "makes the workspace: its network, its storage · code: the __DECK_REPO_MODULE_TITLE__", id: "row-fnd" },
+            { name: "1 · foundation stack", t: "makes the workspace: its network, its storage · from the __DECK_REPO_MODULE_TITLE__'s module", id: "row-fnd" },
             { name: "2 · service stack", t: "fills it: warehouses, clusters, catalogs, groups · code: the __DECK_REPO_RUNBOOK_TITLE__", id: "row-svc" },
           ] })).from(null);
         return;
@@ -460,20 +474,37 @@
         o.focus({ github: 1, spacelift: 1, databricks: 0.9, azure: 0.4 });
         o.subject(["repo.config", "repo.code", "stack.service", "unit.shared", "unit.analytics"]);
         o.links(MAP, 0.3);
-        const close = U.seq(after, 0.8, 0.95), arrow = U.seq(after, 0.02, 0.2) * (1 - close); // (D92: no config pull request lands any more)
+        // (D106) the run plays a little faster, so its four steps can stand as a card at the end
+        const close = U.seq(after, 0.62, 0.74), arrow = U.seq(after, 0.02, 0.16) * (1 - close); // (D92: no config pull request lands any more)
         o.links({ code: 1, "branch.service": arrow }, 1);
-        const ride = U.seq(after, 0.2, 0.4);
-        o.codeCard(ride <= 0 ? "code.branch" : ride < 1 ? { ride: "branch.service", k: ride } : "service.code", { sockets: BRANCH, label: ride > 0 && ride < 1 ? "your branch's code" : 0, a: 1 - U.seq(after, 0.85, 0.97) });
-        const pk = U.seq(after, 0.4, 0.78);
+        const ride = U.seq(after, 0.16, 0.32);
+        o.codeCard(ride <= 0 ? "code.branch" : ride < 1 ? { ride: "branch.service", k: ride } : "service.code", { sockets: BRANCH, label: ride > 0 && ride < 1 ? "your branch's code" : 0, a: 1 - U.seq(after, 0.66, 0.76) });
+        const pk = U.seq(after, 0.32, 0.6);
         o.plan(pk, [["shared", "same"], ["analytics", "same"]], {});
-        o.agree("shared", U.seq(after, 0.56, 0.72)).agree("analytics", U.seq(after, 0.72, 0.88));
-        o.units.analytics.name(after > 0.78 ? "nothing changes" : false);
+        o.agree("shared", U.seq(after, 0.46, 0.58)).agree("analytics", U.seq(after, 0.58, 0.7));
+        o.units.analytics.name(after > 0.6 ? "nothing changes" : false);
         // (D92) the stack's Environment: RUNBOOK_REF typed to your branch, then Trigger; the run plans
-        // your branch's code (No changes), is discarded, and RUNBOOK_REF goes back to the main branch
+        // your branch's code (No changes) and finishes with no Confirm (D104), and RUNBOOK_REF goes back to the main branch
+        // (D106) once it has finished, the four steps as a numbered card (as merge.2's and merge.3's)
+        const steps = did && after >= 0.78, lit = 1 + Math.floor(3.999 * U.seq(after, 0.78, 0.9));
         if (!did) o.screen.show(SCR.stack({ tab: "Environment", env: [{ name: "RUNBOOK_REF", value: "add-max-clusters", typed: "add-max-clusters", hot: true }], trigger: "show" })).from("dev");
-        else o.screen.show(SCR.run({ title: "Plan of add-max-clusters", kind: "Tracked run", by: "triggered by you", state: after < 0.78 ? "Planning" : close > 0 ? "Discarded" : "Unconfirmed", head: false,
-          plan: { source: "plan-branch-max-clusters", lines: [[2]], phone: [[2]], hot: 2, band: "plain", wait: after < 0.76 },
-          notes: [{ t: "RUNBOOK_REF = add-max-clusters", typed: "add-max-clusters", id: "branch-row", at: "top", wait: after < 0.04 }, { t: "discarded · RUNBOOK_REF back to __DECK_BRANCH__", at: "end", phone: true, wait: close <= 0 }],
+        else if (steps) o.screen.show(SCR.card({ title: "your branch's plan: the steps", tag: o.isPhone() ? "" : "__DECK_ENV_DEV__'s service stack", n: o.isPhone() ? lit + (lit >= 4 ? 1 : 0) : lit, hot: lit >= 4 ? (o.isPhone() ? 4 : 3) : undefined,
+          // (a phone: no tag, and five one-line rows, so the docked screen keeps the run's height)
+          rows: o.isPhone() ? [
+            { name: "1 · Set `RUNBOOK_REF`", t: "to your branch", id: "row-ref" },
+            { name: "2 · Trigger", t: "a run of your code", id: "row-trigger" },
+            { name: "3 · Read the plan", t: "`No changes`", id: "row-read" },
+            { name: "· It finishes", t: "nothing to confirm", id: "row-done" },
+            { name: "4 · Set it back", t: "to `__DECK_BRANCH__`", id: "row-back" },
+          ] : [
+            { name: "1 · Set `RUNBOOK_REF`", t: "to your branch, `add-max-clusters`, in the stack's Environment", id: "row-ref" },
+            { name: "2 · Trigger", t: "a run of your branch's code, before you merge", id: "row-trigger" },
+            { name: "3 · Read the plan", t: "`No changes`: it finishes, with nothing to confirm", id: "row-read" },
+            { name: "4 · Set it back", t: "`RUNBOOK_REF` = `__DECK_BRANCH__`: its runs use `__DECK_BRANCH__`'s code again", id: "row-back" },
+          ] })).from(null);
+        else o.screen.show(SCR.run({ title: "Plan of add-max-clusters", kind: "Tracked run", by: "triggered by you", state: after < 0.6 ? "Planning" : "Finished", head: false,
+          plan: { source: "plan-branch-max-clusters", lines: [[2]], phone: [[2]], hot: 2, band: "plain", wait: after < 0.58 },
+          notes: [{ t: "RUNBOOK_REF = add-max-clusters", typed: "add-max-clusters", id: "branch-row", at: "top", wait: after < 0.04 }, { t: "finished · RUNBOOK_REF back to __DECK_BRANCH__", at: "end", phone: true, wait: close <= 0 }],
           phone: ["plan", "state"] })).from("dev");
         point(o, s, AT, "trigger", after);
         return;

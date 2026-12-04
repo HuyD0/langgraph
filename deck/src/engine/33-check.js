@@ -2,14 +2,20 @@
 //
 // A step carries its checks by id (Deck.checks, 05-model.js): check: ["C1.1", "C1.2"]. They are
 // drawn as one block, one question at a time:
-//   - on a chapter card (job.0, trouble.0): inside the card's sheet, under the Done row;
-//   - on a story step (job.10): its own bottom sheet, once the step's picture has played (S.p 1);
-//   - on the final card (end.0): chapter 3's questions, then the final check's, in place of the
-//     goals' rows, which come once the block is done or skipped, with the score under them.
+//   - on a chapter card (job.0): inside the card's sheet, under the Done row;
+//   - on a story step (job.10, rename.2; Go deeper's deep.7): its own bottom sheet, once the step's
+//     picture has played (S.p 1);
+//   - on the final card (end.0): the final check's five, in place of the goals' rows, which come once
+//     the block is done or skipped, with "Steps worth another look" under them (never a count: D107).
 // Never blocking: Skip, Next, Go on or a swipe at any moment goes on, and what was not answered
 // stays blank (never marked wrong). After a pick: the right option green, a wrong pick red, the
 // why, and one replay link per step that taught it ("↺ step 6 · Your entry meets the code.").
 // A replay link goes to that step and plays it; "↩ Back to the check" (and Next) come back.
+// (D108) Never passed unseen: on a story step the first Next brings its sheet up, even before the
+// picture has played; a sheet passed with questions left is kept as skipped or not finished, and the
+// step then shows one line, "Check yourself: skipped · Take it". After every tap the thing to read
+// next (the clue, or the why and Next question) is scrolled into view, and the keyboard follows:
+// the next question's words after Next question; the arrows move between a question's answers.
 // Private: the picks live only in this browser, localStorage "deck.check", every access in
 // try/catch; nothing is sent anywhere. Start from the beginning and Start again clear them.
 
@@ -20,6 +26,29 @@
   const esc = D.esc; // the one escaper (00-core.js)
   const rich = (s) => (D.rich ? D.rich(s) : esc(s));
   const still = () => !!(D.state && D.state.still);
+  // (D105) a question's own words: inline code may break after a "/", never inside a hyphenated
+  // name (environments/uat/data-science-team/ broke as "data-" and "science")
+  const richQ = (s) =>
+    rich(s).replace(/<code>([^<]*)<\/code>/g, (m, t) => "<code>" + t.replace(/\//g, "/<wbr>").replace(/([A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+)+)/g, '<span class="ck-nw">$1</span>') + "</code>");
+  // (D105) a line of a plan, a log or a file, as the screens show it: only the mark is coloured
+  // (+ add, - destroy, ~ change, -/+ replace, -> becomes); the rest keeps the normal ink
+  const tint = (t) =>
+    esc(t)
+      .replace(/^(\s*)(-\/\+|[+~-])(?= )/, (m, s, k) => s + '<b class="pm ' + ({ "+": "add", "~": "chg" }[k] || "del") + '">' + k + "</b>")
+      .replace(/ -&gt; /g, ' <b class="pm chg">-&gt;</b> ');
+  // (D105) a stack of options, one a row, when one holds a long name that must not break (a path)
+  const stacked = (c) => c.options.some((t) => /[/`]/.test(t) || t.split(" ").some((w) => w.length > 15));
+  // (D108) where each option stands on the page: a question's `show` (05-model.js), else as written.
+  // A pick is always kept as the option's own index (data-i), so an answer stored before an order
+  // changed still means the same option. A spot question's lines stay in their file's order
+  const orderOf = (c) => (!c.spot && Array.isArray(c.show) ? c.show : c.options.map((_, j) => j));
+  // (D108) the codex link beside a clue would give the answer away when the term's words stand in the
+  // right option and in no other ("In the codex: config check" beside "The config check"): there it
+  // waits for the answer, and comes with the why
+  const namesAnswer = (c) => {
+    const t = String(c.term || "").toLowerCase(), has = (x) => String(x).toLowerCase().includes(t);
+    return !!t && has(c.options[c.answer]) && !c.options.some((o, j) => j !== c.answer && has(o));
+  };
 
   function load() {
     try {
@@ -37,7 +66,10 @@
     try {
       // (D94) a question asked again (W.) and its block are never kept
       const keep = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !/^W\.|^train\.|^mission\./.test(k)));
-      localStorage.setItem(KEY, JSON.stringify({ picks: keep(CK.picks), done: keep(CK.done) }));
+      // (D107) a pick stored under an id the bank no longer has (a replaced question) is dropped here,
+      // so it never comes back; until then nothing reads it (every list asks Deck.checks.byId first)
+      const known = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => !(D.checks && D.checks.defined) || !!D.checks.byId(k)));
+      localStorage.setItem(KEY, JSON.stringify({ picks: known(keep(CK.picks)), done: keep(CK.done) }));
     } catch (e) {}
   }
   UI.checksForget = function () {
@@ -45,6 +77,9 @@
     for (const k of Object.keys(CK.done)) delete CK.done[k];
     for (const k of Object.keys(CK.pos)) delete CK.pos[k];
     CK.replayFrom = null;
+    CK.offered = null; // (D104) a fresh visit: a card's untouched check is offered again
+    CK.miss = null; // (D108) and no first miss, no sheet brought up early, is left from before
+    CK.raised = "";
     try {
       localStorage.removeItem(KEY);
     } catch (e) {}
@@ -118,6 +153,28 @@
   const finished = (key) => !!CK.done[key];
 
   // the block's html: one question, its options; after a pick, the why, the replay links, Next question
+  // (D107) a Hard tap-the-line question is an encounter, as a mistake's question is in chapter 3: the
+  // "Encounter" tag in the mistake red, the creature beside it and a dark mist round the block. Any
+  // reveal (the right line, a third pick or Show the answer) sends the creature off: it leaves once,
+  // for about a second, then the block is drawn without it. Nothing counts against the learner.
+  const LEAVE_MS = 1100;
+  function encounterRow(c, picked) {
+    if (!(c.hard && c.spot)) return "";
+    // (an answer kept from an earlier visit: the creature has already gone)
+    const at = CK.leftAt && CK.leftAt[c.id];
+    const leaving = picked && at != null && Date.now() - at < LEAVE_MS;
+    const mark = D.parts && D.parts.creatureMark ? D.parts.creatureMark(26) : "";
+    const cr = !picked || leaving ? '<span class="ck-cr' + (leaving ? " leave" : "") + '" aria-hidden="true">' + mark + "</span>" : "";
+    return '<p class="ck-encrow">' + cr + '<span class="ck-enctag">Encounter</span></p>';
+  }
+  // the reveal: the creature's leaving plays once; then it is taken off the page (an animation that did
+  // not run, in a page drawing no frames, never leaves it standing there)
+  function creatureLeaves(id) {
+    const c = D.checks.byId(id);
+    if (!(c && c.hard && c.spot)) return; // (only an encounter has a creature)
+    (CK.leftAt = CK.leftAt || Object.create(null))[id] = Date.now();
+    setTimeout(() => document.querySelectorAll(".ck-cr.leave").forEach((el) => el.remove()), LEAVE_MS);
+  }
   function blockHtml(key, ids, final) {
     const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id);
     const inFinal = c.final; // (D71: one count for the card, so the final and chapter lists are no longer counted apart)
@@ -127,7 +184,9 @@
     const head = c.again ? (key.indexOf("train.") === 0 ? "TEST YOURSELF" : "WARM-UP · FROM LAST TIME") : '<i class="ck-kind">' + (inFinal ? "FINAL CHECK · " : "CHECK YOURSELF · ") + "</i>" + (i + 1) + " OF " + ids.length;
     // (D94) the chapter's ticket, once, over its first question
     const ks = key.split("."), bt = D.byId && D.byId[ks[0]] ? D.byId[ks[0]].beats[parseInt(ks[1], 10) || 0] : null;
-    const ticket = bt && bt.ticket && i === 0 && !c.again ? '<p class="ck-ticket"><b>Ticket</b> ' + rich(bt.ticket) + "</p>" : "";
+    // (D108) on a phone the final card's ticket line also names the block ("Final check": the header
+    // there has no room for it), so the frame of the five questions is said at every size
+    const ticket = bt && bt.ticket && i === 0 && !c.again ? '<p class="ck-ticket"><b>' + (inFinal ? '<i class="ck-tk-ph">Final check</i><i class="ck-tk-wd">Ticket</i>' : "Ticket") + "</b> " + rich(bt.ticket) + "</p>" : "";
     const cat = c.cat ? '<span class="ck-cat">' + esc(c.cat) + "</span>" : "";
     const pick = CK.picks[id];
     const picked = pick != null;
@@ -136,12 +195,14 @@
     // (D98) Hard mode holds the clue back once: the first miss says only "look again"
     const miss = !picked && CK.miss && CK.miss[id] ? CK.miss[id] : [];
     const clued = miss.length ? miss[0] : null;
-    const opts = c.options
-      .map((t, j) => {
+    const opts = orderOf(c)
+      .map((j) => {
+        const t = c.options[j];
         const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : miss.includes(j) ? "wrong" : "";
         const off = picked || miss.includes(j);
         // (D98) a spot question's options are lines of a plan, a log or a file: code, one a row
-        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + (c.spot ? "<code>" + esc(t) + "</code>" : rich(t)) + "</button></li>";
+        // (D105) never wrapped: each keeps its indentation, its marks tinted
+        return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + (c.spot ? "<code>" + tint(t) + "</code>" : rich(t)) + "</button></li>";
       })
       .join("");
     const termBtn = c.term && UI.openTermAt ? '<button type="button" class="ck-term" data-ck="term" data-term="' + esc(c.term) + '">In the codex: ' + rich(c.term) + "</button>" : "";
@@ -151,7 +212,7 @@
     else if (clued != null)
       after =
         '<p class="ck-why clue"><b>Not quite. A clue:</b> ' + rich(c.clue) + "</p>" +
-        '<p class="ck-go ck-cluego">' + termBtn + '<button type="button" class="ck-show" data-ck="show">Show the answer</button></p>';
+        '<p class="ck-go ck-cluego">' + (namesAnswer(c) ? "" : termBtn) + '<button type="button" class="ck-show" data-ck="show">Show the answer</button></p>';
     if (picked) {
       const links = c.replay
         .map((r) => {
@@ -168,15 +229,17 @@
         (links || termBtn ? '<p class="ck-links"><span class="ck-again">Look again:</span>' + links + termBtn + "</p>" : "");
     }
     return (
-      '<div class="ck" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
+      '<div class="ck' + (c.hard && c.spot ? " ck-enc" + (picked ? " ck-enc-done" : "") : "") + '" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
       '<p class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
-      ticket +
-      (c.lead ? '<p class="ck-lead">' + rich(c.lead) + "</p>" : "") +
-      '<p class="ck-q">' + rich(c.q) + "</p>" +
+      ticket + encounterRow(c, picked) +
+      (c.lead ? '<p class="ck-lead">' + richQ(c.lead) + "</p>" : "") +
+      '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
       (c.src && (c.spot || c.ctx) ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
       // (D103) lines to read before answering (not to tap)
-      (c.ctx ? '<pre class="ck-ctx">' + esc(c.ctx.join("\n")) + "</pre>" : "") +
-      '<ol class="ck-opts' + (c.spot ? " ck-spot" : "") + '">' + opts + "</ol>" +
+      // (D105) code is never wrapped: one block that scrolls sideways (.ck-code), its lines as printed,
+      // a fade at the edge where more lies; the swipes and the arrow keys leave it alone (30-ui.js)
+      (c.ctx ? '<div class="ck-code" role="region" tabindex="0" aria-label="' + esc(c.src || "Output") + '"><pre class="ck-ctx">' + c.ctx.map(tint).join("\n") + "</pre></div>" : "") +
+      (c.spot ? '<div class="ck-code"><ol class="ck-opts ck-spot">' + opts + "</ol></div>" : '<ol class="ck-opts' + (stacked(c) ? " ck-stack" : "") + '">' + opts + "</ol>") +
       after +
       "</div>"
     );
@@ -198,25 +261,23 @@
     );
   }
 
-  // the final card's score, under the goals' rows
+  // the final card's line under the goals' rows. (D107) Never a count of right answers, which reads as
+  // a grade: skipped or not finished (with Take it), or done, with the steps worth another look
   function scoreHtml(ids) {
     const fin = ids.filter((x) => D.checks.byId(x) && D.checks.byId(x).final);
     if (!fin.length) return "";
     const answered = fin.filter((x) => CK.picks[x] != null);
-    const right = answered.filter((x) => CK.picks[x] === D.checks.byId(x).answer);
-    const words = ["", "one", "two", "three", "four", "five"];
     if (!answered.length) return '<p class="ck-score">Final check: skipped · <button type="button" data-ck="take">Take it</button></p>';
-    if (answered.length < fin.length)
-      return '<p class="ck-score">Final check: ' + answered.length + " of " + fin.length + ' answered · <button type="button" data-ck="take">Take it</button></p>';
-    if (right.length === fin.length) return '<p class="ck-score"><b>Final check: ' + right.length + " of " + fin.length + ".</b> All " + (words[fin.length] || fin.length) + " right.</p>";
+    if (answered.length < fin.length) return '<p class="ck-score">Final check: not finished · <button type="button" data-ck="take">Take it</button></p>';
     const misses = fin.filter((x) => CK.picks[x] !== D.checks.byId(x).answer);
+    if (!misses.length) return '<p class="ck-score"><b>Final check: done.</b> Nothing to look at again.</p>';
     const rows = misses
       .map((x) => {
         const c = D.checks.byId(x), w = stepWords(c.replay[c.replay.length - 1]);
         return w ? '<li><span>' + rich(c.q) + '</span> <button type="button" class="ck-replay" data-ck="replay" data-step="' + esc(c.replay[c.replay.length - 1]) + '">↺ ' + esc(w.label) + " · " + esc(w.words) + "</button></li>" : "";
       })
       .join("");
-    return '<div class="ck-score"><p><b>Final check: ' + right.length + " of " + fin.length + '.</b> Steps to look at again:</p><ol class="ck-miss">' + rows + "</ol></div>";
+    return '<div class="ck-score"><p><b>Final check: done.</b> Steps worth another look:</p><ol class="ck-miss">' + rows + "</ol></div>";
   }
 
   // ---- the card's part (30-ui.js cardHtml asks): the block, or for the final card the rows' gate ----
@@ -269,7 +330,54 @@
     CK.pos[key] = Math.max(0, n - 1);
   }
 
-  // ---- the story step's sheet (job.10) ----
+  // ---- the story step's sheet (job.10, rename.2) ----
+  // (D108) the line a sheet leaves on its step once it was passed with questions left: skipped (none
+  // answered) or not finished, with Take it, as the final card's line says it. Nothing counts
+  function leftHtml(key, ids) {
+    const n = ids.filter((x) => CK.picks[x] != null).length;
+    return '<div class="ck-left" data-block="' + esc(key) + '"><p>Check yourself: ' + (n ? "not finished" : "skipped") + ' · <button type="button" data-ck="take">Take it</button></p></div>';
+  }
+  // the block of the step on screen when it is a story step's own (a sheet, not a card's), or null
+  function sheetStep() {
+    const sc = D.current && D.order ? D.current() : null;
+    if (!sc || sc.act === "detail") return null;
+    const b = D.state.beat, beat = beatOf(sc, b);
+    if (!beat || beat.card) return null;
+    const ids = idsOf(beat);
+    return ids.length ? { beat, ids, key: keyOf(sc, b) } : null;
+  }
+  // nobody has answered or tried any of these questions
+  const untouched = (ids) => !ids.some((id) => CK.picks[id] != null || (CK.miss && CK.miss[id] && CK.miss[id].length));
+  // (D108) what is to be read next, brought into view inside whatever scrolls the block (a card's
+  // words, a phone's sheet, Training's list). `sel`: the piece that must show whole, moved no further
+  // than needed; no `sel`: the block's own top to the top (a new question)
+  function paneOf(el) {
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const o = getComputedStyle(p).overflowY;
+      if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight + 1) return p;
+    }
+    return null;
+  }
+  const blockEl = (key) => [...document.querySelectorAll('.ck[data-block="' + key + '"]')].find((x) => x.getClientRects().length) || null;
+  function intoView(el, top) {
+    const pane = el && paneOf(el);
+    if (!pane) return;
+    const pr = pane.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (top) {
+      if (r.top < pr.top || r.bottom > pr.bottom) pane.scrollTop += r.top - pr.top - 8;
+    } else if (r.bottom > pr.bottom - 8) pane.scrollTop += r.bottom - pr.bottom + 8;
+    else if (r.top < pr.top) pane.scrollTop += r.top - pr.top - 8;
+  }
+  function bring(key, sel) {
+    const box = blockEl(key);
+    intoView(box && (sel ? box.querySelector(sel) : box), !sel);
+  }
+  // the keyboard goes to a piece of the block (never scrolling the page for it: bring does that)
+  function focusIn(key, sel) {
+    const box = blockEl(key), el = box && box.querySelector(sel);
+    if (el && !still()) el.focus({ preventScroll: true });
+    return !!el;
+  }
   function sheet() {
     let el = document.getElementById("cksheet");
     if (!el) {
@@ -284,7 +392,24 @@
     return el;
   }
   // every frame (30-ui.js UI.frame): the sheet rises once the step has played; the replay chip
+  // (D105) a code block's edges: data-more says where more lies off-screen ("l", "r", "lr" or ""),
+  // and the CSS fades that edge. Set once a new block is laid out (each frame looks only at blocks
+  // not yet marked), and again on its scroll and on a resize.
+  function markEdge(el) {
+    const w = el.clientWidth;
+    if (!w) return; // not laid out yet: the next frame tries again
+    const x = el.scrollLeft, max = el.scrollWidth - w;
+    const m = (x > 2 ? "l" : "") + (x < max - 2 ? "r" : "");
+    if (el.dataset.more !== m) el.dataset.more = m;
+  }
+  UI.codeEdges = function (all) {
+    for (const el of document.querySelectorAll(all ? ".ck-code" : ".ck-code:not([data-more])")) markEdge(el);
+  };
+  document.addEventListener("scroll", (e) => e.target && e.target.classList && e.target.classList.contains("ck-code") && markEdge(e.target), true);
+  window.addEventListener("resize", () => UI.codeEdges(true));
+
   UI.checkFrame = function () {
+    UI.codeEdges(false);
     const sc = D.current && D.order ? D.current() : null;
     if (!sc) return;
     const S = D.state, b = S.beat, beat = beatOf(sc, b);
@@ -292,8 +417,16 @@
     const el = sheet();
     const key = sc.id ? keyOf(sc, b) : "";
     if (still() && ids.length) applyStill(key, ids);
-    const recap = !!(beat && beat.recap) && ids.length > 0 && finished(key);
-    const want = ids.length && (!finished(key) || recap) && (S.p >= 1 || (still() && stillMode())) && !CK.replayFrom;
+    // (D108) a replay of the check's own step (its link on the sheet) ends when the picture has played:
+    // the sheet comes back (it stayed away for good, and Next went on past the questions left)
+    if (CK.replayFrom && ids.length && CK.replayFrom.id === sc.id && CK.replayFrom.beat === b && S.p >= 1) CK.replayFrom = null;
+    // (D108) a sheet brought up early (the first Next, Take it) stays up on its own step only
+    if (CK.raised && CK.raised !== key) CK.raised = "";
+    const fin = ids.length > 0 && finished(key);
+    const recap = !!(beat && beat.recap) && fin;
+    // (D108) passed with questions left: one line stays on the step, with Take it
+    const left = fin && !recap && !still() && ids.some((x) => CK.picks[x] == null);
+    const want = ids.length && (!fin || recap || left) && (S.p >= 1 || CK.raised === key || (still() && stillMode())) && !CK.replayFrom;
     if (!want) {
       if (!el.hidden) {
         el.hidden = true;
@@ -301,10 +434,24 @@
         document.body.classList.remove("has-cksheet");
       }
     } else {
-      const k2 = key + ":" + JSON.stringify(CK.picks) + ":" + (CK.pos[key] == null ? "" : CK.pos[key]) + (recap ? ":recap" : "");
+      const k2 = key + ":" + JSON.stringify(CK.picks) + ":" + (CK.pos[key] == null ? "" : CK.pos[key]) + (recap ? ":recap" : left ? ":left" : "");
       if (el._key !== k2) {
         el._key = k2;
-        el.innerHTML = '<div class="ck-in">' + (recap ? recapHtml(key, ids, beat) : blockHtml(key, ids, false)) + "</div>";
+        // (D108) the sheet's own box is kept from one drawing to the next: a phone's sheet keeps its
+        // place when an answer is tapped (it jumped back to its top, the clue or the why under its
+        // fold), and it rises once, not at every tap
+        let box = el.firstElementChild;
+        const q = key + ":" + (recap ? "recap" : left ? "left" : posOf(key, ids));
+        const sy = box && el._q === q ? box.scrollTop : 0;
+        if (!box) {
+          box = document.createElement("div");
+          el.appendChild(box);
+        }
+        box.className = "ck-in";
+        el.classList.toggle("is-left", left); // (the one line: as wide as its words, no wider)
+        box.innerHTML = recap ? recapHtml(key, ids, beat) : left ? leftHtml(key, ids) : blockHtml(key, ids, false);
+        box.scrollTop = sy;
+        el._q = q;
         // the recap's first button takes the keyboard, as a card's does
         if (recap && !still()) {
           const first = el.querySelector(".ck-recap button.primary");
@@ -319,11 +466,15 @@
       // two would meet (job.10, deep.7: it covered the narration's first line)
       let lift = "";
       const note = document.getElementById("note");
-      if (window.innerWidth > 760 && note && !note.hidden && !document.body.classList.contains("no-notes")) {
+      // (D108) the one line a passed sheet leaves stands above the narration on a phone too (the
+      // sheet itself covers it there, as before)
+      if ((window.innerWidth > 760 || left) && note && !note.hidden && !document.body.classList.contains("no-notes")) {
         const nr = note.getBoundingClientRect(), sr = el.getBoundingClientRect();
         if (nr.height > 1 && (note.innerText || "").trim() && nr.right > sr.left && nr.left < sr.right) lift = Math.max(88, Math.round(window.innerHeight - nr.top + 12)) + "px";
       }
       if (el.style.bottom !== lift) el.style.bottom = lift;
+      // (D108) how far the sheet stands above the window's bottom, for the room it may take (style.css)
+      if (el.style.getPropertyValue("--ck-lift") !== lift) lift ? el.style.setProperty("--ck-lift", lift) : el.style.removeProperty("--ck-lift");
     }
     // the way back from a replay
     let back = document.getElementById("ckback");
@@ -345,7 +496,7 @@
 
   // ---- taps ----
   function blockOf(t) {
-    const box = t.closest(".ck, .ck-recap");
+    const box = t.closest(".ck, .ck-recap, .ck-left");
     return box ? box.dataset.block : "";
   }
   function idsOfKey(key) {
@@ -357,6 +508,13 @@
     const [sid, bs] = key.split(".");
     const sc = D.byId && D.byId[sid];
     return sc ? idsOf(beatOf(sc, parseInt(bs, 10) || 0)) : [];
+  }
+  // (D108) a block closed (its last Done, or Skip): the keyboard goes to the way on, the card's main
+  // button or Next (Training's own block leaves it where it is)
+  function focusWayOn(key) {
+    if (still() || key.indexOf("train.") === 0) return;
+    const b = document.querySelector("#card:not([hidden]) .cd-btns button.primary") || document.getElementById("b-next");
+    if (b) b.focus({ preventScroll: true });
   }
   function redraw() {
     const sc = D.current();
@@ -384,30 +542,38 @@
         CK.miss[id] = ms.concat([j]);
         CK.pos[key] = i;
         redraw();
-        const f = document.querySelector('.ck[data-block="' + key + '"] .ck-opts button:not([disabled])');
-        if (f) f.focus({ preventScroll: true });
+        focusIn(key, ".ck-opts button:not([disabled])");
+        // (D108) "Not quite", the clue and Show the answer in view (a phone's card kept them under its fold)
+        bring(key, blockEl(key) && blockEl(key).querySelector(".ck-cluego") ? ".ck-cluego" : ".ck-why");
         return;
       }
-      if (CK.picks[id] == null) CK.picks[id] = j;
+      if (CK.picks[id] == null) {
+        CK.picks[id] = j;
+        creatureLeaves(id); // (D107)
+      }
       CK.pos[key] = i;
       save();
       redraw();
-      const f = document.querySelector('.ck[data-block="' + key + '"] .ck-next');
-      if (f && !still()) f.focus({ preventScroll: true });
+      focusIn(key, ".ck-next");
+      bring(key, ".ck-next"); // (D108) the why and Next question in view
       return;
     }
     if (act === "show") {
       const i = posOf(key, ids), id = ids[i];
-      if (CK.picks[id] == null && CK.miss && CK.miss[id] && CK.miss[id].length) CK.picks[id] = CK.miss[id][0];
+      if (CK.picks[id] == null && CK.miss && CK.miss[id] && CK.miss[id].length) {
+        CK.picks[id] = CK.miss[id][0];
+        creatureLeaves(id); // (D107)
+      }
       CK.pos[key] = i;
       save();
       redraw();
-      const f = document.querySelector('.ck[data-block="' + key + '"] .ck-next');
-      if (f && !still()) f.focus({ preventScroll: true });
+      focusIn(key, ".ck-next");
+      bring(key, ".ck-next");
       return;
     }
     if (act === "term") {
-      if (UI.openTermAt) UI.openTermAt(t.dataset.term || "");
+      // (D108) the codex gives the keyboard back to this link when it closes
+      if (UI.openTermAt) UI.openTermAt(t.dataset.term || "", t);
       return;
     }
     if (act === "next") {
@@ -416,24 +582,37 @@
       else CK.pos[key] = i + 1;
       save();
       redraw();
+      // (D108) the keyboard follows: the next question's words (it was left nowhere, and the next key
+      // moved the deck on with questions unasked); after the last one, the way on
+      if (i >= ids.length - 1) focusWayOn(key);
+      else {
+        focusIn(key, ".ck-q");
+        bring(key);
+      }
       return;
     }
     if (act === "skip") {
       CK.done[key] = true;
       save();
       redraw();
+      focusWayOn(key);
       return;
     }
     if (act === "take") {
       delete CK.done[key];
       const j = ids.findIndex((x) => CK.picks[x] == null);
       CK.pos[key] = j < 0 ? 0 : j;
+      // (D108) on a story step the sheet comes back up at once
+      const st = sheetStep();
+      if (st && st.key === key) CK.raised = key;
       save();
       redraw();
+      focusIn(key, ".ck-q");
+      bring(key);
       return;
     }
     if (act === "back") return void (UI.backToFinal && UI.backToFinal());
-    if (act === "again") return void D.nav.restart();
+    if (act === "again") return void (UI.askRestart ? UI.askRestart(t) : D.nav.restart()); // (D104) asks a second time
     if (act === "replay") {
       const [sid, bs] = String(t.dataset.step).split(".");
       if (!D.byId[sid]) return;
@@ -458,6 +637,10 @@
   };
   // Next (90-boot.js asks first): on a replayed step, back to the check; on the final card while
   // its block waits, straight to the rows (what was not answered stays blank)
+  // (D108) on a story step whose sheet has questions left: a replay of this very step ends (the sheet
+  // is back); a sheet nobody has seen yet comes up first, even before the picture has played (Next
+  // stays, once a visit); a sheet that is up is passed, and kept as skipped or not finished, so the
+  // step says so with Take it when it is seen again
   UI.checkNext = function () {
     const sc = D.current(), b = D.state.beat;
     if (CK.replayFrom && !(CK.replayFrom.id === sc.id && CK.replayFrom.beat === b)) return UI.checkReturn();
@@ -467,7 +650,35 @@
       redraw();
       return true;
     }
+    const st = sheetStep();
+    if (st && !st.beat.recap && !still() && !finished(st.key)) {
+      if (CK.replayFrom) {
+        CK.replayFrom = null;
+        CK.raised = st.key;
+        redraw();
+        focusIn(st.key, ".ck-q");
+        return true;
+      }
+      CK.offered = CK.offered || Object.create(null);
+      if (!blockEl(st.key) && !CK.offered[st.key] && untouched(st.ids)) return offerSheet(st);
+      CK.done[st.key] = true;
+      save();
+    }
     return false;
+  };
+  // the sheet comes up now, its first question has the keyboard, and a hidden status says what it is
+  function offerSheet(st) {
+    CK.offered[st.key] = true;
+    CK.raised = st.key;
+    redraw();
+    if (!focusIn(st.key, ".ck-q")) return false;
+    if (UI.say) UI.say("Check yourself: " + st.ids.length + (st.ids.length === 1 ? " question" : " questions") + " on this step. Press again to go on without answering.");
+    return true;
+  }
+  // (D108) a sheet with questions left asks for the viewer: Next does not breathe, nor say "Next"
+  UI.checkWaits = function () {
+    const st = sheetStep();
+    return !!st && !finished(st.key) && !CK.replayFrom;
   };
   // the final card's block still waits (Next goes past it, not to Start again); (Version 12) so does
   // a story step's with a recap (Go deeper's last): Next goes past it to the recap row
@@ -475,6 +686,64 @@
     const sc = D.current(), b = D.state.beat, beat = beatOf(sc, b);
     if (!(beat && idsOf(beat).length && !finished(keyOf(sc, b)))) return false;
     return !!((beat.card && beat.card.kind === "final") || (!beat.card && beat.recap));
+  };
+  // (D104) a chapter card whose check nobody has touched (no pick, no miss, not skipped): the first
+  // Space, Enter or Right brings its first question into view and gives it the keyboard, once a
+  // visit; the next press goes on. The question itself takes the keyboard, not an option, so one
+  // more Space never picks an answer by accident. True when it took the key press
+  // (D108) the same on a story step with a sheet (job.10, rename.2): the sheet comes up for it, even
+  // before the step's picture has played
+  UI.checkOffer = function () {
+    const sc = D.current(), b = D.state.beat, beat = beatOf(sc, b);
+    if (still() || !beat) return false;
+    if (!beat.card) {
+      const st = sheetStep();
+      CK.offered = CK.offered || Object.create(null);
+      if (!st || st.beat.recap || finished(st.key) || CK.offered[st.key] || CK.replayFrom || !untouched(st.ids)) return false;
+      return offerSheet(st);
+    }
+    if (beat.card.kind !== "chapter") return false;
+    const ids = idsOf(beat), key = keyOf(sc, b);
+    CK.offered = CK.offered || Object.create(null);
+    if (!ids.length || finished(key) || CK.offered[key]) return false;
+    if (!untouched(ids)) return false;
+    const box = document.querySelector('#card:not([hidden]) .ck[data-block="' + key + '"]'), qn = box && box.querySelector(".ck-q");
+    if (!qn) return false;
+    CK.offered[key] = true;
+    const pane = box.closest(".cd-scroll");
+    if (pane) {
+      const pr = pane.getBoundingClientRect(), br = box.getBoundingClientRect();
+      if (br.top < pr.top || br.bottom > pr.bottom) pane.scrollTop += br.top - pr.top - 8;
+    }
+    qn.focus({ preventScroll: true });
+    if (UI.say) UI.say("Check yourself: " + ids.length + (ids.length === 1 ? " question" : " questions") + " on this card. Press again to go on without answering.");
+    return true;
+  };
+  // (D108) the deck's keys while the keyboard is inside an open block (30-ui.js onKey asks first).
+  // On one of its buttons (an answer, Next question, a link) the arrows move between the block's
+  // buttons and never the deck: Down on a plan's line went to the next step. Right or Page Down on
+  // Next question presses it (the key that means "next" asks the next question). On the question's
+  // words (where the keyboard lands after Next question) in a block already begun, Down or Right go
+  // to its first answer, and Space, Enter or Page Down stay: one more key no longer drops the questions
+  // left. A block nobody has touched keeps D104's promise: the next press goes on. True when the key
+  // was taken (Space and Enter on a button are the button's own press, and not asked here)
+  UI.checkKey = function (e) {
+    const t = e.target, box = t && t.closest ? t.closest(".ck") : null, k = e.key;
+    if (!box || still() || !/^(Arrow(Right|Left|Down|Up)|Page(Down|Up)|Home|End|Backspace| |Enter)$/.test(k)) return false;
+    const onButton = t.tagName === "BUTTON" || t.tagName === "A";
+    if (onButton && (k === " " || k === "Enter")) return false;
+    if (t.classList.contains("ck-next") && (k === "ArrowRight" || k === "PageDown")) return t.click(), true;
+    const inCode = !!t.closest(".ck-code");
+    if (!onButton && !inCode && untouched(idsOfKey(box.dataset.block || ""))) return false;
+    // the buttons the arrows move between: the answers, then what follows them (Skip is a Tab away)
+    const list = [...box.querySelectorAll("button:not([disabled]):not(.ck-skip)")].filter((x) => x.getClientRects().length);
+    const at = list.indexOf(t), fwd = k === "ArrowDown" || k === "ArrowRight", back = k === "ArrowUp" || k === "ArrowLeft";
+    const to = fwd ? list[at + 1] : back && at > 0 ? list[at - 1] : null;
+    if (to && (fwd || back)) {
+      to.focus({ preventScroll: true });
+      intoView(to);
+    } else if (!onButton && !fwd && !back && UI.say) UI.say("Tab goes to the answers. Skip leaves the questions.");
+    return true;
   };
   // (Version 12) Back to Mission complete: the final card's block is not asked again (its rows show)
   UI.checkSkip = function (id, b) {

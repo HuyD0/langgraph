@@ -86,26 +86,31 @@
       },
       {
         words: "Files in GitHub list what Databricks should have.",
-        objective: "See how a file in GitHub becomes a warehouse",
+        objective: "Watch: how a file in GitHub becomes a warehouse",
         path3: "all", // (D65) the map: all three stops lit, as the floor names them
-        note: "Files list what should exist, and a tool, Terraform, makes Databricks match. This is infrastructure as code. A change starts in GitHub and ends in Databricks.",
+        note: "A tool, Terraform, makes Databricks match the files: infrastructure as code. A change starts in GitHub, runs in Spacelift, ends in Databricks.",
         mood: "survey",
         cam: "road",
         camFrom: "start",
         zone: false,
         dur: 10,
-        term: {
+        term: [{
           word: "infrastructure as code",
           means: "files list what should exist, and a tool, Terraform, creates, changes or deletes things to match",
-        },
+        }, {
+          // (D106) the model on this step names it: each environment's own space in Databricks
+          word: "workspace",
+          means: "one environment's own Databricks space; its warehouses, data and users live inside it",
+        }],
       },
       {
-        words: "Add a warehouse entry to your team's file in __DECK_ENV_DEV__.",
-        objective: "Add your team's warehouse entry",
+        // (D106) the entry named once, here; every later step says "the `data-science` entry"
+        words: "Add the entry `data-science` to __DECK_ENV_DEV__'s warehouses file.",
+        objective: "Add the `data-science` entry",
         map: ["go config"], // the minimap (34-map.js, D54)
         caption: "YAML: plain values, no code. Its indentation is the structure.",
         // (D77) YAML's indentation, said early: it is the structure, and what catches a slip
-        note: "The __DECK_REPO_CONFIG_TITLE__ says what each environment has, in YAML. Indentation is its structure: your entry sits two spaces under `warehouses:`, its values two more. One space off breaks the file; the config check names the line.",
+        note: "The __DECK_REPO_CONFIG_TITLE__ says what each environment has, in YAML. Indentation is its structure: the entry sits two spaces under `warehouses:`, its values two more. One space off breaks the file; the config check names the line.",
         mood: "desk",
         cam: "deskRepo",
         zone: "github",
@@ -127,21 +132,31 @@
           at: 0.3,
           target: "row-7",
           say: "Your move: tap the glowing line",
-          done: "✓ Your entry is in your team's file.",
+          done: "✓ The data-science entry is in the warehouses file.",
         },
       },
       {
-        words: "Your entry is checked, reviewed and merged.",
-        objective: "Get your entry checked, reviewed and merged",
+        words: "The `data-science` entry is checked, reviewed and merged.",
+        objective: "Watch: a pull request, checked then merged",
         map: ["go main"], // the minimap (34-map.js, D54)
-        note: "A config check tests that each top-level name is one the platform knows. A proposed run shows your change in a plan. A teammate reviews both; merging puts your entry on `__DECK_BRANCH__`.",
+        // (D106) pull request, branch, merge and `main` said before they are used
+        note: "A pull request asks to merge your branch into `__DECK_BRANCH__`, the branch the stacks run from. A config check tests each key, like `size`; a proposed run shows the plan. A teammate reviews, then you merge.",
         mood: "github",
         cam: "deskMain",
         zone: "github",
         dur: 8,
         term: [{
+          word: "pull request",
+          means: "a request to merge a branch's changes into `__DECK_BRANCH__`; checks run on it and a teammate reviews it first",
+        }, {
+          word: "branch",
+          means: "your own copy of a repo's files to change; `__DECK_BRANCH__` is the branch the stacks run from",
+        }, {
+          word: "merge",
+          means: "joining a branch's changes into `__DECK_BRANCH__`, once its checks pass and a teammate has reviewed it",
+        }, {
           word: "config check",
-          means: "a check on each config pull request: each top-level name, like `warehouses`, must be one the platform knows",
+          means: "a check on each config pull request: every key, like `size`, must be one the runbook code reads",
         }, {
           word: "proposed run",
           means: "the plan-only run a pull request gets; its plan shows the change, and anyone with Spacelift access can open it",
@@ -152,10 +167,11 @@
       },
       {
         words: "The __DECK_REPO_RUNBOOK_TITLE__'s code says how warehouses are made.",
-        objective: "Find the code that reads your entry",
+        objective: "Watch: which code reads the entry",
         map: ["go service"], // the minimap (34-map.js, D54)
-        caption: "The code is in HCL, Terraform's language. You don't change it today.",
-        note: "Spacelift, a service, runs Terraform in stacks. __DECK_ENV_DEV_CAP__'s service stack runs this code in __DECK_ENV_DEV__'s folder, and the code reads your entry from the YAML itself. It is the same code in every environment, prod included.",
+        caption: "HCL, Terraform's language. Same code in every environment, prod too.",
+        // (D106) who watches what, planted once: chapter 2 and the runbook merges lean on it
+        note: "__DECK_ENV_DEV_CAP__'s service stack, in Spacelift, runs this code; it reads the `data-science` entry from the YAML. Stacks watch the __DECK_REPO_CONFIG_TITLE__ and copy this code in at each run. You don't change it today.",
         mood: "spacelift",
         cam: "meet",
         camFrom: "github",
@@ -176,16 +192,19 @@
       },
       {
         words: "First, Terraform makes a plan.",
-        objective: "Read the plan before anything is made",
+        objective: "Watch: the plan, before anything is made",
         map: ["plan analytics~add:analytics"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.4 and D) the merge's tracked run, on screen (C1.3)
         caption: "Your merge started this tracked run, in __DECK_ENV_DEV__ only: its folder changed.",
-        note: "Your merge started a tracked run on __DECK_ENV_DEV__'s stacks alone, since only __DECK_ENV_DEV__'s folder changed. A run starts with a plan: what Terraform would change in Databricks to match the files. Nothing is made yet.",
+        note: "A run starts with a plan: what Terraform would add, change or destroy to match the files. Nothing is made yet. This one says `1 to add`.",
         mood: "spacelift",
         cam: "planBay",
         zone: "spacelift",
         dur: 10,
         term: [{
+          word: "run",
+          means: "one go of Terraform on a stack: a plan, then an apply once confirmed",
+        }, {
           word: "plan",
           means: "the first part of a run: what Terraform would add, change or destroy; its summary line counts them",
         }, {
@@ -195,10 +214,10 @@
       },
       {
         words: "A teammate confirms the plan. Terraform makes the warehouse.",
-        objective: "Watch a teammate confirm the plan",
+        objective: "Watch: a teammate confirms the plan",
         map: ["go analytics"], // the minimap (34-map.js, D54)
-        caption: "No run applies on its own. About $3.00 an hour; costs are examples.",
-        note: "The plan waits: Confirm carries it out, Discard throws it away; no run applies on its own. The warehouse is `dev-data-science`, __DECK_ENV_DEV__ plus your entry's name, and it starts to cost money.",
+        caption: "`dev-data-science` exists now. About $3.00 an hour (example cost).",
+        note: "The plan waits until a teammate confirms it: no run applies on its own. Then the apply makes `dev-data-science`, __DECK_ENV_DEV__ plus the entry's name. It starts to cost money.",
         mood: "build",
         cam: "newOne",
         zone: "databricks",
@@ -208,14 +227,17 @@
         // (D88) it opens on the confirm (the gate, the plaza, the teammate), then glides to the step back
         // on the outline: the confirm comes first, then the apply; the keys after are D53's, later by 0.08
         cine: { keys: [[0, "newConfirm"], [0.13, "newConfirm"], [0.2, "newWide"], [0.36, "newOne", "push"], [0.38, "newOne"], [0.41, "newClose", "snap"], [0.64, "newClose"], [0.82, "newOne"]], bars: [0.16, 0.88], hits: [0.38] },
-        term: {
+        term: [{
           word: "Confirm and Discard",
           means: "a waiting plan's choice: Confirm applies it, Discard throws it away; by team practice a teammate confirms, not the author",
-        },
+        }, {
+          word: "apply",
+          means: "the part of a run that makes the plan real: Terraform creates, changes or deletes things in Databricks",
+        }],
       },
       {
         words: "Terraform saves a record of what it made.",
-        objective: "Check the file, record and warehouse match",
+        objective: "Watch: the file, record and warehouse match",
         map: ["go none"], // the minimap (34-map.js, D54)
         note: "The record is called state and is kept in cloud storage. Now the file, the record and the warehouse match. Each plan compares all three.",
         mood: "vault",

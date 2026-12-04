@@ -478,6 +478,25 @@ body.bare #controls, body.bare #rail { display: none; }
 .tool-card dt { font: 600 11px/1.5 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
 .tool-card dd { margin: 0; font: 400 14px/1.4 var(--body); color: var(--fg); }
 .tool-card code, .term code { color: var(--track-ink); }
+/* (D107) the safety net: the checks a change meets, in order, numbered in the structure teal; what each
+   catches in the normal ink, what it can't in the muted ink. Unlit rows as an unlit term */
+.sn-lead { margin: -4px 0 8px; font: 400 14px/1.4 var(--body); color: var(--muted); }
+.sn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.sn-row { padding: 9px 0; border-top: 1px solid var(--line); }
+.sn-row dl { margin: 0; display: grid; grid-template-columns: minmax(9ch, 0.42fr) minmax(0, 1fr); gap: 2px 18px; }
+.sn-row dt { grid-row: span 2; display: flex; gap: 8px; align-items: baseline; font: 600 15px/1.45 var(--body); color: var(--fg); }
+.sn-row dt i { flex: none; min-width: 1.6em; font: 600 12px/1.4 var(--mono); font-style: normal; color: var(--track-ink); }
+.sn-row dd { margin: 0; font: 400 14px/1.45 var(--body); color: var(--fg); }
+.sn-row dd b { font: 600 11px/1.5 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.sn-row dd.sn-no { color: var(--muted); }
+.sn-row code { color: var(--track-ink); }
+.sn-row.unmet dt { color: var(--muted); opacity: 0.6; font-weight: 500; }
+.sn-row.unmet dd { grid-row: span 2; }
+.sn-note { margin: 0; padding: 9px 0 0; border-top: 1px solid var(--line); font: 500 14px/1.45 var(--body); color: var(--fg); }
+@media (max-width: 760px) {
+  .sn-row dl { grid-template-columns: minmax(0, 1fr); }
+  .sn-row dt, .sn-row.unmet dd { grid-row: auto; }
+}
 /* the terms, by chapter */
 .codex-terms { display: grid; gap: 18px; }
 .codex-group dl { margin: 0; }
@@ -498,6 +517,8 @@ body.bare #controls, body.bare #rail { display: none; }
 /* (D84) a tool card not met yet: its name, unlit, and "Not met yet", as an unlit term */
 .tool-card.unmet { border: 1px solid var(--line); border-top-width: 3px; background: var(--card-bg); }
 .tool-card.unmet h4 { color: var(--muted); opacity: 0.6; font-weight: 500; margin: 0; }
+/* (D106) a "Watch for" row whose chapter 3 mistake is not met yet: unlit, as an unlit term */
+.tc-later dd { font-style: italic; color: var(--muted); opacity: 0.6; }
 .tc-unmet { margin: 2px 0 0; font: italic 400 14px/1.4 var(--body); color: var(--muted); opacity: 0.6; }
 /* (D84) the jump line, pinned above the list: a quiet underlined link with a 44px tap area. It keeps
    its room when it has nothing to say, so the list never moves */
@@ -587,6 +608,20 @@ body.bare #controls, body.bare #rail { display: none; }
   position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); margin: 0;
   max-width: calc(100% - 48px); padding: 10px 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card-bg); font-size: 14px;
 }
+/* (D104) words for a screen reader only (#say) */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* (D104) "Start again?" asks a second time: a small dialog over the dimmed page, the card's glass */
+#ask { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 16px; background: rgba(7, 7, 15, 0.72); }
+#ask[hidden] { display: none; }
+#ask .ask-in { box-sizing: border-box; width: min(360px, 100%); padding: 18px 20px 16px; border: 1px solid var(--line); border-radius: 16px; background: rgba(19, 18, 28, 0.98); box-shadow: 0 24px 64px rgba(7, 7, 15, 0.62); color: var(--fg); }
+#ask .ask-h { margin: 0 0 6px; font: 600 18px/1.3 var(--body); }
+#ask .ask-w { margin: 0 0 14px; font: 400 15px/1.45 var(--body); color: var(--muted); }
+#ask .ask-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+#ask .ask-btns button { all: unset; box-sizing: border-box; cursor: pointer; flex: 1 1 auto; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); border-radius: 12px; background: var(--card-bg); font: 600 15px/1.2 var(--body); color: var(--fg); }
+#ask .ask-btns button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
+/* (D104) the question a key press brought the keyboard to (a chapter card's untouched check) */
+.ck-q:focus { outline: none; }
+.ck-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 #loading { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: var(--bg); color: var(--muted); font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; }
 #loading p { margin: 0; }
 #errors {
@@ -1314,6 +1349,12 @@ body.still .sg-arc { animation: none; }
   border: 1px solid var(--line); border-radius: 16px; background: rgba(19, 18, 28, 0.97); box-shadow: 0 24px 64px rgba(7, 7, 15, 0.62); color: var(--fg); text-shadow: none;
 }
 #card.k-mission .cd-in, #card.k-final .cd-in { width: min(580px, 100%); }
+/* (D108) a wide screen: the card keeps to the window. The percentage above held only while the card's
+   words were shorter than the window; past that the card grew with them (a grid item's percentage
+   height follows its row), so on chapter 2's card in Hard, Next question and Go on stood below the
+   window's edge with nothing left to scroll. The viewport's height always holds: the words scroll
+   inside (.cd-scroll) and the buttons stay on screen */
+@media (min-width: 761px) { #card .cd-in { max-height: calc(100vh - 168px); max-height: calc(100dvh - 168px); } }
 #card.k-mission { background: rgba(7, 7, 15, 0.34); }
 .cd-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; gap: 12px; align-content: start; padding: 22px 24px 6px; }
 .cd-btns { flex: none; display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 24px 20px; }
@@ -1386,6 +1427,9 @@ body[data-card="mission"] #count, body[data-card="mission"] #pips { display: non
   #card.k-chapter .ck { gap: 6px; padding: 10px 12px; }
   /* with a check on it, the length row gives way (the top bar counts the steps) */
   #card.k-chapter .cd-scroll:has(.ck) .cd-len { display: none; }
+  /* (D108) and so does the Done row while the check is open: its room goes to the check's ticket (the
+     picture above keeps its 230px). It is back once the check is done or skipped */
+  #card.k-chapter .cd-scroll:has(.ck) .cd-done { display: none; }
   #card.k-final .cd-in { max-height: 506px; } /* (deck 7 round 2) room for the tasks-done line: nothing to scroll at 400x860 */
   #card.k-chapter .cd-title { font-size: 24px; }
   #card.k-final .cd-goals.done button { padding: 7px 10px; font-size: 14px; }
@@ -1635,10 +1679,28 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 .ck-score { margin: 0; display: grid; gap: 6px; font: 400 14px/1.45 var(--body); color: var(--fg); }
 .ck-score p { margin: 0; }
 .ck-score button[data-ck="take"] { border: 0; background: none; color: var(--track-ink); font: 600 14px/1 var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 2px; }
+/* (D107) a Hard tap-the-line question is an encounter, as a mistake's question is in chapter 3: a dark
+   mist with the mistake's red at its rim, the "Encounter" tag, and the creature. Any reveal sends the
+   creature off (it slides away and fades, once) and the mist lifts; the red is the mistake's only */
+.ck.ck-enc { border-color: rgba(255, 143, 158, 0.42); background: radial-gradient(120% 90% at 50% 40%, rgba(12, 9, 14, 0.82) 40%, rgba(40, 9, 18, 0.88) 100%); box-shadow: inset 0 0 28px rgba(255, 143, 158, 0.12); transition: background 0.6s ease, border-color 0.6s ease, box-shadow 0.6s ease; }
+.ck.ck-enc.ck-enc-done { border-color: rgba(140, 207, 197, 0.35); background: rgba(12, 11, 20, 0.6); box-shadow: none; }
+.ck-encrow { margin: 0; display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.ck-enctag { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: var(--fail-bg); box-shadow: inset 0 0 0 1px rgba(255, 143, 158, 0.5); font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--fail); }
+.ck-enc-done .ck-enctag { background: none; box-shadow: inset 0 0 0 1px rgba(140, 207, 197, 0.35); color: var(--muted); }
+.ck-cr { display: inline-flex; line-height: 0; }
+.ck-cr.leave { animation: ck-cr-leave 1s ease-in forwards; }
+@keyframes ck-cr-leave { 0% { transform: none; opacity: 1; } 30% { transform: translateY(-4px) rotate(-8deg); opacity: 1; } 100% { transform: translateX(-34px) rotate(-14deg); opacity: 0; } }
 .ck-miss { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ck-miss li { display: grid; gap: 4px; }
 #cksheet { position: fixed; z-index: 4; left: 50%; bottom: 88px; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); pointer-events: auto; }
 #cksheet[hidden], #ckback[hidden] { display: none; }
+/* (D108) the line a passed sheet leaves on its step: quiet, one row as wide as its words, above the
+   narration; Take it is a full tap target, in the structure's teal as the final card's is */
+#cksheet.is-left { width: max-content; max-width: calc(100% - 24px); }
+#cksheet.is-left .ck-in { padding: 0 4px 0 14px; border-radius: 999px; max-height: none; overflow: visible; }
+.ck-left p { margin: 0; display: flex; align-items: center; gap: 4px; font: 400 14px/1.3 var(--body); color: var(--muted); white-space: nowrap; }
+.ck-left button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 8px; color: var(--track-ink); font: 600 14px/1 var(--body); text-decoration: underline; text-underline-offset: 3px; }
+.ck-left button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #cksheet .ck-in { border-radius: 16px; background: rgba(21, 20, 36, 0.97); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); padding: 4px; animation: ck-rise 0.35s ease-out both; }
 @keyframes ck-rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 #ckback { position: fixed; z-index: 4; left: 50%; top: 64px; transform: translateX(-50%); min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--track-ink); background: rgba(12, 11, 20, 0.94); color: var(--fg); font: 600 14px/1 var(--body); cursor: pointer; }
@@ -1647,6 +1709,10 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
   #cksheet { bottom: 76px; width: calc(100% - 24px); }
   #cksheet .ck-in { max-height: 62vh; overflow: auto; }
 }
+/* (D108) a wide screen: the sheet keeps to the window too, between the top bar and where it stands
+   (88px up, or lifted above the narration: --ck-lift, set by 33-check.js), and scrolls inside. In a
+   short window (1280x720) a Hard question's sheet ran off the window's top once its answer showed */
+@media (min-width: 761px) { #cksheet .ck-in { max-height: calc(100vh - var(--ck-lift, 88px) - 92px); max-height: calc(100dvh - var(--ck-lift, 88px) - 92px); overflow: auto; overscroll-behavior: contain; } }
 @media (prefers-reduced-motion: reduce) { #cksheet .ck-in { animation: none; } }
 .sc-dimtx { opacity: 0.6; }
 @media (max-width: 760px) {
@@ -2056,7 +2122,7 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
   border-radius: 10px; font: 500 14px/1.3 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
 }
 .ck-show:focus-visible, .ck-term:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#terms .term.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+#terms .term.lit, #terms .codex-net.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
 @keyframes term-lit { 0% { box-shadow: 0 0 0 2px var(--accent); background: rgba(91, 140, 255, 0.14); } 100% { box-shadow: 0 0 0 2px transparent; background: transparent; } }
 
 /* (D94) the chapter's ticket over its first question; Training's Test yourself */
@@ -2069,8 +2135,15 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 .train-test:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .train-ck:empty { display: none; }
 .train-ck { margin-top: 6px; }
-/* (D94) a phone's chapter card has no room for the ticket line (the picture above it must stay) */
-@media (max-width: 760px) { #card .ck-ticket { display: none; } }
+/* (D108) the ticket shows on a phone's cards too (it was left out there for room: the Done row gives
+   way instead, above). On the final card a phone's ticket line is headed "Final check", the block's
+   name, which its header has no room for; a wide screen says it in the header and heads the line "Ticket" */
+.ck-ticket b i { font-style: normal; }
+.ck-tk-ph { display: none; }
+@media (max-width: 760px) {
+  .ck-tk-ph { display: inline; }
+  .ck-tk-wd { display: none; }
+}
 
 /* (D95) a defined word in the running text: dotted, the structure teal; a tap shows its meaning */
 .tw { pointer-events: auto; /* (the page's text layer lets taps through to the picture; this word takes them) */ cursor: pointer; text-decoration: underline dotted var(--track-ink); text-decoration-thickness: 2px; text-underline-offset: 4px; border-radius: 4px; position: relative; }
@@ -2093,9 +2166,23 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 }
 .mode-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ck-src { margin: 0; font: 600 12px/1.4 var(--mono); letter-spacing: 0.04em; color: var(--muted); }
-.ck-opts.ck-spot, #card .ck-opts.ck-spot { display: grid; grid-template-columns: 1fr; gap: 4px; }
-.ck-opts.ck-spot button, #card .ck-opts.ck-spot button { justify-content: flex-start; text-align: left; min-height: 44px; padding: 6px 10px; }
-.ck-opts.ck-spot code { font: 500 13px/1.35 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--fg); background: none; }
+/* (D105) code is never wrapped: a spot question's lines and a ctx block are one region that scrolls
+   sideways (.ck-code), every line as printed (its indentation, Terraform's = alignment), one row as wide
+   as the longest line; a fade on the edge where more lies (data-more, set by 33-check.js). A drag on it
+   scrolls it (pan-x, though a card's own touch is pan-y) and is never a swipe. */
+.ck { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.ck-code { min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 3px; margin: -3px; border-radius: 12px; }
+#card .ck-code, #card .ck-code * { touch-action: pan-x pan-y; }
+.ck-code[data-more="r"] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.ck-code[data-more="l"] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
+.ck-code[data-more="lr"] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+.ck-opts.ck-spot, #card .ck-opts.ck-spot { display: grid; grid-template-columns: 1fr; width: max-content; min-width: 100%; gap: 4px; }
+.ck-opts.ck-spot button, #card .ck-opts.ck-spot button { justify-content: flex-start; text-align: left; min-height: 44px; padding: 6px 12px; white-space: pre; }
+.ck-opts.ck-spot code, .ck-ctx { font: 500 13px/1.45 var(--mono); white-space: pre; overflow-wrap: normal; tab-size: 2; color: var(--fg); background: none; }
+@media (max-width: 760px) { .ck-opts.ck-spot code, .ck-ctx { font-size: 12px; } }
+/* (D105) options with a long name that must not break (a path) stand one a row, even in a card's row of three */
+#card .ck-opts.ck-stack, .ck-opts.ck-stack { grid-template-columns: 1fr; }
+.ck-nw { white-space: nowrap; }
 
 /* (D102) the questions' mode: two described choices side by side (stacked on a narrow card) */
 .mode-sw .mode-l { margin: 0 0 6px; }
@@ -2108,6 +2195,8 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 .cd-setup { padding-top: 4px; }
 
 /* (D103) what a question shows to read, not to tap (an error, a file list): code, framed, quiet */
-.ck-ctx { margin: 0; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(7, 7, 15, 0.6); font: 500 13px/1.45 var(--mono); color: var(--fg); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ck-ctx { margin: 0; box-sizing: border-box; width: max-content; min-width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(7, 7, 15, 0.6); }
+.ck-code:focus { outline: none; }
+.ck-code:focus-visible { outline: 2px solid var(--track-ink); outline-offset: -1px; }
 .ck-lead { margin: 0; font: 400 14px/1.45 var(--body); color: var(--muted); }
 .ck-lead code { color: var(--fg); }

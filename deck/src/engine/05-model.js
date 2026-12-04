@@ -338,9 +338,17 @@ Deck.minutes = function (story, from, to) {
 //     q        the question (70 characters or fewer); options: three short, parallel answers (28 or
 //              fewer); answer: the index of the right one; why: one or two sentences shown after
 //              the pick; replay: the steps that taught it ("<stop>.<step>"), each before the check
-//   A step carries its checks by id: check: ["C1.1", "C1.2"] (job.0's card), the final card
-//   check: ["C3.1", "C3.2", "F1", "F2", "F3", "F4"]: the chapter's first, then the final check.
-//   The page draws them (30-ui.js); the picks stay in the viewer's browser only.
+//     (D93, D107) cat: its kind, one of the build's seven; clue: shown after a first miss, never
+//              the why's own words; term: a codex word taught before it, or "the safety net"
+//     (D108) show: the order the options stand in on the page, as a list of their indexes
+//              ([2, 0, 1]: the third first). For a question that has shipped: its options keep their
+//              indexes (a stored pick is an index), and only where they stand changes. Left out: as written
+//   A step carries its checks by id: check: ["C1.1", "C1.2"] (job.0's card; job.10 and rename.2, story
+//   steps, show theirs in a sheet); the final card's five are the final check's (final: true).
+//   checkHard: the same card's questions in Hard mode. The page draws them (33-check.js); the picks
+//   stay in the viewer's browser only, under the ids.
+//   Deck.checks.retired = ["C1.6", ...]   ids that once named a question and are gone: none is ever
+//     given to a new question (the build checks), and a pick stored under one is ignored
 const CHECKS = { list: [], byId: Object.create(null), defined: false };
 Deck.checks = {
   get list() {
@@ -349,6 +357,7 @@ Deck.checks = {
   get defined() {
     return CHECKS.defined;
   },
+  retired: [],
   // (D94) "W.<id>": the same question, asked again (a warm-up on return, Training's Test yourself),
   // its pick kept apart and never stored
   byId: (id) => {
@@ -366,7 +375,10 @@ Deck.checks = {
       if (CHECKS.byId[c.id]) throw new Error("Deck.checks.define: check " + c.id + " is defined twice");
       if (typeof c.q !== "string" || !Array.isArray(c.options) || !Number.isInteger(c.answer) || typeof c.why !== "string" || !Array.isArray(c.replay))
         throw new Error("Deck.checks.define: check " + c.id + " needs q, options, answer (an index), why and replay (a list of step ids)");
-      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "" });
+      // (D108) show: each option's index once, no more and no less
+      if (c.show !== undefined && !(Array.isArray(c.show) && c.show.length === c.options.length && c.options.every((_, j) => c.show.includes(j))))
+        throw new Error("Deck.checks.define: check " + c.id + ": show lists each option's index once (three options: [2, 0, 1])");
+      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null });
       CHECKS.list.push(one);
       CHECKS.byId[c.id] = one;
     }

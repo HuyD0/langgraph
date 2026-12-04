@@ -18,7 +18,7 @@ const $ = (id) => document.getElementById(id);
 const q = new URLSearchParams(location.search);
 const QT = q.get("tour");
 
-const T = { on: false, stops: [], i: 0, replay: false, wait: false, stable: 0, keyFn: null, prevFocus: null, frozen: false, still: QT && /^[1-9]$/.test(QT) ? +QT : 0 };
+const T = { on: false, stops: [], i: 0, replay: false, wait: false, fromCard: false, stable: 0, keyFn: null, prevFocus: null, frozen: false, still: QT && /^[1-9]$/.test(QT) ? +QT : 0 };
 
 const isPhone = () => (D.world && D.world.NARROW_MAX ? !!D.world.narrow : window.innerWidth <= 760);
 const shown = (el) => {
@@ -270,13 +270,17 @@ function frame() {
   if (canStart()) {
     if (++T.stable >= 3) {
       T.stable = 0;
-      start({ replay: T.wait });
+      // (D104) chosen on chapter 1's card: when it closes the keyboard goes to Next, to carry on;
+      // only a tour asked for under "?" gives it back to "?"
+      start({ replay: !T.fromCard });
+      T.fromCard = false;
     }
   } else T.stable = 0;
 }
 
 // ---- "Show me around again" (from "?") ----
 function replay() {
+  T.fromCard = false;
   if (UI.cardKind && UI.cardKind()) {
     T.wait = true;
     if (UI.toast) UI.toast("The tour will start after this card.");
@@ -291,7 +295,7 @@ UI.tour = {
   frame,
   start,
   replay,
-  queue: () => ((T.wait = true), (T.stable = 0)),
+  queue: () => ((T.wait = true), (T.fromCard = true), (T.stable = 0)),
   close,
   open: () => T.on,
   auto: () => QT !== "0" && !(window.__deckTools && QT !== "on"),
