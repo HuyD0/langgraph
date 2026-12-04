@@ -11,17 +11,9 @@ resource "azurerm_resource_group" "this" {
   tags     = local.tags
 }
 
-# Pinned by tag on purpose. Upgrading = change the ref by pull request; after the merge
-# the stack is run, its plan is read and confirmed. Rolling back = revert the ref.
-module "workspace" {
-  source = "git::https://github.com/example-org/__DECK_REPO_MODULE_NAME__.git?ref=v0.2.1"
-
-  workspace_name        = local.workspace_name
-  resource_group_name   = azurerm_resource_group.this.name
-  location              = azurerm_resource_group.this.location
-  enable_vnet_injection = local.enable_vnet_injection
-  vnet_cidr             = local.vnet_cidr
-  enable_nat_gateway    = local.enable_nat_gateway
-  tags                  = local.tags
-
-}
+# The Azure side of the workspace is this layer's own code:
+#   network.tf    the VNet, its two subnets, the NSG and the NAT gateway
+#   workspace.tf  the workspace and its Access Connector
+#   storage.tf    the storage account for Unity Catalog
+# What the workspace holds (the compute policy, the SQL warehouses) is made by
+# the databricks-service layer, which runs after this one.

@@ -7,6 +7,8 @@ or outputs is a major bump, a new optional input is a minor bump.
 
 Releases are git tags (`vX.Y.Z`) consumed as
 `source = "git::https://github.com/example-org/__DECK_REPO_MODULE_NAME__.git?ref=vX.Y.Z"`.
+A release changes nothing by itself: an environment gets it only once the
+code that calls the module asks for the new tag, and its next run plans it.
 
 ## [Unreleased]
 
@@ -14,58 +16,38 @@ Releases are git tags (`vX.Y.Z`) consumed as
 
 ### Fixed
 
-- `enable_vnet_injection = false` failed at apply with
-  `DefaultStorageFirewallOnlySupportedForvNetInjectedWorkspaces`. The default
-  storage firewall and its `access_connector_id` are now only set with VNet
-  injection. Unchanged when `enable_vnet_injection = true`. Mock-provider tests
-  can't catch this kind of Azure API rule; it was found on the first real apply.
+- `auto_stop_mins = 0` was accepted. To Databricks 0 means "never stop": the
+  warehouse runs, and is billed, until someone stops it. The rule is now 1 to
+  120. Unchanged for any value the rule allows.
+- A test for the rule.
 
 ## [0.2.0] - 2026-11-07
 
 ### Added
 
-- `enable_vnet_injection` (default `true`, so the 0.1.0 shape is unchanged).
-  When `false` the workspace uses a Databricks-managed VNet: no VNet,
-  subnets, NSG, associations, NAT gateway or public IP are created,
-  `enable_nat_gateway` is ignored, `network_security_group_rules_required`
-  is left unset, and `vnet_id`, `public_subnet_id`, `private_subnet_id`,
-  `nat_gateway_id` and `nat_public_ip_address` return `null`.
-  `no_public_ip` (Secure Cluster Connectivity) applies in both modes.
-- Tests for the managed-VNet mode and for the new precondition.
-
-### Changed
-
-- `vnet_cidr` is now optional (default `null`). It must be set when
-  `enable_vnet_injection = true`; a precondition on the VNet reports this
-  (variable validations cannot reference other variables before
-  Terraform 1.9).
+- SQL warehouses: `warehouses`, a map of objects (`size`, `auto_stop_mins`,
+  and optional `tags` for one warehouse alone). One serverless PRO warehouse
+  per key, named by its key, with one cluster, tagged with `tags`.
+- A rule for `size`: one of the sizes Databricks offers.
+- Outputs `warehouse_ids` and `warehouse_jdbc_urls`.
+- Tests for the warehouses.
 
 ## [0.1.0] - 2026-11-06
 
 ### Added
 
-- VNet-injection network: VNet, delegated host/container subnets with
-  `default_outbound_access_enabled = false`, one NSG associated with both.
-- NAT gateway (Standard SKU, one static Standard public IP) attached to both
-  subnets, behind `enable_nat_gateway` (default `true`) so an idle
-  workspace can drop its main cost.
-- Azure Databricks workspace with Secure Cluster Connectivity and the
-  Access Connector it uses for Unity Catalog.
-- ADLS Gen2 storage account + `unity-catalog` container for Unity Catalog
-  managed storage, with `Storage Blob Data Contributor` for the Access
-  Connector identity.
-- Input validations for `workspace_name`, `vnet_cidr` (/16–/23), `sku`,
-  NAT idle timeout, storage account name and replication type.
+- The single-node compute policy (`<env>-single-node`): single-node clusters
+  only, node types from `allowed_node_types`, auto-termination up to
+  `max_autotermination_minutes`; `CAN_USE` on it for `user_group`.
+- Output `cluster_policy_id`.
 - Test suite (`terraform test`, mocked provider).
 - CI validates on Terraform 1.5.7 exactly, the version the stacks are
   pinned to in Spacelift.
 
 ### Not included (on purpose)
 
-- Front-end / back-end Private Link: adds private endpoints and DNS zones;
-  planned behind a flag in a later minor version.
-- Resource group: passed in, never created, so the config stack owns its
-  lifecycle.
-- Databricks-side Unity Catalog objects (metastore assignment, storage
-  credential, external location, catalog): they need a Databricks provider
-  and belong to the databricks-service layer.
+- The Azure side of a workspace (network, storage, the workspace itself): it
+  needs the `azurerm` provider and belongs to the databricks-foundation layer.
+- The metastore assignment, groups, catalog, schemas and grants: they are the
+  same in every workspace and stay in the databricks-service layer.
+- Permissions on a warehouse: none are set yet.

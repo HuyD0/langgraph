@@ -216,7 +216,7 @@ const CAPTURE_TITLES = [
   [/^plan-/, RUN + "plan"],
   [/^sample-plan-/, RUN + "plan"],
   [/^sample-apply-/, RUN + "apply"],
-  // the module story's plans run on the foundation stack (FACTS-R8 section 9.4)
+  // the foundation layer's own plans (its Azure code: FACTS-R8 section 15)
   [/^foundation-plan-/, w("stack.foundation") + " · plan"],
   [/^sample-foundation-plan-/, w("stack.foundation") + " · plan"],
   [/^check-config-/, "ci / config keys match the layers"],
@@ -553,8 +553,8 @@ const BANNED = [
   // Version 7 (design/ROUND8-V7-PLAN.md 3: the build's banned list): whole words; "endpoint" only in
   // prose (a `databricks_sql_endpoint` in backticks is code and passes)
   "lab", "lamp", "break-glass", "point it back", "point the stack", "read at", "endpoint",
-  // (D113, the owner, 2026-12-04, at "Left out gives 1": "This language is confusing"): say what is
-  // missing in a full sentence ("an entry with no `max_clusters`", "a setting that is not set")
+  // (D119, first shipped as D113, the owner, 2026-12-04, at "Left out gives 1": "This language is confusing"):
+  // say what is missing in a full sentence ("an entry with no `max_clusters`", "a setting that is not set")
   "left out", "leave it out", "leave the option out",
 ];
 // phrases that are allowed inside a backtick code span (they are banned only in prose)
@@ -1620,7 +1620,8 @@ if (anyModel && !arg("only", "")) {
         if (!g.reached) newError(`goals: goal ${g.n} is never reached (a model entry { at, goal: ${g.n} })`);
       }
       const lens = gl.goals.map((g) => g.steps);
-      const want = [8, 10, 9]; // (D109: chapter 1 gains path.3, how you know the entry is right)
+      const want = [8, 12, 9]; // (D117: chapter 2 gains the module's own step, job.5, and its release, job.7)
+      // was [8, 10, 9]: (D109: chapter 1 gains path.3, how you know the entry is right)
       // was [7, 10, 9]: (D72, D74: chapter 3 gains merge.2, the plan lines that are not yours, and merge.3, a failed run)
       // was [7, 10, 7]: // (Version 8: chapter 2 has the map of where a feature goes and the growth as steps of their own)
       if (gl.goals.length === 3 && gl.goals.every((g) => g.card && g.reached) && lens.some((n, k) => n !== want[k])) warn("other", `goals: the chapters are ${lens.join(", ")} steps after their cards; OUTLINE.md's are ${want.join(", ")}`);
@@ -1699,7 +1700,10 @@ if (anyModel && !arg("only", "")) {
           if (c.options.length < 3 || c.options.length > 8) newError(`check ${id}: a spot question has 3 to 8 lines, not ${c.options.length}`);
           if (c.show) newError(`check ${id}: a spot question's lines stand in their file's order: no "show"`);
           for (const op of c.options) if (op.length > 72) newError(`check ${id}: line "${op.slice(0, 30)}…" is ${op.length} characters; at most 72`);
+          // (D118) from: the place each line is from, one for every line or none (short: it stands over its line)
+          if (c.from && (c.from.length !== c.options.length || !c.from.every((t) => typeof t === "string" && t.trim() && t.length <= 30))) newError(`check ${id}: "from" names the place of every line (${c.options.length} of them), each at most 30 characters`);
         } else {
+          if (c.from) newError(`check ${id}: "from" is for a spot question's lines`);
           if (c.options.length !== 3) newError(`check ${id}: three options, not ${c.options.length}`);
           for (const op of c.options) if (op.length > 28) newError(`check ${id}: option "${op}" is ${op.length} characters; at most 28`);
         }

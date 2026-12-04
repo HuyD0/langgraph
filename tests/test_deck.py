@@ -79,7 +79,7 @@ def test_the_committed_page_is_what_the_build_makes():
 
 def test_a_canary_set_of_words_replaces_every_word_a_viewer_reads(tmp_path):
     """Every value a made-up code, so any default word left in a file's title or path was never a token.
-    (``main.tf`` is a file name, never a word.)"""
+    (``main.tf`` and the ``file.*`` words are file names: a file's own title keeps its real name.)"""
     # each the length of its default, so every length budget the build checks stays the same
     canary = {k: "./" if k == "drill.link" else ("ZZ" + "abcdefghijklmnopqrstuvwxyz"[i] + "x" * len(v))[: max(3, len(v))] for i, (k, v) in enumerate(WORDS.items())}
     (tmp_path / "words.json").write_text(json.dumps(canary), encoding="utf-8")
@@ -93,7 +93,8 @@ def test_a_canary_set_of_words_replaces_every_word_a_viewer_reads(tmp_path):
     start = page.index("window.__DECK_SOURCES=") + len("window.__DECK_SOURCES=")
     sources, _ = json.JSONDecoder().raw_decode(page[start:])
     assert sources, "the page embeds no sources"
-    defaults = [v for k, v in WORDS.items() if k != "drill.link"]
+    # "file.*" words are file names (like main.tf): a file's own title keeps its real name
+    defaults = [v for k, v in WORDS.items() if k != "drill.link" and not k.startswith("file.")]
     left = []
     for key, rec in sources.items():
         for field in ("title", "short", "display", "tag", "cmd"):

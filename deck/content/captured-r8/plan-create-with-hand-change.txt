@@ -1,4 +1,4 @@
-# terraform test -verbose -test-directory=plans -filter=plans/create-with-hand-change.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 347-413 of example/_capture/raw/plan-create-with-hand-change.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/create-with-hand-change.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 343-409 of example/_capture/raw/plan-create-with-hand-change.log, unchanged.
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   + create
@@ -6,7 +6,7 @@ plan. Resource actions are indicated with the following symbols:
 
 Terraform will perform the following actions:
 
-  # databricks_sql_endpoint.team["dev-data-science"] will be created
+  # module.workspace.databricks_sql_endpoint.team["dev-data-science"] will be created
   + resource "databricks_sql_endpoint" "team" {
       + auto_stop_mins            = 10
       + cluster_size              = "2X-Small"
@@ -48,7 +48,7 @@ Terraform will perform the following actions:
         }
     }
 
-  # databricks_sql_endpoint.team["dev-shared"] will be updated in-place
+  # module.workspace.databricks_sql_endpoint.team["dev-shared"] will be updated in-place
   ~ resource "databricks_sql_endpoint" "team" {
       ~ auto_stop_mins            = 0 -> 10
         id                        = "0000000000000001"

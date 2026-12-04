@@ -12,5 +12,8 @@
   "stack.service": "dev-databricks-service",
   "stack.foundation": "dev-databricks-foundation",
   "stack.admin": "spacelift-admin-wrapper",
+  "file.parsing": "config.tf",
+  "file.module.inputs": "variables.tf",
+  "file.module.warehouses": "warehouses.tf",
   "drill.link": "./#track-platform"
 }

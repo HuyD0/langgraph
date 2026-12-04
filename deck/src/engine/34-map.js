@@ -36,9 +36,9 @@
 //                  that fades). Two red rings grow round it only when a plan on the same step is what
 //                  shows it: nothing on the platform raises the drift or an unrun merge
 //                  places: runbook config analytics none
-//   grow <place>   the warehouse's clusters: small pips grow by it, then shrink back (job.10)
+//   grow <place>   the warehouse's clusters: small pips grow by it, then shrink back (job.12)
 //   reach prod     a faint dotted line from the runbook repo, through the dial, to production: every
-//                  environment's next run takes the runbook repo's main. "~nochange" (job.8: the
+//                  environment's next run takes the runbook repo's main. "~nochange" (job.10: the
 //                  default keeps its plan at No changes) or "~unchecked" (merge.0: it goes out in
 //                  whatever run comes next); the bigger map says which
 //   "@0.3-0.6" after a beat: when in the step it plays (default: the beats share 0.2 to 0.8 in
@@ -157,7 +157,7 @@ const WARD = { yard: [242, 44, 64, 34], analytics: [246, 43, 25, 21], shared: [2
 // the places of the big map, with their line (a tap on a phone shows it under the map)
 const NAMES = {
   config: ["__DECK_REPO_CONFIG_TITLE__", "what each environment has: your entry goes here"],
-  runbook: ["__DECK_REPO_RUNBOOK_TITLE__", "how it's made: the code every environment runs"],
+  runbook: ["__DECK_REPO_RUNBOOK_TITLE__", "reads each entry and hands it on: the code every environment runs"],
   admin: ["admin stack", "makes each stack and holds its settings; your team runs it"],
   service: ["service stack", "runs Terraform for __DECK_ENV_DEV__: plan, then apply"],
   record: ["the record", "Terraform's state, in Azure: what it made, and what the next plan reads back"],
@@ -404,7 +404,7 @@ function makeInst(big) {
     '<ellipse class="mp-ward" cx="0" cy="0" rx="10" ry="10" pathLength="100"/>' +
     // production's line at a runbook merge (dotted: dashed means planned in this deck)
     '<path class="mp-reach" d="' + REACH_D + '"/>' +
-    // cluster pips (job.10)
+    // cluster pips (job.12)
     '<g class="mp-pips">' + [0, 1, 2].map((i) => '<circle data-n="' + i + '" cx="' + (PT.analytics[0] - 7 + i * 7) + '" cy="' + (PT.analytics[1] - 15) + '" r="2.4"/>').join("") + "</g>" +
     // your change
     (big ? '<g class="mp-dot"><circle class="halo" r="8.5"/><circle class="core" r="5.2"/></g>' : '<g class="mp-dot"><circle class="halo" r="13"/><circle class="core" r="8"/></g>') +

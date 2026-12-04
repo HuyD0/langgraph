@@ -5,8 +5,8 @@ tests/warehouses.tftest.hcl... in progress
 
 Error: Test assertion failed
 
-  on tests/warehouses.tftest.hcl line 56, in run "name_is_env_then_entry":
-  56:     condition     = databricks_sql_endpoint.team["dev-data-science"].name == "data-science-dev"
+  on tests/warehouses.tftest.hcl line 62, in run "name_is_env_then_entry":
+  62:     condition     = keys(local.warehouses)[0] == "data-science-dev"
     ├────────────────
     │ Diff:
     │ --- actual
@@ -17,9 +17,8 @@ Error: Test assertion failed
 
 A warehouse must be named <env>-<entry>.
   run "size_and_auto_stop_pass_through"... pass
-  run "auto_stop_zero_is_refused"... pass
 tests/warehouses.tftest.hcl... tearing down
 tests/warehouses.tftest.hcl... fail
 
-Failure! 3 passed, 1 failed.
+Failure! 2 passed, 1 failed.
 [exit code 1]

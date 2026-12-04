@@ -40,14 +40,15 @@
         cine: { keys: [[0, "mapOut"], [0.76, "mapOut"], [0.94, "mapIn", "push"]], bars: [0, 1] },
         // (D107) five, not ten: chapter 3's went to rename.2. Your first solo feature, from the ask to prod:
         // how the repos connect, how far a change reaches, the runbook merge, which check catches what, prod
-        check: ["F12", "F10", "F9", "F11", "F2"],
+        check: ["F13", "F10", "F9", "F11", "F2"], // (D117) F13, the three-repo order, in F12's place
         checkHard: ["H21", "H22", "H24", "H23", "H25"],
         ticket: "your first solo feature: a new option, from the ask to prod.",
         card: {
           kind: "final",
           title: "Mission complete.",
           // (deck 7 round 2) the mission's two tasks are said done, before what you can now do
-          last: "The data science team has its warehouse, and it adds clusters when it's busy. Now you can change the platform safely.",
+          // (D117) what you can now do alone: carry a change through all three repos
+          last: "The data science team has its warehouse, and it adds clusters when it's busy. Now you can carry a change through all three repos, safely.",
           // (Version 12, D51 point 3) the way into Go deeper (60-deeper.js); its minutes are computed
           deeper: "What the provider sends to Databricks, and how to read a run. Optional, about 3 minutes.",
         },

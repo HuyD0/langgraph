@@ -1,5 +1,5 @@
 SAMPLE OUTPUT: written by hand in Terraform's own format; Terraform cannot print apply lines without a workspace. Stands for: terraform apply of the confirmed plan in plan-create.txt.
-databricks_sql_endpoint.team["dev-data-science"]: Creating...
-databricks_sql_endpoint.team["dev-data-science"]: Creation complete after 9s [id=0000000000000002]
+module.workspace.databricks_sql_endpoint.team["dev-data-science"]: Creating...
+module.workspace.databricks_sql_endpoint.team["dev-data-science"]: Creation complete after 9s [id=0000000000000002]
 
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.

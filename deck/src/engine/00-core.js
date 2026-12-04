@@ -204,7 +204,7 @@ D.moods = {
   // (a lavender floor washed the grounding out): the floor stays dark, the grid at bone 8%
   morning:    mood(["#1d1b2e", "#100f1c", "#0a0913"], 0.30, "#0c0b14", [60, 260], "#12111b", ["#cdc9de", 0.06], ["#cdc9de", 0.08], [1, 4],   ["#fff0e0", 3.2], [-12, 11, 8],  ["#c8c8ec", 1.05], ["#34d8c4", 0.40], 1.10, ["#e8e4f4", 0.10, 40, 0.04, 0.02, 0], { lift: 0.15 }),
   // (Version 7) the light changing inside a step (Deck.world.moodBlend, 05-place.js o.light):
-  //   afternoon  job.8: the same week's afternoon, a low warm sun from the right, the yard golden
+  //   afternoon  job.10: the same week's afternoon, a low warm sun from the right, the yard golden
   //   deepnight  manual.0: the night deepening towards 03:00, darker and bluer than night; the fill
   //              light keeps a warehouse's front and the counter readable
   afternoon:  mood(["#0b0805", "#1f150d", "#4a2f1a"], 0.55, "#120e0b", [40, 170], "#17120f", ["#6e5644", 0.50], ["#b08a70", 0.40], [1, 4],   ["#ffcf9a", 3.2], [14, 8, 6],   ["#e0c8b0", 1.00], ["#d89a6a", 0.85], 1.12, ["#f4dcc0", 0.18, 90, 0.02, 0.06, 0]),

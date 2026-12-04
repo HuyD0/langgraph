@@ -462,10 +462,10 @@
         camFrom: "renameFrom",
         zone: "spacelift",
         dur: 16,
-        // (D107) chapter 3's questions, here as chapter 2's sit on job.10 (its own sheet, once the
+        // (D107) chapter 3's questions, here as chapter 2's sit on job.12 (its own sheet, once the
         // picture has played): the week on call, in its order. The final card keeps five
         check: ["F4", "C3.4", "C3.1", "C3.2", "C3.5", "F6"],
-        checkHard: ["H19", "H10", "H15", "H20", "H11"],
+        checkHard: ["H19", "H10", "H15", "H20", "H11", "H28"], // (D117) H28: a module release that renames with no `moved` block
         ticket: "a week on call: surprises in the plans, then calls to make.",
       },
     ],

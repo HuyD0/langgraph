@@ -150,33 +150,50 @@
         // a careful newcomer makes them: start from an entry that works (a start, not proof); look its
         // keys up where they are written, in the runbook repo's code, the one place that reads an entry
         // (example/before/runbook-repo/stack-types/databricks-service/config.tf: lines 33 and 34 read the
-        // two keys, 52 and 59 say what each allows; `max_clusters` comes in chapter 2); then run the
-        // config check yourself, before the pull request (example/config-repo/scripts/check_config.py, as
-        // its own first lines say to run it; what it printed: content/captured-r8/check-config-entry-pass.txt)
+        // two keys; `max_clusters` comes in chapter 2); then run the config check yourself, before the
+        // pull request (example/config-repo/scripts/check_config.py, as its own first lines say to run
+        // it; what it printed: content/captured-r8/check-config-entry-pass.txt)
+        // (D115) what each value allows is no longer in that file: the runbook code hands each entry to
+        // the workspace module, and the rules are the module's (example/before/module-repo/variables.tf,
+        // the module at v0.2.1: lines 58 and 65 are the rules' own words)
         // (the headline asks, and the step's move answers: tap the line, look it up)
         words: "How do you know the entry is right?",
         objective: "Look up the entry's keys, then check it",
-        // (what the move brings: where the keys are written, and where they are not)
-        caption: "Keys live in the __DECK_REPO_RUNBOOK_TITLE__. The __DECK_REPO_MODULE_TITLE__ builds the workspace.",
+        // (what the move brings: where the keys are read, and where the rules for their values are.
+        // D115: it read "Keys live in the runbook repo. The module repo builds the workspace.")
+        caption: "The __DECK_REPO_RUNBOOK_TITLE__ reads each key. The __DECK_REPO_MODULE_TITLE__ holds its rules.",
         // (the first sentence is the three moves. The check reads names only: `size: Tiny` passes it, and
         // the code's rule stops the plan with its own message; run on the example, FACTS-R8 section 13)
-        note: "Copy an entry that works, look up its keys in the __DECK_REPO_RUNBOOK_TITLE__'s code, then run the config check. A copy is a start, not proof. The check refuses a key no code reads; the plan refuses a wrong value.",
+        // (D117) the look-up has two places, and the note names both by their files: the keys in the runbook
+        // repo's parsing code, the rules for their values in the module repo's file of inputs (at the
+        // version the runbook code asks for: the screen's row says so)
+        // (the first sentence is the three moves, as it was: a phone shows it alone. What the check cannot do
+        // is on the check's own screen: it reads names only, a wrong value passes it, the plan refuses it)
+        note: "Copy an entry that works, look up its keys and their rules, then run the config check. Keys are in the __DECK_REPO_RUNBOOK_TITLE__'s `__DECK_FILE_PARSING__`; rules, in the __DECK_REPO_MODULE_TITLE__'s `__DECK_FILE_MODULE_INPUTS__`, at the version in use.",
         mood: "desk",
         cam: "lookup",
         zone: "github",
         dur: 12,
         term: [{
           // (D109) here, where its code is first read; path.5 says what the code does with the entry
+          // (D116) one verb for each repo: this one's code reads an entry and hands it on, the module
+          // repo's makes the warehouse (it read "says how each thing is made", beside "makes each
+          // warehouse": a newcomer could not say which of the two repos makes one)
           word: "__DECK_REPO_RUNBOOK_TITLE__",
-          means: "the repo whose code says how each thing is made; every environment, prod included, runs the same code",
+          means: "the repo whose code reads each entry and hands it on to be made; every environment, prod included, runs the same code",
         }, {
           // (D110) here, where the caption first names it (it was job.2's, two steps after chapter 1's
           // card offers it as an answer). Said without "module", which job.2 still teaches
+          // (D115) it makes each warehouse now, and holds the rules: it said "builds a workspace itself:
+          // its network, its storage. Nothing about warehouses is in it"
+          // (D116) without "used at a version": the story needs versions in chapter 2, where job.2's
+          // "module" says "reuses at a version"
           word: "__DECK_REPO_MODULE_TITLE__",
-          means: "the repo whose code builds a workspace itself: its network, its storage. Nothing about warehouses is in it",
+          // (D118) and what a version is, once, before path.3's and path.5's notes use the word
+          means: "the repo whose code makes each warehouse and holds the rules for its values. Runbook code uses one fixed, numbered copy of it: a version",
         }, {
           word: "key",
-          means: "the name before the colon in a YAML line, like `size`; an entry may use only the keys the runbook code reads",
+          means: "the name before the colon in a YAML line, like `size`. The runbook code names each key an entry may use, and its value when an entry has none",
         }, {
           // (D109) here, where you first run it; it was path.4's (the pull request runs it again)
           word: "config check",
@@ -221,12 +238,18 @@
         },
       },
       {
-        words: "The __DECK_REPO_RUNBOOK_TITLE__'s code says how warehouses are made.",
+        // (D116) what this code does with the entry, in the codex's verb: it reads it and hands it on
+        // (it read "says how warehouses are made", over a row that said the module repo's file
+        // "makes each warehouse": two repos each said to make it). The note's first sentence says to whom
+        words: "The __DECK_REPO_RUNBOOK_TITLE__'s code reads the entry and hands it on.",
         objective: "Watch: which code reads the entry",
         map: ["go service"], // the minimap (34-map.js, D54)
         caption: "HCL, Terraform's language. Same code in every environment, prod too.",
         // (D106) who watches what, planted once: chapter 2 and the runbook merges lean on it
-        note: "__DECK_ENV_DEV_CAP__'s service stack, in Spacelift, runs this code; it reads the `data-science` entry from the YAML. Stacks watch the __DECK_REPO_CONFIG_TITLE__ and copy this code in at each run. You don't change it today.",
+        // (D117) and the third repo's tie, in the same sentence: this code uses the module repo's at a set version
+        // (D118) what a version is, in the sentence a phone shows; and what you change: only the entry
+        // ("Today you change neither" read as the config repo and this code, and the entry is in the config repo)
+        note: "__DECK_ENV_DEV_CAP__'s service stack runs this code: it hands the `data-science` entry to the __DECK_REPO_MODULE_TITLE__'s code, at a set version (a fixed copy). Stacks watch the __DECK_REPO_CONFIG_TITLE__ and copy this code in each run. You change only the entry.",
         mood: "spacelift",
         cam: "meet",
         camFrom: "github",
@@ -354,7 +377,8 @@
       }
       if (b === 3) {
         // (D109) is the entry right? The entry you wrote stands beside the code that reads it, the
-        // runbook repo's, whose lines are on the screen. Your tap looks the keys up: each of the entry's
+        // runbook repo's, whose lines are on the screen (D115: with the module repo's two rules under
+        // them). Your tap looks the keys up: each of the entry's
         // two lines reaches the socket that reads it and seats (cause: the look-up; effect: both keys
         // are ones the code reads). Then the config check runs on your own computer: its command,
         // typed, and what it printed (the screen changes to it once both keys have seated). One motion
@@ -376,16 +400,23 @@
         o.pin(1, "size", k1);
         o.pin(2, "auto_stop_mins", k2);
         if (!check) {
-          // the real lines: 33 and 34 read the entry's two keys; 52 and 59 are the rules' own words
-          // for what each allows (the plan prints them when a value is refused)
+          // the real lines: 33 and 34 of the runbook code read the entry's two keys. (D115) The rules
+          // for their values are the module repo's: lines 58 and 65 of its variables.tf, at the version
+          // the runbook code asks for (v0.2.1), are the rules' own words (the plan prints them when a
+          // value is refused). Each file is named over its own lines, at every size: the title is the
+          // runbook repo's file, and a row of its own names the module repo's (D116: a phone's title
+          // read "config.tf · the module repo's rules", one file's name over four lines of two files,
+          // in one gutter of line numbers)
           const lit = k2 >= 1 ? 4 : k1 >= 1 ? 2 : after > 0 ? 1 : 0;
-          o.screen.show(SCR.editor({ source: "service-config-before", range: [[33, 34], [52, 52], [59, 59]], phone: [33, 34, 52, 59],
-            dim: [52, 59].filter(() => lit < 4), tree: false, above: false, squeeze: true,
+          o.screen.show(SCR.editor({ source: "service-config-before", range: [33, 34], phone: [33, 34],
+            tree: false, above: false, squeeze: true,
             gloss: ph ? undefined : { 33: lit >= 1 ? "reads `size` from your entry" : "", 34: lit >= 2 ? "reads `auto_stop_mins`" : "" },
-            // (a wide screen keeps one row a rule; a phone shows each from its key's name on)
-            trim: { 52: "2X-Small, X-Small,", 59: "between 1 and 120." },
-            cut: { 52: "size must be", 59: "auto_stop_mins must" }, clip: { 52: "2X-Small,", 59: "1 and 120." }, rows: { 59: 2 },
-            title: "__DECK_REPO_RUNBOOK_TITLE__'s code · stack-types/databricks-service/config.tf", titlePhone: "__DECK_REPO_RUNBOOK_TITLE__'s code · config.tf" })).from("repo.code");
+            more: [{ source: "module-variables-before", lines: [[58, 58], [65, 65]], phone: true, dim: lit < 4,
+              head: ph ? "__DECK_REPO_MODULE_TITLE__ · variables.tf:" : "__DECK_REPO_MODULE_TITLE__ · variables.tf at v0.2.1, the version the runbook code asks for · the rules:",
+              // (a wide screen keeps one row a rule; a phone shows each from its key's name on)
+              trim: { 58: "2X-Small, X-Small,", 65: "between 1 and 120." },
+              cut: { 58: "size must be", 65: "auto_stop_mins must" }, clip: { 58: "2X-Small,", 65: "1 and 120." }, rows: { 65: 2 } }],
+            title: "__DECK_REPO_RUNBOOK_TITLE__'s code · stack-types/databricks-service/config.tf", titlePhone: "__DECK_REPO_RUNBOOK_TITLE__ · config.tf" })).from("repo.code");
           point(o, s, AT, "line-33", after);
         } else {
           // the check: its command typed, then what it printed (nothing more moves in the picture: both
@@ -397,9 +428,11 @@
             also: { source: "check-config-entry-typo", from: "unknown key", lead: "a misspelt key, `auto_stop_min`, would fail it:" },
             say: ["it reads names only: a wrong value passes it, and the plan refuses it",
               "it runs again on your pull request; then read the plan: `1 to add`, the name you expect"],
-            // (a phone: one short line, so the docked screen keeps the height of the code before it;
-            // the next step says the check runs again on the pull request)
-            sayPhone: "names only: the plan refuses a wrong value" })).from(null);
+            // (a phone: one line of the two, so the docked screen keeps the height of the code before it;
+            // the next step says the check runs again on the pull request. D116: the whole sentence,
+            // with its subject: the code before it is one row taller, the row that names the module
+            // repo's file)
+            sayPhone: "it reads names only: a wrong value passes it, and the plan refuses it" })).from(null);
         }
         return;
       }
@@ -440,15 +473,28 @@
         // off the subject, is not named here; the admin stack keeps its short name (its ⊕ says the rest)
         o.label("service", p > 0.56 ? "service stack · read your entry and the code" : 0).label("admin", p > 0.86 ? "admin stack · makes stacks" : 0);
         if (!o.isPhone()) o.label("config", p > 0.2 && p < 0.6 ? "__DECK_REPO_CONFIG_TITLE__ · your entry" : 0);
-        if (!o.isPhone()) o.label("code", p > 0.6 ? "__DECK_REPO_RUNBOOK_TITLE__ · how it's made" : 0);
-        // (review E1) line 163 too: one cluster for every entry, whatever it says (chapter 2 starts here)
-        const L = [158, 160, 161, 163, 164], phone = o.isPhone();
+        if (!o.isPhone()) o.label("code", p > 0.6 ? "__DECK_REPO_RUNBOOK_TITLE__ · reads entries" : 0);
+        // (D115) the runbook code's own lines, as they are in chapter 1: config.tf reads every entry
+        // (31), names it (32) and reads its two keys (33, 34); main.tf hands the result to the module
+        // repo's code (147), which makes each warehouse. (review E1) and one cluster for every entry,
+        // whatever it says, where chapter 2 starts: that line is the module repo's now (warehouses.tf
+        // line 10, at v0.2.1), under a row that names its file
+        // (D116) a phone too: it said "main.tf hands them on:", to nobody, and the one cluster, the
+        // cause of chapter 2's ticket, was on a wide screen alone. A phone's rows are the two keys
+        // read, the line that hands them to the module repo, and that repo's line with its one
+        // cluster; the name's line (32) gives its two rows to it (path.2 and path.7 say the name)
+        const L = [31, 32, 33, 34, 147], phone = o.isPhone();
         const gloss = phone
-          ? { 158: "every entry", 160: "__DECK_ENV_DEV__ + its name", 161: "its size", 163: "always 1 cluster", 164: "its auto stop" }
-          : { 158: "for every entry under `warehouses:`", 160: "one warehouse: __DECK_ENV_DEV__ plus the entry's name", 161: "its size from the entry", 163: "always one cluster, whatever the entry says", 164: "its auto stop from the entry" };
-        o.screen.show(SCR.editor({ source: "example/before/runbook-repo/stack-types/databricks-service/main.tf", range: phone ? [[158, 158], [160, 161], [163, 164]] : [[157, 158], [160, 161], [163, 164]],
-          dim: L.filter((n, i) => i >= lit).concat([157]), gloss, foot: null, tree: false, above: false, squeeze: true,
-          title: "__DECK_REPO_RUNBOOK_TITLE__'s code · HCL · stack-types/databricks-service/main.tf", titlePhone: "__DECK_REPO_RUNBOOK_TITLE__'s code · HCL" })).from("repo.code");
+          ? { 33: "its size", 34: "its auto stop" }
+          : { 31: "for every entry under `warehouses:`", 32: "one warehouse: __DECK_ENV_DEV__ plus the entry's name", 33: "its size from the entry", 34: "its auto stop from the entry" };
+        o.screen.show(SCR.editor({ source: "service-config-before", range: [31, 34], phone: [33, 34],
+          dim: L.filter((n, i) => i >= lit), gloss, foot: null, tree: false, above: false, squeeze: true,
+          trim: { 31: "for entry, w in" },
+          more: [
+            { source: "service-main-before", lines: [147], phone: true, dim: lit < 5, head: phone ? "main.tf hands them to the __DECK_REPO_MODULE_TITLE__:" : "main.tf hands them to the __DECK_REPO_MODULE_TITLE__'s code:" },
+            { source: "module-warehouses-before", lines: [10], phone: true, dim: lit < 5, head: phone ? "__DECK_REPO_MODULE_TITLE__ · warehouses.tf:" : "__DECK_REPO_MODULE_TITLE__ · warehouses.tf, which makes each warehouse:", gloss: { 10: phone ? "always 1 cluster" : "always one cluster, whatever the entry says" } },
+          ],
+          title: "__DECK_REPO_RUNBOOK_TITLE__'s code · HCL · stack-types/databricks-service/config.tf", titlePhone: "__DECK_REPO_RUNBOOK_TITLE__'s code · HCL" })).from("repo.code");
         return;
       }
       if (b === 6) {

@@ -3,7 +3,7 @@
 // A step carries its checks by id (Deck.checks, 05-model.js): check: ["C1.1", "C1.2"]. They are
 // drawn as one block, one question at a time:
 //   - on a chapter card (job.0): inside the card's sheet, under the Done row;
-//   - on a story step (job.10, rename.2; Go deeper's deep.7): its own bottom sheet, once the step's
+//   - on a story step (job.12, rename.2; Go deeper's deep.7): its own bottom sheet, once the step's
 //     picture has played (S.p 1);
 //   - on the final card (end.0): the final check's five, in place of the goals' rows, which come once
 //     the block is done or skipped, with "Steps worth another look" under them (never a count: D107).
@@ -86,7 +86,7 @@
       localStorage.setItem(KEY, JSON.stringify({ picks: known(keep(CK.picks)), done: keep(CK.done) }));
     } catch (e) {}
   }
-  // (D109) a block is kept under its step's name ("job.10"): when steps have moved since this
+  // (D109) a block is kept under its step's name ("job.12"): when steps have moved since this
   // browser kept it (Deck.stepMoves), the page brings each name forward once as it opens
   // (90-boot.js), here for the blocks finished. now(key) gives today's name. The answers
   // themselves are kept under the questions' ids, which never move
@@ -240,7 +240,10 @@
         // (D105) never wrapped: each keeps its indentation, its marks tinted
         // (D111) an option that is a name (a check, a tool, a stack, a repo) carries a second line:
         // what that thing is or looks at, so the learner reasons from it instead of recalling the name
-        const words = c.spot ? "<code>" + tint(t) + "</code>" : c.sub ? '<span class="ck-o">' + rich(t) + '</span><span class="ck-sub">' + rich(c.sub[j] || "") + "</span>" : rich(t);
+        // (D118) a spot question whose lines come from several places says each line's place over it
+        // (c.from, one for each line: "the entry", "runbook code · main.tf"), as the deck's screens do
+        const from = c.spot && Array.isArray(c.from) && c.from[j] ? '<span class="ck-from">' + esc(c.from[j]) + "</span>" : "";
+        const words = c.spot ? (from ? '<span class="ck-ln">' + from + "<code>" + tint(t) + "</code></span>" : "<code>" + tint(t) + "</code>") : c.sub ? '<span class="ck-o">' + rich(t) + '</span><span class="ck-sub">' + rich(c.sub[j] || "") + "</span>" : rich(t);
         return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + words + "</button></li>";
       })
       .join("");
@@ -389,7 +392,7 @@
     CK.pos[key] = Math.max(0, n - 1);
   }
 
-  // ---- the story step's sheet (job.10, rename.2) ----
+  // ---- the story step's sheet (job.12, rename.2) ----
   // (D108) the line a sheet leaves on its step once it was passed with questions left: skipped (none
   // answered) or not finished, with Take it, as the final card's line says it. Nothing counts
   function leftHtml(key, ids) {
@@ -613,7 +616,7 @@
         document.body.classList.add("has-cksheet");
       }
       // (V9 final, art MUST-FIX 1) a wide screen: the sheet stands clear above the narration where the
-      // two would meet (job.10, deep.7: it covered the narration's first line)
+      // two would meet (job.12, deep.7: it covered the narration's first line)
       let lift = "";
       const note = document.getElementById("note");
       // (D108) the one line a passed sheet leaves stands above the narration on a phone too (the
@@ -852,7 +855,7 @@
   // Space, Enter or Right brings its first question into view and gives it the keyboard, once a
   // visit; the next press goes on. The question itself takes the keyboard, not an option, so one
   // more Space never picks an answer by accident. True when it took the key press
-  // (D108) the same on a story step with a sheet (job.10, rename.2): the sheet comes up for it, even
+  // (D108) the same on a story step with a sheet (job.12, rename.2): the sheet comes up for it, even
   // before the step's picture has played
   UI.checkOffer = function () {
     const sc = D.current(), b = D.state.beat, beat = beatOf(sc, b);

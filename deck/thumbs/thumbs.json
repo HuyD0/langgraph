@@ -3,47 +3,47 @@
     "deep": {
       "file": "60-deeper.js",
       "beats": 8,
-      "hash": "0659c9c7c443"
+      "hash": "f12da27b2872"
     },
     "end": {
       "file": "50-end.js",
       "beats": 1,
-      "hash": "7c41c1cfbcf4"
+      "hash": "5e1f3718bad4"
     },
     "job": {
       "file": "30-feature.js",
-      "beats": 11,
-      "hash": "04c419098c6b"
+      "beats": 13,
+      "hash": "b1472a64c374"
     },
     "manual": {
       "file": "40-mistakes.js",
       "beats": 2,
-      "hash": "2e67421fde39"
+      "hash": "bc2aa9fd3559"
     },
     "merge": {
       "file": "40-mistakes.js",
-      "beats": 2,
-      "hash": "2e67421fde39"
+      "beats": 4,
+      "hash": "bc2aa9fd3559"
     },
     "mission": {
       "file": "10-mission.js",
       "beats": 1,
-      "hash": "6df7ba7ec379"
+      "hash": "284180770552"
     },
     "path": {
       "file": "20-path.js",
       "beats": 9,
-      "hash": "06ac5d8278e2"
+      "hash": "ddddcbb2026c"
     },
     "rename": {
       "file": "40-mistakes.js",
       "beats": 3,
-      "hash": "2e67421fde39"
+      "hash": "bc2aa9fd3559"
     },
     "trouble": {
       "file": "40-mistakes.js",
       "beats": 1,
-      "hash": "2e67421fde39"
+      "hash": "bc2aa9fd3559"
     }
   }
 }

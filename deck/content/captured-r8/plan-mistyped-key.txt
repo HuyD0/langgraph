@@ -1,4 +1,4 @@
-# terraform test -verbose -test-directory=plans -filter=plans/mistyped-key.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 1). This is the output of run "plan", lines 347-354 of example/_capture/raw/plan-mistyped-key.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/mistyped-key.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 1). This is the output of run "plan", lines 343-350 of example/_capture/raw/plan-mistyped-key.log, unchanged.
 Error: Unsupported attribute
 
   on config.tf line 31, in locals:
