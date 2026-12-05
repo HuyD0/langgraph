@@ -2503,7 +2503,8 @@ function decorate(P, off) {
           e.preventDefault();
           // a label | value row is named by its label ("the file"), not by its whole line
           // (deck 7: a check row is named by its check's name, not "✓config checkpassed")
-          const lab = c.querySelector(":scope > .sc-lbl") || c.querySelector(".sc-cn");
+          // (D132) and a numbered card's row by its bold name ("4 · Then, with your team: UAT, then prod")
+          const lab = c.querySelector(":scope > .sc-lbl") || c.querySelector(".sc-cn") || c.querySelector(".sc-cdn");
           const name = ((lab && lab.textContent.trim()) || c.textContent || "").replace(/\u2295/g, "").replace(/\s+/g, " ").trim();
           if (D.ui && D.ui.peek) D.ui.peek(name, c._deckX, { el: c });
         };

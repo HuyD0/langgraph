@@ -1,4 +1,4 @@
-// 40-mistakes.js: Chapter 3, goal 3: your week on call, three mistakes and a failed run, each looked at by its layer (D125; trouble.0 to rename.2).
+// 40-mistakes.js: Chapter 3, goal 3: your week on call, three mistakes and a failed run, each looked at by its layer (D125; trouble.0 to rename.3: D131 adds Friday's look back).
 // Words: ROUND8-OVERVIEW.md section 8, exactly (Version 11). Pictures: design/ROUND8-VISUAL.md section 3.
 (() => {
   const U = Deck.util, PL = Deck.place;
@@ -66,7 +66,19 @@
           kind: "chapter",
           goal: 3,
           title: "Three mistakes and a failed run",
-          youll: "Each costs money or harms a warehouse a team uses. For each you'll find its layer, read the evidence and learn to prevent it. A red creature marks it.",
+          // (D131) what the last chapter did, one line, above the title; the main quest ends there
+          recap: "`dev-data-science` now adds up to 3 clusters when busy: your main quest is done.",
+          // (D132) the quest done, the card says what follows and why: a label, quieter than a ticket's blue
+          // (the week on call is no ticket); "Each problem", since the label now stands between the title and it
+          quest: "Next: your week on call.",
+          // (D135) three mistakes and one skill, said as they are: a mistake costs money or harms a
+          // warehouse and the creature marks it; the failed run (merge.3) does neither (it stopped while
+          // planning, and no creature stands on it), and what it teaches is reading its log. It said "Each
+          // problem costs money ... A red creature marks it", of all four
+          // (D137) "can": Monday's merge cost nothing yet (a later run could carry it unread); and every
+          // "it" names its thing (D113: "learn to prevent it" stood after "a failed run's log"). "Its fix"
+          // is Friday's word ("four problems, four fixes")
+          youll: "A mistake can cost money or harm a warehouse; a red creature marks it. You'll read a failed run's log, and find each problem's layer and its fix.",
         },
       },
     ],
@@ -95,7 +107,8 @@
         words: "Monday: you merge a runbook change.",
         objective: "Predict what your runbook merge starts",
         // (D88) a ticket for the change, and the point said: what follows a code merge, not the tag
-        caption: "New ticket: tag each warehouse, so cost reports show it by name.",
+        // (D131) a side quest, never a second main ticket; its pay-off is Tuesday's cost by name (manual.1)
+        caption: "Side quest: tag each warehouse, so cost reports show it by name.",
         map: ["go runbook", "ping runbook", "reach prod~unchecked"], // the minimap (34-map.js, D54)
         note: "You tag each warehouse in the runbook code: a label, `warehouse = <its name>`. A small change; what matters is what follows. You merge, then go to lunch.",
         mood: "github",
@@ -111,7 +124,9 @@
           // on: which repo the stacks watch (path.6). It was left to recall ("In chapter 1, your merge
           // in the config repo started a tracked run"), and the codex's "tracked run: started by a merge"
           // pointed the other way
-          lead: "Your pull request just merged into the __DECK_REPO_RUNBOOK_TITLE__: a tag (a label for cost reports) on every warehouse. Stacks watch the __DECK_REPO_CONFIG_TITLE__, and start a run when it changes.",
+          // (D132) and the side quest is named here, where a short phone shows it (the caption that names it
+          // is hidden there while a step asks its question: style.css, body.has-predict #caption)
+          lead: "Side quest: you merged a tag (a label for cost reports) on every warehouse into the __DECK_REPO_RUNBOOK_TITLE__. Stacks watch the __DECK_REPO_CONFIG_TITLE__, and start a run when it changes.",
           q: "Which run does this merge start by itself?",
           clue: "Which repo do the stacks watch, and which repo did you merge into?",
           options: ["The service stack's run", "Every stack's run", "No run at all"],
@@ -176,7 +191,8 @@
         objective: "Find the line in the log that says what to fix",
         map: ["go service", "ping none"],
         caption: "When a run fails, its log says where it stopped and what to fix.",
-        note: "You set `dev-data-science` to stop sooner, and type `auto_stop_mins: 0` where you meant 10. The run stopped while planning, so nothing was changed. The block under `Error:` names the module's rule and says what to fix.",
+        // (D138) 5, not 10: the entry already says 10, so 10 would not stop it sooner
+        note: "You set `dev-data-science` to stop sooner, and type `auto_stop_mins: 0` where you meant 5. The run stopped while planning, so nothing was changed. The block under `Error:` names the module's rule and says what to fix.",
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
@@ -265,13 +281,13 @@
         const n = p < 0.08 ? 0 : p < 0.36 ? 1 : p < 0.64 ? 2 : 3;
         o.screen.show(SCR.card({ title: "after a failed run: what to do", tag: "an illustration", n, hot: p >= 0.86 ? 2 : undefined,
           rows: o.isPhone() ? [
-            { name: "1 · Write the 10 you meant.", t: "The rule allows 1 to 120.", id: "row-fix" },
+            { name: "1 · Write the 5 you meant.", t: "The rule allows 1 to 120.", id: "row-fix" },
             { name: "2 · Push the fix to your branch.", t: "A new run starts by itself.", id: "row-again" },
-            { name: "3 · Read the new plan.", t: "It changes auto stop to 10.", id: "row-plan" },
+            { name: "3 · Read the new plan.", t: "It changes auto stop to 5.", id: "row-plan" },
           ] : [
-            { name: "1 · Write the 10 you meant in your entry.", t: "Put `auto_stop_mins: 10` back; the module's rule allows 1 to 120.", id: "row-fix" },
+            { name: "1 · Write the 5 you meant in your entry.", t: "Put `auto_stop_mins: 5` where the 0 is; the module's rule allows 1 to 120.", id: "row-fix" },
             { name: "2 · Push the fix to your branch.", t: "A new run starts by itself; the failed run does not block it.", id: "row-again" },
-            { name: "3 · Read the new plan.", t: "It changes one setting on `dev-data-science`: auto stop to 10, in place.", id: "row-plan" },
+            { name: "3 · Read the new plan.", t: "It changes one setting on `dev-data-science`: auto stop to 5, in place.", id: "row-plan" },
           ],
           titlePhone: "a failed run: what to do" })).from(null);
         return;
@@ -344,7 +360,8 @@
         objective: "Watch: a change made outside the files",
         map: ["go none", "ping analytics"], // the minimap (34-map.js, D54)
         layer: "state",
-        note: "It was a click, not a change in a file. The file still says to stop after 10 idle minutes, so the warehouse has drifted from it. It runs all night.",
+        // (D138) Monday's pull request asks for 5 and is not merged yet: the file on `main` still says 10
+        note: "It was a click, not a change in a file. The file on `main` still says to stop after 10 idle minutes (your pull request for 5 isn't merged yet), so the warehouse has drifted. It runs all night.",
         mood: "night",
         cam: "night",
         zone: "databricks",
@@ -366,7 +383,10 @@
         map: ["plan analytics~drift:analytics", "ping none"], // the minimap (34-map.js, D54)
         layer: "state",
         prevent: "Change the entry, never the UI: drift detection is the net, not the habit.",
-        caption: "It cost $72.00 since Tue 09:00; with auto stop it would be $24.50.",
+        // (D131) Monday's side quest pays off: the tag puts the warehouse in the cost report by name
+        // (D132) a verb for each figure: the report shows what was billed; $24.50 is what auto stop would
+        // have cost (09:00 to 17:10, FACTS-R8 8.5.5), which no report shows
+        caption: "By its tag, the report shows $72.00; auto stop would have cost $24.50.",
         // (D94) the ⊕ line is gone (it lay on the developer once the step holds for the move): its fact is here
         note: "Overnight, Spacelift's drift detection planned the stack and flagged it as drifted. Ask who changed it (the audit log says) and why. If it was a mistake, a run puts 10 back; if it was wanted, change the file.",
         mood: "crosswind",
@@ -447,10 +467,12 @@
   Deck.place.stop({
     id: "rename",
     station: "rename",
-    stationName: "A rename",
-    title: "A rename",
+    // (D131) and Friday's look back at the week, its last step: the top line names both
+    stationName: "A rename, then Friday",
+    title: "A rename, then Friday",
     zone: "spacelift",
-    model: [{ at: 2, lamp: 4, goal: 3 }],
+    // (D131) the fourth light at the rename's fix; the chapter's goal at Friday's look back, its last step
+    model: [{ at: 2, lamp: 4 }, { at: 3, goal: 3 }],
     cams: CAMS,
     beats: [
       {
@@ -510,7 +532,8 @@
       {
         words: "Put the old name back in the __DECK_REPO_CONFIG_TITLE__.",
         objective: "See the old name put back, then check yourself",
-        map: ["go config", "go service", "plan yard", "ping none"], // the minimap (34-map.js, D54)
+        // (D132) timed as the run is, in the step's first 72% (the beats shared 0.2 to 0.8 of eighteen seconds)
+        map: ["go config@0.14-0.25", "go service@0.25-0.36", "plan yard@0.36-0.47", "ping none@0.47-0.58"], // the minimap (34-map.js, D54)
         caption: "The next plan says `No changes.`",
         layer: "state",
         prevent: "Never rename an entry. If you must, ask the team for a `moved` block.",
@@ -519,7 +542,9 @@
         cam: "fix",
         camFrom: "renameFrom",
         zone: "spacelift",
-        dur: 16,
+        // (D131) two seconds more: the run, then the fix's steps as a numbered card. (D132) Seven more: the
+        // card stands whole for about eight seconds before the check's sheet rises (on a phone it covers it)
+        dur: 25,
         // (D107) chapter 3's questions, here as chapter 2's sit on job.13 (its own sheet, once the
         // picture has played): the week on call, in its order. The final card keeps five
         // (D125) C3.6 and C3.7 in C3.4's place: read a failed run's log, and what an apply that fails
@@ -529,7 +554,26 @@
         // H15, H20 and H11 move to Go deeper's Hard sheet, so this one stays at six
         check: ["F4", "C3.6", "C3.7", "C3.1", "C3.5", "C3.8"],
         checkHard: ["H30", "H31", "H10", "H33", "H32", "H28"], // (D117) H28: a module release that renames with no `moved` block
-        ticket: "a week on call: surprises in the plans, a failed run, then calls to make.",
+        // (D131) "Practice": what the questions are about, never a new ticket
+        // (D132) "like the ones": C3.7 (a teammate's failed apply) and C3.8 (next month) are no event of the week
+        ticket: "questions on problems like the ones in your week on call.",
+      },
+      {
+        // (D131) NEW. Chapter 3 ends with its own look back before the final card (the content review's
+        // structural point 5; STORY.md part 3): Friday, the week's four problems on one card, each a light
+        // of the last ring, in the order they were met, with its day, its layer (Deck.ladder's names) and
+        // what you did. One idea: the same way of looking found each one. Nothing new is taught (no term),
+        // so the learner leaves the chapter with less to hold in mind, not more
+        words: "Friday: four problems this week, and each one's fix.",
+        objective: "Watch: your week on call, one line each",
+        caption: "Each time, finding its layer came first: Spacelift, Module, State.",
+        // (D132) the run that failed was that afternoon's pull request run (merge.3); the run started after
+        // the merge was read and confirmed (merge.1)
+        note: "Monday, your runbook merge started no run, and that afternoon your next pull request's run failed. Tuesday, a click in the UI turned off auto stop. Thursday, a rename nearly deleted `dev-data-science`.",
+        mood: "review",
+        cam: "fix",
+        zone: false,
+        dur: 14,
       },
     ],
     update(s, o) {
@@ -597,36 +641,82 @@
         point(o, s, AT, "discard", after);
         return;
       }
+      if (b === 3) {
+        // (D131) Friday: the week on one card, a row for each light of the last ring, lit in turn; the place
+        // at rest (both warehouses running and tied to their files, no creature)
+        o.focus({ github: 0.7, spacelift: 0.8, databricks: 1, azure: 0.5 });
+        o.subject(["unit.shared", "unit.analytics"]);
+        o.tie("shared", 1).tie("analytics", 1);
+        o.agree("analytics", U.seq(p, 0.1, 0.25));
+        o.units.analytics.name("dev-data-science · Running");
+        o.light("afternoon", U.seq(p, 0.1, 0.9));
+        const ph = o.isPhone(), n = p < 0.08 ? 0 : p < 0.3 ? 1 : p < 0.52 ? 2 : p < 0.74 ? 3 : 4;
+        o.screen.show(SCR.card({ title: "your week: four problems, four fixes", tag: ph ? "" : "each by its layer", n,
+          rows: ph ? [
+            { name: "Mon · a runbook merge", t: "no run: start one, read it", id: "row-merge" },
+            { name: "Mon · a failed run", t: "its log: write the 5 you meant", id: "row-failed" },
+            { name: "Tue · a UI change", t: "drift: put the file's 10 back", id: "row-drift" },
+            { name: "Thu · a rename", t: "Discard, put the name back", id: "row-rename" },
+          ] : [
+            { name: "Monday · a runbook merge · Spacelift", t: "it started no run: you started one and read every line before a teammate confirmed", id: "row-merge" },
+            { name: "Monday · a failed run · Module", t: "its log named the module's rule, 1 to 120: you wrote the 5 you meant", id: "row-failed" },
+            { name: "Tuesday · a change in the UI · State", t: "drift detection found it: a run put the file's 10 back; the file is where a change goes", id: "row-drift" },
+            { name: "Thursday · a rename · State", t: "its plan would destroy `dev-data-science`: you discarded it and put the old name back", id: "row-rename" },
+          ] })).from(null);
+        return;
+      }
       o.focus({ github: 1, spacelift: 1, databricks: 1, azure: 0.5 }).desks("spacelift");
       o.subject(["repo.config", "stack.admin", "stack.service", "unit.analytics"]);
       o.links(Object.assign({ watched: 1 }, MAP), 0.3);
+      // (D132) q: the picture's own time, 0 to 1 over the step's first 72% (its eighteen seconds, as it
+      // was), so the steps' card is whole from about 17 s and stands about eight seconds before the check's
+      // sheet rises at the step's end. On a phone the sheet covers it: it was covered 1.4 s after its
+      // last row lit
+      const q = Math.min(1, p / 0.72);
       // (V9, ROUND8.md D56, brief C.1 and C.2) your fix is a config pull request; its proposed run's
       // plan says No changes (the warehouse never lost its name). It merges, your entry, its name
       // analytics again, rides the line the service stack watches, and the merge's own tracked run
       // plans No changes too: nothing to confirm. (review S10) the pull request lands once the
       // camera has come to rest
-      const land = U.seq(p, 0.1, 0.16), merged = U.seq(p, 0.36, 0.42);
+      const land = U.seq(q, 0.1, 0.16), merged = U.seq(q, 0.36, 0.42);
       o.pr("config", land, merged > 0 ? "merged" : "open", merged);
-      o.label("pr", p > 0.18 && p < 0.4 ? "your fix · its plan: No changes" : 0);
+      o.label("pr", q > 0.18 && q < 0.4 ? "your fix · its plan: No changes" : 0);
       // your fix: the entry rides from the config repo to the service stack
-      const f1 = U.seq(p, 0.42, 0.56), f2 = U.seq(p, 0.56, 0.62);
-      if (p >= 0.42 && f2 < 1) o.entry(f1 < 1 ? { ride: "watched.service", k: f1 } : { from: { ride: "watched.service", k: 1 }, to: "service.entry", k: f2, hop: 0.3 }, { label: "your fix" });
-      else if (f2 >= 1) o.entry("service.entry", { a: 1 - U.seq(p, 0.66, 0.72) });
-      if (p >= 0.42) o.nameTag("analytics", "tile", f2 >= 1 ? 1 - U.seq(p, 0.66, 0.72) : 1);
-      const started = p >= 0.62, pk = U.seq(p, 0.64, 0.9);
+      const f1 = U.seq(q, 0.42, 0.56), f2 = U.seq(q, 0.56, 0.62);
+      if (q >= 0.42 && f2 < 1) o.entry(f1 < 1 ? { ride: "watched.service", k: f1 } : { from: { ride: "watched.service", k: 1 }, to: "service.entry", k: f2, hop: 0.3 }, { label: "your fix" });
+      else if (f2 >= 1) o.entry("service.entry", { a: 1 - U.seq(q, 0.66, 0.72) });
+      if (q >= 0.42) o.nameTag("analytics", "tile", f2 >= 1 ? 1 - U.seq(q, 0.66, 0.72) : 1);
+      const started = q >= 0.62, pk = U.seq(q, 0.64, 0.9);
       o.plan(pk, [["shared", "same"], ["analytics", "same"]], {});
-      o.tie("shared", 1).tie("analytics", 1, { file: 1 - U.seq(p, 0.9, 0.97) });
+      o.tie("shared", 1).tie("analytics", 1, { file: 1 - U.seq(q, 0.9, 0.97) });
       // (D53) the creature waits on the config repo's files, where the rename still is, and leaves as the thread re-ties
-      o.creature.on("repo.config").enter(U.seq(p, 0, 0.08)).leave(U.seq(p, 0.92, 0.98));
+      o.creature.on("repo.config").enter(U.seq(q, 0, 0.08)).leave(U.seq(q, 0.92, 0.98));
       // (a phone's wide frame draws it small at the picture's foot: it says why it is back)
-      if (o.isPhone() && p > 0.04 && p < 0.36) o.label("creature", "still merged: the rename");
+      if (o.isPhone() && q > 0.04 && q < 0.36) o.label("creature", "still merged: the rename");
       o.label("service", 1);
-      o.agree("analytics", U.seq(p, 0.88, 0.98));
-      o.units.analytics.name(p > 0.9 ? "dev-data-science · matches its file again" : "dev-data-science · Running");
-      o.dev.pose(p < 0.36 ? "typing" : "reading").you(1);
+      o.agree("analytics", U.seq(q, 0.88, 0.98));
+      o.units.analytics.name(q > 0.9 ? "dev-data-science · matches its file again" : "dev-data-science · Running");
+      o.dev.pose(q < 0.36 ? "typing" : "reading").you(1);
       // the merge's tracked run: no run until the merge, then Planning, then Finished with No changes
       // (its rows kept from the step's start, so the docked screen keeps its height on a phone)
       const fin = pk >= 0.72;
+      // (D131) the fix as steps: once its run has finished, a numbered card, in the note's words (as job.10's
+      // steps follow its run). The rename has no Training row: Training is chapter 2's feature
+      if (q >= 0.86) {
+        const lit = 1 + Math.floor(2.999 * U.seq(q, 0.86, 0.96)), ph = o.isPhone();
+        o.screen.show(SCR.card({ title: "undoing the rename: the steps", tag: ph ? "" : "a config pull request", n: lit, hot: lit >= 3 ? 2 : undefined,
+          rows: ph ? [
+            { name: "1 · Tell your teammate", t: "why it was undone", id: "row-tell" },
+            { name: "2 · Put the old name back", t: "its plan: `No changes`", id: "row-back" },
+            // (a phone: this row keeps the run's room, so the docked screen does not move as the card comes in)
+            { name: "3 · Merge it", t: "its tracked run: `No changes`, nothing to confirm", id: "row-merge", minRows: 2.66 },
+          ] : [
+            { name: "1 · Tell your teammate", t: "the rename would destroy `dev-data-science`: you discarded its run", id: "row-tell" },
+            { name: "2 · Put the old name back, in a pull request", t: "`data-science` again: its proposed run's plan says `No changes`", id: "row-back" },
+            { name: "3 · Merge it", t: "its tracked run says `No changes` too, so there is nothing to confirm", id: "row-merge" },
+          ] })).from(null);
+        return;
+      }
       o.screen.show(SCR.run({ title: started ? "Put back the name data-science" : "", by: started ? "started by the merge" : "\u00a0", state: !started ? null : fin ? "Finished" : "Planning", head: { by: started, pill: started },
         buttons: fin ? null : "wait", ctlSay: fin ? "No changes: nothing to confirm" : undefined,
         plan: { source: "plan-no-changes", lines: [[2]], phone: [[2]], wait: pk < 0.7, hot: 2, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");

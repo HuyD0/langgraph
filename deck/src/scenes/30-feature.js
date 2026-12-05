@@ -97,13 +97,22 @@
         // (D112) dated: on a phone it stands straight under "A week later, ... slow when busy", and read
         // as a second ask of the same day. It is week one's, which also gives prod's entry (F2) a cause
         // (61 characters: one line on a wide card, as the old ticket was; a second line made a laptop's card scroll)
-        ticket: "week one: the data science team wanted its warehouse in prod.",
+        // (D131) one main quest: the card's ticket is the chapter's (youll); the questions' line is headed
+        // "Practice", quieter, and says what the questions are about, never a second ask
+        // (D132) and whose ask they are about: Priya's first, the warehouse. One line on a 390px phone (the
+        // review's "..., the warehouse Priya asked for." took two there, and the picture fell under 230px)
+        ticket: "questions on your entry for Priya.",
         card: {
           kind: "chapter",
           goal: 2,
           title: "Add a new option to the code",
+          // (D131) what the last chapter did, one line, above the title (30-ui.js: "Last chapter:")
+          recap: "your entry became a warehouse.",
           // (D117) the card promises the path the chapter now walks: three repos, from the far end back
-          youll: "A week later, the data science team's warehouse is slow when busy. No code has an option for more clusters, so you'll add one, in all three repos.",
+          // (D131) the main quest's second ticket, asked by the same requester
+          // (D132) its label "Main quest, ticket 2." is the page's (quest: true), so the line keeps to 150
+          quest: true,
+          youll: "A week later, Priya says the warehouse is slow when busy. No code has an option for more clusters, so you'll add one, in all three repos.",
         },
       },
       {
@@ -373,9 +382,12 @@
         dur: 10,
       },
       {
-        words: "The data science team asks for up to 3 clusters.",
+        // (D131) the ask is the chapter card's, a week old: this step is where the entry finally makes it
+        // ("The data science team asks for up to 3 clusters." read as a new ask, after the code was done)
+        words: "Now the `data-science` entry asks for up to 3 clusters.",
         objective: "Watch: `max_clusters: 3` added to the entry",
-        map: ["go none@0.12-0.2", "go config@0.2-0.26", "go service@0.26-0.56", "plan analytics~change:analytics@0.56-0.86"], // the minimap (34-map.js, D54)
+        // (D132) the run plays in the step's first 70% (its old ten seconds), then the steps' card stands at the end
+        map: ["go none@0.08-0.14", "go config@0.14-0.18", "go service@0.18-0.39", "plan analytics~change:analytics@0.39-0.6"], // the minimap (34-map.js, D54)
         caption: "The plan shows the same warehouse changed in place: up to 3 clusters.",
         // (D77) the order said outright: the code that reads an option, then the entry that uses it
         // (D117) the three in their order, the last one now
@@ -383,9 +395,10 @@
         mood: "github",
         cam: "sockets",
         zone: "github",
-        dur: 10,
+        dur: 14, // (D131) four seconds more: the entry's steps as a numbered card. (D132) The run first, the card at the end
         // (D53) a push on the third socket as the new line's pin reaches it; a snap closer as it seats; hold; back out
-        cine: { keys: [[0, "sockets"], [0.28, "sockets"], [0.5, "sockIn", "push"], [0.6, "sockIn"], [0.63, "sockSnap", "snap"], [0.84, "sockSnap"], [0.97, "sockets"]], bars: [0.28, 0.95], phoneBars: false, hits: [0.62] },
+        // (D132) in the run's 70% of the step (each key was at 0.7 of its old place), back out before the card
+        cine: { keys: [[0, "sockets"], [0.2, "sockets"], [0.35, "sockIn", "push"], [0.42, "sockIn"], [0.44, "sockSnap", "snap"], [0.59, "sockSnap"], [0.68, "sockets"]], bars: [0.2, 0.66], phoneBars: false, hits: [0.43] },
         // (V9, ROUND8.md D56, brief C.6) the line on environments, on the screen's file row (wide)
         term: [{
           word: "order",
@@ -397,8 +410,10 @@
           word: "change request",
           means: "the sign-off a prod change needs, so the team that runs prod agrees first; DevOps, that team, merge its pull request and confirm its run",
         }],
+        // (D132) on the card's fourth row, UAT and prod, which stands at the step's end (it was on the run's
+        // file row, which the card now follows)
         explore: {
-          "cell.devline-head": "Only __DECK_ENV_DEV__'s folder has this line. Nothing copies it to UAT or prod: compare folders first.",
+          "cell.row-after": "Only __DECK_ENV_DEV__'s entry asks for 3: nothing copies it to UAT or prod. Compare folders first.",
         },
       },
       {
@@ -408,7 +423,8 @@
         // (V9, ROUND8.md D58, brief C.6 and D) prod's way, on screen (F2); the cost went to the note
         caption: "UAT next, so users try it before prod; prod needs a change request.",
         // (D106) the proof is the warehouse's own page (C2.3); the caption says UAT and prod
-        note: "Its own page in Databricks shows Scaling max 3: proof the change arrived, not just a finished run. Busy, it used 3 clusters, about $9.00 an hour, and the queue drained.",
+        // (D131) and the main quest's pay-off, said by whom it was for: Priya's ask, a week old
+        note: "Its own page in Databricks shows Scaling max 3: proof the change arrived, not just a finished run. Busy, it used 3 clusters, about $9.00 an hour, and the queue drained, as Priya asked.",
         mood: "build",
         cam: "queue",
         camFrom: "yard",
@@ -424,7 +440,9 @@
         check: ["F3", "C2.8", "C2.10", "C2.11", "C2.9", "C2.3"],
         checkHard: ["H4", "H5", "H6", "H18", "H7", "H29"], // (D118) H29 in H27's place
         // (D112) "a new setting": Hard's first question here is a workspace's setting (H4), Normal's a warehouse's (F3)
-        ticket: "a team asks for a new setting.",
+        // (D131) "Practice", never a second ticket: what the questions are about (F3 and H4 say the new setting)
+        // (D132) tied to the ask it practises: Priya's second
+        ticket: "questions on adding a new option, as you did for Priya.",
       },
     ],
     update(s, o) {
@@ -793,18 +811,45 @@
         // third socket where chapter 2's first thread found nothing (job.1 reversed)
         o.focus("github");
         o.subject(["repo.config", "repo.code"]);
-        const grow = U.seq(p, 0.12, 0.3);
+        // (D132) the run plays in the step's first 70% (q: its own time, 0 to 1, as when the step was ten
+        // seconds), then the steps' card comes in and stands until the learner moves on
+        const q = Math.min(1, p / 0.7);
+        const grow = U.seq(q, 0.12, 0.3);
         const ph = o.isPhone();
-        o.entry("config.big", { bars: grow > 0.5 ? 4 : 3, label: p < 0.6 ? "the data science team's entry" : ph ? "__DECK_REPO_CONFIG_TITLE__ · YAML" : 0 });
-        o.codeCard("code.big", { sockets: MERGED, label: ph ? "__DECK_REPO_RUNBOOK_TITLE__ · HCL" : 0, lit: { size: 1, auto_stop_mins: 1, max_clusters: p > 0.62 ? 1 : 0 } });
+        o.entry("config.big", { bars: grow > 0.5 ? 4 : 3, label: q < 0.6 ? "the data science team's entry" : ph ? "__DECK_REPO_CONFIG_TITLE__ · YAML" : 0 });
+        o.codeCard("code.big", { sockets: MERGED, label: ph ? "__DECK_REPO_RUNBOOK_TITLE__ · HCL" : 0, lit: { size: 1, auto_stop_mins: 1, max_clusters: q > 0.62 ? 1 : 0 } });
         if (ph) o.label("config", 0).label("code", 0);
         o.pin(1, "size", 1);
         o.pin(2, "auto_stop_mins", 1);
-        o.pin(3, "max_clusters", U.seq(p, 0.32, 0.62));
+        o.pin(3, "max_clusters", U.seq(q, 0.32, 0.62));
         // (V9 final, art MUST-FIX 10) one apricot plate at a time: the entry's own until 0.6, then the repo's
-        if (!o.isPhone()) o.label("config", p >= 0.6 ? "__DECK_REPO_CONFIG_TITLE__ · what each environment has" : 0).label("code", "__DECK_REPO_RUNBOOK_TITLE__ · reads entries");
+        if (!o.isPhone()) o.label("config", q >= 0.6 ? "__DECK_REPO_CONFIG_TITLE__ · what each environment has" : 0).label("code", "__DECK_REPO_RUNBOOK_TITLE__ · reads entries");
         o.label("module", 0);
-        const planned = p > 0.66;
+        const planned = q > 0.66;
+        // (D131) "as in chapter 1" said as steps: a numbered card, each row in its Training row's words
+        // (Deck.training: entry, confirm, page; then Deck.trainingAfter). The last two rows are what comes
+        // next: the page (job.13), UAT and prod. A phone's card keeps the run's height (its last row's
+        // room), so the docked screen does not move when the card comes in.
+        // (D132) After the run, at the step's end, as rename.2's and job.10's steps follow their runs: it
+        // opened the step and the run covered it four seconds in, before anyone could read it, for good.
+        // Now it stays until Next, the ⊕ on its UAT and prod row. Its title says which rows chapter 1 did:
+        // it never opened the warehouse's own page (job.13) nor went to UAT or prod
+        if (p >= 0.7) {
+          const lit = 1 + Math.floor(3.999 * U.seq(p, 0.72, 0.88));
+          o.screen.show(SCR.card({ title: "the entry's steps: 1 and 2 as in chapter 1", tag: ph ? "" : "__DECK_ENV_DEV__ first, then UAT and prod", n: lit, hot: lit >= 4 ? 3 : undefined,
+            rows: ph ? [
+              { name: "1 · Add the option", t: "to the entry; run the check", id: "row-entry" },
+              { name: "2 · A teammate confirms", t: "one warehouse, in place", id: "row-confirm" },
+              { name: "3 · Check its own page", t: "Scaling: max 3", id: "row-page" },
+              { name: "4 · Then UAT, then prod", t: "one pull request each; prod's also needs a change request", id: "row-after", minRows: 4.29 },
+            ] : [
+              { name: "1 · Add the option to a team's entry", t: "look up its key in the __DECK_REPO_RUNBOOK_TITLE__'s code, run the config check yourself, then open a config pull request", id: "row-entry" },
+              { name: "2 · A teammate confirms its plan", t: "read it together first: one warehouse changed in place, up to 3 clusters", id: "row-confirm" },
+              { name: "3 · Check the warehouse's own page", t: "in Databricks its Scaling says max 3: the proof it arrived", id: "row-page" },
+              { name: "4 · Then, with your team: UAT, then prod", t: "one pull request each · prod's also needs a change request; DevOps merges it and confirms its run", id: "row-after" },
+            ] })).from(null);
+          return;
+        }
         o.screen.show(SCR.run({ title: "", by: "started by the merge", state: planned ? "Finished" : "Planning", head: { by: false, pill: true }, buttons: null, confirmedBy: planned ? "a teammate" : undefined, ctlSay: planned ? undefined : "a teammate confirms or discards", config: { line: 7, add: "max_clusters: 3", addNo: 10 },
           plan: { source: "plan-max-clusters-3", lines: [[11], [18]], phone: [[11], [18]], plain: { 11: "`max_num_clusters` 1 → 3 · changed in place" }, hot: 18, band: "plain", wait: !planned }, phone: ["plan", "ctl"] })).from(null);
         return;

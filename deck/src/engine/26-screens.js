@@ -426,6 +426,8 @@ const keyOf = (k) => {
 SC.FILES = {
   "warehouses.yml": "example/config-repo/environments/dev/platform-team/warehouses.yml",
   "warehouses.yml-before": "example/before/config-repo/environments/dev/platform-team/warehouses.yml",
+  // (D139) your own ticket: the file with chapter 2's 3 clusters (line 10) and the reports entry (11 to 13)
+  "warehouses.yml-practice": "example/practice/config-repo/environments/dev/platform-team/warehouses.yml",
   "env.yml": "example/config-repo/environments/dev/env.yml",
   "foundation-main": "example/runbook-repo/stack-types/databricks-foundation/main.tf",
   "foundation-main-before": "example/before/runbook-repo/stack-types/databricks-foundation/main.tf",
@@ -455,7 +457,7 @@ SC.REPOS = { words: REPO_WORDS, names: REPO_NAMES };
 // where a file is: { key, dir, inside, folder, copy ("" | "before" | a gotcha's name), repo (words), name (GitHub) }
 const fileOf = (key) => {
   const k = keyOf(key) || "";
-  const m = /^example\/(?:(before)\/|gotchas\/([^/]+)\/)?([^/]+)\/(.+)$/.exec(k);
+  const m = /^example\/(?:(before|practice)\/|gotchas\/([^/]+)\/)?([^/]+)\/(.+)$/.exec(k);
   if (!m) return null;
   const inside = m[4], i = inside.lastIndexOf("/");
   return { key: k, dir: m[3], inside, folder: i < 0 ? "" : inside.slice(0, i), base: inside.slice(i + 1), copy: m[1] || m[2] || "", repo: REPO_WORDS[m[3]] || m[3], name: REPO_NAMES[m[3]] || m[3], prefix: k.slice(0, k.length - inside.length) };
@@ -1395,7 +1397,7 @@ SC.warehouses = function (o) {
 
 // A warehouse's own page (GROUNDED 3.11): its fields, Auto Stop, Save, the clock, the day strip.
 //   { name, size, state, autoStop: { on, mins }, save: null | "Save" | "Saved" | "pressed", clock,
-//     day: { from, to, fromLabel, toLabel, running, queries, waste }, say, mistake: true, hot: "autostop" }
+//     day: { from, to, fromLabel, toLabel, running, queries, waste }, say, mistake: true, hot: "autostop", tapRow }
 //   The day strip is the page's Monitoring tab, as the deck draws it: its rows are the tab's own
 //   charts' names, "Clusters" (running) and "Running queries"; fromLabel / toLabel are the words at
 //   its two ends ("Tue 09:00"), from and to the times its cells count from.
@@ -1403,14 +1405,18 @@ SC.warehouse = function (o) {
   o = o || {};
   const name = o.name || "dev-shared";
   const as = Object.assign({ on: true, mins: 10 }, o.autoStop || {});
+  // (D140) tapRow: the whole Auto Stop row is the "autostop" control (its label, the box, the minutes and
+  // the words), for a move that reads the setting (your own ticket's ticket.7); without it, the box alone,
+  // which manual.0's pointer unticks
+  const bx = o.tapRow ? undefined : "autostop", rid = o.tapRow ? "autostop" : undefined;
   const rows = [
     { row: "field", label: "Name", value: name, mono: true, phone: false, _part: "name" },
     { row: "field", label: "Cluster size", value: o.size || "2X-Small", phone: false, _part: "size" },
     { row: "field", label: "State", glyph: o.state || "running", id: "state", _part: "state" },
     // (deck 7 fix) switched off it reads as off: "Off: never stops", amber, the minutes gone
     as.on
-      ? { row: "field", label: "Auto Stop", box: { on: true, id: "autostop" }, t: "After", num: { t: String(as.mins) }, after: "minutes of inactivity", hot: o.hot === "autostop" ? "plain" : undefined, _part: "autostop" }
-      : { row: "field", label: "Auto Stop", box: { on: false, id: "autostop" }, t: "Off: never stops", warn: true, mistake: o.mistake || undefined, hot: o.hot === "autostop" ? "plain" : undefined, _part: "autostop" },
+      ? { row: "field", label: "Auto Stop", box: { on: true, id: bx }, t: "After", num: { t: String(as.mins) }, after: "minutes of inactivity", hot: o.hot === "autostop" ? "plain" : undefined, id: rid, _part: "autostop" }
+      : { row: "field", label: "Auto Stop", box: { on: false, id: bx }, t: "Off: never stops", warn: true, mistake: o.mistake || undefined, hot: o.hot === "autostop" ? "plain" : undefined, id: rid, _part: "autostop" },
   ];
   // (Version 8, D48 point 1) Scaling, as the form names it (minimum and maximum clusters, FACTS-SURFACES
   // 7.5), and how many clusters are running now (the deck's own words for the Monitoring tab's chart)
@@ -1685,11 +1691,13 @@ SC.places = function (o) {
 
 // The deck's own card (ROUND8-OVERVIEW scene.2, end.0, end.1): a plain bone rim, no zone, no
 // product mark, no call-out (give it from(null)). A title and two to five rows of "name · words".
-//   { title, rows: [{ name, t, wide: ["cell", ...], id }], n: rows lit (the rest dim, their room
+//   { title, rows: [{ name, t, wide: ["cell", ...], id, minRows }], n: rows lit (the rest dim, their room
 //     kept; default all), hot: i (a quiet band on row i), mark: i (the creature's mark beside row i),
 //     say: [{ t, after: i, phone: false }] (the deck's own dim line under row i; wide only unless
 //     phone: true), tag, clock }
 //   wide     dim cells a wide screen adds under the row's words, joined by " · "
+//   minRows  (D131) the row keeps the height of n rows of text (n may be a fraction): a docked
+//            card that follows or precedes a run on a phone keeps the run's height, so nothing moves
 //   Ids the pointer can travel to: "row-0" ... (or the row's own id)
 SC.card = function (o) {
   o = o || {};
@@ -1699,7 +1707,7 @@ SC.card = function (o) {
   const wide = [], phone = [];
   const says = o.say || [];
   list.forEach((r, i) => {
-    const row = { row: "cd", name: r.name, t: r.t, num: Array.isArray(o.numbers) ? o.numbers[i] : o.numbers ? i + 1 : undefined, dimmed: i >= n || undefined, hot: o.hot === i ? "plain" : undefined, mistake: o.mark === i || undefined, id: r.id || "row-" + i };
+    const row = { row: "cd", name: r.name, t: r.t, num: Array.isArray(o.numbers) ? o.numbers[i] : o.numbers ? i + 1 : undefined, dimmed: i >= n || undefined, hot: o.hot === i ? "plain" : undefined, mistake: o.mark === i || undefined, minRows: r.minRows || undefined, id: r.id || "row-" + i };
     wide.push(Object.assign({}, row, { wide: r.wide && r.wide.length ? r.wide : undefined }));
     phone.push(row);
     for (const sy of says.filter((x) => x.after === i)) {

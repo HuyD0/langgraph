@@ -90,7 +90,10 @@
           kind: "chapter",
           goal: 1,
           title: "From a file to a warehouse",
-          youll: "The data science team asked for a SQL warehouse. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
+          // (D131) the main quest's first ticket, and who asked: Priya, named on the mission card
+          // (D132) the label "Main quest, ticket 1." is the page's (quest: true), so the line keeps to 150
+          quest: true,
+          youll: "Priya asked for a SQL warehouse for data science. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
         },
       },
       {
@@ -260,6 +263,9 @@
         zone: "spacelift",
         dur: 12,
         // (D109) the runbook repo's own term is path.3's now, where its code is first read
+        // (D131) and the codex's "How it connects" is planted here (Deck.repoMap.at, 05-place.js): the event
+        // is the stack reading your merged entry and the runbook code it copies in. The book is marked New,
+        // and the codex opens at the page on this step
         term: {
           word: "stack",
           means: "where Spacelift runs Terraform for one part of one environment. Its settings say how it runs (repo, branch, folder); the config files say what to make",

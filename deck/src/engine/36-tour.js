@@ -53,9 +53,10 @@ function buildStops() {
       const p = pictureRect();
       return p.b - p.t >= 120 ? p : rectOf($("top"));
     },
+    // (D139) and where the deck ends: a ticket of your own, through all three, done yourself
     words: wide
-      ? "Your change travels through three places: GitHub, then Spacelift, then Databricks. This bar lights up the place each step is in."
-      : "Your change travels through three places: GitHub, then Spacelift, then Databricks. The picture shows each one as you get there.",
+      ? "Your change travels through three places: GitHub, then Spacelift, then Databricks. This bar lights up the place each step is in. At the end, you take a ticket through them yourself."
+      : "Your change travels through three places: GitHub, then Spacelift, then Databricks. The picture shows each one as you get there. At the end, you take a ticket through them yourself.",
   });
   if (shown($("objective"))) out.push({ id: "objective", target: () => rectOf($("objective")), words: "This line says what the step is for. Read it first if you lose your place." });
   if (document.body.classList.contains("no-notes") && $("b-notes")) out.push({ id: "notes", target: () => rectOf($("b-notes")), words: "The narration is off. Tap this button to turn it back on." });
@@ -66,7 +67,7 @@ function buildStops() {
       words: $("notes").classList.contains("has-more") ? "The narration explains the step. Tap More to read the rest, and Less to fold it away." : "The narration explains the step. Some steps have More to tap for the rest.",
     });
   if ($("b-prev") && $("b-next")) out.push({ id: "nav", target: () => union(rectOf($("b-prev")), rectOf($("b-next"))), words: "The blue arrow goes to the next step, and the arrow beside it goes back. The deck never moves on by itself." });
-  if ($("b-terms") && shown($("b-terms"))) out.push({ id: "book", target: () => rectOf($("b-terms")), words: "The book explains the four tools and every new word. Training, inside it, lists the steps for your first real feature." });
+  if ($("b-terms") && shown($("b-terms"))) out.push({ id: "book", target: () => rectOf($("b-terms")), words: "The book explains the four tools and every new word. Training, inside it, lists the steps for your first real feature." }); // (D132) no repo map named: the tour plays at chapter 1's card, before any repo is; path.5 plants the page
   if ($("b-help")) out.push({ id: "help", target: () => rectOf($("b-help")), words: "Stuck? Tap ? to see what every colour and button means, or to take this tour again." });
   return out;
 }

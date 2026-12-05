@@ -189,6 +189,38 @@ D.didIt = function () {
   if (S.still) return S.doitMode === "wait" ? null : S.doitMode === "you" ? "you" : "auto";
   return null;
 };
+// (D139) the moves and the answer of any step, for a step that lists them (your own ticket's last
+// step, ticket.8): didAt(key) "you" | "auto" | null; pickAt(key) { pick, revealed }. A still picture
+// answers as if every move was the viewer's and every answer picked
+D.didAt = function (key) {
+  if (S.still) return "you";
+  return S.done[key] === "you" || S.done[key] === "auto" ? S.done[key] : null;
+};
+D.pickAt = function (key) {
+  const sc = D.byId[String(key).split(".")[0]], b = sc && sc.beats[parseInt(String(key).split(".")[1], 10) || 0];
+  if (S.still) return { pick: b && b.predict ? b.predict.answer : null, revealed: false };
+  return { pick: S.picks[key] == null ? null : S.picks[key], revealed: !!S.revealed[key] };
+};
+// (D140) how many of a stop's moves and decisions were the viewer's own: { mine, total }. A move is
+// theirs when they made it (not Next); a decision when they picked it (not shown by Next). Your own
+// ticket's last step says "You did a whole ticket." only when most were theirs, and "You saw" otherwise
+D.practiceMine = function (id) {
+  const sc = D.byId[id];
+  let mine = 0, total = 0;
+  if (!sc) return { mine, total };
+  sc.beats.forEach((b, i) => {
+    const key = id + "." + i;
+    if (b.doit) {
+      total++;
+      if (D.didAt(key) === "you") mine++;
+    } else if (b.predict) {
+      total++;
+      const p = D.pickAt(key);
+      if (p.pick != null && !p.revealed) mine++;
+    }
+  });
+  return { mine, total };
+};
 // where the current step holds (its doit.at), or null when it does not hold now
 function holdAt() {
   const b = beatNow();
@@ -574,10 +606,113 @@ function applyShift(sc, instant) {
   W.setShift(x, y, instant);
 }
 
+// ---- (D133) links to one exact place ----
+// "#<stop>.<step>" opens that step ("#path.3"); "#<stop>" its first step, as before; "#codex/<word>"
+// opens the codex at that word or page ("#codex/look-it-up"). A step's number is the one it had when
+// the link was written: links began at Deck.linksFrom (the step moves' number then, 05-place.js), and a
+// link the deck writes after a later move carries its number ("#path.4@4"), so Deck.stepMoves brings an
+// old link to the step it meant, as it brings a saved place forward.
+//   D.links.parse(hash)   -> { id, beat } (a step of the deck as it is now) | { codex: "<slug>" } | null
+//   D.links.href(id, b)   -> the link the address bar shows for that step
+//   D.links.slug(word)    -> a codex word as a link writes it: "Where is the problem?" -> "where-is-the-problem"
+const LINK_STEP = /^([a-z][a-z0-9-]*)(?:\.(\d+))?(?:@(\d+))?$/;
+const linksFrom = () => (Number.isInteger(D.linksFrom) && D.linksFrom >= 0 ? D.linksFrom : D.stepMovesLatest ? D.stepMovesLatest() : 0);
+D.links = {
+  slug: (w) => String(w == null ? "" : w).toLowerCase().replace(/[`'’]/g, "").replace(/[^a-z0-9_]+/g, "-").replace(/^-+|-+$/g, ""),
+  parse(hash) {
+    let h = String(hash || "").replace(/^#/, "");
+    try {
+      h = decodeURIComponent(h);
+    } catch (e) {}
+    if (!h) return null;
+    const c = /^codex\/(.+)$/.exec(h);
+    if (c) return D.links.slug(c[1]) ? { codex: D.links.slug(c[1]) } : null;
+    const m = LINK_STEP.exec(h);
+    if (!m || !D.byId[m[1]]) return null;
+    let id = m[1], beat = m[2] == null ? 0 : parseInt(m[2], 10);
+    if (m[2] != null && D.stepKeyNow) {
+      const [nid, nb] = D.stepKeyNow(id + "." + beat, m[3] == null ? linksFrom() : parseInt(m[3], 10)).split(".");
+      if (D.byId[nid]) (id = nid), (beat = parseInt(nb, 10) || 0);
+    }
+    // a step the stop does not have opens the stop's first step
+    if (!(beat >= 0 && beat < D.byId[id].beats.length)) beat = 0;
+    return { id, beat };
+  },
+  href(id, beat) {
+    const latest = D.stepMovesLatest ? D.stepMovesLatest() : 0;
+    return "#" + id + "." + (beat || 0) + (latest > linksFrom() ? "@" + latest : "");
+  },
+};
+
+// ---- (D133) a look-up: a visit opened by a link, or a step opened from the codex's Look it up page ----
+// It never writes the saved place (deck.at): a learner who opens a link, in a fresh browser or in one
+// that keeps their place, finds the place as it was. "Back to your place" (30-ui.js) goes there and the
+// look-up ends; so does arriving there any other way, Pick up and Start on the mission card (which a
+// look-up that reaches it offers, as a return does), and Start again. While it lasts the address bar
+// still shows the step on screen, so it can be copied as a link. (D134) A look-up that keeps no place (a
+// fresh browser's, or one whose place is the mission card) ends the first time the learner reads on by
+// Next, Right or a swipe (D.nav.next): there is nothing to protect, and the deck says it saves the place
+//   S.lookup  null | { at: "<the saved place>" ("" when there is none), all: true when opened by a
+//             link from outside (the codex then shows every page and word lit, until the look-up ends) }
+S.lookup = null;
+// (D134) the place a look-up keeps: a story step past the mission card, as "Pick up" offers (offerResume);
+// "" when there is nothing to keep
+function keepAt(at) {
+  const [id, b] = String(at || "").split(".");
+  const i = indexOfId(id);
+  if (i < 0 || D.order[i].act === "detail") return "";
+  const beat = U.clamp(parseInt(b, 10) || 0, 0, D.order[i].beats.length - 1);
+  return UI.stepNumber && UI.stepNumber(D.order[i], beat) > 1 ? id + "." + beat : "";
+}
+D.lookup = {
+  on: () => S.lookup,
+  // a step opened as a look-up; `outside`: by a link (the address bar), not from inside the deck
+  go(id, beat, outside) {
+    const i = indexOfId(id);
+    if (i < 0) return false;
+    if (!S.lookup) S.lookup = { at: keepAt((UI.resumeAt && S.resumeKey) || S.atKey), all: !!outside };
+    else if (outside) S.lookup.all = true;
+    S.dug = false;
+    goto(i, U.clamp(beat || 0, 0, D.order[i].beats.length - 1));
+    return true;
+  },
+  // back to the saved place; the look-up ends
+  back() {
+    const at = S.lookup ? S.lookup.at : "";
+    S.lookup = null;
+    const [id, b] = String(at || "").split(".");
+    const i = indexOfId(id);
+    if (i < 0) return false;
+    S.dug = false;
+    goto(i, U.clamp(parseInt(b, 10) || 0, 0, D.order[i].beats.length - 1));
+    return true;
+  },
+  end() {
+    S.lookup = null;
+  },
+};
+// the mission card's offer, "Pick up at step N" with "Last time: ...", for the step `at` names: on a
+// return, and on a look-up that reaches the mission card. Nothing to offer for step 1 or a page behind a stop
+function offerResume(at) {
+  const [id, b] = String(at || "").split(".");
+  const i = indexOfId(id);
+  if (i < 0 || D.order[i].act === "detail") return false;
+  const n = UI.stepNumber ? UI.stepNumber(D.order[i], parseInt(b, 10) || 0) : 0;
+  if (n <= 1) return false;
+  UI.resumeAt = n;
+  // (Version 12) left inside Go deeper: "Pick up in Go deeper"
+  UI.resumeIn = D.order[i].optional ? D.order[i].stationName || D.order[i].title : "";
+  S.resumeKey = at; // (deck.at is not written while the card offers it: D133)
+  // (D80) "Last time: <that step's headline>." on the mission card, before anything else
+  const lb = D.order[i].beats[U.clamp(parseInt(b, 10) || 0, 0, D.order[i].beats.length - 1)] || {};
+  const said = String(lb.words || (lb.card && lb.card.title) || D.order[i].title || "").replace(/\*\*/g, "").trim();
+  UI.lastTime = said ? (/[.?!]$/.test(said) ? said : said + ".") : "";
+  return true;
+}
+
 let lastHash = "";
-function setHash(id) {
+function setHash(h) {
   if (S.still) return;
-  const h = "#" + id;
   if (location.hash === h) return;
   lastHash = h;
   try {
@@ -604,6 +739,10 @@ function goto(idx, beat, o) {
   if (sceneChanged && prev) S.fromPlace = D.stations[prev.station].place;
   S.idx = idx;
   S.beat = beat;
+  // (D133) a look-up that comes to its saved place has ended (the learner is back); one that comes to the
+  // mission card is offered its saved place there, as a return is (before the card is drawn)
+  if (S.lookup && sc.act !== "detail" && S.lookup.at === sc.id + "." + beat) S.lookup = null;
+  if (S.lookup && S.lookup.at && idx === 0 && beat === 0 && !UI.resumeAt && !S.still) offerResume(S.lookup.at);
   const instant = !!o.instant || S.still || S.reduced;
   // the words and panels first: the detail camera measures the room the panels leave
   UI.show(sc, beat, { instant, sceneChanged });
@@ -632,10 +771,15 @@ function goto(idx, beat, o) {
   if (sc.act !== "detail") {
     S.seen[sc.id + "." + beat] = true;
     S.atKey = sc.id + "." + beat;
-    save("at");
+    // (D133) the saved place is written by moving through the deck only: never by a look-up, nor while
+    // the mission card offers "Pick up" (a learner who opened the deck and left from that card lost
+    // their place: the card's own step was saved over it)
+    if (!S.lookup && !(UI.resumeAt && idx === 0 && beat === 0)) save("at");
   }
   applyShift(sc, instant);
-  setHash(sc.id);
+  // (D133) the address names the exact step, so it can be copied as a link
+  setHash(D.links.href(sc.id, beat));
+  if (UI.lookbackShow) UI.lookbackShow();
 }
 
 const indexOfId = (id) => D.order.indexOf(D.byId[id]);
@@ -646,6 +790,9 @@ D.pick = function (i) {
   if (!b || !b.predict) return;
   const key = sc.id + "." + S.beat;
   if (S.picks[key] != null) return;
+  // (D139) your own ticket's decision: a wrong choice shows what would have happened, in plain words,
+  // with "Go back" (30-ui.js UI.showWhatIf); nothing is kept, marked or counted
+  if (Array.isArray(b.predict.whatIf) && i !== b.predict.answer && b.predict.whatIf[i] && !S.still) return void (UI.showWhatIf && UI.showWhatIf(sc, S.beat, i));
   // (D93) a clue first: the first wrong pick shows the step's clue, not the answer (this visit only)
   S.clued = S.clued || Object.create(null);
   if (b.predict.clue && i !== b.predict.answer && S.clued[key] == null && !S.still) {
@@ -745,6 +892,9 @@ D.nav = {
     const pend = D.waiting();
     if (pend === "doit") return void D.doit("auto");
     if (pend === "predict") return void D.reveal();
+    // (D134) reading on ends a look-up that keeps no place (a fresh browser's), and one on the mission
+    // card while it offers no "Pick up", as Start does: the place is saved from the next step on
+    if (S.lookup && (!S.lookup.at || (S.idx === 0 && S.beat === 0 && !UI.resumeAt))) S.lookup = null;
     if (S.beat < sc.beats.length - 1) return goto(S.idx, S.beat + 1);
     if (sc.act === "detail" && S.dug) {
       // we came down from the story: finish this stop's details, then carry on with the story
@@ -807,6 +957,7 @@ D.nav = {
   // Start again (the final card, the last step's control): a fresh visit, every move waiting again
   restart() {
     if (UI.checksForget) UI.checksForget();
+    if (UI.practiceForget) UI.practiceForget(); // (D139)
     S.done = Object.create(null);
     S.picks = Object.create(null);
     S.revealed = Object.create(null);
@@ -814,8 +965,24 @@ D.nav = {
     S.clued = Object.create(null);
     S.told = Object.create(null);
     forget();
+    S.lookup = null; // (D133) a fresh visit: its place is saved again
     S.dug = false;
     goto(0, 0);
+  },
+  // (D139) "Do it again" (your own ticket's last step): the same ticket from its card, every move and
+  // the decision waiting again. Only that stop's steps are cleared; the rest of the deck is as it was
+  again(id) {
+    const sc = D.byId[id];
+    if (!sc) return;
+    sc.beats.forEach((_, b) => {
+      const k = id + "." + b;
+      for (const m of [S.done, S.doneT, S.picks, S.revealed, S.kept, S.clued || {}, S.told || {}, S.pickT || {}]) delete m[k];
+    });
+    if (UI.practiceForget) UI.practiceForget(id);
+    save("done");
+    save("picks");
+    S.dug = false;
+    goto(indexOfId(id), 0);
   },
   // R: play the current step again from its start (a move already made stays made)
   replay() {
@@ -827,6 +994,7 @@ D.nav = {
     const at = S.resumeKey || load("at"), picks = load("picks"), done = load("done");
     UI.resumeAt = 0;
     S.resumeKey = "";
+    S.lookup = null; // (D133) a look-up that picked up its place is over
     if (picks && picks.picks) Object.assign(S.picks, picks.picks);
     if (picks && picks.revealed) Object.assign(S.revealed, picks.revealed);
     // (D80) only the moves come back as moves; a learned step's "seen" lights its district only
@@ -1005,24 +1173,28 @@ async function boot() {
     UI.setNotes(q.get("notes") !== "0");
     if (q.get("ui") === "0") document.body.classList.add("bare");
     document.body.classList.add("still");
-  } else if (location.hash.length > 1 && D.byId[location.hash.slice(1)]) {
-    idx = indexOfId(location.hash.slice(1));
   } else {
-    // a returning viewer: the mission card offers "Pick up at step N" (this browser only)
-    const at = load("at"), [id, b] = String(at || "").split(".");
-    const i = indexOfId(id);
-    if (i >= 0 && D.order[i].act !== "detail") {
-      const n = UI.stepNumber ? UI.stepNumber(D.order[i], parseInt(b, 10) || 0) : 0;
-      if (n > 1) {
-        UI.resumeAt = n;
-        // (Version 12) left inside Go deeper: "Pick up in Go deeper"
-        UI.resumeIn = D.order[i].optional ? D.order[i].stationName || D.order[i].title : "";
-        S.resumeKey = at; // (deck.at is written again as soon as the deck opens: keep where they were)
-        // (D80) "Last time: <that step's headline>." on the mission card, before anything else
-        const lb = D.order[i].beats[U.clamp(parseInt(b, 10) || 0, 0, D.order[i].beats.length - 1)] || {};
-        const said = String(lb.words || (lb.card && lb.card.title) || D.order[i].title || "").replace(/\*\*/g, "").trim();
-        UI.lastTime = said ? (/[.?!]$/.test(said) ? said : said + ".") : "";
-      }
+    // (D133) a link: "#<stop>.<step>" or "#codex/<word>" (D.links). The saved place, as this browser
+    // keeps it, is read first: a link to the very step it names is the deck's own address coming back
+    // (a reload), so the visit goes on as any other; any other link is a look-up, which keeps that place
+    // ((D134) the mission card is no place to keep: a look-up from it is a fresh browser's)
+    const saved = keepAt(load("at"));
+    const link = D.links.parse(location.hash);
+    const word = link && link.codex && UI.codexPlace ? UI.codexPlace(link.codex) : null;
+    if (word) {
+      // the codex at that word or page, over the step that teaches it
+      idx = indexOfId(word.id);
+      beat = word.beat;
+      S.lookup = { at: saved, all: true };
+      S.openWord = word.word;
+    } else if (link && !link.codex && !(indexOfId(link.id) === 0 && link.beat === 0)) {
+      idx = indexOfId(link.id);
+      beat = link.beat;
+      if (link.id + "." + link.beat !== saved) S.lookup = { at: saved, all: true };
+    } else if (saved) {
+      // (and a link to the first step, the mission card, is the deck's start: no look-up)
+      // a returning viewer: the mission card offers "Pick up at step N" (this browser only)
+      offerResume(saved);
     }
   }
   // (D80) the steps learned in earlier visits light their districts from the start (not a still picture)
@@ -1050,6 +1222,9 @@ async function boot() {
   if (still && q.get("peek") && UI.peekKey) UI.peekKey(q.get("peek"));
   if (still && q.get("overview") === "1") UI.toggleOverview();
   UI.ready();
+  // (D133) "#codex/<word>": the codex opens at that word or page
+  if (S.openWord && UI.openTermAt) UI.openTermAt(S.openWord);
+  S.openWord = "";
   requestAnimationFrame(frame);
 
   let wasNarrow = W.narrow;
@@ -1065,10 +1240,21 @@ async function boot() {
     wasNarrow = W.narrow;
     applyShift(sc, true);
   });
+  // (D133) a link followed in a deck already open (the address bar changed, or a link to this page):
+  // a look-up, as on opening; "#codex/<word>" opens the codex there
   window.addEventListener("hashchange", () => {
-    if (location.hash === lastHash) return;
-    const id = location.hash.slice(1);
-    if (id && D.byId[id] && D.current().id !== id) D.nav.goto(id);
+    if (location.hash === lastHash || S.still) return;
+    const link = D.links.parse(location.hash);
+    if (!link) return;
+    if (link.codex) {
+      const word = UI.codexPlace ? UI.codexPlace(link.codex) : null;
+      if (!word) return;
+      if (!S.lookup) S.lookup = { at: keepAt((UI.resumeAt && S.resumeKey) || S.atKey), all: true };
+      else S.lookup.all = true;
+      if (UI.openTermAt) UI.openTermAt(word.word);
+      return;
+    }
+    if (D.current().id + "." + S.beat !== link.id + "." + link.beat) D.lookup.go(link.id, link.beat, true);
   });
 }
 
@@ -1121,6 +1307,7 @@ D.test = {
   reset() {
     if (UI.checksForget) UI.checksForget();
     if (UI.trainingForget) UI.trainingForget();
+    if (UI.practiceForget) UI.practiceForget(); // (D139) no clue asked for any more
     S.done = Object.create(null);
     S.picks = Object.create(null);
     S.revealed = Object.create(null);
@@ -1134,6 +1321,7 @@ D.test = {
     S.litVer++;
     UI.resumeAt = 0;
     S.resumeKey = "";
+    S.lookup = null;
     forget();
     try {
       localStorage.removeItem(STORE.tips);
@@ -1239,7 +1427,7 @@ D.test = {
   },
   state() {
     const sc = D.current();
-    return { id: sc.id, act: sc.act, station: sc.station, beat: S.beat, beats: sc.beats.length, p: S.p, dug: S.dug, hash: location.hash, errors: D.errors.slice(), webgl: W.ok, did: D.didIt(), holding: D.holding(), hold: holdAt(), waiting: D.waiting(), picked: S.picks[sc.id + "." + S.beat], revealed: !!S.revealed[sc.id + "." + S.beat], still: S.still };
+    return { id: sc.id, act: sc.act, station: sc.station, beat: S.beat, beats: sc.beats.length, p: S.p, dug: S.dug, hash: location.hash, errors: D.errors.slice(), webgl: W.ok, did: D.didIt(), holding: D.holding(), hold: holdAt(), waiting: D.waiting(), picked: S.picks[sc.id + "." + S.beat], revealed: !!S.revealed[sc.id + "." + S.beat], still: S.still, lookup: S.lookup ? Object.assign({}, S.lookup) : null };
   },
 };
 
