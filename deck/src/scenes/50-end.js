@@ -42,6 +42,15 @@
         // how the repos connect, how far a change reaches, the runbook merge, which check catches what, prod
         check: ["F13", "F10", "F9", "F11", "F2"], // (D117) F13, the three-repo order, in F12's place
         checkHard: ["H21", "H22", "H24", "H23", "H25"],
+        // (D129) Trace the change. One task a screen: put the stages in order, tap the one that changes
+        // something real, then where to look first (33-check.js). Hard: chapter 1's route with drift
+        // detection, then chapter 2's through the three repos
+        // (D130) in the story's order: its line stands over the final check's first question (and after
+        // the summary once the check is passed). The cases in the story's order: chapter 2's
+        // `max_clusters` (T5, T7, and T8, the setting lost on its route through the three repos, Normal's
+        // too), then Monday's plan (T6); in Hard the sort stands next to the stages it sorts (chapter 1's)
+        trace: ["T1", "T4", "T5", "T7", "T8", "T6"],
+        traceHard: ["T2", "T4", "T3", "T5", "T7", "T8", "T6"],
         ticket: "your first solo feature: a new option, from the ask to prod.",
         card: {
           kind: "final",

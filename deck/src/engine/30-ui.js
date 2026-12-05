@@ -632,7 +632,9 @@ function onKey(e) {
 }
 
 // (D108) the question's "In the codex" link that opened the codex: the keyboard goes back to it
-let termsFrom = null;
+// (D130) termsBack: the link was inside the Training panel (Trace the change, a Test yourself), which
+// stepped aside for the codex: closing the codex brings the panel back (UI.trainingBack)
+let termsFrom = null, termsBack = null;
 function termsOpener() {
   const el = termsFrom;
   termsFrom = null;
@@ -642,6 +644,8 @@ function closeOverlays() {
   // the keyboard goes back to the control that opened what was open
   // (D83) Training gives the keyboard back to what opened it: the codex's row, the final card's link
   if (trainingOpen()) return void closeTraining();
+  const back = !$("terms").hidden ? termsBack : null;
+  termsBack = null;
   const from = !$("terms").hidden ? termsOpener() : !$("help").hidden ? $("b-help") : $("b-over");
   // (D54) the bigger map closes itself and gives the keyboard back to the small map
   if (D.map && D.map.bigOpen && D.map.bigOpen()) return void D.map.closeBig();
@@ -649,6 +653,7 @@ function closeOverlays() {
   $("help").hidden = true;
   $("terms").hidden = true;
   if ($("b-terms")) $("b-terms").setAttribute("aria-expanded", "false");
+  if (back && UI.trainingBack) return void UI.trainingBack(back);
   (from || $("b-over")).focus({ preventScroll: true });
 }
 
@@ -1093,8 +1098,10 @@ function newTermsTop(box) {
 UI.openTermAt = function (word, from) {
   const box = $("terms");
   if (!box || !DECK.terms.length) return;
+  const back = UI.trainingAside ? UI.trainingAside(from) : null; // (D130) before the codex hides Training
   if (box.hidden) UI.toggleTerms();
   termsFrom = from || null;
+  termsBack = back;
   const want = String(word || "").toLowerCase();
   // (D107) "the safety net" is the codex's list of checks, not a term: the same link opens it
   const rowEl = [...box.querySelectorAll(".term[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
@@ -1115,6 +1122,8 @@ UI.toggleTerms = function () {
   hideTraining();
   box.hidden = !box.hidden;
   if ($("b-terms")) $("b-terms").setAttribute("aria-expanded", box.hidden ? "false" : "true");
+  const back = termsBack;
+  termsBack = null;
   if (!box.hidden) {
     fillTerms();
     // the codex scrolls inside the card (the header, Close and the jump line stay). It opens at its
@@ -1126,6 +1135,7 @@ UI.toggleTerms = function () {
     box.querySelector("button").focus({ preventScroll: true });
   } else {
     termsFrom = null;
+    if (back && UI.trainingBack) return void UI.trainingBack(back); // (D130)
     if ($("b-terms")) $("b-terms").focus({ preventScroll: true });
   }
 };
@@ -1183,7 +1193,9 @@ function buildTraining() {
   box.innerHTML =
     '<div class="train-in"><header><h2>Training: your first feature</h2><button type="button" class="train-close">Close</button></header>' +
     '<p class="train-count" aria-live="polite"></p><p class="train-lead"></p>' +
-    '<div class="train-list" tabindex="0"><ol class="train-steps"></ol>' + (D.trainingAfter ? '<p class="train-after">' + rich(D.trainingAfter) + "</p>" : "") + '<div class="train-foot"></div></div></div>';
+    '<div class="train-list" tabindex="0"><ol class="train-steps"></ol>' + (D.trainingAfter ? '<p class="train-after">' + rich(D.trainingAfter) + "</p>" : "") + '<div class="train-any"></div><div class="train-foot"></div></div>' +
+    // (D129) Trace the change, opened from the final card: this panel holds the exercise alone
+    '<div class="train-trace" hidden></div></div>';
   box.addEventListener("change", (e) => {
     const cb = e.target.closest('input[type="checkbox"]');
     if (!cb) return;
@@ -1250,6 +1262,7 @@ function fillTrainingFoot() {
 UI.refreshTraining = function () {
   const box = $("training");
   if (!box || box.hidden) return;
+  if (TRAIN.trace) return fillTrace();
   for (const el of box.querySelectorAll("[data-train-ck]")) {
     const id = el.dataset.trainCk;
     el.innerHTML = TRAIN.testing === id && UI.checkBlock ? UI.checkBlock("train." + id) : "";
@@ -1279,6 +1292,15 @@ function fillTraining() {
       );
     })
     .join("");
+  // (D130) Trace the change under the list, any time: no number and no box (it is no step of
+  // chapter 2 in the sandbox, and the count is of those), with its Test yourself
+  const tr = D.trainingTrace, any = box.querySelector(".train-any");
+  if (any)
+    any.innerHTML =
+      tr && tr.trace && UI.checkBlock
+        ? '<p class="train-do"><span class="train-n">Any time:</span> ' + rich(tr.do) + '</p><p class="train-how">' + rich(tr.how) + "</p>" +
+          '<button type="button" class="train-test" data-train-test="' + esc(tr.id) + '" aria-expanded="' + (TRAIN.testing === tr.id ? "true" : "false") + '">Test yourself</button><div class="train-ck" data-train-ck="' + esc(tr.id) + '">' + (TRAIN.testing === tr.id ? UI.checkBlock("train." + tr.id) : "") + "</div>"
+        : "";
   fillTrainingCount();
 }
 // UI.openTraining(from): from the codex's row or the final card's link; Close gives the keyboard
@@ -1286,6 +1308,7 @@ function fillTraining() {
 UI.openTraining = function (from) {
   const box = $("training");
   if (!box || !trainRows().length) return;
+  traceMode(false);
   $("overview").hidden = true;
   $("help").hidden = true;
   $("terms").hidden = true;
@@ -1297,9 +1320,70 @@ UI.openTraining = function (from) {
   box.querySelector(".train-list").scrollTop = 0;
   box.querySelector(".train-close").focus({ preventScroll: true });
 };
-function closeTraining() {
-  const from = TRAIN.from;
+// (D129) Trace the change in the Training panel: its own title, the exercise in place of the list
+// (the final card's, kept in this browser: 33-check.js). Close, Esc or a tap outside close it, as
+// Training's do; the keyboard goes back to the card's Trace the change line
+function traceMode(on) {
+  const box = $("training");
+  TRAIN.trace = !!on;
+  if (!box || !box.firstChild) return;
+  box.querySelector("h2").textContent = on ? "Trace the change" : "Training: your first feature";
+  for (const sel of [".train-count", ".train-lead", ".train-list"]) box.querySelector(sel).hidden = !!on;
+  box.querySelector(".train-trace").hidden = !on;
+  box.setAttribute("aria-label", on ? "Trace the change" : "Training: your first feature");
+}
+function fillTrace() {
+  const el = $("training").querySelector(".train-trace");
+  if (el && UI.traceHtml) el.innerHTML = UI.traceHtml("end.0", "panel");
+}
+UI.openTrace = function () {
+  const box = $("training");
+  if (!box || !UI.traceHtml) return;
+  $("overview").hidden = true;
+  $("help").hidden = true;
+  $("terms").hidden = true;
+  TRAIN.from = null;
+  traceMode(true);
+  fillTrace();
+  box.hidden = false;
+  box.querySelector(".train-trace").scrollTop = 0;
+  const first = box.querySelector(".train-trace .ck-q") || box.querySelector(".train-close");
+  first.focus({ preventScroll: true });
+};
+// (D130) a replay ("Look again") or the codex asked from inside the Training panel: the panel steps
+// aside, so the step or the codex is seen and not played behind it, and says how it comes back: the
+// Trace the change exercise, or Training's list with its Test yourself open, the keyboard on the link
+// that asked (UI.trainingBack: Back to the check, the codex closed)
+UI.trainingAside = function (el) {
+  if (!el || !el.closest || !el.closest("#training") || !trainingOpen()) return null;
+  const d = el.dataset || {};
+  const memo = { trace: !!TRAIN.trace, from: TRAIN.from, testing: TRAIN.testing || null, again: d.step ? '[data-ck="replay"][data-step="' + CSS.escape(d.step) + '"]' : d.term ? '[data-ck="term"][data-term="' + CSS.escape(d.term) + '"]' : "" };
   hideTraining();
+  if (memo.trace) traceMode(false);
+  return memo;
+};
+UI.trainingBack = function (memo) {
+  if (!memo) return;
+  if (memo.trace) UI.openTrace();
+  else {
+    TRAIN.testing = memo.testing;
+    UI.openTraining(memo.from);
+  }
+  const box = $("training"), el = memo.again ? [...box.querySelectorAll(memo.again)].find((x) => x.getClientRects().length) : null;
+  if (!el) return;
+  el.scrollIntoView({ block: "center" });
+  el.focus({ preventScroll: true });
+};
+function closeTraining() {
+  const from = TRAIN.from, wasTrace = TRAIN.trace;
+  hideTraining();
+  if (wasTrace) {
+    traceMode(false);
+    // (D130) opened over the final check, and done: its line is gone, so the question has the keyboard
+    const to = document.querySelector("#card:not([hidden]) .tr-line button") || document.querySelector("#card:not([hidden]) .ck .ck-q") || $("b-over");
+    if (to) to.focus({ preventScroll: false });
+    return;
+  }
   TRAIN.from = null;
   if (from && from.closest && from.closest("#terms")) {
     UI.toggleTerms();
@@ -2414,7 +2498,7 @@ function cardHtml(c, sc, b) {
   }
   // the final card: (Version 8, D47) chapter 3's Check yourself and the final check first, in the
   // goals' rows' place; the rows, and the score under them, once the block is done or skipped
-  const ck = UI.checkForCard ? UI.checkForCard(c, sc, b) : { html: "", gate: false, score: "" };
+  const ck = UI.checkForCard ? UI.checkForCard(c, sc, b) : { html: "", gate: false, score: "", after: "" };
   const deeper = gl && gl.optional && gl.optional.length ? gl.optional[0] : null;
   return (
     '<div class="cd-scroll">' +
@@ -2435,6 +2519,8 @@ function cardHtml(c, sc, b) {
     (!ck.gate && c.last ? '<p class="cd-last">' + cardRich(c.last) + (DRILL_LINK ? ' <a class="cd-drill" href="' + esc(DRILL_LINK) + '">Practise in Daily Drill</a>' : ' <span class="cd-next">Next: ask your teammate for your team\'s own notes on these three repos.</span>') +
       // (D83) the way into Training: a quiet link at the end of the last line, not a button of the row
       (trainRows().length ? ' <button type="button" class="cd-train" data-act="train">Training: your first feature</button>' : "") + "</p>" : "") +
+    // (D130) Trace the change's line, past the final check: after the summary, which keeps its place
+    (!ck.gate ? ck.after || "" : "") +
     "</div>" +
     // (Version 12, D51 point 3) the way into Go deeper, optional: its line stands with the buttons,
     // never below the fold, and Go deeper › is Next
@@ -2491,7 +2577,8 @@ function showCard(c, sc, b, o) {
     const first = el.querySelector(".cd-btns button.primary");
     // (D104) never taken back from something in the card that got the keyboard meanwhile (a key
     // pressed before this frame: the check's first question)
-    if (first && document.activeElement !== first) requestAnimationFrame(() => !el.contains(document.activeElement) && first.focus({ preventScroll: true }));
+    // (D130) nor from the Training panel, back over the card (Back to the check from a replay it asked for)
+    if (first && document.activeElement !== first) requestAnimationFrame(() => !el.contains(document.activeElement) && !trainingOpen() && first.focus({ preventScroll: true }));
   }
 }
 function flyGoals(list) {

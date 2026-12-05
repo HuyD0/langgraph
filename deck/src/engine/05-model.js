@@ -359,6 +359,11 @@ Deck.minutes = function (story, from, to) {
 //   steps, show theirs in a sheet); the final card's five are the final check's (final: true).
 //   checkHard: the same card's questions in Hard mode. The page draws them (33-check.js); the picks
 //   stay in the viewer's browser only, under the ids.
+//   (D129) kind: "order" or "sort", a task of Trace the change (33-check.js), carried on a step by
+//     trace: [...] and traceHard: [...] (the final card), never by check. options: the stages, written
+//     in the right order (5 to 10, 28 characters or fewer, each with its sub); show: where they stand
+//     before they are moved; answer: an order task's 0, a sort task's one stage that changes something
+//     real. The where-to-look cases in the same lists are pick-one questions as any other
 //   Deck.checks.retired = ["C1.6", ...]   ids that once named a question and are gone: none is ever
 //     given to a new question (the build checks), and a pick stored under one is ignored
 const CHECKS = { list: [], byId: Object.create(null), defined: false };
@@ -391,7 +396,7 @@ Deck.checks = {
       if (c.show !== undefined && !(Array.isArray(c.show) && c.show.length === c.options.length && c.options.every((_, j) => c.show.includes(j))))
         throw new Error("Deck.checks.define: check " + c.id + ": show lists each option's index once (three options: [2, 0, 1])");
       // (D111) sub: each option's second line, one for every option or none at all (the build checks)
-      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null, sub: Array.isArray(c.sub) ? c.sub.slice() : null, from: Array.isArray(c.from) ? c.from.slice() : null }); // (D118) from: a spot question's lines, each one's place
+      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null, sub: Array.isArray(c.sub) ? c.sub.slice() : null, from: Array.isArray(c.from) ? c.from.slice() : null, kind: c.kind === "order" || c.kind === "sort" ? c.kind : "" }); // (D129) kind: a Trace the change task // (D118) from: a spot question's lines, each one's place
       CHECKS.list.push(one);
       CHECKS.byId[c.id] = one;
     }

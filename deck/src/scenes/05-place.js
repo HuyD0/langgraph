@@ -392,7 +392,7 @@
     // (D112) the ask no longer rules two choices out by its own words ("before anyone confirms" against
     // "Confirm"; "ignore"); the third choice is the same wrong move, the plan thrown away unread
     { id: "F4", cat: "Reading a plan",
-      lead: "You added one entry, `reports`, and its plan waits for a Confirm. Two more warehouses change in it: a teammate merged tags into the runbook code and never started a run.",
+      lead: "Your new entry `reports` has a plan waiting for a Confirm. It also changes two warehouses with a teammate's merged runbook tags, never read: a Confirm applies those too.",
       src: "your entry's plan · __DECK_ENV_DEV__'s service stack (an illustration)",
       ctx: ["# team[\"dev-reports\"] will be created", "# team[\"dev-data-science\"] will be updated in-place", "# team[\"dev-shared\"] will be updated in-place", "Plan: 1 to add, 2 to change, 0 to destroy."],
       q: "What do you do with the waiting plan?", options: ["Confirm: they're only tags", "Ask that teammate to read it", "Discard it, start a new run"], answer: 1,
@@ -560,9 +560,10 @@
       why: "The branch's plan runs the unmerged code against __DECK_ENV_DEV__, so it shows each __DECK_ENV_DEV__ warehouse going to 2 before anyone merges. The config check reads only entries.", clue: "Which of these runs your code before the merge?", term: "the safety net", replay: ["job.10"] },
     // (D107) in F5's place (a third rename question): chapter 3's first mistake had no card question
     { id: "F9", cat: "Runs and confirming", final: true,
-      lead: "Friday, 4 pm: your pull request in the __DECK_REPO_RUNBOOK_TITLE__ has just merged. Stacks start a run when the __DECK_REPO_CONFIG_TITLE__ changes; none of them watches the __DECK_REPO_RUNBOOK_TITLE__.",
-      q: "What do you do before you log off?", options: ["Confirm the waiting run", "Start its run, read it all", "Nothing: merged is done"], answer: 1,
-      why: "A runbook merge starts no run, so your change would wait, unread, for the next run anyone starts, prod's too. Start a run now and read its whole plan.", clue: "Is a run waiting? Who would have started it?", term: "tracked run", replay: ["merge.0", "merge.1"] },
+      lead: "Your runbook merge started no run: no stack watches that repo. The next run anyone starts, prod's too, carries your change to a Confirm by someone who never read it.",
+      q: "How do you stop your change reaching prod unread?", options: ["Confirm the waiting run", "Start its run, read it all", "Nothing: merged is done"], answer: 1,
+      sub: ["there is no waiting run: nothing started one", "you see what it does while you're still here", "merged is not applied: no run has used it"],
+      why: "Your merge started no run, so the next run anyone starts, prod's too, would carry your change with nobody having read it. Start a run now and read its whole plan.", clue: "Is a run waiting? Who would have started it?", term: "tracked run", replay: ["merge.0", "merge.1"] },
     // (D107) the automatic checks test how a change is written, not what it does: a destroy passes
     // every one of them (a renamed entry's keys are all known: check_config.py reads names only)
     // (D111) the plan's two lines as content/captured-r8/plan-rename-key.txt prints them (the # line
@@ -633,10 +634,93 @@
       lead: "The provider had no setting for a value, so a script sets it after each apply; the value is in no resource and not in state. Later someone changes it in the UI.",
       q: "Which plan notices the change?", options: ["The next plan, as drift", "Only the run that ran it", "No plan ever"], answer: 2,
       why: "A plan reads only what its resources cover, and a script's value is in no resource and not in state. So no plan ever sees it change.", clue: "A plan compares what it tracks. Does it track this value?", term: "plan", replay: ["deep.6"] },
+    // (D130) the situation names the change, so the why's "not a failure in your YAML" answers it
     { id: "D4", cat: "Runs and confirming",
-      lead: "You started a run on __DECK_ENV_DEV__'s service stack an hour ago, and it still says Queued. A stack runs one run at a time; the others wait in line.",
+      lead: "Your merge to the `data-science` entry started a run on __DECK_ENV_DEV__'s service stack an hour ago. It still says Queued; a stack runs one run at a time.",
       q: "What do you look for on the stack?", options: ["A teammate to Confirm yours", "An older run, Unconfirmed", "A failed run before it"], answer: 1,
-      why: "A Queued run waits behind the run holding the stack, often one left Unconfirmed; a failed run holds nothing. Ask whoever started it to confirm or discard it.", clue: "Which kind of run stops and waits for a person?", term: "Confirm and Discard", replay: ["deep.7"] },
+      why: "Queued means waiting, not a failure in your YAML: the run waits behind the one holding the stack, often left Unconfirmed. Ask whoever started it to confirm or discard it.", clue: "Which kind of run stops and waits for a person?", term: "Confirm and Discard", replay: ["deep.7"] },
+    // (D129) the owner's support patterns, in the deck's own example. D5: an entry removed as
+    // "housekeeping" (the plan's destroy: example/_capture/raw/plan-remove.log). H34: more access with
+    // nothing destroyed (an illustration: the permissions resource is H1's)
+    // (D130) H34 in the shape Terraform prints it: access_control is a set, so a changed level is the
+    // old block taken away (-) and a new one added (+), never a "~ ... -> ..." line. The lines keep
+    // their nesting with less indent (the # line none, a block 2, its settings 4), so a 390px phone
+    // shows CAN_USE -> null and CAN_MANAGE whole
+    { id: "D5", cat: "Before you merge",
+      lead: "A teammate's pull request removes the `reports` entry from __DECK_ENV_DEV__'s warehouses file, as housekeeping. Its plan says `dev-reports` will be destroyed.",
+      src: "plan · the pull request's proposed run · its last line",
+      ctx: ["Plan: 0 to add, 0 to change, 1 to destroy."],
+      q: "What do you check before anyone confirms?", options: ["Nothing: it's housekeeping", "That the config check passed", "Who uses it; did they agree?"], answer: 2, show: [0, 2, 1],
+      clue: "Once `dev-reports` is destroyed, who would notice first?", term: "Confirm and Discard",
+      why: "A destroy deletes `dev-reports` and stops whatever teams run on it. Check who uses it, whether it is in use now, and that they agreed, before anyone confirms.", replay: ["rename.0", "rename.1"] },
+    { id: "H34", hard: true, spot: true, cat: "Reading a plan", src: "plan · __DECK_ENV_DEV__'s service stack: - is taken away, + is added (an illustration)",
+      lead: "A teammate's pull request edits the `data-science` group's access to `dev-data-science` in __DECK_ENV_DEV__'s config files. Its proposed run shows this plan.",
+      q: "No warehouse is destroyed. Tap the line that needs a second look.",
+      options: ["# databricks_permissions.warehouse will be updated in-place", "  - access_control {", "    - permission_level = \"CAN_USE\" -> null", "  + access_control {", "    + permission_level = \"CAN_MANAGE\"", "Plan: 0 to add, 1 to change, 0 to destroy."], answer: 4,
+      clue: "Nothing is destroyed. Does anyone get more than they had?", term: "plan",
+      why: "The - and + blocks swap `CAN_USE` for `CAN_MANAGE`, so the group could edit or delete the warehouse. No destroy does not mean no risk: agree to more access on purpose.", replay: ["path.6", "path.8"] },
+    // ---- (D129) Trace the change, on the final card (its trace and traceHard lists; 33-check.js).
+    // T1: chapter 1's one entry, from the ticket to the warehouse's page (path.2 to path.7; the page:
+    // job.13). T2: the same and drift detection (Hard). T3: chapter 2's route through the three repos
+    // (job.5 to job.13: the module, then the runbook code, then the entry). T4: which stage changes
+    // something real (only the apply after Confirm). T5 to T8: where to look first. The stages are
+    // written in their right order; `show` is where they stand before they are moved ----
+    // (D130) T1, T2 and T4 speak of the stages a new entry meets (chapter 1 never showed the page;
+    // job.13 did), and say they go back to the first ticket. A case that did not happen in the story
+    // says "Say it went another way". A choice's second line says what that stage looks at, never
+    // how the case went (T5's way), so no case answers itself. T8 is Normal's too: chapter 2's route
+    { id: "T1", kind: "order", cat: "Where a change goes",
+      lead: "Back to your first ticket: your `data-science` entry became the warehouse `dev-data-science`. Here are the stages a new entry meets, shuffled.",
+      q: "Put the stages in the order a new entry meets them.",
+      options: ["The ticket", "A branch and the entry", "The config check", "The proposed run's plan", "A teammate's review", "The merge", "Confirm", "The warehouse's own page"], answer: 0, show: [4, 2, 7, 0, 5, 1, 6, 3],
+      sub: ["the data science team asks for a warehouse", "`data-science` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?"],
+      clue: "Which comes before anything is planned? And nothing real changes before Confirm.", term: "tracked run",
+      why: "A change is written, checked, planned and reviewed before it merges, and only the Confirm after the tracked run's plan changes Databricks. The page shows it really did.", replay: ["path.3", "path.4", "path.6", "path.7", "job.13"] },
+    { id: "T2", kind: "order", hard: true, cat: "Where a change goes",
+      lead: "Back to your first ticket: your `data-science` entry became the warehouse `dev-data-science`. Here are the stages a new entry meets, and one after, shuffled.",
+      q: "Put the stages in the order a new entry meets them.",
+      options: ["The ticket", "A branch and the entry", "The config check", "The proposed run's plan", "A teammate's review", "The merge", "Confirm", "The warehouse's own page", "Drift detection"], answer: 0, show: [8, 4, 2, 7, 0, 5, 1, 6, 3],
+      sub: ["the data science team asks for a warehouse", "`data-science` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?", "later, on a schedule: finds UI changes"],
+      clue: "Which comes before anything is planned? And what keeps watching once it's made?", term: "drift",
+      why: "A change is written, checked, planned and reviewed before it merges; only Confirm changes Databricks. Then drift detection checks that nobody changes it in the UI.", replay: ["path.4", "path.7", "manual.1"] },
+    { id: "T3", kind: "order", hard: true, cat: "How it connects",
+      lead: "In chapter 2, `max_clusters` went through all three repos. Here are its stages, shuffled.",
+      q: "Put the stages in the order `max_clusters` met them.",
+      options: ["Module: accept and set it", "terraform test", "The module's release", "Runbook: default, version", "Your branch's plan", "Merge, then start a run", "The entry asks for 3", "The warehouse's own page"], answer: 0, show: [6, 1, 3, 7, 0, 4, 2, 5],
+      sub: ["the input, its rule, the provider's setting", "the module's tests, on a stand-in", "a version tag, `v0.3.0`: nothing changes", "a default of 1; `?ref=` moved to `v0.3.0`", "before the merge: expect `No changes`", "a runbook merge starts no run by itself", "`max_clusters: 3` in `data-science`", "in Databricks: Scaling says max 3"],
+      clue: "Nothing can ask for `max_clusters` before the module accepts it and is released.", term: "version tag",
+      why: "Each repo must accept the option before the next one can use it: the module, then the runbook code that calls it, then the entry. Until the entry asks, nothing changes.", replay: ["job.5", "job.8", "job.9", "job.12"] },
+    { id: "T4", kind: "sort", cat: "Runs and confirming",
+      lead: "These are the stages a new entry like `data-science` meets, in order. Most of them only read, check or report.",
+      q: "Tap each stage that changes the real warehouse.",
+      options: ["The ticket", "A branch and the entry", "The config check", "The proposed run's plan", "A teammate's review", "The merge", "Confirm", "The warehouse's own page"], answer: 6,
+      sub: ["the data science team asks for a warehouse", "`data-science` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?"],
+      clue: "Plans, checks and reviews only read. Which stage acts on Databricks?", term: "Confirm and Discard",
+      why: "Only the apply after Confirm changes Databricks; plans, checks and reviews only read or report. So a slip caught before Confirm costs nothing.", replay: ["path.6", "path.7"] },
+    { id: "T5", cat: "Which check catches it",
+      lead: "You add `max_cluster: 3` to the `data-science` entry, without the final s, and push your branch for a pull request.",
+      q: "Which stage stops it first?", options: ["The proposed run's plan", "The config check", "The warehouse's own page"], answer: 1,
+      sub: ["shows what Databricks would change", "reads each key name in the YAML", "shows the warehouse as it is now"],
+      clue: "Which stage reads the key names, before anything is planned?", term: "config check",
+      why: "No code reads `max_cluster`, so the config check fails with \"unknown key\" before any plan runs. Add the s and push again.", replay: ["path.3", "path.4"] },
+    { id: "T6", cat: "Reading a plan",
+      lead: "Your pull request only adds the `reports` entry, yet its proposed run's plan also says `dev-shared` will be destroyed. You never touched `dev-shared`.",
+      q: "Where do you look before anyone confirms?", options: ["The config check", "The warehouse's own page", "The plan's lines"], answer: 2,
+      sub: ["reads each key name in the YAML", "shows the warehouse as it is now", "show what Databricks would change"],
+      clue: "Which stage shows what a Confirm would delete?", term: "plan",
+      why: "Only the plan shows what a Confirm would do, and that destroy would delete a warehouse a team uses. Stop, find whose change it is, and ask before anyone confirms.", replay: ["path.6", "merge.2"] },
+    { id: "T7", cat: "Runs and confirming",
+      lead: "Say it went another way: you merged `max_clusters: 3` in the `data-science` entry an hour ago, and the warehouse's page in Databricks still says max 1.",
+      q: "Where do you look first?", options: ["The tracked run", "The config check", "The entry's YAML"], answer: 0,
+      sub: ["a merge starts it: a plan, then the apply", "reads each key name in the YAML", "the entry as merged in the config repo"],
+      clue: "What must happen after the plan before anything changes?", term: "tracked run",
+      why: "A merge only starts the tracked run, and its apply waits for a teammate's Confirm. If the run says Unconfirmed, ask a teammate to read its plan and confirm.", replay: ["path.6", "path.7"] },
+    { id: "T8", cat: "How it connects",
+      lead: "Say it went another way: the `data-science` entry asks for `max_clusters: 3`, the config check passes, and the run's plan says `No changes`, with no error.",
+      q: "Where do you look first?", options: ["The config check", "The provider", "The module's version"], answer: 2,
+      sub: ["reads each key name in the YAML", "sets on Databricks what the module hands it", "the `?ref=` the runbook code asks for"],
+      clue: "The check passed and the runbook code reads the key. What does the code hand the 3 to?", term: "version tag",
+      why: "The runbook code reads the key, but a module version that doesn't list `max_clusters` drops it with no error. Check that `?ref=` in `main.tf` says `v0.3.0`.", replay: ["job.8", "job.9"] },
   ];
   // (D107) ids that once named a question and are gone (replaced by a question with a new id, or left
   // out). None is ever given to a new question (the build checks): picks are stored under ids
@@ -853,6 +937,12 @@
   // (D84) what comes after the sandbox: real UAT and prod work, done with the team, so it is a plain
   // line under the list, not a box to tick alone
   Deck.trainingAfter = "Then, with your team: UAT, then prod, one pull request each. Prod's also needs a change request; DevOps merges it and confirms its run.";
+  // (D129) Trace the change, the final card's exercise, to replay any time (its Test yourself opens the
+  // whole exercise, never kept). (D130) Not a row to tick: it is no step of chapter 2 in the sandbox,
+  // so it stands under the list as its own line, "Any time", with no number and no box
+  Deck.trainingTrace = { id: "trace", test: "T1", trace: true,
+    do: "Trace the change, from ticket to warehouse",
+    how: "Before your next ticket, say each stage it will meet, in order, and where you'd look first if one fails." };
 
   // ---- cameras: every one with a phone pose ----
   // camAt(look, d, el, az): a camera d away from `look`, el degrees above the ground, az degrees
