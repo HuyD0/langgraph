@@ -402,7 +402,7 @@ function build() {
     drawerView = makeView(true);
     dr.innerHTML =
       '<div class="dr-back"></div><section class="dr-in" role="dialog" aria-label="' + esc(RINGS ? "Your goals" : P.NAME) + '">' +
-      (RINGS ? '<section class="dr-goals"><div class="dr-row"><p class="dr-title">Your goals</p><button type="button" class="dr-replay">Watch this step again</button></div><ol class="dr-glist"></ol><p class="dr-left"></p></section>' : "") +
+      (RINGS ? '<section class="dr-goals"><div class="dr-row"><p class="dr-title">Your goals</p><button type="button" class="dr-replay">Watch this step again</button></div><ol class="dr-glist"></ol></section>' : "") +
       // (D87) a phone's way to Look around this district (its top and bottom lines have no room),
       // on the row of the strip's title
       '<div class="dr-row"><p class="dr-title">' + esc(P.NAME) + '</p><button type="button" class="dr-look" hidden></button></div>' +
@@ -607,7 +607,7 @@ P.drawer = function (open, o) {
   return open;
 };
 P.drawerOpen = () => now.drawer;
-// the drawer's "Your goals": each goal's sentence, how far, its lesson once reached, minutes left
+// the drawer's "Your goals": each goal's sentence, how far, its lesson once reached
 function fillGoals() {
   const box = $("drawer") && $("drawer").querySelector(".dr-goals");
   if (!box || !RINGS || !D.ui || !D.ui.goalInfo) return;
@@ -619,9 +619,7 @@ function fillGoals() {
         ' <span class="dr-s">' + esc(g.reached ? "\u2713 reached" : g.state) + "</span></p>" + (g.reached ? '<p class="dr-l">' + (D.rich ? D.rich(g.learned) : esc(g.learned)) + "</p>" : "") + "</div></li>"
     )
     .join("");
-  const i = D.ui.stepIndex ? D.ui.stepIndex() : -1;
-  const left = D.ui.minutes && i >= 0 ? D.ui.minutes(i + 1) : 0; // (Version 12: to the story's last step; Go deeper is not counted)
-  box.querySelector(".dr-left").textContent = left >= 0.75 ? "About " + Math.max(1, Math.round(left)) + (Math.round(left) === 1 ? " minute" : " minutes") + " left" : "Nearly done";
+  // (D123) no countdown: the drawer never says how many minutes are left
 }
 // the rings on the page, in px, for the mission card's goals flying in (30-ui.js) and the audit
 P.ringRects = function () {

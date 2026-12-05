@@ -1102,6 +1102,7 @@ SC.stack = function (o) {
 //            piece `add` blue, on a new line under it (job.11)
 //   plan.ids    { <line>: "<id>" }: ids for plan lines (job.11 "change-max", manual.1
 //               "change-autostop"), for a step's ⊕
+//   plan.join   [[a, b]]: line b joins line a's row (one wrapped sentence, one row; merge.3)
 //   plan.plain  { <line>: "words" }: a phone shows the deck's plain words in that line's place, in
 //               its band (rename.0: "`data-science` will be destroyed"); a wide screen the line
 //   The head row's state pill has the id "state-chip" (path.6's ⊕)
@@ -1182,13 +1183,22 @@ SC.run = function (o) {
         if (plan.wait) d.wait = true;
         return d;
       });
-    const pl = make(want, "plan");
+    // (D126) plan.join [[a, b]]: line b's words go on line a's row, so one sentence that the capture
+    // wraps is one row (merge.3's tap target): the capture's own words, never retyped
+    const join = (list) => {
+      for (const [a, b] of plan.join || []) {
+        const ra = list.find((d) => d._no === a), rb = list.find((d) => d._no === b);
+        if (ra && rb && !rb.row) (ra.t = ra.t.replace(/\s+$/, "") + " " + String(rb.t).trim()), list.splice(list.indexOf(rb), 1);
+      }
+      return list;
+    };
+    const pl = join(make(want, "plan"));
     // first use: one line of the deck's own words, after the plan's last line (Round 8 polish:
     // never between the product's lines)
     if (plan.say) pl.push({ row: "say", t: W.terraformName, phone: false, wait: plan.wait || undefined, _part: "say" });
     pl.forEach((d) => rows.push(d));
     // a phone: no "⋯" row between the lines (every row counts there)
-    phonePlan = make(phoneWant, "plan", false, true);
+    phonePlan = join(make(phoneWant, "plan", false, true));
   }
   // the apply's lines: they print one by one (`n`); a line not printed yet keeps its room
   let applyRows = [];

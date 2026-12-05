@@ -40,7 +40,7 @@
             "**Your two tasks:** first, give the data science team a SQL warehouse. Second, add an option teams can ask for, in three places, so a busy warehouse can add clusters (more groups of machines).",
           ],
           lead: "**By the end you'll know**",
-          how: "About 12 minutes. Tap Next or swipe to go on. When something glows, tap it. ⊕ marks an optional extra.",
+          how: "Tap Next or swipe to go on. When something glows, tap it. ⊕ marks an optional extra.",
           button: "Start",
         },
       },

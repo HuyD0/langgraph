@@ -391,6 +391,8 @@ UI.init = function () {
   if ($("b-terms")) $("b-terms").onclick = () => UI.toggleTerms();
   $("b-notes").onclick = () => UI.toggleNotes();
   // (D79) the narration's More and Less
+  // (D125) the ladder's strip opens the codex at its layer
+  if ($("ladder")) $("ladder").addEventListener("click", (e) => UI.openLayer(e.currentTarget.dataset.layer, e.currentTarget));
   $("note").addEventListener("click", (e) => {
     const btn = e.target.closest && e.target.closest(".n-more");
     if (btn) setMore(!moreOpen);
@@ -842,6 +844,68 @@ function safetyNetHtml(n) {
     (D.safetyNetNote && rows.some((r) => met(r.at)) ? '<p class="sn-note">' + rich(D.safetyNetNote) + "</p>" : "")
   );
 }
+// (D125) "Where is the problem?": the layers a change passes through, each with what goes wrong
+// there and what a failed run's log says when it is that layer, then the five questions for every
+// problem. Planted when the first thing goes wrong in the week on call (Deck.ladder.at): until then
+// its heading and one line, "Met in chapter 3". A step's `layer` opens it here (the strip)
+function ladderMet(id, n) {
+  const [sid, sb] = String(id || "").split(".");
+  return !id || !D.byId[sid] || termMet({ scene: sid, step: parseInt(sb, 10) || 0 }, n);
+}
+function ladderHtml(n) {
+  const L = D.ladder;
+  if (!L || !Array.isArray(L.rows) || !L.rows.length) return "";
+  if (!ladderMet(L.at, n)) return '<h3 class="codex-h">Where is the problem?</h3><p class="tc-unmet ld-unmet">Met in chapter 3</p>';
+  const ink = (z) => (z === "track" ? "var(--track-ink)" : "var(--z-" + esc(z) + "-ink)");
+  return (
+    '<h3 class="codex-h">Where is the problem?</h3><p class="sn-lead">The layers a change passes through, in order. Find the layer first.</p><ol class="ld-list">' +
+    L.rows.map((r, i) => '<li class="ld-row" data-layer="' + esc(r.id) + '" style="--ld:' + ink(r.zone) + '"><dl><dt><i aria-hidden="true">' + (i + 1) + "</i>" + rich(r.name) + '</dt><dd class="ld-what">' + rich(r.what) + '</dd><dd class="ld-log"><b>In a log</b> ' + rich(r.log) + "</dd></dl></li>").join("") +
+    '</ol><h4 class="ld-h">The same five questions, every time</h4><ol class="ld-routine">' + (L.routine || []).map((t) => "<li>" + rich(t) + "</li>").join("") + "</ol>"
+  );
+}
+// (D125) "Before you merge": the habits chapter 2 names where it uses them, one line each, lit at its step
+function beforeHtml(n) {
+  const L = D.ladder, rows = L && Array.isArray(L.before) ? L.before : [];
+  if (!rows.length) return "";
+  return (
+    '<h3 class="codex-h">Before you merge</h3><p class="sn-lead">Habits that stop a problem before it happens.</p><ol class="ld-routine ld-before">' +
+    rows.map((r) => (ladderMet(r.at, n) ? "<li>" + rich(r.t) + "</li>" : '<li class="unmet"><span class="tc-unmet">Not met yet</span></li>')).join("") +
+    "</ol>"
+  );
+}
+// (D125) under the caption: a chapter 3 step's layer on a small strip of the ladder (`layer`, a row
+// id of Deck.ladder), a tap opening the codex at "Where is the problem?" with that row lit; and one
+// line, "Prevent it" (`prevent`: chapter 3, after its mistake) or "Before you merge" (the habit of
+// Deck.ladder.before whose `at` is this step: chapter 2, where it uses that habit)
+function fillLadder(beat, id) {
+  const lad = $("ladder"), g = $("guard"), L = D.ladder;
+  const rows = L && Array.isArray(L.rows) ? L.rows : [];
+  const at = beat && beat.layer ? rows.findIndex((r) => r.id === beat.layer) : -1;
+  if (lad) {
+    lad.hidden = at < 0;
+    if (at >= 0) {
+      const r = rows[at], ink = r.zone === "track" ? "var(--track-ink)" : "var(--z-" + esc(r.zone) + "-ink)";
+      lad.style.setProperty("--ld", ink);
+      lad.dataset.layer = r.id;
+      lad.innerHTML = '<span class="ls-pips" aria-hidden="true">' + rows.map((x, i) => "<i" + (i === at ? ' class="on"' : i < at ? ' class="up"' : "") + "></i>").join("") + '</span><span class="ls-t">Where is the problem? <b>' + esc(r.name) + '</b> <span class="ls-more">· the five questions</span></span>';
+      lad.setAttribute("aria-label", "Where is the problem? " + r.name + ". Opens the layers and the five questions in the codex");
+    } else lad.innerHTML = "";
+  }
+  if (g) {
+    const habit = beat && L && Array.isArray(L.before) ? L.before.filter((h) => h.at === id)[0] : null;
+    const t = beat && (beat.prevent ? ["Prevent it", beat.prevent] : habit ? ["Before you merge", habit.t] : null);
+    g.hidden = !t;
+    g.innerHTML = t ? "<b>" + t[0] + "</b> " + rich(t[1]) : "";
+    document.body.classList.toggle("has-guard", !!t);
+  }
+  document.body.classList.toggle("has-ladder", at >= 0);
+}
+UI.openLayer = function (id, from) {
+  UI.openTermAt("where is the problem?", from);
+  const box = $("terms");
+  if (!box) return;
+  for (const el of box.querySelectorAll(".ld-row")) el.classList.toggle("now", el.dataset.layer === id);
+};
 function buildTerms() {
   const box = $("terms");
   if (!box) return;
@@ -849,7 +913,9 @@ function buildTerms() {
     '<div class="terms-in"><header><h2>Codex</h2><p class="terms-count"></p><button type="button" class="terms-close">Close</button></header>' +
     '<p class="terms-lead"></p><button type="button" class="codex-jump"></button>' +
     '<div class="terms-list" tabindex="0">' + (Array.isArray(D.toolCards) && D.toolCards.length ? '<section class="codex-tools" aria-label="The four tools"></section>' : "") +
+    (D.ladder ? '<section class="codex-ladder" data-word="where is the problem?" aria-label="Where is the problem?"></section>' : "") +
     (Array.isArray(D.safetyNet) && D.safetyNet.length ? '<section class="codex-net" data-word="the safety net" aria-label="The safety net"></section>' : "") +
+    (D.ladder ? '<section class="codex-before" data-word="before you merge" aria-label="Before you merge"></section>' : "") +
     trainingRowHtml() + '<div class="codex-terms"></div></div></div>';
   box.querySelector(".terms-list").addEventListener("scroll", fillJump, { passive: true });
   box.addEventListener("click", (e) => {
@@ -900,6 +966,10 @@ function fillTerms() {
   if (tools) tools.innerHTML = toolCardsHtml(n);
   const net = box.querySelector(".codex-net");
   if (net) net.innerHTML = safetyNetHtml(n);
+  const lad = box.querySelector(".codex-ladder");
+  if (lad) lad.innerHTML = ladderHtml(n);
+  const bef = box.querySelector(".codex-before");
+  if (bef) bef.innerHTML = beforeHtml(n);
   box.querySelector(".terms-count").textContent = met + " of " + all + " terms met";
   const trc = box.querySelector(".train-open .train-done");
   if (trc) trc.textContent = trainingDoneLine();
@@ -1027,7 +1097,7 @@ UI.openTermAt = function (word, from) {
   termsFrom = from || null;
   const want = String(word || "").toLowerCase();
   // (D107) "the safety net" is the codex's list of checks, not a term: the same link opens it
-  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-net[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
   if (!rowEl) return;
   const list = box.querySelector(".terms-list");
   if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
@@ -1374,6 +1444,8 @@ UI.rects = function () {
   };
   add("headline", "headline", $("headline"));
   add("caption", "caption", $("caption"));
+  add("ladder", "caption", $("ladder"));
+  add("guard", "caption", $("guard"));
   // a part's opening line is judged as the step's words, like the caption
   add("part", "caption", $("part"));
   // (D79) the objective line over the headline is judged as the step's words too
@@ -1848,6 +1920,7 @@ UI.show = function (sc, b, o) {
   const cap = $("caption");
   cap.innerHTML = !detail && beat.caption ? linkTerms(rich(beat.caption), sc, b) : ""; // (D95) defined words marked
   cap.hidden = !cap.innerHTML;
+  fillLadder(detail ? null : beat, sc.id + "." + b);
 
   // Version 7: a card step (the mission, a chapter, the final card) shows its card; its words are
   // the page's headline for All slides and links, not drawn while the card shows
@@ -2190,9 +2263,6 @@ const isPhone = () => (D.world && D.world.NARROW_MAX ? !!D.world.narrow : window
 UI.minutes = (from, to) => (D.minutes ? D.minutes(D.story, from, to) : 0);
 // "about 2.5 min": to the half minute (ROUND8-INTERACTION 6.3), never under 1
 const aboutMin = (m) => Math.max(1, Math.round(m * 2) / 2);
-// (deck 7 round 2) the mission card's "About N minutes" is computed as the chapter cards' are, so
-// the three chapter lines and the mission line add up (the whole story, cards and questions included)
-const howMinutes = (how) => String(how).replace(/\bAbout \d+(\.\d+)? minutes\b/, () => "About " + Math.max(1, Math.round(UI.minutes())) + " minutes");
 // the current step's place in the whole story, from 0
 UI.stepIndex = () => {
   const sc = D.current();
@@ -2235,6 +2305,13 @@ function buildCard() {
     if (act === "start") return void D.nav.next();
     if (act === "resume") return void D.nav.resume();
     if (act === "skipcheck") return void (UI.checkNext && UI.checkNext());
+    if (act === "warm" || act === "warmback") {
+      UI.warmOpen = act === "warm";
+      if (D.current && D.current()) UI.refreshCard(D.current(), D.state.beat);
+      const f = $("card").querySelector(UI.warmOpen ? ".ck-q" : 'button[data-act="warm"]');
+      if (f) f.focus({ preventScroll: true });
+      return;
+    }
     if (act === "over") {
       if (D.store) D.store.forget();
       if (UI.checksForget) UI.checksForget();
@@ -2272,21 +2349,29 @@ function cardHtml(c, sc, b) {
   const savePoint = () => '<p class="cd-save">' + SAVE_GLYPH + "<span>" + (D.store && D.store.works && D.store.works() ? "A good place to stop. Your place is saved." : "A good place to stop.") + "</span></p>";
   if (c.kind === "mission") {
     const resume = UI.resumeAt > 1;
+    // (D124) the warm-up is one tap away, never under the card's fold: a quiet link under "Pick up"
+    // opens it in the card's whole space, with Pick up still the one button and a way back
+    const warm = resume && UI.checkForCard ? UI.checkForCard(c, sc, b).html : "";
+    const pick = btn("resume", UI.resumeIn ? "Pick up in " + esc(UI.resumeIn) : "Pick up at step " + UI.resumeAt, true);
+    if (warm && UI.warmOpen)
+      return (
+        '<div class="cd-scroll is-resume is-warm"><p class="cd-warmhead">Optional: a warm-up question from last time. Nothing is kept or scored.</p>' + warm + "</div>" +
+        '<div class="cd-btns">' + pick + '<button type="button" data-act="warmback" class="cd-link">Back to your mission</button></div>'
+      );
     return (
       '<div class="cd-scroll' + (resume ? " is-resume" : "") + '">' +
       // (D80) a returning viewer: where they were, before anything else
       (resume && UI.lastTime ? '<p class="cd-lasttime"><b>Last time:</b> ' + rich(UI.lastTime) + "</p>" : "") +
-      // (D94) one warm-up question from where they were (never kept, never scored)
-      (resume && UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
       '<p class="cd-head">' + esc(plain(c.header || "YOUR MISSION")) + "</p>" +
       '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
       (Array.isArray(c.rows) ? c.rows.map((r) => '<p class="cd-row">' + cardRich(r) + "</p>").join("") : "") +
       (c.lead ? '<p class="cd-lead">' + cardRich(plain(c.lead)) + "</p>" : "") +
       (goals.length ? '<ol class="cd-goals">' + goals.map((g) => '<li data-goal="' + g.n + '"><b class="cd-n">' + CIRCLED[g.n - 1] + "</b><span>" + rich(g.long) + "</span></li>").join("") + "</ol>" : "") +
-      (c.how ? '<p class="cd-how">' + cardRich(howMinutes(c.how)) + "</p>" : "") +
+      // (D123) no total time: where saving works, the line first says the learner may stop at any step
+      (c.how ? '<p class="cd-how">' + (!resume && D.store && D.store.works && D.store.works() ? '<span class="cd-stop">Stop whenever you like. Your place is saved on this device.</span> ' : "") + cardRich(c.how) + "</p>" : "") +
       "</div>" +
       '<div class="cd-btns">' +
-      (resume ? btn("resume", UI.resumeIn ? "Pick up in " + esc(UI.resumeIn) : "Pick up at step " + UI.resumeAt, true) + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : btn("start", esc(plain(c.button || "Start")), true)) +
+      (resume ? pick + (warm ? '<button type="button" data-act="warm" class="cd-link">Try a warm-up question (optional)</button>' : "") + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : btn("start", esc(plain(c.button || "Start")), true)) +
       "</div>"
     );
   }
@@ -2347,7 +2432,7 @@ function cardHtml(c, sc, b) {
       : "") +
     // (D61) the way on to Daily Drill ends the last line, a same-tab link: on a wide screen it adds no
     // line to a card that is already full (a row of its own made the card scroll at 1440x900)
-    (!ck.gate && c.last ? '<p class="cd-last">' + cardRich(c.last) + (DRILL_LINK ? ' <a class="cd-drill" href="' + esc(DRILL_LINK) + '">Practise in Daily Drill</a>' : "") +
+    (!ck.gate && c.last ? '<p class="cd-last">' + cardRich(c.last) + (DRILL_LINK ? ' <a class="cd-drill" href="' + esc(DRILL_LINK) + '">Practise in Daily Drill</a>' : ' <span class="cd-next">Next: ask your teammate for your team\'s own notes on these three repos.</span>') +
       // (D83) the way into Training: a quiet link at the end of the last line, not a button of the row
       (trainRows().length ? ' <button type="button" class="cd-train" data-act="train">Training: your first feature</button>' : "") + "</p>" : "") +
     "</div>" +
@@ -2391,6 +2476,7 @@ function showCard(c, sc, b, o) {
   const key = sc.id + "." + b + ":" + (UI.resumeAt || 0);
   if (el._key !== key || el.hidden) {
     el._key = key;
+    UI.warmOpen = false;
     el.dataset.kind = c.kind;
     el.className = "card k-" + c.kind;
     el.setAttribute("aria-label", c.kind === "mission" ? "Your mission" : c.kind === "final" ? "Mission complete" : c.optional ? plain(c.title || "Optional") : "Chapter " + c.goal);
@@ -2567,8 +2653,14 @@ UI.frame = function () {
   // `2 to change`): it keeps its room, unseen, until the move is made
   const capEl = $("caption");
   if (capEl) {
-    const hideCap = !!(b && b.doit) && !st.startsWith("done") ? "hidden" : "";
+    const waits = !!(b && b.doit) && !st.startsWith("done");
+    // (D126) a step whose caption is its point (`capFirst`, merge.3) keeps it in sight while the move waits
+    const hideCap = waits && !b.capFirst ? "hidden" : "";
     if (capEl.style.visibility !== hideCap) capEl.style.visibility = hideCap;
+    // (D126) on such a step the move finds the evidence (merge.3: the log's line), so the layer's strip
+    // waits for the move, as a question's waits for the pick
+    const ev = waits && !!b.capFirst;
+    if (document.body.classList.contains("doit-wait") !== ev) document.body.classList.toggle("doit-wait", ev);
   }
   const skip = document.querySelector("#choice .doit .dz-skip");
   if (skip) {
