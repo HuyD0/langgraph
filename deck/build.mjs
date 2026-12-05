@@ -1594,7 +1594,8 @@ if (anyModel && !arg("only", "")) {
   // (Version 8, ROUND8.md D46: at most four "Your move" taps: add the entry, see your branch's plan, start the run after a merge, Discard;
   // D94 adds a fifth, a reading one: tap the line that drifted in a plan; D109 a sixth, a reading one
   // too: tap the runbook code's line that reads your entry's key, to look the keys up)
-  if (moves.length > 6) newError(`the deck has ${moves.length} moves (doit): at most 6 (${moves.join(", ")})`);
+  // (D125) seven: merge.3's tap on the line that says what to fix is the skill chapter 3 adds
+  if (moves.length > 7) newError(`the deck has ${moves.length} moves (doit): at most 7 (${moves.join(", ")})`);
   const steps = Deck.stepList ? Deck.stepList(real) : [];
   const idx = (id) => steps.findIndex((x) => x.scene + "." + x.beat === id);
   const whole = !arg("only", "");
@@ -1620,7 +1621,8 @@ if (anyModel && !arg("only", "")) {
         if (!g.reached) newError(`goals: goal ${g.n} is never reached (a model entry { at, goal: ${g.n} })`);
       }
       const lens = gl.goals.map((g) => g.steps);
-      const want = [8, 13, 9]; // (D121: chapter 2's tests get two steps, job.6 and job.7)
+      const want = [8, 13, 10]; // (D125: chapter 3's failed run gets two steps, merge.3 the log and merge.4 what to do)
+      // was [8, 13, 9]: (D121: chapter 2's tests get two steps, job.6 and job.7)
       // was [8, 12, 9]: (D117: chapter 2 gains the module's own step, job.5, and its release, job.7)
       // was [8, 10, 9]: (D109: chapter 1 gains path.3, how you know the entry is right)
       // was [7, 10, 9]: (D72, D74: chapter 3 gains merge.2, the plan lines that are not yours, and merge.3, a failed run)
@@ -1695,6 +1697,10 @@ if (anyModel && !arg("only", "")) {
         // codex" link would open on an unlit row otherwise), or "the safety net"
         else if (c.term.toLowerCase() === "the safety net") {
           if (!Array.isArray(Deck.safetyNet)) newError(`check ${id}: its term is "the safety net", but the deck has none (Deck.safetyNet, 05-place.js)`);
+        } else if (c.term.toLowerCase() === "where is the problem?") {
+          // (D125) the codex's ladder of layers: planted at Deck.ladder.at, so a question leaning on it comes after
+          if (!Deck.ladder) newError(`check ${id}: its term is "where is the problem?", but the deck has no Deck.ladder (05-place.js)`);
+          else if (idx(Deck.ladder.at) > i) newError(`check ${id}: its term "where is the problem?" is planted at ${Deck.ladder.at}, after the question (${where})`);
         } else if (!termAt.has(c.term.toLowerCase())) newError(`check ${id}: its term "${c.term}" is not a word in the codex (a step's term), nor "the safety net"`);
         else if (idx(termAt.get(c.term.toLowerCase())) > i) newError(`check ${id}: its term "${c.term}" is taught at ${termAt.get(c.term.toLowerCase())}, after the question (${where})`);
         if (c.spot) {
@@ -1747,6 +1753,40 @@ if (anyModel && !arg("only", "")) {
       if (!isWord(note) || note.length > 110) newError(`safety net: its note (Deck.safetyNetNote) is one or two short sentences, 110 characters or fewer`);
       else for (const h of bannedIn(note)) newError(`safety net: its note contains ${sayBanned(h)}`);
     }
+  }
+}
+// (D125) "Where is the problem?" (Deck.ladder): the layers, each a short name, one line of what goes
+// wrong there and one of what a log says; the five questions; the habits, each lit at a story step.
+// A step's `layer` names one of its rows; a step's `prevent` is one short sentence
+if (!arg("only", "")) {
+  const L = Deck.ladder;
+  if (L) {
+    const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
+    if (!isStep(L.at)) newError(`ladder: "at" must be a story step; "${L.at}" is not one`);
+    const ids = new Set();
+    for (const r of L.rows || []) {
+      const w = `ladder row ${r && r.name}`;
+      if (!r || !r.id || !isWord(r.name) || r.name.length > 24) newError(`${w}: an id and a name of 24 characters or fewer`);
+      else ids.add(r.id);
+      for (const k of ["what", "log"]) {
+        if (!r || !isWord(r[k]) || r[k].length > 76) newError(`${w}: ${k} is one line, 76 characters or fewer`);
+        else for (const h of bannedIn(r[k])) newError(`${w}: ${k} contains ${sayBanned(h)}`);
+      }
+    }
+    if ((L.routine || []).length !== 5) newError("ladder: the routine is five questions");
+    for (const t of L.routine || []) if (!isWord(t) || t.length > 76) newError(`ladder: a routine question is one line, 76 characters or fewer: "${t}"`);
+    for (const h of L.before || []) {
+      if (!isStep(h.at)) newError(`ladder: a habit's "at" must be a story step; "${h.at}" is not one`);
+      if (!isWord(h.t) || h.t.length > 96) newError(`ladder: a habit is one sentence, 96 characters or fewer: "${h.t}"`);
+      else for (const x of bannedIn(h.t)) newError(`ladder: a habit contains ${sayBanned(x)}`);
+    }
+    for (const s of story) s.beats.forEach((b, j) => {
+      if (b.layer != null && !ids.has(b.layer)) newError(`${s.id}.${j}: layer "${b.layer}" is not a row of Deck.ladder`);
+      if (b.prevent != null) {
+        if (!isWord(b.prevent) || b.prevent.length > 80) newError(`${s.id}.${j}: prevent is one sentence, 80 characters or fewer`);
+        else for (const x of bannedIn(b.prevent)) newError(`${s.id}.${j}: prevent contains ${sayBanned(x)}`);
+      }
+    });
   }
 }
 // (ROUND8.md D81) the codex's tool cards: four, each with a name and exactly three short rows

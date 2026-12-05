@@ -44,7 +44,8 @@
   const C = L.cams;
 
   // ---- the platform's parts and ticks, once for the deck (ROUND8-OVERVIEW section 4) ----
-  // GitHub 5, Spacelift 5, Azure 1, Databricks 2; three ticks, one per mistake caught.
+  // GitHub 5, Spacelift 5, Azure 1, Databricks 2; four ticks, one per mistake caught and one for the
+  // failed run's log (D125).
   // The part ids a stop's model may add:
   //   github      config (the config repo), wrapper (the admin wrapper), code (the runbook repo),
   //               module (the module repo), pr (the pull request)
@@ -59,7 +60,7 @@
       azure: ["state"],
       databricks: ["workspace", { id: "warehouse", blue: true }],
     },
-    ticks: 3,
+    ticks: 4,
   });
 
   // ---- (Version 7) the three goals, exactly (ROUND8-OVERVIEW 1.1, 1.2, 1.4; ROUND8-V7-PLAN 3.1).
@@ -76,8 +77,9 @@
         // (D118) the chapter as it is told now: the module's tests and release, the version's move, and
         // the entry, where the ticket pays off (it stopped at "run")
         learned: "To add an option: module (accept, test, release), runbook code (a default that changes nothing, the version, plan, merge, run), then the entry." },
-      { short: "three mistakes", long: "three mistakes, and how to spot each",
-        learned: "After a runbook merge, start the run and read its whole plan. For drift, ask why, then Confirm or change the file. If a plan would destroy a warehouse, Discard and fix the file." },
+      // (D125) three mistakes and one skill, each looked at by its layer
+      { short: "your week on call", long: "three mistakes and a failed run, and where each problem is",
+        learned: "Find the layer first. Start a run after a runbook merge; read a failed run's log; change the file, not the UI; Discard a destroy." },
     ],
   };
   if (Deck.goals && typeof Deck.goals.define === "function") Deck.goals.define(GOALS);
@@ -395,18 +397,23 @@
       ctx: ["# team[\"dev-reports\"] will be created", "# team[\"dev-data-science\"] will be updated in-place", "# team[\"dev-shared\"] will be updated in-place", "Plan: 1 to add, 2 to change, 0 to destroy."],
       q: "What do you do with the waiting plan?", options: ["Confirm: they're only tags", "Ask that teammate to read it", "Discard it, start a new run"], answer: 1,
       why: "Those lines are the teammate's, merged and never run, so they read this plan before anyone confirms. A new run would only plan the same lines again.", clue: "Whose lines are those, and have they read them?", term: "unexpected lines", replay: ["merge.1", "merge.2"] },
-    // (D74) a failed run (merge.3)
-    // (D111) the apply's last lines (an illustration, in Terraform's own format, as H10's)
-    // (D112) the log is on the card, so the choice is what you do with it; its error is one a file
-    // change cures (H10's "internal error" is Databricks' own, and argued for a new run, which was no
-    // choice): a warehouse's name must be unique in its workspace (FACTS-R8 14.3)
-    // (its error line is 40 characters: a phone shows it whole, the name and "is taken" with it)
-    { id: "C3.4", cat: "Runs and confirming",
-      lead: "A run on __DECK_ENV_DEV__'s service stack was confirmed and began to apply. It made `dev-a`, then stopped on `dev-b` with an error, and the run says Failed.",
+    // (D125) a failed run (merge.3, merge.4). C3.4 asked the learner to recall "read the log"; these two
+    // make them read one. C3.6: the lines of content/captured-r8/plan-refused-zero.txt (2, 4, 5, 9 and
+    // 13; line 9 cut at "…" to fit a phone, as the screens cut it), the line to tap the rule's message
+    { id: "C3.6", spot: true, cat: "Runs and confirming", src: "the failed run's log · captured, shortened",
+      lead: "Your pull request sets `auto_stop_mins: 0` on the `data-science` entry by mistake: you meant 10. The run it started on __DECK_ENV_DEV__'s service stack failed while planning.",
+      q: "Tap the line that says what to fix in your entry.",
+      options: ["Error: Invalid value for variable", "  on main.tf line 147, in module \"workspace\":", " 147:   warehouses = local.warehouses", "Each warehouse's auto_stop_mins must be between 1 and 120. 0 would …", ".terraform/modules/workspace/variables.tf:64,3-13."], answer: 3,
+      clue: "Which line names a value your entry can change?", term: "log",
+      why: "The message under `Error:` says auto stop must be 1 to 120, so the entry's 0 is what to fix. The run stopped while planning, so nothing was changed.", replay: ["merge.3"] },
+    // (D125) what an apply that fails leaves behind: the "Creation complete" line (C3.4's lines, an
+    // illustration in Terraform's own format; a warehouse's name is unique in its workspace, FACTS-R8 14.3)
+    { id: "C3.7", cat: "Runs and confirming",
+      lead: "A teammate's run on __DECK_ENV_DEV__'s service stack was confirmed and began to apply. Its log ends with these lines, and the run says Failed.",
       src: "the failed run's log · its last lines (an illustration)",
       ctx: ["team[\"dev-a\"]: Creation complete after 9s", "team[\"dev-b\"]: Creating...", "Error: the warehouse name dev-b is taken"],
-      q: "What do you do next?", options: ["Fix the file, then a new run", "Finish the change in the UI", "Confirm the same run again"], answer: 0,
-      why: "The log marks the step that failed and its error. Fix the file in a new pull request and start a new run; what was already made stays, in state.", clue: "Read the error. Where does the name `dev-b` come from?", term: "log", replay: ["merge.3"] },
+      q: "Which of the two warehouses exist now?", options: ["Only `dev-a`", "Neither: the run failed", "Both of them"], answer: 0,
+      why: "`dev-a` finished before the error, so it exists and Terraform's record lists it: nothing is undone. `dev-b` was refused, so it was never made.", clue: "Which line says that something finished?", term: "log", replay: ["merge.3", "merge.4"] },
     // (D111) the plan's lines in the form content/captured-r8/plan-hand-change-analytics.txt prints a
     // drifted setting (an illustration: there it is auto stop, here the size)
     { id: "C3.1", cat: "Reading a plan",
@@ -491,6 +498,36 @@
       sub: ["the number says how big a change is", "one more line in each warehouses file", "tells Terraform the old name's new name"],
       clue: "Terraform knows each warehouse by its address. What tells it an address was renamed?", term: "release",
       why: "With no `moved` block, Terraform reads the new name as a new resource: destroy and create, in every environment. Discard, and ask for a release that has the block.", replay: ["rename.0", "job.10"] },
+    // (D125) one incident question for each of chapter 3's encounters: two of the five questions of
+    // "Where is the problem?" at once, the layer as the choice and the safe next step as its second line
+    { id: "H30", hard: true, cat: "Runs and confirming",
+      lead: "On Monday you merged tags into the __DECK_REPO_RUNBOOK_TITLE__ and started no run. By afternoon the cost report still shows no warehouse names.",
+      q: "Which layer is the problem in, and what is safe to do?", options: ["Runbook code", "Spacelift", "Configuration"], answer: 1,
+      sub: ["rewrite the tags and merge them again", "no run started: start one, read every line", "add a tag line to each entry"],
+      clue: "Did any run apply that merge?", term: "where is the problem?",
+      why: "No stack watches the __DECK_REPO_RUNBOOK_TITLE__, so the merge started no run and nothing applied. Start the service stack's run and read every line before anyone confirms.", replay: ["merge.0", "merge.1"] },
+    { id: "H31", hard: true, cat: "Runs and confirming",
+      lead: "Your pull request sets `auto_stop_mins: 0` by mistake, where you meant 10. Its run failed while planning, and its log ends:",
+      src: "the failed run's log · captured, shortened",
+      ctx: ["Each warehouse's auto_stop_mins must be between 1 and 120. 0 would …", "This was checked by the validation rule at", ".terraform/modules/workspace/variables.tf:64,3-13."],
+      q: "Who owns that rule?", options: ["Your reviewer", "Databricks", "The module's owners"], answer: 2,
+      sub: ["reads your pull request, not the module", "runs warehouses and never sees this rule", "your team: the rule holds everywhere"],
+      clue: "Which repo's file does the last line name?", term: "where is the problem?",
+      why: "The log names the module's own rule, which your team keeps for every environment. Write the 10 you meant; only the module's owners would change the rule.", replay: ["merge.3", "merge.4"] },
+    { id: "H32", hard: true, cat: "Reading a plan",
+      lead: "A teammate renamed the `reports` entry to `reporting`, and it merged. Its run waits for your Confirm, and its plan ends with this line.",
+      src: "plan · the run their merge started · its last line (an illustration)",
+      ctx: ["Plan: 1 to add, 0 to change, 1 to destroy."],
+      q: "Which layer is the problem in, and what is safe to do?", options: ["State", "Configuration", "Provider and cloud"], answer: 0, show: [1, 0, 2],
+      sub: ["it tracks the old name: Discard, then ask", "the YAML is valid, so Confirm it", "Databricks will refuse it: run again"],
+      clue: "How does Terraform know which warehouse is which?", term: "where is the problem?",
+      why: "Terraform tracks a warehouse by its entry's name, so a new name reads as a new warehouse and the old one is destroyed. Discard the run, and ask about a `moved` block.", replay: ["rename.0", "rename.1"] },
+    // (D125) prevention, Hard: the habit that would have stopped Tuesday's drift
+    { id: "H33", hard: true, cat: "Before you merge",
+      lead: "On Tuesday someone turned off `dev-data-science`'s auto stop in the Databricks UI. Drift detection flagged it, and the next run puts the entry's 10 back.",
+      q: "Which habit would have stopped this?", options: ["Confirm every drift plan", "Turn off drift detection", "Change the entry instead"], answer: 2, show: [2, 0, 1],
+      clue: "Which change is reviewed, planned and kept?", term: "drift",
+      why: "A change written in the entry is reviewed, planned and kept; a UI click is drift that the next run undoes. Drift detection is the net, not the habit.", replay: ["manual.0", "manual.1"] },
     // ---- (D107) the final check's, on end.0's card: your first solo feature, from the ask to prod. Five,
     // one each: how the repos connect, how far a change reaches, the runbook merge that starts no run
     // (chapter 3's first mistake), which check catches what, and prod ----
@@ -513,6 +550,14 @@
       ctx: ["max_clusters   = try(w.max_clusters, 2)"],
       q: "Which environments' warehouses change at their next run?", options: ["Only __DECK_ENV_DEV__'s, tested there", "None until a team asks", "__DECK_ENV_DEV_CAP__'s, UAT's and prod's"], answer: 2,
       why: "Every environment's stacks copy in the same runbook code, so at its next run each entry without the option takes the new default, prod's too.", clue: "Does a default wait for a team to ask?", term: "default", replay: ["job.9", "job.11"] },
+    // (D125) prevention, on chapter 3's sheet: a problem met on call, and the habit that would have
+    // caught it before the merge (your branch's plan, job.10; the config check reads entries only, and
+    // Confirm comes after the merge)
+    { id: "C3.8", cat: "Before you merge",
+      lead: "Next month, a teammate's runbook merge moves the `max_clusters` default from 1 to 2: every warehouse, prod's too, may start 2 clusters when busy. Nobody saw its plan.",
+      q: "Which habit would have caught it before the merge?", options: ["The config check", "A teammate's Confirm", "The branch's plan"], answer: 2,
+      sub: ["reads each key in the YAML files", "a person reads a run's plan after a merge", "the unmerged code, planned before merging"],
+      why: "The branch's plan runs the unmerged code against __DECK_ENV_DEV__, so it shows each __DECK_ENV_DEV__ warehouse going to 2 before anyone merges. The config check reads only entries.", clue: "Which of these runs your code before the merge?", term: "the safety net", replay: ["job.10"] },
     // (D107) in F5's place (a third rename question): chapter 3's first mistake had no card question
     { id: "F9", cat: "Runs and confirming", final: true,
       lead: "Friday, 4 pm: your pull request in the __DECK_REPO_RUNBOOK_TITLE__ has just merged. Stacks start a run when the __DECK_REPO_CONFIG_TITLE__ changes; none of them watches the __DECK_REPO_RUNBOOK_TITLE__.",
@@ -598,7 +643,7 @@
   // (D109) C1.7 too: its place on chapter 1's card is C1.10's
   // (D117) C2.5, C2.7 and F12: chapter 2 is told through the three repos now, and their places are
   // C2.11's, C2.10's and F13's. A stored pick under a retired id is never read (33-check.js)
-  const RETIRED = ["C1.4", "C1.5", "C1.6", "C1.7", "C2.1", "C2.2", "C2.4", "C2.5", "C2.6", "C2.7", "C3.3", "F1", "F5", "F7", "F8", "F12", "H2", "H8", "H9", "H13", "H14", "H27"]; // (D118) H27: its place is H29's
+  const RETIRED = ["C1.4", "C1.5", "C1.6", "C1.7", "C2.1", "C2.2", "C2.4", "C2.5", "C2.6", "C2.7", "C3.3", "C3.4", "F1", "F5", "F7", "F8", "F12", "H2", "H8", "H9", "H13", "H14", "H27"]; // (D118) H27: its place is H29's. (D125) C3.4: C3.6 and C3.7
   if (Deck.checks && typeof Deck.checks.define === "function") {
     Deck.checks.define(CHECKS);
     Deck.checks.retired = RETIRED;
@@ -684,6 +729,60 @@
   ];
   Deck.safetyNetNote = "The automatic checks test how a change is written. Only a person reading its plan sees what it does.";
 
+  // ---- (D125) "Where is the problem?": one way to look at every problem, planted when the first
+  // thing goes wrong in the week on call (merge.0) and used at each problem after it (a step's `layer`
+  // lights its row on the strip under the headline; the strip opens this page). The layers a change
+  // passes through, in that order: what goes wrong in each, and what a failed run's log says when it
+  // is that layer (`log`, true to the captures: check-config-mistyped-key.txt, test-service-fail.txt,
+  // plan-refused-zero.txt, H3's state lock). `zone`: the district the layer lives in (the platform's
+  // teal for Terraform's own record). `routine`: the same five questions for every problem. `before`:
+  // the habits chapter 2 names where it uses them (a step's `habit`), each lit once its step is met.
+  // The build checks the lengths ----
+  Deck.ladder = {
+    at: "merge.0",
+    rows: [
+      { id: "config", name: "Configuration", zone: "github",
+        what: "The YAML entry: a key, a value or its indentation is wrong.",
+        log: "The config check names your file and the key it does not know." },
+      { id: "checks", name: "Checks", zone: "github",
+        what: "The config check, `terraform test` or a review stops the change.",
+        log: "A failed test names its test file and the run inside it." },
+      { id: "spacelift", name: "Spacelift", zone: "spacelift",
+        what: "The stack and its runs: no run started, a run queued, a Confirm unread.",
+        log: "The stack's list of runs says which run waits, and who started it." },
+      { id: "runbook", name: "Runbook code", zone: "github",
+        what: "It reads the entry, applies defaults and passes it to the module.",
+        log: "An error on config.tf, or on main.tf with no module rule under it." },
+      { id: "module", name: "Module", zone: "github",
+        what: "It accepts the setting, holds the rules for values, makes the warehouse.",
+        log: "“validation rule at .terraform/modules/…” is the module's, even on main.tf." },
+      { id: "state", name: "State", zone: "track",
+        what: "What Terraform already tracks: a renamed entry, drift, a locked record.",
+        log: "“Error acquiring the state lock” is the state." },
+      { id: "cloud", name: "Provider and cloud", zone: "databricks",
+        what: "Databricks and Azure: access, limits and their own errors.",
+        log: "An error from Databricks itself, such as a name already taken." },
+      { id: "verify", name: "Verify", zone: "databricks",
+        what: "The warehouse's own page shows a setting that never arrived.",
+        log: "No error: the run finished, and the page says what is real." },
+    ],
+    routine: [
+      "Which layer is the problem in?",
+      "What is the evidence: the line, the run or the page?",
+      "What is the likely cause?",
+      "What is the safe next step? Often: don't Confirm, Discard, ask.",
+      "Who owns it: you, your reviewer, your team (the module), or cloud admins?",
+    ],
+    before: [
+      { at: "job.5", t: "Change the code before any entry asks: the module, then the runbook code, then the entry." },
+      { at: "job.7", t: "Give a new option a rule and tests, so a bad value fails before it merges." },
+      { at: "job.8", t: "Release the module: nothing changes until the runbook code moves its version." },
+      { at: "job.9", t: "Give a new option a default that changes nothing, so older entries keep working." },
+      { at: "job.10", t: "See your branch's plan before you merge the runbook code." },
+      { at: "job.11", t: "After a runbook merge, start its run yourself and read every line." },
+    ],
+  };
+
   // ---- (ROUND8.md D83) Training: your first feature. Chapter 2 done for real, in the learner's own
   // dev (sandbox) environment: the real steps of shipping a new warehouse option, in the story's
   // order, each a box to tick (kept in this browser), one plain line, and the step that taught it
@@ -745,6 +844,11 @@
     { id: "page", test: "C2.3", at: "job.13",
       do: "Check the warehouse's own page",
       how: "In Databricks its Scaling says max 3. A merge or a finished run only says the change was sent." },
+    // (D125) last: the skill chapter 3 teaches at merge.3, what to read a failed run's log for, for
+    // when a run of this feature fails
+    { id: "log", test: "C3.6", at: "merge.3",
+      do: "Read a failed run's log",
+      how: "Find where it stopped (planning or applying), the line under `Error:` and whose file it names, and what finished." },
   ];
   // (D84) what comes after the sandbox: real UAT and prod work, done with the team, so it is a plain
   // line under the list, not a box to tick alone

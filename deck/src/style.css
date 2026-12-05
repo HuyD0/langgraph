@@ -2326,3 +2326,55 @@ body.clued #notes::before { display: none; }
 /* a tall card on a short phone reaches up to the goal rings: they give way while it does (33-check.js
    sets card-high), so the card's words never run under them */
 body.card-high #platform .strip { visibility: hidden !important; }
+/* (D123) a returning viewer: "Pick up" first; the warm-up question below it, optional, scrolls on its own */
+#card .cd-warmhead { margin: 0; font: 500 14px/1.4 var(--body); color: var(--muted); }
+/* (D124) a phone: the opened warm-up takes the room the mission card leaves for the picture, down to
+   the controls (the window's height: a percentage follows the grid row, which grows), and holds it, so a clue or a why drawn above the choices scrolls the words and never
+   pushes the choices down. Its words sit at the bottom of the card, by an auto margin (never a
+   grid's end, which could not be scrolled back to), so the room a clue takes comes from above */
+@media (max-width: 760px) { #card.k-mission .cd-in:has(.cd-scroll.is-warm) { height: calc(100vh - 172px - env(safe-area-inset-top, 0px)); height: calc(100dvh - 172px - env(safe-area-inset-top, 0px)); max-height: none; }
+  #card .cd-scroll.is-warm { display: flex; flex-direction: column; }
+  #card .cd-scroll.is-warm > .cd-warmhead { margin-top: auto; } }
+
+/* ---- (D125) "Where is the problem?": the strip under a chapter 3 step's caption (its layer lit, in its
+   district's colour; a tap opens the codex's page), the "Prevent it" / "Before you merge" line, and
+   the codex's page itself (the layers, the five questions, the habits) ---- */
+#ladder { pointer-events: auto; align-self: flex-start; justify-self: start; width: fit-content; max-width: 100%; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; padding: 4px 12px 4px 10px; border: 1px solid var(--track-line); border-radius: 999px; background: rgba(12, 11, 20, 0.62); color: var(--muted); font: 500 14px/1.3 var(--body); cursor: pointer; text-align: left; }
+#ladder[hidden], #guard[hidden] { display: none; }
+#ladder:hover, #ladder:focus-visible { border-color: var(--ld, var(--track)); color: var(--fg); }
+#ladder .ls-pips { display: inline-flex; gap: 3px; }
+#ladder .ls-pips i { width: 7px; height: 12px; border-radius: 2px; background: var(--line); }
+#ladder .ls-pips i.up { background: var(--track-line); }
+#ladder .ls-pips i.on { background: var(--ld, var(--track)); box-shadow: 0 0 8px var(--ld, var(--track)); }
+#ladder .ls-t b { color: var(--ld, var(--fg)); font-weight: 600; }
+#guard { margin: 0; max-width: 64ch; font: 400 14px/1.4 var(--body); color: var(--fg); text-shadow: 0 1px 2px rgba(7, 7, 15, 0.95), 0 0 14px rgba(7, 7, 15, 0.9); }
+#guard b { font: 600 11px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); margin-right: 4px; }
+body.has-predict #ladder, body.has-predict:not(.picked) #guard { display: none; }
+body.doit-wait #ladder, body.doit-wait #guard { display: none; } /* (D126) the layer, and its line, come after the move finds the evidence */
+#ladder .ls-more { color: var(--muted); font-weight: 400; }
+[data-id="log-fix"] { min-height: 44px; box-sizing: border-box; } /* (D126) merge.3's tap target */ /* a question's layer, or its habit, would name its answer before the pick */
+/* a phone or a short window (a laptop's 720): the strip and its line take the objective's room (the
+   headline says what the step is), so the screen, the picture and the narration keep theirs */
+@media (max-width: 760px), (max-height: 760px) {
+  body.has-ladder #objective, body.has-guard #objective { display: none; }
+}
+.ld-list { list-style: none; margin: 0 0 6px; padding: 0; }
+.ld-row { padding: 8px 0 8px 10px; border-top: 1px solid var(--line); border-left: 3px solid var(--ld, var(--track)); }
+.ld-row dl { margin: 0; display: grid; grid-template-columns: minmax(9ch, 0.42fr) minmax(0, 1fr); gap: 2px 18px; }
+.ld-row dt { grid-row: span 2; display: flex; gap: 8px; align-items: baseline; font: 600 15px/1.45 var(--body); color: var(--fg); }
+.ld-row dt i { flex: none; min-width: 1.6em; font: 600 12px/1.4 var(--mono); font-style: normal; color: var(--ld, var(--track-ink)); }
+.ld-row dd { margin: 0; font: 400 14px/1.45 var(--body); color: var(--fg); }
+.ld-row dd.ld-log { color: var(--muted); }
+.ld-row dd b { font: 600 11px/1.5 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.ld-row code { color: var(--track-ink); }
+.ld-row.now { background: rgba(52, 216, 196, 0.08); border-radius: 0 8px 8px 0; }
+.ld-h { margin: 12px 0 6px; font: 600 14px/1.4 var(--body); color: var(--fg); }
+.ld-routine { margin: 0 0 4px; padding-left: 1.6em; font: 400 14px/1.5 var(--body); color: var(--fg); }
+.ld-routine li { padding: 2px 0; }
+.ld-routine li::marker { color: var(--track-ink); font-family: var(--mono); }
+.ld-routine li.unmet { opacity: 0.6; }
+#terms .codex-ladder.lit, #terms .codex-before.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+@media (max-width: 760px) {
+  .ld-row dl { grid-template-columns: minmax(0, 1fr); }
+  .ld-row dt { grid-row: auto; }
+}

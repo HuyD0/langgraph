@@ -170,7 +170,8 @@
         cam: "readRun",
         zone: "spacelift",
         dur: 12,
-        check: ["D1", "D2", "D3", "D4"],
+        check: ["C3.2", "F6", "D1", "D2", "D3", "D4"], // (D125) C3.2 and F6 from chapter 3's sheet (it keeps six)
+        checkHard: ["H19", "H15", "H20", "H11"], // (D125) from chapter 3's Hard sheet, which keeps six
         recap: "The provider turns each resource into API calls. A plan reads every resource first, so it finds drift. A run's status says what it waits for.",
       },
     ],
