@@ -208,6 +208,7 @@ const REPOS = { "config-repo": w("repo.config.title"), "admin-wrapper": w("repo.
 const RUN = w("stack.service") + " · tracked run · ";
 const CAPTURE_TITLES = [
   [/^plan-no-changes$/, w("stack.service") + " · proposed run · plan"], // what a pull request's plan prints (FACTS-R8 section 3)
+  [/^plan-practice-proposed$/, w("stack.service") + " · proposed run · plan"], // (D139) your own ticket's pull request
   // the service layer's new setting, max_clusters (FACTS-R8 section 10)
   [/^plan-branch-max-clusters$/, w("stack.service") + " · your branch's plan"], // the stack pointed at your branch, before the merge
   [/^plan-max-clusters-3$/, RUN + "plan"], // after the merge: team analytics' line asks for 3
@@ -239,8 +240,9 @@ const untitled = [];
       // not part of the four repos: how the captures were made, and the folder's own note
       if (rel.startsWith("_capture/") || rel === "README.md") continue;
       if (!exts.has(extname(f))) continue;
-      const copy = /^before\//.test(rel) ? "before" : (/^gotchas\/([^/]+)\//.exec(rel) || [])[1] || "";
-      const inRepo = rel.replace(/^before\//, "").replace(/^gotchas\/[^/]+\//, "");
+      // (D139) practice/: the config repo after your own ticket (the deck's last part), titled like the real file
+      const copy = /^(before|practice)\//.test(rel) ? rel.split("/")[0] : (/^gotchas\/([^/]+)\//.exec(rel) || [])[1] || "";
+      const inRepo = rel.replace(/^(before|practice)\//, "").replace(/^gotchas\/[^/]+\//, "");
       const dir = inRepo.split("/")[0];
       if (!REPOS[dir]) fatal(`example/${rel} is not inside one of the four repo folders (${Object.keys(REPOS).join(", ")}), so it has no title. Move it, or teach build.mjs the folder.`);
       // what a viewer reads of the path: the environment's folder in its words (section 0)
@@ -922,7 +924,7 @@ const moodNames = Object.keys(Deck.moods || {}), zoneNames = Object.keys(Deck.zo
 const MODEL_KEYS = ["at", "tile", "add", "lamp", "note", "label", "you", "hold", "pulse", "land", "goal"];
 const placed = new Map(), lit = new Map(), noted = new Map(), taught = new Map(), goalAt = new Map();
 // Version 7: the moves, cards and ⊕ names of the whole build (design/ROUND8-V7-PLAN.md 2.1)
-const moves = [], cardSteps = [];
+const moves = [], cardSteps = [], practiceMoves = [];
 const PLACE_KEYS = Deck.place && Array.isArray(Deck.place.keys) ? new Set(Deck.place.keys) : null;
 const isWord = (v) => typeof v === "string" && v.trim().length > 0;
 let youAt = "", anyModel = false, termProblems = 0;
@@ -1148,6 +1150,19 @@ for (const s of Deck.scenes) {
         if (s.optional) warn("other", `${where}: no objective (the goal line over the headline); an optional stop may leave it out, but the line helps`);
         else newError(`${where}: a story step needs an objective: what the learner is doing, as a goal, 48 characters at most ("Add your team's entry")`);
       }
+      // (D140) seen: your own ticket's last step when most of its moves were played by Next: the headline and
+      // the goal it shows then ("You saw a whole ticket."), held to the same rules as words and objective
+      if (b.seen !== undefined) {
+        const sn = b.seen || {};
+        if (!s.practice || !b.again) newError(`${where}: seen belongs on a practice stop's last step (again: true)`);
+        if (!isWord(sn.words) || sn.words.length > 60) newError(`${where}: seen.words is the headline shown instead, 60 characters at most`);
+        if (!isWord(sn.objective) || sn.objective.length > 48 || /[.?!]$/.test(sn.objective.trim()) || !/^[A-Z]/.test(sn.objective)) newError(`${where}: seen.objective is the goal shown instead: 48 characters at most, a capital first, no full stop`);
+        for (const k of ["words", "objective"]) {
+          const bad = typeof sn[k] === "string" && badText(sn[k]);
+          if (bad) errors.push(`${where}: seen.${k} contains ${bad}`);
+          for (const h of bannedIn(sn[k] || "")) newError(`${where}: seen.${k} contains ${sayBanned(h)}`);
+        }
+      }
       if (b.cam && cams && !cams[b.cam]) errors.push(`${where}: cam "${b.cam}" is not in cams`);
       if (b.predict) {
         const pr = b.predict;
@@ -1172,6 +1187,22 @@ for (const s of Deck.scenes) {
           // (D112) predict.screen: the lines the step's own screen shows above the card while the question
           // is open, as a phone shows them. Data for tools/cards.mjs (the page reviewers read cold);
           // the walk checks the screen says each
+          // (D139) whatIf: your own ticket's decision. For each wrong choice, what would have happened, in
+          // plain words (shown with Go back, nothing kept); null for the right one. Only on a practice stop
+          if (pr.whatIf !== undefined) {
+            if (!s.practice) newError(`${where}: predict.whatIf belongs to a practice stop's decision (practice: true)`);
+            if (!Array.isArray(pr.whatIf) || !Array.isArray(pr.options) || pr.whatIf.length !== pr.options.length) newError(`${where}: predict.whatIf has one entry for each option`);
+            else
+              pr.whatIf.forEach((w, k) => {
+                if (k === pr.answer) {
+                  if (w != null) newError(`${where}: predict.whatIf[${k}] is null: it is the right choice`);
+                  return;
+                }
+                if (!isWord(w) || w.length > 170 || (w.match(/[.!?](\s|$)/g) || []).length > 2) newError(`${where}: predict.whatIf[${k}] says what that choice would have done, in two sentences at most, 170 characters or fewer`);
+                { const bad = typeof w === "string" && badText(w); if (bad) errors.push(`${where}: predict.whatIf[${k}] contains ${bad}`); }
+                for (const h of bannedIn(w || "")) newError(`${where}: predict.whatIf[${k}] contains ${sayBanned(h)}`);
+              });
+          }
           if (pr.screen !== undefined && !(Array.isArray(pr.screen) && pr.screen.length >= 1 && pr.screen.length <= 5 && pr.screen.every((l) => typeof l === "string" && l.trim() && l.length <= 72))) newError(`${where}: predict.screen is one to five lines of the step's screen, each 72 characters at most`);
           if (typeof pr.why === "string") {
             if (pr.why.length > 170) newError(`${where}: predict.why is ${pr.why.length} characters; at most 170`);
@@ -1251,7 +1282,21 @@ for (const s of Deck.scenes) {
             // (Version 12) the line into an optional stop (Go deeper), its minutes computed
             if (c.deeper !== undefined && (!isWord(c.deeper) || c.deeper.length > 100)) newError(`${where}: card.deeper is one line, 100 characters or fewer`);
             if (i !== s.beats.length - 1) newError(`${where}: the final card is the last step of its stop`);
-          } else newError(`${where}: card.kind must be "mission", "chapter" or "final", not ${JSON.stringify(c.kind)}`);
+          } else if (c.kind === "ticket") {
+            // (D139) your own ticket's card (a practice stop's first step): "Last chapter:" (recap), its title,
+            // a quiet label (quest), who asks and why now (youll), what is asked (ask), what is different this
+            // time (how). The header is the page's ("A TICKET OF YOUR OWN"); no length or minutes are drawn
+            const allowed = ["kind", "recap", "title", "quest", "youll", "ask", "how"];
+            for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (ticket) has an unknown key "${k}". It takes ${allowed.join(", ")}`);
+            if (!s.practice || i !== 0) newError(`${where}: a ticket card is the first step of a practice stop (practice: true)`);
+            if (!isWord(c.recap) || c.recap.length > 90) newError(`${where}: card.recap is its "Last chapter:" line, 90 characters or fewer`);
+            if (!isWord(c.title) || c.title.length > 40) newError(`${where}: card.title is the ticket's title, 40 characters or fewer`);
+            if (!(isWord(c.quest) && c.quest.length <= 32 && /\.$/.test(c.quest) && !/^main quest/i.test(c.quest))) newError(`${where}: card.quest is a short label, 32 characters or fewer, ending with a full stop, never the main quest`);
+            for (const k of ["youll", "ask", "how"]) if (!isWord(c[k]) || c[k].length > 150) newError(`${where}: card.${k} is one line of 150 characters or fewer`);
+            if (/\b(test|exam|quiz|score|points?)\b/i.test([c.title, c.quest, c.youll, c.ask, c.how].join(" "))) newError(`${where}: your own ticket is practice: never a test, an exam, a quiz or a score`);
+            textOk("card.quest", c.quest);
+            textOk("card.ask", c.ask);
+          } else newError(`${where}: card.kind must be "mission", "chapter", "ticket" or "final", not ${JSON.stringify(c.kind)}`);
           for (const k of ["title", "youll", "how", "last", "lead", "deeper", "recap"]) textOk("card." + k, c[k]);
           for (const r of Array.isArray(c.rows) ? c.rows : []) textOk("card.rows", r);
         }
@@ -1267,10 +1312,17 @@ for (const s of Deck.scenes) {
       }
       if (b.doit !== undefined) {
         const d = b.doit;
-        moves.push(stepId);
+        // (D139) your own ticket's moves are its own: the chapters keep their seven (below)
+        if (!s.practice) moves.push(stepId);
+        else practiceMoves.push(stepId);
         if (!d || typeof d !== "object" || Array.isArray(d)) newError(`${where}: doit must be { at, target, say, done }`);
         else {
-          for (const k of Object.keys(d)) if (!["at", "target", "say", "done"].includes(k)) newError(`${where}: doit has an unknown key "${k}". It takes at, target, say, done`);
+          // (D139) clue: on your own ticket (a practice stop) every move has one, shown only when asked for
+          // (nothing glows before it); a chapter's move has none (its control glows at the hold)
+          const dk = s.practice ? ["at", "target", "say", "done", "clue"] : ["at", "target", "say", "done"];
+          for (const k of Object.keys(d)) if (!dk.includes(k)) newError(`${where}: doit has an unknown key "${k}". It takes ${dk.join(", ")}`);
+          if (s.practice && (!isWord(d.clue) || d.clue.length > 110 || (d.clue.match(/[.!?](\s|$)/g) || []).length > 2)) newError(`${where}: doit.clue is the clue a practice move gives when asked: one or two sentences, 110 characters at most`);
+          textOk("doit.clue", d.clue);
           if (!(typeof d.at === "number" && d.at >= 0.15 && d.at <= 0.6)) newError(`${where}: doit.at is the step's progress where it holds, 0.15 to 0.6, not ${JSON.stringify(d.at)}`);
           if (!isWord(d.target) || !/^[a-z0-9][a-z0-9_-]*$/i.test(d.target)) newError(`${where}: doit.target is the id of a control on the step's screen ("trigger", "row-44"), not ${JSON.stringify(d.target)}`);
           if (!isWord(d.say) || !d.say.startsWith("Your move:")) newError(`${where}: doit.say starts with "Your move:", not ${JSON.stringify(d.say)}`);
@@ -1316,7 +1368,7 @@ for (const s of Deck.scenes) {
       if (!["file", "term", "table"].includes(p.kind)) errors.push(`${pw}: kind must be file, term or table`);
       // folder names of the example never show (ROUND8.md D7): a copy is titled like the real file
       for (const k of ["title", "tag"])
-        if (typeof p[k] === "string" && /example\/|gotchas|_capture|before\/|captured-r8/.test(p[k])) newError(`${pw}: ${k} "${p[k]}" shows a folder name of the example. Name the repo and the path inside it ("config repo · environments/dev.yml"); say what differs in the tag`);
+        if (typeof p[k] === "string" && /example\/|gotchas|_capture|before\/|practice\/|captured-r8/.test(p[k])) newError(`${pw}: ${k} "${p[k]}" shows a folder name of the example. Name the repo and the path inside it ("config repo · environments/dev.yml"); say what differs in the tag`);
       if (p.kind === "table") {
         if (!Array.isArray(p.rows) || !p.rows.length) errors.push(`${pw}: a table needs rows`);
         visible[key] = [[1, (p.rows || []).length]];
@@ -1608,6 +1660,18 @@ if (anyModel && !arg("only", "")) {
   // too: tap the runbook code's line that reads your entry's key, to look the keys up)
   // (D125) seven: merge.3's tap on the line that says what to fix is the skill chapter 3 adds
   if (moves.length > 7) newError(`the deck has ${moves.length} moves (doit): at most 7 (${moves.join(", ")})`);
+  // (D139) your own ticket: one practice stop, after the last chapter's goal and before the final card; its
+  // moves are its stages (at most 8), each with a clue
+  {
+    const prac = real.filter((s) => s.practice);
+    if (prac.length > 1) newError(`only one stop is your own ticket (practice: true): ${prac.map((s) => s.id).join(", ")}`);
+    if (practiceMoves.length > 8) newError(`your own ticket has ${practiceMoves.length} moves: at most 8, one a stage`);
+    if (prac.length && Deck.goalList && arg("only", "") === "") {
+      const st = Deck.stepList(real), gl = Deck.goalList(real), first = st.findIndex((x) => x.scene === prac[0].id);
+      const lastGoal = gl.goals.length ? gl.goals[gl.goals.length - 1].reached : null;
+      if (!lastGoal || first <= lastGoal.index || !gl.final || first >= gl.final.index) newError(`${prac[0].id}: your own ticket comes after the last chapter's goal is reached and before the final card`);
+    }
+  }
   const steps = Deck.stepList ? Deck.stepList(real) : [];
   const idx = (id) => steps.findIndex((x) => x.scene + "." + x.beat === id);
   const whole = !arg("only", "");
@@ -1658,6 +1722,34 @@ if (anyModel && !arg("only", "")) {
   // (Version 8, ROUND8.md D47; ROUND8-INTERACTION 5.5) Check yourself and the final check
   // (D107) the seven kinds of question: the last two test how the platform fits together
   const CHECK_KINDS = ["Where a change goes", "Reading a plan", "Runs and confirming", "Before you merge", "Finding a setting", "How it connects", "Which check catches it"];
+  // (D136) each kind is a role on the team (Deck.roles, 05-place.js): one role for each kind, its name
+  // one word of 14 characters or fewer, its mark one SVG path the page can draw. Its lead says no
+  // number: a role is lit or not, never counted (no level, no count)
+  if (Deck.roles !== undefined && !arg("only", "")) {
+    const R = Deck.roles;
+    if (!Array.isArray(R) || !R.length) newError("roles: Deck.roles lists one role for each kind of question");
+    else {
+      for (const k of CHECK_KINDS) if (R.filter((r) => r && r.cat === k).length !== 1) newError(`roles: the kind "${k}" needs exactly one role in Deck.roles`);
+      const names = new Set();
+      for (const r of R) {
+        if (!r || !CHECK_KINDS.includes(r.cat)) {
+          newError(`roles: "${r && r.cat}" is not a kind of question (${CHECK_KINDS.join(", ")})`);
+          continue;
+        }
+        if (!isWord(r.name) || r.name.length > 14 || /\s/.test(r.name)) newError(`roles: the role for "${r.cat}" is one word, 14 characters or fewer ("${r.name}")`);
+        else for (const h of bannedIn(r.name)) newError(`roles: ${r.name} is ${sayBanned(h)}`);
+        if (names.has(r.name)) newError(`roles: two kinds share the role ${r.name}`);
+        names.add(r.name);
+        if (typeof r.mark !== "string" || !/^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/.test(r.mark)) newError(`roles: ${r.name}'s mark is one SVG path: its commands' letters, numbers, spaces, commas and dots`);
+      }
+      const lead = Deck.rolesLead;
+      if (lead !== undefined) {
+        if (!isWord(lead) || lead.length > 150) newError("roles: the codex's line over them (Deck.rolesLead) is one or two sentences, 150 characters or fewer");
+        else if (/\d/.test(lead)) newError("roles: the codex's line over them (Deck.rolesLead) says no number: a role is lit or not, never counted");
+        else for (const h of bannedIn(lead)) newError(`roles: the codex's line over them contains ${sayBanned(h)}`);
+      }
+    }
+  }
   if (Deck.checks && Deck.checks.defined) {
     const used = new Map();
   // one question's own rules, wherever it stands (a step's check, or (D129) the final card's trace)
@@ -1761,7 +1853,8 @@ if (anyModel && !arg("only", "")) {
         const list = b[k];
         if (list === undefined) continue;
         if (!Array.isArray(list) || !list.length) { newError(`${where}: ${k} is a list of check ids (Deck.checks)`); continue; }
-        if (!(b.card && b.card.kind === "final")) newError(`${where}: ${k}: Trace the change stands on the final card`);
+        // (D139) your own ticket's opening task (it stood on the final card, D129)
+        if (!(b.card && b.card.kind === "ticket")) newError(`${where}: ${k}: Trace the change stands on your own ticket's card (card.kind "ticket")`);
         const cs = list.map((x) => Deck.checks.byId(x));
         const kinds = cs.map((c) => (c ? c.kind || "pick" : "?")).join(" ");
         // (D130) an order task may follow the sort (Hard: chapter 2's route after chapter 1's stages are sorted)

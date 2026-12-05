@@ -267,7 +267,11 @@ function makeView(named) {
         }
       }
       const parts = M.parts.filter((p) => s.parts[p.id]).length, lights = s.lights.filter(Boolean).length;
-      el.setAttribute("aria-label", P.NAME + ": " + parts + " of " + M.parts.length + " parts" + (s.shown >= 2 && TICKS ? ", " + lights + " of " + TICKS + " mistakes caught" : "") + (s.shown >= 2 && s.you ? ", and you" : "") + (RINGS ? ", goals reached: " + Object.keys(s.goals || {}).length + " of " + RINGS.goals.length : ""));
+      // (D135) with the rings, the ticks are the last ring's segments: the week on call's problems,
+      // three mistakes and a failed run (whose skill, reading its log, is no mistake caught). (D137) Each
+      // lights when its problem is fixed (merge.1, merge.4, manual.1, rename.2), Friday's word ("four
+      // problems, four fixes"): "met" undercounted from merge.0 to merge.3
+      el.setAttribute("aria-label", P.NAME + ": " + parts + " of " + M.parts.length + " parts" + (s.shown >= 2 && TICKS ? ", " + lights + " of " + TICKS + (RINGS ? " problems fixed" : " mistakes caught") : "") + (s.shown >= 2 && s.you ? ", and you" : "") + (RINGS ? ", goals reached: " + Object.keys(s.goals || {}).length + " of " + RINGS.goals.length : ""));
       for (const n of el.querySelectorAll(".pulse")) n.classList.remove("pulse");
       el.classList.remove("pulse");
       if (pulses && pulses.length) {

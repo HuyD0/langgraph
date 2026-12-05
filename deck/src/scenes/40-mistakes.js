@@ -71,7 +71,14 @@
           // (D132) the quest done, the card says what follows and why: a label, quieter than a ticket's blue
           // (the week on call is no ticket); "Each problem", since the label now stands between the title and it
           quest: "Next: your week on call.",
-          youll: "Each problem costs money or harms a team's warehouse. You'll find its layer, read the evidence and learn to prevent it. A red creature marks it.",
+          // (D135) three mistakes and one skill, said as they are: a mistake costs money or harms a
+          // warehouse and the creature marks it; the failed run (merge.3) does neither (it stopped while
+          // planning, and no creature stands on it), and what it teaches is reading its log. It said "Each
+          // problem costs money ... A red creature marks it", of all four
+          // (D137) "can": Monday's merge cost nothing yet (a later run could carry it unread); and every
+          // "it" names its thing (D113: "learn to prevent it" stood after "a failed run's log"). "Its fix"
+          // is Friday's word ("four problems, four fixes")
+          youll: "A mistake can cost money or harm a warehouse; a red creature marks it. You'll read a failed run's log, and find each problem's layer and its fix.",
         },
       },
     ],
@@ -184,7 +191,8 @@
         objective: "Find the line in the log that says what to fix",
         map: ["go service", "ping none"],
         caption: "When a run fails, its log says where it stopped and what to fix.",
-        note: "You set `dev-data-science` to stop sooner, and type `auto_stop_mins: 0` where you meant 10. The run stopped while planning, so nothing was changed. The block under `Error:` names the module's rule and says what to fix.",
+        // (D138) 5, not 10: the entry already says 10, so 10 would not stop it sooner
+        note: "You set `dev-data-science` to stop sooner, and type `auto_stop_mins: 0` where you meant 5. The run stopped while planning, so nothing was changed. The block under `Error:` names the module's rule and says what to fix.",
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
@@ -273,13 +281,13 @@
         const n = p < 0.08 ? 0 : p < 0.36 ? 1 : p < 0.64 ? 2 : 3;
         o.screen.show(SCR.card({ title: "after a failed run: what to do", tag: "an illustration", n, hot: p >= 0.86 ? 2 : undefined,
           rows: o.isPhone() ? [
-            { name: "1 · Write the 10 you meant.", t: "The rule allows 1 to 120.", id: "row-fix" },
+            { name: "1 · Write the 5 you meant.", t: "The rule allows 1 to 120.", id: "row-fix" },
             { name: "2 · Push the fix to your branch.", t: "A new run starts by itself.", id: "row-again" },
-            { name: "3 · Read the new plan.", t: "It changes auto stop to 10.", id: "row-plan" },
+            { name: "3 · Read the new plan.", t: "It changes auto stop to 5.", id: "row-plan" },
           ] : [
-            { name: "1 · Write the 10 you meant in your entry.", t: "Put `auto_stop_mins: 10` back; the module's rule allows 1 to 120.", id: "row-fix" },
+            { name: "1 · Write the 5 you meant in your entry.", t: "Put `auto_stop_mins: 5` where the 0 is; the module's rule allows 1 to 120.", id: "row-fix" },
             { name: "2 · Push the fix to your branch.", t: "A new run starts by itself; the failed run does not block it.", id: "row-again" },
-            { name: "3 · Read the new plan.", t: "It changes one setting on `dev-data-science`: auto stop to 10, in place.", id: "row-plan" },
+            { name: "3 · Read the new plan.", t: "It changes one setting on `dev-data-science`: auto stop to 5, in place.", id: "row-plan" },
           ],
           titlePhone: "a failed run: what to do" })).from(null);
         return;
@@ -352,7 +360,8 @@
         objective: "Watch: a change made outside the files",
         map: ["go none", "ping analytics"], // the minimap (34-map.js, D54)
         layer: "state",
-        note: "It was a click, not a change in a file. The file still says to stop after 10 idle minutes, so the warehouse has drifted from it. It runs all night.",
+        // (D138) Monday's pull request asks for 5 and is not merged yet: the file on `main` still says 10
+        note: "It was a click, not a change in a file. The file on `main` still says to stop after 10 idle minutes (your pull request for 5 isn't merged yet), so the warehouse has drifted. It runs all night.",
         mood: "night",
         cam: "night",
         zone: "databricks",
@@ -645,12 +654,12 @@
         o.screen.show(SCR.card({ title: "your week: four problems, four fixes", tag: ph ? "" : "each by its layer", n,
           rows: ph ? [
             { name: "Mon · a runbook merge", t: "no run: start one, read it", id: "row-merge" },
-            { name: "Mon · a failed run", t: "its log: write the 10 you meant", id: "row-failed" },
+            { name: "Mon · a failed run", t: "its log: write the 5 you meant", id: "row-failed" },
             { name: "Tue · a UI change", t: "drift: put the file's 10 back", id: "row-drift" },
             { name: "Thu · a rename", t: "Discard, put the name back", id: "row-rename" },
           ] : [
             { name: "Monday · a runbook merge · Spacelift", t: "it started no run: you started one and read every line before a teammate confirmed", id: "row-merge" },
-            { name: "Monday · a failed run · Module", t: "its log named the module's rule, 1 to 120: you wrote the 10 you meant", id: "row-failed" },
+            { name: "Monday · a failed run · Module", t: "its log named the module's rule, 1 to 120: you wrote the 5 you meant", id: "row-failed" },
             { name: "Tuesday · a change in the UI · State", t: "drift detection found it: a run put the file's 10 back; the file is where a change goes", id: "row-drift" },
             { name: "Thursday · a rename · State", t: "its plan would destroy `dev-data-science`: you discarded it and put the old name back", id: "row-rename" },
           ] })).from(null);

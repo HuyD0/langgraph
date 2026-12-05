@@ -42,7 +42,9 @@
             "Teams use Databricks to query data and build models. Your team sets up and runs what they use, like SQL warehouses (compute that answers a team's SQL queries), and changes it only through code.",
             // (D132) the second ticket is Priya's second ask, a week later (chapter 2's card); "in three places"
             // meant the three repos, while the tour's "three places" are GitHub, Spacelift and Databricks
-            "**Your main quest, two tickets.** First, Priya, who leads data science, asks for a SQL warehouse. Second, a week later, she finds it slow when busy: you add an option so it can add clusters (more groups of machines).",
+            // (D139) and the last part: a ticket of your own, done yourself (45-ticket.js). (D140) Named, and
+            // apart from the main quest's two: "Last, one is all yours." had no noun and read as a third of the two
+            "**Your main quest, two tickets.** First, Priya, who leads data science, asks for a SQL warehouse. Second, a week later, she finds it slow when busy: you add an option so it can add clusters (more groups of machines). After those two, a ticket of your own.",
           ],
           lead: "**By the end you'll know**",
           how: "Tap Next or swipe to go on. When something glows, tap it. ⊕ marks an optional extra.",

@@ -53,9 +53,10 @@ function buildStops() {
       const p = pictureRect();
       return p.b - p.t >= 120 ? p : rectOf($("top"));
     },
+    // (D139) and where the deck ends: a ticket of your own, through all three, done yourself
     words: wide
-      ? "Your change travels through three places: GitHub, then Spacelift, then Databricks. This bar lights up the place each step is in."
-      : "Your change travels through three places: GitHub, then Spacelift, then Databricks. The picture shows each one as you get there.",
+      ? "Your change travels through three places: GitHub, then Spacelift, then Databricks. This bar lights up the place each step is in. At the end, you take a ticket through them yourself."
+      : "Your change travels through three places: GitHub, then Spacelift, then Databricks. The picture shows each one as you get there. At the end, you take a ticket through them yourself.",
   });
   if (shown($("objective"))) out.push({ id: "objective", target: () => rectOf($("objective")), words: "This line says what the step is for. Read it first if you lose your place." });
   if (document.body.classList.contains("no-notes") && $("b-notes")) out.push({ id: "notes", target: () => rectOf($("b-notes")), words: "The narration is off. Tap this button to turn it back on." });

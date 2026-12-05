@@ -131,7 +131,10 @@ function linkTerms(html, sc, b) {
       if (!parts[i] || parts[i][0] === "<" || used.has(t.word)) continue;
       const m = re.exec(parts[i]);
       if (!m) continue;
-      parts[i] = parts[i].slice(0, m.index) + '<span class="tw" role="button" tabindex="0" data-tw="' + esc(t.word) + '">' + m[1] + "</span>" + parts[i].slice(m.index + m[1].length);
+      // (D135) the marked word becomes a part of its own, an element the next term skips: kept in the
+      // text, a shorter term found it inside the longer one's mark ("provider" in "generic REST provider",
+      // deep.6) and broke the narration's markup
+      parts.splice(i, 1, parts[i].slice(0, m.index), '<span class="tw" role="button" tabindex="0" data-tw="' + esc(t.word) + '">' + m[1] + "</span>", parts[i].slice(m.index + m[1].length));
       used.add(t.word);
       n++;
       break;
@@ -454,6 +457,11 @@ UI.init = function () {
     if (p) return D.pick(parseInt(p.dataset.pick, 10));
     if (e.target.closest("button[data-retry]")) return void D.retry();
     if (e.target.closest("button[data-show]")) return void D.showAnswer();
+    // (D139) your own ticket: "A clue", "Go back" after a choice's what-if, "Do it again"
+    const dz0 = e.target.closest("button[data-doit=clue]");
+    if (dz0) return void UI.practiceClue();
+    if (e.target.closest("button[data-whatif]")) return void UI.whatIfBack();
+    if (e.target.closest("button[data-again]")) return void (D.nav.again && D.nav.again(D.current().id));
     // a move's chip: the hand and its words are the viewer's own tap; "Play it for me" is the skip
     const dz = e.target.closest("button[data-doit]");
     if (dz) return void (dz.dataset.doit === "you" ? tapMove() : D.doit("auto"));
@@ -509,7 +517,8 @@ UI.init = function () {
     if (!down) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y, was = down;
     down = null;
-    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return void (was.stage && UI.unpeek());
+    // (D140) a tap, on your own ticket's move: on its screen but off its control, one quiet line answers it
+    if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return void (was.stage && (UI.unpeek(), UI.practiceMiss(e)));
     if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 48) dx < 0 ? goOn() : D.nav.prev();
     else if (Math.abs(dy) > 60 && DECK.details) dy < 0 ? D.nav.dig() : D.nav.up(); // only a deck with detail pages has an up and a down
   });
@@ -754,7 +763,7 @@ function buildOverview() {
     const N = gl.goals.length;
     groups = gl.chapters
       .map((ch) => ({
-        c: ch.n === "optional" ? { name: ch.title || "Go deeper", blurb: "optional" } : { name: ch.n === 0 ? "Your mission" : ch.n > N ? "Mission complete" : "Chapter " + ch.n + " of " + N, blurb: ch.title || (ch.n > 0 && ch.n <= N ? gl.goals[ch.n - 1].short : "") },
+        c: ch.n === "optional" ? { name: ch.title || "Go deeper", blurb: "optional" } : { name: ch.n === 0 ? "Your mission" : ch.n > N ? endingName(ch) : "Chapter " + ch.n + " of " + N, blurb: ch.title || (ch.n > 0 && ch.n <= N ? gl.goals[ch.n - 1].short : "") },
         list: D.story.filter((s) => {
           const i = DECK.startOf[s.id];
           return i >= ch.from && i <= ch.to;
@@ -787,6 +796,11 @@ function buildHelp() {
     rows.push(["Your move: tap the glowing control", "Or press Next and it plays by itself"]);
     touch.push(["Your move: tap the glowing control", "Or tap Play it for me, or Next"]);
   }
+  // (D139) your own ticket: nothing glows until you ask
+  if (D.story && D.story.some((s) => s.practice)) {
+    rows.push(["Your own ticket: nothing glows", "Tap A clue, and the control glows"]);
+    touch.push(["Your own ticket: nothing glows", "Tap A clue, and the control glows"]);
+  }
   if (names) {
     rows.push(["Tap a \u2295 name", "One plain line: what it is"]);
     touch.push(["Tap a \u2295 name", "One plain line: what it is"]);
@@ -799,9 +813,11 @@ function buildHelp() {
   }
   rows.push(["N", "Show or hide the narration"]);
   if (DECK.terms.length) {
-    // (D133) and Look it up, the page to start from when stuck
-    rows.push(["T", "Codex: Look it up, the four tools, and every term"]);
-    touch.push(["Tap the book, bottom right", "Codex: Look it up, the four tools, and every term"]);
+    // (D133) and Look it up, the page to start from when stuck. (D137) And your roles: a question's
+    // chip names its role, and the codex is where all of them are
+    const book = "Codex: Look it up, the four tools, " + (Array.isArray(D.roles) && D.roles.length ? "your roles " : "") + "and every term";
+    rows.push(["T", book]);
+    touch.push(["Tap the book, bottom right", book]);
     // (D83) Training lives in the codex (and on the final card)
     if (trainRows().length) {
       rows.push(["T, then Training", "Your first feature for real: the steps to tick off"]);
@@ -1023,6 +1039,40 @@ function ladderHtml(n) {
     '</ol><h4 class="ld-h">The same five questions, every time</h4><ol class="ld-routine">' + (L.routine || []).map((t) => "<li>" + rich(t) + "</li>").join("") + "</ol>"
   );
 }
+// (D136) "Your roles": each kind of question as a role on the team (Deck.roles, 05-place.js), in the
+// order the story first asks them: its mark, its name, and its kind in plain words. A role is lit once
+// a question of its kind has been answered in this browser, right or not (33-check.js keeps it); until
+// then it is unlit, as an unmet term is, and says so to a screen reader. No count and no level: what
+// you have done, never a score
+// (D137) planted where the first question with a role is asked (job.0's card, chapter 2): before it,
+// its heading and "Met in chapter 2", as Where is the problem? is planted, unless a role is already lit
+// (a warm-up on a return, or answers kept from before)
+let rolesFrom = "";
+function rolesAt() {
+  if (rolesFrom || !D.checks || !D.checks.byId) return rolesFrom;
+  for (const sc of D.order || []) {
+    if (sc.optional || sc.act === "detail") continue;
+    const b = sc.beats.findIndex((bt) => [].concat(bt.check || [], bt.checkHard || []).some((id) => { const c = D.checks.byId(id); return !!(c && UI.roleOf && UI.roleOf(c.cat)); }));
+    if (b >= 0) return (rolesFrom = sc.id + "." + b);
+  }
+  return rolesFrom;
+}
+function rolesHtml(n) {
+  const list = Array.isArray(D.roles) ? D.roles : [];
+  if (!list.length || !UI.roleLit || !UI.roleMark) return "";
+  const at = rolesAt();
+  if (at && !ladderMet(at, n) && !list.some((r) => UI.roleLit(r.cat))) return '<h3 class="codex-h">Your roles</h3><p class="tc-unmet ld-unmet">' + metIn(at) + "</p>";
+  return (
+    '<h3 class="codex-h">Your roles</h3>' + (D.rolesLead ? '<p class="sn-lead">' + rich(D.rolesLead) + "</p>" : "") + '<dl class="ro-list">' +
+    list
+      .map((r) => {
+        const on = UI.roleLit(r.cat);
+        return '<div class="ro-row' + (on ? " on" : "") + '" data-cat="' + esc(r.cat) + '"><dt>' + UI.roleMark(r, "ro-mark") + esc(r.name) + '<span class="vh">' + (on ? ", lit" : ", not lit yet") + "</span></dt><dd>" + esc(r.cat) + "</dd></div>";
+      })
+      .join("") +
+    "</dl>"
+  );
+}
 // (D125) "Before you merge": the habits chapter 2 names where it uses them, one line each, lit at its step
 function beforeHtml(n) {
   const L = D.ladder, rows = L && Array.isArray(L.before) ? L.before : [];
@@ -1084,6 +1134,8 @@ function buildTerms() {
     (D.ladder ? '<section class="codex-before" data-word="before you merge" aria-label="Before you merge"></section>' : "") +
     (D.checklist ? '<section class="codex-check" data-word="checklist for a change" aria-label="Checklist for a change"></section>' : "") +
     (D.ladder ? '<section class="codex-ladder" data-word="where is the problem?" aria-label="Where is the problem?"></section>' : "") +
+    // (D136) your roles, beside Training: both are about you, not about the platform
+    (Array.isArray(D.roles) && D.roles.length ? '<section class="codex-roles" aria-label="Your roles"></section>' : "") +
     trainingRowHtml() + '<div class="codex-terms"></div></div></div>';
   box.querySelector(".terms-list").addEventListener("scroll", fillJump, { passive: true });
   box.addEventListener("click", (e) => {
@@ -1127,12 +1179,17 @@ function buildTerms() {
     if (e.target.classList.contains("terms-close") || e.target === box) closeOverlays();
   });
 }
+// (D139) what comes after the last chapter: your own ticket, then Mission complete (it was Mission complete alone)
+function endingName(ch) {
+  const st = D.story.filter((s) => s.practice && DECK.startOf[s.id] >= ch.from && DECK.startOf[s.id] <= ch.to);
+  return st.length ? (st[0].stationName || "A ticket of your own") + ", then Mission complete" : "Mission complete";
+}
 // the chapters the codex groups its terms by (as "All slides" names them): [{ name, from, to }]
 function codexGroups() {
   const gl = DECK.gl, N = gl ? gl.goals.length : 0;
   if (!gl || gl.chapters.length < 2) return [{ name: "", from: 0, to: Infinity }];
   return gl.chapters.map((ch) => ({
-    name: ch.n === "optional" ? (ch.title || "Go deeper") + " (optional)" : ch.n === 0 ? "Your mission" : ch.n > N ? "Mission complete" : "Chapter " + ch.n + (ch.title ? ": " + ch.title : ""),
+    name: ch.n === "optional" ? (ch.title || "Go deeper") + " (optional)" : ch.n === 0 ? "Your mission" : ch.n > N ? endingName(ch) : "Chapter " + ch.n + (ch.title ? ": " + ch.title : ""),
     from: ch.from,
     to: ch.to,
   }));
@@ -1166,6 +1223,8 @@ function fillTerms() {
   if (look) look.innerHTML = lookHtml(n);
   const chk = box.querySelector(".codex-check");
   if (chk) chk.innerHTML = checklistHtml(n);
+  const roles = box.querySelector(".codex-roles"); // (D136)
+  if (roles) roles.innerHTML = rolesHtml(n);
   box.querySelector(".terms-count").textContent = met + " of " + all + " terms met";
   const trc = box.querySelector(".train-open .train-done");
   if (trc) trc.textContent = trainingDoneLine();
@@ -1250,9 +1309,12 @@ function fillJump() {
   const to = above ? "up" : below ? "new" : "";
   btn.dataset.to = to;
   // (D134) once Look it up is met it leads the line, as it leads the codex (where someone stuck starts)
-  const look = box.querySelector(".codex-look .lk-list") ? "Look it up, " : "";
+  // (D137) and your roles, once its tiles show: it sits above the words, beside Training
+  const net = !!box.querySelector(".codex-net");
+  const up = [].concat(box.querySelector(".codex-look .lk-list") ? ["Look it up"] : [], [net ? "the tools" : "the tool cards"], net ? ["the safety net"] : [], box.querySelector(".codex-roles .ro-list") ? ["your roles"] : [], ["Training"]);
+  const upSay = up.slice(0, -1).join(", ") + " and " + up[up.length - 1];
   btn.innerHTML = above
-    ? '<span aria-hidden="true">\u2191</span> ' + look + (box.querySelector(".codex-net") ? (look ? "the tools" : "The tools") + ", the safety net and Training" : (look ? "the tool cards" : "The tool cards") + " and Training")
+    ? '<span aria-hidden="true">\u2191</span> ' + upSay.charAt(0).toUpperCase() + upSay.slice(1)
     : below
       ? '<span aria-hidden="true">\u2193</span> New at this step: ' + [...fresh].map((el) => el.querySelector("dt").childNodes[0].textContent.trim()).map(esc).join(", ")
       : "";
@@ -1504,6 +1566,13 @@ function fillTraining() {
         ? '<p class="train-do"><span class="train-n">Any time:</span> ' + rich(tr.do) + '</p><p class="train-how">' + rich(tr.how) + "</p>" +
           '<button type="button" class="train-test" data-train-test="' + esc(tr.id) + '" aria-expanded="' + (TRAIN.testing === tr.id ? "true" : "false") + '">Test yourself</button><div class="train-ck" data-train-ck="' + esc(tr.id) + '">' + (TRAIN.testing === tr.id ? UI.checkBlock("train." + tr.id) : "") + "</div>"
         : "";
+  // (D139) your own ticket, any time: the same ticket again, opened as a look-up (the place is kept)
+  const tk = D.trainingTicket, [tid, tb] = tk ? String(tk.at || "").split(".") : [];
+  if (any && tk && D.byId[tid]) {
+    const where = UI.stepLabel(D.byId[tid], parseInt(tb, 10) || 0);
+    any.insertAdjacentHTML("beforeend", '<p class="train-do train-ticket"><span class="train-n">Any time:</span> ' + rich(tk.do) + '</p><p class="train-how">' + rich(tk.how) + "</p>" +
+      '<button type="button" class="train-seen" data-scene="' + esc(tid) + '" data-step="' + (parseInt(tb, 10) || 0) + '" aria-label="' + esc("Open it: " + where) + '">Open it: ' + esc(where) + "</button>");
+  }
   fillTrainingCount();
 }
 // UI.openTraining(from): from the codex's row or the final card's link; Close gives the keyboard
@@ -1537,7 +1606,7 @@ function traceMode(on) {
 }
 function fillTrace() {
   const el = $("training").querySelector(".train-trace");
-  if (el && UI.traceHtml) el.innerHTML = UI.traceHtml("end.0", "panel");
+  if (el && UI.traceHtml) el.innerHTML = UI.traceHtml(UI.traceHost ? UI.traceHost() : "ticket.0", "panel"); // (D139) your own ticket's card holds it
 }
 UI.openTrace = function () {
   const box = $("training");
@@ -2171,7 +2240,12 @@ UI.show = function (sc, b, o) {
   if (count) {
     const n = detail ? 0 : UI.stepNumber(sc, b);
     // (Version 12) an optional stop counts apart: "3 of 7" beside its name (Go deeper), never "31 / 36"
-    if (!detail && sc.optional) {
+    // (D139) your own ticket shows no number: nothing there is counted (its dots, the pips, say where you are)
+    if (!detail && sc.practice) {
+      count.textContent = "";
+      count.hidden = true;
+      count.removeAttribute("aria-label");
+    } else if (!detail && sc.optional) {
       count.textContent = b + 1 + " of " + sc.beats.length;
       count.hidden = false;
       count.setAttribute("aria-label", (sc.stationName || sc.title) + ", step " + (b + 1) + " of " + sc.beats.length);
@@ -2193,14 +2267,17 @@ UI.show = function (sc, b, o) {
   }
   // (D79) the objective: what the learner is doing on this step, as a goal, over the headline. A
   // card shows none (the card says what its chapter is for), nor does a page behind a stop.
+  // (D140) your own ticket's last step, when most of its moves were played by Next: "You saw a whole
+  // ticket." and its goal, not "You did" (beat.seen; 90-boot.js Deck.practiceMine)
+  const seenAll = !detail && sc.practice && beat.seen && D.practiceMine ? (({ mine, total }) => mine * 2 < total)(D.practiceMine(sc.id)) : false;
   const obj = $("objective");
   if (obj) {
-    const goal = !detail && !beat.card && beat.objective ? beat.objective : "";
+    const goal = !detail && !beat.card && beat.objective ? (seenAll ? beat.seen.objective : beat.objective) : "";
     obj.querySelector(".ob-t").innerHTML = rich(goal);
     obj.hidden = !goal;
   }
   const h = $("headline");
-  h.innerHTML = rich(detail ? sc.title : beat.words || sc.title);
+  h.innerHTML = rich(detail ? sc.title : (seenAll ? beat.seen.words : beat.words) || sc.title);
   // one headline face everywhere (Round 7): a step's `face` is ignored
   h.dataset.face = "head";
   $("words").dataset.ask = !detail && beat.ask ? "1" : "0";
@@ -2241,7 +2318,7 @@ UI.show = function (sc, b, o) {
     choice.innerHTML =
       // the portrait slot only where a guide's face exists (Round 7); Round 8 has no portrait (GROUNDED 6.2)
       '<div class="coach">' + (D.guideFace ? '<span class="face"></span>' : "") +
-      (enc ? '<div class="lead-row"><span class="enc-tag">Encounter</span>' : "") + '<p class="lead"><i class="q-dot" aria-hidden="true"></i>Your turn · tap an answer</p>' + (enc ? "</div>" : "") + "</div>" +
+      (enc ? '<div class="lead-row"><span class="enc-tag">Encounter</span>' : "") + '<p class="lead"><i class="q-dot" aria-hidden="true"></i>' + (sc.practice ? "Your call · tap a choice" : "Your turn · tap an answer") + "</p>" + (enc ? "</div>" : "") + "</div>" + // (D139) your own ticket's decision has no answer to get right
       (pr.lead ? '<p class="pq-lead">' + rich(pr.lead) + "</p>" : "") +
       (pr.ctx && pr.src ? '<p class="ck-src">' + esc(pr.src) + "</p>" : "") +
       (pr.ctx ? '<div class="ck-code" role="region" tabindex="0" aria-label="' + esc(pr.src || "Output") + '"><pre class="ck-ctx">' + pr.ctx.map(tint).join("\n") + "</pre></div>" : "") +
@@ -2253,6 +2330,21 @@ UI.show = function (sc, b, o) {
     // (D69) an open question: the scene falls back (dim, a soft blur) until an answer is picked
     document.body.classList.toggle("asking", picked == null);
     if (picked != null) UI.showPick(sc, b, picked, { revealed: !!D.state.revealed[key], back: true });
+  } else if (!detail && beat.doit && sc.practice) {
+    // (D139) your own ticket: the move says the stage, never where to tap; nothing glows until the
+    // learner asks for a clue (a quiet button, 44px), and the chip itself is no button (a tap on it
+    // makes no move). No "Play it for me": Next still plays a move, as everywhere, and nothing blocks
+    const key = sc.id + "." + b, asked = !!PRACTICE.clued[key];
+    choice.hidden = false;
+    choice.dataset.kind = "doit";
+    choice.innerHTML =
+      '<div class="doit is-practice" data-state="wait">' +
+      '<p class="dz-say">' + ICON.hand + "<span>" + rich(beat.doit.say || "Your move") + "</span></p>" +
+      '<button type="button" class="dz-clue" data-doit="clue" aria-expanded="' + asked + '"' + (asked ? " hidden" : "") + ">A clue</button>" +
+      '<p class="dz-cluetext" aria-live="polite"' + (asked ? "" : " hidden") + ">" + rich(beat.doit.clue || "") + "</p>" +
+      '<p class="dz-miss" aria-live="polite" hidden></p>' + // (D140) a tap on the screen that misses the control (UI.practiceMiss)
+      '<p class="dz-done" aria-live="polite"></p></div>';
+    UI._chipState = "";
   } else if (!detail && beat.doit) {
     // a move: the chip's room is there from the step's start, empty until the hold (nothing moves)
     choice.hidden = false;
@@ -2263,6 +2355,11 @@ UI.show = function (sc, b, o) {
       '<button type="button" class="dz-skip" data-doit="auto">Play it for me</button>' +
       '<p class="dz-done" aria-live="polite"></p></div>';
     UI._chipState = "";
+  } else if (!detail && beat.again && sc.practice) {
+    // (D139) your own ticket's last step: the same ticket again, a quiet button (Next stays the way on)
+    choice.hidden = false;
+    choice.dataset.kind = "again";
+    choice.innerHTML = '<p class="pr-again"><button type="button" class="pr-againbtn" data-again="1">Do it again</button><span>the same ticket, from its card</span></p>';
   } else if (!detail && beat.act) {
     choice.hidden = false;
     choice.dataset.kind = "act";
@@ -2475,6 +2572,26 @@ UI.showPick = function (sc, b, i, o) {
   // "Show the answer" after the clue: the learner asked to be told, so the why stands under "The
   // answer" in the track ink, as when Next gave it; the choice they missed stays struck
   const told = revealed || !!(S.told && S.told[key]);
+  // (D139) your own ticket's decision: no right and no wrong marks. The choice made is blue (yours), the
+  // why says what happens next, in the track ink; Next's answer stands under "Shown for you"
+  if (Array.isArray(beat.predict.whatIf)) {
+    delete choice.dataset.whatif;
+    const list = choice.querySelector("ol");
+    if (list) list.hidden = false;
+    btns.forEach((btn, k) => {
+      btn.disabled = true;
+      btn.classList.remove("right", "wrong", "picked");
+      btn.classList.toggle("mine", k === i);
+    });
+    const w = choice.querySelector(".why");
+    w.innerHTML = (revealed ? '<b class="lbl">Shown for you</b>' : "") + rich(beat.predict.why || "");
+    w.className = "why told";
+    w.hidden = false;
+    choice.dataset.revealed = revealed ? "1" : "0";
+    if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
+    settleWhy(choice, was, !!(o && o.back));
+    return;
+  }
   btns.forEach((btn, k) => {
     btn.disabled = true;
     btn.classList.toggle("right", k === beat.predict.answer);
@@ -2654,9 +2771,11 @@ function cardHtml(c, sc, b) {
     // opens it in the card's whole space, with Pick up still the one button and a way back
     const warm = resume && UI.checkForCard ? UI.checkForCard(c, sc, b).html : "";
     const pick = btn("resume", UI.resumeIn ? "Pick up in " + esc(UI.resumeIn) : "Pick up at step " + UI.resumeAt, true);
+    // (D137) "Your answer isn't kept or scored": it said "Nothing is kept", while the answer lights its
+    // kind's role (D136), which is kept
     if (warm && UI.warmOpen)
       return (
-        '<div class="cd-scroll is-resume is-warm"><p class="cd-warmhead">Optional: a warm-up question from last time. Nothing is kept or scored.</p>' + warm + "</div>" +
+        '<div class="cd-scroll is-resume is-warm"><p class="cd-warmhead">Optional: a warm-up question from last time. Your answer isn’t kept or scored.</p>' + warm + "</div>" +
         '<div class="cd-btns">' + pick + '<button type="button" data-act="warmback" class="cd-link">Back to your mission</button></div>'
       );
     return (
@@ -2676,6 +2795,22 @@ function cardHtml(c, sc, b) {
       "</div>"
     );
   }
+  // (D139) your own ticket's card: drawn as a chapter's title card (its look: k-chapter), headed "A ticket of
+  // your own", with "Last chapter:", the ask (who and why now, then what), what is different this time, and
+  // Trace the change's line, its opening task. One primary, Go on. No length or minutes: nothing is timed
+  if (c.kind === "ticket")
+    return (
+      '<div class="cd-scroll">' +
+      '<p class="cd-head"><span>A TICKET OF YOUR OWN</span></p>' +
+      (c.recap ? '<p class="cd-lastch"><i class="cd-tick">' + CHECK + '</i><span><b>Last chapter:</b> ' + rich(c.recap) + "</span></p>" : "") +
+      '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
+      (c.youll ? '<p class="cd-youll">' + (c.quest ? '<b class="cd-quest is-aside">' + esc(c.quest) + "</b> " : "") + cardRich(c.youll) + "</p>" : "") +
+      (c.ask ? '<p class="cd-youll cd-ask">' + cardRich(c.ask) + "</p>" : "") +
+      (c.how ? '<p class="cd-youll cd-tkhow">' + cardRich(c.how) + "</p>" : "") +
+      (UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
+      "</div>" +
+      '<div class="cd-btns">' + btn("next", "Go on", true) + savePoint() + "</div>"
+    );
   if (c.kind === "chapter" && c.optional) {
     // (Version 12, D51 point 3) Go deeper's own card: optional, no goal; Go on, or back to Mission complete
     const op = gl && gl.optional ? gl.optional.find((x) => x.scene === sc.id) : null;
@@ -2740,7 +2875,7 @@ function cardHtml(c, sc, b) {
       : "") +
     // (D61) the way on to Daily Drill ends the last line, a same-tab link: on a wide screen it adds no
     // line to a card that is already full (a row of its own made the card scroll at 1440x900)
-    (!ck.gate && c.last ? '<p class="cd-last">' + cardRich(c.last) + (DRILL_LINK ? ' <a class="cd-drill" href="' + esc(DRILL_LINK) + '">Practise in Daily Drill</a>' : ' <span class="cd-next">Next: ask your teammate for your team\'s own notes on these three repos.</span>') +
+    (!ck.gate && c.last ? '<p class="cd-last">' + cardRich(c.last) + (DRILL_LINK ? ' <a class="cd-drill" href="' + esc(DRILL_LINK) + '">Practise in Daily Drill</a>' : ' <span class="cd-next">Next: ask your teammate for your team\'s reference, its own notes on these three repos.</span>') +
       // (D83) the way into Training: a quiet link at the end of the last line, not a button of the row
       (trainRows().length ? ' <button type="button" class="cd-train" data-act="train">Training: your first feature</button>' : "") + "</p>" : "") +
     // (D130) Trace the change's line, past the final check: after the summary, which keeps its place
@@ -2788,8 +2923,9 @@ function showCard(c, sc, b, o) {
     el._key = key;
     UI.warmOpen = false;
     el.dataset.kind = c.kind;
-    el.className = "card k-" + c.kind;
-    el.setAttribute("aria-label", c.kind === "mission" ? "Your mission" : c.kind === "final" ? "Mission complete" : c.optional ? plain(c.title || "Optional") : "Chapter " + c.goal);
+    // (D139) your own ticket's card has a chapter card's look
+    el.className = "card k-" + c.kind + (c.kind === "ticket" ? " k-chapter" : "");
+    el.setAttribute("aria-label", c.kind === "mission" ? "Your mission" : c.kind === "final" ? "Mission complete" : c.kind === "ticket" ? "A ticket of your own" : c.optional ? plain(c.title || "Optional") : "Chapter " + c.goal);
     el.innerHTML = '<div class="cd-in">' + cardHtml(c, sc, b) + "</div>";
     el.hidden = false;
     if (!o.instant) restart(el.firstChild);
@@ -2830,6 +2966,82 @@ function flyGoals(list) {
     };
   }
 }
+
+// ---- (D139) your own ticket: a clue only when asked for; a choice's what-if, and the way back ----
+// PRACTICE.clued: the steps whose clue was asked for (this visit only: never kept, never counted)
+const PRACTICE = { clued: Object.create(null) };
+UI.practiceClue = function () {
+  const sc = D.current(), b = beatOf();
+  if (!sc || !sc.practice || !b || !b.doit) return;
+  PRACTICE.clued[sc.id + "." + D.state.beat] = true;
+  const box = document.querySelector("#choice .doit"), btn = box && box.querySelector(".dz-clue"), say = box && box.querySelector(".dz-cluetext");
+  if (say) say.hidden = false;
+  if (btn) btn.hidden = true;
+  const miss = box && box.querySelector(".dz-miss"); // (D140) the clue answers what the miss line pointed to
+  if (miss) miss.hidden = true;
+  FR.tapKey = ""; // the control glows from now on (UI.beforeLayout)
+  // the keyboard goes to the clue's words (a screen reader reads them), then on to the control
+  if (say && !D.state.still) {
+    say.setAttribute("tabindex", "-1");
+    say.focus({ preventScroll: true });
+  }
+};
+UI.practiceClued = (key) => !!PRACTICE.clued[key];
+// (D140) a tap on the move's screen that misses its control. Nothing glows before a clue, so a miss met
+// with silence could not be told from a page that does not work: one quiet line answers it, and A clue
+// pulses once. Never a mark, never kept or counted. Only a tap that reaches the picture under a screen on
+// show (the screens take no taps but their control's: the control, a ⊕ and every button keep their own)
+UI.practiceMiss = function (e) {
+  const sc = D.current && D.order ? D.current() : null, b = beatOf();
+  if (!sc || !sc.practice || !b || !b.doit || b.card || D.state.still || D.didIt() !== null) return false;
+  if (!e || !e.target || e.target.id !== "stage") return false;
+  const x = e.clientX, y = e.clientY;
+  const onScreen = !!D.kit && D.kit._panels().some((P) => {
+    const r = P.el.getBoundingClientRect();
+    return r.width > 2 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  });
+  const box = document.querySelector("#choice .doit.is-practice"), line = box && box.querySelector(".dz-miss");
+  if (!onScreen || !line) return false;
+  const asked = !!PRACTICE.clued[sc.id + "." + D.state.beat];
+  line.textContent = asked ? "That is not the one to tap. The clue says which." : "That is not the one to tap. A clue can help.";
+  line.hidden = false;
+  const btn = box.querySelector(".dz-clue");
+  if (btn && !btn.hidden) {
+    btn.classList.remove("nudge");
+    void btn.offsetWidth; // (the pulse plays again on the next miss)
+    btn.classList.add("nudge");
+  }
+  if (UI.fitChoice) UI.fitChoice();
+  return true;
+};
+UI.practiceForget = function (id) {
+  for (const k of Object.keys(PRACTICE.clued)) if (!id || k.split(".")[0] === id) delete PRACTICE.clued[k];
+};
+// a wrong choice on your own ticket's decision: the choices give way to what would have happened, in
+// plain words, and "Go back" (the choices again, as they were: nothing struck, nothing kept)
+UI.showWhatIf = function (sc, b, i) {
+  const beat = sc.beats[b], choice = $("choice");
+  const list = choice.querySelector("ol"), why = choice.querySelector(".why");
+  if (!beat || !beat.predict || !list || !why) return;
+  choice.dataset.whatif = String(i);
+  list.hidden = true;
+  why.className = "why whatif";
+  why.innerHTML = '<b class="lbl">If you chose “' + rich(beat.predict.options[i]) + "”</b> " + rich(beat.predict.whatIf[i]) + ' <button type="button" class="wi-back" data-whatif="back">Go back</button>';
+  why.hidden = false;
+  const back = why.querySelector(".wi-back");
+  if (back && !D.state.still) back.focus({ preventScroll: true });
+  if (UI.fitChoice) UI.fitChoice();
+};
+UI.whatIfBack = function () {
+  const choice = $("choice"), i = parseInt(choice.dataset.whatif, 10);
+  delete choice.dataset.whatif;
+  const list = choice.querySelector("ol"), why = choice.querySelector(".why");
+  if (list) list.hidden = false;
+  if (why) (why.hidden = true), (why.className = "why"), (why.innerHTML = "");
+  const btn = choice.querySelector('button[data-pick="' + (i >= 0 ? i : 0) + '"]');
+  if (btn) btn.focus({ preventScroll: true });
+  if (UI.fitChoice) UI.fitChoice();
+};
 
 // ---- a move: the chip, the control's tap, what the page says after ----
 function tapMove() {
@@ -2936,7 +3148,8 @@ UI.beforeLayout = function () {
   D.kit._explore(FR.labels, FR.coach);
   // the move's control: tappable from the step's start, pulsing at the hold; nothing once made
   const target = b && b.doit && b.doit.target && D.didIt() === null ? String(b.doit.target) : "";
-  const pulse = !!target && D.holding();
+  // (D139) your own ticket: the control takes taps from the start, but glows only once a clue is asked for
+  const pulse = !!target && D.holding() && (!sc.practice || !!PRACTICE.clued[key]);
   const tk = target + (pulse ? "+" : "-");
   if (FR.tapKey !== tk) {
     FR.tapKey = tk;
@@ -2957,7 +3170,9 @@ UI.frame = function () {
     if (box && b && b.doit) {
       box.dataset.state = st.startsWith("done") ? "done" : st;
       const done = box.querySelector(".dz-done");
-      done.innerHTML = st === "done-you" ? '<i class="dz-tick">' + CHECK + "</i>" + rich(String(b.doit.done || "").replace(/^✓\s*/, "")) : st === "done-auto" ? "Played for you. " + rich(String(b.doit.done || "").replace(/^✓\s*/, "")) : "";
+      // (D139) your own ticket says "Shown for you." (it shows the move; nothing is played for a score)
+      // (D139) the words in one span: a done line with `code` in it stays one line of text (the row is a flex row)
+      done.innerHTML = st === "done-you" ? '<i class="dz-tick">' + CHECK + "</i><span>" + rich(String(b.doit.done || "").replace(/^✓\s*/, "")) + "</span>" : st === "done-auto" ? "<span>" + (sc.practice ? "Shown for you. " : "Played for you. ") + rich(String(b.doit.done || "").replace(/^✓\s*/, "")) + "</span>" : "";
       // (deck 7 round 2: a viewer who let it play is told what it found too: job.4 rests on job.3's "defaults to 1")
       done.classList.toggle("auto", st === "done-auto");
     }

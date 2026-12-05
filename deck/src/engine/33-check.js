@@ -66,6 +66,69 @@
     return !!t && has(c.options[c.answer]) && !c.options.some((o, j) => j !== c.answer && has(o));
   };
 
+  // (D136) question kinds as roles (Deck.roles, 05-place.js). The chip shows the kind's mark and its
+  // role's name; the plain kind stays its tooltip and its accessible name, and (D137) shows under the
+  // name. A role is lit once a question of its kind has been answered, right or not, wherever it was
+  // asked (a card, a sheet, the final card, a warm-up, Training, Trace the change), or (D137) once an
+  // answer kept from before lights it; "Your roles" in the codex shows it (30-ui.js). Kept in this
+  // browser only, localStorage "deck.roles" (the kinds lit), every access in try/catch: without storage
+  // it lasts while the page is open. An unknown kind in the store is ignored. Never a count, never a
+  // level. Start again leaves it, as it leaves the districts lit (D80) and Training's ticks: what was
+  // done stays done. A still picture never lights one
+  const ROLE_KEY = "deck.roles";
+  const ROLES = { lit: null };
+  const roleOf = (cat) => (Array.isArray(D.roles) && cat ? D.roles.find((r) => r && r.cat === cat) || null : null);
+  const keepRoles = (lit) => {
+    if (still()) return;
+    try {
+      localStorage.setItem(ROLE_KEY, JSON.stringify([...lit]));
+    } catch (e) {}
+  };
+  function rolesLit() {
+    if (!ROLES.lit) {
+      ROLES.lit = new Set();
+      try {
+        const v = JSON.parse(localStorage.getItem(ROLE_KEY) || "[]");
+        if (Array.isArray(v)) for (const k of v) if (typeof k === "string" && roleOf(k)) ROLES.lit.add(k);
+      } catch (e) {}
+    }
+    // (D137) the answers this browser already keeps light their kinds too: a learner who answered
+    // before roles existed (deck.check, with no deck.roles) found every role unlit. Read each time (the
+    // questions are defined after this file loads); an id the bank does not know is passed over. What
+    // it adds is kept, so Start again, which clears the answers, leaves it lit
+    const n = ROLES.lit.size;
+    if (D.checks && D.checks.byId)
+      for (const id of Object.keys(CK.picks)) {
+        const c = D.checks.byId(id);
+        if (c && roleOf(c.cat)) ROLES.lit.add(c.cat);
+      }
+    if (ROLES.lit.size > n) keepRoles(ROLES.lit);
+    return ROLES.lit;
+  }
+  function roleAnswered(c) {
+    const cat = c && c.cat;
+    if (still() || !roleOf(cat)) return;
+    const lit = rolesLit();
+    if (lit.has(cat)) return;
+    lit.add(cat);
+    keepRoles(lit);
+  }
+  // the role's mark: one line drawing in the ink around it, never read aloud
+  const roleMark = (r, cls) => (r && /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/.test(String(r.mark || "")) ? '<svg class="' + (cls || "ck-mark") + '" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + r.mark + '"/></svg>' : "");
+  UI.roleOf = roleOf;
+  UI.roleLit = (cat) => rolesLit().has(cat);
+  UI.roleMark = roleMark;
+  // the chip over a question: the mark and the role's name, then the plain kind (a kind with no role
+  // keeps its plain words). (D137) The kind stays in sight, under the name (style.css): it was only
+  // the tooltip and the spoken words, and a phone has no tooltip, so a touch screen showed "Pathfinder"
+  // and no meaning. A screen reader says the kind, as before
+  const catChip = (c) => {
+    if (!c.cat) return "";
+    const r = roleOf(c.cat);
+    if (!r) return '<span class="ck-cat">' + esc(c.cat) + "</span>";
+    return '<span class="ck-cat ck-role" title="' + esc(c.cat) + '" data-cat="' + esc(c.cat) + '">' + roleMark(r) + '<span class="ck-rn" aria-hidden="true">' + esc(r.name) + '</span><span class="ck-kn">' + esc(c.cat) + "</span></span>";
+  };
+
   function load() {
     try {
       // only what this file writes is taken back: a check id or a step key, with a pick (an option's
@@ -221,7 +284,8 @@
     // check's: two counts, "1 of 3" then "1 of 5", read as a wrong number); the question's kind beside it
     // (a phone drops the words before the count, so the count, the kind and Skip share one row)
     // (D129) Trace the change's last task: its where-to-look cases, one at a time
-    const head = key.indexOf("trace:") === 0 ? '<i class="ck-kind">TRACE THE CHANGE · </i>' + TRACE.count() + " OF " + TRACE.count() + " · CASE " + (i + 1) + " OF " + ids.length : c.again ? (key.indexOf("train.") === 0 ? "TEST YOURSELF" : "WARM-UP · FROM LAST TIME") : '<i class="ck-kind">' + (inFinal ? "FINAL CHECK · " : "CHECK YOURSELF · ") + "</i>" + (i + 1) + " OF " + ids.length;
+    // (D140) it is your own ticket's opening task, where nothing is counted: its name and the task's, no "N OF M"
+    const head = key.indexOf("trace:") === 0 ? '<i class="ck-kind">TRACE THE CHANGE · </i>WHERE TO LOOK FIRST' : c.again ? (key.indexOf("train.") === 0 ? "TEST YOURSELF" : "WARM-UP · FROM LAST TIME") : '<i class="ck-kind">' + (inFinal ? "FINAL CHECK · " : "CHECK YOURSELF · ") + "</i>" + (i + 1) + " OF " + ids.length;
     // (D94) the chapter's ticket, once, over its first question
     const ks = key.split("."), bt = D.byId && D.byId[ks[0]] ? D.byId[ks[0]].beats[parseInt(ks[1], 10) || 0] : null;
     // (D108) on a phone the final card's ticket line also names the block ("Final check": the header
@@ -229,7 +293,7 @@
     // (D131) one main quest: the chapter card's ticket is the story's; the line over a check's first
     // question is "Practice", in the quiet ink, so two tickets never stand side by side
     const ticket = bt && bt.ticket && i === 0 && !c.again ? '<p class="ck-ticket"><b>' + (inFinal ? '<i class="ck-tk-ph">Final check</i><i class="ck-tk-wd">Practice</i>' : "Practice") + "</b> " + rich(bt.ticket) + "</p>" : "";
-    const cat = c.cat ? '<span class="ck-cat">' + esc(c.cat) + "</span>" : "";
+    const cat = catChip(c); // (D136) the kind as a role
     const pick = CK.picks[id];
     const picked = pick != null;
     // (D93) a clue first, then the answer: after a first wrong pick (kept this visit only), that choice
@@ -360,6 +424,8 @@
     delete CK.pos[key];
   };
   UI.checkForCard = function (c, sc, b) {
+    // (D139) your own ticket's card: Trace the change's line, its opening task (no check of its own)
+    if (c && c.kind === "ticket") return { html: TRACE.html(keyOf(sc, b), "card"), gate: false, score: "" };
     const beat = beatOf(sc, b), ids = idsOf(beat);
     if (!ids.length) return { html: "", gate: false, score: "" };
     const key = keyOf(sc, b);
@@ -368,7 +434,8 @@
     // (D129) Trace the change's line on the final card. (D130) In the story's order: before the final
     // check (over its first question, while nobody has touched it, until the exercise is skipped or
     // done), and past it, after the card's summary, so a short phone still shows the summary's words
-    if (c.kind === "final") return { html: fin ? "" : (untouched(ids) ? TRACE.html(key, "gate") : "") + blockHtml(key, ids, true), gate: !fin, score: fin ? scoreHtml(ids) : "", after: fin ? TRACE.html(key, "card") : "" };
+    // (D139) Trace the change is your own ticket's opening task now (ticket.0's card): the final card keeps its check
+    if (c.kind === "final") return { html: fin ? "" : blockHtml(key, ids, true), gate: !fin, score: fin ? scoreHtml(ids) : "", after: "" };
     if (c.kind === "mission") return { html: fin ? "" : blockHtml(key, ids, false), gate: false, score: "" };
     if (fin) return { html: cardLineHtml(ids), gate: false, score: "" };
     return { html: blockHtml(key, ids, false), gate: false, score: "" };
@@ -733,6 +800,7 @@
       if (CK.picks[id] == null) {
         CK.picks[id] = j;
         creatureLeaves(id); // (D107)
+        roleAnswered(c); // (D136)
       }
       CK.pos[key] = i;
       UI.tapNote(e, on);
@@ -747,6 +815,7 @@
       if (CK.picks[id] == null && CK.miss && CK.miss[id] && CK.miss[id].length) {
         CK.picks[id] = CK.miss[id][0];
         creatureLeaves(id); // (D107)
+        roleAnswered(D.checks.byId(id)); // (D136)
       }
       CK.pos[key] = i;
       UI.tapNote(e, on);
@@ -968,7 +1037,7 @@
   };
 
   // ---- (D129) Trace the change: rebuild a change's journey, one task a screen ----
-  // The final card's exercise (its beat's trace, or traceHard in Hard mode: 05-place.js T1 to T8), and
+  // (D139) Your own ticket's opening task (ticket.0's trace, or traceHard in Hard mode: 05-place.js T1 to T8), and
   // Training's "Any time" line (D130). Three tasks: put the stages in order (an order task: tap a stage to add it to
   // your order; tap a placed one, then another, to swap them; the same one again takes it out; a
   // mouse may drag; the keyboard: Enter picks a placed stage up, the arrows move it, Enter puts it
@@ -976,16 +1045,20 @@
   // first (pick-one cases, drawn as any question's block under the key "trace:<host>"). "Check my
   // order" marks each place right (green) or to look at again (amber, never red); a clue first, then
   // Show the answer (Hard: the first miss of an order task says only "look again"). Never blocking:
-  // Skip at any moment, and nothing counts. The final card's own (host "end.0") is kept in this
+  // Skip at any moment, and nothing counts. The ticket card's own (host "ticket.0") is kept in this
   // browser, "deck.trace", every access in try/catch; Training's is asked again and never kept.
   const TKEY = "deck.trace";
   const TRACE = (() => {
     const hosts = Object.create(null);
     const kept = (host) => host.indexOf("train.") !== 0;
-    // the step that holds the exercise (the final card)
+    // the step that holds the exercise: (D139) your own ticket's card, ticket.0 (it was the final card's)
     const home = () => {
       for (const sc of D.order || []) for (const bt of sc.beats || []) if (Array.isArray(bt.trace)) return bt;
       return null;
+    };
+    const homeKey = () => {
+      for (const sc of D.order || []) for (const [b, bt] of (sc.beats || []).entries()) if (Array.isArray(bt.trace)) return sc.id + "." + b;
+      return "";
     };
     const ids = () => {
       const bt = home();
@@ -1001,7 +1074,12 @@
       // (D130) redo: moved since the last check (its marks stay where nothing moved, and the clue stays)
       return { i: 0, done: "", arr: {}, sort: {}, solved: {}, shown: {}, sel: {}, marks: {}, tries: {}, redo: {} };
     }
+    // (D140) what load() read waits here until the step that holds the exercise is known: this file
+    // loads before boot builds D.order (90-boot.js), so the host can only be found once it exists. It
+    // was looked for at load and found nothing (""), so every reload lost the learner's order work
+    let pending = null;
     function state(host) {
+      apply();
       if (!hosts[host]) hosts[host] = fresh();
       return hosts[host];
     }
@@ -1010,14 +1088,23 @@
     function load() {
       try {
         const v = JSON.parse(localStorage.getItem(TKEY) || "null");
-        if (!v || typeof v !== "object") return;
-        const st = state("end.0");
-        if (Number.isInteger(v.i) && v.i >= 0 && v.i < 12) st.i = v.i;
-        if (v.done === "done" || v.done === "skipped") st.done = v.done;
-        const list = (x) => Array.isArray(x) && x.length <= 12 && x.every((n) => Number.isInteger(n) && n >= 0 && n < 12) && new Set(x).size === x.length;
-        for (const k of ["arr", "sort"]) if (v[k] && typeof v[k] === "object") for (const [id, a] of Object.entries(v[k])) if (/^[A-Za-z0-9.]{1,12}$/.test(id) && list(a)) st[k][id] = a.slice();
-        for (const k of ["solved", "shown"]) if (v[k] && typeof v[k] === "object") for (const [id, d] of Object.entries(v[k])) if (/^[A-Za-z0-9.]{1,12}$/.test(id) && d === true) st[k][id] = true;
-      } catch (e) {}
+        pending = v && typeof v === "object" ? v : null;
+      } catch (e) {
+        pending = null;
+      }
+    }
+    function apply() {
+      if (!pending) return;
+      const host = homeKey();
+      if (!host) return; // D.order is not built yet: wait
+      const v = pending;
+      pending = null;
+      const st = hosts[host] || (hosts[host] = fresh());
+      if (Number.isInteger(v.i) && v.i >= 0 && v.i < 12) st.i = v.i;
+      if (v.done === "done" || v.done === "skipped") st.done = v.done;
+      const list = (x) => Array.isArray(x) && x.length <= 12 && x.every((n) => Number.isInteger(n) && n >= 0 && n < 12) && new Set(x).size === x.length;
+      for (const k of ["arr", "sort"]) if (v[k] && typeof v[k] === "object") for (const [id, a] of Object.entries(v[k])) if (/^[A-Za-z0-9.]{1,12}$/.test(id) && list(a)) st[k][id] = a.slice();
+      for (const k of ["solved", "shown"]) if (v[k] && typeof v[k] === "object") for (const [id, d] of Object.entries(v[k])) if (/^[A-Za-z0-9.]{1,12}$/.test(id) && d === true) st[k][id] = true;
     }
     function save(host) {
       if (still() || !kept(host)) return;
@@ -1079,10 +1166,14 @@
         '<p class="ck-go ck-cluego"><button type="button" class="ck-show" data-tr="show">Show the answer</button></p></div>'
       );
     }
-    // (D130) why before how: the first screen says what tracing a change is for, before its ask
-    const valueHtml = (k) => (k === 0 ? '<p class="tr-value">When something goes wrong, knowing the stages in order tells you where to look first.</p>' : "");
-    function headHtml(host, k, n) {
-      return '<p class="ck-head"><span class="ck-count"><i class="ck-kind">TRACE THE CHANGE · </i>' + (k + 1) + " OF " + n + '</span><button type="button" class="ck-skip" data-tr="skip">Skip</button></p>';
+    // (D130) why before how: the first screen says what tracing a change is for, before its ask.
+    // (D140) and, plainly, that this warm-up shows which answers are right, as your ticket's stages never do
+    const valueHtml = (k) =>
+      k === 0 ? '<p class="tr-value">When something goes wrong, knowing the stages in order tells you where to look first.</p><p class="tr-marks">Unlike your ticket\'s own stages, this warm-up shows which answers are right.</p>' : "";
+    // (D140) the head names the task, never "N OF M": it is your own ticket's opening task, where nothing is counted
+    const taskName = (c) => (c.kind === "order" ? "THE STAGES IN ORDER" : "WHAT CHANGES THE WAREHOUSE");
+    function headHtml(host, c) {
+      return '<p class="ck-head"><span class="ck-count"><i class="ck-kind">TRACE THE CHANGE · </i>' + taskName(c) + '</span><button type="button" class="ck-skip" data-tr="skip">Skip</button></p>';
     }
     function orderHtml(host, c, k, n) {
       const st = state(host), arr = (st.arr[c.id] || []).filter((j) => j < c.options.length), N = c.options.length;
@@ -1106,7 +1197,7 @@
         : "";
       const check = !done && !pool.length && (!marks || st.redo[c.id]) ? '<p class="ck-go"><button type="button" class="ck-next" data-tr="check">Check my order</button></p>' : "";
       return (
-        headHtml(host, k, n) +
+        headHtml(host, c) +
         valueHtml(k) +
         '<p class="ck-lead">' + richQ(c.lead) + "</p>" +
         '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
@@ -1130,7 +1221,7 @@
         .join("");
       const check = !done && on.length && (!marks || st.redo[c.id]) ? '<p class="ck-go"><button type="button" class="ck-next" data-tr="check">Check my picks</button></p>' : "";
       return (
-        headHtml(host, k, n) +
+        headHtml(host, c) +
         valueHtml(k) +
         '<p class="ck-lead">' + richQ(c.lead) + "</p>" +
         '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
@@ -1145,13 +1236,15 @@
       const begun = tasks().some((id) => finished(host, id) || (st.arr[id] || []).length || (st.sort[id] || []).length) || whereIds(host).some((id) => CK.picks[id] != null);
       // (D130) "your warehouse's": both routes end at `dev-data-science`, and the first task goes back to
       // the first ticket (after the final check's "your first solo feature", "your change" read as that)
-      const [words, btn] = st.done && allDone(host) ? ["✓ Trace the change · done", "Do it again"] : st.done === "skipped" ? ["Trace the change · skipped", "Take it"] : begun ? ["Trace the change · not finished", "Go on with it"] : ["Rebuild your warehouse's journey, stage by stage", "Trace the change"];
+      // (D139) on your own ticket's card: its opening task, before you meet the stages yourself. (D140) Said
+      // as a warm-up: it shows which answers are right (its first screen says so), the ticket's stages never do
+      const [words, btn] = st.done && allDone(host) ? ["✓ Trace the change · done", "Do it again"] : st.done === "skipped" ? ["Trace the change · skipped", "Take it"] : begun ? ["Trace the change · not finished", "Go on with it"] : ["Before you start, a warm-up: put the stages in order", "Trace the change"];
       return '<p class="ck-doneline has-take tr-line"><span>' + words + ' ·</span><button type="button" data-tr="open">' + btn + "</button></p>";
     }
     // the panel's last view: done, and the way back to the card
     const endHtml = () =>
       '<div class="tr-box ck tr-end"><p class="ck-why pass"><b>Done.</b> You put a change\'s stages in order, found the one that changes the real warehouse, and chose where to look first.</p>' +
-      '<p class="ck-go"><button type="button" class="ck-next" data-tr="close">Back to Mission complete</button></p></div>';
+      '<p class="ck-go"><button type="button" class="ck-next" data-tr="close">Back to your ticket</button></p></div>';
     // html(host, where): where "card", the final card's line; "gate", the same line over the final
     // check's first question, while the exercise is neither skipped nor done (D130); "panel", the
     // exercise in the Training panel (then its last view); anything else, Training's line: the
@@ -1298,8 +1391,10 @@
         st.redo[c.id] = false;
         if (right) st.solved[c.id] = true;
         else st.tries[c.id] = (st.tries[c.id] || 0) + 1;
+        roleAnswered(c); // (D136) a task checked, right or not, is answered
         save(host);
-        sayIt(right ? "Right." : c.kind === "order" ? st.marks[c.id].filter(Boolean).length + " of " + N + " places are right. Not quite yet." : "Not quite.");
+        // (D139) never a count, spoken either: what the colours mean
+        sayIt(right ? "Right." : c.kind === "order" ? "Not quite yet. Green places are right; amber ones need another look." : "Not quite.");
         redrawKeep(host, right ? '[data-tr="next"]' : ".ck-show, .tr-slots button");
         if (right) whyInView(host);
         return;
@@ -1311,6 +1406,7 @@
         st.sel[c.id] = null;
         st.marks[c.id] = null;
         st.redo[c.id] = false;
+        roleAnswered(c); // (D136)
         save(host);
         redrawKeep(host, '[data-tr="next"]');
         whyInView(host);
@@ -1434,6 +1530,7 @@
     });
     return {
       html,
+      homeKey,
       where: (host) => whereIds(host),
       count: () => screens().length,
       // the last case's Done, or Skip on a case: the exercise is closed
@@ -1453,6 +1550,7 @@
         delete CK.pos[whereKey(key)];
       },
       forget() {
+        pending = null;
         for (const h of Object.keys(hosts)) delete hosts[h];
         try {
           localStorage.removeItem(TKEY);
@@ -1466,6 +1564,7 @@
     };
   })();
   UI.traceState = TRACE.state; // for tools/walk.mjs
+  UI.traceHost = TRACE.homeKey; // (D139) the step that holds the exercise: your own ticket's card
   UI.traceHtml = TRACE.html; // (30-ui.js: the Training panel's Trace the change)
   TRACE.load();
 

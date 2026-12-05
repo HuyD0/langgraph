@@ -189,6 +189,38 @@ D.didIt = function () {
   if (S.still) return S.doitMode === "wait" ? null : S.doitMode === "you" ? "you" : "auto";
   return null;
 };
+// (D139) the moves and the answer of any step, for a step that lists them (your own ticket's last
+// step, ticket.8): didAt(key) "you" | "auto" | null; pickAt(key) { pick, revealed }. A still picture
+// answers as if every move was the viewer's and every answer picked
+D.didAt = function (key) {
+  if (S.still) return "you";
+  return S.done[key] === "you" || S.done[key] === "auto" ? S.done[key] : null;
+};
+D.pickAt = function (key) {
+  const sc = D.byId[String(key).split(".")[0]], b = sc && sc.beats[parseInt(String(key).split(".")[1], 10) || 0];
+  if (S.still) return { pick: b && b.predict ? b.predict.answer : null, revealed: false };
+  return { pick: S.picks[key] == null ? null : S.picks[key], revealed: !!S.revealed[key] };
+};
+// (D140) how many of a stop's moves and decisions were the viewer's own: { mine, total }. A move is
+// theirs when they made it (not Next); a decision when they picked it (not shown by Next). Your own
+// ticket's last step says "You did a whole ticket." only when most were theirs, and "You saw" otherwise
+D.practiceMine = function (id) {
+  const sc = D.byId[id];
+  let mine = 0, total = 0;
+  if (!sc) return { mine, total };
+  sc.beats.forEach((b, i) => {
+    const key = id + "." + i;
+    if (b.doit) {
+      total++;
+      if (D.didAt(key) === "you") mine++;
+    } else if (b.predict) {
+      total++;
+      const p = D.pickAt(key);
+      if (p.pick != null && !p.revealed) mine++;
+    }
+  });
+  return { mine, total };
+};
 // where the current step holds (its doit.at), or null when it does not hold now
 function holdAt() {
   const b = beatNow();
@@ -758,6 +790,9 @@ D.pick = function (i) {
   if (!b || !b.predict) return;
   const key = sc.id + "." + S.beat;
   if (S.picks[key] != null) return;
+  // (D139) your own ticket's decision: a wrong choice shows what would have happened, in plain words,
+  // with "Go back" (30-ui.js UI.showWhatIf); nothing is kept, marked or counted
+  if (Array.isArray(b.predict.whatIf) && i !== b.predict.answer && b.predict.whatIf[i] && !S.still) return void (UI.showWhatIf && UI.showWhatIf(sc, S.beat, i));
   // (D93) a clue first: the first wrong pick shows the step's clue, not the answer (this visit only)
   S.clued = S.clued || Object.create(null);
   if (b.predict.clue && i !== b.predict.answer && S.clued[key] == null && !S.still) {
@@ -922,6 +957,7 @@ D.nav = {
   // Start again (the final card, the last step's control): a fresh visit, every move waiting again
   restart() {
     if (UI.checksForget) UI.checksForget();
+    if (UI.practiceForget) UI.practiceForget(); // (D139)
     S.done = Object.create(null);
     S.picks = Object.create(null);
     S.revealed = Object.create(null);
@@ -932,6 +968,21 @@ D.nav = {
     S.lookup = null; // (D133) a fresh visit: its place is saved again
     S.dug = false;
     goto(0, 0);
+  },
+  // (D139) "Do it again" (your own ticket's last step): the same ticket from its card, every move and
+  // the decision waiting again. Only that stop's steps are cleared; the rest of the deck is as it was
+  again(id) {
+    const sc = D.byId[id];
+    if (!sc) return;
+    sc.beats.forEach((_, b) => {
+      const k = id + "." + b;
+      for (const m of [S.done, S.doneT, S.picks, S.revealed, S.kept, S.clued || {}, S.told || {}, S.pickT || {}]) delete m[k];
+    });
+    if (UI.practiceForget) UI.practiceForget(id);
+    save("done");
+    save("picks");
+    S.dug = false;
+    goto(indexOfId(id), 0);
   },
   // R: play the current step again from its start (a move already made stays made)
   replay() {
@@ -1256,6 +1307,7 @@ D.test = {
   reset() {
     if (UI.checksForget) UI.checksForget();
     if (UI.trainingForget) UI.trainingForget();
+    if (UI.practiceForget) UI.practiceForget(); // (D139) no clue asked for any more
     S.done = Object.create(null);
     S.picks = Object.create(null);
     S.revealed = Object.create(null);
