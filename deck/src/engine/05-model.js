@@ -155,7 +155,7 @@ Deck.termList = function (scenes) {
 //     learned  the lesson: the next chapter card's "Done ✓" row, the final card's row, the drawer
 //   One to three goals (the page draws three rings). The build reads it too.
 //
-//   A step opens a goal's chapter with  card: { kind: "chapter", goal: n, title, youll }  and a
+//   A step opens a goal's chapter with  card: { kind: "chapter", goal: n, title, quest, youll }  and a
 //   model entry  { at, goal: n }  says which step reaches it. Ring 3's segments are the `lamp`
 //   entries (the old ticks).
 //
@@ -291,6 +291,10 @@ Deck.goalList = function (story) {
   return { goals, mission, final, chapters, problems, steps: steps.length, optional };
 };
 
+// (D132) a chapter card's quest label, drawn by the page in front of its "You'll" line, as it draws the
+// header: `quest: true` is the main quest's ticket, numbered by the card's goal ("Main quest, ticket 2.");
+// a string is another label (chapter 3's "Next: your week on call."); none, no label
+Deck.questLabel = (c) => (!c || c.kind !== "chapter" ? "" : c.quest === true ? "Main quest, ticket " + c.goal + "." : typeof c.quest === "string" ? c.quest : "");
 // the words a step says, for the minutes (a card's words are the card's)
 const WORDS_RE = /[\p{L}\p{N}]/u;
 const wordsIn = (s) => (typeof s === "string" ? s.replace(/[`*]/g, "").split(/\s+/).filter((w) => WORDS_RE.test(w)).length : 0);
@@ -298,7 +302,7 @@ Deck.stepWords = function (b) {
   if (!b) return 0;
   const c = b.card;
   if (c && typeof c === "object") {
-    let n = wordsIn(c.header) + wordsIn(c.title) + wordsIn(c.lead) + wordsIn(c.how) + wordsIn(c.youll) + wordsIn(c.last);
+    let n = wordsIn(c.header) + wordsIn(c.title) + wordsIn(c.lead) + wordsIn(c.how) + wordsIn(Deck.questLabel(c)) + wordsIn(c.youll) + wordsIn(c.last);
     for (const r of Array.isArray(c.rows) ? c.rows : []) n += wordsIn(r);
     const goals = GOALS.list;
     if (c.kind === "mission") for (const g of goals) n += wordsIn(g.long);

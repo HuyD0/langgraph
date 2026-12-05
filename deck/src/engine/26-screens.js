@@ -1685,11 +1685,13 @@ SC.places = function (o) {
 
 // The deck's own card (ROUND8-OVERVIEW scene.2, end.0, end.1): a plain bone rim, no zone, no
 // product mark, no call-out (give it from(null)). A title and two to five rows of "name · words".
-//   { title, rows: [{ name, t, wide: ["cell", ...], id }], n: rows lit (the rest dim, their room
+//   { title, rows: [{ name, t, wide: ["cell", ...], id, minRows }], n: rows lit (the rest dim, their room
 //     kept; default all), hot: i (a quiet band on row i), mark: i (the creature's mark beside row i),
 //     say: [{ t, after: i, phone: false }] (the deck's own dim line under row i; wide only unless
 //     phone: true), tag, clock }
 //   wide     dim cells a wide screen adds under the row's words, joined by " · "
+//   minRows  (D131) the row keeps the height of n rows of text (n may be a fraction): a docked
+//            card that follows or precedes a run on a phone keeps the run's height, so nothing moves
 //   Ids the pointer can travel to: "row-0" ... (or the row's own id)
 SC.card = function (o) {
   o = o || {};
@@ -1699,7 +1701,7 @@ SC.card = function (o) {
   const wide = [], phone = [];
   const says = o.say || [];
   list.forEach((r, i) => {
-    const row = { row: "cd", name: r.name, t: r.t, num: Array.isArray(o.numbers) ? o.numbers[i] : o.numbers ? i + 1 : undefined, dimmed: i >= n || undefined, hot: o.hot === i ? "plain" : undefined, mistake: o.mark === i || undefined, id: r.id || "row-" + i };
+    const row = { row: "cd", name: r.name, t: r.t, num: Array.isArray(o.numbers) ? o.numbers[i] : o.numbers ? i + 1 : undefined, dimmed: i >= n || undefined, hot: o.hot === i ? "plain" : undefined, mistake: o.mark === i || undefined, minRows: r.minRows || undefined, id: r.id || "row-" + i };
     wide.push(Object.assign({}, row, { wide: r.wide && r.wide.length ? r.wide : undefined }));
     phone.push(row);
     for (const sy of says.filter((x) => x.after === i)) {

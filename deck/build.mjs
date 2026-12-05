@@ -1221,8 +1221,18 @@ for (const s of Deck.scenes) {
             if (!isWord(c.youll) || c.youll.length > 150) newError(`${where}: card.youll is its "You'll" line, 150 characters or fewer`);
             textOk("card.header", c.header);
           } else if (c.kind === "chapter") {
-            const allowed = ["kind", "goal", "title", "youll"];
-            for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (chapter) has an unknown key "${k}". It takes ${allowed.join(", ")} (the header, the Done row and the length are computed)`);
+            // (D131) recap: the "Last chapter:" line, one line of what the chapter before did (every chapter
+            // card after the first has one; the first has none)
+            // (D132) quest: the label the page draws in front of the "You'll" line: true for the main quest's
+            // ticket ("Main quest, ticket <goal>.", numbered by the goal, as the header is), or a short label
+            // of another kind (chapter 3's "Next: your week on call."), quieter
+            const allowed = ["kind", "goal", "title", "quest", "youll", "recap"];
+            for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (chapter) has an unknown key "${k}". It takes ${allowed.join(", ")} (the header and the length are computed)`);
+            if (c.quest !== undefined && c.quest !== true && !(isWord(c.quest) && c.quest.length <= 32 && /\.$/.test(c.quest) && !/^main quest/i.test(c.quest))) newError(`${where}: card.quest is true (the page writes "Main quest, ticket ${c.goal}.") or a short label of another kind, 32 characters or fewer, ending with a full stop`);
+            if (typeof c.youll === "string" && /^\*\*/.test(c.youll)) newError(`${where}: card.youll opens with a bold label: the page draws the quest's label (card.quest)`);
+            textOk("card.quest", typeof c.quest === "string" ? c.quest : undefined);
+            if (Number.isInteger(c.goal) && c.goal > 1 && (!isWord(c.recap) || c.recap.length > 90)) newError(`${where}: card.recap is its "Last chapter:" line, one line of what chapter ${c.goal - 1} did, 90 characters or fewer`);
+            if (c.goal === 1 && c.recap !== undefined) newError(`${where}: chapter 1's card has no "Last chapter:" line (recap)`);
             const nGoals = Deck.goals ? Deck.goals.list.length : 0;
             if (!Number.isInteger(c.goal) || c.goal < 1 || c.goal > Math.max(1, nGoals)) newError(`${where}: card.goal must be 1 to ${nGoals || 3} (the goal this chapter serves), not ${JSON.stringify(c.goal)}`);
             if (!isWord(c.title)) newError(`${where}: card.title is the chapter's title`);
@@ -1230,6 +1240,8 @@ for (const s of Deck.scenes) {
             // spot them", is 36: two lines at most on a phone's sheet, which 40 keeps)
             else if (c.title.length > 40) newError(`${where}: card.title is ${c.title.length} characters; at most 40 (two lines on a phone's sheet)`);
             if (!isWord(c.youll)) newError(`${where}: card.youll is the chapter's "You'll" line`);
+            // (D132) 150 again: the quest's label is the page's (card.quest), not the line's. (D131 had made it
+            // 170 for a "**Main quest, ticket 2.**" written into the line)
             else if (c.youll.length > 150) newError(`${where}: card.youll is ${c.youll.length} characters; at most 150`);
           } else if (c.kind === "final") {
             const allowed = ["kind", "title", "last", "header", "deeper"];
@@ -1240,7 +1252,7 @@ for (const s of Deck.scenes) {
             if (c.deeper !== undefined && (!isWord(c.deeper) || c.deeper.length > 100)) newError(`${where}: card.deeper is one line, 100 characters or fewer`);
             if (i !== s.beats.length - 1) newError(`${where}: the final card is the last step of its stop`);
           } else newError(`${where}: card.kind must be "mission", "chapter" or "final", not ${JSON.stringify(c.kind)}`);
-          for (const k of ["title", "youll", "how", "last", "lead", "deeper"]) textOk("card." + k, c[k]);
+          for (const k of ["title", "youll", "how", "last", "lead", "deeper", "recap"]) textOk("card." + k, c[k]);
           for (const r of Array.isArray(c.rows) ? c.rows : []) textOk("card.rows", r);
         }
       }
@@ -1621,7 +1633,8 @@ if (anyModel && !arg("only", "")) {
         if (!g.reached) newError(`goals: goal ${g.n} is never reached (a model entry { at, goal: ${g.n} })`);
       }
       const lens = gl.goals.map((g) => g.steps);
-      const want = [8, 13, 10]; // (D125: chapter 3's failed run gets two steps, merge.3 the log and merge.4 what to do)
+      const want = [8, 13, 11]; // (D131: chapter 3 ends with Friday's look back, rename.3)
+      // was [8, 13, 10]: (D125: chapter 3's failed run gets two steps, merge.3 the log and merge.4 what to do)
       // was [8, 13, 9]: (D121: chapter 2's tests get two steps, job.6 and job.7)
       // was [8, 12, 9]: (D117: chapter 2 gains the module's own step, job.5, and its release, job.7)
       // was [8, 10, 9]: (D109: chapter 1 gains path.3, how you know the entry is right)
@@ -1658,6 +1671,10 @@ if (anyModel && !arg("only", "")) {
       // codex" link would open on an unlit row otherwise), or "the safety net"
       else if (c.term.toLowerCase() === "the safety net") {
         if (!Array.isArray(Deck.safetyNet)) newError(`check ${id}: its term is "the safety net", but the deck has none (Deck.safetyNet, 05-place.js)`);
+      } else if (c.term.toLowerCase() === "how it connects") {
+        // (D131) the codex's repo map: planted at Deck.repoMap.at, so a question leaning on it comes after
+        if (!Deck.repoMap) newError(`check ${id}: its term is "how it connects", but the deck has no Deck.repoMap (05-place.js)`);
+        else if (idx(Deck.repoMap.at) > i) newError(`check ${id}: its term "how it connects" is planted at ${Deck.repoMap.at}, after the question (${where})`);
       } else if (c.term.toLowerCase() === "where is the problem?") {
         // (D125) the codex's ladder of layers: planted at Deck.ladder.at, so a question leaning on it comes after
         if (!Deck.ladder) newError(`check ${id}: its term is "where is the problem?", but the deck has no Deck.ladder (05-place.js)`);
@@ -1790,6 +1807,79 @@ if (anyModel && !arg("only", "")) {
       else for (const h of bannedIn(note)) newError(`safety net: its note contains ${sayBanned(h)}`);
     }
   }
+}
+// (D131) "How it connects" (Deck.repoMap): the three repos, each what it holds and who reads it, then
+// how far a change in each reaches, each reach row lit at a story step after the page's own
+if (!arg("only", "")) {
+  const M = Deck.repoMap;
+  if (M) {
+    const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
+    const at = Deck.stepList ? Deck.stepList(story.filter((s) => !isStandIn(s))).map((x) => x.scene + "." + x.beat) : [];
+    if (!isStep(M.at)) newError(`repo map: "at" must be a story step; "${M.at}" is not one`);
+    if (!Array.isArray(M.repos) || M.repos.length !== 3) newError("repo map: Deck.repoMap.repos lists the three repos");
+    for (const r of M.repos || []) {
+      if (!r || !isWord(r.name)) newError("repo map: a repo needs its name");
+      for (const k of ["holds", "read"]) {
+        if (!r || !isWord(r[k]) || r[k].length > 80) newError(`repo map, ${r && r.name}: ${k} is one sentence, 80 characters or fewer`);
+        else for (const h of bannedIn(r[k])) newError(`repo map, ${r.name}: ${k} contains ${sayBanned(h)}`);
+      }
+    }
+    for (const r of M.reach || []) {
+      if (!r || !isWord(r.what) || r.what.length > 24) newError("repo map: a reach row needs what changes, 24 characters or fewer");
+      if (!r || !isWord(r.t) || r.t.length > 96) newError(`repo map, ${r && r.what}: its line is one sentence, 96 characters or fewer`);
+      else for (const h of bannedIn(r.t)) newError(`repo map, ${r.what}: contains ${sayBanned(h)}`);
+      if (!r || !isStep(r.at)) newError(`repo map, ${r && r.what}: "at" must be a story step; "${r && r.at}" is not one`);
+      else if (at.indexOf(r.at) < at.indexOf(M.at)) newError(`repo map, ${r.what}: lit at ${r.at}, before the page is planted (${M.at})`);
+    }
+  }
+}
+// (D133) "Look it up" (Deck.lookItUp): the questions people ask while they work, each a short question
+// with a plain answer and its links (a step of the deck, or a page of the codex), each row lit at a
+// story step after the page's own. The checklist (Deck.checklist): chapter 1's stages in Trace the
+// change's own words (T1's), each with one line of what you do. Deck.linksFrom: a step-moves number
+if (!arg("only", "")) {
+  const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
+  const anyStep = (id) => story.some((s) => s.beats.some((_, j) => s.id + "." + j === id));
+  const order = Deck.stepList ? Deck.stepList(story.filter((s) => !isStandIn(s))).map((x) => x.scene + "." + x.beat) : [];
+  const PAGES = ["how it connects", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "words"];
+  const sentences = (t) => (String(t).replace(/`[^`]*`/g, "x").match(/[.!?](\s|$)/g) || []).length;
+  const L = Deck.lookItUp;
+  if (L) {
+    if (!isStep(L.at)) newError(`look it up: "at" must be a story step; "${L.at}" is not one`);
+    if (!isWord(L.lead) || L.lead.length > 110) newError("look it up: its lead is one sentence, 110 characters or fewer");
+    else for (const h of bannedIn(L.lead)) newError(`look it up: its lead contains ${sayBanned(h)}`);
+    if (!Array.isArray(L.rows) || L.rows.length < 5) newError("look it up: Deck.lookItUp.rows lists the questions, five or more");
+    for (const r of L.rows || []) {
+      const w = `look it up, "${r && r.q}"`;
+      if (!r || !isWord(r.q) || r.q.length > 60 || !/\?$/.test(r.q)) newError(`${w}: q is a question of 60 characters or fewer, ending in "?"`);
+      if (!r || !isWord(r.a) || r.a.length > 150 || sentences(r.a) > 2) newError(`${w}: a is one or two sentences, 150 characters or fewer`);
+      for (const t of [r && r.q, r && r.a]) if (isWord(t)) for (const h of bannedIn(t)) newError(`${w}: contains ${sayBanned(h)}`);
+      if (!r || !isStep(r.at)) newError(`${w}: "at" must be a story step; "${r && r.at}" is not one`);
+      else if (order.indexOf(r.at) < order.indexOf(L.at)) newError(`${w}: lit at ${r.at}, before the page is planted (${L.at})`);
+      if (!r || !Array.isArray(r.go) || !r.go.length || r.go.length > 2) newError(`${w}: go lists one or two links`);
+      for (const g of (r && r.go) || []) {
+        if (g && g.step != null) {
+          if (!anyStep(g.step)) newError(`${w}: a link's step "${g.step}" is not a step of the deck`);
+        } else if (!g || !PAGES.includes(g.page)) newError(`${w}: a link is { step } or { page } (one of: ${PAGES.join(", ")}); got ${JSON.stringify(g)}`);
+        if (g && g.page === "checklist for a change" && !Deck.checklist) newError(`${w}: it links to the checklist, but the deck has no Deck.checklist`);
+        if (g && g.say != null && (!isWord(g.say) || g.say.length > 40)) newError(`${w}: a link's words (say) are 40 characters or fewer`);
+      }
+    }
+  }
+  const C = Deck.checklist;
+  if (C) {
+    if (!isStep(C.at)) newError(`checklist: "at" must be a story step; "${C.at}" is not one`);
+    if (!isWord(C.lead) || C.lead.length > 130 || sentences(C.lead) > 2) newError("checklist: its lead is one or two sentences, 130 characters or fewer");
+    const t1 = Deck.checks && Deck.checks.byId ? Deck.checks.byId("T1") : null;
+    const stages = (C.rows || []).map((r) => r && r.stage);
+    if (t1 && JSON.stringify(stages) !== JSON.stringify(t1.options)) newError(`checklist: its stages are chapter 1's, in Trace the change's own words and order (T1: ${t1.options.join(", ")}); got ${stages.join(", ")}`);
+    for (const r of C.rows || []) {
+      if (!r || !isWord(r.t) || r.t.length > 80) newError(`checklist, ${r && r.stage}: its line is 80 characters or fewer`);
+      else for (const h of bannedIn(r.t)) newError(`checklist, ${r.stage}: contains ${sayBanned(h)}`);
+    }
+  }
+  const lf = Deck.linksFrom, latest = Deck.stepMovesLatest ? Deck.stepMovesLatest() : 0;
+  if (lf !== undefined && !(Number.isInteger(lf) && lf >= 0 && lf <= latest)) newError(`links: Deck.linksFrom is the step moves' number when links began (0 to ${latest}); got ${lf}`);
 }
 // (D125) "Where is the problem?" (Deck.ladder): the layers, each a short name, one line of what goes
 // wrong there and one of what a log says; the five questions; the habits, each lit at a story step.

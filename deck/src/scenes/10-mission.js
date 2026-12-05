@@ -20,7 +20,10 @@
     cams: CAMS,
     beats: [
       {
-        words: "You join the team and get two tasks.",
+        // (D131) one main quest, two tickets, one requester: the word the story uses (STORY.md part 1, "your
+        // first ticket") and the person who asks, named once here and on each chapter card
+        // (D132) a quest you are given, not two tickets in hand on day one: the second's cause comes a week later
+        words: "You join the team. Your main quest: two tickets.",
         mood: "morning",
         cam: "missionDesk",
         camFrom: "above",
@@ -37,7 +40,9 @@
           title: "You've joined the AI/ML platform team.",
           rows: [
             "Teams use Databricks to query data and build models. Your team sets up and runs what they use, like SQL warehouses (compute that answers a team's SQL queries), and changes it only through code.",
-            "**Your two tasks:** first, give the data science team a SQL warehouse. Second, add an option teams can ask for, in three places, so a busy warehouse can add clusters (more groups of machines).",
+            // (D132) the second ticket is Priya's second ask, a week later (chapter 2's card); "in three places"
+            // meant the three repos, while the tour's "three places" are GitHub, Spacelift and Databricks
+            "**Your main quest, two tickets.** First, Priya, who leads data science, asks for a SQL warehouse. Second, a week later, she finds it slow when busy: you add an option so it can add clusters (more groups of machines).",
           ],
           lead: "**By the end you'll know**",
           how: "Tap Next or swipe to go on. When something glows, tap it. ⊕ marks an optional extra.",

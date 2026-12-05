@@ -226,7 +226,9 @@
     const ks = key.split("."), bt = D.byId && D.byId[ks[0]] ? D.byId[ks[0]].beats[parseInt(ks[1], 10) || 0] : null;
     // (D108) on a phone the final card's ticket line also names the block ("Final check": the header
     // there has no room for it), so the frame of the five questions is said at every size
-    const ticket = bt && bt.ticket && i === 0 && !c.again ? '<p class="ck-ticket"><b>' + (inFinal ? '<i class="ck-tk-ph">Final check</i><i class="ck-tk-wd">Ticket</i>' : "Ticket") + "</b> " + rich(bt.ticket) + "</p>" : "";
+    // (D131) one main quest: the chapter card's ticket is the story's; the line over a check's first
+    // question is "Practice", in the quiet ink, so two tickets never stand side by side
+    const ticket = bt && bt.ticket && i === 0 && !c.again ? '<p class="ck-ticket"><b>' + (inFinal ? '<i class="ck-tk-ph">Final check</i><i class="ck-tk-wd">Practice</i>' : "Practice") + "</b> " + rich(bt.ticket) + "</p>" : "";
     const cat = c.cat ? '<span class="ck-cat">' + esc(c.cat) + "</span>" : "";
     const pick = CK.picks[id];
     const picked = pick != null;
@@ -495,6 +497,11 @@
     const ids = idsOf(beat), key = keyOf(sc, b);
     if (!ids.length || finished(key)) return;
     if (!untouched(ids)) return void bring(key);
+    // (D132) a chapter card opens at its top, every size and mode: its chapter, "Last chapter:" and its
+    // quest are read first (the orientation at the boundary), and the check under them follows with one
+    // scroll, its edge faded where more lies below. D112's scroll hid all three on a phone in Hard (H16:
+    // scrolled 155px at 400x860, 182px at 390x690). The final card, whose check is its first content, keeps it
+    if (beat.card.kind === "chapter") return;
     // (D112) an untouched block whose choices are out of sight: none of them, or, for a tap-the-line
     // question, any of its lines (Hard's first question on chapter 2's card, "Tap the plan line...",
     // stood with every line under the card's fold). The card is scrolled no further than the block's

@@ -302,6 +302,38 @@ UI.toast = function (msg) {
   UI._toast = setTimeout(() => (t.hidden = true), 2600);
 };
 
+// (D133) "Back to your place, step N": on a look-up (a link, or a step opened from Look it up), while the
+// step on screen is not the saved place. One tap goes there and the look-up ends. A wide screen shows it
+// above the step's words; a phone, whose words have no room to spare, in the top rows where the goal
+// rings stand (they give way to it: a look-up is not the learner's progress), as "Back to your place"
+// alone (style.css). Not on a card (the card is the step: a chapter card and the final card show it in
+// their save line's place, cardHtml, D134), never on a still picture, and it gives way to the check's
+// own way back ("Back to the check")
+UI.lookbackShow = function () {
+  const el = $("lookback");
+  if (!el) return;
+  const L = D.lookup && D.lookup.on(), S = D.state, sc = D.current && D.current();
+  const ck = document.getElementById("ckback");
+  const show = !!(L && L.at && sc && !S.still && sc.act !== "detail" && sc.id + "." + S.beat !== L.at && !cardKind() && !(ck && !ck.hidden));
+  // a phone's way back stands fixed in the top rows: it lives outside the step's words, which move as
+  // a step comes in (a moving parent would carry a fixed child with it); a wide screen's is the words' first
+  const home = window.innerWidth <= 760 ? document.body : $("words");
+  if (show && home && el.parentElement !== home) home.insertBefore(el, home.firstChild);
+  if (show) {
+    const [id, b] = String(L.at).split(".");
+    const where = D.byId[id] ? UI.stepLabel(D.byId[id], parseInt(b, 10) || 0) : "";
+    if (el.dataset.t !== where) {
+      el.dataset.t = where;
+      el.innerHTML = '<span class="lb-arrow" aria-hidden="true">↩</span><span>Back to your place' + (where ? '<span class="lb-step">, ' + esc(where) + "</span>" : "") + "</span>";
+      el.setAttribute("aria-label", "Back to your place" + (where ? ", " + where : ""));
+    }
+  }
+  if (el.hidden === show) {
+    el.hidden = !show;
+    document.body.classList.toggle("has-lookback", show);
+  }
+};
+
 // (D104) words for a screen reader only (page.html's #say, a status): what a choice did, with
 // nothing put over the page
 UI.say = function (msg) {
@@ -393,6 +425,12 @@ UI.init = function () {
   // (D79) the narration's More and Less
   // (D125) the ladder's strip opens the codex at its layer
   if ($("ladder")) $("ladder").addEventListener("click", (e) => UI.openLayer(e.currentTarget.dataset.layer, e.currentTarget));
+  // (D133) back to your place, from a look-up; the keyboard goes on to Next (a card's own button, if a card)
+  if ($("lookback"))
+    $("lookback").addEventListener("click", () => {
+      if (!D.lookup || !D.lookup.back()) return;
+      if (!cardKind()) $("b-next").focus({ preventScroll: true });
+    });
   $("note").addEventListener("click", (e) => {
     const btn = e.target.closest && e.target.closest(".n-more");
     if (btn) setMore(!moreOpen);
@@ -586,8 +624,11 @@ function onKey(e) {
     else if (D.look && D.look.on() && !overlay) D.look.close();
     else if (D.strip && D.strip.drawerOpen()) D.strip.drawer(false);
     else if (overlay) closeOverlays();
-    // the mission card is the cover page: Esc starts, as Start does
-    else if (cardKind() === "mission") D.nav.next();
+    // the mission card is the cover page: Esc starts, as Start does (D133: and ends a look-up, as Start does)
+    else if (cardKind() === "mission") {
+      if (D.lookup && !UI.resumeAt) D.lookup.end();
+      D.nav.next();
+    }
     else UI.toggleOverview();
     e.preventDefault();
     return;
@@ -758,8 +799,9 @@ function buildHelp() {
   }
   rows.push(["N", "Show or hide the narration"]);
   if (DECK.terms.length) {
-    rows.push(["T", "Codex: the four tools, and every term"]);
-    touch.push(["Tap the book, bottom right", "Codex: the four tools, and every term"]);
+    // (D133) and Look it up, the page to start from when stuck
+    rows.push(["T", "Codex: Look it up, the four tools, and every term"]);
+    touch.push(["Tap the book, bottom right", "Codex: Look it up, the four tools, and every term"]);
     // (D83) Training lives in the codex (and on the final card)
     if (trainRows().length) {
       rows.push(["T, then Training", "Your first feature for real: the steps to tick off"]);
@@ -849,6 +891,119 @@ function safetyNetHtml(n) {
     (D.safetyNetNote && rows.some((r) => met(r.at)) ? '<p class="sn-note">' + rich(D.safetyNetNote) + "</p>" : "")
   );
 }
+// (D131) "How it connects": the three repos, what each holds and who reads it, then how far a change
+// in each reaches. Planted at Deck.repoMap.at (path.5: the stack reads your merged entry and copies
+// the runbook code in); until then its heading and "Met in chapter 1". Each reach row is lit at its own
+// step, as a safety net row is. On its planting step it is marked New, the book too, and the codex
+// opens at it. A question whose term is "how it connects" opens it (openTermAt)
+const mapHere = () => {
+  const M = D.repoMap, sc = D.current && D.current();
+  return !!(M && sc && sc.act !== "detail" && sc.id + "." + D.state.beat === M.at);
+};
+function mapHtml(n) {
+  const M = D.repoMap;
+  if (!M || !Array.isArray(M.repos) || !M.repos.length) return "";
+  const head = '<h3 class="codex-h">How it connects' + (mapHere() ? ' <span class="term-new">New</span>' : "") + "</h3>";
+  if (!ladderMet(M.at, n)) return head + '<p class="tc-unmet ld-unmet">Met in chapter 1</p>';
+  return (
+    head + '<p class="sn-lead">The three repos: what each holds, and who reads it.</p><ol class="rm-list">' +
+    M.repos.map((r, i) => '<li class="rm-row"><dl><dt><i aria-hidden="true">' + (i + 1) + "</i>" + rich(r.name) + '</dt><dd class="rm-holds"><b>Holds</b> ' + rich(r.holds) + '</dd><dd class="rm-read"><b>Who reads it</b> ' + rich(r.read) + "</dd></dl></li>").join("") +
+    '</ol><h4 class="ld-h">How far a change reaches</h4><ol class="rm-list rm-reach">' +
+    (M.reach || []).map((r) => (ladderMet(r.at, n)
+      ? '<li class="rm-row"><dl><dt>' + rich(r.what) + "</dt><dd>" + rich(r.t) + "</dd></dl></li>"
+      : '<li class="rm-row unmet"><dl><dt>' + rich(r.what) + '</dt><dd class="tc-unmet">Not met yet</dd></dl></li>')).join("") +
+    "</ol>"
+  );
+}
+// (D133) the codex's pages, each by its word (the word a question's "In the codex", a Look it up link
+// and "#codex/<word>" name it by), its section and the step that plants it: the step a link opens
+// under the codex, and the one whose New mark it carries (How it connects, Look it up, the checklist)
+const NEW_MARK = ' <span class="term-new">New</span>';
+function codexPages() {
+  const first = (list) => (list || []).map((r) => r && r.at).filter((a) => typeof a === "string").sort((a, b) => stepIndex(a) - stepIndex(b))[0] || "";
+  return [
+    { word: "look it up", sel: ".codex-look", at: D.lookItUp ? D.lookItUp.at : "", plants: true },
+    { word: "how it connects", sel: ".codex-map", at: D.repoMap ? D.repoMap.at : "", plants: true },
+    { word: "the safety net", sel: ".codex-net", at: first(D.safetyNet) },
+    { word: "before you merge", sel: ".codex-before", at: D.ladder ? first(D.ladder.before) : "" },
+    { word: "checklist for a change", sel: ".codex-check", at: D.checklist ? D.checklist.at : "", plants: true },
+    { word: "where is the problem?", sel: ".codex-ladder", at: D.ladder ? D.ladder.at : "" },
+  ].filter((p) => p.at);
+}
+function stepIndex(id) {
+  const [sid, sb] = String(id || "").split(".");
+  return (DECK.startOf[sid] || 0) + (parseInt(sb, 10) || 0);
+}
+// the page planted on the step on screen (its selector), or ""
+function pageHere() {
+  const sc = D.current && D.current();
+  if (!sc || sc.act === "detail") return "";
+  const k = sc.id + "." + D.state.beat, p = codexPages().find((x) => x.plants && x.at === k);
+  return p ? p.sel : "";
+}
+// "Met in chapter N": the chapter of a step, for a page not met yet
+function metIn(at) {
+  const gl = DECK.gl, i = stepIndex(at);
+  const ch = gl && gl.chapters.find((c) => typeof c.n === "number" && c.n > 0 && c.n <= gl.goals.length && i >= c.from && i <= c.to);
+  return ch ? "Met in chapter " + ch.n : "Not met yet";
+}
+// UI.codexPlace("look-it-up") -> { word, id, beat }: a word of the codex or one of its pages, by the
+// way a link writes it (D.links.slug), and the step that teaches or plants it; null when there is none
+UI.codexPlace = function (slug) {
+  const want = D.links ? D.links.slug(slug) : String(slug || "");
+  if (!want) return null;
+  const p = codexPages().find((x) => D.links.slug(x.word) === want);
+  if (p) {
+    const [id, b] = p.at.split(".");
+    return D.byId[id] ? { word: p.word, id, beat: parseInt(b, 10) || 0 } : null;
+  }
+  const t = DECK.terms.find((x) => D.links.slug(x.word) === want);
+  return t && D.byId[t.scene] ? { word: t.word, id: t.scene, beat: t.step } : null;
+};
+// (D133) "Look it up": the questions people ask while they work (Deck.lookItUp, 05-place.js), each with
+// the step or page that answers it. A row is lit at its `at`; a link shows once its own step is met. A
+// step's link opens it as a look-up (the place you were is kept: Back to your place returns); a page's
+// opens the codex there. Planted at path.3; before it, its heading and "Met in chapter 1"
+const LOOK_SAY = { "how it connects": "How it connects", "where is the problem?": "Where is the problem?", "the safety net": "The safety net", "before you merge": "Before you merge", "checklist for a change": "Checklist for a change", words: "The words, below" };
+function lookHtml(n) {
+  const L = D.lookItUp;
+  if (!L || !Array.isArray(L.rows) || !L.rows.length) return "";
+  const head = '<h3 class="codex-h">Look it up' + (pageHere() === ".codex-look" ? NEW_MARK : "") + "</h3>";
+  if (!ladderMet(L.at, n)) return head + '<p class="tc-unmet ld-unmet">' + metIn(L.at) + "</p>";
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const link = (g) => {
+    if (g.page) {
+      const p = codexPages().find((x) => x.word === g.page);
+      if (g.page !== "words" && (!p || !ladderMet(p.at, n))) return "";
+      return '<button type="button" class="lk-go lk-page" data-word="' + esc(g.page) + '"><span class="lk-say">' + rich(g.say || LOOK_SAY[g.page] || g.page) + '</span><span class="lk-where">In the codex</span></button>';
+    }
+    const [sid, sb] = String(g.step || "").split("."), sc = D.byId[sid], b = parseInt(sb, 10) || 0;
+    if (!sc || !sc.beats[b] || !ladderMet(g.step, n)) return "";
+    const said = g.say || String(sc.beats[b].words || sc.title || "").replace(/\*\*/g, "");
+    return '<button type="button" class="lk-go lk-step" data-scene="' + esc(sid) + '" data-step="' + b + '"><span class="lk-say">' + rich(said) + '</span><span class="lk-where">' + esc(cap(UI.stepLabel(sc, b))) + "</span></button>";
+  };
+  return (
+    head + '<p class="sn-lead">' + rich(L.lead) + '</p><ol class="lk-list">' +
+    L.rows.map((r) => (ladderMet(r.at, n)
+      ? '<li class="lk-row"><p class="lk-q">' + rich(r.q) + '</p><p class="lk-a">' + rich(r.a) + '</p><div class="lk-links">' + (r.go || []).map(link).join("") + "</div></li>"
+      : '<li class="lk-row unmet"><p class="lk-q">' + rich(r.q) + '</p><p class="tc-unmet">Not met yet</p></li>')).join("") +
+    "</ol>"
+  );
+}
+// (D133) the checklist for a change (Deck.checklist): chapter 1's stages in Trace the change's words, each
+// with what you do there, numbered as the safety net is; under them Training's line on UAT and prod.
+// Planted at job.13; before it, its heading and "Met in chapter 2"
+function checklistHtml(n) {
+  const C = D.checklist;
+  if (!C || !Array.isArray(C.rows) || !C.rows.length) return "";
+  const head = '<h3 class="codex-h">Checklist for a change' + (pageHere() === ".codex-check" ? NEW_MARK : "") + "</h3>";
+  if (!ladderMet(C.at, n)) return head + '<p class="tc-unmet ld-unmet">' + metIn(C.at) + "</p>";
+  return (
+    head + '<p class="sn-lead">' + rich(C.lead) + '</p><ol class="cl-list">' +
+    C.rows.map((r, i) => '<li class="cl-row"><dl><dt><i aria-hidden="true">' + (i + 1) + "</i>" + rich(r.stage) + "</dt><dd>" + rich(r.t) + "</dd></dl></li>").join("") +
+    "</ol>" + (D.trainingAfter ? '<p class="sn-note">' + rich(D.trainingAfter) + "</p>" : "")
+  );
+}
 // (D125) "Where is the problem?": the layers a change passes through, each with what goes wrong
 // there and what a failed run's log says when it is that layer, then the five questions for every
 // problem. Planted when the first thing goes wrong in the week on call (Deck.ladder.at): until then
@@ -917,10 +1072,18 @@ function buildTerms() {
   box.innerHTML =
     '<div class="terms-in"><header><h2>Codex</h2><p class="terms-count"></p><button type="button" class="terms-close">Close</button></header>' +
     '<p class="terms-lead"></p><button type="button" class="codex-jump"></button>' +
-    '<div class="terms-list" tabindex="0">' + (Array.isArray(D.toolCards) && D.toolCards.length ? '<section class="codex-tools" aria-label="The four tools"></section>' : "") +
-    (D.ladder ? '<section class="codex-ladder" data-word="where is the problem?" aria-label="Where is the problem?"></section>' : "") +
+    // (D134) Look it up first of all, above the tool cards: it is where someone stuck starts, so the
+    // codex's top (where the jump line's "up" goes) is it
+    '<div class="terms-list" tabindex="0">' + (D.lookItUp ? '<section class="codex-look" data-word="look it up" aria-label="Look it up"></section>' : "") +
+    (Array.isArray(D.toolCards) && D.toolCards.length ? '<section class="codex-tools" aria-label="The four tools"></section>' : "") +
+    // (D131) the pages in the order the story plants them: How it connects (chapter 1) and the safety
+    // net beside it, Before you merge (chapter 2), Where is the problem? (chapter 3). (D133) the checklist
+    // after Before you merge (job.13)
+    (D.repoMap ? '<section class="codex-map" data-word="how it connects" aria-label="How it connects"></section>' : "") +
     (Array.isArray(D.safetyNet) && D.safetyNet.length ? '<section class="codex-net" data-word="the safety net" aria-label="The safety net"></section>' : "") +
     (D.ladder ? '<section class="codex-before" data-word="before you merge" aria-label="Before you merge"></section>' : "") +
+    (D.checklist ? '<section class="codex-check" data-word="checklist for a change" aria-label="Checklist for a change"></section>' : "") +
+    (D.ladder ? '<section class="codex-ladder" data-word="where is the problem?" aria-label="Where is the problem?"></section>' : "") +
     trainingRowHtml() + '<div class="codex-terms"></div></div></div>';
   box.querySelector(".terms-list").addEventListener("scroll", fillJump, { passive: true });
   box.addEventListener("click", (e) => {
@@ -936,11 +1099,30 @@ function buildTerms() {
     // (D83) the way into Training: the codex gives way to it, and Close comes back here
     const tr = e.target.closest(".train-open");
     if (tr) return void UI.openTraining(tr);
+    // (D134) a word's "Seen in step N" opens that step as a look-up, as Look it up's links do: the place
+    // is kept, and Back to your place returns (it moved the saved place, with no way back)
     const seen = e.target.closest(".term-seen");
     if (seen) {
       closeOverlays();
-      D.nav.goto(seen.dataset.scene, parseInt(seen.dataset.step, 10) || 0);
+      if (D.lookup) D.lookup.go(seen.dataset.scene, parseInt(seen.dataset.step, 10) || 0);
       return;
+    }
+    // (D133) Look it up: a step's link opens it as a look-up (your place is kept, and Back to your place
+    // returns); a page's link opens the codex at that page, "The words, below" at the words
+    const lk = e.target.closest(".lk-go");
+    if (lk) {
+      if (lk.classList.contains("lk-step")) {
+        closeOverlays();
+        if (D.lookup) D.lookup.go(lk.dataset.scene, parseInt(lk.dataset.step, 10) || 0);
+        return;
+      }
+      if (lk.dataset.word === "words") {
+        const list = box.querySelector(".terms-list"), w = box.querySelector(".codex-terms");
+        if (list && w) list.scrollTop = Math.max(0, w.offsetTop - list.offsetTop - 12);
+        fillJump();
+        return;
+      }
+      return void UI.openTermAt(lk.dataset.word, lk);
     }
     if (e.target.classList.contains("terms-close") || e.target === box) closeOverlays();
   });
@@ -956,8 +1138,10 @@ function codexGroups() {
   }));
 }
 // is a term met: taught at the step on screen or before it, or on a step learned (any visit) or seen (this visit)
+// (D133) in a visit opened by a link from outside, every one: it was opened to look something up
 function termMet(t, n) {
   const at = (DECK.startOf[t.scene] || 0) + t.step + 1, key = t.scene + "." + t.step, S = D.state;
+  if (S.lookup && S.lookup.all) return true;
   return at <= n || !!(S.learned && S.learned[key]) || !!(S.seen && S.seen[key]);
 }
 function fillTerms() {
@@ -969,12 +1153,19 @@ function fillTerms() {
   const met = DECK.terms.filter((t) => termMet(t, n)).length;
   const tools = box.querySelector(".codex-tools");
   if (tools) tools.innerHTML = toolCardsHtml(n);
+  const map = box.querySelector(".codex-map");
+  if (map) map.innerHTML = mapHtml(n);
   const net = box.querySelector(".codex-net");
   if (net) net.innerHTML = safetyNetHtml(n);
   const lad = box.querySelector(".codex-ladder");
   if (lad) lad.innerHTML = ladderHtml(n);
   const bef = box.querySelector(".codex-before");
   if (bef) bef.innerHTML = beforeHtml(n);
+  // (D133)
+  const look = box.querySelector(".codex-look");
+  if (look) look.innerHTML = lookHtml(n);
+  const chk = box.querySelector(".codex-check");
+  if (chk) chk.innerHTML = checklistHtml(n);
   box.querySelector(".terms-count").textContent = met + " of " + all + " terms met";
   const trc = box.querySelector(".train-open .train-done");
   if (trc) trc.textContent = trainingDoneLine();
@@ -1058,8 +1249,10 @@ function fillJump() {
   const below = !above && first && first.getBoundingClientRect().top > lr.bottom - 24;
   const to = above ? "up" : below ? "new" : "";
   btn.dataset.to = to;
+  // (D134) once Look it up is met it leads the line, as it leads the codex (where someone stuck starts)
+  const look = box.querySelector(".codex-look .lk-list") ? "Look it up, " : "";
   btn.innerHTML = above
-    ? '<span aria-hidden="true">\u2191</span> ' + (box.querySelector(".codex-net") ? "The tools, the safety net and Training" : "The tool cards and Training")
+    ? '<span aria-hidden="true">\u2191</span> ' + look + (box.querySelector(".codex-net") ? (look ? "the tools" : "The tools") + ", the safety net and Training" : (look ? "the tool cards" : "The tool cards") + " and Training")
     : below
       ? '<span aria-hidden="true">\u2193</span> New at this step: ' + [...fresh].map((el) => el.querySelector("dt").childNodes[0].textContent.trim()).map(esc).join(", ")
       : "";
@@ -1100,11 +1293,14 @@ UI.openTermAt = function (word, from) {
   if (!box || !DECK.terms.length) return;
   const back = UI.trainingAside ? UI.trainingAside(from) : null; // (D130) before the codex hides Training
   if (box.hidden) UI.toggleTerms();
-  termsFrom = from || null;
+  else fillTerms(); // (D133) a link followed with the codex open may light it all
+  // (D133) a page's link inside the codex keeps the book as the way back
+  termsFrom = from ? (box.contains(from) ? termsFrom : from) : null;
   termsBack = back;
   const want = String(word || "").toLowerCase();
   // (D107) "the safety net" is the codex's list of checks, not a term: the same link opens it
-  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  // (D133) and the other pages: Look it up, the checklist
+  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-look[data-word], .codex-map[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word], .codex-check[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
   if (!rowEl) return;
   const list = box.querySelector(".terms-list");
   if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
@@ -1130,7 +1326,13 @@ UI.toggleTerms = function () {
     // top, on the tool cards, unless this step teaches a term: then it scrolls just far enough to show
     // the New one(s), and the jump line says the tool cards and Training are above (D84)
     const list = box.querySelector(".terms-list");
-    list.scrollTop = newTermsTop(box);
+    // (D131) on the step that plants "How it connects", the codex opens at it (its New term, if any,
+    // is then below: the jump line says so). (D133) The same for Look it up and the checklist. (D134)
+    // Look it up gives way to the step's own New words (path.3's four): it keeps its New mark, and
+    // the jump line names it, above
+    const here = pageHere();
+    const map = here && !(here === ".codex-look" && box.querySelector(".term.new")) ? box.querySelector(here) : null;
+    list.scrollTop = map ? Math.max(0, map.offsetTop - list.offsetTop - 12) : newTermsTop(box);
     fillJump();
     box.querySelector("button").focus({ preventScroll: true });
   } else {
@@ -1218,11 +1420,12 @@ function buildTraining() {
       if (f) f.focus({ preventScroll: true });
       return;
     }
+    // (D134) as the codex's "Seen in": a look-up, the place kept with the way back
     const seen = e.target.closest(".train-seen");
     if (seen) {
       TRAIN.from = null;
       hideTraining();
-      D.nav.goto(seen.dataset.scene, parseInt(seen.dataset.step, 10) || 0);
+      if (D.lookup) D.lookup.go(seen.dataset.scene, parseInt(seen.dataset.step, 10) || 0);
       return;
     }
     const foot = (sel) => {
@@ -2116,7 +2319,7 @@ UI.show = function (sc, b, o) {
   // Terms: the book is marked on a step that teaches a term; an open list follows the step
   const tb = $("b-terms");
   if (tb) {
-    const fresh = !detail && DECK.terms.some((t) => t.scene === sc.id && t.step === b);
+    const fresh = !detail && (DECK.terms.some((t) => t.scene === sc.id && t.step === b) || !!pageHere()); // (D131) and the page "How it connects" (D133) or Look it up, or the checklist
     tb.classList.toggle("has-new", fresh);
     tb.title = (fresh ? "A new term on this step. " : "") + "Codex: tools and terms (T)";
     if (!$("terms").hidden) fillTerms();
@@ -2386,8 +2589,11 @@ function buildCard() {
     const b = e.target.closest("button[data-act]");
     if (!b) return;
     const act = b.dataset.act;
-    if (act === "start") return void D.nav.next();
+    // (D133) Start on the mission card begins the deck: a look-up that came here is over, its place saved again
+    if (act === "start") return void (D.lookup && D.lookup.end(), D.nav.next());
     if (act === "resume") return void D.nav.resume();
+    // (D134) a chapter card's or the final card's way back, on a look-up
+    if (act === "lookback") return void (D.lookup && D.lookup.back());
     if (act === "skipcheck") return void (UI.checkNext && UI.checkNext());
     if (act === "warm" || act === "warmback") {
       UI.warmOpen = act === "warm";
@@ -2400,6 +2606,7 @@ function buildCard() {
       if (D.store) D.store.forget();
       if (UI.checksForget) UI.checksForget();
       UI.resumeAt = 0;
+      if (D.lookup) D.lookup.end(); // (D133)
       return void D.nav.next();
     }
     // (D104) Space or Enter on Go on (a click with no pointer: detail 0) while the card's check is
@@ -2429,8 +2636,18 @@ function cardHtml(c, sc, b) {
   const gl = DECK.gl, goals = gl ? gl.goals : (D.goals && D.goals.list) || [];
   const btn = (act, words, primary, extra) => '<button type="button" data-act="' + act + '"' + (primary ? ' class="primary"' : "") + (extra || "") + ">" + words + "</button>";
   // (D80) a save point: one calm line on a chapter card and the final card, above the buttons. It
-  // says the place is saved only when this browser can keep it
-  const savePoint = () => '<p class="cd-save">' + SAVE_GLYPH + "<span>" + (D.store && D.store.works && D.store.works() ? "A good place to stop. Your place is saved." : "A good place to stop.") + "</span></p>";
+  // says the place is saved only when this browser can keep it. (D134) On a look-up nothing is saved, so
+  // no line says it is: with a place kept, the line is the way back to it, in the words the steps' own
+  // way back uses (one tap goes there, as Pick up does from the mission card); with none (a fresh
+  // browser), no line: the place is saved once the learner goes on
+  const look = D.lookup && D.lookup.on();
+  const savePoint = () => {
+    if (look) {
+      const [lid, lb] = String(look.at || "").split("."), where = D.byId[lid] ? UI.stepLabel(D.byId[lid], parseInt(lb, 10) || 0) : "";
+      return where ? '<p class="cd-save cd-backline"><button type="button" data-act="lookback" class="cd-back"><span class="lb-arrow" aria-hidden="true">↩</span><span>Back to your place, ' + esc(where) + "</span></button></p>" : "";
+    }
+    return '<p class="cd-save">' + SAVE_GLYPH + "<span>" + (D.store && D.store.works && D.store.works() ? "A good place to stop. Your place is saved." : "A good place to stop.") + "</span></p>";
+  };
   if (c.kind === "mission") {
     const resume = UI.resumeAt > 1;
     // (D124) the warm-up is one tap away, never under the card's fold: a quiet link under "Pick up"
@@ -2480,12 +2697,19 @@ function cardHtml(c, sc, b) {
     return (
       '<div class="cd-scroll">' +
       '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span></p>" +
+      // (D131) orientation at the boundary: what the last chapter did, in one line ("Last chapter:", the
+      // card's `recap`), then the new chapter's title and its quest, then any check. It stands at every
+      // size, a phone with a check too (the Done row it replaces gave way there, D108); the lessons
+      // themselves stay on the final card and in the drawer
+      (prev && c.recap ? '<p class="cd-lastch"><i class="cd-tick">' + CHECK + '</i><span><b>Last chapter:</b> ' + rich(c.recap) + "</span></p>" : "") +
       // (review N1) the new chapter's title and purpose first, so a phone shows them above the
-      // fold; then what the last chapter taught, and its Check yourself under that
+      // fold; then its Check yourself under that
       '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
-      (c.youll ? '<p class="cd-youll">' + cardRich(c.youll) + "</p>" : "") +
+      // (D132) the quest's label is the page's, as the header is (Deck.questLabel, 05-model.js): the main
+      // quest's ticket in the blue of what is next, numbered by the goal; any other label (chapter 3's
+      // week on call, which is no ticket) in the card's own ink, quieter
+      (c.youll ? '<p class="cd-youll">' + (D.questLabel && D.questLabel(c) ? '<b class="cd-quest' + (c.quest === true ? "" : " is-aside") + '">' + esc(D.questLabel(c)) + "</b> " : "") + cardRich(c.youll) + "</p>" : "") +
       (len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
-      (prev ? '<p class="cd-done"><i class="cd-tick">' + CHECK + '</i><span><b>Done</b> ' + rich(prev.learned) + "</span></p>" : "") +
       // (D102) chapter 1's card: the questions' mode, chosen before the first question (also under "?")
       (c.goal === 1 ? '<div class="cd-setup">' + UI.modeSwitch("card") + "</div>" : "") +
       // (Version 8, D47) the closing chapter's Check yourself, under its lesson
@@ -2578,7 +2802,8 @@ function showCard(c, sc, b, o) {
     // (D104) never taken back from something in the card that got the keyboard meanwhile (a key
     // pressed before this frame: the check's first question)
     // (D130) nor from the Training panel, back over the card (Back to the check from a replay it asked for)
-    if (first && document.activeElement !== first) requestAnimationFrame(() => !el.contains(document.activeElement) && !trainingOpen() && first.focus({ preventScroll: true }));
+    // (D133) nor from the codex, open over the card ("#codex/<word>" opens it on the step that teaches it)
+    if (first && document.activeElement !== first) requestAnimationFrame(() => !el.contains(document.activeElement) && !trainingOpen() && $("terms").hidden && first.focus({ preventScroll: true }));
   }
 }
 function flyGoals(list) {
@@ -2682,7 +2907,8 @@ UI.peekKey = function (key) {
   const st = D.kit._exploreState({ [k]: map[k] })[0];
   if (!st || !st.el) return false;
   // (deck 7: a label | value row or a check row is named as a tap names it: "config check")
-  const own = !st.label && st.el.querySelector ? st.el.querySelector(":scope > .sc-lbl") || st.el.querySelector(".sc-cn") : null;
+  // (D132) a numbered card's row by its bold name, as a tap names it (10-kit.js)
+  const own = !st.label && st.el.querySelector ? st.el.querySelector(":scope > .sc-lbl") || st.el.querySelector(".sc-cn") || st.el.querySelector(".sc-cdn") : null;
   const name = st.label ? st.label.name() : ((own && own.textContent) || st.el.textContent || "").replace(/⊕/g, "").replace(/\s+/g, " ").trim();
   UI.peek(name, map[k], { label: st.label, el: st.el });
   PEEK.key = k;
@@ -2749,6 +2975,7 @@ UI.frame = function () {
     const ev = waits && !!b.capFirst;
     if (document.body.classList.contains("doit-wait") !== ev) document.body.classList.toggle("doit-wait", ev);
   }
+  UI.lookbackShow(); // (D133) it gives way to "Back to the check", which comes and goes by the frame
   const skip = document.querySelector("#choice .doit .dz-skip");
   if (skip) {
     const bright = st === "hold" && (S.heldFor >= 6 || !!S.nudged[keyOf()]);
@@ -2844,7 +3071,7 @@ UI.auditUI = function () {
     out.card = {
       kind: card.dataset.kind, rect: box(inner), scrolls: !!scroll && scroll.scrollHeight > scroll.clientHeight + 1,
       buttons: [...card.querySelectorAll(".cd-btns button")].map((x) => ({ text: x.textContent.trim(), rect: box(x) })),
-      texts: texts(card, ".cd-head span, .cd-head, .cd-title, .cd-row, .cd-lead, .cd-goals li span, .cd-how, .cd-done span, .cd-youll, .cd-len, .cd-last, .cd-lasttime, .cd-save, .cd-btns button"),
+      texts: texts(card, ".cd-head span, .cd-head, .cd-title, .cd-row, .cd-lead, .cd-goals li span, .cd-how, .cd-done span, .cd-lastch span, .cd-youll, .cd-len, .cd-last, .cd-lasttime, .cd-save, .cd-btns button"),
       save: ((card.querySelector(".cd-save") || {}).textContent || "").trim(),
       lastTime: ((card.querySelector(".cd-lasttime") || {}).textContent || "").trim(),
       above: Math.round(Math.max(top.bottom, strip ? strip.b : 0)),

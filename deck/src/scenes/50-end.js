@@ -51,13 +51,15 @@
         // too), then Monday's plan (T6); in Hard the sort stands next to the stages it sorts (chapter 1's)
         trace: ["T1", "T4", "T5", "T7", "T8", "T6"],
         traceHard: ["T2", "T4", "T3", "T5", "T7", "T8", "T6"],
+        // (D131) "Practice" (the label, 33-check.js): a solo feature to practise on, not a third ticket
         ticket: "your first solo feature: a new option, from the ask to prod.",
         card: {
           kind: "final",
           title: "Mission complete.",
           // (deck 7 round 2) the mission's two tasks are said done, before what you can now do
           // (D117) what you can now do alone: carry a change through all three repos
-          last: "The data science team has its warehouse, and it adds clusters when it's busy. Now you can carry a change through all three repos, safely.",
+          // (D131) the main quest's two tickets done, said for whom: Priya, who asked
+          last: "Priya's team has its warehouse, and it adds clusters when it's busy. Now you can carry a change through all three repos, safely.",
           // (Version 12, D51 point 3) the way into Go deeper (60-deeper.js); its minutes are computed
           deeper: "What the provider sends to Databricks, and how to read a run. Optional, about 3 minutes.",
         },

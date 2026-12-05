@@ -497,6 +497,69 @@ body.bare #controls, body.bare #rail { display: none; }
   .sn-row dl { grid-template-columns: minmax(0, 1fr); }
   .sn-row dt, .sn-row.unmet dd { grid-row: auto; }
 }
+/* (D131) How it connects: the three repos in the safety net's form (numbered in the structure teal),
+   what each holds and who reads it; then how far a change in each reaches, one line each. Unlit rows
+   as an unlit term */
+.rm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.rm-row { padding: 9px 0; border-top: 1px solid var(--line); }
+.rm-row dl { margin: 0; display: grid; grid-template-columns: minmax(9ch, 0.42fr) minmax(0, 1fr); gap: 2px 18px; }
+.rm-row dt { grid-row: span 2; display: flex; gap: 8px; align-items: baseline; font: 600 15px/1.45 var(--body); color: var(--fg); }
+.rm-reach .rm-row dt { grid-row: auto; }
+.rm-row dt i { flex: none; min-width: 1.6em; font: 600 12px/1.4 var(--mono); font-style: normal; color: var(--track-ink); }
+.rm-row dd { margin: 0; font: 400 14px/1.45 var(--body); color: var(--fg); }
+.rm-row dd b { font: 600 11px/1.5 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.rm-row code { color: var(--track-ink); }
+.rm-row.unmet dt { color: var(--muted); opacity: 0.6; font-weight: 500; }
+@media (max-width: 760px) {
+  .rm-row dl { grid-template-columns: minmax(0, 1fr); }
+  .rm-row dt { grid-row: auto; }
+}
+/* (D133) Look it up: each question in the normal ink, its answer, then its links: each a 44px button
+   with its words and, quieter, where it goes (a step, or the codex). Unlit rows as an unlit term */
+.lk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.lk-row { padding: 10px 0; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+.lk-q { margin: 0; font: 600 15px/1.45 var(--body); color: var(--fg); }
+.lk-a { margin: 0; font: 400 14px/1.45 var(--body); color: var(--fg); }
+.lk-row code { color: var(--track-ink); }
+.lk-row.unmet .lk-q { color: var(--muted); opacity: 0.6; font-weight: 500; }
+.lk-links { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 2px; }
+.lk-links:empty { display: none; }
+.lk-go { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; max-width: 100%; padding: 5px 12px; display: inline-flex; flex-direction: column; justify-content: center; gap: 1px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); }
+.lk-go .lk-say { font: 500 14px/1.3 var(--body); color: var(--fg); }
+.lk-go .lk-where { font: 600 11px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); }
+.lk-go:hover { border-color: var(--track-line); }
+.lk-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lk-go code { color: var(--track-ink); }
+/* (D133) the checklist for a change: its stages numbered in the structure teal, as the safety net's
+   checks are, each with what you do there */
+.cl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.cl-row { padding: 9px 0; border-top: 1px solid var(--line); }
+.cl-row dl { margin: 0; display: grid; grid-template-columns: minmax(9ch, 0.42fr) minmax(0, 1fr); gap: 2px 18px; }
+.cl-row dt { display: flex; gap: 8px; align-items: baseline; font: 600 15px/1.45 var(--body); color: var(--fg); }
+.cl-row dt i { flex: none; min-width: 1.6em; font: 600 12px/1.4 var(--mono); font-style: normal; color: var(--track-ink); }
+.cl-row dd { margin: 0; font: 400 14px/1.45 var(--body); color: var(--fg); }
+.cl-row code { color: var(--track-ink); }
+@media (max-width: 760px) {
+  .cl-row dl { grid-template-columns: minmax(0, 1fr); }
+}
+#terms .codex-look.lit, #terms .codex-check.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+/* (D133) "Back to your place": a look-up's way back, in the shape of the check's own way back (the
+   structure teal: it is a place in the deck, not a move), 32px to see and a 44px tap. A wide screen:
+   first in the step's words (a short window gives it the objective line's room). A phone: in the top
+   rows, where the goal rings stand (they give way to it), so the step's words keep all their room */
+#lookback { order: -2; justify-self: start; position: relative; box-sizing: border-box; height: 32px; pointer-events: auto; max-width: 100%; padding: 0 14px 0 10px; display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; border: 1.5px solid var(--track-ink); background: rgba(12, 11, 20, 0.94); color: var(--fg); font: 600 14px/1.2 var(--body); white-space: nowrap; cursor: pointer; }
+#lookback::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; }
+#lookback[hidden] { display: none; }
+#lookback .lb-arrow { color: var(--track-ink); font-size: 16px; }
+#lookback:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (min-width: 761px) and (max-height: 760px) {
+  body.has-lookback #objective { display: none; }
+}
+@media (max-width: 760px) {
+  #lookback { position: fixed; z-index: 2; top: calc(53px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); margin: 0; padding: 0 12px 0 9px; gap: 6px; font-size: 13px; }
+  #lookback .lb-step { display: none; }
+  body.has-lookback #platform .st-rings { visibility: hidden; }
+}
 /* the terms, by chapter */
 .codex-terms { display: grid; gap: 18px; }
 .codex-group dl { margin: 0; }
@@ -1432,7 +1495,8 @@ body[data-card="mission"] #count, body[data-card="mission"] #pips { display: non
   /* with a check on it, the length row gives way (the top bar counts the steps) */
   #card.k-chapter .cd-scroll:has(.ck) .cd-len { display: none; }
   /* (D108) and so does the Done row while the check is open: its room goes to the check's ticket (the
-     picture above keeps its 230px). It is back once the check is done or skipped */
+     picture above keeps its 230px). It is back once the check is done or skipped. (D131: a chapter card
+     has no Done row now; its "Last chapter:" line stands at every size) */
   #card.k-chapter .cd-scroll:has(.ck) .cd-done { display: none; }
   #card.k-final .cd-in { max-height: 506px; } /* (deck 7 round 2) room for the tasks-done line: nothing to scroll at 400x860 */
   #card.k-chapter .cd-title { font-size: 24px; }
@@ -1467,6 +1531,11 @@ body[data-card="mission"] #count, body[data-card="mission"] #pips { display: non
 #choice .doit .dz-tick { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--pass); color: #04201d; }
 #choice .doit .dz-tick svg { display: block; width: 12px; height: 12px; }
 #choice .doit[data-state="wait"] > button, #choice .doit[data-state="done"] > button { visibility: hidden; }
+/* (D134) a move's row takes taps on its buttons only: on a short phone the done line's box (the hidden
+   buttons keep their room under it) reached over Next, and a tap at Next's centre did nothing (merge.1).
+   (The buttons' own rules unset everything, which would inherit the row's "none": hence the weight) */
+#choice[data-kind="doit"] { pointer-events: none; }
+#choice .doit > button[data-doit] { pointer-events: auto; }
 #choice .doit[data-state="done"] .dz-done { display: flex; }
 /* (deck 7 fix) on a phone the chip and its done line sit on a solid panel, so the picture's threads
    never run through the words; the padding is there from the start (nothing moves), the panel only
@@ -1751,6 +1820,12 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 #card .cd-save { flex: none; margin: 10px 24px 0; display: flex; align-items: center; gap: 7px; font: 400 14px/1.35 var(--body); color: var(--muted); }
 #card .cd-save svg { flex: none; }
 #card .cd-btns .cd-save { flex: 1 1 200px; margin: 0; min-width: 0; }
+/* (D134) on a look-up nothing is saved: the save line's place holds the way back to the kept place, a
+   quiet link (44px tall) with the teal arrow of the steps' own way back */
+#card .cd-save button.cd-back { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; max-width: 100%; display: inline-flex; align-items: center; gap: 7px; font: 500 15px/1.25 var(--body); color: var(--fg); }
+#card .cd-save button.cd-back > span:last-child { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+#card .cd-save button.cd-back .lb-arrow { flex: none; color: var(--track-ink); font-size: 16px; }
+#card .cd-save button.cd-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 /* (D80) a returning viewer's mission card: where they were, first; Start from the beginning is a quiet text link */
 /* a returning viewer has read how the deck works: the "About N minutes. Tap Next" line gives its room
    to "Last time:", at every size (D84: at 1280x720 the card ran 34px past its room with both) */
@@ -1833,6 +1908,16 @@ body.still #words.swap #headline { animation: none; }
 #card.k-chapter .cd-done { margin-top: 6px; padding: 10px 0 0; border-radius: 0; background: none; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
 #card.k-chapter .cd-done b { color: var(--pass); }
 #card.k-chapter .cd-tick { width: 16px; height: 16px; background: none; border: 1.5px solid var(--pass); color: var(--pass); }
+/* (D131) "Last chapter:" first, one quiet line under the header: the tick and its label in the pass
+   green (done), the words in the muted ink; and the main quest's label in the youll, in the blue of
+   what is next. A check's line below is "Practice", muted (33-check.js) */
+.cd-lastch { margin: 0; display: flex; align-items: flex-start; gap: 10px; font: 400 14px/1.4 var(--body); color: var(--muted); }
+.cd-lastch b { margin-right: 4px; font-weight: 600; color: var(--pass); }
+.cd-lastch .cd-tick { margin-top: 2px; }
+#card.k-chapter .cd-youll > b.cd-quest { color: var(--accent); }
+/* (D132) a label that is no ticket (chapter 3's week on call): bold in the card's own ink, quieter than
+   the main quest's blue */
+#card.k-chapter .cd-youll > b.cd-quest.is-aside { color: var(--fg); }
 #card.k-chapter .cd-btns { padding: 22px 0 0; }
 #card.k-chapter .cd-btns button.primary { min-height: 46px; padding: 0 28px; border-radius: 999px; }
 /* its entrance: the rule draws, the title settles, the rest follows; nothing bounces */
@@ -1845,9 +1930,10 @@ body.still #words.swap #headline { animation: none; }
 #card.k-chapter .swap .cd-head::after { animation: cn-rule 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both; }
 #card.k-chapter .swap .cd-title { animation: cn-title 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both; }
 #card.k-chapter .swap .cd-youll, #card.k-chapter .swap .cd-len { animation: cn-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.7s both; }
+#card.k-chapter .swap .cd-lastch { animation: cn-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
 #card.k-chapter .swap .cd-done, #card.k-chapter .swap .cd-btns, #card.k-chapter .swap .ck { animation: cn-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) 1s both; }
 @media (prefers-reduced-motion: reduce) {
-  #card.k-chapter .swap .cd-head, #card.k-chapter .swap .cd-title, #card.k-chapter .swap .cd-youll, #card.k-chapter .swap .cd-len, #card.k-chapter .swap .cd-done, #card.k-chapter .swap .cd-btns, #card.k-chapter .swap .ck { animation: cn-fade 0.3s ease both; }
+  #card.k-chapter .swap .cd-head, #card.k-chapter .swap .cd-lastch, #card.k-chapter .swap .cd-title, #card.k-chapter .swap .cd-youll, #card.k-chapter .swap .cd-len, #card.k-chapter .swap .cd-done, #card.k-chapter .swap .cd-btns, #card.k-chapter .swap .ck { animation: cn-fade 0.3s ease both; }
   #card.k-chapter .swap .cd-head::after { animation: none; }
 }
 @media (max-width: 760px) {
@@ -1864,6 +1950,10 @@ body.still #words.swap #headline { animation: none; }
   #card.k-chapter .cd-btns:has(.cd-save) button.primary { flex: none; }
   #card.k-chapter .cd-btns .cd-save { line-height: 1.3; }
   #card.k-chapter .cd-in:has(.ck) { max-height: 560px; }
+  /* (D131) with a check, the "Last chapter:" line takes the room the Done row gave up (D108): the title
+     a little smaller and the rows a little closer, so the picture above keeps its 230px */
+  #card.k-chapter .cd-scroll:has(.ck) { gap: 8px; }
+  #card.k-chapter .cd-scroll:has(.ck) .cd-title { font-size: 30px; }
 }
 /* a short wide window (a laptop): the title card with its check keeps to the window, unscrolled */
 @media (min-width: 761px) and (max-height: 800px) {
@@ -2131,12 +2221,13 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
   border-radius: 10px; font: 500 14px/1.3 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
 }
 .ck-show:focus-visible, .ck-term:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#terms .term.lit, #terms .codex-net.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+#terms .term.lit, #terms .codex-net.lit, #terms .codex-map.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
 @keyframes term-lit { 0% { box-shadow: 0 0 0 2px var(--accent); background: rgba(91, 140, 255, 0.14); } 100% { box-shadow: 0 0 0 2px transparent; background: transparent; } }
 
 /* (D94) the chapter's ticket over its first question; Training's Test yourself */
 .ck-ticket { margin: 0; font: 400 14px/1.35 var(--body); color: var(--muted); }
-.ck-ticket b { margin-right: 6px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); }
+/* (D131) headed "Practice", in the quiet ink: the chapter card's main quest is the one ticket in colour */
+.ck-ticket b { margin-right: 6px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
 .train-test {
   all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center;
   font: 500 14px/1.3 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
