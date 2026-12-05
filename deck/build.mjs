@@ -1647,6 +1647,50 @@ if (anyModel && !arg("only", "")) {
   const CHECK_KINDS = ["Where a change goes", "Reading a plan", "Runs and confirming", "Before you merge", "Finding a setting", "How it connects", "Which check catches it"];
   if (Deck.checks && Deck.checks.defined) {
     const used = new Map();
+  // one question's own rules, wherever it stands (a step's check, or (D129) the final card's trace)
+  function lintQuestion(c, id, i, b, where) {
+      if (c.q.length > 70) newError(`check ${id}: the question is ${c.q.length} characters; at most 70`);
+      // (D111) every question stands on its own: its situation, its lines, its ask, its choices
+      for (const p of setupProblems(c)) newError(`check ${id}: ${p}`);
+      if (!CHECK_KINDS.includes(c.cat)) newError(`check ${id}: its kind (cat) "${c.cat}" is not one of: ${CHECK_KINDS.join(", ")}`);
+      if (!c.clue || !c.term) newError(`check ${id}: every question has a clue and a term (the codex word its why leans on)`);
+      // (D107) the term is a word the codex has, taught before the question is asked (its "In the
+      // codex" link would open on an unlit row otherwise), or "the safety net"
+      else if (c.term.toLowerCase() === "the safety net") {
+        if (!Array.isArray(Deck.safetyNet)) newError(`check ${id}: its term is "the safety net", but the deck has none (Deck.safetyNet, 05-place.js)`);
+      } else if (c.term.toLowerCase() === "where is the problem?") {
+        // (D125) the codex's ladder of layers: planted at Deck.ladder.at, so a question leaning on it comes after
+        if (!Deck.ladder) newError(`check ${id}: its term is "where is the problem?", but the deck has no Deck.ladder (05-place.js)`);
+        else if (idx(Deck.ladder.at) > i) newError(`check ${id}: its term "where is the problem?" is planted at ${Deck.ladder.at}, after the question (${where})`);
+      } else if (!termAt.has(c.term.toLowerCase())) newError(`check ${id}: its term "${c.term}" is not a word in the codex (a step's term), nor "the safety net"`);
+      else if (idx(termAt.get(c.term.toLowerCase())) > i) newError(`check ${id}: its term "${c.term}" is taught at ${termAt.get(c.term.toLowerCase())}, after the question (${where})`);
+      if (c.spot) {
+        if (c.options.length < 3 || c.options.length > 8) newError(`check ${id}: a spot question has 3 to 8 lines, not ${c.options.length}`);
+        if (c.show) newError(`check ${id}: a spot question's lines stand in their file's order: no "show"`);
+        for (const op of c.options) if (op.length > 72) newError(`check ${id}: line "${op.slice(0, 30)}…" is ${op.length} characters; at most 72`);
+        // (D118) from: the place each line is from, one for every line or none (short: it stands over its line)
+        if (c.from && (c.from.length !== c.options.length || !c.from.every((t) => typeof t === "string" && t.trim() && t.length <= 30))) newError(`check ${id}: "from" names the place of every line (${c.options.length} of them), each at most 30 characters`);
+      } else {
+        if (c.from) newError(`check ${id}: "from" is for a spot question's lines`);
+        // (D129) a Trace the change task's stages: 5 to 10, each with its second line, shuffled by show
+        if (c.kind) {
+          if (c.options.length < 5 || c.options.length > 10) newError(`check ${id}: a ${c.kind} task has 5 to 10 stages, not ${c.options.length}`);
+          if (!c.sub) newError(`check ${id}: every stage of a ${c.kind} task has a second line (sub)`);
+          if (c.kind === "order" && (!c.show || c.show.every((x, k) => x === k))) newError(`check ${id}: an order task's stages start shuffled: give a "show" that is not their right order`);
+        } else if (c.options.length !== 3) newError(`check ${id}: three options, not ${c.options.length}`);
+        for (const op of c.options) if (op.length > 28) newError(`check ${id}: option "${op}" is ${op.length} characters; at most 28`);
+      }
+      if (!(c.answer >= 0 && c.answer < c.options.length)) newError(`check ${id}: answer ${c.answer} is not one of its options`);
+      if (c.why.length > 170) newError(`check ${id}: its why is ${c.why.length} characters; at most 170`);
+      if ((c.why.match(/[.!?](\s|$)/g) || []).length > 2) newError(`check ${id}: its why is two sentences at most`);
+      for (const r of c.replay) {
+        const j = idx(r);
+        if (j < 0) newError(`check ${id}: replay step "${r}" is not a step of the deck`);
+        // (its own step, on a story step: the check rises after the step's picture, which it may replay)
+        else if (j > i || (j === i && b.card)) newError(`check ${id}: replay step "${r}" comes after the check (${where})`);
+      }
+      for (const t of [c.q, c.why].concat(c.spot ? [] : c.options)) for (const h of bannedIn(t)) newError(`check ${id}: contains ${sayBanned(h)}`);
+  }
     // (D107) the codex words a question's term may be, each with the step that teaches it; "the safety
     // net" is the codex's list of checks, there from the first step
     const termAt = new Map();
@@ -1688,44 +1732,36 @@ if (anyModel && !arg("only", "")) {
         if (used.has(id)) newError(`${where}: check "${id}" is used twice (first at ${used.get(id)})`);
         used.set(id, where);
         if (c.final && !(b.card && b.card.kind === "final")) newError(`${where}: check "${id}" is the final check's: it goes on the final card`);
-        if (c.q.length > 70) newError(`check ${id}: the question is ${c.q.length} characters; at most 70`);
-        // (D111) every question stands on its own: its situation, its lines, its ask, its choices
-        for (const p of setupProblems(c)) newError(`check ${id}: ${p}`);
-        if (!CHECK_KINDS.includes(c.cat)) newError(`check ${id}: its kind (cat) "${c.cat}" is not one of: ${CHECK_KINDS.join(", ")}`);
-        if (!c.clue || !c.term) newError(`check ${id}: every question has a clue and a term (the codex word its why leans on)`);
-        // (D107) the term is a word the codex has, taught before the question is asked (its "In the
-        // codex" link would open on an unlit row otherwise), or "the safety net"
-        else if (c.term.toLowerCase() === "the safety net") {
-          if (!Array.isArray(Deck.safetyNet)) newError(`check ${id}: its term is "the safety net", but the deck has none (Deck.safetyNet, 05-place.js)`);
-        } else if (c.term.toLowerCase() === "where is the problem?") {
-          // (D125) the codex's ladder of layers: planted at Deck.ladder.at, so a question leaning on it comes after
-          if (!Deck.ladder) newError(`check ${id}: its term is "where is the problem?", but the deck has no Deck.ladder (05-place.js)`);
-          else if (idx(Deck.ladder.at) > i) newError(`check ${id}: its term "where is the problem?" is planted at ${Deck.ladder.at}, after the question (${where})`);
-        } else if (!termAt.has(c.term.toLowerCase())) newError(`check ${id}: its term "${c.term}" is not a word in the codex (a step's term), nor "the safety net"`);
-        else if (idx(termAt.get(c.term.toLowerCase())) > i) newError(`check ${id}: its term "${c.term}" is taught at ${termAt.get(c.term.toLowerCase())}, after the question (${where})`);
-        if (c.spot) {
-          if (c.options.length < 3 || c.options.length > 8) newError(`check ${id}: a spot question has 3 to 8 lines, not ${c.options.length}`);
-          if (c.show) newError(`check ${id}: a spot question's lines stand in their file's order: no "show"`);
-          for (const op of c.options) if (op.length > 72) newError(`check ${id}: line "${op.slice(0, 30)}…" is ${op.length} characters; at most 72`);
-          // (D118) from: the place each line is from, one for every line or none (short: it stands over its line)
-          if (c.from && (c.from.length !== c.options.length || !c.from.every((t) => typeof t === "string" && t.trim() && t.length <= 30))) newError(`check ${id}: "from" names the place of every line (${c.options.length} of them), each at most 30 characters`);
-        } else {
-          if (c.from) newError(`check ${id}: "from" is for a spot question's lines`);
-          if (c.options.length !== 3) newError(`check ${id}: three options, not ${c.options.length}`);
-          for (const op of c.options) if (op.length > 28) newError(`check ${id}: option "${op}" is ${op.length} characters; at most 28`);
-        }
-        if (!(c.answer >= 0 && c.answer < c.options.length)) newError(`check ${id}: answer ${c.answer} is not one of its options`);
-        if (c.why.length > 170) newError(`check ${id}: its why is ${c.why.length} characters; at most 170`);
-        if ((c.why.match(/[.!?](\s|$)/g) || []).length > 2) newError(`check ${id}: its why is two sentences at most`);
-        for (const r of c.replay) {
-          const j = idx(r);
-          if (j < 0) newError(`check ${id}: replay step "${r}" is not a step of the deck`);
-          // (its own step, on a story step: the check rises after the step's picture, which it may replay)
-          else if (j > i || (j === i && b.card)) newError(`check ${id}: replay step "${r}" comes after the check (${where})`);
-        }
-        for (const t of [c.q, c.why].concat(c.spot ? [] : c.options)) for (const h of bannedIn(t)) newError(`check ${id}: contains ${sayBanned(h)}`);
+        lintQuestion(c, id, i, b, where);
       }
     });
+    // (D129) Trace the change: the final card's trace (Normal) and traceHard lists. Each holds its order
+    // task(s), one sort task and its where-to-look cases (pick-one questions); the two lists may share
+    // a task. No id of theirs stands in a check list, and every one obeys a question's rules
+    steps.forEach((st, i) => {
+      const b = st.def, where = `${st.scene}.${st.beat}`, mine = new Set();
+      for (const k of ["trace", "traceHard"]) {
+        const list = b[k];
+        if (list === undefined) continue;
+        if (!Array.isArray(list) || !list.length) { newError(`${where}: ${k} is a list of check ids (Deck.checks)`); continue; }
+        if (!(b.card && b.card.kind === "final")) newError(`${where}: ${k}: Trace the change stands on the final card`);
+        const cs = list.map((x) => Deck.checks.byId(x));
+        const kinds = cs.map((c) => (c ? c.kind || "pick" : "?")).join(" ");
+        // (D130) an order task may follow the sort (Hard: chapter 2's route after chapter 1's stages are sorted)
+        if (!/^(order )+sort (order )*(pick ){3,4}$/.test(kinds + " ")) newError(`${where}: ${k} holds its order task(s), one sort task (an order task may follow it), then three or four where-to-look cases (got ${kinds})`);
+        for (const id of list) {
+          const c = Deck.checks.byId(id);
+          if (!c) { newError(`${where}: ${k}: "${id}" is not defined (Deck.checks.define in 05-place.js)`); continue; }
+          if (used.has(id) && !mine.has(id)) newError(`${where}: ${k}: "${id}" also stands at ${used.get(id)}`);
+          if (c.final) newError(`check ${id}: a Trace the change task is not the final check's`);
+          if (mine.has(id)) continue;
+          mine.add(id);
+          used.set(id, where);
+          lintQuestion(c, id, i, b, where);
+        }
+      }
+    });
+    for (const st of steps) for (const id of [].concat(st.def.check || [], st.def.checkHard || [])) if (Deck.checks.byId(id) && Deck.checks.byId(id).kind) newError(`${st.scene}.${st.beat}: check "${id}" is a Trace the change task: it goes in trace, not check`);
     if (whole) for (const c of Deck.checks.list) if (!used.has(c.id)) newError(`check ${c.id} is defined but on no step`);
   }
 }
@@ -1838,7 +1874,19 @@ if (!arg("only", "")) {
       // (D107) its Test yourself question, where it has one, is a question of the bank
       if (r.test != null && !(Deck.checks && Deck.checks.byId(r.test))) newError(`${at}: its test "${r.test}" is not a check (Deck.checks.define, 05-place.js)`);
       for (const t of [r.do, r.how]) if (typeof t === "string") for (const h of bannedIn(t)) newError(`${at}: contains ${sayBanned(h)}`);
+      // (D130) the rows are chapter 2's steps, done in the sandbox: Trace the change is not one of them
+      if (r.trace) newError(`${at}: Trace the change is not a row to tick: it is Deck.trainingTrace, its own line under the list`);
     });
+  }
+  // (D130) Trace the change's own line under Training's list: what to do, one plain line, the exercise
+  const tt = Deck.trainingTrace;
+  if (tt !== undefined) {
+    if (!tt || !tt.trace || !/^[a-z0-9-]+$/.test(tt.id || "") || (Array.isArray(list) && list.some((r) => r && r.id === tt.id))) newError("training: Deck.trainingTrace is { id, trace: true, do, how }, its id not a row's");
+    else {
+      if (typeof tt.do !== "string" || !tt.do.trim() || tt.do.length > 52 || /[.!?]$/.test(tt.do)) newError(`training: Deck.trainingTrace's "do" is a line of at most 52 characters, with no full stop`);
+      if (typeof tt.how !== "string" || !tt.how.trim() || tt.how.length > 120 || (tt.how.match(/[.!?](\s|$)/g) || []).length > 2) newError(`training: Deck.trainingTrace's "how" is at most 120 characters, two sentences at most`);
+      for (const t of [tt.do, tt.how]) if (typeof t === "string") for (const h of bannedIn(t)) newError(`training: Deck.trainingTrace contains ${sayBanned(h)}`);
+    }
   }
 }
 
