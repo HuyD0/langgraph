@@ -126,13 +126,17 @@
           // pointed the other way
           // (D132) and the side quest is named here, where a short phone shows it (the caption that names it
           // is hidden there while a step asks its question: style.css, body.has-predict #caption)
-          lead: "Side quest: you merged a tag (a label for cost reports) on every warehouse into the __DECK_REPO_RUNBOOK_TITLE__. Stacks watch the __DECK_REPO_CONFIG_TITLE__, and start a run when it changes.",
+          // (D145) "by themselves only when": "start a run when it changes" left open that a runbook
+          // merge starts one too, and the codex's "tracked run: started by a merge" says so
+          lead: "Side quest: you merged a tag (a label for cost reports) on every warehouse into the __DECK_REPO_RUNBOOK_TITLE__. Stacks start a run by themselves only when the __DECK_REPO_CONFIG_TITLE__ changes.",
           q: "Which run does this merge start by itself?",
           clue: "Which repo do the stacks watch, and which repo did you merge into?",
           options: ["The service stack's run", "Every stack's run", "No run at all"],
           answer: 2,
           // (D104) "the tag change you merged": the caption has tied the tags to the ticket by now
-          why: "No stack watches the __DECK_REPO_RUNBOOK_TITLE__, so your merge starts no run. The tag change sits on `__DECK_BRANCH__`, not applied, until a run starts: anyone's, prod's too.",
+          // (D145) a service stack's run: the tags are in the service stack's code (stack-types/
+          // databricks-service/main.tf); a foundation stack's run never applies them (job.2)
+          why: "No stack watches the __DECK_REPO_RUNBOOK_TITLE__, so your merge starts no run. The tag change waits on `__DECK_BRANCH__`, not applied, until anyone starts a service stack's run, prod's too.",
         },
       },
       {
@@ -491,10 +495,32 @@
         predict: {
           lead: "A teammate renamed the entry `data-science` to `data-science-team`, and it merged. Its tracked run waits for your Confirm; the data science team uses `dev-data-science`.",
           q: "What do you do with the waiting run?",
-          clue: "Read the plan's last line: what would it destroy?",
+          clue: "Read the plan on the screen: what would Confirm destroy?",
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
-          why: "Confirm would destroy `dev-data-science`, in use now: a new entry name means a new warehouse. Discard changes nothing; a rename back after Confirm makes one more.",
+          // (D144) the owner, at this why in version 50: "Makes one more? Not sure about this explanation".
+          // What really happens, by the captured plan (content/captured-r8/plan-rename-key.txt): the old
+          // warehouse's `id` (line 18) and its connection path, which holds that id (lines 19 and 29), go
+          // with it; the new one's are "(known after apply)" (67, 68): a new warehouse, a new id. A rename
+          // back is one more rename: it destroys that warehouse too, and the warehouse called
+          // `dev-data-science` it makes is new again. A warehouse is compute and holds no data (FACTS-R8
+          // section 12), so nothing here says "empty": what is lost is the warehouse the team's tools connect to.
+          // The why says the rule; `results` says what each choice does, once answered
+          // (D145) "after Confirm": rename.2 renames back after a Discard and gets `No changes`, so the
+          // why says when a rename back makes a new warehouse; and "for good", what Confirm's loss means.
+          // Four lines at 390x690 with its link, so the choices stay where they stood ("Renaming back after
+          // Confirm makes another new warehouse" took five, and moved them 2.2px)
+          why: "A new entry name is a new warehouse to Terraform, so Confirm destroys the warehouse in use for good. A rename back after Confirm makes a new warehouse.",
+          // (D144) what each choice does, in the choices' order, under the why (or, where the why stands
+          // above the choices, under them) once answered: never before, as second lines they would give
+          // the answer away (D111)
+          results: [
+            "Confirm destroys `dev-data-science` while the data science team uses it, and makes `dev-data-science-team`.",
+            // (D145) in words the story has taught: an id is taught in Go deeper only, and no step shows
+            // the tools a team connects with
+            "A rename back after Confirm destroys `dev-data-science-team` too and makes a new `dev-data-science`: the warehouse the team used never comes back.",
+            "Discard changes nothing in Databricks. Next, a pull request puts the name `data-science` back in the warehouses file.",
+          ],
           // (D112) what the step's screen shows above the card (tools/cards.mjs prints it; the walk checks it)
           screen: ["dev-data-science will be destroyed", "Plan: 1 to add, 0 to change, 1 to destroy."],
         },
@@ -502,7 +528,9 @@
       {
         words: "Discard the run: dev-data-science is not deleted.",
         objective: "Discard the run so nothing is deleted",
-        caption: "Terraform knows a warehouse by its entry's name: new name, new one.",
+        // (D145) how Terraform tells warehouses apart, the reason under rename.0's why (it said the same
+        // as that why), and the answer to H32's clue on rename.2's sheet
+        caption: "Terraform knows each warehouse only by its entry's name.",
         map: ["plan none"], // the minimap (34-map.js, D54)
         // (D125) no strip here: on a phone it pushed the picture down under the labels; rename.2 lights it
         note: "The rename is still in the __DECK_REPO_CONFIG_TITLE__, so the next run plans the same delete. Discard only throws this run away: nothing changes in Databricks.",
@@ -537,7 +565,9 @@
         caption: "The next plan says `No changes.`",
         layer: "state",
         prevent: "Never rename an entry. If you must, ask the team for a `moved` block.",
-        note: "Tell your teammate, and put the old name back in a pull request: its plan says `No changes`. Once it is merged, its tracked run says `No changes` too, so there is nothing to confirm.",
+        // (D145) why the rename back is safe here, two steps after rename.0's "after Confirm": the run was
+        // discarded, so the warehouse under the old name still exists
+        note: "`dev-data-science` still exists, so tell your teammate and put the old name back in a pull request: its plan says `No changes`. Once it is merged, its tracked run says `No changes` too, so there is nothing to confirm.",
         mood: "review",
         cam: "fix",
         camFrom: "renameFrom",

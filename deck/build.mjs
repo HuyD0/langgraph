@@ -589,6 +589,34 @@ const bannedIn = (s) => {
 };
 const quote = (s) => (s.length > 70 ? s.slice(0, 67) + "..." : s).replace(/\s+/g, " ");
 
+// (D144) A word that stands for a thing it never names (the owner, 2026-12-05, at rename.0's why, "a
+// rename back after Confirm makes one more": "Makes one more? Not sure about this explanation"). In the
+// text a learner reads after a tap (a why, a clue, a choice's second line, what each choice does or
+// would have done, a practice move's clue), these are refused where no noun follows them:
+//   "one more"             at a sentence's or a clause's end, or before a little word ("makes one more.",
+//                          "one more in prod"); "one more line" passes
+//   "this one", "that one" at a clause's end or before a little word or a verb ("adds this one to
+//                          state", "what tells Terraform this one is it?"); "that one setting" passes
+//   "another"              at a clause's end ("delete one and make another."); "another run" passes
+// Nothing else is refused: "the other", "the first" or "the last" can be clear ("the first is yours"),
+// so a reader judges those. Prose only: a quoted `line` is the tool's own words.
+const LITTLE = "a|an|the|in|on|at|of|for|to|into|and|or|but|so|then|than|with|by|from|after|before|until|when|if|as|is|was|are|were|be|been|will|would|can|could|never|too|also|back|again|gets|got|has|had|comes|returns|makes|stays|keeps|does|did";
+const VAGUE = [
+  ["one more", new RegExp("\\bone more\\b(?=\\s*(?:[.,;:!?)]|$)|\\s+(?:" + LITTLE + ")\\b)", "i")],
+  ["this one", new RegExp("\\bthis one\\b(?=\\s*(?:[.,;:!?)]|$)|\\s+(?:" + LITTLE + ")\\b)", "i")],
+  ["that one", new RegExp("\\bthat one\\b(?=\\s*(?:[.,;:!?)]|$)|\\s+(?:" + LITTLE + ")\\b)", "i")],
+  ["another", /\banother\b(?=\s*(?:[.,;:!?)]|$))/i],
+];
+const vagueIn = (s) => {
+  const prose = String(s == null ? "" : s).replace(/`[^`]*`/g, " ");
+  const hits = [];
+  for (const [w, re] of VAGUE) {
+    const m = re.exec(prose);
+    if (m) hits.push(`"${w}" with nothing named after it ("…${prose.slice(Math.max(0, m.index - 24), m.index + w.length + 8).trim()}…"): name the thing ("one more warehouse", "that warehouse", "another run")`);
+  }
+  return hits;
+};
+
 // (D111) EVERY QUESTION STANDS ON ITS OWN (design/ROUND8.md D111). A question of any kind (a card's,
 // a sheet's, the final card's, Go deeper's, a step's own) shows, in this order: its situation
 // (lead), the lines the learner would be looking at (ctx, under src), the ask (q), its choices, each
@@ -1203,6 +1231,26 @@ for (const s of Deck.scenes) {
                 for (const h of bannedIn(w || "")) newError(`${where}: predict.whatIf[${k}] contains ${sayBanned(h)}`);
               });
           }
+          // (D144) results: what each choice does, in the choices' order, shown under the why once the
+          // question is answered (never before: as second lines they would give the answer away). Each a
+          // full sentence or two, 150 characters at most, that names its choice's move ("Confirm
+          // destroys ..."). Not with whatIf: your own ticket's decision says only what a wrong choice would do
+          if (pr.results !== undefined) {
+            if (pr.whatIf !== undefined) newError(`${where}: predict.results and predict.whatIf both say what the choices do: one or the other`);
+            if (!Array.isArray(pr.results) || !Array.isArray(pr.options) || pr.results.length !== pr.options.length) newError(`${where}: predict.results has one entry for each option, in their order`);
+            else
+              pr.results.forEach((r, k) => {
+                if (!isWord(r) || r.length > 150 || (r.match(/[.!?](\s|$)/g) || []).length > 2 || !/[.!?]$/.test(r.trim())) newError(`${where}: predict.results[${k}] says what choice ${k + 1} does, in one or two full sentences, 150 characters or fewer`);
+                { const bad = typeof r === "string" && badText(r); if (bad) errors.push(`${where}: predict.results[${k}] contains ${bad}`); }
+                for (const h of bannedIn(r || "")) newError(`${where}: predict.results[${k}] contains ${sayBanned(h)}`);
+              });
+          }
+          // (D144) the why, the clue, the second lines and what each choice does name what they speak of
+          for (const [what, t] of [["why", pr.why], ["clue", pr.clue]].concat(
+            (Array.isArray(pr.sub) ? pr.sub : []).map((t, k) => [`sub[${k}]`, t]),
+            (Array.isArray(pr.whatIf) ? pr.whatIf : []).map((t, k) => [`whatIf[${k}]`, t]),
+            (Array.isArray(pr.results) ? pr.results : []).map((t, k) => [`results[${k}]`, t])))
+            if (typeof t === "string") for (const p of vagueIn(t)) newError(`${where}: predict.${what} has ${p}`);
           if (pr.screen !== undefined && !(Array.isArray(pr.screen) && pr.screen.length >= 1 && pr.screen.length <= 5 && pr.screen.every((l) => typeof l === "string" && l.trim() && l.length <= 72))) newError(`${where}: predict.screen is one to five lines of the step's screen, each 72 characters at most`);
           if (typeof pr.why === "string") {
             if (pr.why.length > 170) newError(`${where}: predict.why is ${pr.why.length} characters; at most 170`);
@@ -1323,6 +1371,7 @@ for (const s of Deck.scenes) {
           for (const k of Object.keys(d)) if (!dk.includes(k)) newError(`${where}: doit has an unknown key "${k}". It takes ${dk.join(", ")}`);
           if (s.practice && (!isWord(d.clue) || d.clue.length > 110 || (d.clue.match(/[.!?](\s|$)/g) || []).length > 2)) newError(`${where}: doit.clue is the clue a practice move gives when asked: one or two sentences, 110 characters at most`);
           textOk("doit.clue", d.clue);
+          if (typeof d.clue === "string") for (const p of vagueIn(d.clue)) newError(`${where}: doit.clue has ${p}`); // (D144)
           if (!(typeof d.at === "number" && d.at >= 0.15 && d.at <= 0.6)) newError(`${where}: doit.at is the step's progress where it holds, 0.15 to 0.6, not ${JSON.stringify(d.at)}`);
           if (!isWord(d.target) || !/^[a-z0-9][a-z0-9_-]*$/i.test(d.target)) newError(`${where}: doit.target is the id of a control on the step's screen ("trigger", "row-44"), not ${JSON.stringify(d.target)}`);
           if (!isWord(d.say) || !d.say.startsWith("Your move:")) newError(`${where}: doit.say starts with "Your move:", not ${JSON.stringify(d.say)}`);
@@ -1799,6 +1848,9 @@ if (anyModel && !arg("only", "")) {
         else if (j > i || (j === i && b.card)) newError(`check ${id}: replay step "${r}" comes after the check (${where})`);
       }
       for (const t of [c.q, c.why].concat(c.spot ? [] : c.options)) for (const h of bannedIn(t)) newError(`check ${id}: contains ${sayBanned(h)}`);
+      // (D144) the why, the clue and the second lines name what they speak of
+      for (const [what, t] of [["why", c.why], ["clue", c.clue]].concat((Array.isArray(c.sub) ? c.sub : []).map((t, k) => [`choice ${k + 1}'s second line`, t])))
+        for (const p of vagueIn(t)) newError(`check ${id}: its ${what} has ${p}`);
   }
     // (D107) the codex words a question's term may be, each with the step that teaches it; "the safety
     // net" is the codex's list of checks, there from the first step
@@ -1949,9 +2001,14 @@ if (!arg("only", "")) {
       for (const t of [r && r.q, r && r.a]) if (isWord(t)) for (const h of bannedIn(t)) newError(`${w}: contains ${sayBanned(h)}`);
       if (!r || !isStep(r.at)) newError(`${w}: "at" must be a story step; "${r && r.at}" is not one`);
       else if (order.indexOf(r.at) < order.indexOf(L.at)) newError(`${w}: lit at ${r.at}, before the page is planted (${L.at})`);
-      if (!r || !Array.isArray(r.go) || !r.go.length || r.go.length > 2) newError(`${w}: go lists one or two links`);
+      // (D141) a row of Practice's items may list each of them (up to four); any other row one or two links
+      const allPractice = !!r && Array.isArray(r.go) && r.go.length > 0 && r.go.every((g) => g && g.practice != null);
+      if (!r || !Array.isArray(r.go) || !r.go.length || r.go.length > (allPractice ? 4 : 2)) newError(`${w}: go lists one or two links (up to four of Practice's items)`);
       for (const g of (r && r.go) || []) {
-        if (g && g.step != null) {
+        if (g && g.practice != null) {
+          const items = Deck.practice && Array.isArray(Deck.practice.items) ? Deck.practice.items : [];
+          if (!items.some((x) => x && x.id === g.practice)) newError(`${w}: a link's practice item "${g.practice}" is not one of Deck.practice's items`);
+        } else if (g && g.step != null) {
           if (!anyStep(g.step)) newError(`${w}: a link's step "${g.step}" is not a step of the deck`);
         } else if (!g || !PAGES.includes(g.page)) newError(`${w}: a link is { step } or { page } (one of: ${PAGES.join(", ")}); got ${JSON.stringify(g)}`);
         if (g && g.page === "checklist for a change" && !Deck.checklist) newError(`${w}: it links to the checklist, but the deck has no Deck.checklist`);
@@ -2058,7 +2115,7 @@ if (!arg("only", "")) {
       if (r.test != null && !(Deck.checks && Deck.checks.byId(r.test))) newError(`${at}: its test "${r.test}" is not a check (Deck.checks.define, 05-place.js)`);
       for (const t of [r.do, r.how]) if (typeof t === "string") for (const h of bannedIn(t)) newError(`${at}: contains ${sayBanned(h)}`);
       // (D130) the rows are chapter 2's steps, done in the sandbox: Trace the change is not one of them
-      if (r.trace) newError(`${at}: Trace the change is not a row to tick: it is Deck.trainingTrace, its own line under the list`);
+      if (r.trace) newError(`${at}: Trace the change is not a row to tick: it is an item of Practice (Deck.practice, D141)`);
     });
   }
   // (D130) Trace the change's own line under Training's list: what to do, one plain line, the exercise
@@ -2069,6 +2126,46 @@ if (!arg("only", "")) {
       if (typeof tt.do !== "string" || !tt.do.trim() || tt.do.length > 52 || /[.!?]$/.test(tt.do)) newError(`training: Deck.trainingTrace's "do" is a line of at most 52 characters, with no full stop`);
       if (typeof tt.how !== "string" || !tt.how.trim() || tt.how.length > 120 || (tt.how.match(/[.!?](\s|$)/g) || []).length > 2) newError(`training: Deck.trainingTrace's "how" is at most 120 characters, two sentences at most`);
       for (const t of [tt.do, tt.how]) if (typeof t === "string") for (const h of bannedIn(t)) newError(`training: Deck.trainingTrace contains ${sayBanned(h)}`);
+    }
+  }
+}
+
+// (D141) Practice (Deck.practice): its lead, and each item an id (its link "#practice/<id>", kept in this
+// browser: small letters, digits and -, never two the same), a name (one name everywhere: 48 characters at
+// most, no full stop), what it is for (one sentence, 120 characters at most), the story step where it opens
+// (`at`), and what it opens (one of steps, trace, ticket, review, each once). (D142) And what a row not open
+// yet says (`when`: "Opens ...", 48 characters at most, no full stop); the items in the order they open (the
+// story's), so the one just opened is the last open row; and the steps to tick off open only once the
+// story has taught every one of their rows, so no "Taught in" link points ahead of the learner
+if (!arg("only", "")) {
+  const P = Deck.practice;
+  if (P !== undefined) {
+    const stepList = story.filter((s) => !s.optional).flatMap((s) => s.beats.map((_, i) => s.id + "." + i));
+    const stepIds = new Set(stepList);
+    const sentences = (t) => (String(t).replace(/`[^`]*`/g, "x").match(/[.!?](\s|$)/g) || []).length;
+    if (!P || typeof P.lead !== "string" || !P.lead.trim() || P.lead.length > 130 || sentences(P.lead) > 2) newError("practice: its lead is one or two sentences, 130 characters or fewer");
+    else for (const h of bannedIn(P.lead)) newError(`practice: its lead contains ${sayBanned(h)}`);
+    const items = P && Array.isArray(P.items) ? P.items : [];
+    if (!items.length) newError("practice: Deck.practice.items lists what the learner can practise");
+    const ids = new Set(), opens = new Set();
+    for (const [i, it] of items.entries()) {
+      const w = `practice item ${i + 1}${it && it.id ? ` (${it.id})` : ""}`;
+      if (!it || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(it.id || "")) { newError(`${w}: needs an id of small letters, digits and -`); continue; }
+      if (ids.has(it.id)) newError(`${w}: its id is used twice`);
+      ids.add(it.id);
+      if (typeof it.name !== "string" || !it.name.trim() || it.name.length > 48 || /[.!?]$/.test(it.name)) newError(`${w}: its name is 48 characters or fewer, with no full stop`);
+      if (typeof it.why !== "string" || !it.why.trim() || it.why.length > 120 || sentences(it.why) !== 1) newError(`${w}: "why" is one sentence of 120 characters or fewer: what it is for`);
+      for (const t of [it.name, it.why]) if (typeof t === "string") for (const h of bannedIn(t)) newError(`${w}: contains ${sayBanned(h)}`);
+      if (!stepIds.has(it.at)) newError(`${w}: "at" must be the story step where it opens; "${it.at}" is not one`);
+      if (typeof it.when !== "string" || !/^Opens \S/.test(it.when) || it.when.length > 48 || /[.!?]$/.test(it.when)) newError(`${w}: "when" says when it opens, "Opens ...", 48 characters or fewer, with no full stop`);
+      else for (const h of bannedIn(it.when)) newError(`${w}: contains ${sayBanned(h)}`);
+      if (!["steps", "trace", "ticket", "review"].includes(it.opens)) newError(`${w}: "opens" is one of steps, trace, ticket, review`);
+      else if (opens.has(it.opens)) newError(`${w}: "${it.opens}" is opened by two items`);
+      opens.add(it.opens);
+      if (i > 0 && stepIds.has(it.at) && items[i - 1] && stepIds.has(items[i - 1].at) && stepList.indexOf(it.at) < stepList.indexOf(items[i - 1].at)) newError(`${w}: the items are listed in the order they open (the story's); it opens at ${it.at}, before the item above it (${items[i - 1].at})`);
+      if (it.opens === "steps" && stepIds.has(it.at))
+        for (const r of Array.isArray(Deck.training) ? Deck.training : [])
+          if (r && stepIds.has(r.at) && stepList.indexOf(r.at) > stepList.indexOf(it.at)) newError(`${w}: it opens at ${it.at}, before the story teaches its row "${r.id}" (${r.at}): its "Taught in" link would point ahead`);
     }
   }
 }

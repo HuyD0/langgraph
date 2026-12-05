@@ -19,8 +19,9 @@ over what a viewer reads, and your denylist when there is one). Two builds are b
 ## Words
 
 `words.json` holds the words a viewer reads for the branch, the environment's folder, the four
-repos (a short title and the GitHub name), the three stacks, and `drill.link` (the final card's
-"Practise in Daily Drill" link; `./#track-platform` here, the platform track's room). In the sources a word is a token,
+repos (a short title and the GitHub name), the three stacks, and `drill.link` (the "Practise in Daily Drill"
+row of Practice and of the final card's Keep practising, shown only where `./api/health` answers with
+`"deck": true`; `./#track-platform` here, the platform track's room). In the sources a word is a token,
 `__DECK_BRANCH__`. Another set of words is a file with some of the same keys:
 
     node deck/build.mjs --words <file> --out <page.html>

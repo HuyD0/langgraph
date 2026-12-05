@@ -288,6 +288,14 @@ body.picked #choice .lead { display: none; }
 #choice .why { margin: 0; padding: 10px 12px; border-radius: 10px; font: 400 var(--t-body)/1.45 var(--body); }
 #choice .why.pass { background: var(--pass-bg); color: var(--fg); } #choice .why.pass b { color: var(--pass); }
 #choice .why.fail { background: var(--fail-bg); color: var(--fg); } #choice .why.fail b { color: var(--fail); }
+/* (D144) under the why once answered: what each choice does, each by its choice's number (the
+   right one's number green, as its choice's), so a newcomer sees why the others were not it */
+#choice .pq-res { list-style: none; margin: 0; padding: 0 2px; display: grid; gap: 6px; grid-column: 1 / -1; }
+#choice .pq-res li { display: flex; align-items: flex-start; gap: 10px; font: 400 14px/1.45 var(--body); color: var(--fg); }
+#choice .pq-res li kbd { width: 22px; height: 22px; }
+#choice .pq-res li.right kbd { background: var(--pass); color: #04201d; }
+#choice .pq-res:focus { outline: none; }
+#choice .pq-res:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
 #choice button.act { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; width: auto; padding: 10px 18px 10px 14px; }
 #choice button.act svg { flex: none; }
 /* a question with choices (Round 7): the headline steps down so the choices never run into the
@@ -406,6 +414,10 @@ body.bare #look { display: none; }
 #controls button.again { padding: 0 14px 0 11px; font-weight: 600; }
 /* Terms: a small mark on the book at a step that teaches a term */
 #b-terms { position: relative; }
+/* (D141) Practice: a small dot in the codex's "New" ink while something opened that its panel has not shown */
+#b-practice { position: relative; }
+#b-practice .pr-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--bone); box-shadow: 0 0 0 2px var(--card-bg); opacity: 0; transform: scale(0.4); transition: opacity 0.3s, transform 0.3s; pointer-events: none; }
+#b-practice.has-new .pr-dot { opacity: 1; transform: none; }
 #b-terms.has-new::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 14px; height: 2px; margin-left: -7px; border-radius: 1px; background: var(--bone); animation: term-new 0.9s ease-out 1; }
 @keyframes term-new { 0% { transform: scaleX(0.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
 body.idle #controls, body.idle #rail { opacity: 0.4; }
@@ -422,6 +434,9 @@ body.bare #controls, body.bare #rail { display: none; }
   padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px));
 }
 .ov-in header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+/* (D141) Review a chapter: the line under its title */
+.ov-in .ov-review { margin: -12px 0 0; max-width: 62ch; font: 400 15px/1.45 var(--body); color: var(--muted); }
+.ov-in .ov-review[hidden] { display: none; }
 .ov-in h2, .help-in h2 { margin: 0; font: 800 34px/1.1 var(--head); }
 .ov-in h3 { margin: 0 0 12px; font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
 .ov-in ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
@@ -437,6 +452,10 @@ body.bare #controls, body.bare #rail { display: none; }
 .ov-in .n .at { color: var(--muted); }
 .ov-in .t { font: 700 18px/1.25 var(--head); color: var(--fg); }
 .ov-in .w { font: 400 14px/1.45 var(--body); color: var(--muted); }
+/* (D142) Review a chapter: a stop not reached yet, the same card dashed and quiet, no button (as Practice's
+   rows not open yet) */
+.ov-in .ov-shut { box-sizing: border-box; flex: 1; min-width: 0; display: grid; gap: 6px; align-content: start; padding: 12px 14px 14px; border: 1px dashed var(--line); border-radius: 14px; background: transparent; }
+.ov-in .ov-shut .n, .ov-in .ov-shut .t { color: var(--muted); }
 #ov-close, .help-close, .terms-close { all: unset; cursor: pointer; padding: 0 16px; height: 44px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); font: 500 14px/1 var(--body); }
 
 #help { display: grid; place-items: center; padding: 24px; }
@@ -616,18 +635,18 @@ body.bare #controls, body.bare #rail { display: none; }
   .tc-row { grid-template-columns: 9.5ch minmax(0, 1fr); gap: 8px; align-items: baseline; }
   .term { grid-template-columns: minmax(0, 1fr); padding: 9px 0; }
 }
-/* the codex's way into Training (D83): one quiet row under the tool cards, not a primary button */
+/* the codex's way into Training (D83): one quiet row under the tool cards, not a primary button. (D141) It
+   opens Practice now, Training's home */
 .train-open { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 10px 13px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); }
 .train-open b { font: 600 16px/1.3 var(--body); color: var(--fg); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); }
 .train-open .train-sub { font: 400 14px/1.4 var(--body); color: var(--muted); }
-.train-open .train-done { font: 600 var(--t-eyebrow)/1.5 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
 .train-open:hover b { color: var(--fg); text-decoration-color: currentColor; }
 .train-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---- Training: your first feature (D83): the real steps, each a box to tick; the header and Close
    stay put while the list scrolls inside the card. Closed, it is not on the page ---- */
-#training { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 24px; overflow: hidden; background: rgba(7, 7, 15, 0.9); }
-#training[hidden] { display: none; }
+#training, #practice { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 24px; overflow: hidden; background: rgba(7, 7, 15, 0.9); }
+#training[hidden], #practice[hidden] { display: none; }
 .train-in { box-sizing: border-box; width: min(100%, 680px); max-height: 100%; display: flex; flex-direction: column; gap: 10px; padding: 22px 26px 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .train-in > * { flex: none; }
 .train-in header { display: flex; align-items: flex-start; gap: 14px; }
@@ -668,19 +687,44 @@ body.bare #controls, body.bare #rail { display: none; }
 .train-ask-clear { flex: 1 0 100%; margin: 8px 0 0; font: 400 14px/1.4 var(--body); color: var(--fg); }
 .train-clear, .train-keep { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); font: 500 14px/1 var(--body); color: var(--fg); }
 @media (max-width: 760px) {
-  #training { padding: 10px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); align-items: flex-end; }
+  #training, #practice { padding: 10px; padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); align-items: flex-end; }
   .train-in { padding: 14px 16px 16px; gap: 8px; }
   .train-in h2 { font-size: 22px; }
   .train-tick { gap: 10px; }
   .train-seen { margin-left: 36px; max-width: calc(100% - 36px); }
 }
-/* the final card's way into Training: a quiet link at the end of its last line */
-#card .cd-last .cd-train { all: unset; position: relative; cursor: pointer; white-space: nowrap; font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
-/* (its 44px tap area reaches up over the line above, not down: below the last line it would make the
-   card's body scroll a few pixels) */
-#card .cd-last .cd-train::after { content: ""; position: absolute; left: -4px; right: -4px; bottom: -2px; height: 44px; }
-#card .cd-last .cd-train:hover { color: var(--fg); }
-#card .cd-last .cd-train:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+/* ---- (D141) Practice: its panel (Training's look), and its rows, the same in the panel and on the final
+   card ("Keep practising"). A row: the item's name, what it is for, and its state in words. An open item
+   is a quiet outlined button (never blue: blue is the one way on); one not open yet is the same row in
+   the muted ink, not a button, saying when it opens ---- */
+.pr-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.pr-items li { display: flex; min-width: 0; }
+.pr-item { all: unset; box-sizing: border-box; flex: 1 1 auto; min-width: 0; min-height: 44px; display: grid; gap: 2px; padding: 9px 13px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); color: var(--fg); text-decoration: none; }
+button.pr-item, a.pr-item { cursor: pointer; }
+button.pr-item:hover, a.pr-item:hover { border-color: var(--muted); }
+.pr-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
+.pr-name { font: 600 16px/1.3 var(--body); color: var(--fg); overflow-wrap: anywhere; }
+.pr-name .term-new { vertical-align: 1px; }
+.pr-why { font: 400 14px/1.4 var(--body); color: var(--muted); overflow-wrap: anywhere; }
+.pr-why code { font: 500 0.92em/1 var(--mono); color: var(--track-ink); }
+.pr-state { font: 500 14px/1.35 var(--body); color: var(--fg); }
+.pr-item.shut { border-style: dashed; background: transparent; }
+.pr-item.shut .pr-name, .pr-item.shut .pr-state { color: var(--muted); }
+.pr-drill .pr-name { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+.pr-list { padding-top: 2px; }
+/* the final card's block: its own heading, after the summary */
+#card .cd-practice { display: grid; gap: 8px; margin-top: 4px; }
+#card .cd-prh { margin: 0; font: 700 18px/1.25 var(--head); color: var(--fg); }
+/* (D142) the line that names it under the card's scrolling part: quiet, underlined, a 44px tap (the codex's
+   jump line); it gives way once the block is in sight and keeps its room, so the card never moves */
+#card .cd-jump { flex: none; margin: -4px 24px -6px; display: flex; }
+#card .cd-jump button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; max-width: 100%; padding: 0 2px; display: inline-flex; align-items: center; gap: 6px; font: 500 15px/1.3 var(--body); color: var(--fg); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); }
+#card .cd-jump button span { text-decoration: none; display: inline-block; color: var(--muted); }
+#card .cd-jump button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+#card .cd-jump.off { visibility: hidden; pointer-events: none; }
+@media (max-width: 760px) { #card .cd-jump { margin: -4px 16px -6px; } }
+/* the return card of someone who finished: Keep practising, a quiet outlined button beside Start from the beginning */
+#card .cd-btns button.cd-keep { flex: none; }
 
 #toast {
   position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); margin: 0;
@@ -742,6 +786,15 @@ body.bare #controls, body.bare #rail { display: none; }
   #bottom { gap: 12px; }
   #notes { flex-basis: 100%; max-width: none; }
   #controls { margin-left: 0; width: 100%; justify-content: space-between; gap: 6px; }
+  /* (D141) seven controls in one row at 390px: each 44px wide (22px icon, 10px each side) */
+  #controls > button:not(.again):not(#look) { padding: 0 10px; }
+  /* (D142) narrower phones: the gaps shrink, never the 44px controls (at 360 wide the seven fit with 2px
+     gaps); below 352px (a zoomed small phone, 320 wide) they meet, and the bar alone reaches 10px into
+     the side gutters, so the seven still fit in one row on the screen (a second row ran under the move's
+     chip and the code above it) */
+  @media (max-width: 380px) { #controls { gap: 2px; } }
+  @media (max-width: 351px) { #controls { gap: 0; } }
+  @media (max-width: 339px) { #controls { margin-inline: -10px; width: calc(100% + 20px); } }
   #controls .sep { display: none; }
   #controls button.wide span { display: none; }
   /* a phone: "Start again" keeps its words (the arrow goes) */
@@ -1610,13 +1663,13 @@ body.encounter.asking #labels { opacity: 0.28; }
 body.encounter #choice[data-kind="predict"] { box-shadow: inset 0 0 0 1px rgba(52, 216, 196, 0.38), 0 6px 22px rgba(7, 7, 15, 0.5), 0 0 26px rgba(255, 143, 158, 0.14); }
 /* "See it again": a quiet text button after a wrong pick's why (never a primary button); its hit
    area is 44px tall without making the line taller */
-#choice .why button.retry {
+#choice .why button.retry, #choice .why button.res-go {
   all: unset; position: relative; display: inline; cursor: pointer; white-space: nowrap; margin-left: 4px;
   font: 600 var(--t-small)/1 var(--body); color: var(--fg); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
 }
-#choice .why button.retry::after { content: ""; position: absolute; left: -10px; right: -10px; top: 50%; height: 44px; transform: translateY(-50%); }
-#choice .why button.retry:hover { color: var(--bone, var(--fg)); }
-#choice .why button.retry:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
+#choice .why button.retry::after, #choice .why button.res-go::after { content: ""; position: absolute; left: -10px; right: -10px; top: 50%; height: 44px; transform: translateY(-50%); }
+#choice .why button.retry:hover, #choice .why button.res-go:hover { color: var(--bone, var(--fg)); }
+#choice .why button.retry:focus-visible, #choice .why button.res-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
 #choice .why.told { background: #0e2422; box-shadow: inset 0 0 0 1px rgba(52, 216, 196, 0.3); color: var(--fg); }
 #choice .why .lbl { display: block; margin-bottom: 3px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); }
 @media (max-width: 760px) {
@@ -1775,14 +1828,20 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 .ck-go { margin: 0; display: flex; justify-content: flex-end; }
 .ck-next { min-height: 40px; padding: 6px 16px; border-radius: 10px; border: 1.5px solid var(--track-ink); background: rgba(140, 207, 197, 0.12); color: var(--fg); font: 600 14px/1 var(--body); cursor: pointer; }
 .ck-doneline { margin: 0; font: 500 13px/1.4 var(--mono); color: var(--track-ink); }
-/* (D110) a closed block with questions left: its line is a way in. Take it is a full tap target, a
-   quiet link in the structure's teal, as a passed sheet's and the final card's are */
-.ck-doneline.has-take { display: flex; flex-wrap: wrap; align-items: center; column-gap: 2px; }
-.ck-doneline.has-take button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 8px; color: var(--track-ink); font: 600 14px/1 var(--body); text-decoration: underline; text-underline-offset: 3px; }
-.ck-doneline.has-take button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* (D110) a closed block with questions left: its line is a way in. (D143) Its words, then Take it on a row
+   of its own, at every width: the quiet outlined 44px button of the final card's line (D142), never blue
+   (the card's one primary is its way on). A "·" joined them, and on a phone it ended a line */
+.ck-doneline.has-take { display: grid; justify-items: start; row-gap: 6px; }
+.ck-doneline.has-take button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); color: var(--fg); font: 600 15px/1.2 var(--body); }
+.ck-doneline.has-take button:hover { border-color: var(--muted); }
+.ck-doneline.has-take button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
 .ck-score { margin: 0; display: grid; gap: 6px; font: 400 14px/1.45 var(--body); color: var(--fg); }
 .ck-score p { margin: 0; }
-.ck-score button[data-ck="take"] { border: 0; background: none; color: var(--track-ink); font: 600 14px/1 var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 2px; }
+/* (D142) the words, then Take it on a row of its own: a quiet outlined 44px button, never blue (the card's
+   one primary is its way on), with no "·" left at the end of a line */
+.ck-score button[data-ck="take"] { justify-self: start; box-sizing: border-box; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); color: var(--fg); font: 600 15px/1.2 var(--body); cursor: pointer; }
+.ck-score button[data-ck="take"]:hover { border-color: var(--muted); }
+.ck-score button[data-ck="take"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
 /* (D107) a Hard tap-the-line question is an encounter, as a mistake's question is in chapter 3: a dark
    mist with the mistake's red at its rim, the "Encounter" tag, and the creature. Any reveal sends the
    creature off (it slides away and fades, once) and the mist lifts; the red is the mistake's only */
@@ -1837,10 +1896,8 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 /* (Version 12, ROUND8.md D51 point 3) Go deeper: the final card's line into it, and the recap row
    with its two buttons on its last step's sheet (as a chapter card's Done row and buttons) */
 #card .cd-deeper { flex: none; margin: 10px 24px 0; }
-/* (D61) the final card's link on to Daily Drill (words.json drill.link; none when it is empty) */
-/* an inline link in a sentence (WCAG 2.5.8: the inline exception); a little padding widens its tap area without moving the line */
-#card .cd-last .cd-drill { white-space: nowrap; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; padding: 2px; margin: -2px; }
-#card .cd-last .cd-drill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+/* (D61) the final card's link on to Daily Drill: (D141) a row of Keep practising now (.pr-drill), shown only
+   where the Daily Drill app answers beside the deck */
 .cd-deeper { margin: 0; padding: 9px 12px; border-radius: 10px; border: 1px dashed rgba(140, 207, 197, 0.45); font: 400 15px/1.45 var(--body); color: var(--fg); }
 /* (D80) save points: a quiet line above a chapter card's and the final card's buttons, never a button */
 #card .cd-save { flex: none; margin: 10px 24px 0; display: flex; align-items: center; gap: 7px; font: 400 14px/1.35 var(--body); color: var(--muted); }
@@ -1852,6 +1909,9 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 #card .cd-save button.cd-back > span:last-child { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); }
 #card .cd-save button.cd-back .lb-arrow { flex: none; color: var(--track-ink); font-size: 16px; }
 #card .cd-save button.cd-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+/* (D142) the way back never shrinks below a readable width: beside Go on where it fits, else on a row of
+   its own (a phone's save line may share the row at any width, so this one keeps its own floor) */
+#card .cd-btns .cd-save.cd-backline { flex: 1 1 180px; }
 /* (D80) a returning viewer's mission card: where they were, first; Start from the beginning is a quiet text link */
 /* a returning viewer has read how the deck works: the "About N minutes. Tap Next" line gives its room
    to "Last time:", at every size (D84: at 1280x720 the card ran 34px past its room with both) */
@@ -2252,7 +2312,8 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 
 /* (D94) the chapter's ticket over its first question; Training's Test yourself */
 .ck-ticket { margin: 0; font: 400 14px/1.35 var(--body); color: var(--muted); }
-/* (D131) headed "Practice", in the quiet ink: the chapter card's main quest is the one ticket in colour */
+/* (D131) in the quiet ink: the chapter card's main quest is the one ticket in colour. (D142) Headed, on a
+   phone, by the block's name ("Check yourself", "Final check"), never "Practice", the bar's own home */
 .ck-ticket b { margin-right: 6px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
 .train-test {
   all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center;
@@ -2262,8 +2323,8 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 .train-ck:empty { display: none; }
 .train-ck { margin-top: 6px; }
 /* (D108) the ticket shows on a phone's cards too (it was left out there for room: the Done row gives
-   way instead, above). On the final card a phone's ticket line is headed "Final check", the block's
-   name, which its header has no room for; a wide screen says it in the header and heads the line "Ticket" */
+   way instead, above). (D142) A phone's line is headed by the block's name, which its header has no room
+   for ("Check yourself", "Final check"); a wide screen says it in the header, so its line is the words alone */
 .ck-ticket b i { font-style: normal; }
 .ck-tk-ph { display: none; }
 @media (max-width: 760px) {
@@ -2394,7 +2455,7 @@ body.clued #notes::before { display: none; }
   #choice[data-kind="predict"] ol li { display: flex; flex: none; }
   #choice[data-kind="predict"] ol li:nth-child(odd):last-child { flex-basis: auto; }
   #choice[data-kind="predict"] ol button { min-height: 44px; padding: 6px 10px; }
-  #choice[data-kind="predict"] .why { grid-column: auto; }
+  #choice[data-kind="predict"] .why, #choice[data-kind="predict"] .pq-res { grid-column: auto; }
   #choice .pq-lead { font-size: 14px; line-height: 1.42; }
   #choice .pq-ask { font-size: 15px; }
   body.has-predict #notes { visibility: hidden; }
@@ -2514,7 +2575,7 @@ body.doit-wait #ladder, body.doit-wait #guard { display: none; } /* (D126) the l
 /* (D130) after the marks, so a stage picked up on a marked place is blue whole: border, fill and badge */
 .tr-tile.sel, .tr-tile.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, rgba(19, 18, 28, 0.94)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .tr-tile.on .tr-n, .tr-tile.sel .tr-n { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
-.tr-gap { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent); color: var(--muted); font: 400 13px/1.3 var(--body); }
+.tr-slots .tr-gap { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; border: 1.5px dashed color-mix(in srgb, var(--accent) 55%, transparent); color: var(--muted); font: 400 13px/1.3 var(--body); } /* (D141) the order task's empty place only: the tour's spacer is .tr-gap too */
 .tr-line { margin-top: 2px; }
 .ck-doneline.tr-line button[data-tr="take"] { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 8px; color: var(--track-ink); font: 600 14px/1 var(--body); text-decoration: underline; text-underline-offset: 3px; }
 .ck-doneline.tr-line button[data-tr="take"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -2522,16 +2583,18 @@ body.doit-wait #ladder, body.doit-wait #guard { display: none; } /* (D126) the l
 .train-trace { flex: 1 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding-right: 2px; }
 .train-trace .tr-box, .train-trace .ck { border: 0; background: none; padding: 2px 0 0; }
 .ck-doneline.tr-line { font: 400 14px/1.4 var(--body); color: var(--fg); }
+/* (D142) your own ticket's card: the words, then the way in on a row of its own, a quiet outlined 44px
+   button (as Keep practising's rows are), at every width: no "·" joins a sentence to a link */
+.ck-doneline.has-take.tr-line { display: grid; justify-items: start; row-gap: 6px; }
+.ck-doneline.tr-line button[data-tr="open"] { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); color: var(--fg); font: 600 15px/1.2 var(--body); }
+.ck-doneline.tr-line button[data-tr="open"]:hover { border-color: var(--muted); }
+.ck-doneline.tr-line button[data-tr="open"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
 /* (D130) what tracing is for, on the first screen, before its ask; the card's line over the final
    check's first question; Training's "Any time" line under its list */
 .tr-value { margin: 0; font: 500 14px/1.45 var(--body); color: var(--fg); }
 .tr-marks { margin: 0; font: 400 14px/1.45 var(--body); color: var(--muted); } /* (D140) the warm-up shows which answers are right, said plainly */
 .ck-doneline.tr-line.tr-gate { margin: 0 0 6px; }
-.train-any:empty { display: none; }
-.train-any { display: grid; gap: 3px; padding: 10px 0 6px; border-top: 1px solid var(--line); }
-.train-any p { margin: 0; }
-.train-any .train-test { justify-self: start; margin-left: -10px; }
-.train-any .train-seen { margin: 6px 0 4px; } /* (D139) the ticket's link, under its line, as Test yourself stands */
+/* (D141) Training's "Any time" lines (Trace the change, your own ticket) are items of Practice now */
 
 /* ---- (D139) your own ticket ---- */
 /* the move says the stage (no button: a tap on it makes no move); "A clue", quiet, underlined in the
