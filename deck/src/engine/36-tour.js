@@ -1,5 +1,5 @@
-// 36-tour.js: the first-visit tour (ROUND8.md D90). Six stops, one control each: the three places,
-// the objective line, the narration, Next and Back, the book, and "?". The control is lit and the
+// 36-tour.js: the first-visit tour (ROUND8.md D90). Seven stops, one control each: the three places,
+// the objective line, the narration, Next and Back, Practice (D141), the book, and "?". The control is lit and the
 // rest dimmed; a small card beside it says what it is for, with Skip, Back and Next.
 //
 // For a newcomer with low executive function: no timers, nothing moves on by itself, Skip and
@@ -67,7 +67,9 @@ function buildStops() {
       words: $("notes").classList.contains("has-more") ? "The narration explains the step. Tap More to read the rest, and Less to fold it away." : "The narration explains the step. Some steps have More to tap for the rest.",
     });
   if ($("b-prev") && $("b-next")) out.push({ id: "nav", target: () => union(rectOf($("b-prev")), rectOf($("b-next"))), words: "The blue arrow goes to the next step, and the arrow beside it goes back. The deck never moves on by itself." });
-  if ($("b-terms") && shown($("b-terms"))) out.push({ id: "book", target: () => rectOf($("b-terms")), words: "The book explains the four tools and every new word. Training, inside it, lists the steps for your first real feature." }); // (D132) no repo map named: the tour plays at chapter 1's card, before any repo is; path.5 plants the page
+  // (D141) Practice, beside the book: where it lives, and its mark, in one line
+  if ($("b-practice") && shown($("b-practice"))) out.push({ id: "practice", target: () => rectOf($("b-practice")), words: "Practice lives here: a place to try what the story taught, yourself. A dot on it means something new has opened." });
+  if ($("b-terms") && shown($("b-terms"))) out.push({ id: "book", target: () => rectOf($("b-terms")), words: "The book explains the four tools and every new word." }); // (D132) no repo map named: the tour plays at chapter 1's card, before any repo is; path.5 plants the page. (D141) Training is Practice's now
   if ($("b-help")) out.push({ id: "help", target: () => rectOf($("b-help")), words: "Stuck? Tap ? to see what every colour and button means, or to take this tour again." });
   return out;
 }
@@ -239,7 +241,7 @@ function canStart() {
   if (S.still || document.body.classList.contains("bare")) return false;
   if (UI.cardKind && UI.cardKind()) return false;
   if (D.world && D.world.flying && D.world.flying()) return false;
-  for (const id of ["help", "terms", "overview", "training"]) if ($(id) && !$(id).hidden) return false;
+  for (const id of ["help", "terms", "overview", "training", "practice"]) if ($(id) && !$(id).hidden) return false;
   if (D.map && D.map.bigOpen && D.map.bigOpen()) return false;
   // asked for from "?": any settled-enough step that is not a card (a move or a question waits for after)
   if (T.wait) return S.delay <= 0;
@@ -248,7 +250,7 @@ function canStart() {
   if (b && (b.predict || b.check || b.card)) return false;
   if (b && b.doit) return false;
   if ($("loading") && shown($("loading"))) return false;
-  for (const id of ["help", "terms", "overview", "training"]) if ($(id) && !$(id).hidden) return false;
+  for (const id of ["help", "terms", "overview", "training", "practice"]) if ($(id) && !$(id).hidden) return false;
   if (UI.peekOpen && UI.peekOpen()) return false;
   if (D.strip && D.strip.drawerOpen && D.strip.drawerOpen()) return false;
   if (D.map && D.map.bigOpen && D.map.bigOpen()) return false;

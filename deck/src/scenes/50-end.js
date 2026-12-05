@@ -44,10 +44,12 @@
         checkHard: ["H21", "H22", "H24", "H23", "H25"],
         // (D139) Trace the change, the exercise that stood here (D129, D130), is your own ticket's opening
         // task now (45-ticket.js, ticket.0's card): you put the stages in order, then meet each yourself
-        // (D131) "Practice" (the label, 33-check.js): a solo feature to practise on, not a third ticket.
+        // (D131) what the questions are about (the line over the first, 33-check.js), not a third ticket.
         // (D140) not "your first solo feature": it comes straight after a ticket of your own, so it named a
-        // second one the first. A team's option, like chapter 2's, from the ask to prod
-        ticket: "a team's new option, from the ask to prod.",
+        // second one the first. A team's option, like chapter 2's, from the ask to prod.
+        // (D142) the line is headed "Final check" on a phone, never "Practice"; on a wide screen it is these
+        // words alone. (D143) So they open "questions on", as the chapter cards' lines do: a sentence there
+        ticket: "questions on a team's new option, from the ask to prod.",
         card: {
           kind: "final",
           title: "Mission complete.",

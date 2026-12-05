@@ -327,13 +327,13 @@
           // (the lead says prod runs this code: the clue points at who has asked for anything, not at prod again)
           // (D112) by the story's own cause: one team's warehouse is slow when busy ("No team has asked
           // for more clusters yet" went against the chapter's card and job.1)
-          clue: "Only the data science team's warehouse needs more. What should the others get?",
+          clue: "Only the data science team's warehouse needs more clusters. What should every other warehouse get?",
           // (D112) what the step's screen shows above the card while the question is open: for the page
           // reviewers read cold (tools/cards.mjs); the walk checks the screen says each
           screen: ["max_clusters = try(…,", "main.tf asks for the module at:", "?ref=v0.3.0"],
           options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
           answer: 1,
-          why: "1 keeps every warehouse as it is today, so nothing changes until a team asks. 3 would raise every warehouse's cost; an error would break every old entry.",
+          why: "A default of 1 changes no warehouse until its entry asks for more clusters. A default of 3 could raise busy warehouses' bills; an error would refuse every older entry.",
         },
       },
       {

@@ -36,14 +36,38 @@ function load(name) {
 function save(name) {
   if (S.still) return;
   try {
-    const v = name === "at" ? S.atKey : JSON.stringify(name === "picks" ? { picks: S.picks, revealed: S.revealed } : name === "done" ? doneOut() : S.tips);
+    const v = name === "at" ? S.atKey : JSON.stringify(name === "picks" ? picksOut() : name === "done" ? doneOut() : S.tips);
     if (v != null) localStorage.setItem(STORE[name], v);
   } catch (e) {}
+}
+// (D141) deck.picks: this visit's answers and, while this visit has not brought back the kept ones (Pick up
+// does), every kept answer it has not touched. A look-up from the return card (Look it up, a link, Practice's
+// ticket) wrote its first answer over all the answers kept from before. S.touched: the steps whose answer
+// this visit set or took back (Do it again's stop too), whose kept answers are this visit's to say
+function picksOut() {
+  const out = { picks: Object.assign({}, S.picks), revealed: Object.assign({}, S.revealed) };
+  // (D142) your own ticket opened again done, no move made yet: its decision stays kept
+  if (S.again) for (const part of ["picks", "revealed"]) for (const k in S.again.snap[part]) if (out[part][k] == null) out[part][k] = S.again.snap[part][k];
+  if (S.keptBack) return out;
+  const T = S.touched || (S.touched = Object.create(null));
+  for (const k in S.picks) T[k] = true;
+  const P = load("picks");
+  for (const part of ["picks", "revealed"]) {
+    const o = P && P[part] && typeof P[part] === "object" ? P[part] : {};
+    for (const k in o) if (!T[k] && out[part][k] == null) out[part][k] = o[k];
+  }
+  return out;
 }
 // deck.done: the moves made, and (D80) every learned step ("seen" when it had no move)
 function doneOut() {
   const o = {};
   for (const k in S.learned) o[k] = S.kept[k] === "you" || S.kept[k] === "auto" ? S.kept[k] : "seen";
+  // (D142) your own ticket opened again done, no move made yet: its moves stay kept
+  if (S.again) {
+    const a = S.again.snap;
+    for (const k in a.kept) if (a.kept[k] === "you" || a.kept[k] === "auto") o[k] = a.kept[k];
+    Object.assign(o, a.done);
+  }
   return Object.assign(o, S.done);
 }
 // Start over, Start again: the place, the answers and the moves are forgotten; (D80) the districts
@@ -56,7 +80,27 @@ function forget() {
     } catch (e) {}
   }
   S.kept = Object.create(null);
+  // (D141) and this visit's own (Start from the beginning on a return card that had brought them back)
+  S.done = Object.create(null);
+  S.picks = Object.create(null);
+  S.revealed = Object.create(null);
+  S.keptBack = true; // (nothing is kept now)
+  S.again = null; // (D142) nor a ticket's record held for a new try
   if (Object.keys(S.learned).length) save("done");
+}
+// (D141) one stop's kept moves and answers, brought into this visit as Pick up brings the deck's, without
+// moving: Practice opens your own ticket part done, its stages done before as they were. What this visit
+// already has wins
+function restoreStop(id) {
+  if (S.keptBack || S.still) return;
+  const mine = (k) => k.split(".")[0] === id, T = S.touched || {};
+  const P = load("picks"), pk = P && P.picks && typeof P.picks === "object" ? P.picks : {}, rv = P && P.revealed && typeof P.revealed === "object" ? P.revealed : {};
+  for (const k in pk)
+    if (mine(k) && !T[k] && S.picks[k] == null && Number.isInteger(pk[k])) {
+      S.picks[k] = pk[k];
+      if (rv[k] === true) S.revealed[k] = true;
+    }
+  for (const k in S.kept) if (mine(k) && (S.kept[k] === "you" || S.kept[k] === "auto") && S.done[k] == null) S.done[k] = S.kept[k];
 }
 // (D109) Step names kept by the deck as it was before. A step is named by its place in its stop
 // ("path.5"): deck.at holds one, and deck.done, deck.picks and the checks' finished blocks are kept
@@ -221,6 +265,133 @@ D.practiceMine = function (id) {
   });
   return { mine, total };
 };
+// (D139) a stop's moves and decision forgotten, every one waiting again (Do it again); (D141) its steps are
+// this visit's to say (S.touched), so the rest of the deck's kept answers are written back whole
+function clearStop(id) {
+  const sc = D.byId[id];
+  if (!sc) return false;
+  const T = S.touched || (S.touched = Object.create(null));
+  sc.beats.forEach((_, b) => {
+    const k = id + "." + b;
+    T[k] = true;
+    for (const m of [S.done, S.doneT, S.picks, S.revealed, S.kept, S.clued || {}, S.told || {}, S.pickT || {}]) delete m[k];
+  });
+  if (UI.practiceForget) UI.practiceForget(id);
+  save("done");
+  save("picks");
+  return true;
+}
+// (D141) your own ticket, as Practice says it: { phase: "none" | "part" | "done", at: the first stage whose
+// move or decision is not made yet }. What this browser keeps counts with this visit's (a return before
+// Pick up has its moves in deck.done and its answers in deck.picks). Never a count shown
+const practiceStop = () => (D.story || []).find((s) => s.practice) || null;
+// (D142) Do it again from Practice keeps Done until the new try's first move or decision. S.again: { id,
+// snap, touched } while your own ticket shows afresh with none made yet. What it held stays in this browser
+// (doneOut and picksOut write it back) and in Practice's words ("Done: do it again", or D143's "Seen: try
+// it yourself"); the first move or decision lets it go (letGo); leaving the ticket, or arriving back at your
+// place, with none made brings it back (bringBack). So one tap to look, then Back to your place, loses nothing
+S.again = null;
+const AGAIN_MAPS = ["done", "doneT", "picks", "revealed", "kept", "clued", "told", "pickT"];
+function holdStop(id) {
+  const sc = D.byId[id];
+  if (!sc) return;
+  const snap = {}, touched = {}, T = S.touched || {};
+  for (const m of AGAIN_MAPS) {
+    snap[m] = {};
+    const src = S[m] || {};
+    sc.beats.forEach((_, b) => {
+      const k = id + "." + b;
+      if (src[k] != null) snap[m][k] = src[k];
+    });
+  }
+  sc.beats.forEach((_, b) => {
+    if (T[id + "." + b]) touched[id + "." + b] = true;
+  });
+  S.again = { id, snap, touched };
+}
+function letGo(key) {
+  if (!S.again || String(key || "").split(".")[0] !== S.again.id) return;
+  S.again = null;
+  // (the old record leaves this browser whole, its moves and its decision, whichever the first move writes)
+  save("done");
+  save("picks");
+}
+function bringBack() {
+  const a = S.again;
+  if (!a) return false;
+  S.again = null;
+  for (const m of AGAIN_MAPS) Object.assign(S[m] || (S[m] = Object.create(null)), a.snap[m]);
+  const T = S.touched || (S.touched = Object.create(null)), sc = D.byId[a.id];
+  if (sc)
+    sc.beats.forEach((_, b) => {
+      const k = a.id + "." + b;
+      if (a.touched[k]) T[k] = true;
+      else delete T[k];
+    });
+  return true;
+}
+// (D143) And `seen`: done, but most of its moves made by Next and its decision shown by Next, the test of
+// its last step's headline, "You saw a whole ticket." (30-ui.js, Deck.practiceMine). Practice then says
+// "Seen: try it yourself", never "Done": Next counts as made (the ticket is over), not as the learner's own
+D.practiceTicket = function () {
+  const sc = practiceStop();
+  if (!sc) return { phase: "none", at: "" };
+  const MOVE = ["you", "auto"];
+  if (S.again && S.again.id === sc.id) {
+    // (D142) no move made yet: done, as the record it holds says, seen or the learner's own
+    const a = S.again.snap;
+    let all = 0, own = 0;
+    sc.beats.forEach((b, i) => {
+      const k = sc.id + "." + i;
+      if (!b.doit && !b.predict) return;
+      all++;
+      const mine = b.doit ? (MOVE.includes(a.done[k]) ? a.done[k] : a.kept[k]) === "you" : a.picks[k] != null && !a.revealed[k];
+      if (mine) own++;
+    });
+    return { phase: "done", at: sc.id + ".0", seen: own * 2 < all };
+  }
+  const P = S.keptBack || S.still ? null : load("picks"), T = S.touched || {};
+  const kept = P && P.picks && typeof P.picks === "object" ? P.picks : {}, keptRv = P && P.revealed && typeof P.revealed === "object" ? P.revealed : {};
+  let total = 0, made = 0, mine = 0, first = "";
+  sc.beats.forEach((b, i) => {
+    if (!b.doit && !b.predict) return;
+    const k = sc.id + "." + i;
+    total++;
+    let did, own;
+    if (b.doit) {
+      const how = MOVE.includes(S.done[k]) ? S.done[k] : MOVE.includes(S.kept[k]) ? S.kept[k] : "";
+      did = !!how;
+      own = how === "you";
+    } else {
+      const here = S.picks[k] != null, back = !here && kept[k] != null && !T[k];
+      did = here || back;
+      own = here ? !S.revealed[k] : back && keptRv[k] !== true;
+    }
+    if (own) mine++;
+    if (did) made++;
+    else if (!first) first = k;
+  });
+  const phase = !made ? "none" : made < total ? "part" : "done";
+  return { phase, at: first || sc.id + ".0", seen: phase === "done" && mine * 2 < total };
+};
+// (D141) Practice opens your own ticket as a look-up (your place is kept): part done, at its first stage
+// not done, the stages done before as they were; done, afresh from its card (as Do it again). `outside`:
+// opened by a link from outside the deck
+D.practiceTicketGo = function (outside) {
+  const sc = practiceStop();
+  if (!sc || !D.lookup) return false;
+  // (D142) a new try with no move made yet, opened again: from its card, as it is
+  if (S.again && S.again.id === sc.id) return D.lookup.go(sc.id, 0, !!outside);
+  restoreStop(sc.id);
+  const t = D.practiceTicket();
+  // (D142) done: afresh on screen, what it held kept until the first move or decision
+  if (t.phase === "done") {
+    holdStop(sc.id);
+    clearStop(sc.id);
+  }
+  const [id, b] = (t.phase === "part" ? t.at : sc.id + ".0").split(".");
+  return D.lookup.go(id, parseInt(b, 10) || 0, !!outside);
+};
 // where the current step holds (its doit.at), or null when it does not hold now
 function holdAt() {
   const b = beatNow();
@@ -241,6 +412,7 @@ D.doit = function (how) {
   if (!b || !b.doit) return false;
   const k = keyNow();
   if (S.done[k] || S.still) return false;
+  letGo(k); // (D142) the new try's first move
   S.done[k] = how === "you" ? "you" : "auto";
   S.doneT[k] = S.t;
   const at = doitAt(b);
@@ -260,6 +432,7 @@ D.reveal = function () {
   if (!b || !b.predict) return false;
   const k = keyNow();
   if (S.picks[k] != null) return false;
+  letGo(k); // (D142)
   S.picks[k] = b.predict.answer;
   S.revealed[k] = true;
   (S.pickT || (S.pickT = Object.create(null)))[k] = S.t;
@@ -625,7 +798,12 @@ D.links = {
       h = decodeURIComponent(h);
     } catch (e) {}
     if (!h) return null;
+    // (D141) "#practice" opens Practice; "#practice/<item>" one of its items (Deck.practice's ids). An item
+    // the deck does not have opens Practice. "#codex/training", Training's old home, opens its steps
+    const pr = /^practice(?:\/(.*))?$/.exec(h);
+    if (pr) return { practice: D.links.slug(pr[1] || "") };
     const c = /^codex\/(.+)$/.exec(h);
+    if (c && D.links.slug(c[1]) === "training") return { practice: "your-first-option" };
     if (c) return D.links.slug(c[1]) ? { codex: D.links.slug(c[1]) } : null;
     const m = LINK_STEP.exec(h);
     if (!m || !D.byId[m[1]]) return null;
@@ -666,6 +844,9 @@ function keepAt(at) {
 }
 D.lookup = {
   on: () => S.lookup,
+  // (D142) the place a look-up keeps, or would keep if one began now ("" when there is none): what Review a
+  // chapter's line may promise "Back to your place" for
+  place: () => (S.lookup ? S.lookup.at : keepAt((UI.resumeAt && S.resumeKey) || S.atKey)),
   // a step opened as a look-up; `outside`: by a link (the address bar), not from inside the deck
   go(id, beat, outside) {
     const i = indexOfId(id);
@@ -739,6 +920,9 @@ function goto(idx, beat, o) {
   if (sceneChanged && prev) S.fromPlace = D.stations[prev.station].place;
   S.idx = idx;
   S.beat = beat;
+  // (D142) your own ticket opened again done, no move made: leaving it, or arriving back at your place,
+  // brings its record back as it was
+  if (S.again && (sc.id !== S.again.id || (S.lookup && sc.act !== "detail" && S.lookup.at === sc.id + "." + beat))) bringBack();
   // (D133) a look-up that comes to its saved place has ended (the learner is back); one that comes to the
   // mission card is offered its saved place there, as a return is (before the card is drawn)
   if (S.lookup && sc.act !== "detail" && S.lookup.at === sc.id + "." + beat) S.lookup = null;
@@ -796,9 +980,11 @@ D.pick = function (i) {
   // (D93) a clue first: the first wrong pick shows the step's clue, not the answer (this visit only)
   S.clued = S.clued || Object.create(null);
   if (b.predict.clue && i !== b.predict.answer && S.clued[key] == null && !S.still) {
+    letGo(key); // (D142)
     S.clued[key] = i;
     return void UI.showClue(sc, S.beat, i);
   }
+  letGo(key); // (D142) the new try's decision
   S.picks[key] = i;
   delete S.revealed[key];
   save("picks");
@@ -956,6 +1142,7 @@ D.nav = {
   },
   // Start again (the final card, the last step's control): a fresh visit, every move waiting again
   restart() {
+    S.again = null; // (D142)
     if (UI.checksForget) UI.checksForget();
     if (UI.practiceForget) UI.practiceForget(); // (D139)
     S.done = Object.create(null);
@@ -972,15 +1159,7 @@ D.nav = {
   // (D139) "Do it again" (your own ticket's last step): the same ticket from its card, every move and
   // the decision waiting again. Only that stop's steps are cleared; the rest of the deck is as it was
   again(id) {
-    const sc = D.byId[id];
-    if (!sc) return;
-    sc.beats.forEach((_, b) => {
-      const k = id + "." + b;
-      for (const m of [S.done, S.doneT, S.picks, S.revealed, S.kept, S.clued || {}, S.told || {}, S.pickT || {}]) delete m[k];
-    });
-    if (UI.practiceForget) UI.practiceForget(id);
-    save("done");
-    save("picks");
+    if (!clearStop(id)) return;
     S.dug = false;
     goto(indexOfId(id), 0);
   },
@@ -991,12 +1170,14 @@ D.nav = {
   },
   // "Pick up at step N" (the mission card): this browser's last visit, its moves and answers
   resume() {
+    bringBack(); // (D142) a new try with no move made: as it was, before the kept answers come back
     const at = S.resumeKey || load("at"), picks = load("picks"), done = load("done");
     UI.resumeAt = 0;
     S.resumeKey = "";
     S.lookup = null; // (D133) a look-up that picked up its place is over
     if (picks && picks.picks) Object.assign(S.picks, picks.picks);
     if (picks && picks.revealed) Object.assign(S.revealed, picks.revealed);
+    S.keptBack = true; // (D141)
     // (D80) only the moves come back as moves; a learned step's "seen" lights its district only
     if (done && typeof done === "object")
       for (const k in done) {
@@ -1181,7 +1362,12 @@ async function boot() {
     const saved = keepAt(load("at"));
     const link = D.links.parse(location.hash);
     const word = link && link.codex && UI.codexPlace ? UI.codexPlace(link.codex) : null;
-    if (word) {
+    if (link && link.practice != null) {
+      // (D141) Practice (or one of its items) over the mission card, as a return opens: the saved place is
+      // offered there ("Pick up") and never written; every item is open for this visit
+      if (saved) offerResume(saved);
+      S.openPractice = { item: link.practice };
+    } else if (word) {
       // the codex at that word or page, over the step that teaches it
       idx = indexOfId(word.id);
       beat = word.beat;
@@ -1225,6 +1411,9 @@ async function boot() {
   // (D133) "#codex/<word>": the codex opens at that word or page
   if (S.openWord && UI.openTermAt) UI.openTermAt(S.openWord);
   S.openWord = "";
+  // (D141) "#practice", "#practice/<item>"
+  if (S.openPractice && UI.practiceLink) UI.practiceLink(S.openPractice.item);
+  S.openPractice = null;
   requestAnimationFrame(frame);
 
   let wasNarrow = W.narrow;
@@ -1246,6 +1435,11 @@ async function boot() {
     if (location.hash === lastHash || S.still) return;
     const link = D.links.parse(location.hash);
     if (!link) return;
+    // (D141) Practice, or one of its items, over the step on screen: nothing moves
+    if (link.practice != null) {
+      if (UI.practiceLink) UI.practiceLink(link.practice);
+      return;
+    }
     if (link.codex) {
       const word = UI.codexPlace ? UI.codexPlace(link.codex) : null;
       if (!word) return;
@@ -1307,6 +1501,7 @@ D.test = {
   reset() {
     if (UI.checksForget) UI.checksForget();
     if (UI.trainingForget) UI.trainingForget();
+    if (UI.practiceHomeForget) UI.practiceHomeForget(); // (D141) nothing of Practice opened or seen
     if (UI.practiceForget) UI.practiceForget(); // (D139) no clue asked for any more
     S.done = Object.create(null);
     S.picks = Object.create(null);
@@ -1318,6 +1513,7 @@ D.test = {
     S.nudged = Object.create(null);
     S.learned = Object.create(null);
     S.kept = Object.create(null);
+    S.again = null; // (D142)
     S.litVer++;
     UI.resumeAt = 0;
     S.resumeKey = "";
