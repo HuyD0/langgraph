@@ -34,17 +34,27 @@
           word: "SQL warehouse",
           means: "compute that answers a team's SQL queries, on one or more clusters (groups of machines)",
         },
+        // (D152) the mission card says what is to come, so it uses words the codex teaches later; each one
+        // here is plain English, or the line says what it means
+        taughtLater: {
+          "sets up and runs what they use": "Runs is plain English here: looks after. A run on a stack, the noun, is taught at path.5",
+          "add an option so it can add clusters": "The sentence says what the option is for, adding clusters; job.1 teaches the word",
+          "a new option teams can ask for": "The goal's line says what the option is, something teams can ask for; job.1 teaches the word",
+          "test it before they use it": "Plain English here, try it out first; job.6 teaches a test, and why it matters",
+          "a failed run": "A goal the deck will teach, said on the card that lists them all; a run is taught at path.5, long before chapter 3",
+          "a warehouse · running": "Running is the warehouse's own state in Databricks, shown on its name: it is on",
+        },
         card: {
           kind: "mission",
           header: "YOUR MISSION",
           title: "You've joined the AI/ML platform team.",
           rows: [
             "Teams use Databricks to query data and build models. Your team sets up and runs what they use, like SQL warehouses (compute that answers a team's SQL queries), and changes it only through code.",
-            // (D132) the second ticket is Priya's second ask, a week later (chapter 2's card); "in three places"
+            // (D132) the second ticket is Harry's second ask, a week later (chapter 2's card); "in three places"
             // meant the three repos, while the tour's "three places" are GitHub, Spacelift and Databricks
             // (D139) and the last part: a ticket of your own, done yourself (45-ticket.js). (D140) Named, and
             // apart from the main quest's two: "Last, one is all yours." had no noun and read as a third of the two
-            "**Your main quest, two tickets.** First, Priya, who leads data science, asks for a SQL warehouse. Second, a week later, she finds it slow when busy: you add an option so it can add clusters (more groups of machines). After those two, a ticket of your own.",
+            "**Your main quest, two tickets.** First, Harry, a data scientist, asks for a SQL warehouse. Second, a week later, he finds it slow when busy: you add an option so it can add clusters (more groups of machines). After those two, a ticket of your own.",
           ],
           lead: "**By the end you'll know**",
           how: "Tap Next or swipe to go on. When something glows, tap it. ⊕ marks an optional extra.",

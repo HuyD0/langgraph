@@ -998,7 +998,7 @@ function toolCardsHtml(n) {
 // (D107) the safety net: under the tool cards, every check a change meets, in that order, one row each:
 // what it catches and what it cannot. A row is lit once its step (`at`) is met, as a term is; until
 // then only its name and "Not met yet". Under the rows, the one idea they add up to (once the first
-// row is lit). The questions of the kind "Which check catches it" rest on it, and a question whose
+// row is lit and its own step, Deck.safetyNetNoteAt, is met: D153). The questions of the kind "Which check catches it" rest on it, and a question whose
 // term is "the safety net" opens the codex here (openTermAt)
 function safetyNetHtml(n) {
   const rows = Array.isArray(D.safetyNet) ? D.safetyNet : [];
@@ -1014,7 +1014,8 @@ function safetyNetHtml(n) {
       )
       .join("") +
     "</ol>" +
-    (D.safetyNetNote && rows.some((r) => met(r.at)) ? '<p class="sn-note">' + rich(D.safetyNetNote) + "</p>" : "")
+    // (D153) from its own step (Deck.safetyNetNoteAt), where the last word it uses is taught
+    (D.safetyNetNote && rows.some((r) => met(r.at)) && met(D.safetyNetNoteAt) ? '<p class="sn-note">' + rich(D.safetyNetNote) + "</p>" : "")
   );
 }
 // (D131) "How it connects": the three repos, what each holds and who reads it, then how far a change
@@ -2728,7 +2729,9 @@ UI.show = function (sc, b, o) {
     const STOP = { github: 1, spacelift: 2, azure: 3, databricks: 3 };
     const spec = detail || beat.card ? false : beat.path3 !== undefined ? beat.path3 : STOP[zid] ? [STOP[zid]] : false;
     const lit = spec === "all" ? [1, 2, 3] : Array.isArray(spec) ? spec : [];
-    const W3 = [["GitHub", "the file"], ["Spacelift", "the run"], ["Databricks", "the warehouse"]];
+    // (D152) Spacelift's stop by what works there, Terraform (path.1's word): the line stands from path.1 on,
+    // and a run is path.5's word
+    const W3 = [["GitHub", "the file"], ["Spacelift", "Terraform"], ["Databricks", "the warehouse"]];
     p3.innerHTML = W3.map((w, i) => {
       const on = lit.indexOf(i + 1) >= 0;
       // the whole stop once, for a screen reader; the pill's parts are drawing only

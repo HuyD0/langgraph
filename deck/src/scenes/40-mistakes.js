@@ -80,6 +80,10 @@
           // is Friday's word ("four problems, four fixes")
           youll: "A mistake can cost money or harm a warehouse; a red creature marks it. You'll read a failed run's log, and find each problem's layer and its fix.",
         },
+        // (D152) the card says what the chapter will do, in words the chapter then teaches
+        taughtLater: {
+          "a failed run's log": "The card says what you will do in the chapter; log is plain English, a record, and merge.3 teaches it where you read one",
+        },
       },
     ],
     update(s, o) {
@@ -109,6 +113,10 @@
         // (D88) a ticket for the change, and the point said: what follows a code merge, not the tag
         // (D131) a side quest, never a second main ticket; its pay-off is Tuesday's cost by name (manual.1)
         caption: "Side quest: tag each warehouse, so cost reports show it by name.",
+        // (D152) every sentence here says what a tag is: a label, for cost reports; merge.1 teaches the word
+        taughtLater: {
+          tag: "Each sentence here says what a tag is, a label for cost reports, or follows one that does; merge.1, next, teaches the word",
+        },
         map: ["go runbook", "ping runbook", "reach prod~unchecked"], // the minimap (34-map.js, D54)
         note: "You tag each warehouse in the runbook code: a label, `warehouse = <its name>`. A small change; what matters is what follows. You merge, then go to lunch.",
         mood: "github",

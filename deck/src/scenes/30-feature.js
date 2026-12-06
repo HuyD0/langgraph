@@ -99,9 +99,13 @@
         // (61 characters: one line on a wide card, as the old ticket was; a second line made a laptop's card scroll)
         // (D131) one main quest: the card's ticket is the chapter's (youll); the questions' line is headed
         // "Practice", quieter, and says what the questions are about, never a second ask
-        // (D132) and whose ask they are about: Priya's first, the warehouse. One line on a 390px phone (the
-        // review's "..., the warehouse Priya asked for." took two there, and the picture fell under 230px)
-        ticket: "questions on your entry for Priya.",
+        // (D132) and whose ask they are about: Harry's first, the warehouse (D150: the requester's name). One line on a
+        // 390px phone (the review's "..., the warehouse Harry asked for." took two there, and the picture fell under 230px)
+        ticket: "questions on your entry for Harry.",
+        // (D152) the chapter's card names its subject before job.1 teaches the word, and says what it is for
+        taughtLater: {
+          option: "The card says what the option is for, more clusters, and the top line names the chapter by it; job.1, next, teaches the word",
+        },
         card: {
           kind: "chapter",
           goal: 2,
@@ -112,7 +116,7 @@
           // (D131) the main quest's second ticket, asked by the same requester
           // (D132) its label "Main quest, ticket 2." is the page's (quest: true), so the line keeps to 150
           quest: true,
-          youll: "A week later, Priya says the warehouse is slow when busy. No code has an option for more clusters, so you'll add one, in all three repos.",
+          youll: "A week later, Harry says the warehouse is slow when busy. No code has an option for more clusters, so you'll add one, in all three repos.",
         },
       },
       {
@@ -161,7 +165,8 @@
         // (D110) the module repo's own word is path.3's now, where the story first names it
         term: [{
           word: "module",
-          means: "a package of Terraform code that other code reuses at a version, passing it inputs, like the warehouses to make, so each is made the same way",
+          // (D152) "values": an input is job.5's word
+          means: "a package of Terraform code that other code reuses at a version, passing it values, like the warehouses to make, so each is made the same way",
         }, {
           word: "foundation stack",
           means: "the stack that makes an environment's workspace in Azure, with code of its own; the service stack runs after it and fills the workspace",
@@ -169,6 +174,10 @@
           // (D117) the path to walk when a setting gets lost (Hard's H29 walks it)
           word: "a setting's path",
           means: "the way a setting travels: the entry, the config check, the runbook code that reads it, the module, the provider, Databricks. Walk it when one is lost",
+          // (D152) reported and left: the path is said whole where chapter 2 starts to walk it
+          taughtLater: {
+            "the provider": "Named here as one stop of the whole path, which chapter 2 walks from this step; job.3, next, teaches it",
+          },
         }],
       },
       {
@@ -176,6 +185,10 @@
         objective: "Watch: how to find the setting in the docs",
         path3: [2], // (review) the provider, on the service stack in Spacelift
         caption: "Use these five steps to find the setting for any new feature.",
+        // (D152) the screen's fourth row asks it, and job.4, next, answers it
+        taughtLater: {
+          "its default": "The row's own plain question, the value a setting has when nobody writes one; job.4, next, teaches the word",
+        },
         // (D116) whose code names the resource: the module repo's (warehouses.tf line 4), as job.2 has
         // just said (it read "Your code already names")
         note: "First, check that Databricks can do it. The __DECK_REPO_MODULE_TITLE__'s code already names the resource: `databricks_sql_endpoint`, the old name for a SQL warehouse. Its page on the Terraform Registry lists every setting; read the version your runs use.",
@@ -202,7 +215,8 @@
         cam: "defaults",
         zone: "databricks",
         dur: 9,
-        term: { word: "default", means: "the value used when a setting is not set. The runbook code, a module and a provider can each have one; each is used only when no value reaches it" },
+        term: { word: "default", means: "the value used when a setting is not set. The runbook code, a module and a provider can each have one; each is used only when no value reaches it",
+          taughtLater: { reaches: "The plain verb, gets to; the codex's reach, taught at job.8, is how far a change goes" } },
       },
       {
         // (D117) NEW. The change starts at the far end (job.2): the module repo's code must accept the
@@ -223,6 +237,7 @@
         term: [{
           word: "input",
           means: "a value a module accepts from the code that uses it, listed in its `__DECK_FILE_MODULE_INPUTS__`; a value it does not list never reaches the module",
+          taughtLater: { reaches: "The plain verb, gets to; the codex's reach, taught at job.8, is how far a change goes" },
         }, {
           word: "rule",
           means: "a check written in the code: it stops the plan, with its own message, when a value is outside what is allowed, like 1 to 4 clusters",
@@ -259,7 +274,8 @@
         // and the policy's), and what no test can tell: what changes in the real Databricks, the plan's job
         words: "Your 3 tests stay in the repo and guard `max_clusters`.",
         objective: "Watch: what your tests prove, now and later",
-        caption: "Tests can't show what changes in Databricks: your branch's plan will.",
+        // (D152) "a plan will": your branch's plan is job.10's word (a plan is path.6's)
+        caption: "Tests can't show what changes in Databricks: a plan will.",
         // (D148) "should run": nothing in the example runs them by itself, and GitHub blocks a merge only where
         // a repo requires a check (NUANCE-AUDIT.md A9)
         note: "Whoever changes this code next should run all the tests: then a change that breaks `max_clusters` is caught before it merges. The 4 older tests are other people's: they guard their options from you.",
@@ -291,6 +307,7 @@
         }, {
           word: "version tag",
           means: "a release's name in Git, like `v0.3.0`. Code that asks for it gets the same copy at every run while nobody moves the tag, so a fix gets a new tag",
+          taughtLater: { tag: "The version tag this meaning teaches, said short; merge.1's tag is another thing, a label on a resource" },
         }, {
           word: "reach",
           means: "how far a change goes: an entry, one environment; a runbook merge, every one at its next run; a module release, none until its version is asked for",
@@ -442,11 +459,11 @@
         // (V9, ROUND8.md D58, brief C.6 and D) prod's way, on screen (F2); the cost went to the note
         caption: "UAT next, so users try it before prod; prod needs a change request.",
         // (D106) the proof is the warehouse's own page (C2.3); the caption says UAT and prod
-        // (D131) and the main quest's pay-off, said by whom it was for: Priya's ask, a week old
+        // (D131) and the main quest's pay-off, said by whom it was for: Harry's ask, a week old
         // (D147) the confirm and the finished run said here, since job.12's narration no longer says them, and
         // the warehouse named: "Its own page" came straight after job.12's `max_num_clusters`. "proves the
         // change", so it keeps four lines at 390 wide (with "arrived" it took five and lay over the screen's last row)
-        note: "A teammate confirmed and the run finished, but only `dev-data-science`'s own page proves the change: Scaling max 3. Busy, it used 3 clusters, about $9.00 an hour, and the queue drained, as Priya asked.",
+        note: "A teammate confirmed and the run finished, but only `dev-data-science`'s own page proves the change: Scaling max 3. Busy, it used 3 clusters, about $9.00 an hour, and the queue drained, as Harry asked.",
         mood: "build",
         cam: "queue",
         camFrom: "yard",
@@ -466,8 +483,8 @@
         // (D112) "a new setting": Hard's first question here was a workspace's setting (H4), Normal's a warehouse's (F3).
         // (D147) H4 is no longer first, and it is a teammate's change to a setting the workspace has, not a new one
         // (D131) "Practice", never a second ticket: what the questions are about (F3 says the new setting)
-        // (D132) tied to the ask it practises: Priya's second
-        ticket: "questions on adding a new option, as you did for Priya.",
+        // (D132) tied to the ask it practises: Harry's second
+        ticket: "questions on adding a new option, as you did for Harry.",
       },
     ],
     update(s, o) {
@@ -572,8 +589,9 @@
             // (Version 12) a phone's one-line forms of ③ and the last row, so the seven rows still fit
             { t: "③ in the module's code: `databricks_sql_endpoint`", id: "m3", hot: step === 2, wide: false },
             { t: "④ under Argument reference: is it required? Its default?", id: "m4", hot: step === 3 },
-            { t: "⑤ the version your runs use, `v1.141.0`: a run's log names it", id: "ver-chip", hot: step >= 4, phone: false },
-            { t: "⑤ your runs' version, `v1.141.0`: in a run's log", id: "ver-chip", hot: step >= 4, wide: false },
+            // (D152) "a run prints it": a log is merge.3's word
+            { t: "⑤ the version your runs use, `v1.141.0`: a run prints it", id: "ver-chip", hot: step >= 4, phone: false },
+            { t: "⑤ your runs' version, `v1.141.0`: a run prints it", id: "ver-chip", hot: step >= 4, wide: false },
             // (Version 12, D51 point 2) the deck's own last row, dim, lit after the version row; its
             // row is there from the step's start, so a phone's docked screen never grows
             // (D65) a short window leaves this one out (Go deeper says it again)

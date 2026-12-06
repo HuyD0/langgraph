@@ -129,10 +129,11 @@
       // is for, and the situation and the three choices say all it turns on)
       // (D112) said as week one's, in the past: the card it stands on opens "A week later", so the two
       // asks no longer read as one day's. (D132) The ticket line that dated it ("week one: ...") is now the
-      // Practice line, so the lead says "In week one" itself, and names the team as Priya's: on the card
-      // the only team named before it was your own
+      // Practice line, so the lead says "In week one" itself, and names the team: on the card the only
+      // team named before it was your own. (D151) By its one name, the data science team, as the rest of
+      // the deck says it: "Harry's team" was a second name, and read as if the team were his
       // (two lines on a wide card, as it was: a third made a laptop's card scroll, which the layout audit refuses)
-      lead: "In week one, the `data-science` entry in __DECK_ENV_DEV__'s warehouses file made `dev-data-science`. Then Priya's team wanted the same one in prod.",
+      lead: "In week one, the `data-science` entry in __DECK_ENV_DEV__'s warehouses file made `dev-data-science`. Then the data science team wanted it in prod too.",
       q: "What do you change so prod gets one too?", options: ["An entry in prod's folder", "Prod's own runbook code", "Nothing: __DECK_ENV_DEV__'s entry does it"], answer: 0,
       why: "Each environment has its own folder in the __DECK_REPO_CONFIG_TITLE__, and all of them run the same runbook code. So prod gets its own warehouse from an entry in prod's folder.", clue: "Does prod read __DECK_ENV_DEV__'s folder?", term: "environment", replay: ["path.2", "path.5"] },
     // (D109) the owner's question, in C1.7's place (YAML's indentation: its skill, which check catches a
@@ -888,11 +889,14 @@
       { q: "I have a ticket for a team's entry. What are the steps?", at: "job.13",
         a: "The same stages your `data-science` entry met, from the ticket to the warehouse's own page.",
         go: [{ page: "checklist for a change" }] },
+      // (D152) each row's words, against the step that lights it: what stands before its codex word says why
       { q: "Which repo does this change go in, and in what order?", at: "job.2",
+        taughtLater: { "in what order": "Plain English, which comes first; job.12 teaches order, the rule behind it" },
         a: "A team's entry goes in the __DECK_REPO_CONFIG_TITLE__. A new option starts in the module, then the runbook code, then the entry.",
         go: [{ page: "how it connects" }, { step: "job.2", say: "Where a warehouse option lives" }] },
       { q: "Is my entry right?", at: "path.3",
         a: "Copy an entry that works, look up its keys and their rules, then run the config check yourself.",
+        taughtLater: { rules: "Plain English here, as on path.3, whose screen shows the two rules in their own words; job.5 teaches the word", "run the config check": "To run a check is to start it, plain English. A run on a stack, the noun, is taught at path.5" },
         go: [{ step: "path.3" }] },
       // (path.6's word: "what Terraform would add, change or destroy; its summary line counts them").
       // (D134) a `#` line names each thing, as H16 and H20 teach; the lines under it are its settings
@@ -933,6 +937,7 @@
       // (D141) where to try it yourself: each item of Practice (Deck.practice), its link shown once it is open
       { q: "Where can I practise what I learned?", at: "job.0",
         a: "In Practice, beside the book: each item opens when the story reaches it, and you can do it again any time.",
+        taughtLater: { "the story reaches it": "The plain verb, gets to; the codex's reach, taught at job.8, is how far a change goes" },
         go: [{ practice: "review-a-chapter" }, { practice: "trace-the-change" }, { practice: "a-ticket-of-your-own" }, { practice: "your-first-option" }] },
       // (D148) the last: what the deck cannot know about your team, on the page planted where your own
       // ticket ends ("Next: your team's reference.")
@@ -1071,12 +1076,16 @@
     // reads names only: a value outside its rule passes it (`size: Tiny`: FACTS-R8 section 13)
     { name: "The config check", at: "path.3",
       catches: "A misspelt key or broken indentation, before and on the pull request",
+      // (D152) reported and left: the row says where the check runs again, and path.4, next, teaches it
+      taughtLater: { "on the pull request": "The row says where the check runs again; path.4, the next step, teaches the pull request" },
       cant: "Judge a value, or what a change does: a rename's destroy passes it" },
     { name: "`terraform test`", at: "job.6",
-      catches: "The module's code breaking its rules, on a stand-in, before a release",
+      // (D152) "before it is used": a release is job.8's word, and the row is lit at job.6
+      catches: "The module's code breaking its rules, on a stand-in, before it is used",
       cant: "Show what real warehouses would change" },
     { name: "A teammate's review", at: "path.4",
-      catches: "What a second reader sees in the change and its plan",
+      // (D152) "its preview", as path.4 says it: a plan is path.6's word, and the row is lit at path.4
+      catches: "What a second reader sees in the change and its preview",
       cant: "Catch a line nobody reads: a missed destroy still merges" },
     { name: "Your branch's plan", at: "job.10",
       catches: "What your runbook code, and a moved module version, change in __DECK_ENV_DEV__",
@@ -1094,6 +1103,9 @@
   // (D149) the two checks it is true of, named: the page's other rows (a review, a plan, Confirm, the
   // warehouse's own page, drift detection) do not test how a change is written
   Deck.safetyNetNote = "The config check and the tests see how a change is written. A person reading its plan sees what it does.";
+  // (D153) shown from the step that teaches its last word, the tests (job.6; a plan is path.6's): it showed
+  // once any row was lit, so from path.3 on it spoke of tests and a plan not met yet. The build reads it here
+  Deck.safetyNetNoteAt = "job.6";
 
   // ---- (D131) the codex's "How it connects": the three repos, what each holds and who reads it, then
   // how far a change in each reaches. A page to come back to, planted by an event (STORY.md rule 7):
@@ -1120,10 +1132,12 @@
         read: "Each run copies in its code on `__DECK_BRANCH__`; no stack watches it." },
       { name: "__DECK_REPO_MODULE_TITLE__",
         holds: "The code that makes each warehouse, and the rules for its values.",
+        taughtLater: { rules: "Plain English here, as on path.3, whose screen shows the two rules in their own words; job.5 teaches the word" },
         read: "The runbook code, at the version it asks for: a fixed copy." },
     ],
     reach: [
-      { what: "A config entry", at: "path.6", t: "Reaches one environment: the one whose folder it is in." },
+      { what: "A config entry", at: "path.6", t: "Reaches one environment: the one whose folder it is in.",
+        taughtLater: { reaches: "The plain verb, gets to; job.8 teaches reach, how far a change goes, where all three rows are lit" } },
       { what: "A runbook merge", at: "job.8", t: "Reaches every environment, at its next run, prod too." },
       { what: "A module release", at: "job.8", t: "Reaches no one until the runbook code asks for it; then each environment at its next run." },
     ],
@@ -1159,6 +1173,7 @@
   Deck.planSymbols = {
     at: "path.6",
     lead: "A symbol at a line's start says what happens: on a `resource` line, to the whole thing; on a setting line, to that one value. A setting with no symbol keeps its value.",
+    taughtLater: { resource: "Quoted from the plan, as path.6's narration quotes it, where it says the line is the new warehouse; job.3 teaches the word" },
     resource: [
       { mark: "+", at: "path.6", t: "Terraform will make it: it does not exist yet." },
       { mark: "~", at: "job.12", t: "Terraform will change it in place: the same warehouse stays, and only the settings marked under it change." },
@@ -1213,6 +1228,8 @@
         log: "“validation rule at .terraform/modules/…” is the module's, even on main.tf." },
       { id: "state", name: "State", zone: "track",
         what: "What Terraform already tracks: a renamed entry, drift, a locked record.",
+        // (D152) reported and left: the page is planted on Monday with the whole week's layers
+        taughtLater: { drift: "One of the week's problems, named on the page planted on Monday; manual.0, on Tuesday, teaches it where it happens" },
         log: "“Error acquiring the state lock” is the state." },
       { id: "cloud", name: "Provider and cloud", zone: "databricks",
         what: "Databricks and Azure: access, limits and their own errors.",

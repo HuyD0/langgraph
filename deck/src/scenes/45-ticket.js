@@ -100,7 +100,7 @@
           // a label, quieter than the main quest's blue: this ticket is practice, not a third main ticket
           quest: "A ticket of your own.",
           // who asks, and why now: the week on call's side quest (each warehouse tagged with its name)
-          youll: "Since last week's tags, the cost report names each warehouse; `dev-shared` mixes many teams' costs. Sam, who leads the reports team, wants their own.",
+          youll: "Since last week's tags, the cost report names each warehouse; `dev-shared` mixes many teams' costs. Sam, from the reports team, wants their own.",
           ask: "The ticket: `dev-reports` in __DECK_ENV_DEV__, size `2X-Small`, stopping after 10 idle minutes.",
           // why the practice, then how it differs: less help than the chapters
           how: "You've watched each stage; now you do them. Nothing glows or says the next move until you ask for a clue.",

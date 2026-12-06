@@ -866,7 +866,10 @@ SC.diff = function (o) {
 //            (D109) a check may name the capture its output line is taken from, `source`: chapter
 //            1's pull request prints what the check printed then ("check-config-entry-pass": two
 //            warehouse keys), not what it prints after chapter 2's option
-//   spacelift  null: no proposed run (only the config repo's pull requests get one)
+//   spacelift  null: no proposed run (only the config repo's pull requests get one). Its row is named
+//            "Spacelift: proposed run"; `name` names it otherwise (D152: path.4's "Spacelift: preview",
+//            before a run is taught). `namePhone`: a phone's one-line form, its name with no stack
+//            name before it (D153: path.4's, a step before a stack is taught)
 //   Part names for `phone`: title, meta, path, del, diff, check, out, spacelift, review, merge.
 //   (Version 7)
 //   open     "wait" | "pressed": the pull request is not opened yet (path.3's move): the title row
@@ -925,7 +928,7 @@ SC.pullRequest = function (o) {
     }
   });
   const sp = o.spacelift === undefined ? (ownRepo ? { state: "No changes", dim: true } : null) : o.spacelift;
-  if (sp) rows.push({ row: "check", lead: W.stack, name: "Spacelift: proposed run", state: sp.state || "No changes", dim: sp.dim, mistake: sp.mistake, hot: sp.hot, id: "spacelift", _part: "spacelift" });
+  if (sp) rows.push({ row: "check", lead: W.stack, name: sp.name || "Spacelift: proposed run", state: sp.state || "No changes", dim: sp.dim, mistake: sp.mistake, hot: sp.hot, id: "spacelift", _part: "spacelift" });
   if (o.review !== null) {
     const r = o.review || "waiting";
     rows.push({ row: "who", who: o.reviewer || "a teammate", t: r === "reviewed" ? "" : "review", done: { t: r, kind: r === "reviewed" ? "pass" : "" }, sep: !checks.length && !sp ? true : undefined, id: "review", _part: "review" });
@@ -947,6 +950,7 @@ SC.pullRequest = function (o) {
   let phone = pick(rows, names);
   // a check's phone name (the overview's "config check": the check's own name is wide only)
   phone = phone.map((r) => {
+    if (r._part === "spacelift" && sp.namePhone) return Object.assign({}, r, { name: sp.namePhone, lead: undefined });
     const c = r._part === "check" && checks[r.id === "check" ? 0 : +String(r.id).slice(6)];
     return c && c.namePhone ? Object.assign({}, r, { name: c.namePhone }) : r;
   });

@@ -141,7 +141,8 @@ D.zones = {
     mark: { o: "M4 16 A12 12 0 1 0 28 16 A12 12 0 1 0 4 16 Z", i: "M9.5 16 A6.5 6.5 0 1 0 22.5 16 A6.5 6.5 0 1 0 9.5 16 Z", dots: [[16, 16, 1.8]] },
   },
   azure: {
-    name: "Azure", sub: "under the workspace · holds state", mood: "azure", top: 0.36,
+    // (D152) "Terraform's record": path.1 shows this sign, and the record's name, state, is path.8's word
+    name: "Azure", sub: "under the workspace · holds Terraform's record", mood: "azure", top: 0.36,
     ink: "#5ea0ef", edge: "#0078d4", ground: "#0e1726", groundLit: "#17253d", pool: "#50e6ff",
     mark: { o: "M7 9 H25 V17 H29 V26 H3 V17 H7 Z", i: "M8 24.5 L12.5 19 M15 24.5 L19.5 19 M22 24.5 L26.5 19", dots: [] },
   },

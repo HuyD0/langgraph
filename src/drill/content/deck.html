@@ -7461,7 +7461,8 @@ D.zones = {
     mark: { o: "M4 16 A12 12 0 1 0 28 16 A12 12 0 1 0 4 16 Z", i: "M9.5 16 A6.5 6.5 0 1 0 22.5 16 A6.5 6.5 0 1 0 9.5 16 Z", dots: [[16, 16, 1.8]] },
   },
   azure: {
-    name: "Azure", sub: "under the workspace · holds state", mood: "azure", top: 0.36,
+    // (D152) "Terraform's record": path.1 shows this sign, and the record's name, state, is path.8's word
+    name: "Azure", sub: "under the workspace · holds Terraform's record", mood: "azure", top: 0.36,
     ink: "#5ea0ef", edge: "#0078d4", ground: "#0e1726", groundLit: "#17253d", pool: "#50e6ff",
     mark: { o: "M7 9 H25 V17 H29 V26 H3 V17 H7 Z", i: "M8 24.5 L12.5 19 M15 24.5 L19.5 19 M22 24.5 L26.5 19", dots: [] },
   },
@@ -7854,6 +7855,20 @@ D.platformLayout.CAMS = {
 //     scenes: story scenes in deck order (detail scenes are skipped). n is the term's place in
 //     the list, from 1. problems: a term with no word or no meaning, a meaning over 120
 //     characters, the same word taught twice.
+//
+// 2b. (D152) Taught before used: a codex word a learner reads on a step is taught at that step or before.
+//
+//   Deck.codexFinder(scenes) -> { words: [{ word, at, index }], find(text) }
+//     at: "scene.step" where the word is taught; index: that step's place in Deck.stepList(scenes)
+//     find(text) -> [{ word, at, index, found, from, to }]: every codex word in the text, matched
+//     whole, never inside a name (`stack-types`, `max_clusters`, `dev-shared`), with its plural and
+//     verb forms (stacks, runs, ran, planned, applies), the longest first and never two over the
+//     same letters: "proposed run" is one word, and "module repo" is not "module"
+//   Deck.taughtLater(o) -> [{ says, why }]: a step's (or a term's) words that may stand before their
+//     codex word is taught, lower-cased:  taughtLater: { "<the words as written>": "<why they can stand>" }
+//   Deck.allowedBy(hit, text, allows) -> the allowance whose words, in the text, hold the hit, or null
+//   The build reads a step's data, its update()'s words and the codex's meanings with these; the
+//   layout audit (tools/audit.mjs, rule "taught") reads what the page draws.
 
 const ZONES = ["github", "spacelift", "azure", "databricks"];
 const DEFAULT_PARTS = [
@@ -7966,6 +7981,71 @@ Deck.termList = function (scenes) {
     });
   }
   return { list, problems };
+};
+
+// ---- 2b. (D152) taught before used ----
+const IRREGULAR = { run: ["ran"] };
+// a codex word's forms: its last word as a plural or a verb; "Confirm and Discard" is each of the two
+// too, and "your branch's plan" is "branch's plan" too
+const formsOf = (word) => {
+  const out = new Set();
+  const whole = word.toLowerCase().replace(/`/g, "").replace(/\s+/g, " ").trim();
+  const cores = [whole, whole.replace(/^(?:a|an|the|your) /, "")].concat(whole.indexOf(" and ") > 0 ? whole.split(" and ") : []);
+  for (const core of cores) {
+    out.add(core);
+    const m = /^(.*?)([a-z]+)$/.exec(core);
+    if (!m) continue;
+    const head = m[1], l = m[2];
+    const add = (t) => out.add(head + t);
+    if (/[^aeiou]y$/.test(l)) {
+      add(l.slice(0, -1) + "ies");
+      add(l.slice(0, -1) + "ied");
+      add(l + "ing");
+    } else if (/(?:s|x|z|ch|sh)$/.test(l)) {
+      add(l + "es");
+      add(l + "ed");
+      add(l + "ing");
+      if (/[^s]s$/.test(l)) add(l.slice(0, -1)); // "unexpected lines": one line too
+    } else {
+      // run -> running, plan -> planned, tag -> tagged: one vowel, then one last consonant
+      const stem = /e$/.test(l) ? l.slice(0, -1) : /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(l) ? l + l.slice(-1) : l;
+      add(l + "s");
+      add(stem + "ed");
+      add(stem + "ing");
+    }
+    for (const t of IRREGULAR[l] || []) add(t);
+  }
+  return Array.from(out);
+};
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[\\s\\u00a0]+");
+Deck.codexFinder = function (scenes) {
+  const steps = Deck.stepList(scenes);
+  const words = Deck.termList(scenes).list.map((t) => {
+    const at = t.scene + "." + t.step;
+    const forms = formsOf(t.word).sort((a, b) => b.length - a.length);
+    // never inside a name: no letter, digit, _, - or / on either side (a "." only after it: the end of a sentence)
+    const re = new RegExp("(?<![\\p{L}\\p{N}_/.-])(?:" + forms.map(escRe).join("|") + ")(?![\\p{L}\\p{N}_/-])", "giu");
+    return { word: t.word, at, index: steps.findIndex((s) => s.scene + "." + s.beat === at), re };
+  });
+  const find = (text) => {
+    const all = [];
+    for (const w of words) {
+      w.re.lastIndex = 0;
+      for (let m = w.re.exec(text); m; m = w.re.exec(text)) all.push({ word: w.word, at: w.at, index: w.index, found: m[0], from: m.index, to: m.index + m[0].length });
+    }
+    all.sort((a, b) => b.to - b.from - (a.to - a.from) || a.from - b.from);
+    const kept = [];
+    for (const h of all) if (!kept.some((k) => h.from < k.to && k.from < h.to)) kept.push(h);
+    return kept.sort((a, b) => a.from - b.from);
+  };
+  return { words: words.map((w) => ({ word: w.word, at: w.at, index: w.index })), find };
+};
+Deck.taughtLater = (o) => (o && o.taughtLater && typeof o.taughtLater === "object" ? Object.keys(o.taughtLater).map((k) => ({ says: k.toLowerCase().replace(/\s+/g, " ").trim(), why: o.taughtLater[k] })) : []);
+Deck.allowedBy = function (hit, text, allows) {
+  const low = text.toLowerCase();
+  for (const a of allows || [])
+    for (let k = low.indexOf(a.says); k >= 0; k = low.indexOf(a.says, k + 1)) if (k <= hit.from && hit.to <= k + a.says.length) return a;
+  return null;
 };
 
 // ---- 3. Goals, cards and minutes (Version 7: design/ROUND8-V7-PLAN.md 2.1 to 2.4, 3.1) ----------
@@ -16277,7 +16357,10 @@ SC.diff = function (o) {
 //            (D109) a check may name the capture its output line is taken from, `source`: chapter
 //            1's pull request prints what the check printed then ("check-config-entry-pass": two
 //            warehouse keys), not what it prints after chapter 2's option
-//   spacelift  null: no proposed run (only the config repo's pull requests get one)
+//   spacelift  null: no proposed run (only the config repo's pull requests get one). Its row is named
+//            "Spacelift: proposed run"; `name` names it otherwise (D152: path.4's "Spacelift: preview",
+//            before a run is taught). `namePhone`: a phone's one-line form, its name with no stack
+//            name before it (D153: path.4's, a step before a stack is taught)
 //   Part names for `phone`: title, meta, path, del, diff, check, out, spacelift, review, merge.
 //   (Version 7)
 //   open     "wait" | "pressed": the pull request is not opened yet (path.3's move): the title row
@@ -16336,7 +16419,7 @@ SC.pullRequest = function (o) {
     }
   });
   const sp = o.spacelift === undefined ? (ownRepo ? { state: "No changes", dim: true } : null) : o.spacelift;
-  if (sp) rows.push({ row: "check", lead: W.stack, name: "Spacelift: proposed run", state: sp.state || "No changes", dim: sp.dim, mistake: sp.mistake, hot: sp.hot, id: "spacelift", _part: "spacelift" });
+  if (sp) rows.push({ row: "check", lead: W.stack, name: sp.name || "Spacelift: proposed run", state: sp.state || "No changes", dim: sp.dim, mistake: sp.mistake, hot: sp.hot, id: "spacelift", _part: "spacelift" });
   if (o.review !== null) {
     const r = o.review || "waiting";
     rows.push({ row: "who", who: o.reviewer || "a teammate", t: r === "reviewed" ? "" : "review", done: { t: r, kind: r === "reviewed" ? "pass" : "" }, sep: !checks.length && !sp ? true : undefined, id: "review", _part: "review" });
@@ -16358,6 +16441,7 @@ SC.pullRequest = function (o) {
   let phone = pick(rows, names);
   // a check's phone name (the overview's "config check": the check's own name is wide only)
   phone = phone.map((r) => {
+    if (r._part === "spacelift" && sp.namePhone) return Object.assign({}, r, { name: sp.namePhone, lead: undefined });
     const c = r._part === "check" && checks[r.id === "check" ? 0 : +String(r.id).slice(6)];
     return c && c.namePhone ? Object.assign({}, r, { name: c.namePhone }) : r;
   });
@@ -19747,7 +19831,7 @@ function toolCardsHtml(n) {
 // (D107) the safety net: under the tool cards, every check a change meets, in that order, one row each:
 // what it catches and what it cannot. A row is lit once its step (`at`) is met, as a term is; until
 // then only its name and "Not met yet". Under the rows, the one idea they add up to (once the first
-// row is lit). The questions of the kind "Which check catches it" rest on it, and a question whose
+// row is lit and its own step, Deck.safetyNetNoteAt, is met: D153). The questions of the kind "Which check catches it" rest on it, and a question whose
 // term is "the safety net" opens the codex here (openTermAt)
 function safetyNetHtml(n) {
   const rows = Array.isArray(D.safetyNet) ? D.safetyNet : [];
@@ -19763,7 +19847,8 @@ function safetyNetHtml(n) {
       )
       .join("") +
     "</ol>" +
-    (D.safetyNetNote && rows.some((r) => met(r.at)) ? '<p class="sn-note">' + rich(D.safetyNetNote) + "</p>" : "")
+    // (D153) from its own step (Deck.safetyNetNoteAt), where the last word it uses is taught
+    (D.safetyNetNote && rows.some((r) => met(r.at)) && met(D.safetyNetNoteAt) ? '<p class="sn-note">' + rich(D.safetyNetNote) + "</p>" : "")
   );
 }
 // (D131) "How it connects": the three repos, what each holds and who reads it, then how far a change
@@ -21477,7 +21562,9 @@ UI.show = function (sc, b, o) {
     const STOP = { github: 1, spacelift: 2, azure: 3, databricks: 3 };
     const spec = detail || beat.card ? false : beat.path3 !== undefined ? beat.path3 : STOP[zid] ? [STOP[zid]] : false;
     const lit = spec === "all" ? [1, 2, 3] : Array.isArray(spec) ? spec : [];
-    const W3 = [["GitHub", "the file"], ["Spacelift", "the run"], ["Databricks", "the warehouse"]];
+    // (D152) Spacelift's stop by what works there, Terraform (path.1's word): the line stands from path.1 on,
+    // and a run is path.5's word
+    const W3 = [["GitHub", "the file"], ["Spacelift", "Terraform"], ["Databricks", "the warehouse"]];
     p3.innerHTML = W3.map((w, i) => {
       const on = lit.indexOf(i + 1) >= 0;
       // the whole stop once, for a screen reader; the pill's parts are drawing only
@@ -27378,10 +27465,11 @@ Deck.parts.spirit = function (kit) {
       // is for, and the situation and the three choices say all it turns on)
       // (D112) said as week one's, in the past: the card it stands on opens "A week later", so the two
       // asks no longer read as one day's. (D132) The ticket line that dated it ("week one: ...") is now the
-      // Practice line, so the lead says "In week one" itself, and names the team as Priya's: on the card
-      // the only team named before it was your own
+      // Practice line, so the lead says "In week one" itself, and names the team: on the card the only
+      // team named before it was your own. (D151) By its one name, the data science team, as the rest of
+      // the deck says it: "Harry's team" was a second name, and read as if the team were his
       // (two lines on a wide card, as it was: a third made a laptop's card scroll, which the layout audit refuses)
-      lead: "In week one, the `data-science` entry in dev's warehouses file made `dev-data-science`. Then Priya's team wanted the same one in prod.",
+      lead: "In week one, the `data-science` entry in dev's warehouses file made `dev-data-science`. Then the data science team wanted it in prod too.",
       q: "What do you change so prod gets one too?", options: ["An entry in prod's folder", "Prod's own runbook code", "Nothing: dev's entry does it"], answer: 0,
       why: "Each environment has its own folder in the config repo, and all of them run the same runbook code. So prod gets its own warehouse from an entry in prod's folder.", clue: "Does prod read dev's folder?", term: "environment", replay: ["path.2", "path.5"] },
     // (D109) the owner's question, in C1.7's place (YAML's indentation: its skill, which check catches a
@@ -28137,11 +28225,14 @@ Deck.parts.spirit = function (kit) {
       { q: "I have a ticket for a team's entry. What are the steps?", at: "job.13",
         a: "The same stages your `data-science` entry met, from the ticket to the warehouse's own page.",
         go: [{ page: "checklist for a change" }] },
+      // (D152) each row's words, against the step that lights it: what stands before its codex word says why
       { q: "Which repo does this change go in, and in what order?", at: "job.2",
+        taughtLater: { "in what order": "Plain English, which comes first; job.12 teaches order, the rule behind it" },
         a: "A team's entry goes in the config repo. A new option starts in the module, then the runbook code, then the entry.",
         go: [{ page: "how it connects" }, { step: "job.2", say: "Where a warehouse option lives" }] },
       { q: "Is my entry right?", at: "path.3",
         a: "Copy an entry that works, look up its keys and their rules, then run the config check yourself.",
+        taughtLater: { rules: "Plain English here, as on path.3, whose screen shows the two rules in their own words; job.5 teaches the word", "run the config check": "To run a check is to start it, plain English. A run on a stack, the noun, is taught at path.5" },
         go: [{ step: "path.3" }] },
       // (path.6's word: "what Terraform would add, change or destroy; its summary line counts them").
       // (D134) a `#` line names each thing, as H16 and H20 teach; the lines under it are its settings
@@ -28182,6 +28273,7 @@ Deck.parts.spirit = function (kit) {
       // (D141) where to try it yourself: each item of Practice (Deck.practice), its link shown once it is open
       { q: "Where can I practise what I learned?", at: "job.0",
         a: "In Practice, beside the book: each item opens when the story reaches it, and you can do it again any time.",
+        taughtLater: { "the story reaches it": "The plain verb, gets to; the codex's reach, taught at job.8, is how far a change goes" },
         go: [{ practice: "review-a-chapter" }, { practice: "trace-the-change" }, { practice: "a-ticket-of-your-own" }, { practice: "your-first-option" }] },
       // (D148) the last: what the deck cannot know about your team, on the page planted where your own
       // ticket ends ("Next: your team's reference.")
@@ -28320,12 +28412,16 @@ Deck.parts.spirit = function (kit) {
     // reads names only: a value outside its rule passes it (`size: Tiny`: FACTS-R8 section 13)
     { name: "The config check", at: "path.3",
       catches: "A misspelt key or broken indentation, before and on the pull request",
+      // (D152) reported and left: the row says where the check runs again, and path.4, next, teaches it
+      taughtLater: { "on the pull request": "The row says where the check runs again; path.4, the next step, teaches the pull request" },
       cant: "Judge a value, or what a change does: a rename's destroy passes it" },
     { name: "`terraform test`", at: "job.6",
-      catches: "The module's code breaking its rules, on a stand-in, before a release",
+      // (D152) "before it is used": a release is job.8's word, and the row is lit at job.6
+      catches: "The module's code breaking its rules, on a stand-in, before it is used",
       cant: "Show what real warehouses would change" },
     { name: "A teammate's review", at: "path.4",
-      catches: "What a second reader sees in the change and its plan",
+      // (D152) "its preview", as path.4 says it: a plan is path.6's word, and the row is lit at path.4
+      catches: "What a second reader sees in the change and its preview",
       cant: "Catch a line nobody reads: a missed destroy still merges" },
     { name: "Your branch's plan", at: "job.10",
       catches: "What your runbook code, and a moved module version, change in dev",
@@ -28343,6 +28439,9 @@ Deck.parts.spirit = function (kit) {
   // (D149) the two checks it is true of, named: the page's other rows (a review, a plan, Confirm, the
   // warehouse's own page, drift detection) do not test how a change is written
   Deck.safetyNetNote = "The config check and the tests see how a change is written. A person reading its plan sees what it does.";
+  // (D153) shown from the step that teaches its last word, the tests (job.6; a plan is path.6's): it showed
+  // once any row was lit, so from path.3 on it spoke of tests and a plan not met yet. The build reads it here
+  Deck.safetyNetNoteAt = "job.6";
 
   // ---- (D131) the codex's "How it connects": the three repos, what each holds and who reads it, then
   // how far a change in each reaches. A page to come back to, planted by an event (STORY.md rule 7):
@@ -28369,10 +28468,12 @@ Deck.parts.spirit = function (kit) {
         read: "Each run copies in its code on `main`; no stack watches it." },
       { name: "module repo",
         holds: "The code that makes each warehouse, and the rules for its values.",
+        taughtLater: { rules: "Plain English here, as on path.3, whose screen shows the two rules in their own words; job.5 teaches the word" },
         read: "The runbook code, at the version it asks for: a fixed copy." },
     ],
     reach: [
-      { what: "A config entry", at: "path.6", t: "Reaches one environment: the one whose folder it is in." },
+      { what: "A config entry", at: "path.6", t: "Reaches one environment: the one whose folder it is in.",
+        taughtLater: { reaches: "The plain verb, gets to; job.8 teaches reach, how far a change goes, where all three rows are lit" } },
       { what: "A runbook merge", at: "job.8", t: "Reaches every environment, at its next run, prod too." },
       { what: "A module release", at: "job.8", t: "Reaches no one until the runbook code asks for it; then each environment at its next run." },
     ],
@@ -28408,6 +28509,7 @@ Deck.parts.spirit = function (kit) {
   Deck.planSymbols = {
     at: "path.6",
     lead: "A symbol at a line's start says what happens: on a `resource` line, to the whole thing; on a setting line, to that one value. A setting with no symbol keeps its value.",
+    taughtLater: { resource: "Quoted from the plan, as path.6's narration quotes it, where it says the line is the new warehouse; job.3 teaches the word" },
     resource: [
       { mark: "+", at: "path.6", t: "Terraform will make it: it does not exist yet." },
       { mark: "~", at: "job.12", t: "Terraform will change it in place: the same warehouse stays, and only the settings marked under it change." },
@@ -28462,6 +28564,8 @@ Deck.parts.spirit = function (kit) {
         log: "“validation rule at .terraform/modules/…” is the module's, even on main.tf." },
       { id: "state", name: "State", zone: "track",
         what: "What Terraform already tracks: a renamed entry, drift, a locked record.",
+        // (D152) reported and left: the page is planted on Monday with the whole week's layers
+        taughtLater: { drift: "One of the week's problems, named on the page planted on Monday; manual.0, on Tuesday, teaches it where it happens" },
         log: "“Error acquiring the state lock” is the state." },
       { id: "cloud", name: "Provider and cloud", zone: "databricks",
         what: "Databricks and Azure: access, limits and their own errors.",
@@ -32867,17 +32971,27 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           word: "SQL warehouse",
           means: "compute that answers a team's SQL queries, on one or more clusters (groups of machines)",
         },
+        // (D152) the mission card says what is to come, so it uses words the codex teaches later; each one
+        // here is plain English, or the line says what it means
+        taughtLater: {
+          "sets up and runs what they use": "Runs is plain English here: looks after. A run on a stack, the noun, is taught at path.5",
+          "add an option so it can add clusters": "The sentence says what the option is for, adding clusters; job.1 teaches the word",
+          "a new option teams can ask for": "The goal's line says what the option is, something teams can ask for; job.1 teaches the word",
+          "test it before they use it": "Plain English here, try it out first; job.6 teaches a test, and why it matters",
+          "a failed run": "A goal the deck will teach, said on the card that lists them all; a run is taught at path.5, long before chapter 3",
+          "a warehouse · running": "Running is the warehouse's own state in Databricks, shown on its name: it is on",
+        },
         card: {
           kind: "mission",
           header: "YOUR MISSION",
           title: "You've joined the AI/ML platform team.",
           rows: [
             "Teams use Databricks to query data and build models. Your team sets up and runs what they use, like SQL warehouses (compute that answers a team's SQL queries), and changes it only through code.",
-            // (D132) the second ticket is Priya's second ask, a week later (chapter 2's card); "in three places"
+            // (D132) the second ticket is Harry's second ask, a week later (chapter 2's card); "in three places"
             // meant the three repos, while the tour's "three places" are GitHub, Spacelift and Databricks
             // (D139) and the last part: a ticket of your own, done yourself (45-ticket.js). (D140) Named, and
             // apart from the main quest's two: "Last, one is all yours." had no noun and read as a third of the two
-            "**Your main quest, two tickets.** First, Priya, who leads data science, asks for a SQL warehouse. Second, a week later, she finds it slow when busy: you add an option so it can add clusters (more groups of machines). After those two, a ticket of your own.",
+            "**Your main quest, two tickets.** First, Harry, a data scientist, asks for a SQL warehouse. Second, a week later, he finds it slow when busy: you add an option so it can add clusters (more groups of machines). After those two, a ticket of your own.",
           ],
           lead: "**By the end you'll know**",
           how: "Tap Next or swipe to go on. When something glows, tap it. ⊕ marks an optional extra.",
@@ -32994,10 +33108,10 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           kind: "chapter",
           goal: 1,
           title: "From a file to a warehouse",
-          // (D131) the main quest's first ticket, and who asked: Priya, named on the mission card
+          // (D131) the main quest's first ticket, and who asked: Harry, named on the mission card (D150)
           // (D132) the label "Main quest, ticket 1." is the page's (quest: true), so the line keeps to 150
           quest: true,
-          youll: "Priya asked for a SQL warehouse for data science. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
+          youll: "Harry asked for a SQL warehouse for data science. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
         },
       },
       {
@@ -33007,7 +33121,12 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // (D149) "a click", not "a UI click": the word UI is not met before manual.0
         caption: "In files, a change is reviewed before it happens; a click is not.",
         path3: "all", // (D65) the map: all three stops lit, as the floor names them
-        note: "A tool, Terraform, makes Databricks match the files: infrastructure as code. A change starts in GitHub, runs in Spacelift, ends in Databricks.",
+        // (D152) "goes through Spacelift": it said "runs in Spacelift", and a run is path.5's word
+        note: "A tool, Terraform, makes Databricks match the files: infrastructure as code. A change starts in GitHub, goes through Spacelift, ends in Databricks.",
+        // (D152) the district's sign and the map's label say "Terraform runs here": the verb, plain English
+        taughtLater: {
+          "Terraform runs here": "The verb, plain English: Terraform does its work here. A run, the noun, is taught at path.5",
+        },
         mood: "survey",
         cam: "road",
         camFrom: "start",
@@ -33018,8 +33137,10 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           means: "files list what should exist, and a tool, Terraform, creates, changes or deletes things to match",
         }, {
           // (D106) the model on this step names it: each environment's own space in Databricks
+          // (D152) without "environment", path.2's word
+          // (D153) and without UAT, which path.2's "environment" spells out the next step: one a stage
           word: "workspace",
-          means: "one environment's own Databricks space, where its warehouses, notebooks and jobs live. Its users and the data its teams query are managed outside it",
+          means: "a Databricks space for warehouses, notebooks and jobs, one for each stage of the work. Its users and the data its teams query are managed outside it",
         }],
       },
       {
@@ -33029,7 +33150,8 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         map: ["go config"], // the minimap (34-map.js, D54)
         caption: "YAML: plain values, no code. Its indentation is the structure.",
         // (D77) YAML's indentation, said early: it is the structure, and what catches a slip
-        note: "The config repo says what each environment has, in YAML. Indentation is its structure: the entry sits two spaces under `warehouses:`, its values two more. One space off breaks the file; the config check names the line.",
+        // (D152) "a check names the line": the config check is path.3's, where you first run it
+        note: "The config repo says what each environment has, in YAML. Indentation is its structure: the entry sits two spaces under `warehouses:`, its values two more. One space off breaks the file; a check names the line.",
         mood: "desk",
         cam: "deskRepo",
         zone: "github",
@@ -33038,8 +33160,12 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           word: "config repo",
           means: "the repo whose files say what each environment, such as dev, should have",
         }, {
+          // (D152) "its own stacks" gave way: a stack is path.5's word, and its meaning says "one environment"
           word: "environment",
-          means: "dev, UAT (user acceptance testing) or prod: each has its own folder of config files, its own stacks and its own Databricks workspace",
+          means: "dev, UAT (user acceptance testing) or prod: each has its own folder of config files and its own Databricks workspace",
+          taughtLater: {
+            "user acceptance testing": "The name UAT stands for, said once; a test, taught at job.6, is another thing",
+          },
         }, {
           word: "YAML",
           means: "a plain text format for values, like `size: 2X-Small`; no code",
@@ -33080,6 +33206,13 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // (the first sentence is the three moves, as it was: a phone shows it alone. What the check cannot do
         // is on the check's own screen: it reads names only, a wrong value passes it, the plan refuses it)
         note: "Copy an entry that works, look up its keys and their rules, then run the config check. Keys are in the runbook repo's `config.tf`; rules, in the module repo's `variables.tf`, at the version in use.",
+        // (D152) the words this step uses before the codex teaches them, each said plainly here
+        taughtLater: {
+          rules: "Plain English here, and the screen shows the two rules in their own words (size must be one of ...); job.5 teaches the word where you write one",
+          "run the config check": "To run a check is to start it, plain English. A run on a stack, the noun, is taught at path.5",
+          "your check runs": "The check starts, plain English. A run on a stack, the noun, is taught at path.5",
+          "it runs again": "The check starts again, plain English. A run on a stack, the noun, is taught at path.5",
+        },
         mood: "desk",
         cam: "lookup",
         zone: "github",
@@ -33089,8 +33222,9 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           // (D116) one verb for each repo: this one's code reads an entry and hands it on, the module
           // repo's makes the warehouse (it read "says how each thing is made", beside "makes each
           // warehouse": a newcomer could not say which of the two repos makes one)
+          // (D152) "uses the same code": it said "runs", and a run is path.5's word
           word: "runbook repo",
-          means: "the repo whose code reads each entry and hands it on to be made; every environment, prod included, runs the same code, so a team writes only an entry",
+          means: "the repo whose code reads each entry and hands it on to be made; every environment, prod included, uses the same code, so a team writes only an entry",
         }, {
           // (D110) here, where the caption first names it (it was job.2's, two steps after chapter 1's
           // card offers it as an answer). Said without "module", which job.2 still teaches
@@ -33101,13 +33235,21 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           word: "module repo",
           // (D118) and what a version is, once, before path.3's and path.5's notes use the word
           means: "the repo whose code makes each warehouse and holds the rules for its values. Runbook code uses one fixed, numbered copy of it: a version",
+          taughtLater: {
+            rules: "Plain English here: what values each key may have, shown on this step's screen in the rules' own words; job.5 teaches the word",
+          },
         }, {
           word: "key",
           means: "the name before the colon in a YAML line, like `size`. The runbook code names each key an entry may use, and its value when an entry has none",
         }, {
           // (D109) here, where you first run it; it was path.4's (the pull request runs it again)
+          // (D152) "each change sent for review": a pull request is path.4's word
           word: "config check",
-          means: "a check that every key, like `size`, is one the runbook code reads; you can run it yourself, and it runs on each config pull request",
+          means: "a check that every key, like `size`, is one the runbook code reads; run it yourself, and it runs by itself on each config change sent for review",
+          taughtLater: {
+            "run it yourself": "To run a check is to start it, plain English. A run on a stack, the noun, is taught at path.5",
+            "it runs by itself": "The check starts by itself, plain English. A run on a stack, the noun, is taught at path.5",
+          },
         }],
         // (D110) the done line says what the tap did, and that the check is still to come: it shows
         // from the tap on, seconds before the check is on the screen ("The check passes." stood here
@@ -33123,11 +33265,20 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         words: "The `data-science` entry is checked, reviewed and merged.",
         objective: "Watch: a pull request, checked then merged",
         // (D121) why a pull request and a review, before how
-        caption: "Checks and a teammate's review catch a slip before the stacks run it.",
+        // (D152) the owner, 2026-12-05, at "before the stacks run it": "How would they even know what this
+        // means at this point? Runs a stack?" A stack and a run are path.5's words: the caption says what the
+        // checks come before in the words met so far
+        caption: "Checks and a teammate's review catch a slip before Databricks changes.",
         map: ["go main"], // the minimap (34-map.js, D54)
         // (D106) pull request, branch, merge and `main` said before they are used
         // (D109) the config check was run by you one step before: here it runs again, and the plan is the last check
-        note: "A pull request asks to merge your branch into `main`, the branch the stacks run from. The config check runs again, and a proposed run shows the plan: `1 to add`. A teammate reviews, then you merge.",
+        // (D152) said for a learner who has met files, the entry, the config check and the pull request:
+        // `main` by what it is for (path.1's "Terraform makes Databricks match the files"), and the preview
+        // by what it shows. path.6, where a plan is taught (a run at path.5), names it: a proposed run's plan
+        note: "A pull request asks to merge your branch into `main`, the branch Databricks is made to match. The config check runs again, and a preview shows what would change: one warehouse to add. A teammate reviews, then you merge.",
+        taughtLater: {
+          "the config check runs again": "The check starts again, plain English. A run on a stack, the noun, is taught at path.5",
+        },
         mood: "github",
         cam: "deskMain",
         zone: "github",
@@ -33135,18 +33286,21 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         term: [{
           word: "pull request",
           means: "a request to merge a branch's changes into `main`; checks run on it and a teammate reviews it first",
+          taughtLater: {
+            "checks run on it": "Checks start on it, plain English. A run on a stack, the noun, is taught at path.5",
+          },
         }, {
+          // (D152) `main` by what it is for, as the narration says it: a stack is path.5's word
+          // (D153) and where that is true: the config repo's (job.8 merges the module repo's, and nothing changes)
           word: "branch",
-          means: "your own copy of a repo's files to change; `main` is the branch the stacks run from",
+          means: "your own copy of a repo's files to change; in the config repo, `main` is the branch Databricks is made to match",
         }, {
           word: "merge",
           means: "joining a branch's changes into `main`, after its checks pass and a teammate reviews it. Wait for both: GitHub can let you merge sooner",
-        }, {
-          word: "proposed run",
-          means: "the plan-only run a pull request gets; anyone with Spacelift access can open it. Its green tick means the plan ran, even if it destroys something",
         }],
+        // (D152) "proposed run" is path.6's word now, where a plan is taught; here it is the preview
         explore: {
-          "cell.spacelift": "Its plan says `1 to add`, your warehouse. Anyone with Spacelift access can open it.",
+          "cell.spacelift": "Spacelift's preview: `1 to add`, your warehouse. Anyone with Spacelift access can open it.",
         },
       },
       {
@@ -33171,13 +33325,19 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // (D131) and the codex's "How it connects" is planted here (Deck.repoMap.at, 05-place.js): the event
         // is the stack reading your merged entry and the runbook code it copies in. The book is marked New,
         // and the codex opens at the page on this step
-        term: {
+        // (D152) and a run, here where the note first needs it ("copy this code in each run"; it was path.6's),
+        // said without path.6's plan and path.7's apply and Confirm
+        term: [{
           word: "stack",
           means: "where Spacelift runs Terraform for one part of one environment. Its settings say how it runs (repo, branch, folder); the config files say what to make",
-        },
+        }, {
+          word: "run",
+          means: "one go of Terraform on a stack: it works out what would change, then makes those changes once a teammate agrees",
+        }],
         // (V9, ROUND8.md D58, brief D) the admin stack's role is on its label; the ⊕ says the rest
+        // (D152) in words met by now: it said "Your team runs it and confirms its runs" (Confirm is path.7's word)
         explore: {
-          admin: "It holds each stack's settings. Your team runs it and confirms its runs.",
+          admin: "It holds each stack's settings. Your team looks after it and agrees to its changes.",
         },
         coach: "admin",
       },
@@ -33189,20 +33349,36 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         caption: "Your merge started this tracked run, in dev only: its folder changed.",
         // (D146) the first plan you read, so the first mark: `+` on its resource line is the warehouse to make.
         // The codex's "Reading a plan's symbols" (Deck.planSymbols) is planted here, its `+` rows lit
-        note: "A run starts with a plan: what Terraform would add, change or destroy to match the files. Nothing is made yet, so a mistake is seen before it costs anything. Its `+ resource` line is the new warehouse: `1 to add`.",
+        // (D152) and the pull request's preview, named now that a run (path.5) and a plan are taught: the codex's
+        // "proposed run" (it was path.4's, defined there through these two words). For the room, "to match
+        // the files" gave way (the plan's codex word and path.8 say what a plan compares) and "so" became a colon
+        // (D153) the step says the preview was a proposed run, the word this step teaches (only the codex said it,
+        // and ticket.3's row and caption say "proposed run" next); for the room, "is seen before it costs anything"
+        // became "seen here costs nothing"
+        note: "A run starts with a plan: what Terraform would add, change or destroy. Nothing is made yet: a mistake seen here costs nothing. Its `+ resource` line is the new warehouse, `1 to add`: your pull request's proposed run previewed it.",
+        taughtLater: {
+          "+ resource": "Quoted from the plan, and the sentence says what the line is: the new warehouse. Job.3 teaches the word",
+          applying: "One of the run's states in a row, as Spacelift names them, after the plan's. The next step, path.7, shows the apply",
+          "the confirm gate": "The picture's gate, where the plan waits for a teammate. The next step, path.7, teaches Confirm",
+          "a teammate confirms": "Plain English: a teammate says yes. The next step, path.7, teaches Confirm",
+        },
         mood: "spacelift",
         cam: "planBay",
         zone: "spacelift",
         dur: 10,
+        // (D152) the tracked run said in this step's words: "apply" and "Confirm" are path.7's, and "default
+        // branch" job.4's word. A run is path.5's word now
         term: [{
-          word: "run",
-          means: "one go of Terraform on a stack: a plan, then an apply once confirmed",
-        }, {
           word: "plan",
           means: "the first part of a run: what Terraform would add, change or destroy; its summary line counts them",
         }, {
           word: "tracked run",
-          means: "a run on the default branch, `main`, started by a merge or the Trigger button; it applies after Confirm, or by itself if its stack has autodeploy on",
+          means: "a run on `main`, started by a merge or the Trigger button. Its changes are made once a teammate agrees, or at once if its stack has autodeploy on",
+        }, {
+          // (D152) from path.4, where it was defined through "plan" and "run", taught here: the preview on your
+          // pull request was one ("anyone with Spacelift access can open it" stays on path.4's ⊕)
+          word: "proposed run",
+          means: "the plan-only run a pull request gets: the preview you saw on yours. Its green tick means the plan ran, even if it destroys something",
         }],
       },
       {
@@ -33288,6 +33464,8 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         if (after > 0) o.entry("config.branch", { a: U.seq(after, 0, 0.06), bars: Math.max(1, Math.ceil(3 * U.seq(after, 0, 0.36) - 0.001)), label: after < 0.9 ? "your entry" : 0 });
         o.nameTag(after > 0.38 ? "dev-data-science" : null, "tile", U.seq(after, 0.38, 0.46));
         o.label("config", after >= 0.6 ? "config repo · what each environment has" : 0);
+        // (D152) the runbook repo's plate waits for path.3, where its code is read and its name taught
+        o.label("code", 0);
         o.screen.show(SCR.editor({ ghost: true, typing: ty, title: "config repo · dev · warehouses.yml", foot: null, gloss: after > 0.38 ? { 7: "→ `dev-data-science`" } : undefined })).from("repo.config");
         point(o, s, AT, "row-7", after);
         return;
@@ -33343,13 +33521,15 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           // names only (`size: Tiny` passes it: FACTS-R8 13.2); the plan refuses a wrong value
           o.screen.show(SCR.localCheck({ source: "check-config-entry-pass", typing: U.seq(after, 0.48, 0.62), out: passed,
             also: { source: "check-config-entry-typo", from: "unknown key", lead: "a misspelt key, `auto_stop_min`, would fail it:" },
-            say: ["it reads names only: a wrong value passes it, and the plan refuses it",
-              "it runs again on your pull request; then read the plan: `1 to add`, the name you expect"],
+            // (D152) in the words met by now: the rules, shown one screen before, refuse a wrong value (a plan
+            // is path.6's word); and the check runs again before the review (a pull request is path.4's)
+            say: ["it reads names only: a wrong value passes it, and the rules refuse it",
+              "it runs again by itself, before a teammate reviews the entry"],
             // (a phone: one line of the two, so the docked screen keeps the height of the code before it;
             // the next step says the check runs again on the pull request. D116: the whole sentence,
             // with its subject: the code before it is one row taller, the row that names the module
             // repo's file)
-            sayPhone: "it reads names only: a wrong value passes it, and the plan refuses it" })).from(null);
+            sayPhone: "it reads names only: a wrong value passes it, and the rules refuse it" })).from(null);
         }
         return;
       }
@@ -33368,7 +33548,10 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         o.label("main", down >= 1 ? 1 : 0);
         o.screen.show(SCR.pullRequest({ open: opened ? undefined : "wait", state: down >= 0.5 ? "Merged" : "Open", review: rev > 0.5 ? "reviewed" : "waiting",
           // (D109) the check prints here what it printed on your own computer one step before
-          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-entry-pass" }], spacelift: { state: chk > 0.5 ? "1 to add" : "in progress", dim: true }, phone: ["title", "check", "review"] })).from("dev");
+          // (D152) Spacelift's row by what it is here, a preview: "proposed run" is path.6's word
+          // (D153) at every size: the narration's preview, and path.6's "previewed it", are seen on a phone too. A
+          // phone's row is one line, with no stack name before it (a stack is the next step's word)
+          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-entry-pass" }], spacelift: { state: chk > 0.5 ? "1 to add" : "in progress", dim: true, name: "Spacelift: preview", namePhone: "Spacelift: preview" }, phone: ["title", "check", "spacelift", "review"] })).from("dev");
         if (!opened) o.screen.pointer("open-pr", U.seq(p, 0.02, 0.15), open);
         return;
       }
@@ -33606,9 +33789,13 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // (61 characters: one line on a wide card, as the old ticket was; a second line made a laptop's card scroll)
         // (D131) one main quest: the card's ticket is the chapter's (youll); the questions' line is headed
         // "Practice", quieter, and says what the questions are about, never a second ask
-        // (D132) and whose ask they are about: Priya's first, the warehouse. One line on a 390px phone (the
-        // review's "..., the warehouse Priya asked for." took two there, and the picture fell under 230px)
-        ticket: "questions on your entry for Priya.",
+        // (D132) and whose ask they are about: Harry's first, the warehouse (D150: the requester's name). One line on a
+        // 390px phone (the review's "..., the warehouse Harry asked for." took two there, and the picture fell under 230px)
+        ticket: "questions on your entry for Harry.",
+        // (D152) the chapter's card names its subject before job.1 teaches the word, and says what it is for
+        taughtLater: {
+          option: "The card says what the option is for, more clusters, and the top line names the chapter by it; job.1, next, teaches the word",
+        },
         card: {
           kind: "chapter",
           goal: 2,
@@ -33619,7 +33806,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           // (D131) the main quest's second ticket, asked by the same requester
           // (D132) its label "Main quest, ticket 2." is the page's (quest: true), so the line keeps to 150
           quest: true,
-          youll: "A week later, Priya says the warehouse is slow when busy. No code has an option for more clusters, so you'll add one, in all three repos.",
+          youll: "A week later, Harry says the warehouse is slow when busy. No code has an option for more clusters, so you'll add one, in all three repos.",
         },
       },
       {
@@ -33668,7 +33855,8 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // (D110) the module repo's own word is path.3's now, where the story first names it
         term: [{
           word: "module",
-          means: "a package of Terraform code that other code reuses at a version, passing it inputs, like the warehouses to make, so each is made the same way",
+          // (D152) "values": an input is job.5's word
+          means: "a package of Terraform code that other code reuses at a version, passing it values, like the warehouses to make, so each is made the same way",
         }, {
           word: "foundation stack",
           means: "the stack that makes an environment's workspace in Azure, with code of its own; the service stack runs after it and fills the workspace",
@@ -33676,6 +33864,10 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           // (D117) the path to walk when a setting gets lost (Hard's H29 walks it)
           word: "a setting's path",
           means: "the way a setting travels: the entry, the config check, the runbook code that reads it, the module, the provider, Databricks. Walk it when one is lost",
+          // (D152) reported and left: the path is said whole where chapter 2 starts to walk it
+          taughtLater: {
+            "the provider": "Named here as one stop of the whole path, which chapter 2 walks from this step; job.3, next, teaches it",
+          },
         }],
       },
       {
@@ -33683,6 +33875,10 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         objective: "Watch: how to find the setting in the docs",
         path3: [2], // (review) the provider, on the service stack in Spacelift
         caption: "Use these five steps to find the setting for any new feature.",
+        // (D152) the screen's fourth row asks it, and job.4, next, answers it
+        taughtLater: {
+          "its default": "The row's own plain question, the value a setting has when nobody writes one; job.4, next, teaches the word",
+        },
         // (D116) whose code names the resource: the module repo's (warehouses.tf line 4), as job.2 has
         // just said (it read "Your code already names")
         note: "First, check that Databricks can do it. The module repo's code already names the resource: `databricks_sql_endpoint`, the old name for a SQL warehouse. Its page on the Terraform Registry lists every setting; read the version your runs use.",
@@ -33709,7 +33905,8 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         cam: "defaults",
         zone: "databricks",
         dur: 9,
-        term: { word: "default", means: "the value used when a setting is not set. The runbook code, a module and a provider can each have one; each is used only when no value reaches it" },
+        term: { word: "default", means: "the value used when a setting is not set. The runbook code, a module and a provider can each have one; each is used only when no value reaches it",
+          taughtLater: { reaches: "The plain verb, gets to; the codex's reach, taught at job.8, is how far a change goes" } },
       },
       {
         // (D117) NEW. The change starts at the far end (job.2): the module repo's code must accept the
@@ -33730,6 +33927,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         term: [{
           word: "input",
           means: "a value a module accepts from the code that uses it, listed in its `variables.tf`; a value it does not list never reaches the module",
+          taughtLater: { reaches: "The plain verb, gets to; the codex's reach, taught at job.8, is how far a change goes" },
         }, {
           word: "rule",
           means: "a check written in the code: it stops the plan, with its own message, when a value is outside what is allowed, like 1 to 4 clusters",
@@ -33766,7 +33964,8 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // and the policy's), and what no test can tell: what changes in the real Databricks, the plan's job
         words: "Your 3 tests stay in the repo and guard `max_clusters`.",
         objective: "Watch: what your tests prove, now and later",
-        caption: "Tests can't show what changes in Databricks: your branch's plan will.",
+        // (D152) "a plan will": your branch's plan is job.10's word (a plan is path.6's)
+        caption: "Tests can't show what changes in Databricks: a plan will.",
         // (D148) "should run": nothing in the example runs them by itself, and GitHub blocks a merge only where
         // a repo requires a check (NUANCE-AUDIT.md A9)
         note: "Whoever changes this code next should run all the tests: then a change that breaks `max_clusters` is caught before it merges. The 4 older tests are other people's: they guard their options from you.",
@@ -33798,6 +33997,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         }, {
           word: "version tag",
           means: "a release's name in Git, like `v0.3.0`. Code that asks for it gets the same copy at every run while nobody moves the tag, so a fix gets a new tag",
+          taughtLater: { tag: "The version tag this meaning teaches, said short; merge.1's tag is another thing, a label on a resource" },
         }, {
           word: "reach",
           means: "how far a change goes: an entry, one environment; a runbook merge, every one at its next run; a module release, none until its version is asked for",
@@ -33949,11 +34149,11 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // (V9, ROUND8.md D58, brief C.6 and D) prod's way, on screen (F2); the cost went to the note
         caption: "UAT next, so users try it before prod; prod needs a change request.",
         // (D106) the proof is the warehouse's own page (C2.3); the caption says UAT and prod
-        // (D131) and the main quest's pay-off, said by whom it was for: Priya's ask, a week old
+        // (D131) and the main quest's pay-off, said by whom it was for: Harry's ask, a week old
         // (D147) the confirm and the finished run said here, since job.12's narration no longer says them, and
         // the warehouse named: "Its own page" came straight after job.12's `max_num_clusters`. "proves the
         // change", so it keeps four lines at 390 wide (with "arrived" it took five and lay over the screen's last row)
-        note: "A teammate confirmed and the run finished, but only `dev-data-science`'s own page proves the change: Scaling max 3. Busy, it used 3 clusters, about $9.00 an hour, and the queue drained, as Priya asked.",
+        note: "A teammate confirmed and the run finished, but only `dev-data-science`'s own page proves the change: Scaling max 3. Busy, it used 3 clusters, about $9.00 an hour, and the queue drained, as Harry asked.",
         mood: "build",
         cam: "queue",
         camFrom: "yard",
@@ -33973,8 +34173,8 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // (D112) "a new setting": Hard's first question here was a workspace's setting (H4), Normal's a warehouse's (F3).
         // (D147) H4 is no longer first, and it is a teammate's change to a setting the workspace has, not a new one
         // (D131) "Practice", never a second ticket: what the questions are about (F3 says the new setting)
-        // (D132) tied to the ask it practises: Priya's second
-        ticket: "questions on adding a new option, as you did for Priya.",
+        // (D132) tied to the ask it practises: Harry's second
+        ticket: "questions on adding a new option, as you did for Harry.",
       },
     ],
     update(s, o) {
@@ -34079,8 +34279,9 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
             // (Version 12) a phone's one-line forms of ③ and the last row, so the seven rows still fit
             { t: "③ in the module's code: `databricks_sql_endpoint`", id: "m3", hot: step === 2, wide: false },
             { t: "④ under Argument reference: is it required? Its default?", id: "m4", hot: step === 3 },
-            { t: "⑤ the version your runs use, `v1.141.0`: a run's log names it", id: "ver-chip", hot: step >= 4, phone: false },
-            { t: "⑤ your runs' version, `v1.141.0`: in a run's log", id: "ver-chip", hot: step >= 4, wide: false },
+            // (D152) "a run prints it": a log is merge.3's word
+            { t: "⑤ the version your runs use, `v1.141.0`: a run prints it", id: "ver-chip", hot: step >= 4, phone: false },
+            { t: "⑤ your runs' version, `v1.141.0`: a run prints it", id: "ver-chip", hot: step >= 4, wide: false },
             // (Version 12, D51 point 2) the deck's own last row, dim, lit after the version row; its
             // row is there from the step's start, so a phone's docked screen never grows
             // (D65) a short window leaves this one out (Go deeper says it again)
@@ -34506,6 +34707,10 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           // is Friday's word ("four problems, four fixes")
           youll: "A mistake can cost money or harm a warehouse; a red creature marks it. You'll read a failed run's log, and find each problem's layer and its fix.",
         },
+        // (D152) the card says what the chapter will do, in words the chapter then teaches
+        taughtLater: {
+          "a failed run's log": "The card says what you will do in the chapter; log is plain English, a record, and merge.3 teaches it where you read one",
+        },
       },
     ],
     update(s, o) {
@@ -34535,6 +34740,10 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // (D88) a ticket for the change, and the point said: what follows a code merge, not the tag
         // (D131) a side quest, never a second main ticket; its pay-off is Tuesday's cost by name (manual.1)
         caption: "Side quest: tag each warehouse, so cost reports show it by name.",
+        // (D152) every sentence here says what a tag is: a label, for cost reports; merge.1 teaches the word
+        taughtLater: {
+          tag: "Each sentence here says what a tag is, a label for cost reports, or follows one that does; merge.1, next, teaches the word",
+        },
         map: ["go runbook", "ping runbook", "reach prod~unchecked"], // the minimap (34-map.js, D54)
         note: "You tag each warehouse in the runbook code: a label, `warehouse = <its name>`. A small change; what matters is what follows. You merge, then go to lunch.",
         mood: "github",
@@ -35311,7 +35520,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           // a label, quieter than the main quest's blue: this ticket is practice, not a third main ticket
           quest: "A ticket of your own.",
           // who asks, and why now: the week on call's side quest (each warehouse tagged with its name)
-          youll: "Since last week's tags, the cost report names each warehouse; `dev-shared` mixes many teams' costs. Sam, who leads the reports team, wants their own.",
+          youll: "Since last week's tags, the cost report names each warehouse; `dev-shared` mixes many teams' costs. Sam, from the reports team, wants their own.",
           ask: "The ticket: `dev-reports` in dev, size `2X-Small`, stopping after 10 idle minutes.",
           // why the practice, then how it differs: less help than the chapters
           how: "You've watched each stage; now you do them. Nothing glows or says the next move until you ask for a clue.",
@@ -35699,9 +35908,11 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           title: "Mission complete.",
           // (deck 7 round 2) the mission's two tasks are said done, before what you can now do
           // (D117) what you can now do alone: carry a change through all three repos
-          // (D131) the main quest's two tickets done, said for whom: Priya, who asked
+          // (D131) the main quest's two tickets done, said for whom: Harry, who asked
           // (D139) and the practice ticket, said as done: the reports team's warehouse, from the ask to its page
-          last: "Priya's team has its warehouse, and it adds clusters when it's busy. You took the reports team's ticket from the ask to its page. Now you can carry a change through all three repos, safely.",
+          // (D151) the team by its one name, as the rest of the deck says it; Harry stays the asker on
+          // chapter 2's card and in job.13's note ("as Harry asked")
+          last: "The data science team has its warehouse, and it adds clusters when it's busy. You took the reports team's ticket from the ask to its page. Now you can carry a change through all three repos, safely.",
           // (Version 12, D51 point 3) the way into Go deeper (60-deeper.js); its minutes are computed
           deeper: "What the provider sends to Databricks, and how to read a run. Optional, about 3 minutes.",
         },

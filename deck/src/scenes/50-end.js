@@ -55,9 +55,11 @@
           title: "Mission complete.",
           // (deck 7 round 2) the mission's two tasks are said done, before what you can now do
           // (D117) what you can now do alone: carry a change through all three repos
-          // (D131) the main quest's two tickets done, said for whom: Priya, who asked
+          // (D131) the main quest's two tickets done, said for whom: Harry, who asked
           // (D139) and the practice ticket, said as done: the reports team's warehouse, from the ask to its page
-          last: "Priya's team has its warehouse, and it adds clusters when it's busy. You took the reports team's ticket from the ask to its page. Now you can carry a change through all three repos, safely.",
+          // (D151) the team by its one name, as the rest of the deck says it; Harry stays the asker on
+          // chapter 2's card and in job.13's note ("as Harry asked")
+          last: "The data science team has its warehouse, and it adds clusters when it's busy. You took the reports team's ticket from the ask to its page. Now you can carry a change through all three repos, safely.",
           // (Version 12, D51 point 3) the way into Go deeper (60-deeper.js); its minutes are computed
           deeper: "What the provider sends to Databricks, and how to read a run. Optional, about 3 minutes.",
         },

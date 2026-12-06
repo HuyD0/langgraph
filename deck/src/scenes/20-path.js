@@ -90,10 +90,10 @@
           kind: "chapter",
           goal: 1,
           title: "From a file to a warehouse",
-          // (D131) the main quest's first ticket, and who asked: Priya, named on the mission card
+          // (D131) the main quest's first ticket, and who asked: Harry, named on the mission card (D150)
           // (D132) the label "Main quest, ticket 1." is the page's (quest: true), so the line keeps to 150
           quest: true,
-          youll: "Priya asked for a SQL warehouse for data science. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
+          youll: "Harry asked for a SQL warehouse for data science. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
         },
       },
       {
@@ -103,7 +103,12 @@
         // (D149) "a click", not "a UI click": the word UI is not met before manual.0
         caption: "In files, a change is reviewed before it happens; a click is not.",
         path3: "all", // (D65) the map: all three stops lit, as the floor names them
-        note: "A tool, Terraform, makes Databricks match the files: infrastructure as code. A change starts in GitHub, runs in Spacelift, ends in Databricks.",
+        // (D152) "goes through Spacelift": it said "runs in Spacelift", and a run is path.5's word
+        note: "A tool, Terraform, makes Databricks match the files: infrastructure as code. A change starts in GitHub, goes through Spacelift, ends in Databricks.",
+        // (D152) the district's sign and the map's label say "Terraform runs here": the verb, plain English
+        taughtLater: {
+          "Terraform runs here": "The verb, plain English: Terraform does its work here. A run, the noun, is taught at path.5",
+        },
         mood: "survey",
         cam: "road",
         camFrom: "start",
@@ -114,8 +119,10 @@
           means: "files list what should exist, and a tool, Terraform, creates, changes or deletes things to match",
         }, {
           // (D106) the model on this step names it: each environment's own space in Databricks
+          // (D152) without "environment", path.2's word
+          // (D153) and without UAT, which path.2's "environment" spells out the next step: one a stage
           word: "workspace",
-          means: "one environment's own Databricks space, where its warehouses, notebooks and jobs live. Its users and the data its teams query are managed outside it",
+          means: "a Databricks space for warehouses, notebooks and jobs, one for each stage of the work. Its users and the data its teams query are managed outside it",
         }],
       },
       {
@@ -125,7 +132,8 @@
         map: ["go config"], // the minimap (34-map.js, D54)
         caption: "YAML: plain values, no code. Its indentation is the structure.",
         // (D77) YAML's indentation, said early: it is the structure, and what catches a slip
-        note: "The __DECK_REPO_CONFIG_TITLE__ says what each environment has, in YAML. Indentation is its structure: the entry sits two spaces under `warehouses:`, its values two more. One space off breaks the file; the config check names the line.",
+        // (D152) "a check names the line": the config check is path.3's, where you first run it
+        note: "The __DECK_REPO_CONFIG_TITLE__ says what each environment has, in YAML. Indentation is its structure: the entry sits two spaces under `warehouses:`, its values two more. One space off breaks the file; a check names the line.",
         mood: "desk",
         cam: "deskRepo",
         zone: "github",
@@ -134,8 +142,12 @@
           word: "__DECK_REPO_CONFIG_TITLE__",
           means: "the repo whose files say what each environment, such as __DECK_ENV_DEV__, should have",
         }, {
+          // (D152) "its own stacks" gave way: a stack is path.5's word, and its meaning says "one environment"
           word: "environment",
-          means: "__DECK_ENV_DEV__, UAT (user acceptance testing) or prod: each has its own folder of config files, its own stacks and its own Databricks workspace",
+          means: "__DECK_ENV_DEV__, UAT (user acceptance testing) or prod: each has its own folder of config files and its own Databricks workspace",
+          taughtLater: {
+            "user acceptance testing": "The name UAT stands for, said once; a test, taught at job.6, is another thing",
+          },
         }, {
           word: "YAML",
           means: "a plain text format for values, like `size: 2X-Small`; no code",
@@ -176,6 +188,13 @@
         // (the first sentence is the three moves, as it was: a phone shows it alone. What the check cannot do
         // is on the check's own screen: it reads names only, a wrong value passes it, the plan refuses it)
         note: "Copy an entry that works, look up its keys and their rules, then run the config check. Keys are in the __DECK_REPO_RUNBOOK_TITLE__'s `__DECK_FILE_PARSING__`; rules, in the __DECK_REPO_MODULE_TITLE__'s `__DECK_FILE_MODULE_INPUTS__`, at the version in use.",
+        // (D152) the words this step uses before the codex teaches them, each said plainly here
+        taughtLater: {
+          rules: "Plain English here, and the screen shows the two rules in their own words (size must be one of ...); job.5 teaches the word where you write one",
+          "run the config check": "To run a check is to start it, plain English. A run on a stack, the noun, is taught at path.5",
+          "your check runs": "The check starts, plain English. A run on a stack, the noun, is taught at path.5",
+          "it runs again": "The check starts again, plain English. A run on a stack, the noun, is taught at path.5",
+        },
         mood: "desk",
         cam: "lookup",
         zone: "github",
@@ -185,8 +204,9 @@
           // (D116) one verb for each repo: this one's code reads an entry and hands it on, the module
           // repo's makes the warehouse (it read "says how each thing is made", beside "makes each
           // warehouse": a newcomer could not say which of the two repos makes one)
+          // (D152) "uses the same code": it said "runs", and a run is path.5's word
           word: "__DECK_REPO_RUNBOOK_TITLE__",
-          means: "the repo whose code reads each entry and hands it on to be made; every environment, prod included, runs the same code, so a team writes only an entry",
+          means: "the repo whose code reads each entry and hands it on to be made; every environment, prod included, uses the same code, so a team writes only an entry",
         }, {
           // (D110) here, where the caption first names it (it was job.2's, two steps after chapter 1's
           // card offers it as an answer). Said without "module", which job.2 still teaches
@@ -197,13 +217,21 @@
           word: "__DECK_REPO_MODULE_TITLE__",
           // (D118) and what a version is, once, before path.3's and path.5's notes use the word
           means: "the repo whose code makes each warehouse and holds the rules for its values. Runbook code uses one fixed, numbered copy of it: a version",
+          taughtLater: {
+            rules: "Plain English here: what values each key may have, shown on this step's screen in the rules' own words; job.5 teaches the word",
+          },
         }, {
           word: "key",
           means: "the name before the colon in a YAML line, like `size`. The runbook code names each key an entry may use, and its value when an entry has none",
         }, {
           // (D109) here, where you first run it; it was path.4's (the pull request runs it again)
+          // (D152) "each change sent for review": a pull request is path.4's word
           word: "config check",
-          means: "a check that every key, like `size`, is one the runbook code reads; you can run it yourself, and it runs on each config pull request",
+          means: "a check that every key, like `size`, is one the runbook code reads; run it yourself, and it runs by itself on each config change sent for review",
+          taughtLater: {
+            "run it yourself": "To run a check is to start it, plain English. A run on a stack, the noun, is taught at path.5",
+            "it runs by itself": "The check starts by itself, plain English. A run on a stack, the noun, is taught at path.5",
+          },
         }],
         // (D110) the done line says what the tap did, and that the check is still to come: it shows
         // from the tap on, seconds before the check is on the screen ("The check passes." stood here
@@ -219,11 +247,20 @@
         words: "The `data-science` entry is checked, reviewed and merged.",
         objective: "Watch: a pull request, checked then merged",
         // (D121) why a pull request and a review, before how
-        caption: "Checks and a teammate's review catch a slip before the stacks run it.",
+        // (D152) the owner, 2026-12-05, at "before the stacks run it": "How would they even know what this
+        // means at this point? Runs a stack?" A stack and a run are path.5's words: the caption says what the
+        // checks come before in the words met so far
+        caption: "Checks and a teammate's review catch a slip before Databricks changes.",
         map: ["go main"], // the minimap (34-map.js, D54)
         // (D106) pull request, branch, merge and `main` said before they are used
         // (D109) the config check was run by you one step before: here it runs again, and the plan is the last check
-        note: "A pull request asks to merge your branch into `__DECK_BRANCH__`, the branch the stacks run from. The config check runs again, and a proposed run shows the plan: `1 to add`. A teammate reviews, then you merge.",
+        // (D152) said for a learner who has met files, the entry, the config check and the pull request:
+        // `main` by what it is for (path.1's "Terraform makes Databricks match the files"), and the preview
+        // by what it shows. path.6, where a plan is taught (a run at path.5), names it: a proposed run's plan
+        note: "A pull request asks to merge your branch into `__DECK_BRANCH__`, the branch Databricks is made to match. The config check runs again, and a preview shows what would change: one warehouse to add. A teammate reviews, then you merge.",
+        taughtLater: {
+          "the config check runs again": "The check starts again, plain English. A run on a stack, the noun, is taught at path.5",
+        },
         mood: "github",
         cam: "deskMain",
         zone: "github",
@@ -231,18 +268,21 @@
         term: [{
           word: "pull request",
           means: "a request to merge a branch's changes into `__DECK_BRANCH__`; checks run on it and a teammate reviews it first",
+          taughtLater: {
+            "checks run on it": "Checks start on it, plain English. A run on a stack, the noun, is taught at path.5",
+          },
         }, {
+          // (D152) `main` by what it is for, as the narration says it: a stack is path.5's word
+          // (D153) and where that is true: the config repo's (job.8 merges the module repo's, and nothing changes)
           word: "branch",
-          means: "your own copy of a repo's files to change; `__DECK_BRANCH__` is the branch the stacks run from",
+          means: "your own copy of a repo's files to change; in the __DECK_REPO_CONFIG_TITLE__, `__DECK_BRANCH__` is the branch Databricks is made to match",
         }, {
           word: "merge",
           means: "joining a branch's changes into `__DECK_BRANCH__`, after its checks pass and a teammate reviews it. Wait for both: GitHub can let you merge sooner",
-        }, {
-          word: "proposed run",
-          means: "the plan-only run a pull request gets; anyone with Spacelift access can open it. Its green tick means the plan ran, even if it destroys something",
         }],
+        // (D152) "proposed run" is path.6's word now, where a plan is taught; here it is the preview
         explore: {
-          "cell.spacelift": "Its plan says `1 to add`, your warehouse. Anyone with Spacelift access can open it.",
+          "cell.spacelift": "Spacelift's preview: `1 to add`, your warehouse. Anyone with Spacelift access can open it.",
         },
       },
       {
@@ -267,13 +307,19 @@
         // (D131) and the codex's "How it connects" is planted here (Deck.repoMap.at, 05-place.js): the event
         // is the stack reading your merged entry and the runbook code it copies in. The book is marked New,
         // and the codex opens at the page on this step
-        term: {
+        // (D152) and a run, here where the note first needs it ("copy this code in each run"; it was path.6's),
+        // said without path.6's plan and path.7's apply and Confirm
+        term: [{
           word: "stack",
           means: "where Spacelift runs Terraform for one part of one environment. Its settings say how it runs (repo, branch, folder); the config files say what to make",
-        },
+        }, {
+          word: "run",
+          means: "one go of Terraform on a stack: it works out what would change, then makes those changes once a teammate agrees",
+        }],
         // (V9, ROUND8.md D58, brief D) the admin stack's role is on its label; the ⊕ says the rest
+        // (D152) in words met by now: it said "Your team runs it and confirms its runs" (Confirm is path.7's word)
         explore: {
-          admin: "It holds each stack's settings. Your team runs it and confirms its runs.",
+          admin: "It holds each stack's settings. Your team looks after it and agrees to its changes.",
         },
         coach: "admin",
       },
@@ -285,20 +331,36 @@
         caption: "Your merge started this tracked run, in __DECK_ENV_DEV__ only: its folder changed.",
         // (D146) the first plan you read, so the first mark: `+` on its resource line is the warehouse to make.
         // The codex's "Reading a plan's symbols" (Deck.planSymbols) is planted here, its `+` rows lit
-        note: "A run starts with a plan: what Terraform would add, change or destroy to match the files. Nothing is made yet, so a mistake is seen before it costs anything. Its `+ resource` line is the new warehouse: `1 to add`.",
+        // (D152) and the pull request's preview, named now that a run (path.5) and a plan are taught: the codex's
+        // "proposed run" (it was path.4's, defined there through these two words). For the room, "to match
+        // the files" gave way (the plan's codex word and path.8 say what a plan compares) and "so" became a colon
+        // (D153) the step says the preview was a proposed run, the word this step teaches (only the codex said it,
+        // and ticket.3's row and caption say "proposed run" next); for the room, "is seen before it costs anything"
+        // became "seen here costs nothing"
+        note: "A run starts with a plan: what Terraform would add, change or destroy. Nothing is made yet: a mistake seen here costs nothing. Its `+ resource` line is the new warehouse, `1 to add`: your pull request's proposed run previewed it.",
+        taughtLater: {
+          "+ resource": "Quoted from the plan, and the sentence says what the line is: the new warehouse. Job.3 teaches the word",
+          applying: "One of the run's states in a row, as Spacelift names them, after the plan's. The next step, path.7, shows the apply",
+          "the confirm gate": "The picture's gate, where the plan waits for a teammate. The next step, path.7, teaches Confirm",
+          "a teammate confirms": "Plain English: a teammate says yes. The next step, path.7, teaches Confirm",
+        },
         mood: "spacelift",
         cam: "planBay",
         zone: "spacelift",
         dur: 10,
+        // (D152) the tracked run said in this step's words: "apply" and "Confirm" are path.7's, and "default
+        // branch" job.4's word. A run is path.5's word now
         term: [{
-          word: "run",
-          means: "one go of Terraform on a stack: a plan, then an apply once confirmed",
-        }, {
           word: "plan",
           means: "the first part of a run: what Terraform would add, change or destroy; its summary line counts them",
         }, {
           word: "tracked run",
-          means: "a run on the default branch, `__DECK_BRANCH__`, started by a merge or the Trigger button; it applies after Confirm, or by itself if its stack has autodeploy on",
+          means: "a run on `__DECK_BRANCH__`, started by a merge or the Trigger button. Its changes are made once a teammate agrees, or at once if its stack has autodeploy on",
+        }, {
+          // (D152) from path.4, where it was defined through "plan" and "run", taught here: the preview on your
+          // pull request was one ("anyone with Spacelift access can open it" stays on path.4's ⊕)
+          word: "proposed run",
+          means: "the plan-only run a pull request gets: the preview you saw on yours. Its green tick means the plan ran, even if it destroys something",
         }],
       },
       {
@@ -384,6 +446,8 @@
         if (after > 0) o.entry("config.branch", { a: U.seq(after, 0, 0.06), bars: Math.max(1, Math.ceil(3 * U.seq(after, 0, 0.36) - 0.001)), label: after < 0.9 ? "your entry" : 0 });
         o.nameTag(after > 0.38 ? "dev-data-science" : null, "tile", U.seq(after, 0.38, 0.46));
         o.label("config", after >= 0.6 ? "__DECK_REPO_CONFIG_TITLE__ · what each environment has" : 0);
+        // (D152) the runbook repo's plate waits for path.3, where its code is read and its name taught
+        o.label("code", 0);
         o.screen.show(SCR.editor({ ghost: true, typing: ty, title: "__DECK_REPO_CONFIG_TITLE__ · __DECK_ENV_DEV__ · warehouses.yml", foot: null, gloss: after > 0.38 ? { 7: "→ `dev-data-science`" } : undefined })).from("repo.config");
         point(o, s, AT, "row-7", after);
         return;
@@ -439,13 +503,15 @@
           // names only (`size: Tiny` passes it: FACTS-R8 13.2); the plan refuses a wrong value
           o.screen.show(SCR.localCheck({ source: "check-config-entry-pass", typing: U.seq(after, 0.48, 0.62), out: passed,
             also: { source: "check-config-entry-typo", from: "unknown key", lead: "a misspelt key, `auto_stop_min`, would fail it:" },
-            say: ["it reads names only: a wrong value passes it, and the plan refuses it",
-              "it runs again on your pull request; then read the plan: `1 to add`, the name you expect"],
+            // (D152) in the words met by now: the rules, shown one screen before, refuse a wrong value (a plan
+            // is path.6's word); and the check runs again before the review (a pull request is path.4's)
+            say: ["it reads names only: a wrong value passes it, and the rules refuse it",
+              "it runs again by itself, before a teammate reviews the entry"],
             // (a phone: one line of the two, so the docked screen keeps the height of the code before it;
             // the next step says the check runs again on the pull request. D116: the whole sentence,
             // with its subject: the code before it is one row taller, the row that names the module
             // repo's file)
-            sayPhone: "it reads names only: a wrong value passes it, and the plan refuses it" })).from(null);
+            sayPhone: "it reads names only: a wrong value passes it, and the rules refuse it" })).from(null);
         }
         return;
       }
@@ -464,7 +530,10 @@
         o.label("main", down >= 1 ? 1 : 0);
         o.screen.show(SCR.pullRequest({ open: opened ? undefined : "wait", state: down >= 0.5 ? "Merged" : "Open", review: rev > 0.5 ? "reviewed" : "waiting",
           // (D109) the check prints here what it printed on your own computer one step before
-          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-entry-pass" }], spacelift: { state: chk > 0.5 ? "1 to add" : "in progress", dim: true }, phone: ["title", "check", "review"] })).from("dev");
+          // (D152) Spacelift's row by what it is here, a preview: "proposed run" is path.6's word
+          // (D153) at every size: the narration's preview, and path.6's "previewed it", are seen on a phone too. A
+          // phone's row is one line, with no stack name before it (a stack is the next step's word)
+          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-entry-pass" }], spacelift: { state: chk > 0.5 ? "1 to add" : "in progress", dim: true, name: "Spacelift: preview", namePhone: "Spacelift: preview" }, phone: ["title", "check", "spacelift", "review"] })).from("dev");
         if (!opened) o.screen.pointer("open-pr", U.seq(p, 0.02, 0.15), open);
         return;
       }
