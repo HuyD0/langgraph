@@ -81,7 +81,9 @@ def test_a_canary_set_of_words_replaces_every_word_a_viewer_reads(tmp_path):
     """Every value a made-up code, so any default word left in a file's title or path was never a token.
     (``main.tf`` and the ``file.*`` words are file names: a file's own title keeps its real name.)"""
     # each the length of its default, so every length budget the build checks stays the same
-    canary = {k: "./" if k == "drill.link" else ("ZZ" + "abcdefghijklmnopqrstuvwxyz"[i] + "x" * len(v))[: max(3, len(v))] for i, (k, v) in enumerate(WORDS.items())}
+    # "file.*" words keep their own names: they are file names, and the deck checks what it says about
+    # them (a line calls variables.tf a standard name only while it is one: build.mjs, "what's in each repo")
+    canary = {k: "./" if k == "drill.link" else v if k.startswith("file.") else ("ZZ" + "abcdefghijklmnopqrstuvwxyz"[i] + "x" * len(v))[: max(3, len(v))] for i, (k, v) in enumerate(WORDS.items())}
     (tmp_path / "words.json").write_text(json.dumps(canary), encoding="utf-8")
     out = tmp_path / "deck.html"
     r = build("--words", str(tmp_path / "words.json"), "--out", str(out))

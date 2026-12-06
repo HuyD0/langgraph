@@ -33,6 +33,20 @@
 //     scenes: story scenes in deck order (detail scenes are skipped). n is the term's place in
 //     the list, from 1. problems: a term with no word or no meaning, a meaning over 120
 //     characters, the same word taught twice.
+//
+// 2b. (D152) Taught before used: a codex word a learner reads on a step is taught at that step or before.
+//
+//   Deck.codexFinder(scenes) -> { words: [{ word, at, index }], find(text) }
+//     at: "scene.step" where the word is taught; index: that step's place in Deck.stepList(scenes)
+//     find(text) -> [{ word, at, index, found, from, to }]: every codex word in the text, matched
+//     whole, never inside a name (`stack-types`, `max_clusters`, `dev-shared`), with its plural and
+//     verb forms (stacks, runs, ran, planned, applies), the longest first and never two over the
+//     same letters: "proposed run" is one word, and "module repo" is not "module"
+//   Deck.taughtLater(o) -> [{ says, why }]: a step's (or a term's) words that may stand before their
+//     codex word is taught, lower-cased:  taughtLater: { "<the words as written>": "<why they can stand>" }
+//   Deck.allowedBy(hit, text, allows) -> the allowance whose words, in the text, hold the hit, or null
+//   The build reads a step's data, its update()'s words and the codex's meanings with these; the
+//   layout audit (tools/audit.mjs, rule "taught") reads what the page draws.
 
 const ZONES = ["github", "spacelift", "azure", "databricks"];
 const DEFAULT_PARTS = [
@@ -145,6 +159,71 @@ Deck.termList = function (scenes) {
     });
   }
   return { list, problems };
+};
+
+// ---- 2b. (D152) taught before used ----
+const IRREGULAR = { run: ["ran"] };
+// a codex word's forms: its last word as a plural or a verb; "Confirm and Discard" is each of the two
+// too, and "your branch's plan" is "branch's plan" too
+const formsOf = (word) => {
+  const out = new Set();
+  const whole = word.toLowerCase().replace(/`/g, "").replace(/\s+/g, " ").trim();
+  const cores = [whole, whole.replace(/^(?:a|an|the|your) /, "")].concat(whole.indexOf(" and ") > 0 ? whole.split(" and ") : []);
+  for (const core of cores) {
+    out.add(core);
+    const m = /^(.*?)([a-z]+)$/.exec(core);
+    if (!m) continue;
+    const head = m[1], l = m[2];
+    const add = (t) => out.add(head + t);
+    if (/[^aeiou]y$/.test(l)) {
+      add(l.slice(0, -1) + "ies");
+      add(l.slice(0, -1) + "ied");
+      add(l + "ing");
+    } else if (/(?:s|x|z|ch|sh)$/.test(l)) {
+      add(l + "es");
+      add(l + "ed");
+      add(l + "ing");
+      if (/[^s]s$/.test(l)) add(l.slice(0, -1)); // "unexpected lines": one line too
+    } else {
+      // run -> running, plan -> planned, tag -> tagged: one vowel, then one last consonant
+      const stem = /e$/.test(l) ? l.slice(0, -1) : /^[^aeiou]*[aeiou][^aeiouwxy]$/.test(l) ? l + l.slice(-1) : l;
+      add(l + "s");
+      add(stem + "ed");
+      add(stem + "ing");
+    }
+    for (const t of IRREGULAR[l] || []) add(t);
+  }
+  return Array.from(out);
+};
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[\\s\\u00a0]+");
+Deck.codexFinder = function (scenes) {
+  const steps = Deck.stepList(scenes);
+  const words = Deck.termList(scenes).list.map((t) => {
+    const at = t.scene + "." + t.step;
+    const forms = formsOf(t.word).sort((a, b) => b.length - a.length);
+    // never inside a name: no letter, digit, _, - or / on either side (a "." only after it: the end of a sentence)
+    const re = new RegExp("(?<![\\p{L}\\p{N}_/.-])(?:" + forms.map(escRe).join("|") + ")(?![\\p{L}\\p{N}_/-])", "giu");
+    return { word: t.word, at, index: steps.findIndex((s) => s.scene + "." + s.beat === at), re };
+  });
+  const find = (text) => {
+    const all = [];
+    for (const w of words) {
+      w.re.lastIndex = 0;
+      for (let m = w.re.exec(text); m; m = w.re.exec(text)) all.push({ word: w.word, at: w.at, index: w.index, found: m[0], from: m.index, to: m.index + m[0].length });
+    }
+    all.sort((a, b) => b.to - b.from - (a.to - a.from) || a.from - b.from);
+    const kept = [];
+    for (const h of all) if (!kept.some((k) => h.from < k.to && k.from < h.to)) kept.push(h);
+    return kept.sort((a, b) => a.from - b.from);
+  };
+  return { words: words.map((w) => ({ word: w.word, at: w.at, index: w.index })), find };
+};
+Deck.taughtLater = (o) => (o && o.taughtLater && typeof o.taughtLater === "object" ? Object.keys(o.taughtLater).map((k) => ({ says: k.toLowerCase().replace(/\s+/g, " ").trim(), why: o.taughtLater[k] })) : []);
+Deck.allowedBy = function (hit, text, allows) {
+  const low = text.toLowerCase();
+  for (const a of allows || [])
+    for (let k = low.indexOf(a.says); k >= 0; k = low.indexOf(a.says, k + 1)) if (k <= hit.from && hit.to <= k + a.says.length) return a;
+  return null;
 };
 
 // ---- 3. Goals, cards and minutes (Version 7: design/ROUND8-V7-PLAN.md 2.1 to 2.4, 3.1) ----------

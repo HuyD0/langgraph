@@ -80,8 +80,12 @@
         words: "The provider calls Databricks' API.",
         objective: "Watch: how the provider talks to Databricks",
         map: ["go plug", "go analytics", "go none"], // the minimap (34-map.js, D54)
-        caption: "One API call each to create, read, edit or delete a warehouse.",
-        note: "Each time Terraform makes, reads, edits or deletes a warehouse, the provider sends one web request. It goes to Databricks' API, the web addresses a program calls; REST is its style, one address per kind of thing.",
+        // (D154) sentences with their verbs: it read "One API call each to create, ..." and "REST is its
+        // style, one address per kind of thing"
+        // (D155) as far as it is true: a create sends its POST, then reads the warehouse until it is `RUNNING`
+        // (deep.2), so "takes one API call" and "sends one web request" said more than happens
+        caption: "Each create, read, edit or delete starts with one API request.",
+        note: "Each time Terraform makes, reads, edits or deletes a warehouse, the provider sends web requests. They go to Databricks' API, the web addresses a program calls; its style is REST, with one address for each kind of thing.",
         mood: "hood",
         cam: "apiGate",
         zone: false,
@@ -97,7 +101,9 @@
         objective: "Watch: the request that made the warehouse",
         map: ["go plug", "go analytics", "go none"], // the minimap (34-map.js, D54)
         caption: "The entry's `size` is `cluster_size` in the code and in the request.",
-        note: "Chapter 1's apply sent this POST, the request that creates: the entry's values in JSON, a plain text format. Databricks answered with the warehouse's id, which Terraform records in state. The provider then reads the warehouse until it is `RUNNING`.",
+        // (D154) what the request creates, said: it read "this POST, the request that creates: the entry's
+        // values in JSON" ("then" gave way, so the note keeps to 40 words)
+        note: "Chapter 1's apply sent this POST, which creates a warehouse from the entry's values in JSON, a plain text format. Databricks answered with the warehouse's id, which Terraform records in state. The provider reads the warehouse until it is `RUNNING`.",
         mood: "hood",
         cam: "apiGate",
         zone: false,
@@ -146,7 +152,9 @@
         words: "A plan cannot see a value set outside a resource.",
         objective: "Watch: the values a plan cannot see",
         map: ["fog script", "plan yard"], // the minimap (34-map.js, D54)
-        caption: "Plans check only resources, because only resources are in state.",
+        // (D154) as far as it is true: "only resources are in state" was not (state also keeps what data
+        // sources read, and outputs); what a plan cannot see is a change no state entry tracks
+        caption: "A plan checks what is in state, and a script's change is not in state.",
         // (D146) and how one made by clicking comes into state, which Go deeper's H11 asks
         // (D147) on the step's own thread, what is not in state: the script's change, then the warehouse made
         // by clicking, which stays outside it until an `import` block adds it (a sentence of its own, it read

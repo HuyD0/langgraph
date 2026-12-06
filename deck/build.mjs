@@ -10,6 +10,8 @@
 //                                     repos and the stacks, from <file> over words.json (section 0)
 //   node build.mjs --only a.js,b.js -> build only these files from src/scenes/
 //   node build.mjs --only a.js --standins -> the same, with placeholder stops for everything else
+//   node build.mjs --taught        -> also list every codex word a step uses before the step that teaches
+//                                     it, the allowed ones too, and every one in a codex meaning (D152)
 //
 // Only where the deck is authored (LAYOUT.legacy below; a copy made by tools/export-to-dd.mjs
 // has none of these and stops on them as unknown options):
@@ -48,7 +50,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 //   legacy  the Round 7 sources and their flags (--legacy-ok, --no-legacy, --repo)
 const LAYOUT = { ddDir: "../src/drill/content/page", out: "../src/drill/content/deck.html", single: true, needDD: true, legacy: false };
 const argv = process.argv.slice(2);
-const VALUE_FLAGS = ["out", "only", "words"].concat(LAYOUT.legacy ? ["repo"] : []), PLAIN_FLAGS = ["lint", "verify", "standins"].concat(LAYOUT.legacy ? ["legacy-ok", "no-legacy"] : []);
+const VALUE_FLAGS = ["out", "only", "words"].concat(LAYOUT.legacy ? ["repo"] : []), PLAIN_FLAGS = ["lint", "verify", "standins", "taught"].concat(LAYOUT.legacy ? ["legacy-ok", "no-legacy"] : []);
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (!a.startsWith("--")) continue;
@@ -558,6 +560,9 @@ const BANNED = [
   // (D119, first shipped as D113, the owner, 2026-12-04, at "Left out gives 1": "This language is confusing"):
   // say what is missing in a full sentence ("an entry with no `max_clusters`", "a setting that is not set")
   "left out", "leave it out", "leave the option out",
+  // (D150, the owner, 2026-12-05): the requester is Harry, a data scientist on the data science team, and
+  // nobody in the story has a job title ("Sam, from the reports team", never "who leads the reports team")
+  "priya", "who leads", "team lead",
 ];
 // phrases that are allowed inside a backtick code span (they are banned only in prose)
 const PROSE_ONLY = new Set(["endpoint"]);
@@ -572,6 +577,13 @@ const FORMS = {
   lab: "labs?", lamp: "lamps?", endpoint: "endpoints?",
   "leave it out": "leav(?:e|es|ing)" + SP + "(?:it|them|one|this|that)" + SP + "out",
   "leave the option out": "leav(?:e|es|ing)" + SP + "(?:the|an?|its|your|their|that|this)" + SP + "[\\w`]+" + SP + "out",
+  "who leads": "who" + SP + "(?:leads?|led)", "team lead": "team" + SP + "leads?",
+};
+// what to write instead, said with the refusal
+const BANNED_HINT = {
+  priya: 'the requester is Harry, a data scientist (D150)',
+  "who leads": 'no job titles: name the team, as "Sam, from the reports team" (D150)',
+  "team lead": 'no job titles: name the team, as "Sam, from the reports team" (D150)',
 };
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const bannedRe = BANNED.map((p) => {
@@ -600,9 +612,16 @@ const quote = (s) => (s.length > 70 ? s.slice(0, 67) + "..." : s).replace(/\s+/g
 //   "another"              at a clause's end ("delete one and make another."); "another run" passes
 // Nothing else is refused: "the other", "the first" or "the last" can be clear ("the first is yours"),
 // so a reader judges those. Prose only: a quoted `line` is the tool's own words.
+// (D154) the owner, 2026-12-05, at path.2's "the entry sits two spaces under `warehouses:`, its values two
+// more": "Is this proper English, 'its values two more'?" The same ending with any count: "two more",
+// "3 more", "a few more", "several more" with nothing named after it is refused as "one more" is ("its
+// values two more."); "two more spaces" passes. And these endings are now refused in every step's own words
+// too (headline, objective, caption, narration, card rows, ticket lines, ⊕ notes, a move's lines and what
+// its update() draws: the check of words taught before use reads them, below), not only after a tap.
 const LITTLE = "a|an|the|in|on|at|of|for|to|into|and|or|but|so|then|than|with|by|from|after|before|until|when|if|as|is|was|are|were|be|been|will|would|can|could|never|too|also|back|again|gets|got|has|had|comes|returns|makes|stays|keeps|does|did";
+const COUNT = "one|two|three|four|five|six|seven|eight|nine|ten|a few|several|many|some|\\d+";
 const VAGUE = [
-  ["one more", new RegExp("\\bone more\\b(?=\\s*(?:[.,;:!?)]|$)|\\s+(?:" + LITTLE + ")\\b)", "i")],
+  ["<a count> more", new RegExp("\\b(?:" + COUNT + ") more\\b(?=\\s*(?:[.,;:!?)]|$)|\\s+(?:" + LITTLE + ")\\b)", "i")],
   ["this one", new RegExp("\\bthis one\\b(?=\\s*(?:[.,;:!?)]|$)|\\s+(?:" + LITTLE + ")\\b)", "i")],
   ["that one", new RegExp("\\bthat one\\b(?=\\s*(?:[.,;:!?)]|$)|\\s+(?:" + LITTLE + ")\\b)", "i")],
   ["another", /\banother\b(?=\s*(?:[.,;:!?)]|$))/i],
@@ -610,9 +629,9 @@ const VAGUE = [
 const vagueIn = (s) => {
   const prose = String(s == null ? "" : s).replace(/`[^`]*`/g, " ");
   const hits = [];
-  for (const [w, re] of VAGUE) {
+  for (const [, re] of VAGUE) {
     const m = re.exec(prose);
-    if (m) hits.push(`"${w}" with nothing named after it ("…${prose.slice(Math.max(0, m.index - 24), m.index + w.length + 8).trim()}…"): name the thing ("one more warehouse", "that warehouse", "another run")`);
+    if (m) hits.push(`"${m[0]}" with nothing named after it ("…${prose.slice(Math.max(0, m.index - 24), m.index + m[0].length + 8).trim()}…"): name the thing ("two more spaces", "one more warehouse", "that warehouse", "another run")`);
   }
   return hits;
 };
@@ -696,7 +715,7 @@ function setupProblems(c) {
     }
   return out;
 }
-const sayBanned = (h) => `the banned phrase "${h.phrase}"` + (h.found.toLowerCase() !== h.phrase ? ` (as "${h.found}")` : "");
+const sayBanned = (h) => `the banned phrase "${h.phrase}"` + (h.found.toLowerCase() !== h.phrase ? ` (as "${h.found}")` : "") + (BANNED_HINT[h.phrase] ? `: ${BANNED_HINT[h.phrase]}` : "");
 
 // every string a scene carries as data, with where it sits. Keys that name things (ids, sources,
 // cameras) are not words on screen and are left out.
@@ -791,7 +810,7 @@ function scanCode(code) {
       }
       blank(bare, i0 + 1, i);
       i++;
-      out.push({ text: s, line: start });
+      out.push({ text: s, line: start, at: i0 });
       prev = '"';
       prevWord = "";
     } else if (c === "/" && regexMayStart()) {
@@ -1197,6 +1216,13 @@ for (const s of Deck.scenes) {
         const planted = { "check how your team does it": Deck.teamCheck && Deck.teamCheck.at };
         if (!s.practice || !b.again) newError(`${where}: book belongs on a practice stop's last step (again: true), beside Do it again`);
         if (!(b.book in planted) || planted[b.book] !== s.id + "." + i) newError(`${where}: book "${b.book}" must name a codex page this step plants (${Object.keys(planted).join(", ")})`);
+      }
+      // (D158) lens: the review lens on a practice stop's move (ticket.2), a quiet button under the move that
+      // opens the codex at the page it names; only A good change, and only once the story has planted it
+      if (b.lens !== undefined) {
+        const lenses = { "a good change": Deck.goodChange && Deck.goodChange.at };
+        if (!s.practice || !b.doit) newError(`${where}: lens belongs on a practice stop's move (doit), under the move`);
+        if (!(b.lens in lenses) || !lenses[b.lens]) newError(`${where}: lens "${b.lens}" must name a codex page the deck has (${Object.keys(lenses).join(", ")})`);
       }
       // (D140) seen: your own ticket's last step when most of its moves were played by Next: the headline and
       // the goal it shows then ("You saw a whole ticket."), held to the same rules as words and objective
@@ -1976,6 +2002,9 @@ if (anyModel && !arg("only", "")) {
     if (note !== undefined) {
       if (!isWord(note) || note.length > 110) newError(`safety net: its note (Deck.safetyNetNote) is one or two short sentences, 110 characters or fewer`);
       else for (const h of bannedIn(note)) newError(`safety net: its note contains ${sayBanned(h)}`);
+      // (D153) the step it shows from, read by the check of words taught before use against it
+      const at = Deck.safetyNetNoteAt;
+      if (!story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === at))) newError(`safety net: its note's step (Deck.safetyNetNoteAt) must be a story step ("job.6"); "${at}" is not one`);
     }
   }
 }
@@ -2004,6 +2033,61 @@ if (!arg("only", "")) {
     }
   }
 }
+// (D156) "What's in each repo" (Deck.repoFiles): the three repos' folders and files, each a name and one
+// or two sentences, lit at a story step no earlier than the page's own; one row at most for each name a
+// story's running text may write (`link`); the lines on how files get their names, one or two sentences
+// each; and the names a line calls HashiCorp's standard ones (`std`) are among the style guide's own, as
+// words.json gives them (a work copy with other names has that line to rewrite)
+if (!arg("only", "")) {
+  const F = Deck.repoFiles;
+  if (F) {
+    const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
+    const order = Deck.stepList ? Deck.stepList(story.filter((s) => !isStandIn(s))).map((x) => x.scene + "." + x.beat) : [];
+    const sentences = (t) => (String(t).replace(/`[^`]*`/g, "x").match(/[.!?](\s|$)/g) || []).length;
+    const lit = (w, at) => {
+      if (!isStep(at)) newError(`${w}: "at" must be a story step; "${at}" is not one`);
+      else if (order.indexOf(at) < order.indexOf(F.at)) newError(`${w}: lit at ${at}, before the page is planted (${F.at})`);
+    };
+    if (!isStep(F.at)) newError(`what's in each repo: "at" must be a story step; "${F.at}" is not one`);
+    if (!isWord(F.lead) || F.lead.length > 130 || sentences(F.lead) > 2) newError("what's in each repo: its lead is one or two sentences, 130 characters or fewer");
+    if (!Array.isArray(F.repos) || F.repos.length !== 3) newError("what's in each repo: Deck.repoFiles.repos lists the three repos");
+    const ids = new Set(), links = new Map();
+    for (const r of F.repos || []) {
+      if (!r || !isWord(r.name)) newError("what's in each repo: a repo needs its name");
+      for (const x of (r && r.rows) || []) {
+        const w = `what's in each repo, ${r.name} "${x && x.f}"`;
+        if (!x || typeof x.id !== "string" || !x.id || ids.has(x.id)) newError(`${w}: a row needs an id of its own`);
+        else ids.add(x.id);
+        if (!x || typeof x.f !== "string" || !/^[\w./<>-]{2,40}$/.test(x.f)) newError(`${w}: f is the file's or folder's name as the repo shows it, 40 characters or fewer`);
+        if (!x || !Number.isInteger(x.d) || x.d < 0 || x.d > 3) newError(`${w}: d is how deep it sits, 0 to 3`);
+        if (!x || !isWord(x.t) || x.t.length > 130 || sentences(x.t) > 2 || !/[.!?]$/.test(x.t.trim())) newError(`${w}: its line is one or two full sentences, 130 characters or fewer`);
+        else for (const h of bannedIn(x.t)) newError(`${w}: contains ${sayBanned(h)}`);
+        if (x) lit(w, x.at);
+        if (x && x.link) {
+          if (links.has(x.f)) newError(`${w}: "${x.f}" is the name a text's link means on two rows (${links.get(x.f)} and ${x.id}); one row only`);
+          else links.set(x.f, x.id);
+        }
+      }
+    }
+    // HashiCorp's style guide, "File names" (FACTS-R8 section 19)
+    const STYLE = new Set(["backend.tf", "main.tf", "outputs.tf", "providers.tf", "terraform.tf", "variables.tf", "locals.tf", "override.tf"]);
+    for (const r of F.names || []) {
+      const w = `what's in each repo, a line on names at ${r && r.at}`;
+      if (!r || !isWord(r.t) || r.t.length > 230 || sentences(r.t) > 2) newError(`${w}: one or two sentences, 230 characters or fewer`);
+      else for (const h of bannedIn(r.t)) newError(`${w}: contains ${sayBanned(h)}`);
+      if (r) lit(w, r.at);
+      for (const s of (r && r.std) || []) {
+        if (!STYLE.has(s)) newError(`${w}: it calls "${s}" a standard name, but HashiCorp's style guide names ${[...STYLE].join(", ")}. With these words (words.json or --words), rewrite the line`);
+        if (r && typeof r.t === "string" && !r.t.includes("`" + s + "`")) newError(`${w}: std names "${s}", which its line does not show`);
+      }
+      // (D157) and the names a line says are not the guide's (`own`) are not among them
+      for (const s of (r && r.own) || []) {
+        if (STYLE.has(s)) newError(`${w}: it says "${s}" is not one of the style guide's names, but it is. With these words (words.json or --words), rewrite the line`);
+        if (r && typeof r.t === "string" && !r.t.includes("`" + s + "`")) newError(`${w}: own names "${s}", which its line does not show`);
+      }
+    }
+  }
+}
 // (D133) "Look it up" (Deck.lookItUp): the questions people ask while they work, each a short question
 // with a plain answer and its links (a step of the deck, or a page of the codex), each row lit at a
 // story step after the page's own. The checklist (Deck.checklist): chapter 1's stages in Trace the
@@ -2012,8 +2096,10 @@ if (!arg("only", "")) {
   const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
   const anyStep = (id) => story.some((s) => s.beats.some((_, j) => s.id + "." + j === id));
   const order = Deck.stepList ? Deck.stepList(story.filter((s) => !isStandIn(s))).map((x) => x.scene + "." + x.beat) : [];
-  const PAGES = ["how it connects", "reading a plan's symbols", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "check how your team does it", "words"];
+  const PAGES = ["how it connects", "what's in each repo", "reading a plan's symbols", "a good change", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "check how your team does it", "words"];
   const sentences = (t) => (String(t).replace(/`[^`]*`/g, "x").match(/[.!?](\s|$)/g) || []).length;
+  // (D158) the rows of What's in each repo, by id: a Look it up link { file } opens one, once it is lit
+  const fileRowsById = new Map(((Deck.repoFiles && Deck.repoFiles.repos) || []).flatMap((r) => (r.rows || []).map((x) => [x.id, x])));
   const L = Deck.lookItUp;
   if (L) {
     if (!isStep(L.at)) newError(`look it up: "at" must be a story step; "${L.at}" is not one`);
@@ -2036,8 +2122,13 @@ if (!arg("only", "")) {
           if (!items.some((x) => x && x.id === g.practice)) newError(`${w}: a link's practice item "${g.practice}" is not one of Deck.practice's items`);
         } else if (g && g.step != null) {
           if (!anyStep(g.step)) newError(`${w}: a link's step "${g.step}" is not a step of the deck`);
-        } else if (!g || !PAGES.includes(g.page)) newError(`${w}: a link is { step } or { page } (one of: ${PAGES.join(", ")}); got ${JSON.stringify(g)}`);
+        } else if (g && g.file != null) {
+          const fr = fileRowsById.get(g.file);
+          if (!fr) newError(`${w}: a link's file "${g.file}" is not a row of What's in each repo (Deck.repoFiles)`);
+          else if (r && isStep(r.at) && isStep(fr.at) && order.indexOf(fr.at) > order.indexOf(r.at)) newError(`${w}: its file row "${g.file}" is lit at ${fr.at}, after this row (${r.at}), so its link would not show`);
+        } else if (!g || !PAGES.includes(g.page)) newError(`${w}: a link is { step }, { file } or { page } (one of: ${PAGES.join(", ")}); got ${JSON.stringify(g)}`);
         if (g && g.page === "checklist for a change" && !Deck.checklist) newError(`${w}: it links to the checklist, but the deck has no Deck.checklist`);
+        if (g && g.page === "a good change" && !Deck.goodChange) newError(`${w}: it links to A good change, but the deck has no Deck.goodChange`);
         if (g && g.page === "check how your team does it" && !Deck.teamCheck) newError(`${w}: it links to Check how your team does it, but the deck has no Deck.teamCheck`);
         if (g && g.say != null && (!isWord(g.say) || g.say.length > 40)) newError(`${w}: a link's words (say) are 40 characters or fewer`);
       }
@@ -2104,6 +2195,49 @@ if (!arg("only", "")) {
           else if (order.indexOf(r.from) > order.indexOf(T.at)) newError(`${w}: its step ${r.from} comes after the page is planted (${T.at}), so its link would not show`);
         }
       }
+    }
+  }
+  // (D158) "A good change" (Deck.goodChange): planted at a story step; a lead of one or two sentences; exactly
+  // six qualities, each a name, one full sentence (130 characters or fewer), its phone form for job.1's card (one
+  // line: 40 characters or fewer, no full stop) and its link: the story step that shows it, no earlier than the
+  // page, with words of 40 characters or fewer
+  const G = Deck.goodChange;
+  if (G) {
+    if (!isStep(G.at)) newError(`a good change: "at" must be a story step; "${G.at}" is not one`);
+    if (!isWord(G.lead) || G.lead.length > 130 || sentences(G.lead) > 2) newError("a good change: its lead is one or two sentences, 130 characters or fewer");
+    else for (const h of bannedIn(G.lead)) newError(`a good change: its lead contains ${sayBanned(h)}`);
+    // (D159) entry: how the six apply to an entry like your own (the practice ticket's lens opens the page)
+    if (G.entry !== undefined && (!isWord(G.entry) || G.entry.length > 160 || sentences(G.entry) !== 1)) newError("a good change: its entry line is one sentence, 160 characters or fewer");
+    else if (G.entry) for (const h of bannedIn(G.entry)) newError(`a good change: its entry line contains ${sayBanned(h)}`);
+    if (!Array.isArray(G.rows) || G.rows.length !== 6) newError(`a good change: Deck.goodChange.rows lists the six qualities; it lists ${Array.isArray(G.rows) ? G.rows.length : "none"}`);
+    for (const r of G.rows || []) {
+      const w = `a good change, "${r && r.name}"`;
+      if (!r || !isWord(r.name) || r.name.length > 40 || /[.!?]$/.test(r.name)) newError(`${w}: a name of 40 characters or fewer, no full stop`);
+      if (!r || !isWord(r.t) || r.t.length > 130 || sentences(r.t) !== 1 || !/[.!?]$/.test(r.t.trim())) newError(`${w}: its line is one full sentence, 130 characters or fewer`);
+      if (!r || !isWord(r.short) || r.short.length > 40 || /[.!?]$/.test(r.short)) newError(`${w}: short is its line on job.1's card on a phone, 40 characters or fewer, no full stop`);
+      for (const t of [r && r.name, r && r.t, r && r.short]) if (isWord(t)) for (const h of bannedIn(t)) newError(`${w}: contains ${sayBanned(h)}`);
+      const g = r && r.go;
+      if (!g || !isStep(g.at)) newError(`${w}: go.at must be the story step that shows it; "${g && g.at}" is not one`);
+      else if (order.indexOf(g.at) < order.indexOf(G.at)) newError(`${w}: its step ${g.at} comes before the page is planted (${G.at})`);
+      if (!g || !isWord(g.say) || g.say.length > 40) newError(`${w}: its link's words (go.say) are 40 characters or fewer`);
+    }
+  }
+  // (D158) a file's own table in What's in each repo (`table`): lines of the file itself, its head and its rows
+  // each a table's row ("| ... |"), each row lit at a story step no earlier than the page
+  for (const r of ((Deck.repoFiles && Deck.repoFiles.repos) || []).flatMap((x) => x.rows || [])) {
+    const tb = r && r.table;
+    if (!tb) continue;
+    const w = `what's in each repo, "${r.f}"'s table`, src = sources[tb.source];
+    if (!src) { newError(`${w}: its source "${tb.source}" is not an embedded file`); continue; }
+    const ln = src.text.split("\n"), shownLines = (tb.lines || []).flatMap((x) => (Array.isArray(x) ? Array.from({ length: x[1] - x[0] + 1 }, (_, k) => x[0] + k) : [x]));
+    if (!Array.isArray(tb.head) || tb.head.length !== 2 || !tb.head.every(isWord)) newError(`${w}: head is the words over its two columns`);
+    for (const no of (tb.rows || []).map((x) => x && x.line)) {
+      if (!Number.isInteger(no) || !/^\|.*\|$/.test((ln[no - 1] || "").trim())) newError(`${w}: line ${no} of ${tb.source} is not a row of a table`);
+      else if (!shownLines.includes(no)) newError(`${w}: line ${no} is not in its lines, which the build checks are on show`);
+    }
+    for (const x of tb.rows || []) {
+      if (!x || !isStep(x.at)) newError(`${w}: a row's "at" must be a story step; "${x && x.at}" is not one`);
+      else if (Deck.repoFiles && order.indexOf(x.at) < order.indexOf(Deck.repoFiles.at)) newError(`${w}: a row is lit at ${x.at}, before the page is planted (${Deck.repoFiles.at})`);
     }
   }
   const lf = Deck.linksFrom, latest = Deck.stepMovesLatest ? Deck.stepMovesLatest() : 0;
@@ -2306,6 +2440,179 @@ if (typeof Deck.termList === "function" && !termProblems) {
     found = ["Deck.termList failed: " + e.message];
   }
   for (const msg of found) newError(`terms: ${msg}`);
+}
+
+// ---- (D152) taught before used (STORY.md rule 2) ----
+// The owner, 2026-12-05, at path.4's "before the stacks run it": "How would they even know what this means
+// at this point? Runs a stack?" A word the codex teaches (Deck.termList) that a main-path step's own words
+// use is taught at that step or before it: its headline, objective, caption, narration, card (the mission
+// card's goals too), ticket and question lines, its move's lines, its ⊕ notes, and the words its update()
+// draws (labels, screen rows, heads and glosses: a string with a space in it, inside the `if (b === n)`
+// block of its step). The words are found by Deck.codexFinder (05-model.js): whole, with their plural and
+// verb forms (stacks, runs, ran, planned), the longest first, so "proposed run" is one word and "module
+// repo" is not "module". A step lets a use stand only by naming it in
+//   taughtLater: { "<the words as written>": "<why they can stand>" }
+// as when the sentence itself says what the word means, or the word is plain English there ("run the
+// config check"). The same for the codex: a word's meaning uses only words taught by the step that teaches
+// it, or names the use in the term's own taughtLater. What the engine draws (the top line, a district's
+// sign, a callout, a run's states) is read by the layout audit's rule "taught", against the same lists.
+// --taught lists every use, the allowed ones too.
+if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
+  const real = story.filter((s) => !isStandIn(s));
+  const steps = Deck.stepList(real), finder = Deck.codexFinder(real);
+  // the words a step's update() draws: each scene's own update(), its `if (b === n)` blocks
+  const NOT_TEXT = new Set(["term", "check", "checkHard", "trace", "traceHard", "layer", "book", "lens", "taughtLater", "at", "answer"]);
+  const drawn = new Map(); // scene id -> Map(step -> [{ path, text }])
+  for (const f of new Set(real.map((s) => s._file))) {
+    const view = scanFile(join(dirOf[f], f)), mine = Deck.scenes.filter((s) => s._file === f);
+    const ups = [...view.bare.matchAll(/\bupdate\s*\([^()]*\)\s*\{/g)];
+    if (ups.length !== mine.length) {
+      newError(`${f}: ${ups.length} update() functions for ${mine.length} stop(s); the check of words taught before use (D152) reads one a stop, in the stops' order`);
+      continue;
+    }
+    mine.forEach((s, k) => {
+      const open = ups[k].index + ups[k][0].length - 1, close = closeOf(view.bare, open);
+      const blocks = [];
+      for (const im of view.bare.slice(open, close).matchAll(/\bif\s*\(/g)) {
+        const po = open + im.index + im[0].length - 1, pc = closeOf(view.bare, po);
+        const ns = [...view.plain.slice(po, pc + 1).matchAll(/(?:(?<![\w.$])b|\bs\.beat)\s*===\s*(\d+)/g)].map((x) => +x[1]);
+        let q = pc + 1;
+        while (/\s/.test(view.bare[q] || "")) q++;
+        if (ns.length && view.bare[q] === "{") blocks.push({ from: q, to: closeOf(view.bare, q), ns });
+      }
+      // what no block holds is drawn on the steps no block names (path.8, after path.7's block returns)
+      const named = new Set(blocks.flatMap((x) => x.ns)), rest = s.beats.map((_, i) => i).filter((i) => !named.has(i));
+      const byStep = new Map();
+      for (const str of view.strings) {
+        if (str.at < open || str.at > close || !/\s/.test(str.text.trim()) || !/\p{L}{2}/u.test(str.text)) continue;
+        const inner = blocks.filter((x) => str.at > x.from && str.at < x.to).sort((a, b) => a.to - a.from - (b.to - b.from))[0];
+        const at = inner ? Math.min(...inner.ns) : rest.length ? rest[0] : 0;
+        if (!byStep.has(at)) byStep.set(at, []);
+        byStep.get(at).push({ path: `${relOf(f)} line ${str.line}`, text: str.text });
+      }
+      drawn.set(s.id, byStep);
+    });
+  }
+  // the goals' lines a card shows (05-place.js, Deck.goals): the mission card each goal's long line, the
+  // final card each goal's lesson (a chapter's card shows neither: 30-ui.js)
+  const goalLines = (st) => {
+    const c = st.def.card, out = [];
+    if (!c || !Deck.goalList) return out;
+    for (const g of Deck.goalList(real).goals) {
+      if (c.kind === "mission") out.push({ path: `the mission card's goal ${g.n}`, text: g.long || "" });
+      else if (c.kind === "final") out.push({ path: `the final card's goal ${g.n} lesson`, text: g.learned || "" });
+    }
+    return out;
+  };
+  const shown = (st) => {
+    const out = [];
+    const collect = (v, path, depth) => {
+      if (depth > 8) return;
+      if (typeof v === "string") out.push({ path, text: v });
+      else if (Array.isArray(v)) v.forEach((x, i) => collect(x, `${path}[${i}]`, depth + 1));
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (!NOT_WORDS.has(k) && !NOT_TEXT.has(k) && typeof x !== "function") collect(x, path ? `${path}.${k}` : k, depth + 1);
+    };
+    collect(st.def, "", 0);
+    return out.concat(goalLines(st), (drawn.get(st.scene) || new Map()).get(st.beat) || []);
+  };
+  // a step's (or a term's) taughtLater: each entry's words hold a codex word taught after it, and say why
+  const allowsOf = (where, o, i) => {
+    if (o.taughtLater === undefined) return [];
+    if (!o.taughtLater || typeof o.taughtLater !== "object" || Array.isArray(o.taughtLater)) return void newError(`${where}: taughtLater is { "<the words as written>": "<why they can stand>" }`), [];
+    const out = Deck.taughtLater(o);
+    for (const a of out) {
+      if (typeof a.why !== "string" || a.why.trim().length < 20) newError(`${where}: taughtLater "${a.says}" needs its reason, a sentence (at least 20 characters)`);
+      if (/`|\*\*/.test(a.says)) newError(`${where}: taughtLater "${a.says}": the words as the page shows them, with no backticks or ** (the layout audit reads the drawn page)`);
+      if (!finder.find(a.says).some((h) => h.index > i)) newError(`${where}: taughtLater "${a.says}" holds no codex word taught after this step, so it lets nothing stand: take it out`);
+    }
+    return out;
+  };
+  const report = [];
+  const judge = (where, i, texts, allows) => {
+    for (const { path, text } of texts)
+      for (const h of finder.find(text)) {
+        if (h.index <= i) continue;
+        const ok = Deck.allowedBy(h, text, allows);
+        report.push(`${ok ? "allowed " : "UNTAUGHT"}  ${where}  ${path}: "${h.found}" (the codex word "${h.word}", taught at ${h.at})${ok ? ` · ${ok.why}` : ""}: "${quote(text)}"`);
+        if (!ok) newError(`${where}: ${path} uses "${h.found}", the codex word "${h.word}" taught at ${h.at}, after this step: "${quote(text)}". Say it in words taught by now, teach it at the step that first needs it, or move the sentence (STORY.md rule 2); where the sentence itself says what it means, name its words in the step's taughtLater with why (D152)`);
+      }
+  };
+  for (const st of steps) {
+    const where = `${st.scene}.${st.beat}`;
+    if (st.optional) {
+      if (st.def.taughtLater !== undefined) newError(`${where}: taughtLater is for a main-path step; Go deeper comes after the whole codex`);
+      continue;
+    }
+    judge(where, st.index, shown(st), allowsOf(where, st.def, st.index));
+  }
+  // (D154) a word with nothing named after it ("its values two more.", "makes one more.") in any step's own
+  // words, Go deeper's too: the same refusal as after a tap (vagueIn). A question's texts and a move's clue
+  // are refused where they are checked already, so they are not read twice here
+  for (const st of steps)
+    for (const { path, text } of shown(st)) {
+      if (/^(?:predict|doit\.clue)\b/.test(path)) continue;
+      for (const p of vagueIn(text)) newError(`${st.scene}.${st.beat}: ${path} has ${p} (D154: every step's sentences say what they count)`);
+    }
+  // each codex meaning, against the step that teaches it (a word taught on the same step is taught)
+  for (const st of steps)
+    for (const t of [].concat(st.def.term || [])) {
+      if (!t || typeof t.means !== "string") continue;
+      const where = `${st.scene}.${st.beat} term "${t.word}"`;
+      judge(where, st.index, [{ path: "its meaning", text: t.means }], allowsOf(where, t, st.index));
+    }
+  // the codex's pages (05-place.js): each line against the step that lights it, its own `at` (or `<key>At`
+  // for one key, as a tool card's `watchAt`) or its page's (a row not met yet shows no words of its own);
+  // a page or a row lets a use stand by its own taughtLater
+  // (D153) and the lines a page draws outside its rows, each against the step it first shows on: the safety
+  // net's note (its own step), Training's line under the checklist (the checklist's), and Your roles (the
+  // first step whose card asks a question with a role, as the page's rolesAt() finds it)
+  const rolesAt = (() => {
+    const cats = new Set((Deck.roles || []).map((r) => r.cat));
+    const st = steps.find((x) => !x.optional && [].concat(x.def.check || [], x.def.checkHard || []).some((id) => { const c = Deck.checks && Deck.checks.byId && Deck.checks.byId(id); return !!(c && cats.has(c.cat)); }));
+    return st ? st.scene + "." + st.beat : null;
+  })();
+  const PAGES = { "look it up": Deck.lookItUp, "check how your team does it": Deck.teamCheck, "checklist for a change": Deck.checklist, "tool cards": Deck.toolCards, "the safety net": Deck.safetyNet, "how it connects": Deck.repoMap, "what's in each repo": Deck.repoFiles, "reading a plan's symbols": Deck.planSymbols, "a good change": Deck.goodChange, "where is the problem?": Deck.ladder,
+    "the safety net's note": Deck.safetyNetNote && { at: Deck.safetyNetNoteAt, t: Deck.safetyNetNote },
+    "the checklist's last line": Deck.trainingAfter && Deck.checklist && { at: Deck.checklist.at, t: Deck.trainingAfter },
+    "your roles": Array.isArray(Deck.roles) && { at: rolesAt, lead: Deck.rolesLead, rows: Deck.roles.map((r) => ({ name: r.name, cat: r.cat })) } };
+  // (D156) f: a file's name, std: names a line calls standard (a name is not a word to teach)
+  const PAGE_NOT = new Set(["at", "id", "test", "link", "layer", "replay", "kind", "key", "to", "icon", "mark", "steps", "zone", "taughtLater", "f", "d", "std"]);
+  const stepIndex = (at) => (typeof at === "string" ? steps.findIndex((x) => x.scene + "." + x.beat === at) : -1);
+  for (const [name, page] of Object.entries(PAGES)) {
+    if (!page) continue;
+    const walkPage = (v, path, at, allows, depth) => {
+      if (depth > 8 || v == null) return;
+      if (typeof v === "string") {
+        if (stepIndex(at) >= 0) judge(`codex: ${name}`, stepIndex(at), [{ path: `${path} (lit at ${at})`, text: v }], allows);
+        return;
+      }
+      if (Array.isArray(v)) return v.forEach((x, k) => walkPage(x, `${path}[${k}]`, at, allows, depth + 1));
+      if (typeof v === "object") {
+        const own = typeof v.at === "string" ? v.at : at;
+        const mine = v.taughtLater !== undefined ? allows.concat(allowsOf(`codex: ${name} ${path || "page"}`, v, stepIndex(own))) : allows;
+        for (const [k, x] of Object.entries(v))
+          if (!PAGE_NOT.has(k) && !/At$/.test(k) && typeof x !== "function") walkPage(x, path ? `${path}.${k}` : k, typeof v[k + "At"] === "string" ? v[k + "At"] : own, mine, depth + 1);
+      }
+    };
+    walkPage(page, "", null, [], 0);
+  }
+  // (report only, with --taught) the questions on a card, against the step whose card asks them
+  const asked = [];
+  if (flag("taught") && Deck.checks && Deck.checks.byId)
+    for (const st of steps) {
+      if (st.optional) continue;
+      for (const id of [].concat(st.def.check || [], st.def.checkHard || [], st.def.trace || [], st.def.traceHard || [])) {
+        const c = Deck.checks.byId(id);
+        if (!c) continue;
+        for (const [k, v] of Object.entries({ lead: c.lead, q: c.q, options: c.options, sub: c.sub, ctx: c.ctx, why: c.why, clue: c.clue, results: c.results }))
+          for (const t of [].concat(v || [])) if (typeof t === "string") for (const h of finder.find(t)) if (h.index > st.index) asked.push(`question ${id} on ${st.scene}.${st.beat}  ${k}: "${h.found}" (the codex word "${h.word}", taught at ${h.at}): "${quote(t)}"`);
+      }
+    }
+  if (flag("taught")) {
+    for (const a of asked) report.push("question " + a.slice(9));
+    console.log(`taught before used (D152): ${report.length} use(s) of a codex word before the step that teaches it, ${report.filter((r) => r.startsWith("allowed")).length} of them allowed`);
+    for (const r of report) console.log("  " + r);
+  }
 }
 
 // one overview (ROUND8.md D16, sized by D18.3): about 34 steps, never more than 36. Only said for the whole deck.

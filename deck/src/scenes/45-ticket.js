@@ -100,7 +100,7 @@
           // a label, quieter than the main quest's blue: this ticket is practice, not a third main ticket
           quest: "A ticket of your own.",
           // who asks, and why now: the week on call's side quest (each warehouse tagged with its name)
-          youll: "Since last week's tags, the cost report names each warehouse; `dev-shared` mixes many teams' costs. Sam, who leads the reports team, wants their own.",
+          youll: "Since last week's tags, the cost report names each warehouse; `dev-shared` mixes many teams' costs. Sam, from the reports team, wants their own.",
           ask: "The ticket: `dev-reports` in __DECK_ENV_DEV__, size `2X-Small`, stopping after 10 idle minutes.",
           // why the practice, then how it differs: less help than the chapters
           how: "You've watched each stage; now you do them. Nothing glows or says the next move until you ask for a clue.",
@@ -111,8 +111,10 @@
         objective: "Write the entry the ticket asks for",
         map: ["go config"],
         // (shown once the move is made: what the entry is, and why that one was copied)
-        caption: "The entry copies `shared`, which asks for the same: small, 10 minutes.",
-        note: "Sam's ticket: `dev-reports` in __DECK_ENV_DEV__, size `2X-Small`, stopping after 10 idle minutes. It goes in the same warehouses file as `data-science`, on your branch.",
+        // (D154) what is the same, named: it ended "asks for the same: small, 10 minutes."
+        caption: "The entry copies `shared`, which asks for the same size and auto stop.",
+        // (D154) with its verb, and "Its entry" for "It": it read "Sam's ticket: `dev-reports` in dev, ..."
+        note: "Sam's ticket asks for `dev-reports` in __DECK_ENV_DEV__, size `2X-Small`, stopping after 10 idle minutes. Its entry goes in the same warehouses file as `data-science`, on your branch.",
         mood: "desk",
         cam: "deskRepo",
         zone: "github",
@@ -135,6 +137,9 @@
         cam: "deskRepo",
         zone: "github",
         dur: 8,
+        // (D158) before anyone else reads it, the review lens: a quiet button under the move, "Check your change
+        // against the six qualities", that opens the codex at A good change (planted at job.1). Nothing is ticked
+        lens: "a good change",
         doit: {
           at: 0.3,
           target: "cmd",
@@ -147,7 +152,8 @@
         words: "Ask for your branch to be merged.",
         objective: "Ask a teammate and the checks to look",
         map: ["go main"],
-        caption: "Its checks run, and its proposed run makes a plan.",
+        // (D154) whose checks: "Its" had nothing before it to stand for
+        caption: "The pull request's checks run, and its proposed run makes a plan.",
         note: "Your branch, `add-reports-warehouse`, holds the entry. A pull request asks to merge it into `__DECK_BRANCH__`, so the checks and a teammate see it first.",
         mood: "github",
         cam: "deskMain",
@@ -165,7 +171,8 @@
         words: "Read your pull request's plan.",
         objective: "Find what the plan would make",
         map: ["plan yard~add:spare"],
-        caption: "`1 to add`: your warehouse only. A teammate reviews it; you merge.",
+        // (D154) with its verb: it read "`1 to add`: your warehouse only."; the rest as path.4 says it
+        caption: "`1 to add` is your warehouse only. A teammate reviews, then you merge.",
         note: "The proposed run planned your branch: nothing is made yet. A `#` line names each thing it would add, change or destroy, and the summary line counts them.",
         mood: "spacelift",
         cam: "planBay",
@@ -225,7 +232,8 @@
           target: "plan-change",
           say: "Your move: find the line not yours",
           clue: "Start with the summary, `1 to change`: your entry only adds, so find the line that changes something.",
-          done: "✓ `dev-shared`'s auto stop, 0 back to 10: not your change.",
+          // (D154) with its verb: it read "auto stop, 0 back to 10"
+          done: "✓ It puts `dev-shared`'s auto stop back to 10: not yours.",
         },
       },
       {
@@ -243,7 +251,8 @@
           target: "autostop",
           say: "Your move: check what Sam asked for",
           clue: "Sam asked for a warehouse that stops after 10 idle minutes: tap that setting.",
-          done: "✓ Auto stop after 10 minutes, as Sam asked.",
+          // (D154) with its verb: it read "Auto stop after 10 minutes, as Sam asked."
+          done: "✓ It stops after 10 idle minutes, as Sam asked.",
         },
       },
       {
@@ -413,9 +422,11 @@
         rows: ph ? [
           { name: "1 · The entry", t: said(you("ticket.1"), "you wrote `reports`", "the entry"), id: "row-entry" },
           { name: "2 · The check", t: said(you("ticket.2"), "you ran it: OK", "it passed"), id: "row-check" },
-          { name: "3 · Pull request", t: two(said(you("ticket.3"), "you opened it", "opened"), said(you("ticket.4"), "you read its plan", "its plan")), id: "row-pr" },
-          { name: "4 · Before Confirm", t: said(waited && you("ticket.6"), "you waited, found `dev-shared`", "the other line"), id: "row-wait" },
-          { name: "5 · Its page", t: said(you("ticket.7"), "you checked: 10 minutes", "10 minutes"), id: "row-page" },
+          // (D154) each row a clause that names its thing, as the wide rows: "opened", "the other line" and
+          // "10 minutes" each left a word to be supplied
+          { name: "3 · Pull request", t: two(said(you("ticket.3"), "you opened it", "it was opened"), said(you("ticket.4"), "you read its plan", "its plan")), id: "row-pr" },
+          { name: "4 · Before Confirm", t: said(waited && you("ticket.6"), "you waited and found `dev-shared`", "the line not yours"), id: "row-wait" },
+          { name: "5 · Its page", t: said(you("ticket.7"), "you saw it stops after 10 minutes", "it stops after 10 minutes"), id: "row-page" },
         ] : [
           { name: "1 · The entry", t: said(you("ticket.1"), "you wrote `reports`: `2X-Small`, stops after 10 idle minutes", "the `reports` entry"), id: "row-entry" },
           { name: "2 · The config check", t: said(you("ticket.2"), "you ran it yourself: OK, every key is one the code reads", "it passed"), id: "row-check" },
