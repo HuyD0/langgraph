@@ -561,7 +561,44 @@ body.bare #controls, body.bare #rail { display: none; }
 @media (max-width: 760px) {
   .cl-row dl { grid-template-columns: minmax(0, 1fr); }
 }
-#terms .codex-look.lit, #terms .codex-check.lit, #terms .codex-signs.lit, #terms .codex-team.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+#terms .codex-look.lit, #terms .codex-check.lit, #terms .codex-signs.lit, #terms .codex-team.lit, #terms .codex-good.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+/* (D158) A good change: the checklist's rows, each quality's link under its line (Look it up's buttons) */
+.gc-row .lk-links { margin-top: 6px; }
+/* (D156) What's in each repo: each repo's tree, a file's name as the repo shows it (in the structure teal),
+   indented by how deep it sits, beside its line on a wide screen and over it on a phone. A row not met yet:
+   its name and "Not met yet" on one line, unlit as an unlit term is. The row a file's name in the story
+   opened stays tinted (the structure teal), after its flash */
+.rf-list { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 0; }
+.rf-row { margin-left: calc(var(--d, 0) * 1.2em); padding: 7px 4px; border-top: 1px solid var(--line); }
+.rf-row dl { margin: 0; display: grid; grid-template-columns: minmax(12ch, 0.5fr) minmax(0, 1fr); gap: 2px 18px; align-items: baseline; }
+.rf-row dt { min-width: 0; }
+.rf-row dt code { font: 600 14px/1.45 var(--mono); color: var(--track-ink); overflow-wrap: anywhere; }
+.rf-row dd { margin: 0; font: 400 14px/1.45 var(--body); color: var(--fg); }
+.rf-row dd code { color: var(--track-ink); }
+/* a folder: its name over its line at every size, so a long path is never broken mid-name beside it */
+.rf-row.dir dl { grid-template-columns: minmax(0, 1fr); }
+.rf-row.unmet dt code { color: var(--muted); opacity: 0.6; font-weight: 500; }
+.rf-row.unmet dd.tc-unmet { margin: 0; }
+.rf-row.now, .rf-row.new { background: rgba(52, 216, 196, 0.08); border-radius: 6px; }
+.rf-row dt .term-new, .rf-note .term-new { vertical-align: 1px; }
+/* how the files get their names: the safety net's note's form, a class of its own (the safety net's is found by its class) */
+.rf-note { margin: 0; padding: 9px 0 0; border-top: 1px solid var(--line); font: 400 14px/1.45 var(--body); color: var(--fg); }
+.rf-note + .rf-note { margin-top: 8px; }
+.rf-note code { color: var(--track-ink); }
+#terms .codex-files.lit, #terms .rf-row.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+/* (D158) a file's own table under its line (the environment folder's README: each key and the values it
+   allows), as the file has it: its head in the muted small ink, each key in the structure teal. It wraps in
+   its column, so a phone never scrolls sideways */
+.rf-table { margin: 6px 0 2px; border-collapse: collapse; width: 100%; font: 400 14px/1.4 var(--body); color: var(--fg); }
+.rf-table th { text-align: left; padding: 3px 8px 3px 0; font: 600 11px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+.rf-table td { padding: 4px 8px 4px 0; vertical-align: top; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); }
+/* a key keeps one line: its column as wide as the longest key, the values wrapping beside it */
+.rf-table th:first-child, .rf-table td:first-child { width: 1%; white-space: nowrap; padding-right: 12px; }
+.rf-table code { color: var(--track-ink); }
+@media (max-width: 760px) {
+  .rf-row dl { grid-template-columns: minmax(0, 1fr); }
+  .rf-row.unmet dl { display: flex; flex-wrap: wrap; gap: 0 10px; }
+}
 /* (D148) Check how your team does it: Look it up's rows, each question numbered through in the structure
    teal (as the checklist's stages are), so "the first five" can be found; its link under it */
 .tm-row .lk-a { display: flex; gap: 8px; align-items: baseline; }
@@ -661,7 +698,8 @@ body.bare #controls, body.bare #rail { display: none; }
 .train-in header { display: flex; align-items: flex-start; gap: 14px; }
 .train-in h2 { margin: 0; font: 800 28px/1.15 var(--head); }
 .train-close { all: unset; cursor: pointer; flex: none; margin-left: auto; padding: 0 16px; height: 44px; display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--card-bg); font: 500 14px/1 var(--body); }
-.train-count { margin: 0; font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* (D156) empty until a tick, so it keeps one line's room: the list never moves when the first box is ticked */
+.train-count { margin: 0; min-height: 1.4em; font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); font-variant-numeric: tabular-nums; }
 .train-lead { margin: 0; color: var(--muted); font: 400 14px/1.45 var(--body); }
 .train-list { flex: 1 1 auto !important; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding-right: 2px; }
 .train-steps { list-style: none; margin: 0; padding: 0; }
@@ -1617,6 +1655,8 @@ body[data-card="mission"] #count, body[data-card="mission"] #pips { display: non
 #choice[data-kind="doit"] { pointer-events: none; }
 #choice .doit > button[data-doit] { pointer-events: auto; }
 #choice .doit[data-state="done"] .dz-done { display: flex; }
+/* (D155) under the opened narration (30-ui.js UI.frame): unseen, keeping its room, until Less */
+#choice .doit.under-note .dz-done { visibility: hidden; }
 /* (deck 7 fix) on a phone the chip and its done line sit on a solid panel, so the picture's threads
    never run through the words; the padding is there from the start (nothing moves), the panel only
    once there is something on it */
@@ -2350,6 +2390,9 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 #twpop[hidden] { display: none; }
 #twpop .twp-w { margin: 0 0 4px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); }
 #twpop .twp-m { margin: 0; font: 400 15px/1.45 var(--body); }
+/* (D156) a file's name as the repo writes it (no capitals), then its repo */
+#twpop .twp-w.twp-f { text-transform: none; letter-spacing: 0; font-size: 13px; }
+#twpop code { color: var(--track-ink); font-family: var(--mono); }
 #twpop .twp-go { all: unset; cursor: pointer; box-sizing: border-box; min-height: 44px; display: inline-flex; align-items: center; font: 500 14px/1.3 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 #twpop .twp-go:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -2542,6 +2585,13 @@ body.card-high #platform .strip { visibility: hidden !important; }
 #ladder .ls-t b { color: var(--ld, var(--fg)); font-weight: 600; }
 #guard { margin: 0; max-width: 64ch; font: 400 14px/1.4 var(--body); color: var(--fg); text-shadow: 0 1px 2px rgba(7, 7, 15, 0.95), 0 0 14px rgba(7, 7, 15, 0.9); }
 #guard b { font: 600 11px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); margin-right: 4px; }
+/* (D158) the review lens on your own ticket (ticket.2): the line as a quiet button (the structure teal's rim, as
+   the ladder's strip), 44px tall, that opens the codex at A good change; where it goes, quieter, after it */
+#guard .gd-lens { all: unset; box-sizing: border-box; pointer-events: auto; cursor: pointer; display: inline-block; max-width: 100%; min-height: 44px; padding: 6px 12px 6px 10px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--track-line); background: rgba(12, 11, 20, 0.62); font: 500 14px/1.4 var(--body); color: var(--fg); }
+#guard .gd-lens:hover, #guard .gd-lens:focus-visible { box-shadow: inset 0 0 0 1px var(--track); }
+#guard .gd-lens:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#guard .gd-where { color: var(--muted); font-weight: 400; white-space: nowrap; }
+body.lens-wait #guard .gd-lens { visibility: hidden; } /* (D159) the lens comes after the move; its room is kept */
 body.has-predict #ladder, body.has-predict:not(.picked) #guard { display: none; }
 body.doit-wait #ladder, body.doit-wait #guard { display: none; } /* (D126) the layer, and its line, come after the move finds the evidence */
 #ladder .ls-more { color: var(--muted); font-weight: 400; }

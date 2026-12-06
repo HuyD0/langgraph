@@ -889,15 +889,40 @@
       { q: "I have a ticket for a team's entry. What are the steps?", at: "job.13",
         a: "The same stages your `data-science` entry met, from the ticket to the warehouse's own page.",
         go: [{ page: "checklist for a change" }] },
+      // (D158) the six qualities, planted at job.1 where you first design a change; "tested" is the quality's
+      // own name there, before job.6 teaches a test
+      { q: "How do I know my change is a good one?", at: "job.1",
+        taughtLater: { tested: "The quality's own name, plain English: shown to work before it is used; job.6 teaches a test, the check you write" },
+        a: "Check it against the six qualities: considered, designed, tested, hardened, resilient, and easy to use, work with and maintain.",
+        go: [{ page: "a good change" }] },
       // (D152) each row's words, against the step that lights it: what stands before its codex word says why
       { q: "Which repo does this change go in, and in what order?", at: "job.2",
         taughtLater: { "in what order": "Plain English, which comes first; job.12 teaches order, the rule behind it" },
         a: "A team's entry goes in the __DECK_REPO_CONFIG_TITLE__. A new option starts in the module, then the runbook code, then the entry.",
         go: [{ page: "how it connects" }, { step: "job.2", say: "Where a warehouse option lives" }] },
+      // (D156) after the repo, the file: the page planted with this one, at path.3
+      { q: "What does each file in a repo hold?", at: "path.3",
+        a: "Each file holds one part of the repo, and its name usually says which. The codex page lists the three repos' files, with a line on each.",
+        go: [{ page: "what's in each repo" }] },
+      // (D158) easy to use: the environment folder's README has the keys and their values in a table, for
+      // people (example/config-repo/environments/dev/README.md, "What a warehouse entry may say"); its link
+      // opens the README's row in What's in each repo, which shows that table
       { q: "Is my entry right?", at: "path.3",
-        a: "Copy an entry that works, look up its keys and their rules, then run the config check yourself.",
+        a: "Copy an entry that works, look up its keys and their rules (your environment folder's `README.md` has a table), then run the config check yourself.",
         taughtLater: { rules: "Plain English here, as on path.3, whose screen shows the two rules in their own words; job.5 teaches the word", "run the config check": "To run a check is to start it, plain English. A run on a stack, the noun, is taught at path.5" },
-        go: [{ step: "path.3" }] },
+        go: [{ step: "path.3" }, { file: "config.readme", say: "The README's table of keys" }] },
+      // (D158) the owner, 2026-12-05, at path.3's command: "Where is this script coming from? What's it doing?"
+      // The step says what it is and why; how you run it yourself is here (check_config.py's "Run it" lines,
+      // the README's "Check an entry before the pull request": PyYAML, which Python does not come with)
+      { q: "How do I run the config check myself?", at: "path.3",
+        taughtLater: { "run the config check": "To run a check is to start it, plain English. A run on a stack, the noun, is taught at path.5" },
+        a: "From the __DECK_REPO_CONFIG_TITLE__, with the __DECK_REPO_RUNBOOK_TITLE__ beside it, enter `python3 scripts/check_config.py --runbook ../runbook-repo`. It needs PyYAML.",
+        go: [{ step: "path.3", say: "The config check on your computer" }] },
+      // (D158) what makes a key required, once a default is written in the runbook code (job.9: try(w.max_clusters,
+      // 1)); check_config.py: a key read inside try(...) has a default, every other key is required
+      { q: "Which keys must an entry have?", at: "job.9",
+        a: "The runbook code gives some keys a default. A key with none, like `size`, is required: the config check fails an entry without it.",
+        go: [{ step: "job.9" }] },
       // (path.6's word: "what Terraform would add, change or destroy; its summary line counts them").
       // (D134) a `#` line names each thing, as H16 and H20 teach; the lines under it are its settings
       // (a destroyed warehouse prints about 30 of them), so the summary counts things, not lines
@@ -971,6 +996,9 @@
         { from: "manual.1", t: "Ask where your team reads the Databricks audit log and whether you can open it, because people who are not admins need access first, and you want it before you are on call." },
       ] },
       { title: "Runs and checks", rows: [
+        // (D158) the example's config check runs on every pull request (config-repo/.github/workflows/ci.yml);
+        // in the real repos it exists on a learning branch only (FACTS-R8 section 4), so ask
+        { from: "path.3", t: "Ask whether your __DECK_REPO_CONFIG_TITLE__ has a key check like the config check, and whether it runs on every pull request, because Terraform ignores a key that no code reads, with no error." },
         { from: "path.6", t: "Ask which stacks a config merge starts runs on, because Spacelift's push policy decides: only the stacks whose folder changed, or every stack, prod's too." },
         { from: "manual.1", t: "Ask which stacks have drift detection and how often, and whether it starts its own run to undo a change, because that run waits for a Confirm or, with autodeploy on, applies at once." },
         { from: "path.4", t: "Ask which checks must pass and who must review before each repo's pull requests can merge, because GitHub blocks a merge only where the repo's rules require it." },
@@ -989,6 +1017,11 @@
         { t: "Ask who grants a team the right to read tables, because `CAN_USE` only lets a team run queries on a warehouse, and reading a table is a separate grant." },
         { from: "path.8", t: "Ask how your team brings a warehouse made in the UI into Terraform's record, because runbook code that does it reaches every environment, and the first plan changes what the entry gets wrong." },
       ] },
+      // (D156) a file's name is a team's choice (What's in each repo, "How the files get their names"); its
+      // link, path.3, where you look an entry's keys up in the file that reads the entries
+      { title: "Files and their names", rows: [
+        { from: "path.3", t: "Ask what your team's files are called: names are a choice, so learn yours (for example, which file reads the entries)." },
+      ] },
     ],
   };
   // ---- (D133) the checklist for a change: chapter 1's stages, in Trace the change's own words (T1's
@@ -1000,7 +1033,8 @@
     at: "job.13",
     lead: "The stages your `data-science` entry met, in order, and what you do at each. Any change to an entry meets them again.",
     rows: [
-      { stage: "The ticket", t: "Know what is asked: which team, which environment and which values." },
+      // (D158) considered, named: what the change reaches and what it costs, before you start
+      { stage: "The ticket", t: "Know what is asked (team, environment, values); consider its reach and cost." },
       { stage: "A branch and the entry", t: "Copy an entry that works, then look up its keys and their rules." },
       { stage: "The config check", t: "Run it yourself before the pull request: every key name must be known." },
       { stage: "The proposed run's plan", t: "Read every line: it should show your change and nothing else." },
@@ -1008,6 +1042,44 @@
       { stage: "The merge", t: "It starts the tracked run, in that environment only." },
       { stage: "Confirm", t: "A teammate reads the plan and confirms; only then does Databricks change." },
       { stage: "The warehouse's own page", t: "In Databricks, check that it is there, as asked." },
+    ],
+  };
+
+  // ---- (D158) "A good change": the six qualities of a good change, the owner's production-grade mindset
+  // (deck-work/final-review/GRADUATION.md: "every change is considered, designed, tested, hardened, resilient,
+  // and easy to use, work with and maintain"; not shipping to prod). Planted by an event (STORY.md rule 7):
+  // job.1, where the code turns out to need a change and you first design one; job.1's card lists them (30-
+  // feature.js), so a row's words are job.1's: chapter 2's own change in plain words, no word taught after
+  // it (the build checks; "tested" is the quality's own name). `short`: the row as job.1's card shows it on
+  // a phone (one line). `go`: the step where the quality is shown, a link once that step is met, its words
+  // (`say`) checked against that step. The practice ticket's ticket.2 opens the page as its review lens
+  // (`lens`, 45-ticket.js). Nothing on it counts or ticks ----
+  Deck.goodChange = {
+    at: "job.1",
+    // (D159) the lead says first why a change needs these (WHY BEFORE HOW): every team's warehouses come from the
+    // same code. `entry`: how the six apply to an entry like your own, for the practice ticket's lens (ticket.2)
+    lead: "Every team's warehouses come from the same code, so a change must be safe for all of them. Each is shown in chapter 2's change.",
+    entry: "For an entry like your own: you consider its environment and cost, you run the config check and read the plan, and a pull request can undo it.",
+    rows: [
+      { name: "Considered", short: "what it changes and what it costs",
+        t: "You know what it changes, in which environments, and what it costs: each extra cluster is billed.",
+        go: { at: "job.8", say: "How far a change reaches" } },
+      { name: "Designed", short: "older entries keep working as today",
+        t: "Older entries keep working: an entry with no `max_clusters` keeps 1 cluster, as today.",
+        go: { at: "job.9", say: "A default that changes nothing" } },
+      { name: "Tested", short: "shown to work before a real warehouse",
+        taughtLater: { tested: "The quality's own name, plain English: shown to work before it is used; job.6 teaches a test, the check you write" },
+        t: "You show it works before it touches a real warehouse, and those checks stay for whoever changes it next.",
+        go: { at: "job.6", say: "Tests on a stand-in" } },
+      { name: "Hardened", short: "a slip like 40 clusters is refused",
+        t: "A slip, such as 40 clusters, is refused, with a message that says what to fix.",
+        go: { at: "job.5", say: "A rule: 1 to 4 clusters" } },
+      { name: "Resilient", short: "there is a way back if it goes wrong",
+        t: "If something goes wrong, there is a way back: a pull request that puts the old version back.",
+        go: { at: "job.11", say: "The way back" } },
+      { name: "Easy to use, work with and maintain", short: "a team writes one line",
+        t: "A team writes only `max_clusters: 3`, and the next person can read what each change did, and why.",
+        go: { at: "job.8", say: "A release and its CHANGELOG line" } },
     ],
   };
 
@@ -1143,6 +1215,114 @@
     ],
   };
 
+  // ---- (D156) the codex's "What's in each repo": each repo's folders and files, as the example has them,
+  // one plain line each on what the file holds and why it is a file of its own; then how the files get
+  // their names. The owner, 2026-12-05, at Training's row "add it to the input in variables.tf, ... in
+  // warehouses.tf": "Is warehouses.tf explained, or what the module project structure looks like or how it
+  // is structured?", then "Does it explain how the files get their names? Is there a standard?" Planted by
+  // an event (STORY.md rule 7): path.3, where you look up an entry's keys and rules in two repos' files for
+  // the first time. Each row is lit at the step that first shows or uses its file, or opens its repo for
+  // it (`at`): the config repo's whole folder at path.3 (opened at path.2); the runbook's `config.tf` and the
+  // module's file of inputs at path.3, `main.tf` and the warehouses file at path.5 (its screen shows them);
+  // the module's other files at job.2, where the module is taught, `versions.tf` at job.3 (the provider's
+  // version), its tests at job.6 and its CHANGELOG at job.8, where the story opens them; the runbook's other
+  // files at job.9, where you open it to change it. `f`: the name as the repo shows it (a folder ends in
+  // "/"), `d`: how deep it sits under the row before it, `link`: the row a file's name in the narration or
+  // in Training means (a tap on it shows this row's line: 30-ui.js), `t`: one or two sentences. `names`:
+  // the lines on how files get their names, each lit at its step (HashiCorp: FACTS-R8 section 19). The
+  // three names the work copy's words.json can change are tokens; the line that says which are standard
+  // names (`std`), and the line that says a name is not one of the guide's (`own`), are checked by the build
+  // against them, so each stays true under any words.json ----
+  Deck.repoFiles = {
+    at: "path.3",
+    lead: "Each repo is a folder of files. Each file holds one part of the repo, and its name usually says which, so anyone can find it.",
+    repos: [
+      { name: "__DECK_REPO_CONFIG_TITLE__", rows: [
+        { id: "config.env-folder", f: "environments/__DECK_ENV_DEV__/", d: 0, at: "path.3",
+          t: "One folder for each environment, so a change in this folder is __DECK_ENV_DEV__'s alone." },
+        { id: "config.env", f: "env.yml", d: 1, at: "path.3",
+          t: "What the whole environment needs, such as its region and its workspace's name, apart from any team's files." },
+        { id: "config.team-folder", f: "platform-team/", d: 1, at: "path.3",
+          t: "Your team's folder; each registered team has one. Its warehouses file lists the warehouses you make, `data-science` among them." },
+        // (config.tf builds its list of teams from every */team.yml and looks each warehouses file's folder up
+        // in it: a folder with no team.yml fails the plan with "Invalid index", C1.8's capture)
+        { id: "config.team", f: "team.yml", d: 2, at: "path.3",
+          t: "Registers the team by its name. Warehouses in a team folder with no `team.yml` make Terraform stop with an error." },
+        { id: "config.warehouses", f: "warehouses.yml", d: 2, at: "path.3", link: true,
+          t: "Your team's warehouse entries: the file you change. Each registered team has its own, so one team's change touches only its own." },
+        // (example/config-repo/environments/dev/README.md: the keys, their values, how to run the check)
+        // (D158) easy to use: its table of the keys, its rows as the README has them (lines 31 to 33: the key and the
+        // values it allows; its third column, what an entry with no such key gets, is chapter 2's, and its head,
+        // line 29, names that column in the words D113 keeps off the page, so `head` is its first two cells' own
+        // words), each row lit where the story can use it: `size` and `auto_stop_mins` at path.3, `max_clusters` at
+        // job.12, where an entry first asks for it. `lines`: what the build checks is on show
+        { id: "config.readme", f: "README.md", d: 1, at: "path.3",
+          t: "Which keys an entry may use, their values, and how to check an entry yourself. GitHub shows it under the folder's files.",
+          table: { source: "example/config-repo/environments/dev/README.md", lines: [[31, 33]], head: ["Key", "Allowed values"],
+            rows: [{ line: 31, at: "path.3" }, { line: 32, at: "path.3" }, { line: 33, at: "job.12" }] } },
+        // (.github/workflows/ci.yml runs this script on each pull request and each push to main)
+        { id: "config.check", f: "scripts/check_config.py", d: 0, at: "path.3",
+          t: "The config check, as a script of its own: the check you start is the very one GitHub starts by itself." },
+      ] },
+      { name: "__DECK_REPO_RUNBOOK_TITLE__", rows: [
+        // (stack-types/<STACK_TYPE>/: one layer each, foundation and service; "part of an environment" is the
+        // stack word's own, path.5's, so the row is said in words met at path.3)
+        { id: "runbook.service", f: "stack-types/databricks-service/", d: 0, at: "path.3",
+          t: "One folder of code for each part of an environment. This one reads the warehouse entries and hands them on." },
+        { id: "runbook.parsing", f: "__DECK_FILE_PARSING__", d: 1, at: "path.3", link: true,
+          t: "Reads the environment's YAML, so it is where you look up an entry's keys and the value a key gets when it is not set." },
+        { id: "runbook.main", f: "main.tf", d: 1, at: "path.5", link: true,
+          t: "What this code makes, and the line that hands the entries to the __DECK_REPO_MODULE_TITLE__'s code, at a version." },
+        // (variables.tf: config_dir, and the four values the foundation stack's outputs pass in)
+        { id: "runbook.variables", f: "variables.tf", d: 1, at: "job.9",
+          t: "The values this code takes in from outside, such as what the foundation stack made." },
+        { id: "runbook.outputs", f: "outputs.tf", d: 1, at: "job.9",
+          t: "What this code hands back after a run, such as each warehouse's id." },
+        // (versions.tf: required_version, required_providers, the empty azurerm backend, the two provider blocks)
+        { id: "runbook.versions", f: "versions.tf", d: 1, at: "job.9",
+          t: "Which Terraform and provider versions it needs, where its state is kept, and which Databricks the provider talks to." },
+        { id: "runbook.tests", f: "tests/", d: 1, at: "job.9",
+          t: "Its tests, which check on a stand-in what the code reads from an entry and hands on." },
+        // (network.tf, storage.tf, workspace.tf: named as the style guide's own examples are)
+        { id: "runbook.foundation", f: "stack-types/databricks-foundation/", d: 0, at: "job.2",
+          t: "The foundation stack's code, which makes the workspace itself, in files named for what they make, such as `network.tf`." },
+      ] },
+      { name: "__DECK_REPO_MODULE_TITLE__", rows: [
+        { id: "module.variables", f: "__DECK_FILE_MODULE_INPUTS__", d: 0, at: "path.3", link: true,
+          taughtLater: { rules: "Plain English here, as on path.3, whose screen shows the two rules in their own words; job.5 teaches the word" },
+          t: "The values this code accepts and the rules for them, so this one file says what an entry may ask for." },
+        { id: "module.warehouses", f: "__DECK_FILE_MODULE_WAREHOUSES__", d: 0, at: "path.5", link: true,
+          t: "The warehouses this code makes, one for each entry, each setting under the name Databricks uses for it." },
+        // (policy.tf: the single-node compute policy and who may use it)
+        { id: "module.policy", f: "policy.tf", d: 0, at: "job.2",
+          t: "A compute policy, which limits the clusters people start for themselves. It is not about warehouses, so it has a file of its own." },
+        { id: "module.outputs", f: "outputs.tf", d: 0, at: "job.2",
+          t: "What the module hands back to the code that uses it, such as each warehouse's id." },
+        { id: "module.readme", f: "README.md", d: 0, at: "job.2",
+          t: "What the module makes, how code uses it, what a warehouse may carry, and how to change the module." },
+        { id: "module.versions", f: "versions.tf", d: 0, at: "job.3",
+          t: "Which versions of Terraform and of the provider the module needs." },
+        { id: "module.tests", f: "tests/", d: 0, at: "job.6",
+          t: "The module's tests, files ending `.tftest.hcl`, which `terraform test` runs." },
+        { id: "module.changelog", f: "CHANGELOG.md", d: 0, at: "job.8", link: true,
+          t: "What each release changed, and what code that uses the module must do about it." },
+      ] },
+    ],
+    // how the files get their names: Terraform requires none (the language's "Files and directories" page),
+    // HashiCorp's style guide recommends some ("File names"), and the module structure page names a minimal
+    // module's files and a README. Which of the deck's names follow the guide is said of the names as the deck
+    // shows them (the build checks the three that are tokens)
+    names: [
+      { at: "path.3", t: "Terraform needs no particular file names: it reads every `.tf` file at the top of a folder as one, so the names are for people. A folder inside it is not read with them: Terraform uses it only when code asks for it." },
+      { at: "job.2", t: "There is a standard, and it is a recommendation: the style guide of HashiCorp, the company that makes Terraform, names `main.tf` for what the code makes, `variables.tf` for what it accepts and `outputs.tf` for what it hands back." },
+      { at: "job.2", t: "It names `terraform.tf` for the versions the code needs and, as code grows, files named for what they hold, such as `network.tf`, so it is clear where each thing is." },
+      { at: "job.2", t: "HashiCorp's page on module structure suggests `main.tf`, `variables.tf` and `outputs.tf` in every module, even when empty, and a README; none of them is required." },
+      { at: "job.2", std: ["main.tf", "__DECK_FILE_MODULE_INPUTS__", "outputs.tf"], t: "In these repos, `main.tf`, `__DECK_FILE_MODULE_INPUTS__` and `outputs.tf` are standard names. In the module, `__DECK_FILE_MODULE_WAREHOUSES__` and `policy.tf`, named for what they hold, stand in place of a `main.tf`." },
+      { at: "job.2", own: ["__DECK_FILE_PARSING__"], t: "The name `versions.tf` is an older one for the guide's `terraform.tf`. The __DECK_REPO_RUNBOOK_TITLE__'s `__DECK_FILE_PARSING__`, which reads the entries, is not one of the guide's names: these repos chose it, so ask what your team calls its files." },
+      { at: "job.6", t: "Tests are files ending `.tftest.hcl`, which `terraform test` finds in its folder and in a `tests` folder inside it." },
+    ],
+  };
+
   // ---- (D146) the codex's "Reading a plan's symbols": the mark at the start of a plan's line, read at two
   // levels (the owner, at H4 in version 50: "Isn't this ~ a symbol for in place change?"). A resource's
   // line says what happens to the whole thing; each setting's line under it has a mark of its own, for
@@ -1245,13 +1425,16 @@
       "What is the safe next step? Often: don't Confirm, Discard, ask.",
       "Who owns it: you, your reviewer, your team (the module), or cloud admins?",
     ],
+    // (D154) each habit, drawn on its step as "Before you merge", says what it counts: "before any entry asks"
+    // (asks for what?), "before it merges" (a value does not merge; its change does), "start its run" (a
+    // runbook merge has no run)
     before: [
-      { at: "job.5", t: "Change the code before any entry asks: the module, then the runbook code, then the entry." },
-      { at: "job.7", t: "Give a new option a rule and tests, so a bad value fails before it merges." },
+      { at: "job.5", t: "Change the module, then the runbook code, before any entry asks for the option." },
+      { at: "job.7", t: "Give a new option a rule and tests, so a bad value fails before its change merges." },
       { at: "job.8", t: "Release the module: nothing changes until the runbook code moves its version." },
       { at: "job.9", t: "Give a new option a default that changes nothing, so older entries keep working." },
       { at: "job.10", t: "See your branch's plan before you merge the runbook code." },
-      { at: "job.11", t: "After a runbook merge, start its run yourself and read every line." },
+      { at: "job.11", t: "After a runbook merge, start a run yourself and read every line." },
     ],
   };
 
@@ -1276,13 +1459,17 @@
       how: "On the Terraform Registry, open `databricks_sql_endpoint` at your runs' version: a run's log names it." },
     { id: "module", at: "job.5",
       do: "In the __DECK_REPO_MODULE_TITLE__: accept the option, then set it",
-      how: "On a branch: add it to the input in `__DECK_FILE_MODULE_INPUTS__`, with its rule, and set the provider's setting in `__DECK_FILE_MODULE_WAREHOUSES__`." },
+      // (D158) maintain: the module's README has a table of what a warehouse may carry (module-repo/README.md,
+      // "What a warehouse may carry (0.3.0)"), so a new option gets its row there in the same change
+      how: "On a branch: accept it in `__DECK_FILE_MODULE_INPUTS__` with its rule, set it in `__DECK_FILE_MODULE_WAREHOUSES__`, and add it to the README's table." },
     { id: "tests", test: "C2.8", at: "job.6",
       do: "Run the __DECK_REPO_MODULE_TITLE__'s tests: `terraform test`",
       how: "In the __DECK_REPO_MODULE_TITLE__, one case each: no `max_clusters` gives 1, a normal value (3) gives 3, the rule refuses 5." },
     { id: "release", test: "C2.10", at: "job.8",
       do: "Release the module: a version tag, a CHANGELOG line",
-      how: "After its pull request merges. Nothing has changed yet: no environment uses it until the runbook code asks for it." },
+      // (D158) maintain. (D159) what its CHANGELOG line really says (CHANGELOG.md 0.3.0: what was added, that an
+      // entry with no max_clusters gets 1); that it reaches nothing until the runbook code asks is the version row's
+      how: "After its pull request merges. Its CHANGELOG line says what changed and what an entry with no `max_clusters` gets." },
     { id: "branch", at: "job.9",
       do: "Make a branch in the __DECK_REPO_RUNBOOK_TITLE__",
       how: "The service stack's code reads the option, so its runbook change starts on a branch of its own." },

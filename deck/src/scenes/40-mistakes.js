@@ -118,7 +118,8 @@
           tag: "Each sentence here says what a tag is, a label for cost reports, or follows one that does; merge.1, next, teaches the word",
         },
         map: ["go runbook", "ping runbook", "reach prod~unchecked"], // the minimap (34-map.js, D54)
-        note: "You tag each warehouse in the runbook code: a label, `warehouse = <its name>`. A small change; what matters is what follows. You merge, then go to lunch.",
+        // (D154) "The change is small": it read "A small change; what matters is what follows."
+        note: "You tag each warehouse in the runbook code: a label, `warehouse = <its name>`. The change is small; what matters is what follows. You merge, then go to lunch.",
         mood: "github",
         cam: "codeMerge",
         zone: "github",
@@ -151,9 +152,11 @@
         words: "Nothing ran. Start the run yourself and read it all.",
         objective: "Start the run and read the whole plan",
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"], // the minimap (34-map.js, D54)
-        caption: "Every line checked: your tags only. A teammate confirms.",
+        // (D154) who checked, and what the lines are, in a sentence: it read "Every line checked: your tags only."
+        caption: "You read every line: only your tags change. A teammate confirms.",
         layer: "spacelift",
-        prevent: "After a runbook merge, start its run straight away and read every line.",
+        // (D154) "a run": a runbook merge has no run of its own ("start its run")
+        prevent: "After a runbook merge, start a run straight away and read every line.",
         // (D71) the rule said outright: a plan shows every difference, whoever caused it
         // (D106) first sentence: the rule; then what UAT and prod do (they take it at their next run)
         // (D148) prod's next run is started and confirmed by someone else, who meets your lines unexplained. "Here:
@@ -209,7 +212,9 @@
         words: "Afternoon: your next pull request's run fails.",
         objective: "Find the line in the log that says what to fix",
         map: ["go service", "ping none"],
-        caption: "When a run fails, its log says where it stopped and what to fix.",
+        // (D154) said as far as it is true of a failed run: its log says where it stopped and the error that
+        // stopped it, but not every error says what to fix (this one does: the narration and the move)
+        caption: "When a run fails, its log says where it stopped and why.",
         // (D138) 5, not 10: the entry already says 10, so 10 would not stop it sooner
         note: "You set `dev-data-science` to stop sooner, and type `auto_stop_mins: 0` where you meant 5. The run stopped while planning, so nothing was changed. The block under `Error:` names the module's rule and says what to fix.",
         mood: "spacelift",
@@ -326,8 +331,9 @@
           rows: o.isPhone() ? [
             { name: "1 · Don't confirm yet", t: "runs behind it wait", id: "row-wait" },
             { name: "2 · Find who caused it", t: "they read the plan", id: "row-owner" },
-            { name: "3 · They say it's right", t: "Confirm: both apply", id: "row-confirm" },
-            { name: "4 · Unsure, or a destroy", t: "Discard, then fix", id: "row-discard" },
+            // (D154) each row names its thing: "both apply" (both what?) and "then fix" (fix what?)
+            { name: "3 · They say it's right", t: "Confirm: both changes apply", id: "row-confirm" },
+            { name: "4 · Unsure, or it destroys", t: "Discard; they fix their code", id: "row-discard" },
           ] : [
             { name: "1 · Don't confirm yet", t: "nothing changes while the run waits · but runs behind it queue, so decide soon", id: "row-wait" },
             { name: "2 · Find who caused it", t: "the repo's history: who merged · the stack's runs: whose run never finished · ask them to read this plan", id: "row-owner" },
@@ -625,7 +631,8 @@
         // so the learner leaves the chapter with less to hold in mind, not more
         words: "Friday: four problems this week, and each one's fix.",
         objective: "Watch: your week on call, one line each",
-        caption: "Each time, finding its layer came first: Spacelift, Module, State.",
+        // (D154) who found what: "Each time, finding its layer came first" gave "its" nothing to stand for
+        caption: "For each problem, you first found its layer: Spacelift, Module, State.",
         // (D132) the run that failed was that afternoon's pull request run (merge.3); the run started after
         // the merge was read and confirmed (merge.1)
         note: "Monday, your runbook merge started no run, and that afternoon your next pull request's run failed. Tuesday, a click in the UI turned off auto stop. Thursday, a rename nearly deleted `dev-data-science`.",
@@ -715,11 +722,16 @@
         o.light("afternoon", U.seq(p, 0.1, 0.9));
         const ph = o.isPhone(), n = p < 0.08 ? 0 : p < 0.3 ? 1 : p < 0.52 ? 2 : p < 0.74 ? 3 : 4;
         o.screen.show(SCR.card({ title: "your week: four problems, four fixes", tag: ph ? "" : "each by its layer", n,
+          // (D154) a phone's rows in clauses, as the wide ones: "no run: start one", "its log: write ...",
+          // "drift: put ..." each left a verb to be supplied
           rows: ph ? [
-            { name: "Mon · a runbook merge", t: "no run: start one, read it", id: "row-merge" },
-            { name: "Mon · a failed run", t: "its log: write the 5 you meant", id: "row-failed" },
-            { name: "Tue · a UI change", t: "drift: put the file's 10 back", id: "row-drift" },
-            { name: "Thu · a rename", t: "Discard, put the name back", id: "row-rename" },
+            // (D155) each with its noun: "the run" pointed back to nothing, "5" counted nothing and "it" read as
+            // the rename, where what you discarded was its plan. Each kept to one line at 390 wide (about 38
+            // characters beside its name): "you discarded its plan, put the name back" took two
+            { name: "Mon · a runbook merge", t: "it started no run, so you did", id: "row-merge" },
+            { name: "Mon · a failed run", t: "you read its log and wrote 5 minutes", id: "row-failed" },
+            { name: "Tue · a UI change", t: "a run put the file's 10 back", id: "row-drift" },
+            { name: "Thu · a rename", t: "you discarded its plan and undid it", id: "row-rename" },
           ] : [
             { name: "Monday · a runbook merge · Spacelift", t: "it started no run: you started one and read every line before a teammate confirmed", id: "row-merge" },
             { name: "Monday · a failed run · Module", t: "its log named the module's rule, 1 to 120: you wrote the 5 you meant", id: "row-failed" },

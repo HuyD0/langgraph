@@ -140,9 +140,27 @@ function linkTerms(html, sc, b) {
       break;
     }
   }
-  return parts.join("");
+  return linkFiles(parts.join(""), UI.stepNumber(sc, b));
 }
 UI.linkTerms = linkTerms;
+// (D156) a file's name in running text (the narration, a caption, Training's rows), written as code, whose
+// row of "What's in each repo" is met by now and is the one that name means (`link`): marked as a defined
+// word is, and a tap shows that row's line in place, with the way to it in the codex (UI.showTerm). So a
+// name such as `warehouses.tf` is never bare: what the file holds is one tap away
+const fileRows = () => {
+  const F = D.repoFiles;
+  return F && Array.isArray(F.repos) ? F.repos.flatMap((r) => (r.rows || []).map((x) => Object.assign({ repo: r.name }, x))) : [];
+};
+function linkFiles(html, n) {
+  if (!html || html.indexOf("<code>") < 0) return html;
+  const rows = fileRows().filter((x) => x.link);
+  if (!rows.length) return html;
+  return html.replace(/<code>([^<]+)<\/code>/g, (m, name) => {
+    const x = rows.find((r) => esc(r.f) === name);
+    if (!x || !ladderMet(x.at, n)) return m;
+    return '<code><span class="tw tf" role="button" tabindex="0" data-tf="' + esc(x.id) + '">' + name + "</span></code>";
+  });
+}
 // (D98) Normal or Hard: which questions the chapter checks ask. Normal is the default; the choice is
 // kept in this browser ("deck.mode"); ?mode=hard for a picture or a test. Nothing is locked.
 let MODE = null;
@@ -213,23 +231,33 @@ document.addEventListener("keydown", (e) => {
 UI.showTerm = function (el) {
   let pop = document.getElementById("twpop");
   if (pop && !pop.hidden && pop._for === el) return void UI.hideTerm();
-  const t = DECK.terms.find((x) => x.word === el.dataset.tw);
-  if (!t) return;
+  // (D156) a file's name: its row of "What's in each repo" (its name, its repo, its line)
+  const f = el.dataset.tf ? fileRows().find((x) => x.id === el.dataset.tf) : null;
+  const t = f ? null : DECK.terms.find((x) => x.word === el.dataset.tw);
+  if (!t && !f) return;
   if (!pop) {
     pop = document.createElement("div");
     pop.id = "twpop";
     pop.setAttribute("role", "dialog");
-    pop.setAttribute("aria-label", "What this word means");
     document.body.appendChild(pop);
     pop.addEventListener("click", (e) => {
-      const go = e.target.closest("[data-tw-codex]");
+      const go = e.target.closest("[data-tw-codex]"), gf = e.target.closest("[data-tf-codex]");
       if (go) {
         UI.hideTerm();
         if (UI.openTermAt) UI.openTermAt(go.dataset.twCodex);
+      } else if (gf) {
+        // (D156) the file's name that asked is the way back: from Training, the panel steps aside and
+        // comes back when the codex closes (UI.trainingAside)
+        const from = pop._for;
+        UI.hideTerm();
+        if (UI.openFileAt) UI.openFileAt(gf.dataset.tfCodex, from);
       }
     });
   }
-  pop.innerHTML = '<p class="twp-w">' + rich(t.word) + '</p><p class="twp-m">' + rich(t.means) + '</p><button type="button" class="twp-go" data-tw-codex="' + esc(t.word) + '">In the codex</button>';
+  pop.setAttribute("aria-label", f ? "What this file holds" : "What this word means");
+  pop.innerHTML = f
+    ? '<p class="twp-w twp-f">' + rich("`" + f.f + "` · " + f.repo) + '</p><p class="twp-m">' + rich(f.t) + '</p><button type="button" class="twp-go" data-tf-codex="' + esc(f.id) + '">In the codex</button>'
+    : '<p class="twp-w">' + rich(t.word) + '</p><p class="twp-m">' + rich(t.means) + '</p><button type="button" class="twp-go" data-tw-codex="' + esc(t.word) + '">In the codex</button>';
   pop.hidden = false;
   pop._for = el;
   const r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, pw = Math.min(320, vw - 32);
@@ -251,6 +279,8 @@ document.addEventListener("click", (e) => {
   const w = e.target.closest && e.target.closest(".tw");
   if (w) {
     e.stopPropagation();
+    // (D156) a file's name inside a Training row's box: the tap shows its line and leaves the tick alone
+    if (w.closest("label")) e.preventDefault();
     return void UI.showTerm(w);
   }
   if (!(e.target.closest && e.target.closest("#twpop"))) UI.hideTerm();
@@ -1042,6 +1072,84 @@ function mapHtml(n) {
     "</ol>"
   );
 }
+// (D156) "What's in each repo" (Deck.repoFiles, 05-place.js): each repo's folders and files as a tree, each
+// with its plain line, lit at the step that first shows or uses it; until then its name and "Not met yet"
+// on one line, so the tree's shape is there from the start. Under them, how the files get their names, each
+// line once it is lit. Planted at path.3 (until then, when it is met); New there and at each later step that
+// lights a row or a line (fileSteps), as Reading a plan's symbols is. A file's name in the narration or in
+// Training opens it at that file's row (UI.openFileAt)
+function filesHtml(n) {
+  const F = D.repoFiles;
+  if (!F || !Array.isArray(F.repos) || !F.repos.length) return "";
+  const head = '<h3 class="codex-h">What\'s in each repo' + (pagesHere().includes(".codex-files") ? NEW_MARK : "") + "</h3>";
+  if (!ladderMet(F.at, n)) return head + '<p class="tc-unmet ld-unmet">' + metIn(F.at) + "</p>";
+  // (D157) on a later step that lights rows or lines of it (fileSteps), those are marked New and tinted, so
+  // what changed is in sight among thirty rows (the codex and its jump line open at the first: filesFirst)
+  const k = fileStepHere(), fresh = (x) => !!k && x.at === k;
+  const row = (x) => {
+    const lit = ladderMet(x.at, n), d = Math.max(0, Math.min(3, x.d | 0)), nw = lit && fresh(x);
+    return '<li class="rf-row' + (/\/$/.test(x.f) ? " dir" : "") + (lit ? "" : " unmet") + (nw ? " new" : "") + '" style="--d:' + d + '" data-tf-row="' + esc(x.id) + '"><dl><dt><code>' + esc(x.f) + "</code>" + (nw ? NEW_MARK : "") + "</dt>" +
+      (lit ? "<dd>" + rich(x.t) + tableHtml(x.table, n) + "</dd>" : '<dd class="tc-unmet">Not met yet</dd>') + "</dl></li>";
+  };
+  const names = (F.names || []).filter((r) => ladderMet(r.at, n));
+  return (
+    head + '<p class="sn-lead">' + rich(F.lead) + "</p>" +
+    F.repos.map((r) => '<h4 class="ld-h">' + rich(r.name) + '</h4><ol class="rf-list">' + (r.rows || []).map(row).join("") + "</ol>").join("") +
+    (names.length ? '<h4 class="ld-h">How the files get their names</h4>' + names.map((r) => '<p class="rf-note' + (fresh(r) ? ' new">' : '">') + rich(r.t) + (fresh(r) ? NEW_MARK : "") + "</p>").join("") : "")
+  );
+}
+// (D158) a file's own table under its line (the environment folder's README: "What a warehouse entry may say"):
+// its rows read from the file itself, never retyped, their first two columns (the key, the values it allows),
+// under the head's words, each row once its step is met. { source, lines, head: [two words], rows: [{ line, at }] }
+function tableHtml(tb, n) {
+  if (!tb || !Array.isArray(tb.rows) || !Array.isArray(tb.head) || typeof D.lines !== "function") return "";
+  const cells = (no) => {
+    const l = D.lines(tb.source, [[no, no]]);
+    const t = l && l[0] ? String(l[0].t).trim() : "";
+    return /^\|/.test(t) ? t.replace(/^\||\|$/g, "").split("|").map((c) => c.trim()).slice(0, 2) : null;
+  };
+  const head = tb.head, rows = tb.rows.filter((r) => ladderMet(r.at, n)).map((r) => cells(r.line)).filter(Boolean);
+  if (!rows.length) return "";
+  return '<table class="rf-table"><thead><tr>' + head.map((c) => "<th>" + rich(c) + "</th>").join("") + "</tr></thead><tbody>" +
+    rows.map((c) => "<tr>" + c.map((x) => "<td>" + rich(x) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+}
+// the steps after its planting that light a row or a line of "What's in each repo"
+function fileSteps() {
+  const F = D.repoFiles;
+  if (!F) return [];
+  const all = fileRows().concat(F.names || []).map((r) => r && r.at);
+  return [...new Set(all.filter((a) => typeof a === "string" && a !== F.at))];
+}
+// (D157) the step on screen, when it is one of fileSteps (a later step that lights more of the page), or ""
+function fileStepHere() {
+  const sc = D.current && D.current();
+  if (!sc || sc.act === "detail" || !D.repoFiles) return "";
+  const k = sc.id + "." + D.state.beat;
+  return fileSteps().includes(k) ? k : "";
+}
+// (D157) where the codex shows a page it opens at, or its jump line brings up: its top, or, for What's in
+// each repo on a step that lights more of it, its first row or line marked New, with a row of the tree above
+// it, so what is new is what you see first (it opened at the config repo's rows, lit since path.3)
+function pageScrollTop(box, list, pg) {
+  const first = pg.classList.contains("codex-files") ? pg.querySelector(".rf-row.new, .rf-note.new") : null;
+  if (!first) return Math.max(0, pg.offsetTop - list.offsetTop - 12);
+  return Math.max(0, list.scrollTop + first.getBoundingClientRect().top - list.getBoundingClientRect().top - 56);
+}
+// UI.openFileAt(id, from): the codex at "What's in each repo", scrolled to one file's row, lit
+UI.openFileAt = function (id, from) {
+  UI.openTermAt("what's in each repo", from);
+  const box = $("terms"), list = box && box.querySelector(".terms-list");
+  const row = box && box.querySelector('.rf-row[data-tf-row="' + CSS.escape(String(id || "")) + '"]');
+  if (!row || !list) return;
+  const sec = box.querySelector(".codex-files");
+  if (sec) sec.classList.remove("lit");
+  list.scrollTop = Math.max(0, list.scrollTop + row.getBoundingClientRect().top - list.getBoundingClientRect().top - 64);
+  for (const r of box.querySelectorAll(".rf-row.now")) r.classList.remove("now");
+  row.classList.add("now");
+  void row.offsetWidth;
+  row.classList.add("lit");
+  fillJump();
+};
 // (D146) "Reading a plan's symbols": the mark at the start of a plan's line, on a resource's line (what
 // happens to the whole thing) and on a setting's line (what happens to that one value), and why a
 // setting can make a whole resource be replaced. Planted at the first plan you read (Deck.planSymbols.at,
@@ -1080,8 +1188,13 @@ function codexPages() {
   return [
     { word: "look it up", sel: ".codex-look", at: D.lookItUp ? D.lookItUp.at : "", plants: true },
     { word: "how it connects", sel: ".codex-map", at: D.repoMap ? D.repoMap.at : "", plants: true },
+    // (D156) planted at path.3 with Look it up, which comes first (the step's own page there); after How it
+    // connects in the codex, the three repos then what is in each
+    { word: "what's in each repo", sel: ".codex-files", at: D.repoFiles ? D.repoFiles.at : "", plants: true, also: fileSteps() },
     { word: "the safety net", sel: ".codex-net", at: first(D.safetyNet) },
     { word: "reading a plan's symbols", sel: ".codex-signs", at: D.planSymbols ? D.planSymbols.at : "", plants: true, also: signSteps() },
+    // (D158) planted at job.1, chapter 2's first designing step, before Before you merge (job.5)
+    { word: "a good change", sel: ".codex-good", at: D.goodChange ? D.goodChange.at : "", plants: true },
     { word: "before you merge", sel: ".codex-before", at: D.ladder ? first(D.ladder.before) : "" },
     { word: "checklist for a change", sel: ".codex-check", at: D.checklist ? D.checklist.at : "", plants: true },
     { word: "where is the problem?", sel: ".codex-ladder", at: D.ladder ? D.ladder.at : "" },
@@ -1100,11 +1213,17 @@ function signSteps() {
   return [...new Set(all.filter((a) => typeof a === "string" && a !== P.at))];
 }
 // the page planted on the step on screen (its selector), or "" (D147: or a page it lights more of)
-function pageHere() {
+// (D156) every such page, in the codex's order: two can be New on one step (path.3 plants Look it up and
+// What's in each repo; path.5 plants How it connects and lights files). The first is the one the codex
+// opens at and the jump line names; each one's heading carries New
+function pagesHere() {
   const sc = D.current && D.current();
-  if (!sc || sc.act === "detail") return "";
-  const k = sc.id + "." + D.state.beat, p = codexPages().find((x) => x.plants && (x.at === k || (x.also || []).includes(k)));
-  return p ? p.sel : "";
+  if (!sc || sc.act === "detail") return [];
+  const k = sc.id + "." + D.state.beat;
+  return codexPages().filter((x) => x.plants && (x.at === k || (x.also || []).includes(k))).map((x) => x.sel);
+}
+function pageHere() {
+  return pagesHere()[0] || "";
 }
 // "Met in chapter N": the chapter of a step, for a page not met yet
 function metIn(at) {
@@ -1129,7 +1248,7 @@ UI.codexPlace = function (slug) {
 // the step or page that answers it. A row is lit at its `at`; a link shows once its own step is met. A
 // step's link opens it as a look-up (the place you were is kept: Back to your place returns); a page's
 // opens the codex there. Planted at path.3; before it, its heading and "Met in chapter 1"
-const LOOK_SAY = { "check how your team does it": "Check how your team does it", "reading a plan's symbols": "Reading a plan's symbols", "how it connects": "How it connects", "where is the problem?": "Where is the problem?", "the safety net": "The safety net", "before you merge": "Before you merge", "checklist for a change": "Checklist for a change", words: "The words, below" };
+const LOOK_SAY = { "a good change": "A good change", "what's in each repo": "What's in each repo", "check how your team does it": "Check how your team does it", "reading a plan's symbols": "Reading a plan's symbols", "how it connects": "How it connects", "where is the problem?": "Where is the problem?", "the safety net": "The safety net", "before you merge": "Before you merge", "checklist for a change": "Checklist for a change", words: "The words, below" };
 function lookHtml(n) {
   const L = D.lookItUp;
   if (!L || !Array.isArray(L.rows) || !L.rows.length) return "";
@@ -1142,6 +1261,12 @@ function lookHtml(n) {
       const it = homeItems().find((x) => x.id === g.practice);
       if (!it || !homeIsOpen(it)) return "";
       return '<button type="button" class="lk-go lk-page" data-practice="' + esc(it.id) + '"><span class="lk-say">' + rich(g.say || it.name) + '</span><span class="lk-where">In Practice</span></button>';
+    }
+    // (D158) a row of What's in each repo (its id), once that row is lit: it opens the codex there (UI.openFileAt)
+    if (g.file) {
+      const row = fileRows().find((x) => x.id === g.file);
+      if (!row || !ladderMet(row.at, n) || !ladderMet(D.repoFiles.at, n)) return "";
+      return '<button type="button" class="lk-go lk-page lk-file" data-file="' + esc(g.file) + '"><span class="lk-say">' + rich(g.say || row.f) + '</span><span class="lk-where">In the codex</span></button>';
     }
     if (g.page) {
       const p = codexPages().find((x) => x.word === g.page);
@@ -1252,6 +1377,27 @@ function rolesHtml(n) {
     "</dl>"
   );
 }
+// (D158) "A good change" (Deck.goodChange, 05-place.js): the six qualities of a good change, numbered as the
+// checklist's stages are, each with its line from chapter 2's change and, once its step is met, a link that
+// opens that step as a look-up (Look it up's own buttons, so the codex's click handler and Back to your
+// place work the same). Planted at job.1, where job.1's card lists them; before it, its heading and when it
+// is met. Nothing on it is ticked or counted. The practice ticket's lens (ticket.2) opens it
+function goodHtml(n) {
+  const G = D.goodChange;
+  if (!G || !Array.isArray(G.rows) || !G.rows.length) return "";
+  const head = '<h3 class="codex-h">A good change' + (pagesHere().includes(".codex-good") ? NEW_MARK : "") + "</h3>";
+  if (!ladderMet(G.at, n)) return head + '<p class="tc-unmet ld-unmet">' + metIn(G.at) + "</p>";
+  const link = (g) => {
+    const [sid, sb] = String((g && g.at) || "").split("."), sc = D.byId[sid], b = parseInt(sb, 10) || 0;
+    if (!sc || !sc.beats[b] || !ladderMet(g.at, n)) return "";
+    return '<button type="button" class="lk-go lk-step" data-scene="' + esc(sid) + '" data-step="' + b + '"><span class="lk-say">' + rich(g.say || "") + '</span><span class="lk-where">' + esc(UI.stepLabel(sc, b).replace(/^./, (c) => c.toUpperCase())) + "</span></button>";
+  };
+  return (
+    head + '<p class="sn-lead">' + rich(G.lead) + "</p>" + (G.entry ? '<p class="sn-lead gc-entry">' + rich(G.entry) + "</p>" : "") + '<ol class="cl-list gc-list">' +
+    G.rows.map((r, i) => '<li class="cl-row gc-row"><dl><dt><i aria-hidden="true">' + (i + 1) + "</i>" + rich(r.name) + "</dt><dd>" + rich(r.t) + '<div class="lk-links">' + link(r.go) + "</div></dd></dl></li>").join("") +
+    "</ol>"
+  );
+}
 // (D125) "Before you merge": the habits chapter 2 names where it uses them, one line each, lit at its step
 function beforeHtml(n) {
   const L = D.ladder, rows = L && Array.isArray(L.before) ? L.before : [];
@@ -1282,9 +1428,21 @@ function fillLadder(beat, id) {
   }
   if (g) {
     const habit = beat && L && Array.isArray(L.before) ? L.before.filter((h) => h.at === id)[0] : null;
-    const t = beat && (beat.prevent ? ["Prevent it", beat.prevent] : habit ? ["Before you merge", habit.t] : null);
+    // (D158) the review lens (beat.lens: your own ticket's ticket.2, before the pull request): the line is a quiet
+    // button that opens the codex at the page it names, A good change. It makes no move and ticks or counts nothing
+    const lens = beat && beat.lens && LOOK_SAY[beat.lens] && !beat.prevent && !habit ? beat.lens : "";
+    const t = beat && (beat.prevent ? ["Prevent it", beat.prevent] : habit ? ["Before you merge", habit.t] : lens ? ["Before the pull request", "Check your change against the six qualities"] : null);
     g.hidden = !t;
-    g.innerHTML = t ? "<b>" + t[0] + "</b> " + rich(t[1]) : "";
+    g.innerHTML = !t ? "" : lens
+      ? '<button type="button" class="gd-lens" data-book="' + esc(lens) + '"><b>' + t[0] + "</b> <span>" + rich(t[1]) + '</span> <span class="gd-where">' + esc(LOOK_SAY[lens]) + ", in the codex</span></button>"
+      : "<b>" + t[0] + "</b> " + rich(t[1]);
+    if (lens && !g.dataset.lens) {
+      g.dataset.lens = "1";
+      g.addEventListener("click", (e) => {
+        const bk = e.target.closest("button[data-book]");
+        if (bk && UI.openTermAt) UI.openTermAt(bk.dataset.book, bk);
+      });
+    }
     document.body.classList.toggle("has-guard", !!t);
   }
   document.body.classList.toggle("has-ladder", at >= 0);
@@ -1309,9 +1467,13 @@ function buildTerms() {
     // net beside it, Before you merge (chapter 2), Where is the problem? (chapter 3). (D133) the checklist
     // after Before you merge (job.13)
     (D.repoMap ? '<section class="codex-map" data-word="how it connects" aria-label="How it connects"></section>' : "") +
+    // (D156) planted at path.3; beside How it connects: the three repos, then what is in each
+    (D.repoFiles ? '<section class="codex-files" data-word="what\'s in each repo" aria-label="What\'s in each repo"></section>' : "") +
     (Array.isArray(D.safetyNet) && D.safetyNet.length ? '<section class="codex-net" data-word="the safety net" aria-label="The safety net"></section>' : "") +
     // (D146) planted at path.6, the first plan you read, after How it connects (path.5)
     (D.planSymbols ? '<section class="codex-signs" data-word="reading a plan\'s symbols" aria-label="Reading a plan\'s symbols"></section>' : "") +
+    // (D158) planted at job.1: after the pages of chapter 1, before chapter 2's habits
+    (D.goodChange ? '<section class="codex-good" data-word="a good change" aria-label="A good change"></section>' : "") +
     (D.ladder ? '<section class="codex-before" data-word="before you merge" aria-label="Before you merge"></section>' : "") +
     (D.checklist ? '<section class="codex-check" data-word="checklist for a change" aria-label="Checklist for a change"></section>' : "") +
     (D.ladder ? '<section class="codex-ladder" data-word="where is the problem?" aria-label="Where is the problem?"></section>' : "") +
@@ -1331,7 +1493,7 @@ function buildTerms() {
       else if (jump.dataset.to === "page") {
         // (D147) up to the page this step plants or lights, as the codex opens at one (toggleTerms)
         const pg = pageHere() && box.querySelector(pageHere());
-        if (pg) list.scrollTop = Math.max(0, pg.offsetTop - list.offsetTop - 12);
+        if (pg) list.scrollTop = pageScrollTop(box, list, pg);
       }
       fillJump();
       return;
@@ -1354,6 +1516,8 @@ function buildTerms() {
     if (lk) {
       // (D141) a Practice item: it opens as from Practice's own panel (its Close comes back to the codex)
       if (lk.dataset.practice) return void UI.practiceGo(lk.dataset.practice, lk);
+      // (D158) a file's row in What's in each repo (Look it up's "The README's table of keys")
+      if (lk.dataset.file) return void UI.openFileAt(lk.dataset.file, lk);
       if (lk.classList.contains("lk-step")) {
         closeOverlays();
         if (D.lookup) D.lookup.go(lk.dataset.scene, parseInt(lk.dataset.step, 10) || 0);
@@ -1403,10 +1567,14 @@ function fillTerms() {
   if (tools) tools.innerHTML = toolCardsHtml(n);
   const map = box.querySelector(".codex-map");
   if (map) map.innerHTML = mapHtml(n);
+  const files = box.querySelector(".codex-files"); // (D156)
+  if (files) files.innerHTML = filesHtml(n);
   const net = box.querySelector(".codex-net");
   if (net) net.innerHTML = safetyNetHtml(n);
   const signs = box.querySelector(".codex-signs"); // (D146)
   if (signs) signs.innerHTML = signsHtml(n);
+  const good = box.querySelector(".codex-good"); // (D158)
+  if (good) good.innerHTML = goodHtml(n);
   const lad = box.querySelector(".codex-ladder");
   if (lad) lad.innerHTML = ladderHtml(n);
   const bef = box.querySelector(".codex-before");
@@ -1564,7 +1732,7 @@ UI.openTermAt = function (word, from) {
   const want = String(word || "").toLowerCase();
   // (D107) "the safety net" is the codex's list of checks, not a term: the same link opens it
   // (D133) and the other pages: Look it up, the checklist
-  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-look[data-word], .codex-map[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word], .codex-check[data-word], .codex-signs[data-word], .codex-team[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-look[data-word], .codex-map[data-word], .codex-files[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word], .codex-check[data-word], .codex-signs[data-word], .codex-good[data-word], .codex-team[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
   if (!rowEl) return;
   const list = box.querySelector(".terms-list");
   if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
@@ -1597,8 +1765,9 @@ UI.toggleTerms = function () {
     // the jump line names it, above
     const here = pageHere();
     // (D146) and Reading a plan's symbols, planted on path.6 with three New words of its own
-    const map = here && !((here === ".codex-look" || here === ".codex-signs") && box.querySelector(".term.new")) ? box.querySelector(here) : null;
-    list.scrollTop = map ? Math.max(0, map.offsetTop - list.offsetTop - 12) : newTermsTop(box);
+    // (D156) and What's in each repo, which lights rows on steps that teach words of their own (job.2)
+    const map = here && !((here === ".codex-look" || here === ".codex-signs" || here === ".codex-files") && box.querySelector(".term.new")) ? box.querySelector(here) : null;
+    list.scrollTop = map ? pageScrollTop(box, list, map) : newTermsTop(box);
     fillJump();
     box.querySelector("button").focus({ preventScroll: true });
   } else {
@@ -1613,8 +1782,10 @@ UI.toggleTerms = function () {
 // Chapter 2 done for real, in the learner's own dev (sandbox) environment: Deck.training's rows
 // (05-place.js) in the story's order, each a box to tick, one plain line, and a quiet link that plays
 // the step that taught it. The ticks are kept in this browser ("deck.train", every access in
-// try/catch; without storage they last while the page is open). A plain "N of M done" line, no
-// score. Reset clears the ticks only after a second tap ("Clear ticks"). (D141) Opened from Practice
+// try/catch; without storage they last while the page is open). (D156) No count: the line under the title
+// is empty until a tick, then says the ticks are kept (it said "N of M done", a count, against the deck's
+// rule of no counts or scores); it keeps its room, so the list never moves. Reset clears the ticks only
+// after a second tap ("Clear ticks"). (D141) Opened from Practice
 // (its panel, the final card's "Keep practising", Look it up); closed by Close, Esc or a tap outside,
 // back to what opened it. Start again and Start from the beginning leave the ticks alone: they are the
 // learner's real work. Internal names (Training, deck.train, the row ids) are kept
@@ -1643,7 +1814,9 @@ const trainingCount = () => {
   const d = trainLoad();
   return trainRows().filter((r) => d.has(r.id)).length;
 };
-const trainingDoneLine = () => trainingCount() + " of " + trainRows().length + " done";
+// (D156) words that count nothing: nothing until a tick; then, where this browser keeps them, that it does
+// (where it can't, the lead has said so before the first tick)
+const trainingDoneLine = () => (trainingCount() && D.store && D.store.works && D.store.works() ? "Your ticks are kept in this browser" : "");
 const trainingOpen = () => !!$("training") && !$("training").hidden;
 // `aside` (D142): the panel only steps aside (a Look again, the codex) and comes back; any other close of
 // Trace the change ends a new try that has no move yet, which is then done as it was (33-check.js)
@@ -1733,7 +1906,7 @@ function fillTrainingFoot() {
   f.innerHTML = !n
     ? ""
     : TRAIN.asking
-      ? '<p class="train-ask-clear">Clear all ' + n + (n === 1 ? " tick?" : " ticks?") + '</p><button type="button" class="train-clear">Clear ticks</button><button type="button" class="train-keep">Keep them</button>'
+      ? '<p class="train-ask-clear">Clear all your ticks?</p><button type="button" class="train-clear">Clear ticks</button><button type="button" class="train-keep">Keep them</button>' // (D156) no count
       : '<button type="button" class="train-reset">Reset</button>';
 }
 // (D94) the Test yourself blocks again (a pick, the clue, Next), without moving the list
@@ -1757,7 +1930,10 @@ function fillTraining() {
   // chapter's alone, and it opens at Mission complete, once each row's "Taught in" step is behind the learner
   box.querySelector(".train-lead").textContent =
     "The real steps for adding an option, as the story taught them, so none is missed when you add your first one. Do them in your own __DECK_ENV_DEV__ (sandbox) environment and tick each one" +
-    (keeps ? "; this browser keeps your ticks." : ". This browser can't keep them, so they last while the page is open.");
+    // (D156) that this browser keeps them is said under the title once there is a tick; that it can't, here, before
+    (keeps ? "." : ". This browser can't keep them, so they last while the page is open.");
+  // (D156) a file's name in a row opens its line, and its row of What's in each repo (linkFiles)
+  const cur = D.current && D.current(), at = cur ? UI.stepNumber(cur, D.state.beat) : 0;
   box.querySelector(".train-steps").innerHTML = trainRows()
     .map((r, i) => {
       const [sid, sb] = String(r.at || "").split("."), sc = D.byId[sid], b = parseInt(sb, 10) || 0;
@@ -1765,7 +1941,7 @@ function fillTraining() {
       return (
         '<li class="train-step' + (on ? " done" : "") + '"><label class="train-tick"><input type="checkbox" value="' + esc(r.id) + '"' + (on ? " checked" : "") + ">" +
         '<span class="train-box" aria-hidden="true">' + CHECK + '</span><span class="train-text"><span class="train-do"><span class="train-n">' + (i + 1) + ".</span> " + rich(r.do) + "</span>" +
-        (r.ask ? '<span class="train-ask">Ask your team how</span>' : "") + '<span class="train-how">' + rich(r.how) + "</span></span></label>" +
+        (r.ask ? '<span class="train-ask">Ask your team how</span>' : "") + '<span class="train-how">' + linkFiles(rich(r.how), at) + "</span></span></label>" +
         (sc ? '<button type="button" class="train-seen" data-scene="' + esc(sid) + '" data-step="' + b + '" aria-label="Taught in ' + esc(where) + ': watch it again">Taught in ' + esc(where) + "</button>" : "") +
         // (D94) one question to test yourself on this row, asked again (never kept), opened in place
         (r.test && D.checks && D.checks.byId("W." + r.test) ? '<button type="button" class="train-test" data-train-test="' + esc(r.id) + '" aria-expanded="' + (TRAIN.testing === r.id ? "true" : "false") + '">Test yourself</button><div class="train-ck" data-train-ck="' + esc(r.id) + '">' + (TRAIN.testing === r.id && UI.checkBlock ? UI.checkBlock("train." + r.id) : "") + "</div>" : "") +
@@ -1843,7 +2019,8 @@ UI.openTrace = function (from) {
 UI.trainingAside = function (el) {
   if (!el || !el.closest || !el.closest("#training") || !trainingOpen()) return null;
   const d = el.dataset || {};
-  const memo = { trace: !!TRAIN.trace, from: TRAIN.from, testing: TRAIN.testing || null, again: d.step ? '[data-ck="replay"][data-step="' + CSS.escape(d.step) + '"]' : d.term ? '[data-ck="term"][data-term="' + CSS.escape(d.term) + '"]' : "" };
+  // (D156) or a file's name in a row, whose codex row was asked for
+  const memo = { trace: !!TRAIN.trace, from: TRAIN.from, testing: TRAIN.testing || null, again: d.step ? '[data-ck="replay"][data-step="' + CSS.escape(d.step) + '"]' : d.term ? '[data-ck="term"][data-term="' + CSS.escape(d.term) + '"]' : d.tf ? '.tf[data-tf="' + CSS.escape(d.tf) + '"]' : "" };
   hideTraining(true);
   if (memo.trace) traceMode(false);
   return memo;
@@ -3764,6 +3941,21 @@ UI.frame = function () {
       done.classList.toggle("auto", st === "done-auto");
     }
   }
+  // (D155) the move's done line gives way to the narration opened over it: on a short phone the
+  // words of a long step reach down to the narration's room (path.2 at 390x690: the code card's
+  // seven lines), and the chip showed through the narration's first lines. Less brings it back
+  const dbox = document.querySelector("#choice .doit");
+  if (dbox) {
+    let under = false;
+    if (dbox.dataset.state === "done" && moreOpen) {
+      const all = $("note").querySelector(".n-all"), dn = dbox.querySelector(".dz-done");
+      if (all && dn && all.getClientRects().length && dn.getClientRects().length) {
+        const a = all.getBoundingClientRect(), c = dn.getBoundingClientRect();
+        under = c.bottom > a.top && c.top < a.bottom && c.right > a.left && c.left < a.right;
+      }
+    }
+    if (dbox.classList.contains("under-note") !== under) dbox.classList.toggle("under-note", under);
+  }
   // (deck 7 fix) a move's caption tells what the move brings (path.5's summary, merge.1's
   // `2 to change`): it keeps its room, unseen, until the move is made
   const capEl = $("caption");
@@ -3776,6 +3968,10 @@ UI.frame = function () {
     // waits for the move, as a question's waits for the pick
     const ev = waits && !!b.capFirst;
     if (document.body.classList.contains("doit-wait") !== ev) document.body.classList.toggle("doit-wait", ev);
+    // (D159) the review lens (ticket.2) keeps its room, unseen, until the move is made: the move is the
+    // step's one task, and the lens is what to read before the pull request
+    const lw = waits && !!b.lens;
+    if (document.body.classList.contains("lens-wait") !== lw) document.body.classList.toggle("lens-wait", lw);
   }
   UI.lookbackShow(); // (D133) it gives way to "Back to the check", which comes and goes by the frame
   const skip = document.querySelector("#choice .doit .dz-skip");

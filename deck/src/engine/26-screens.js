@@ -705,9 +705,10 @@ SC.editor = function (o) {
       // elide: [a, b]: at every size, what stands between the first a and the last b gives way to
       // "…" (a module's source line: source = "…?ref=v0.3.0")
       const el = m.elide && m.elide[l.no];
+      // (D159) of the trimmed line when it has a trim (job.5's rule: its message as far as "between 1 and 4.")
       if (Array.isArray(el)) {
-        const i = l.t.indexOf(el[0]), j = l.t.lastIndexOf(el[1]);
-        if (i >= 0 && j > i) r.t = r._full = l.t.slice(0, i + el[0].length) + "…" + l.t.slice(j);
+        const base = r.t, i = base.indexOf(el[0]), j = base.lastIndexOf(el[1]);
+        if (i >= 0 && j > i) r.t = r._full = base.slice(0, i + el[0].length) + "…" + base.slice(j);
       }
       if (m.mark) r.mark = m.mark;
       if (m.gloss && m.gloss[l.no]) r.gloss = m.gloss[l.no];
@@ -1019,7 +1020,9 @@ SC.checkOutput = function (o) {
 //     then one line of another capture of the check, from the piece `from` on: what a misspelt key prints),
 //     say: the deck's own dim line last, or (D110) a list of such lines (wide only), sayPhone: a phone's own short last line
 //     (path.3: with it the docked screen is as tall as the editor it follows, so nothing moves),
-//     title, titlePhone, clock }
+//     title, titlePhone, clock,
+//     (D158) gloss: the deck's dim line straight under what it printed, wide only (path.3: what the check does and
+//     why, and its own word "layers" in words met by then; a phone says it in its sayPhone, the one row it has) }
 //   Ids the pointer can travel to: "cmd" (the command), "out" (what it printed), "also"
 SC.localCheck = function (o) {
   o = o || {};
@@ -1034,6 +1037,7 @@ SC.localCheck = function (o) {
     { t: cmd, typed: true, chars: typing >= 1 ? null : Math.round(2 + (cmd.length - 2) * typing), caret: (typing > 0 && typing < 1) || undefined, id: "cmd", _part: "cmd" },
     { row: "out", t: out, tone: failed ? "fail" : "", chars: shown ? null : 0, id: "out", _part: "out" },
   ];
+  if (o.gloss) rows.push({ row: "say", t: o.gloss, phone: false, wait: !shown || undefined, id: "gloss", _part: "gloss" });
   if (o.also) {
     const n = o.also.line || 2, al = (lines(o.also.source, [[n, n]])[0] || { t: "" }).t, i = o.also.from ? al.indexOf(o.also.from) : -1;
     rows.push({ row: "say", t: o.also.lead || "", sep: true, phone: false, wait: !shown || undefined, _part: "also" });
@@ -1694,7 +1698,8 @@ SC.places = function (o) {
 };
 
 // The deck's own card (ROUND8-OVERVIEW scene.2, end.0, end.1): a plain bone rim, no zone, no
-// product mark, no call-out (give it from(null)). A title and two to five rows of "name · words".
+// product mark, no call-out (give it from(null)). A title and two to five rows of "name · words"
+// ((D158) six: job.1's card of a good change's six qualities, one line each on a phone).
 //   { title, rows: [{ name, t, wide: ["cell", ...], id, minRows }], n: rows lit (the rest dim, their room
 //     kept; default all), hot: i (a quiet band on row i), mark: i (the creature's mark beside row i),
 //     say: [{ t, after: i, phone: false }] (the deck's own dim line under row i; wide only unless
@@ -1706,7 +1711,7 @@ SC.places = function (o) {
 SC.card = function (o) {
   o = o || {};
   const list = o.rows || [];
-  if (list.length < 2 || list.length > 5) D.fail && D.fail("Deck.screens.card", new Error("a card has two to five rows, not " + list.length));
+  if (list.length < 2 || list.length > 6) D.fail && D.fail("Deck.screens.card", new Error("a card has two to six rows, not " + list.length));
   const n = o.n == null ? list.length : o.n;
   const wide = [], phone = [];
   const says = o.say || [];
