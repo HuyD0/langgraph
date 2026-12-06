@@ -480,6 +480,9 @@ UI.init = function () {
     if (dz0) return void UI.practiceClue();
     if (e.target.closest("button[data-whatif]")) return void UI.whatIfBack();
     if (e.target.closest("button[data-again]")) return void (D.nav.again && D.nav.again(D.current().id));
+    // (D149) a step's way to the codex page it plants (ticket.8: Check how your team does it)
+    const bk = e.target.closest("button[data-book]");
+    if (bk) return void (UI.openTermAt && UI.openTermAt(bk.dataset.book, bk));
     // a move's chip: the hand and its words are the viewer's own tap; "Play it for me" is the skip
     const dz = e.target.closest("button[data-doit]");
     if (dz) return void (dz.dataset.doit === "you" ? tapMove() : D.doit("auto"));
@@ -1038,6 +1041,35 @@ function mapHtml(n) {
     "</ol>"
   );
 }
+// (D146) "Reading a plan's symbols": the mark at the start of a plan's line, on a resource's line (what
+// happens to the whole thing) and on a setting's line (what happens to that one value), and why a
+// setting can make a whole resource be replaced. Planted at the first plan you read (Deck.planSymbols.at,
+// path.6); each row is lit at the step that shows it, "Not met yet" until then, as the safety net's are.
+// On its planting step it is marked New, the book too; it gives way to the step's own New words, as Look
+// it up does. A question whose term is "reading a plan's symbols" opens it (openTermAt)
+// (D147) marked New again, the book too, at each later step that lights a row or a line of it
+// (signSteps); out of sight above the step's New words, the jump line names it (fillJump)
+const SIGN_INK = { "+": "add", "~": "chg", "-": "del", "-/+": "del" };
+function signsHtml(n) {
+  const P = D.planSymbols;
+  if (!P || !Array.isArray(P.resource) || !P.resource.length) return "";
+  const head = '<h3 class="codex-h">Reading a plan\'s symbols' + (pageHere() === ".codex-signs" ? NEW_MARK : "") + "</h3>";
+  if (!ladderMet(P.at, n)) return head + '<p class="tc-unmet ld-unmet">' + metIn(P.at) + "</p>";
+  const mark = (m) => '<code class="ps-mark">' + (SIGN_INK[m] ? '<b class="pm ' + SIGN_INK[m] + '">' + esc(m) + "</b>" : esc(m)) + "</code>";
+  const rows = (list) =>
+    '<ol class="rm-list rm-reach ps-list">' +
+    list.map((r) => (ladderMet(r.at, n)
+      ? '<li class="rm-row"><dl><dt>' + mark(r.mark) + "</dt><dd>" + rich(r.t) + "</dd></dl></li>"
+      : '<li class="rm-row unmet"><dl><dt>' + mark(r.mark) + '</dt><dd class="tc-unmet">Not met yet</dd></dl></li>')).join("") +
+    "</ol>";
+  const lines = (list) => (list || []).filter((r) => ladderMet(r.at, n)).map((r) => '<p class="sn-note">' + rich(r.t) + "</p>").join("");
+  return (
+    head + '<p class="sn-lead">' + rich(P.lead) + "</p>" +
+    '<h4 class="ld-h">On a <code>resource</code> line</h4>' + rows(P.resource) +
+    '<h4 class="ld-h">On a setting line</h4>' + rows(P.setting) + lines(P.note) +
+    ((P.why || []).some((r) => ladderMet(r.at, n)) ? '<h4 class="ld-h">Why a whole resource is replaced</h4>' + lines(P.why) : "")
+  );
+}
 // (D133) the codex's pages, each by its word (the word a question's "In the codex", a Look it up link
 // and "#codex/<word>" name it by), its section and the step that plants it: the step a link opens
 // under the codex, and the one whose New mark it carries (How it connects, Look it up, the checklist)
@@ -1048,20 +1080,29 @@ function codexPages() {
     { word: "look it up", sel: ".codex-look", at: D.lookItUp ? D.lookItUp.at : "", plants: true },
     { word: "how it connects", sel: ".codex-map", at: D.repoMap ? D.repoMap.at : "", plants: true },
     { word: "the safety net", sel: ".codex-net", at: first(D.safetyNet) },
+    { word: "reading a plan's symbols", sel: ".codex-signs", at: D.planSymbols ? D.planSymbols.at : "", plants: true, also: signSteps() },
     { word: "before you merge", sel: ".codex-before", at: D.ladder ? first(D.ladder.before) : "" },
     { word: "checklist for a change", sel: ".codex-check", at: D.checklist ? D.checklist.at : "", plants: true },
     { word: "where is the problem?", sel: ".codex-ladder", at: D.ladder ? D.ladder.at : "" },
+    { word: "check how your team does it", sel: ".codex-team", at: D.teamCheck ? D.teamCheck.at : "", plants: true }, // (D148)
   ].filter((p) => p.at);
 }
 function stepIndex(id) {
   const [sid, sb] = String(id || "").split(".");
   return (DECK.startOf[sid] || 0) + (parseInt(sb, 10) || 0);
 }
-// the page planted on the step on screen (its selector), or ""
+// (D147) the steps after its planting that light a row or a line of "Reading a plan's symbols"
+function signSteps() {
+  const P = D.planSymbols;
+  if (!P) return [];
+  const all = [].concat(P.resource || [], P.setting || [], P.note || [], P.why || []).map((r) => r && r.at);
+  return [...new Set(all.filter((a) => typeof a === "string" && a !== P.at))];
+}
+// the page planted on the step on screen (its selector), or "" (D147: or a page it lights more of)
 function pageHere() {
   const sc = D.current && D.current();
   if (!sc || sc.act === "detail") return "";
-  const k = sc.id + "." + D.state.beat, p = codexPages().find((x) => x.plants && x.at === k);
+  const k = sc.id + "." + D.state.beat, p = codexPages().find((x) => x.plants && (x.at === k || (x.also || []).includes(k)));
   return p ? p.sel : "";
 }
 // "Met in chapter N": the chapter of a step, for a page not met yet
@@ -1087,7 +1128,7 @@ UI.codexPlace = function (slug) {
 // the step or page that answers it. A row is lit at its `at`; a link shows once its own step is met. A
 // step's link opens it as a look-up (the place you were is kept: Back to your place returns); a page's
 // opens the codex there. Planted at path.3; before it, its heading and "Met in chapter 1"
-const LOOK_SAY = { "how it connects": "How it connects", "where is the problem?": "Where is the problem?", "the safety net": "The safety net", "before you merge": "Before you merge", "checklist for a change": "Checklist for a change", words: "The words, below" };
+const LOOK_SAY = { "check how your team does it": "Check how your team does it", "reading a plan's symbols": "Reading a plan's symbols", "how it connects": "How it connects", "where is the problem?": "Where is the problem?", "the safety net": "The safety net", "before you merge": "Before you merge", "checklist for a change": "Checklist for a change", words: "The words, below" };
 function lookHtml(n) {
   const L = D.lookItUp;
   if (!L || !Array.isArray(L.rows) || !L.rows.length) return "";
@@ -1131,6 +1172,30 @@ function checklistHtml(n) {
     head + '<p class="sn-lead">' + rich(C.lead) + '</p><ol class="cl-list">' +
     C.rows.map((r, i) => '<li class="cl-row"><dl><dt><i aria-hidden="true">' + (i + 1) + "</i>" + rich(r.stage) + "</dt><dd>" + rich(r.t) + "</dd></dl></li>").join("") +
     "</ol>" + (D.trainingAfter ? '<p class="sn-note">' + rich(D.trainingAfter) + "</p>" : "")
+  );
+}
+// (D148) "Check how your team does it" (Deck.teamCheck): what the deck cannot know about your team, as
+// questions to ask a teammate, in groups, numbered through so "the first five" can be found; each row's
+// link opens the step where the deck shows its example's way, as a look-up (Look it up's own buttons, so
+// the codex's click handler and Back to your place work the same). Planted at ticket.8; before it, its
+// heading and when it is met
+function teamHtml(n) {
+  const T = D.teamCheck;
+  if (!T || !Array.isArray(T.groups) || !T.groups.length) return "";
+  const head = '<h3 class="codex-h">Check how your team does it' + (pageHere() === ".codex-team" ? NEW_MARK : "") + "</h3>";
+  if (!ladderMet(T.at, n)) return head + '<p class="tc-unmet ld-unmet">' + metIn(T.at) + "</p>";
+  const link = (from) => {
+    const [sid, sb] = String(from || "").split("."), sc = D.byId[sid], b = parseInt(sb, 10) || 0;
+    if (!sc || !sc.beats[b] || !ladderMet(from, n)) return "";
+    return '<button type="button" class="lk-go lk-step" data-scene="' + esc(sid) + '" data-step="' + b + '"><span class="lk-say">How the deck does it</span><span class="lk-where">' + esc(UI.stepLabel(sc, b).replace(/^./, (c) => c.toUpperCase())) + "</span></button>";
+  };
+  let i = 0;
+  return (
+    head + '<p class="sn-lead">' + rich(T.lead) + "</p>" +
+    T.groups.map((g) =>
+      '<h4 class="ld-h">' + rich(g.title) + '</h4><ol class="lk-list tm-list">' +
+      (g.rows || []).map((r) => '<li class="lk-row tm-row"><p class="lk-a"><i aria-hidden="true">' + ++i + "</i><span>" + rich(r.t) + '</span></p><div class="lk-links">' + link(r.from) + "</div></li>").join("") +
+      "</ol>").join("")
   );
 }
 // (D125) "Where is the problem?": the layers a change passes through, each with what goes wrong
@@ -1244,9 +1309,13 @@ function buildTerms() {
     // after Before you merge (job.13)
     (D.repoMap ? '<section class="codex-map" data-word="how it connects" aria-label="How it connects"></section>' : "") +
     (Array.isArray(D.safetyNet) && D.safetyNet.length ? '<section class="codex-net" data-word="the safety net" aria-label="The safety net"></section>' : "") +
+    // (D146) planted at path.6, the first plan you read, after How it connects (path.5)
+    (D.planSymbols ? '<section class="codex-signs" data-word="reading a plan\'s symbols" aria-label="Reading a plan\'s symbols"></section>' : "") +
     (D.ladder ? '<section class="codex-before" data-word="before you merge" aria-label="Before you merge"></section>' : "") +
     (D.checklist ? '<section class="codex-check" data-word="checklist for a change" aria-label="Checklist for a change"></section>' : "") +
     (D.ladder ? '<section class="codex-ladder" data-word="where is the problem?" aria-label="Where is the problem?"></section>' : "") +
+    // (D148) planted at ticket.8, where your own ticket ends, after the week on call's page
+    (D.teamCheck ? '<section class="codex-team" data-word="check how your team does it" aria-label="Check how your team does it"></section>' : "") +
     // (D136) your roles, beside Practice (D141: it was Training): both are about you, not about the platform
     (Array.isArray(D.roles) && D.roles.length ? '<section class="codex-roles" aria-label="Your roles"></section>' : "") +
     practiceRowHtml() + '<div class="codex-terms"></div></div></div>';
@@ -1258,6 +1327,11 @@ function buildTerms() {
       const list = box.querySelector(".terms-list");
       if (jump.dataset.to === "up") list.scrollTop = 0;
       else if (jump.dataset.to === "new") list.scrollTop = newTermsTop(box);
+      else if (jump.dataset.to === "page") {
+        // (D147) up to the page this step plants or lights, as the codex opens at one (toggleTerms)
+        const pg = pageHere() && box.querySelector(pageHere());
+        if (pg) list.scrollTop = Math.max(0, pg.offsetTop - list.offsetTop - 12);
+      }
       fillJump();
       return;
     }
@@ -1330,6 +1404,8 @@ function fillTerms() {
   if (map) map.innerHTML = mapHtml(n);
   const net = box.querySelector(".codex-net");
   if (net) net.innerHTML = safetyNetHtml(n);
+  const signs = box.querySelector(".codex-signs"); // (D146)
+  if (signs) signs.innerHTML = signsHtml(n);
   const lad = box.querySelector(".codex-ladder");
   if (lad) lad.innerHTML = ladderHtml(n);
   const bef = box.querySelector(".codex-before");
@@ -1339,6 +1415,8 @@ function fillTerms() {
   if (look) look.innerHTML = lookHtml(n);
   const chk = box.querySelector(".codex-check");
   if (chk) chk.innerHTML = checklistHtml(n);
+  const team = box.querySelector(".codex-team"); // (D148)
+  if (team) team.innerHTML = teamHtml(n);
   const roles = box.querySelector(".codex-roles"); // (D136)
   if (roles) roles.innerHTML = rolesHtml(n);
   box.querySelector(".terms-count").textContent = met + " of " + all + " terms met";
@@ -1420,7 +1498,13 @@ function fillJump() {
   const above = terms && list.scrollTop > 4 && terms.getBoundingClientRect().top - lr.top < 2;
   const fresh = box.querySelectorAll(".term.new"), first = fresh[0];
   const below = !above && first && first.getBoundingClientRect().top > lr.bottom - 24;
-  const to = above ? "up" : below ? "new" : "";
+  // (D147) a page this step plants or lights more of (pageHere), out of sight above the words: the line
+  // says it is New and a tap brings it into view, as "New at this step" does for words below (path.6's
+  // jump line named Look it up, the tools, the safety net and Practice, never the page it planted). Look
+  // it up leads the codex, so the line's "up" already lands on it (D134)
+  const pgSel = pageHere(), pg = above && pgSel && pgSel !== ".codex-look" ? box.querySelector(pgSel) : null;
+  const pgUp = !!pg && pg.getBoundingClientRect().bottom < lr.top + 24;
+  const to = pgUp ? "page" : above ? "up" : below ? "new" : "";
   btn.dataset.to = to;
   // (D134) once Look it up is met it leads the line, as it leads the codex (where someone stuck starts)
   // (D137) and your roles, once its tiles show: it sits above the words, beside Training
@@ -1428,7 +1512,9 @@ function fillJump() {
   // (D141) Practice, where Training was
   const up = [].concat(box.querySelector(".codex-look .lk-list") ? ["Look it up"] : [], [net ? "the tools" : "the tool cards"], net ? ["the safety net"] : [], box.querySelector(".codex-roles .ro-list") ? ["your roles"] : [], box.querySelector(".codex-train") ? ["Practice"] : []);
   const upSay = up.length > 1 ? up.slice(0, -1).join(", ") + " and " + up[up.length - 1] : up[0];
-  btn.innerHTML = above
+  btn.innerHTML = pgUp
+    ? '<span aria-hidden="true">\u2191</span> New at this step: ' + esc(LOOK_SAY[pg.dataset.word] || pg.getAttribute("aria-label") || "")
+    : above
     ? '<span aria-hidden="true">\u2191</span> ' + upSay.charAt(0).toUpperCase() + upSay.slice(1)
     : below
       ? '<span aria-hidden="true">\u2193</span> New at this step: ' + [...fresh].map((el) => el.querySelector("dt").childNodes[0].textContent.trim()).map(esc).join(", ")
@@ -1477,7 +1563,7 @@ UI.openTermAt = function (word, from) {
   const want = String(word || "").toLowerCase();
   // (D107) "the safety net" is the codex's list of checks, not a term: the same link opens it
   // (D133) and the other pages: Look it up, the checklist
-  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-look[data-word], .codex-map[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word], .codex-check[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-look[data-word], .codex-map[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word], .codex-check[data-word], .codex-signs[data-word], .codex-team[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
   if (!rowEl) return;
   const list = box.querySelector(".terms-list");
   if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
@@ -1509,7 +1595,8 @@ UI.toggleTerms = function () {
     // Look it up gives way to the step's own New words (path.3's four): it keeps its New mark, and
     // the jump line names it, above
     const here = pageHere();
-    const map = here && !(here === ".codex-look" && box.querySelector(".term.new")) ? box.querySelector(here) : null;
+    // (D146) and Reading a plan's symbols, planted on path.6 with three New words of its own
+    const map = here && !((here === ".codex-look" || here === ".codex-signs") && box.querySelector(".term.new")) ? box.querySelector(here) : null;
     list.scrollTop = map ? Math.max(0, map.offsetTop - list.offsetTop - 12) : newTermsTop(box);
     fillJump();
     box.querySelector("button").focus({ preventScroll: true });
@@ -2746,7 +2833,7 @@ UI.show = function (sc, b, o) {
       (enc ? '<div class="lead-row"><span class="enc-tag">Encounter</span>' : "") + '<p class="lead"><i class="q-dot" aria-hidden="true"></i>' + (sc.practice ? "Your call · tap a choice" : "Your turn · tap an answer") + "</p>" + (enc ? "</div>" : "") + "</div>" + // (D139) your own ticket's decision has no answer to get right
       (pr.lead ? '<p class="pq-lead">' + rich(pr.lead) + "</p>" : "") +
       (pr.ctx && pr.src ? '<p class="ck-src">' + esc(pr.src) + "</p>" : "") +
-      (pr.ctx ? '<div class="ck-code" role="region" tabindex="0" aria-label="' + esc(pr.src || "Output") + '"><pre class="ck-ctx">' + pr.ctx.map(tint).join("\n") + "</pre></div>" : "") +
+      (pr.ctx ? '<div class="ck-code" role="region" tabindex="0" aria-label="' + esc(pr.src || "Output") + '"><pre class="ck-ctx">' + pr.ctx.map((t) => (UI.codeLine ? UI.codeLine(t, "span") : tint(t))).join(UI.codeLine ? "" : "\n") + "</pre></div>" : "") +
       (pr.q ? '<p class="pq-ask" id="pq-ask">' + rich(pr.q) + "</p>" : "") +
       "<ol" + (pr.sub ? ' class="pq-subs"' : "") + (pr.q ? ' aria-labelledby="pq-ask"' : "") + ">" +
       pr.options.map((t, i) => '<li><button type="button" data-pick="' + i + '"><kbd>' + (i + 1) + "</kbd><span>" + (pr.sub ? '<span class="pq-o">' + rich(t) + '</span><span class="pq-sub">' + rich(pr.sub[i] || "") + "</span>" : rich(t)) + "</span></button></li>").join("") +
@@ -2786,7 +2873,9 @@ UI.show = function (sc, b, o) {
     // (D139) your own ticket's last step: the same ticket again, a quiet button (Next stays the way on)
     choice.hidden = false;
     choice.dataset.kind = "again";
-    choice.innerHTML = '<p class="pr-again"><button type="button" class="pr-againbtn" data-again="1">Do it again</button><span>the same ticket, from its card</span></p>';
+    choice.innerHTML = '<p class="pr-again"><button type="button" class="pr-againbtn" data-again="1">Do it again</button><span>the same ticket, from its card</span></p>' +
+      // (D149) the codex page this step plants (beat.book), a second quiet button: it opens the codex there
+      (beat.book && LOOK_SAY[beat.book] ? '<p class="pr-again"><button type="button" class="pr-againbtn" data-book="' + esc(beat.book) + '">' + esc(LOOK_SAY[beat.book]) + "</button><span>in the codex</span></p>" : "");
   } else if (!detail && beat.act) {
     choice.hidden = false;
     choice.dataset.kind = "act";

@@ -100,7 +100,8 @@
         words: "Files in GitHub list what Databricks should have.",
         objective: "Watch: how a file in GitHub becomes a warehouse",
         // (D121) why files, before how they become a warehouse
-        caption: "In files, every change is seen and reviewed, not a click nobody sees.",
+        // (D149) "a click", not "a UI click": the word UI is not met before manual.0
+        caption: "In files, a change is reviewed before it happens; a click is not.",
         path3: "all", // (D65) the map: all three stops lit, as the floor names them
         note: "A tool, Terraform, makes Databricks match the files: infrastructure as code. A change starts in GitHub, runs in Spacelift, ends in Databricks.",
         mood: "survey",
@@ -114,7 +115,7 @@
         }, {
           // (D106) the model on this step names it: each environment's own space in Databricks
           word: "workspace",
-          means: "one environment's own Databricks space; its warehouses, data and users live inside it",
+          means: "one environment's own Databricks space, where its warehouses, notebooks and jobs live. Its users and the data its teams query are managed outside it",
         }],
       },
       {
@@ -235,10 +236,10 @@
           means: "your own copy of a repo's files to change; `__DECK_BRANCH__` is the branch the stacks run from",
         }, {
           word: "merge",
-          means: "joining a branch's changes into `__DECK_BRANCH__`, once its checks pass and a teammate has reviewed it",
+          means: "joining a branch's changes into `__DECK_BRANCH__`, after its checks pass and a teammate reviews it. Wait for both: GitHub can let you merge sooner",
         }, {
           word: "proposed run",
-          means: "the plan-only run a pull request gets; its plan shows the change, and anyone with Spacelift access can open it",
+          means: "the plan-only run a pull request gets; anyone with Spacelift access can open it. Its green tick means the plan ran, even if it destroys something",
         }],
         explore: {
           "cell.spacelift": "Its plan says `1 to add`, your warehouse. Anyone with Spacelift access can open it.",
@@ -282,7 +283,9 @@
         map: ["plan analytics~add:analytics"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.4 and D) the merge's tracked run, on screen (C1.3)
         caption: "Your merge started this tracked run, in __DECK_ENV_DEV__ only: its folder changed.",
-        note: "A run starts with a plan: what Terraform would add, change or destroy to match the files. Nothing is made yet, so a mistake is seen before it costs anything. This one says `1 to add`.",
+        // (D146) the first plan you read, so the first mark: `+` on its resource line is the warehouse to make.
+        // The codex's "Reading a plan's symbols" (Deck.planSymbols) is planted here, its `+` rows lit
+        note: "A run starts with a plan: what Terraform would add, change or destroy to match the files. Nothing is made yet, so a mistake is seen before it costs anything. Its `+ resource` line is the new warehouse: `1 to add`.",
         mood: "spacelift",
         cam: "planBay",
         zone: "spacelift",
@@ -295,7 +298,7 @@
           means: "the first part of a run: what Terraform would add, change or destroy; its summary line counts them",
         }, {
           word: "tracked run",
-          means: "a run on the default branch, `__DECK_BRANCH__`, started by a merge or the Trigger button; it can apply after Confirm",
+          means: "a run on the default branch, `__DECK_BRANCH__`, started by a merge or the Trigger button; it applies after Confirm, or by itself if its stack has autodeploy on",
         }],
       },
       {
@@ -315,7 +318,7 @@
         cine: { keys: [[0, "newConfirm"], [0.13, "newConfirm"], [0.2, "newWide"], [0.36, "newOne", "push"], [0.38, "newOne"], [0.41, "newClose", "snap"], [0.64, "newClose"], [0.82, "newOne"]], bars: [0.16, 0.88], hits: [0.38] },
         term: [{
           word: "Confirm and Discard",
-          means: "a waiting plan's choice: Confirm applies it, Discard throws it away; by team practice a teammate confirms, not the author",
+          means: "a waiting plan's choice: Confirm applies it, with no way to stop it; Discard throws it away. By team practice a teammate confirms, not the author",
         }, {
           word: "apply",
           means: "the part of a run that makes the plan real: Terraform creates, changes or deletes things in Databricks",
@@ -332,7 +335,7 @@
         dur: 11,
         term: {
           word: "state",
-          means: "Terraform's record of what it has made, kept in cloud storage; each plan compares it with the file and the real thing",
+          means: "Terraform's record of what it made, in cloud storage; each plan compares it with the files and what is real. It can hold passwords: keep it secret",
         },
       },
     ],
@@ -529,7 +532,13 @@
         o.callout("service", U.seq(p, 0.08, 0.16)).callout("gate", U.seq(pk, 0.7, 0.8));
         o.screen.show(SCR.run({ state: !pressed ? null : planned ? "Unconfirmed" : "Planning", by: "started by your merge", head: { by: pressed, pill: true },
           buttons: planned ? "dim" : "wait", ctlSay: "waits, holding the stack", // (V9, D58) an Unconfirmed run holds the stack (D4)
-          plan: { source: "plan-create", lines: [[10, 11], [22], [50]], phone: [[22], [50]], wait: !planned, hot: 50, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");
+          // (D146) with its resource line, whose `+` the note teaches (line 9 of the capture). A phone says it
+          // in one row, mark first, in the name line's place (the line itself takes two rows there, and the
+          // screen then covered the outline's name)
+          // (D147) and on a phone too, the first setting's own `+` under it (line 10, `+ auto_stop_mins = 10`),
+          // said for its level as job.12's phone says its two `~`: the codex's setting `+` row is lit here, and
+          // a phone showed no setting line
+          plan: { source: "plan-create", lines: [[9, 11], [22], [50]], phone: [[9, 10], [50]], plain: { 9: "`+ resource` `dev-data-science`, a new warehouse", 10: "`+ auto_stop_mins` this setting's first value, 10" }, wait: !planned, hot: 50, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");
         return;
       }
       if (b === 7) {

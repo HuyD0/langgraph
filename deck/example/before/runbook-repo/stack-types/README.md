@@ -5,6 +5,10 @@ live in the stack's own repo: before `init`, a Spacelift hook (the
 `runbook-context`) clones this repo and copies `stack-types/$STACK_TYPE/*`
 into the run's working folder, which is the __DECK_REPO_CONFIG_TITLE__'s
 `environments/<env>/` folder.
+Which branch it clones is the stack's own variable `RUNBOOK_REF`, normally
+`__DECK_BRANCH__` (the admin wrapper's `stacks.tf`). To see a branch's plan, change it
+on one stack, trigger a run, discard the run if it waits for Confirm, and
+change it back: every other stack keeps `__DECK_BRANCH__`.
 
 | `STACK_TYPE` | Layer | Provider | Creates |
 |---|---|---|---|

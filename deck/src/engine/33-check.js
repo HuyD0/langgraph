@@ -51,6 +51,33 @@
       .replace(/^(\s*)(-\/\+|[+~-])(?= )/, (m, s, k) => s + '<b class="pm ' + ({ "+": "add", "~": "chg" }[k] || "del") + '">' + k + "</b>")
       .replace(/ -&gt; /g, ' <b class="pm chg">-&gt;</b> ');
   UI.tintLine = tint; // (D111) a step's own question shows its lines the same way (30-ui.js)
+  // (D146) a question's line is read whole: the owner, at H4 on a phone, never saw the "# forces
+  // replacement" that made its line the answer, because the line ran on past the card's edge (D105's
+  // sideways scroll, which nobody found). Now a line wider than its box goes on in the next row, under
+  // its own start and two characters in (--hang), breaking only at a space, or inside a long name after
+  // a "/", after a "." before a letter, before a "[" (as the screens break an address: kit._wbr) and
+  // before a "..." (a test run's `run "max_clusters_above_four_is_refused"... fail`),
+  // never inside a word, a number or a hyphenated name. A line that fits keeps its one row. On a phone
+  // (760px wide or less, where the code is 12px) the runs of spaces before "=" go, as the screens' plan
+  // lines lose them there (26-screens.js squeeze): Terraform's alignment cost a phone's row its words.
+  // The indentation stays: it shows what is inside what (a resource's settings under its line, a YAML
+  // entry's keys under its name)
+  const phoneCode = () => {
+    try {
+      return window.matchMedia("(max-width: 760px)").matches;
+    } catch (e) {
+      return false;
+    }
+  };
+  const breaks = (html) => html.replace(/\S{25,}/g, (w) => w.replace(/\/(?=\S)/g, "/<wbr>").replace(/\.(?=[A-Za-z_…])/g, ".<wbr>").replace(/(?=\[)/g, "<wbr>").replace(/([^.])(?=\.\.\.)/g, "$1<wbr>"));
+  const codeLine = (t, tag) => {
+    const s = phoneCode() ? String(t).replace(/ {2,}=/g, " =") : String(t);
+    const lead = /^ */.exec(s)[0].length;
+    // (a hyphenated name stays whole, as in a question's words: "in-place" broke after its hyphen)
+    const html = breaks(tint(s)).replace(/([A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+)+)/g, '<span class="ck-nw">$1</span>');
+    return "<" + tag + ' class="ck-l" style="--hang:' + (lead + 2) + 'ch">' + html + "</" + tag + ">";
+  };
+  UI.codeLine = codeLine; // (D146) a step's own question's lines, the same way (30-ui.js)
   // (D105) a stack of options, one a row, when one holds a long name that must not break (a path)
   // (D111) and when each option has a second line (c.sub): a name over what it is
   const stacked = (c) => !!c.sub || c.options.some((t) => /[/`]/.test(t) || t.split(" ").some((w) => w.length > 15));
@@ -316,13 +343,14 @@
         const cls = picked ? (j === c.answer ? "right" : j === pick ? "wrong" : "") : miss.includes(j) ? "wrong" : "";
         const off = picked || miss.includes(j);
         // (D98) a spot question's options are lines of a plan, a log or a file: code, one a row
-        // (D105) never wrapped: each keeps its indentation, its marks tinted
+        // (D105) each keeps its indentation, its marks tinted. (D146) A line wider than its box goes on
+        // in the next row, indented under its start (codeLine), so the words it turns on are in sight
         // (D111) an option that is a name (a check, a tool, a stack, a repo) carries a second line:
         // what that thing is or looks at, so the learner reasons from it instead of recalling the name
         // (D118) a spot question whose lines come from several places says each line's place over it
         // (c.from, one for each line: "the entry", "runbook code · main.tf"), as the deck's screens do
         const from = c.spot && Array.isArray(c.from) && c.from[j] ? '<span class="ck-from">' + esc(c.from[j]) + "</span>" : "";
-        const words = c.spot ? (from ? '<span class="ck-ln">' + from + "<code>" + tint(t) + "</code></span>" : "<code>" + tint(t) + "</code>") : c.sub ? '<span class="ck-o">' + rich(t) + '</span><span class="ck-sub">' + rich(c.sub[j] || "") + "</span>" : rich(t);
+        const words = c.spot ? (from ? '<span class="ck-ln">' + from + codeLine(t, "code") + "</span>" : codeLine(t, "code")) : c.sub ? '<span class="ck-o">' + rich(t) + '</span><span class="ck-sub">' + rich(c.sub[j] || "") + "</span>" : rich(t);
         return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + words + "</button></li>";
       })
       .join("");
@@ -359,9 +387,10 @@
       (c.lead ? '<p class="ck-lead">' + richQ(c.lead) + "</p>" : "") +
       (c.src && c.ctx ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
       // (D103) lines to read before answering (not to tap)
-      // (D105) code is never wrapped: one block that scrolls sideways (.ck-code), its lines as printed,
-      // a fade at the edge where more lies; the swipes and the arrow keys leave it alone (30-ui.js)
-      (c.ctx ? '<div class="ck-code" role="region" tabindex="0" aria-label="' + esc(c.src || "Output") + '"><pre class="ck-ctx">' + c.ctx.map(tint).join("\n") + "</pre></div>" : "") +
+      // (D105) one block (.ck-code), its lines as printed, a fade at the edge where more lies; the swipes
+      // and the arrow keys leave it alone (30-ui.js). (D146) Each line is a row of its own that goes on
+      // under its start when it is wider than the block; only a name too long for any row scrolls it
+      (c.ctx ? '<div class="ck-code" role="region" tabindex="0" aria-label="' + esc(c.src || "Output") + '"><pre class="ck-ctx">' + c.ctx.map((t) => codeLine(t, "span")).join("") + "</pre></div>" : "") +
       '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
       // (D112) what comes back after a tap stands here, between the ask and the choices, so the
       // choices never move: a card or a sheet is held at its bottom edge and grows upward, and under

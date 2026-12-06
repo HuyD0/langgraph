@@ -561,7 +561,16 @@ body.bare #controls, body.bare #rail { display: none; }
 @media (max-width: 760px) {
   .cl-row dl { grid-template-columns: minmax(0, 1fr); }
 }
-#terms .codex-look.lit, #terms .codex-check.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+#terms .codex-look.lit, #terms .codex-check.lit, #terms .codex-signs.lit, #terms .codex-team.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+/* (D148) Check how your team does it: Look it up's rows, each question numbered through in the structure
+   teal (as the checklist's stages are), so "the first five" can be found; its link under it */
+.tm-row .lk-a { display: flex; gap: 8px; align-items: baseline; }
+.tm-row .lk-a i { flex: none; min-width: 1.6em; font: 600 12px/1.4 var(--mono); font-style: normal; color: var(--track-ink); }
+.tm-row .lk-links { padding-left: calc(1.6em + 8px); }
+/* (D146) Reading a plan's symbols: each mark as a plan prints it, in its own ink (+ add, ~ change, - and
+   -/+ destroy), over one sentence of what it says */
+.ps-list .ps-mark { font: 600 14px/1.45 var(--mono); color: var(--fg); background: none; white-space: nowrap; }
+.codex-signs .sn-note code, .ps-list dd code { color: var(--track-ink); }
 /* (D136) your roles: one tile each, its mark and name over its kind in plain words. Lit: the question
    chip's own teal tint and the mark in the structure teal; not lit yet: a dashed outline, unlit as an
    unmet term is. Words, not a meter: no count, no level */
@@ -2353,19 +2362,25 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 }
 .mode-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ck-src { margin: 0; font: 600 12px/1.4 var(--mono); letter-spacing: 0.04em; color: var(--muted); }
-/* (D105) code is never wrapped: a spot question's lines and a ctx block are one region that scrolls
-   sideways (.ck-code), every line as printed (its indentation, Terraform's = alignment), one row as wide
-   as the longest line; a fade on the edge where more lies (data-more, set by 33-check.js). A drag on it
-   scrolls it (pan-x, though a card's own touch is pan-y) and is never a swipe. */
+/* (D105) a spot question's lines and a ctx block are one region (.ck-code), every line as printed (its
+   indentation; Terraform's = alignment on a wide screen); a fade on the edge where more lies (data-more,
+   set by 33-check.js). A drag on it scrolls it (pan-x, though a card's own touch is pan-y) and is never a
+   swipe. (D146) A line wider than the region goes on in the next row, indented under its own start
+   (--hang, from 33-check.js), breaking at a space or where the code marks a break in a long name: the
+   words a choice turns on are in sight without a sideways scroll. Only a name longer than a row widens
+   the region (min-content), and then it scrolls as before. */
 .ck { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .ck-code { min-width: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; padding: 3px; margin: -3px; border-radius: 12px; }
 #card .ck-code, #card .ck-code * { touch-action: pan-x pan-y; }
 .ck-code[data-more="r"] { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
 .ck-code[data-more="l"] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
 .ck-code[data-more="lr"] { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
-.ck-opts.ck-spot, #card .ck-opts.ck-spot { display: grid; grid-template-columns: 1fr; width: max-content; min-width: 100%; gap: 4px; }
-.ck-opts.ck-spot button, #card .ck-opts.ck-spot button { justify-content: flex-start; text-align: left; min-height: 44px; padding: 6px 12px; white-space: pre; }
+.ck-opts.ck-spot, #card .ck-opts.ck-spot { display: grid; grid-template-columns: 1fr; width: min-content; min-width: 100%; gap: 4px; }
+.ck-opts.ck-spot button, #card .ck-opts.ck-spot button { display: flex; align-items: center; justify-content: flex-start; text-align: left; min-height: 44px; padding: 6px 12px; white-space: normal; }
+.ck-opts.ck-spot button > code, .ck-opts.ck-spot button > .ck-ln { flex: 1 1 auto; }
+.ck-opts.ck-spot button.right::before { flex: none; margin-right: 0.5ch; }
 .ck-opts.ck-spot code, .ck-ctx { font: 500 13px/1.45 var(--mono); white-space: pre; overflow-wrap: normal; tab-size: 2; color: var(--fg); background: none; }
+.ck-opts.ck-spot code.ck-l, .ck-ctx .ck-l { display: block; white-space: pre-wrap; overflow-wrap: normal; word-break: normal; padding-left: var(--hang, 2ch); text-indent: calc(-1 * var(--hang, 2ch)); }
 @media (max-width: 760px) { .ck-opts.ck-spot code, .ck-ctx { font-size: 12px; } }
 /* (D118) a tap-the-line question whose lines come from several places: each line's place, small, over it */
 .ck-ln { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
@@ -2385,7 +2400,7 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 .cd-setup { padding-top: 4px; }
 
 /* (D103) what a question shows to read, not to tap (an error, a file list): code, framed, quiet */
-.ck-ctx { margin: 0; box-sizing: border-box; width: max-content; min-width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(7, 7, 15, 0.6); }
+.ck-ctx { margin: 0; box-sizing: border-box; width: min-content; min-width: 100%; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(7, 7, 15, 0.6); }
 .ck-code:focus { outline: none; }
 .ck-code:focus-visible { outline: 2px solid var(--track-ink); outline-offset: -1px; }
 .ck-lead { margin: 0; font: 400 14px/1.45 var(--body); color: var(--muted); }

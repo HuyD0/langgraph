@@ -34,6 +34,25 @@ resource "spacelift_environment_variable" "stack_type" {
   write_only = false
 }
 
+# Which __DECK_REPO_RUNBOOK_TITLE__ branch this stack's runs copy in (the runbook
+# context's hook reads it). Each stack has its own: to see a branch's plan, the
+# team changes it on one stack in Spacelift, triggers a run, then changes it
+# back to __DECK_BRANCH__. Terraform sets it when the stack is made and then
+# leaves the value alone, so the admin stack's own runs never change it.
+resource "spacelift_environment_variable" "runbook_ref" {
+  for_each = local.stacks
+
+  stack_id = spacelift_stack.layer[each.key].id
+  name     = "RUNBOOK_REF"
+  value    = "__DECK_BRANCH__"
+  # Not a secret: keep it readable so run logs and the Environment tab show it.
+  write_only = false
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
 # azurerm backend per stack: shared state account from the environment YAML,
 # key <env>/<stack-type>.tfstate. Passed on the command line so the layer
 # code can keep an empty backend "azurerm" {} block.
