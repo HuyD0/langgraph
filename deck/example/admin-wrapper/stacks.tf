@@ -1,16 +1,18 @@
-# One stack per environment x layer, from the template. The stack points at
-# the environment folder in the config repo (project_root = environments/<env>), which holds the YAML;
-# the runbook context copies the layer's Terraform in before init.
+# One stack per environment x layer, from the template, for every team's
+# config repo. The stack points at the environment folder in its team's
+# config repo (project_root = environments/<env>), which holds the YAML; the
+# runbook context copies the layer's Terraform in before init. A push to one
+# team's config repo starts runs on that team's stacks only.
 
 resource "spacelift_stack" "layer" {
   for_each = local.stacks
 
   name        = each.key
-  space_id    = spacelift_space.env[each.value.env].id
-  description = "${each.value.layer.layer} layer for ${each.value.env} (stack type ${each.value.stack_type})"
+  space_id    = spacelift_space.env[each.value.env_key].id
+  description = "${each.value.layer.layer} layer for ${each.value.env_key} (stack type ${each.value.stack_type})"
   labels      = each.value.labels
 
-  repository   = var.config_repo
+  repository   = each.value.repository
   branch       = "__DECK_BRANCH__"
   project_root = "environments/${each.value.env}"
 
@@ -54,7 +56,7 @@ resource "spacelift_environment_variable" "runbook_ref" {
 }
 
 # azurerm backend per stack: shared state account from the environment YAML,
-# key <env>/<stack-type>.tfstate. Passed on the command line so the layer
+# key <env>/<stack-type>.tfstate (with the repo's prefix: sales-dev/...). Passed on the command line so the layer
 # code can keep an empty backend "azurerm" {} block.
 resource "spacelift_environment_variable" "backend" {
   for_each = local.stacks
@@ -66,7 +68,7 @@ resource "spacelift_environment_variable" "backend" {
       "-backend-config=resource_group_name=${each.value.settings.state.resource_group}",
       "-backend-config=storage_account_name=${each.value.settings.state.storage_account}",
       "-backend-config=container_name=${each.value.settings.state.container}",
-      "-backend-config=key=${each.value.env}/${each.value.stack_type}.tfstate",
+      "-backend-config=key=${each.value.env_key}/${each.value.stack_type}.tfstate",
       "-backend-config=use_azuread_auth=true",
     ],
     var.azure_auth_mode == "oidc" ? ["-backend-config=use_oidc=true"] : [],
@@ -75,9 +77,10 @@ resource "spacelift_environment_variable" "backend" {
   write_only = false
 }
 
-# Layer dependencies with output references (foundation -> service). Spacelift
-# starts the dependent stack after a successful upstream apply and hands it
-# the named outputs.
+# Layer dependencies with output references: the one the template declares,
+# foundation -> service, in each environment. Spacelift starts the dependent
+# stack after a successful upstream apply and hands it the named outputs. The
+# account stack has none: it runs on its own lifecycle.
 resource "spacelift_stack_dependency" "layer" {
   for_each = local.dependencies
 

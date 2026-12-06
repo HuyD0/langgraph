@@ -1,0 +1,9 @@
+# SQL warehouses for this team, one entry per warehouse. The entry name
+# becomes the warehouse name <env>-<entry>, so it must be unique across teams.
+warehouses:
+  shared:
+    cluster_size: 2X-Small
+    auto_stop_mins: 10
+  data-science:
+    cluster_size: Tiny
+    auto_stop_mins: 10

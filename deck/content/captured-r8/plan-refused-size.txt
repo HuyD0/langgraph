@@ -1,0 +1,11 @@
+# terraform test -verbose -test-directory=plans -filter=plans/refused-size.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 1). This is the output of run "plan", lines 4-13 of example/_capture/raw/plan-refused-size.log, unchanged.
+Error: Resource precondition failed
+
+  on validations.tf line 50, in resource "terraform_data" "validations":
+  50:       condition     = length(local.unknown_sizes) == 0
+    ├────────────────
+    │ local.unknown_sizes is tuple with 1 element
+
+A warehouse's cluster_size must be one of 2X-Small, X-Small, Small, Medium,
+Large, X-Large, 2X-Large, 3X-Large, 4X-Large, 5X-Large:
+platform-team/warehouses.yml, entry data-science asks for Tiny.

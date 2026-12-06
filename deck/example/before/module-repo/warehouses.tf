@@ -1,11 +1,11 @@
 # One SQL warehouse per key of var.warehouses (variables.tf lists what a
-# warehouse may carry). Adding a key adds a warehouse; taking one out removes
-# that warehouse. Terraform knows each warehouse by its key.
+# warehouse may carry), and who may use it. Adding a key adds both; taking one
+# out removes both. Terraform knows each warehouse by its key.
 resource "databricks_sql_endpoint" "team" {
   for_each = var.warehouses
 
   name                      = each.key
-  cluster_size              = each.value.size
+  cluster_size              = each.value.cluster_size
   min_num_clusters          = 1
   max_num_clusters          = 1
   auto_stop_mins            = each.value.auto_stop_mins
@@ -19,5 +19,19 @@ resource "databricks_sql_endpoint" "team" {
         value = custom_tags.value
       }
     }
+  }
+}
+
+# Who may use each warehouse: the users' group may start it and run queries on
+# it (CAN_USE). Declared beside the warehouse it belongs to, so no warehouse
+# exists without it.
+resource "databricks_permissions" "warehouse_users" {
+  for_each = databricks_sql_endpoint.team
+
+  sql_endpoint_id = each.value.id
+
+  access_control {
+    group_name       = var.user_group
+    permission_level = "CAN_USE"
   }
 }

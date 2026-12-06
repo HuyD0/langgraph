@@ -1,5 +1,12 @@
 # Stack-set template for a Databricks environment. Every environment folder in
-# the config repo gets one stack per layer below, named <env>-<layer name>.
+# every team's config repo gets one stack per layer below, named
+# <env>-<layer name> (with the repo's stack prefix: sales-dev-...).
+#
+# Account, then foundation, then service is the order the layers make sense
+# in, not one pipeline. Only one dependency is declared: service on
+# foundation, which hands it the workspace's outputs. The account layer runs
+# on its own lifecycle; the service layer looks its groups up by name, so a
+# new group is applied there before a service run needs it.
 #
 # layer:      label value used by policies
 # stack_type: folder under stack-types/ in the __DECK_REPO_RUNBOOK_TITLE__ that is copied in
@@ -8,6 +15,12 @@
 # autodeploy: true => tracked runs apply without a human confirming
 # depends_on: upstream layer plus the outputs handed down to it as variables (Spacelift dependency references)
 layers:
+  - name: databricks-account
+    layer: account
+    stack_type: databricks-account
+    autodeploy: false
+    labels: [terraform, azure, databricks]
+
   - name: databricks-foundation
     layer: foundational
     stack_type: databricks-foundation

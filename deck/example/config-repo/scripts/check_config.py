@@ -10,8 +10,8 @@ Why this exists
 What it checks
     The allowed keys are the ones the __DECK_REPO_RUNBOOK_TITLE__'s layers read:
     `cfg.<key>` for env.yml and `w.<key>` for an entry of warehouses.yml, in
-    stack-types/*/*.tf. A key read inside try(...) has a default, so it may be
-    left out; every other key is required.
+    stack-types/*/*.tf. A key read inside try(...) has a default, so an entry
+    need not set it; every other key is required.
     - env.yml: no unknown key, no missing required key.
     - <team>/team.yml: the key `name`.
     - <team>/warehouses.yml: the key `warehouses`, then each entry's keys.
@@ -33,9 +33,9 @@ Exit codes: 0 = all keys known, 1 = unknown or missing keys or placeholders,
 What it cannot see
     It reads the __DECK_REPO_RUNBOOK_TITLE__'s code only. The service layer hands each
     warehouse to the workspace module, which takes only the keys its
-    variables.tf lists, at the version the layer asks for. A key the layer
-    reads but that version does not list passes this check, and is then left
-    out with no error. So read the plan: it must show the change you asked for.
+    variables.tf lists, at the version the layer's range picks. A key the layer
+    reads but that version does not list passes this check, and is then dropped
+    with no error. So read the plan: it must show the change you asked for.
 """
 
 import argparse
@@ -50,7 +50,7 @@ PLACEHOLDER = re.compile(r"<[^<>]+>")
 
 # A regular expression (regex) is a text pattern. `prefix` is "cfg" or "w":
 # every `cfg.NAME` (or `w.NAME`) in the code is a key the code reads. When the
-# read sits inside try(...), the key has a default and may be left out.
+# read sits inside try(...), the key has a default and an entry need not set it.
 def keys_read(code: str, prefix: str) -> tuple[set[str], set[str]]:
     read = set(re.findall(rf"\b{prefix}\.(\w+)", code))
     optional = set(re.findall(rf"try\(\s*(?:local\.)?{prefix}\.(\w+)", code))

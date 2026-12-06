@@ -1,10 +1,29 @@
-# terraform test -verbose -test-directory=plans -filter=plans/module-rename.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 392-588 of example/_capture/raw/plan-module-rename.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/module-rename.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 428-643 of example/_capture/raw/plan-module-rename.log, unchanged.
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   + create
+  ~ update in-place
   - destroy
 
 Terraform will perform the following actions:
+
+  # module.workspace.databricks_permissions.warehouse_users["dev-data-science"] will be updated in-place
+  ~ resource "databricks_permissions" "warehouse_users" {
+        id              = "/sql/warehouses/0000000000000002"
+      ~ sql_endpoint_id = "0000000000000002" -> (known after apply)
+        # (1 unchanged attribute hidden)
+
+        # (1 unchanged block hidden)
+    }
+
+  # module.workspace.databricks_permissions.warehouse_users["dev-shared"] will be updated in-place
+  ~ resource "databricks_permissions" "warehouse_users" {
+        id              = "/sql/warehouses/0000000000000001"
+      ~ sql_endpoint_id = "0000000000000001" -> (known after apply)
+        # (1 unchanged attribute hidden)
+
+        # (1 unchanged block hidden)
+    }
 
   # module.workspace.databricks_sql_endpoint.team["dev-data-science"] will be destroyed
   # (because databricks_sql_endpoint.team is not in configuration)
@@ -188,7 +207,7 @@ Terraform will perform the following actions:
         }
     }
 
-Plan: 2 to add, 0 to change, 2 to destroy.
+Plan: 2 to add, 2 to change, 2 to destroy.
 
 Changes to Outputs:
   ~ warehouse_ids       = {

@@ -1,0 +1,32 @@
+# terraform init   (Terraform v1.17.1, ran offline: providers from a folder on disk, no network, no workspace; the module registry is a stand-in on this machine (example/_capture/registry.py) that has published 1.0.0 only)
+Initializing modules...
+Downloading spacelift.io/example-org/__DECK_REPO_MODULE_NAME__/databricks 1.0.0 for workspace...
+- workspace in .terraform/modules/workspace
+
+Initializing provider plugins...
+- terraform.io/builtin/terraform is built in to Terraform
+- Finding databricks/databricks versions matching ">= 1.70.0, < 2.0.0"...
+- Installing databricks/databricks v1.141.0...
+- Installed databricks/databricks v1.141.0 (unauthenticated)
+
+Terraform has created a lock file .terraform.lock.hcl to record the provider
+selections it made above. Include this file in your version control repository
+so that Terraform can guarantee to make the same selections by default when
+you run "terraform init" in the future.
+
+
+Warning: Incomplete lock file information for providers
+
+Due to your customized provider installation methods, Terraform was forced to
+calculate lock file checksums locally for the following providers:
+  - databricks/databricks
+
+The current .terraform.lock.hcl file only includes checksums for
+darwin_arm64, so Terraform running on another platform will fail to install
+these providers.
+
+To calculate additional checksums for another platform, run:
+  terraform providers lock -platform=linux_amd64
+(where linux_amd64 is the platform to generate)
+Terraform has been successfully initialized!
+[exit code 0]

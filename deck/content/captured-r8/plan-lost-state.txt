@@ -1,4 +1,4 @@
-# terraform test -verbose -test-directory=plans -filter=plans/lost-state.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 4-367 of example/_capture/raw/plan-lost-state.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/lost-state.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 4-373 of example/_capture/raw/plan-lost-state.log, unchanged.
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   + create
@@ -98,29 +98,6 @@ Terraform will perform the following actions:
       + schema     = (known after apply)
     }
 
-  # databricks_group.this["dbx-dev-admins"] will be created
-  + resource "databricks_group" "this" {
-      + acl_principal_id = (known after apply)
-      + display_name     = "dbx-dev-admins"
-      + id               = (known after apply)
-      + url              = (known after apply)
-    }
-
-  # databricks_group.this["dbx-dev-users"] will be created
-  + resource "databricks_group" "this" {
-      + acl_principal_id = (known after apply)
-      + display_name     = "dbx-dev-users"
-      + id               = (known after apply)
-      + url              = (known after apply)
-    }
-
-  # databricks_group_member.deployer_admin will be created
-  + resource "databricks_group_member" "deployer_admin" {
-      + group_id  = (known after apply)
-      + id        = (known after apply)
-      + member_id = "1001"
-    }
-
   # databricks_metastore_assignment.this will be created
   + resource "databricks_metastore_assignment" "this" {
       + default_catalog_name = (known after apply)
@@ -135,7 +112,7 @@ Terraform will perform the following actions:
       + permissions  = [
           + "ADMIN",
         ]
-      + principal_id = (known after apply)
+      + principal_id = 2001
       + workspace_id = 1000000000000000
     }
 
@@ -155,7 +132,7 @@ Terraform will perform the following actions:
       + permissions  = [
           + "USER",
         ]
-      + principal_id = (known after apply)
+      + principal_id = 2001
       + workspace_id = 1000000000000000
     }
 
@@ -207,6 +184,11 @@ Terraform will perform the following actions:
           + access_connector_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-databricks-dbx-dev/providers/Microsoft.Databricks/accessConnectors/dbx-dev-ac"
           + credential_id       = (known after apply)
         }
+    }
+
+  # terraform_data.validations will be created
+  + resource "terraform_data" "validations" {
+      + id = (known after apply)
     }
 
   # module.workspace.databricks_cluster_policy.single_node will be created
@@ -262,6 +244,30 @@ Terraform will perform the following actions:
       + cluster_policy_id = (known after apply)
       + id                = (known after apply)
       + object_type       = (known after apply)
+
+      + access_control {
+          + group_name       = "dbx-dev-users"
+          + permission_level = "CAN_USE"
+        }
+    }
+
+  # module.workspace.databricks_permissions.warehouse_users["dev-data-science"] will be created
+  + resource "databricks_permissions" "warehouse_users" {
+      + id              = (known after apply)
+      + object_type     = (known after apply)
+      + sql_endpoint_id = (known after apply)
+
+      + access_control {
+          + group_name       = "dbx-dev-users"
+          + permission_level = "CAN_USE"
+        }
+    }
+
+  # module.workspace.databricks_permissions.warehouse_users["dev-shared"] will be created
+  + resource "databricks_permissions" "warehouse_users" {
+      + id              = (known after apply)
+      + object_type     = (known after apply)
+      + sql_endpoint_id = (known after apply)
 
       + access_control {
           + group_name       = "dbx-dev-users"

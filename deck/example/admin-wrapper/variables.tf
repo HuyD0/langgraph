@@ -5,10 +5,21 @@ variable "github_namespace" {
   default     = "example-org"
 }
 
-variable "config_repo" {
-  description = "Repository holding one folder per environment: environments/<env>/ (env.yml and the team folders). The layer stacks point at it."
-  type        = string
-  default     = "__DECK_REPO_CONFIG_NAME__"
+# One config repo per team, all read by the same runbook repo and module. Each
+# holds one folder per environment, environments/<env>/ (env.yml and the team
+# folders), and gets the same stacks from the template. stack_prefix starts
+# the names of its stacks, Spaces and state files, so two teams can each have
+# a dev: dev-databricks-service and sales-dev-databricks-service.
+variable "config_repos" {
+  description = "Each team's config repository, by a short name: its repository and the prefix of its stacks' names."
+  type = map(object({
+    repository   = string
+    stack_prefix = optional(string, "")
+  }))
+  default = {
+    platform = { repository = "__DECK_REPO_CONFIG_NAME__" }
+    sales    = { repository = "sales-config", stack_prefix = "sales-" }
+  }
 }
 
 variable "runbook_repo" {
@@ -18,7 +29,7 @@ variable "runbook_repo" {
 }
 
 variable "config_dir" {
-  description = "Directory where the __DECK_REPO_CONFIG_TITLE__ has been cloned. Defaults to ./_config, which the config-context clone hook fills before init."
+  description = "Directory where the config repos have been cloned, one folder per name in config_repos. Defaults to ./_config, which the config-context clone hook fills before init."
   type        = string
   default     = null
 }
@@ -55,7 +66,7 @@ variable "databricks_account_id" {
 }
 
 variable "github_token" {
-  description = "Token the clone hooks use to read the config and runbook repos. Leave empty: the real value is set in Spacelift and Terraform ignores later changes."
+  description = "Token the clone hooks use to read the config and runbook repos. Empty here: the real value is set in Spacelift and Terraform ignores later changes."
   type        = string
   default     = ""
   sensitive   = true

@@ -40,7 +40,10 @@
         cine: { keys: [[0, "mapOut"], [0.76, "mapOut"], [0.94, "mapIn", "push"]], bars: [0, 1] },
         // (D107) five, not ten: chapter 3's went to rename.2. Your first solo feature, from the ask to prod:
         // how the repos connect, how far a change reaches, the runbook merge, which check catches what, prod
-        check: ["F13", "F10", "F9", "F11", "F2"], // (D117) F13, the three-repo order, in F12's place
+        // (D162) F14 (a stack with autodeploy on: where a person can still stop a mistake) in F9's place
+        // (D163) so the five are: how the repos connect, how far a change reaches, where a person can still stop
+        // it (a stack with autodeploy on), which check catches what, prod
+        check: ["F13", "F10", "F14", "F11", "F2"], // (D117) F13, the three-repo order, in F12's place
         checkHard: ["H21", "H22", "H24", "H23", "H25"],
         // (D139) Trace the change, the exercise that stood here (D129, D130), is your own ticket's opening
         // task now (45-ticket.js, ticket.0's card): you put the stages in order, then meet each yourself
@@ -49,16 +52,17 @@
         // second one the first. A team's option, like chapter 2's, from the ask to prod.
         // (D142) the line is headed "Final check" on a phone, never "Practice"; on a wide screen it is these
         // words alone. (D143) So they open "questions on", as the chapter cards' lines do: a sentence there
-        ticket: "questions on a team's new option, from the ask to prod.",
+        // (D163) F14 (a teammate's change to UAT's `env.yml`) is no team's option: the line says a change and its stacks
+        ticket: "questions on a change, from the ask to prod, and the stacks it runs on.",
         card: {
           kind: "final",
           title: "Mission complete.",
           // (deck 7 round 2) the mission's two tasks are said done, before what you can now do
           // (D117) what you can now do alone: carry a change through all three repos
-          // (D131) the main quest's two tickets done, said for whom: Harry, who asked
+          // (D131) the main quest's two tickets done, said for whom: the data science team, which the data scientist is on
           // (D139) and the practice ticket, said as done: the reports team's warehouse, from the ask to its page
-          // (D151) the team by its one name, as the rest of the deck says it; Harry stays the asker on
-          // chapter 2's card and in job.13's note ("as Harry asked")
+          // (D151) the team by its one name, as the rest of the deck says it; the data scientist (D164: no
+          // name) stays the asker on chapter 2's card and in job.13's note ("as the data scientist asked")
           last: "The data science team has its warehouse, and it adds clusters when it's busy. You took the reports team's ticket from the ask to its page. Now you can carry a change through all three repos, safely.",
           // (Version 12, D51 point 3) the way into Go deeper (60-deeper.js); its minutes are computed
           deeper: "What the provider sends to Databricks, and how to read a run. Optional, about 3 minutes.",

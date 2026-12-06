@@ -1238,7 +1238,10 @@
     const valueHtml = (k) =>
       k === 0 ? '<p class="tr-value">When something goes wrong, knowing the stages in order tells you where to look first.</p><p class="tr-marks">Unlike your ticket\'s own stages, this warm-up shows which answers are right.</p>' : "";
     // (D140) the head names the task, never "N OF M": it is your own ticket's opening task, where nothing is counted
-    const taskName = (c) => (c.kind === "order" ? "THE STAGES IN ORDER" : "WHAT CHANGES THE WAREHOUSE");
+    // (D168) a task may name itself and what it orders (T11: "A SETTING'S PATH", a place), so a setting's path never
+    // reads as the stages task again
+    const taskName = (c) => c.head || (c.kind === "order" ? "THE STAGES IN ORDER" : "WHAT CHANGES THE WAREHOUSE");
+    const item = (c) => c.item || "stage";
     function headHtml(host, c) {
       return '<p class="ck-head"><span class="ck-count"><i class="ck-kind">TRACE THE CHANGE · </i>' + taskName(c) + '</span><button type="button" class="ck-skip" data-tr="skip">Skip</button></p>';
     }
@@ -1256,9 +1259,9 @@
           return '<li data-tr-at="' + s + '">' + tileHtml(c, j, 'data-tr="slot" data-k="' + s + '"' + (done ? " disabled" : ""), cls.trim(), label, String(s + 1)) + "</li>";
         })
         .join("");
-      const gap = arr.length < N ? '<li class="tr-gap" data-tr-at="' + arr.length + '"><span class="tr-n" aria-hidden="true">' + (arr.length + 1) + "</span><span>" + (arr.length ? "Tap the next stage below" : "Tap the stage that comes first") + "</span></li>" : "";
+      const gap = arr.length < N ? '<li class="tr-gap" data-tr-at="' + arr.length + '"><span class="tr-n" aria-hidden="true">' + (arr.length + 1) + "</span><span>" + (arr.length ? "Tap the next " + item(c) + " below" : "Tap the " + item(c) + " that comes first") + "</span></li>" : "";
       const poolHtml = pool.length
-        ? '<p class="tr-label" id="tr-left-' + esc(host) + '">Stages to place</p><ul class="tr-pool" data-tr-pool="1" aria-labelledby="tr-left-' + esc(host) + '">' +
+        ? '<p class="tr-label" id="tr-left-' + esc(host) + '">' + esc(c.pool || "Stages to place") + '</p><ul class="tr-pool" data-tr-pool="1" aria-labelledby="tr-left-' + esc(host) + '">' +
           pool.map((j) => "<li>" + tileHtml(c, j, 'data-tr="add" data-j="' + j + '"', "", "Not placed yet: " + name(c, j) + ". Press to put it at place " + (arr.length + 1) + ".", "") + "</li>").join("") +
           "</ul>"
         : "";
@@ -1268,7 +1271,7 @@
         valueHtml(k) +
         '<p class="ck-lead">' + richQ(c.lead) + "</p>" +
         '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
-        (done ? "" : '<p class="tr-how">Tap a stage to add it to your order. To swap two, tap one, then the other; tap one twice to take it out.</p>') +
+        (done ? "" : '<p class="tr-how">Tap a ' + item(c) + ' to add it to your order. To swap two, tap one, then the other; tap one twice to take it out.</p>') +
         feedback(host, c, k === n - 1) +
         '<ol class="tr-slots" aria-label="Your order">' + slots + gap + "</ol>" +
         poolHtml + check + (done ? linksHtml(c) : "")
@@ -1314,13 +1317,13 @@
       // as a warm-up: it shows which answers are right (its first screen says so), the ticket's stages never do
       // (D142) the words, then the way in on a row of its own, a 44px quiet button (as Keep practising's rows
       // are): a "·" joined them, and on a phone it ended one line with the button alone on the next
-      const [words, btn] = phase(host) === "done" ? ["✓ Trace the change · done", "Do it again"] : st.done === "skipped" ? ["Trace the change · skipped", "Take it"] : begun ? ["Trace the change · not finished", "Go on with it"] : ["Before you start, a warm-up: put the stages in order.", "Trace the change"];
+      const [words, btn] = phase(host) === "done" ? ["✓ Trace the change · done", "Do it again"] : st.done === "skipped" ? ["Trace the change · skipped", "Take it"] : begun ? ["Trace the change · not finished", "Go on with it"] : ["Before you start, a warm-up: the stages in order, and a setting's path.", "Trace the change"];
       return '<p class="ck-doneline has-take tr-line"><span>' + words + '</span><button type="button" data-tr="open">' + btn + "</button></p>";
     }
     // the panel's last view: done, and the way back to the card
     // (D141) its way back says where it goes: Practice, Mission complete or your ticket's card
     const endHtml = () =>
-      '<div class="tr-box ck tr-end"><p class="ck-why pass"><b>Done.</b> You put a change\'s stages in order, found the one that changes the real warehouse, and chose where to look first.</p>' +
+      '<div class="tr-box ck tr-end"><p class="ck-why pass"><b>Done.</b> You put a change\'s stages in order, found the one that changes the real warehouse, traced a setting\'s path, and chose where to look first.</p>' +
       '<p class="ck-go"><button type="button" class="ck-next" data-tr="close">' + esc((UI.traceBackSay && UI.traceBackSay()) || "Back to your ticket") + "</button></p></div>";
     // html(host, where): where "card", the final card's line; "gate", the same line over the final
     // check's first question, while the exercise is neither skipped nor done (D130); "panel", the

@@ -100,7 +100,7 @@
         words: "The provider creates the warehouse with one POST request.",
         objective: "Watch: the request that made the warehouse",
         map: ["go plug", "go analytics", "go none"], // the minimap (34-map.js, D54)
-        caption: "The entry's `size` is `cluster_size` in the code and in the request.",
+        caption: "The entry's `cluster_size` keeps its name all the way to the request.",
         // (D154) what the request creates, said: it read "this POST, the request that creates: the entry's
         // values in JSON" ("then" gave way, so the note keeps to 40 words)
         note: "Chapter 1's apply sent this POST, which creates a warehouse from the entry's values in JSON, a plain text format. Databricks answered with the warehouse's id, which Terraform records in state. The provider reads the warehouse until it is `RUNNING`.",
@@ -187,7 +187,7 @@
         zone: "spacelift",
         dur: 12,
         check: ["C3.2", "F6", "D1", "D2", "D3", "D4", "D5"], // (D125) C3.2 and F6 from chapter 3's sheet (it keeps six)
-        checkHard: ["H19", "H15", "H20", "H11", "H34"], // (D125) from chapter 3's Hard sheet, which keeps six
+        checkHard: ["H19", "H15", "H11", "H36"], // (D125) from chapter 3's Hard sheet. (D162) H20 retired; H36 in H34's place
         recap: "The provider turns each resource into API calls. A plan reads every resource first, so it finds drift. A run's status says what it waits for.",
       },
     ],
@@ -316,7 +316,7 @@
         const body = (wide) => [
           { t: wide ? CREATE : "`POST …/api/2.0/sql/warehouses`", gloss: wide ? "signed in as the stacks' machine account" : undefined, id: "req" },
           { t: '`"name": "dev-data-science",`', id: "f-name" },
-          { t: '`"cluster_size": "2X-Small",`', gloss: "your `size`", hot: go > 0 && !replyOn ? "plain" : undefined, id: "f-size" },
+          { t: '`"cluster_size": "2X-Small",`', gloss: "your `cluster_size`", hot: go > 0 && !replyOn ? "plain" : undefined, id: "f-size" },
           { t: '`"auto_stop_mins": 10,`', gloss: "your `auto_stop_mins`", id: "f-stop" },
         ].concat(wide
           ? [{ t: '"min_num_clusters": 1, "max_num_clusters": 1,', dim: true }, { t: '"enable_serverless_compute": true, "warehouse_type": "PRO",', dim: true }, { t: '"tags": { "custom_tags": [ { "key": "env", "value": "__DECK_ENV_DEV__" } ] }', dim: true }]

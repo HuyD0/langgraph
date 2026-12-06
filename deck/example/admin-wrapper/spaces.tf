@@ -1,5 +1,5 @@
 # Space tree: root -> infrastructure -> platform-engineering -> databricks ->
-# one Space per environment. inherit_entities lets contexts and policies
+# one Space per environment of each config repo (dev, sales-dev). inherit_entities lets contexts and policies
 # defined higher up apply below.
 
 resource "spacelift_space" "infrastructure" {

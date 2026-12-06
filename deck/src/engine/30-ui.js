@@ -189,7 +189,7 @@ UI.setMode = function (m) {
     b.tabIndex = on ? 0 : -1;
   }
   // said, not shown: the tick already shows the choice, and a toast lay over Go on on a phone
-  UI.say(MODE === "hard" ? "Hard chosen: new cases, the real lines, less help." : "Normal chosen: three choices, a clue first.");
+  UI.say(MODE === "hard" ? "Hard chosen: more new cases, the real lines, less help." : "Normal chosen: three choices, a clue first.");
 };
 // (D102) two described choices, a radio group: what each mode means, said where it is chosen.
 // (D104) `where` ("card" or "help") keeps the label's id unique; the chosen one is the group's one
@@ -198,7 +198,7 @@ UI.modeSwitch = function (where) {
   const m = UI.mode(), id = "mode-l-" + (where || "card");
   const b = (k, w, say) => '<button type="button" class="mode-b" role="radio" data-mode="' + k + '" aria-checked="' + (m === k) + '" tabindex="' + (m === k ? 0 : -1) + '"><b>' + w + "</b><span>" + say + "</span></button>";
   return '<div class="mode-sw"><p class="mode-l" id="' + id + '">Questions</p><div class="mode-pick" role="radiogroup" aria-labelledby="' + id + '">' +
-    b("normal", "Normal", "Three choices, a clue first") + b("hard", "Hard", "New cases: tap the real line, less help") + "</div></div>";
+    b("normal", "Normal", "Three choices, a clue first") + b("hard", "Hard", "More new cases: tap the real line, less help") + "</div></div>";
 };
 // choose a mode from one of its buttons; the keyboard stays on the chosen one, in the same place
 // (the card is drawn again, so the button is found again there)
@@ -241,8 +241,13 @@ UI.showTerm = function (el) {
     pop.setAttribute("role", "dialog");
     document.body.appendChild(pop);
     pop.addEventListener("click", (e) => {
-      const go = e.target.closest("[data-tw-codex]"), gf = e.target.closest("[data-tf-codex]");
-      if (go) {
+      const go = e.target.closest("[data-tw-codex]"), gf = e.target.closest("[data-tf-codex]"), gs = e.target.closest("[data-tw-see]");
+      if (gs) {
+        // (D160) the word that asked is the way back, as a file's name is
+        const from = pop._for;
+        UI.hideTerm();
+        if (UI.openRunAt) UI.openRunAt(gs.dataset.twSee, from);
+      } else if (go) {
         UI.hideTerm();
         if (UI.openTermAt) UI.openTermAt(go.dataset.twCodex);
       } else if (gf) {
@@ -257,7 +262,9 @@ UI.showTerm = function (el) {
   pop.setAttribute("aria-label", f ? "What this file holds" : "What this word means");
   pop.innerHTML = f
     ? '<p class="twp-w twp-f">' + rich("`" + f.f + "` · " + f.repo) + '</p><p class="twp-m">' + rich(f.t) + '</p><button type="button" class="twp-go" data-tf-codex="' + esc(f.id) + '">In the codex</button>'
-    : '<p class="twp-w">' + rich(t.word) + '</p><p class="twp-m">' + rich(t.means) + '</p><button type="button" class="twp-go" data-tw-codex="' + esc(t.word) + '">In the codex</button>';
+    : '<p class="twp-w">' + rich(t.word) + '</p><p class="twp-m">' + rich(t.means) + '</p><button type="button" class="twp-go" data-tw-codex="' + esc(t.word) + '">In the codex</button>' +
+      // (D160) a Spacelift word: the page that shows the whole of it, at its row, once that row is met
+      (t.see && UI.runRowMet && UI.runRowMet(t.see) ? '<button type="button" class="twp-go twp-see" data-tw-see="' + esc(t.see) + '">See how Spacelift runs it</button>' : "");
   pop.hidden = false;
   pop._for = el;
   const r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight, pw = Math.min(320, vw - 32);
@@ -512,6 +519,8 @@ UI.init = function () {
     if (e.target.closest("button[data-again]")) return void (D.nav.again && D.nav.again(D.current().id));
     // (D149) a step's way to the codex page it plants (ticket.8: Check how your team does it)
     const bk = e.target.closest("button[data-book]");
+    // (D160) at one row of the page (predict.see)
+    if (bk && bk.dataset.sr) return void (UI.openRunAt && UI.openRunAt(bk.dataset.sr, bk));
     if (bk) return void (UI.openTermAt && UI.openTermAt(bk.dataset.book, bk));
     // a move's chip: the hand and its words are the viewer's own tap; "Play it for me" is the skip
     const dz = e.target.closest("button[data-doit]");
@@ -1016,7 +1025,8 @@ function toolCardsHtml(n) {
         // (D106) the "Watch for" row names a chapter 3 mistake: unlit until that mistake is met
         const later = !met(c.watchAt);
         return (
-          '<article class="tool-card" style="--tc:' + ink + '"><h4>' + esc(c.name) + "</h4><dl>" +
+          // (D160) a line under the name on what kind of tool it is (`kindLine`)
+          '<article class="tool-card" style="--tc:' + ink + '"><h4>' + esc(c.name) + "</h4>" + (c.kindLine ? '<p class="tc-kind">' + rich(c.kindLine) + "</p>" : "") + "<dl>" +
           TOOL_ROWS.map((r) => '<div class="tc-row' + (r[0] === "watch" && later ? " tc-later" : "") + '"><dt>' + r[1] + "</dt><dd>" + (r[0] === "watch" && later ? "Met in chapter 3" : rich(c[r[0]])) + "</dd></div>").join("") +
           "</dl></article>"
         );
@@ -1057,19 +1067,25 @@ const mapHere = () => {
   const M = D.repoMap, sc = D.current && D.current();
   return !!(M && sc && sc.act !== "detail" && sc.id + "." + D.state.beat === M.at);
 };
+// a list of "what" and its line, each lit at its own step, "Not met yet" until then
+const rmRows = (rows, n) => rows.map((r) => (ladderMet(r.at, n)
+  ? '<li class="rm-row"><dl><dt>' + rich(r.what) + "</dt><dd>" + rich(r.t) + "</dd></dl></li>"
+  : '<li class="rm-row unmet"><dl><dt>' + rich(r.what) + '</dt><dd class="tc-unmet">Not met yet</dd></dl></li>')).join("");
 function mapHtml(n) {
   const M = D.repoMap;
   if (!M || !Array.isArray(M.repos) || !M.repos.length) return "";
   const head = '<h3 class="codex-h">How it connects' + (mapHere() ? ' <span class="term-new">New</span>' : "") + "</h3>";
   if (!ladderMet(M.at, n)) return head + '<p class="tc-unmet ld-unmet">Met in chapter 1</p>';
   return (
-    head + '<p class="sn-lead">The three repos: what each holds, and who reads it.</p><ol class="rm-list">' +
+    head + '<p class="sn-lead">The three repos: what each holds, and who reads it.</p><ol class="rm-list rm-repos">' +
     M.repos.map((r, i) => '<li class="rm-row"><dl><dt><i aria-hidden="true">' + (i + 1) + "</i>" + rich(r.name) + '</dt><dd class="rm-holds"><b>Holds</b> ' + rich(r.holds) + '</dd><dd class="rm-read"><b>Who reads it</b> ' + rich(r.read) + "</dd></dl></li>").join("") +
-    '</ol><h4 class="ld-h">How far a change reaches</h4><ol class="rm-list rm-reach">' +
-    (M.reach || []).map((r) => (ladderMet(r.at, n)
-      ? '<li class="rm-row"><dl><dt>' + rich(r.what) + "</dt><dd>" + rich(r.t) + "</dd></dl></li>"
-      : '<li class="rm-row unmet"><dl><dt>' + rich(r.what) + '</dt><dd class="tc-unmet">Not met yet</dd></dl></li>')).join("") +
-    "</ol>"
+    "</ol>" +
+    // (D167) the four roles, from the YAML down to the provider; an environment's stacks and the one that runs after
+    // another; then how far a change reaches, other teams too: the owner's order (one team's change, the shared code,
+    // the module, the stacks, then the blast radius), each row lit at its own step
+    (M.roles && M.roles.length ? '<h4 class="ld-h">Who does what</h4><ol class="rm-list rm-roles">' + rmRows(M.roles, n) + "</ol>" : "") +
+    (M.stacks && M.stacks.length ? '<h4 class="ld-h">An environment\'s stacks</h4><ol class="rm-list rm-stacks">' + rmRows(M.stacks, n) + "</ol>" : "") +
+    '<h4 class="ld-h">How far a change reaches</h4><ol class="rm-list rm-reach">' + rmRows(M.reach || [], n) + "</ol>"
   );
 }
 // (D156) "What's in each repo" (Deck.repoFiles, 05-place.js): each repo's folders and files as a tree, each
@@ -1131,7 +1147,8 @@ function fileStepHere() {
 // each repo on a step that lights more of it, its first row or line marked New, with a row of the tree above
 // it, so what is new is what you see first (it opened at the config repo's rows, lit since path.3)
 function pageScrollTop(box, list, pg) {
-  const first = pg.classList.contains("codex-files") ? pg.querySelector(".rf-row.new, .rf-note.new") : null;
+  // (D160) and How Spacelift runs your change, the same way: its first row marked New
+  const first = pg.classList.contains("codex-files") ? pg.querySelector(".rf-row.new, .rf-note.new") : pg.classList.contains("codex-run") ? pg.querySelector(".sr-row.new, .sr-note.new") : null;
   if (!first) return Math.max(0, pg.offsetTop - list.offsetTop - 12);
   return Math.max(0, list.scrollTop + first.getBoundingClientRect().top - list.getBoundingClientRect().top - 56);
 }
@@ -1149,6 +1166,94 @@ UI.openFileAt = function (id, from) {
   void row.offsetWidth;
   row.classList.add("lit");
   fillJump();
+};
+// (D160) "How Spacelift runs your change" (Deck.spaceliftRun, 05-place.js): Spacelift as one picture. Its
+// groups of rows (a stack, what starts a run, one run step by step, how it stops early, and, lit at ticket.8,
+// what your team's own stacks may set up their own way: D161) and notes, each row
+// lit at the step that first shows or says it, "Not met yet" until then, so the page's shape is there from
+// the start. The steps' group is drawn as a sequence: a strip of the statuses in the order a run shows them,
+// then the same statuses numbered, each with what it means. Planted at path.5 (until then, when it is met);
+// New there and at each later step that lights a row (runSteps), those rows marked New, as What's in each
+// repo marks its rows. A term's `see` and a question's `see` open it at one row (UI.openRunAt)
+const RUN_INK = { Unconfirmed: "warn", Finished: "pass", Failed: "fail", Discarded: "off" };
+const runRows = () => {
+  const R = D.spaceliftRun;
+  return R && Array.isArray(R.groups) ? R.groups.flatMap((g) => g.rows || []).concat(R.notes || []) : [];
+};
+function runHtml(n) {
+  const R = D.spaceliftRun;
+  if (!R || !Array.isArray(R.groups) || !R.groups.length) return "";
+  const head = '<h3 class="codex-h">How Spacelift runs your change' + (pagesHere().includes(".codex-run") ? NEW_MARK : "") + "</h3>";
+  if (!ladderMet(R.at, n)) return head + '<p class="tc-unmet ld-unmet">' + metIn(R.at) + "</p>";
+  const k = runStepHere(), fresh = (x) => !!k && x.at === k;
+  // a status's name as a pill, in the run screen's ink; numbered in the steps' group
+  const pill = (x) => '<span class="sr-pill' + (RUN_INK[x.name] ? " " + RUN_INK[x.name] : "") + '">' + rich(x.name) + "</span>";
+  const row = (x, i, g) => {
+    const lit = ladderMet(x.at, n), nw = lit && fresh(x);
+    const name = g.steps ? '<i aria-hidden="true">' + (i + 1) + "</i>" + pill(x) : g.status ? pill(x) : rich(x.name);
+    return '<li class="rm-row sr-row' + (lit ? "" : " unmet") + (nw ? " new" : "") + '" data-sr-row="' + esc(x.id) + '"><dl><dt>' + name + (nw ? NEW_MARK : "") + "</dt>" +
+      (lit ? "<dd>" + rich(x.t) + "</dd>" : '<dd class="tc-unmet">Not met yet</dd>') + "</dl></li>";
+  };
+  // the sequence at a glance: each status in the order a run shows it, dim until its row is lit (the rows
+  // under it say the same, so a screen reader hears them there)
+  // (each arrow kept with the status after it, so a line never ends on an arrow)
+  const strip = (rows) => '<p class="sr-flow" aria-hidden="true">' + rows.map((x, i) => '<span class="sr-at">' + (i ? '<span class="sr-to">\u2192</span>' : "") + '<span class="sr-pill' + (RUN_INK[x.name] ? " " + RUN_INK[x.name] : "") + (ladderMet(x.at, n) ? "" : " dim") + '">' + esc(x.name) + "</span></span>").join("") + "</p>";
+  const notes = (R.notes || []).filter((x) => ladderMet(x.at, n));
+  // (D161) the notes are about one run, so they stand under its lists; a group marked `last` (your team's own
+  // stacks) comes after them
+  const group = (list) => list.map((g) => '<h4 class="ld-h">' + rich(g.title) + "</h4>" + (g.steps ? strip(g.rows || []) : "") +
+    '<ol class="rm-list rm-reach sr-list' + (g.steps ? " sr-steps" : "") + '">' + (g.rows || []).map((x, i) => row(x, i, g)).join("") + "</ol>").join("");
+  return (
+    head + '<p class="sn-lead">' + rich(R.lead) + "</p>" +
+    group(R.groups.filter((g) => !g.last)) +
+    notes.map((x) => '<p class="sr-note' + (fresh(x) ? " new" : "") + '" data-sr-row="' + esc(x.id) + '">' + rich(x.t) + (fresh(x) ? NEW_MARK : "") + "</p>").join("") +
+    group(R.groups.filter((g) => g.last))
+  );
+}
+// the steps after its planting that light a row or a note of "How Spacelift runs your change"
+function runSteps() {
+  const R = D.spaceliftRun;
+  if (!R) return [];
+  return [...new Set(runRows().map((r) => r && r.at).filter((a) => typeof a === "string" && a !== R.at))];
+}
+// the step on screen, when it is one of runSteps (a later step that lights more of the page), or ""
+function runStepHere() {
+  const sc = D.current && D.current();
+  if (!sc || sc.act === "detail" || !D.spaceliftRun) return "";
+  const k = sc.id + "." + D.state.beat;
+  return runSteps().includes(k) ? k : "";
+}
+// UI.openRunAt(id, from): the codex at "How Spacelift runs your change", scrolled to one row, lit. A term's
+// "See how Spacelift runs it" and a question's link (predict.see) open it so
+UI.openRunAt = function (id, from) {
+  UI.openTermAt("how spacelift runs your change", from);
+  const box = $("terms"), list = box && box.querySelector(".terms-list");
+  const row = box && box.querySelector('.codex-run [data-sr-row="' + CSS.escape(String(id || "")) + '"]');
+  if (!row || !list) return;
+  const sec = box.querySelector(".codex-run");
+  if (sec) sec.classList.remove("lit");
+  list.scrollTop = Math.max(0, list.scrollTop + row.getBoundingClientRect().top - list.getBoundingClientRect().top - 64);
+  for (const r of box.querySelectorAll(".codex-run .now")) r.classList.remove("now");
+  row.classList.add("now");
+  void row.offsetWidth;
+  row.classList.add("lit");
+  fillJump();
+  // (D161) a link inside the codex is drawn again as the codex fills, so the keyboard had nowhere to be: the
+  // row it opened takes it, and the next Tab goes on from there (a codex just opened keeps its own focus)
+  const a = document.activeElement;
+  if (!a || a === document.body || !a.isConnected) {
+    row.setAttribute("tabindex", "-1");
+    row.focus({ preventScroll: true });
+  }
+};
+// (D160) a row of the page, by its id, once the page and the row are met: what a link to it needs
+function runRowMet(id, n) {
+  const R = D.spaceliftRun, x = runRows().find((r) => r.id === id);
+  return !!(R && x && ladderMet(R.at, n) && ladderMet(x.at, n));
+}
+UI.runRowMet = (id) => {
+  const sc = D.current && D.current();
+  return !!sc && runRowMet(id, UI.stepNumber(sc, D.state.beat));
 };
 // (D146) "Reading a plan's symbols": the mark at the start of a plan's line, on a resource's line (what
 // happens to the whole thing) and on a setting's line (what happens to that one value), and why a
@@ -1191,6 +1296,9 @@ function codexPages() {
     // (D156) planted at path.3 with Look it up, which comes first (the step's own page there); after How it
     // connects in the codex, the three repos then what is in each
     { word: "what's in each repo", sel: ".codex-files", at: D.repoFiles ? D.repoFiles.at : "", plants: true, also: fileSteps() },
+    // (D160) planted at path.5 with How it connects, which comes first (the step's own page there): the repos,
+    // then what is in each, then how Spacelift runs a change through them
+    { word: "how spacelift runs your change", sel: ".codex-run", at: D.spaceliftRun ? D.spaceliftRun.at : "", plants: true, also: runSteps() },
     { word: "the safety net", sel: ".codex-net", at: first(D.safetyNet) },
     { word: "reading a plan's symbols", sel: ".codex-signs", at: D.planSymbols ? D.planSymbols.at : "", plants: true, also: signSteps() },
     // (D158) planted at job.1, chapter 2's first designing step, before Before you merge (job.5)
@@ -1220,7 +1328,11 @@ function pagesHere() {
   const sc = D.current && D.current();
   if (!sc || sc.act === "detail") return [];
   const k = sc.id + "." + D.state.beat;
-  return codexPages().filter((x) => x.plants && (x.at === k || (x.also || []).includes(k))).map((x) => x.sel);
+  // (D160) a page planted here comes before one only lit more here, so the step's own page is the one the codex
+  // opens at and the jump line names (path.6 plants Reading a plan's symbols and lights How Spacelift runs your
+  // change, which stands before it in the codex)
+  const all = codexPages().filter((x) => x.plants && (x.at === k || (x.also || []).includes(k)));
+  return all.filter((x) => x.at === k).concat(all.filter((x) => x.at !== k)).map((x) => x.sel);
 }
 function pageHere() {
   return pagesHere()[0] || "";
@@ -1248,7 +1360,7 @@ UI.codexPlace = function (slug) {
 // the step or page that answers it. A row is lit at its `at`; a link shows once its own step is met. A
 // step's link opens it as a look-up (the place you were is kept: Back to your place returns); a page's
 // opens the codex there. Planted at path.3; before it, its heading and "Met in chapter 1"
-const LOOK_SAY = { "a good change": "A good change", "what's in each repo": "What's in each repo", "check how your team does it": "Check how your team does it", "reading a plan's symbols": "Reading a plan's symbols", "how it connects": "How it connects", "where is the problem?": "Where is the problem?", "the safety net": "The safety net", "before you merge": "Before you merge", "checklist for a change": "Checklist for a change", words: "The words, below" };
+const LOOK_SAY = { "how spacelift runs your change": "How Spacelift runs your change", "a good change": "A good change", "what's in each repo": "What's in each repo", "check how your team does it": "Check how your team does it", "reading a plan's symbols": "Reading a plan's symbols", "how it connects": "How it connects", "where is the problem?": "Where is the problem?", "the safety net": "The safety net", "before you merge": "Before you merge", "checklist for a change": "Checklist for a change", words: "The words, below" };
 function lookHtml(n) {
   const L = D.lookItUp;
   if (!L || !Array.isArray(L.rows) || !L.rows.length) return "";
@@ -1469,6 +1581,8 @@ function buildTerms() {
     (D.repoMap ? '<section class="codex-map" data-word="how it connects" aria-label="How it connects"></section>' : "") +
     // (D156) planted at path.3; beside How it connects: the three repos, then what is in each
     (D.repoFiles ? '<section class="codex-files" data-word="what\'s in each repo" aria-label="What\'s in each repo"></section>' : "") +
+    // (D160) planted at path.5, with How it connects: after the repos, how Spacelift runs a change through them
+    (D.spaceliftRun ? '<section class="codex-run" data-word="how spacelift runs your change" aria-label="How Spacelift runs your change"></section>' : "") +
     (Array.isArray(D.safetyNet) && D.safetyNet.length ? '<section class="codex-net" data-word="the safety net" aria-label="The safety net"></section>' : "") +
     // (D146) planted at path.6, the first plan you read, after How it connects (path.5)
     (D.planSymbols ? '<section class="codex-signs" data-word="reading a plan\'s symbols" aria-label="Reading a plan\'s symbols"></section>' : "") +
@@ -1504,6 +1618,9 @@ function buildTerms() {
     if (tr) return void UI.openPracticeHome(tr);
     // (D134) a word's "Seen in step N" opens that step as a look-up, as Look it up's links do: the place
     // is kept, and Back to your place returns (it moved the saved place, with no way back)
+    // (D160) a Spacelift word's "See how Spacelift runs it": the page, at that word's row
+    const sr = e.target.closest(".term-see");
+    if (sr) return void UI.openRunAt(sr.dataset.sr, sr);
     const seen = e.target.closest(".term-seen");
     if (seen) {
       closeOverlays();
@@ -1569,6 +1686,8 @@ function fillTerms() {
   if (map) map.innerHTML = mapHtml(n);
   const files = box.querySelector(".codex-files"); // (D156)
   if (files) files.innerHTML = filesHtml(n);
+  const run = box.querySelector(".codex-run"); // (D160)
+  if (run) run.innerHTML = runHtml(n);
   const net = box.querySelector(".codex-net");
   if (net) net.innerHTML = safetyNetHtml(n);
   const signs = box.querySelector(".codex-signs"); // (D146)
@@ -1596,9 +1715,12 @@ function fillTerms() {
     const on = termMet(t, n), isNew = on && story && t.scene === story.id && t.step === nowB;
     const where = UI.stepLabel(D.byId[t.scene], t.step);
     if (!on) return '<div class="term unmet" data-word="' + esc(t.word) + '"><dt>' + rich(t.word) + '</dt><dd>Not met yet</dd></div>';
+    const seenBtn = '<button type="button" class="term-seen" data-scene="' + esc(t.scene) + '" data-step="' + t.step + '" aria-label="Seen in ' + esc(where) + ': watch it again">Seen in ' + esc(where) + "</button>";
+    // (D160) a Spacelift word's way to the page that shows the whole of it, at its row, once that row is met
+    const see = t.see && runRowMet(t.see, n) ? '<button type="button" class="term-see" data-sr="' + esc(t.see) + '">See how Spacelift runs it</button>' : "";
     return (
       '<div class="term met' + (isNew ? " new" : "") + '" data-word="' + esc(t.word) + '"><dt>' + rich(t.word) + (isNew ? ' <span class="term-new">New</span>' : "") + "</dt><dd>" + rich(t.means) +
-      '<button type="button" class="term-seen" data-scene="' + esc(t.scene) + '" data-step="' + t.step + '" aria-label="Seen in ' + esc(where) + ': watch it again">Seen in ' + esc(where) + "</button></dd></div>"
+      (see ? '<span class="term-links">' + seenBtn + see + "</span>" : seenBtn) + "</dd></div>"
     );
   };
   const groups = codexGroups()
@@ -1732,7 +1854,7 @@ UI.openTermAt = function (word, from) {
   const want = String(word || "").toLowerCase();
   // (D107) "the safety net" is the codex's list of checks, not a term: the same link opens it
   // (D133) and the other pages: Look it up, the checklist
-  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-look[data-word], .codex-map[data-word], .codex-files[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word], .codex-check[data-word], .codex-signs[data-word], .codex-good[data-word], .codex-team[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-look[data-word], .codex-map[data-word], .codex-files[data-word], .codex-run[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word], .codex-check[data-word], .codex-signs[data-word], .codex-good[data-word], .codex-team[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
   if (!rowEl) return;
   const list = box.querySelector(".terms-list");
   if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
@@ -1766,7 +1888,8 @@ UI.toggleTerms = function () {
     const here = pageHere();
     // (D146) and Reading a plan's symbols, planted on path.6 with three New words of its own
     // (D156) and What's in each repo, which lights rows on steps that teach words of their own (job.2)
-    const map = here && !((here === ".codex-look" || here === ".codex-signs" || here === ".codex-files") && box.querySelector(".term.new")) ? box.querySelector(here) : null;
+    // (D160) and How Spacelift runs your change, which lights rows on steps that teach words of their own
+    const map = here && !((here === ".codex-look" || here === ".codex-signs" || here === ".codex-files" || here === ".codex-run") && box.querySelector(".term.new")) ? box.querySelector(here) : null;
     list.scrollTop = map ? pageScrollTop(box, list, map) : newTermsTop(box);
     fillJump();
     box.querySelector("button").focus({ preventScroll: true });
@@ -3310,6 +3433,10 @@ UI.showPick = function (sc, b, i, o) {
   // of tries, nothing kept against the learner); the right answer only explains
   if (beat.encounter && !revealed && i !== beat.predict.answer)
     why.insertAdjacentHTML("beforeend", ' <button type="button" class="retry" data-retry="1">See it again</button>');
+  // (D160) predict.see: a quiet link under the why, once answered, to the row of How Spacelift runs your change
+  // that says the whole of it (merge.0: what starts a run). Never before the answer: the row would give it away
+  if (beat.predict.see && UI.runRowMet && UI.runRowMet(beat.predict.see))
+    why.insertAdjacentHTML("beforeend", ' <button type="button" class="res-go see-go" data-book="how spacelift runs your change" data-sr="' + esc(beat.predict.see) + '">See how Spacelift runs it</button>');
   why.hidden = false;
   // (D144) what each choice does, by the choices' numbers, the right one's number green: under the
   // why, never before the answer (as second lines they would give it away)

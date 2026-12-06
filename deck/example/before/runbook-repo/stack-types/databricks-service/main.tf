@@ -2,7 +2,10 @@ locals {
   tags = merge({ env = local.env, managed_by = "terraform" }, local.config_tags)
 }
 
-# ── Account level: metastore, groups, workspace access ────────────────────────
+# ── Account level: the metastore, and who may enter the workspace ─────────────
+# The account's two groups are made by the account stack (stack-types/
+# databricks-account), on its own lifecycle; this stack looks them up by name.
+# Who is in them is managed by the identity provider, not here.
 
 resource "databricks_metastore_assignment" "this" {
   provider     = databricks.accounts
@@ -10,9 +13,7 @@ resource "databricks_metastore_assignment" "this" {
   metastore_id = local.metastore_id
 }
 
-# The two account groups. Who is in them is managed by the identity provider,
-# not here.
-resource "databricks_group" "this" {
+data "databricks_group" "this" {
   for_each     = toset([local.admin_group, local.user_group])
   provider     = databricks.accounts
   display_name = each.value
@@ -33,18 +34,10 @@ resource "databricks_mws_permission_assignment" "deployer" {
   depends_on   = [databricks_metastore_assignment.this]
 }
 
-# The UC objects below are owned by the admin group, so the deployer must be a
-# member or it loses access to each one as soon as ownership is handed over.
-resource "databricks_group_member" "deployer_admin" {
-  provider  = databricks.accounts
-  group_id  = databricks_group.this[local.admin_group].id
-  member_id = data.databricks_service_principal.deployer.id
-}
-
 resource "databricks_mws_permission_assignment" "admins" {
   provider     = databricks.accounts
   workspace_id = var.workspace_resource_id
-  principal_id = databricks_group.this[local.admin_group].id
+  principal_id = data.databricks_group.this[local.admin_group].id
   permissions  = ["ADMIN"]
   depends_on   = [databricks_metastore_assignment.this]
 }
@@ -52,7 +45,7 @@ resource "databricks_mws_permission_assignment" "admins" {
 resource "databricks_mws_permission_assignment" "users" {
   provider     = databricks.accounts
   workspace_id = var.workspace_resource_id
-  principal_id = databricks_group.this[local.user_group].id
+  principal_id = data.databricks_group.this[local.user_group].id
   permissions  = ["USER"]
   depends_on   = [databricks_metastore_assignment.this]
 }
@@ -70,7 +63,7 @@ resource "databricks_storage_credential" "this" {
     access_connector_id = var.access_connector_id
   }
 
-  depends_on = [databricks_mws_permission_assignment.deployer, databricks_group_member.deployer_admin]
+  depends_on = [databricks_mws_permission_assignment.deployer]
 }
 
 resource "databricks_external_location" "this" {
@@ -126,13 +119,16 @@ resource "databricks_grant" "schema_users" {
 
 # The workspace module (the __DECK_REPO_MODULE_TITLE__) makes the single-node compute
 # policy and one SQL warehouse per entry in each team's warehouses.yml (see
-# config.tf). Adding an entry adds a warehouse; taking one out removes that
-# warehouse. The module is written once and used here at a version.
-# Pinned by tag on purpose. Upgrading = change the ref by pull request, read
-# that branch's plan before the merge, then run each stack. Rolling back =
-# revert the ref.
+# config.tf), each with who may use it. Adding an entry adds a warehouse;
+# taking one out removes that warehouse. The module is written once, released
+# to the module registry, and used here by a range of versions: "~> 1.0" is
+# 1.0 or newer, but not 2.0. Each run uses the newest release in the range,
+# so a minor or patch release reaches this stack at its next run with no
+# change here; a major release only once this line asks for it, by pull
+# request. Rolling back: ask for the exact version that worked ("1.0.0").
 module "workspace" {
-  source = "git::https://github.com/example-org/__DECK_REPO_MODULE_NAME__.git?ref=v0.2.1"
+  source  = "spacelift.io/example-org/__DECK_REPO_MODULE_NAME__/databricks"
+  version = "~> 1.0"
 
   env                         = local.env
   user_group                  = local.user_group
@@ -141,13 +137,14 @@ module "workspace" {
   tags                        = local.tags
 
   # Each warehouse as config.tf read it. The module takes only the attributes
-  # that its variables.tf lists at this version. Any other attribute (here:
-  # team) is left out with no error, so a new option needs the version of the
-  # module that lists it.
+  # that its variables.tf lists, at the version the range picks. Any other
+  # attribute (here: team) is dropped with no error, so a new option needs a
+  # release of the module that lists it.
   warehouses = local.warehouses
 
   depends_on = [
     databricks_mws_permission_assignment.deployer,
     databricks_mws_permission_assignment.users,
+    terraform_data.validations,
   ]
 }

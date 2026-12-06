@@ -29,7 +29,8 @@
 //
 //   a step declares   term: { word: "plan", means: "Terraform's preview of what it would change" }
 //   or a list         term: [{ word, means }, { word, means }]
-//   Deck.termList(scenes) -> { list: [{ word, means, scene, step, n }], problems: [string] }
+//   Deck.termList(scenes) -> { list: [{ word, means, scene, step, n, see }], problems: [string] }
+//     see (D160): the row id of the codex's "How Spacelift runs your change" the word links to, or ""
 //     scenes: story scenes in deck order (detail scenes are skipped). n is the term's place in
 //     the list, from 1. problems: a term with no word or no meaning, a meaning over 120
 //     characters, the same word taught twice.
@@ -154,7 +155,8 @@ Deck.termList = function (scenes) {
         }
         first[key] = where;
         if (t.means.length > 150) problems.push(where + ': the meaning of "' + t.word + '" is ' + t.means.length + " characters; at most 150 (the story's longest, term 13, is 142)");
-        list.push({ word: t.word.trim(), means: t.means.trim(), scene: sc.id, step: i, n: list.length + 1 });
+        // (D160) see: a row of the codex's "How Spacelift runs your change" (Deck.spaceliftRun) the word links to
+        list.push({ word: t.word.trim(), means: t.means.trim(), scene: sc.id, step: i, n: list.length + 1, see: typeof t.see === "string" ? t.see : "" });
       }
     });
   }
@@ -446,7 +448,14 @@ Deck.minutes = function (story, from, to) {
 //     trace: [...] and traceHard: [...] (the final card), never by check. options: the stages, written
 //     in the right order (5 to 10, 28 characters or fewer, each with its sub); show: where they stand
 //     before they are moved; answer: an order task's 0, a sort task's one stage that changes something
-//     real. The where-to-look cases in the same lists are pick-one questions as any other
+//     real. The where-to-look cases in the same lists are pick-one questions as any other.
+//     (D168) A task may carry head (its own head, as "A SETTING'S PATH"), item (what it orders, "place";
+//     "stage" when none) and pool (the label over what is left to place)
+//   (D162) level: what the question asks of the learner, for the build's count (never shown): 1 recall,
+//     a fact a step states, asked back in that step's own situation; 2 the deck's own example, what was
+//     taught applied to the story's entries and runs, in a situation it showed or one step from it; 3 a new
+//     case, the same stack in a situation the deck never shows, so the idea must be carried over. Every
+//     question has one; each chapter's Normal questions hold two or more of level 3 (the build checks)
 //   Deck.checks.retired = ["C1.6", ...]   ids that once named a question and are gone: none is ever
 //     given to a new question (the build checks), and a pick stored under one is ignored
 const CHECKS = { list: [], byId: Object.create(null), defined: false };
@@ -479,7 +488,7 @@ Deck.checks = {
       if (c.show !== undefined && !(Array.isArray(c.show) && c.show.length === c.options.length && c.options.every((_, j) => c.show.includes(j))))
         throw new Error("Deck.checks.define: check " + c.id + ": show lists each option's index once (three options: [2, 0, 1])");
       // (D111) sub: each option's second line, one for every option or none at all (the build checks)
-      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null, sub: Array.isArray(c.sub) ? c.sub.slice() : null, from: Array.isArray(c.from) ? c.from.slice() : null, kind: c.kind === "order" || c.kind === "sort" ? c.kind : "", key: Array.isArray(c.key) ? c.key.slice() : null, ctxKey: Array.isArray(c.ctxKey) ? c.ctxKey.slice() : null }); // (D129) kind: a Trace the change task // (D118) from: a spot question's lines, each one's place // (D146) key, ctxKey: the words each line turns on (the walk finds them on a phone)
+      const one = Object.freeze({ id: c.id, q: c.q, options: c.options.slice(), answer: c.answer, why: c.why, replay: c.replay.slice(), final: !!c.final, cat: typeof c.cat === "string" ? c.cat : "", clue: typeof c.clue === "string" ? c.clue : "", term: typeof c.term === "string" ? c.term : "", spot: !!c.spot, src: typeof c.src === "string" ? c.src : "", hard: !!c.hard, ctx: Array.isArray(c.ctx) ? c.ctx.slice() : null, lead: typeof c.lead === "string" ? c.lead : "", show: Array.isArray(c.show) ? c.show.slice() : null, sub: Array.isArray(c.sub) ? c.sub.slice() : null, from: Array.isArray(c.from) ? c.from.slice() : null, kind: c.kind === "order" || c.kind === "sort" ? c.kind : "", key: Array.isArray(c.key) ? c.key.slice() : null, ctxKey: Array.isArray(c.ctxKey) ? c.ctxKey.slice() : null, level: Number.isInteger(c.level) ? c.level : 0, head: c.kind && typeof c.head === "string" ? c.head : "", item: c.kind && typeof c.item === "string" ? c.item : "", pool: c.kind && typeof c.pool === "string" ? c.pool : "" }); // (D168) head, item, pool: a Trace the change task's own head and words for what it orders (T11's places) // (D162) level: 1 recall, 2 the deck's own example, 3 a new case // (D129) kind: a Trace the change task // (D118) from: a spot question's lines, each one's place // (D146) key, ctxKey: the words each line turns on (the walk finds them on a phone)
       CHECKS.list.push(one);
       CHECKS.byId[c.id] = one;
     }

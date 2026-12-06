@@ -1,7 +1,8 @@
 # Unit tests for what this layer does with the teams' warehouses.yml: it reads
-# every entry, names it <env>-<entry>, gives a left-out key its default and
-# passes the result to the workspace module. The rules for the values, and the
-# warehouse itself, are the module's: they are tested in the __DECK_REPO_MODULE_TITLE__.
+# every entry, names it <env>-<entry>, gives a key an entry does not set its
+# default, checks the entries (validations.tf) and passes the result to the
+# workspace module. The module checks the values again and makes the
+# warehouse: that is tested in the __DECK_REPO_MODULE_TITLE__.
 #
 # Both databricks providers are mocked, so nothing signs in and no workspace
 # is touched. mock_provider needs Terraform 1.7 or newer; the stacks run
@@ -25,7 +26,7 @@ mock_provider "databricks" {
       id = "1001"
     }
   }
-  mock_resource "databricks_group" {
+  mock_data "databricks_group" {
     defaults = {
       id = "2001"
     }
@@ -69,7 +70,7 @@ run "name_is_env_then_entry" {
   }
 }
 
-run "size_and_auto_stop_pass_through" {
+run "cluster_size_and_auto_stop_pass_through" {
   command = plan
 
   assert {
@@ -78,7 +79,20 @@ run "size_and_auto_stop_pass_through" {
   }
 
   assert {
-    condition     = local.warehouses["dev-data-science"].size == "2X-Small"
-    error_message = "size must reach the module unchanged."
+    condition     = local.warehouses["dev-data-science"].cluster_size == "2X-Small"
+    error_message = "cluster_size must reach the module unchanged."
   }
+}
+
+# The runbook's own check (validations.tf): an entry that asks for a size
+# Databricks does not offer stops the plan, with a message that names the
+# file and the entry.
+run "unknown_cluster_size_is_refused" {
+  command = plan
+
+  variables {
+    config_dir = "tests/fixtures/unknown-size"
+  }
+
+  expect_failures = [terraform_data.validations]
 }

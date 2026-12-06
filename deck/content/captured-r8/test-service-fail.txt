@@ -5,8 +5,8 @@ tests/warehouses.tftest.hcl... in progress
 
 Error: Test assertion failed
 
-  on tests/warehouses.tftest.hcl line 62, in run "name_is_env_then_entry":
-  62:     condition     = keys(local.warehouses)[0] == "data-science-dev"
+  on tests/warehouses.tftest.hcl line 63, in run "name_is_env_then_entry":
+  63:     condition     = keys(local.warehouses)[0] == "data-science-dev"
     ├────────────────
     │ Diff:
     │ --- actual
@@ -16,9 +16,10 @@ Error: Test assertion failed
 
 
 A warehouse must be named <env>-<entry>.
-  run "size_and_auto_stop_pass_through"... pass
+  run "cluster_size_and_auto_stop_pass_through"... pass
+  run "unknown_cluster_size_is_refused"... pass
 tests/warehouses.tftest.hcl... tearing down
 tests/warehouses.tftest.hcl... fail
 
-Failure! 2 passed, 1 failed.
+Failure! 3 passed, 1 failed.
 [exit code 1]

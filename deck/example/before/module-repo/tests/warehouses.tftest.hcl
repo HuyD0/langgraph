@@ -17,8 +17,8 @@ variables {
   max_autotermination_minutes = 20
   tags                        = { env = "dev", managed_by = "terraform" }
   warehouses = {
-    dev-shared       = { size = "2X-Small", auto_stop_mins = 10 }
-    dev-data-science = { size = "2X-Small", auto_stop_mins = 10 }
+    dev-shared       = { cluster_size = "2X-Small", auto_stop_mins = 10 }
+    dev-data-science = { cluster_size = "2X-Small", auto_stop_mins = 10 }
   }
 }
 
@@ -36,7 +36,7 @@ run "one_warehouse_per_key" {
   }
 }
 
-run "size_and_auto_stop_reach_the_warehouse" {
+run "cluster_size_and_auto_stop_reach_the_warehouse" {
   command = plan
 
   assert {
@@ -46,7 +46,25 @@ run "size_and_auto_stop_reach_the_warehouse" {
 
   assert {
     condition     = databricks_sql_endpoint.team["dev-data-science"].cluster_size == "2X-Small"
-    error_message = "size must reach the warehouse as cluster_size."
+    error_message = "cluster_size must reach the warehouse unchanged."
+  }
+}
+
+# Each warehouse has its permission beside it: the users' group may use it.
+run "users_group_can_use_each_warehouse" {
+  command = plan
+
+  assert {
+    condition     = length(databricks_permissions.warehouse_users) == 2
+    error_message = "Each warehouse must have its own permission."
+  }
+
+  assert {
+    condition = alltrue([
+      for p in values(databricks_permissions.warehouse_users) :
+      one(p.access_control).group_name == "dbx-dev-users" && one(p.access_control).permission_level == "CAN_USE"
+    ])
+    error_message = "The users' group must have CAN_USE on each warehouse."
   }
 }
 
@@ -56,8 +74,8 @@ run "auto_stop_zero_is_refused" {
 
   variables {
     warehouses = {
-      dev-shared       = { size = "2X-Small", auto_stop_mins = 0 }
-      dev-data-science = { size = "2X-Small", auto_stop_mins = 10 }
+      dev-shared       = { cluster_size = "2X-Small", auto_stop_mins = 0 }
+      dev-data-science = { cluster_size = "2X-Small", auto_stop_mins = 10 }
     }
   }
 
