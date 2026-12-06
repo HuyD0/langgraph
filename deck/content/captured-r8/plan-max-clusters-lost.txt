@@ -1,4 +1,4 @@
-# terraform test -verbose -test-directory=plans -filter=plans/max-clusters-lost.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 392-395 of example/_capture/raw/plan-max-clusters-lost.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/max-clusters-lost.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 428-431 of example/_capture/raw/plan-max-clusters-lost.log, unchanged.
 No changes. Your infrastructure matches the configuration.
 
 Terraform has compared your real infrastructure against your configuration

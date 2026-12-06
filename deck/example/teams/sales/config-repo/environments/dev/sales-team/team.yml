@@ -1,0 +1,3 @@
+# A registered team. Its warehouses.yml sits next to this file: warehouses in
+# a team folder with no team.yml stop the plan with an error.
+name: sales-team

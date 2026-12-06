@@ -1,8 +1,8 @@
 warehouses:
   shared:
-    size: 2X-Small
+    cluster_size: 2X-Small
     auto_stop_mins: 10
   data-science:
-    size: 2X-Small
+    cluster_size: 2X-Small
     auto_stop_mins: 10
     max_clusters: 3

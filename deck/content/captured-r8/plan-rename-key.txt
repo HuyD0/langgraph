@@ -1,10 +1,35 @@
-# terraform test -verbose -test-directory=plans -filter=plans/rename-key.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 392-498 of example/_capture/raw/plan-rename-key.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/rename-key.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 428-559 of example/_capture/raw/plan-rename-key.log, unchanged.
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   + create
   - destroy
 
 Terraform will perform the following actions:
+
+  # module.workspace.databricks_permissions.warehouse_users["dev-data-science"] will be destroyed
+  # (because key ["dev-data-science"] is not in for_each map)
+  - resource "databricks_permissions" "warehouse_users" {
+      - id              = "/sql/warehouses/0000000000000002" -> null
+      - object_type     = "warehouses" -> null
+      - sql_endpoint_id = "0000000000000002" -> null
+
+      - access_control {
+          - group_name       = "dbx-dev-users" -> null
+          - permission_level = "CAN_USE" -> null
+        }
+    }
+
+  # module.workspace.databricks_permissions.warehouse_users["dev-data-science-team"] will be created
+  + resource "databricks_permissions" "warehouse_users" {
+      + id              = (known after apply)
+      + object_type     = (known after apply)
+      + sql_endpoint_id = (known after apply)
+
+      + access_control {
+          + group_name       = "dbx-dev-users"
+          + permission_level = "CAN_USE"
+        }
+    }
 
   # module.workspace.databricks_sql_endpoint.team["dev-data-science"] will be destroyed
   # (because key ["dev-data-science"] is not in for_each map)
@@ -97,7 +122,7 @@ Terraform will perform the following actions:
         }
     }
 
-Plan: 1 to add, 0 to change, 1 to destroy.
+Plan: 2 to add, 0 to change, 2 to destroy.
 
 Changes to Outputs:
   ~ warehouse_ids       = {

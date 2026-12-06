@@ -70,9 +70,10 @@ resource "spacelift_context" "runbook" {
   labels      = ["autoattach:terraform"]
   description = "Clones the __DECK_REPO_RUNBOOK_TITLE__ and copies stack-types/$STACK_TYPE into the project root before init."
 
-  # The token is used by git for every github.com URL, so the clone below and
-  # Terraform's fetch of the workspace module both sign in. Nothing here
-  # prints the token.
+  # The token is used by git for every github.com URL, so the clone below
+  # signs in. Nothing here prints the token. Terraform fetches the workspace
+  # module from Spacelift's module registry, which needs no token here: the
+  # stack's Space must be able to see the module's.
   # RUNBOOK_REF names the branch to clone. It is each stack's own variable
   # (stacks.tf), not this context's, so pointing one stack at a branch leaves
   # every other stack on __DECK_BRANCH__.
@@ -97,18 +98,23 @@ resource "spacelift_environment_variable" "runbook_token" {
   }
 }
 
-# --- Config: the admin stack reads the __DECK_REPO_CONFIG_TITLE__'s YAML -----------------------------
+# --- Config: the admin stack reads every team's config repo -----------------------
 resource "spacelift_context" "config" {
   name        = "config-context"
   space_id    = "root"
-  description = "Clones the __DECK_REPO_CONFIG_TITLE__ into ./_config so the admin stack can read environments/*.yml."
+  description = "Clones every team's config repo into ./_config/<name> so the admin stack can read each one's environments."
 
-  before_init = [
-    "test -n \"$GITHUB_TOKEN\" || { echo 'GITHUB_TOKEN is not set'; exit 1; }",
-    "git config --global url.\"https://x-access-token:$${GITHUB_TOKEN}@github.com/\".insteadOf \"https://github.com/\"",
-    "rm -rf _config",
-    "git clone --quiet --depth 1 --branch \"$${CONFIG_REF:-__DECK_BRANCH__}\" \"https://github.com/${var.github_namespace}/${var.config_repo}.git\" _config",
-  ]
+  before_init = concat(
+    [
+      "test -n \"$GITHUB_TOKEN\" || { echo 'GITHUB_TOKEN is not set'; exit 1; }",
+      "git config --global url.\"https://x-access-token:$${GITHUB_TOKEN}@github.com/\".insteadOf \"https://github.com/\"",
+      "rm -rf _config",
+    ],
+    [
+      for name, c in var.config_repos :
+      "git clone --quiet --depth 1 --branch \"$${CONFIG_REF:-__DECK_BRANCH__}\" \"https://github.com/${var.github_namespace}/${c.repository}.git\" _config/${name}"
+    ],
+  )
 }
 
 resource "spacelift_environment_variable" "config_ref" {

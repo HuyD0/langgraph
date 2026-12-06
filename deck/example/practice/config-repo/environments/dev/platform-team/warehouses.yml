@@ -2,12 +2,12 @@
 # becomes the warehouse name <env>-<entry>, so it must be unique across teams.
 warehouses:
   shared:
-    size: 2X-Small
+    cluster_size: 2X-Small
     auto_stop_mins: 10
   data-science:
-    size: 2X-Small
+    cluster_size: 2X-Small
     auto_stop_mins: 10
     max_clusters: 3
   reports:
-    size: 2X-Small
+    cluster_size: 2X-Small
     auto_stop_mins: 10

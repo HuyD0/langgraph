@@ -2455,7 +2455,8 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 .ck-opts.ck-spot button, #card .ck-opts.ck-spot button { display: flex; align-items: center; justify-content: flex-start; text-align: left; min-height: 44px; padding: 6px 12px; white-space: normal; }
 .ck-opts.ck-spot button > code, .ck-opts.ck-spot button > .ck-ln { flex: 1 1 auto; }
 .ck-opts.ck-spot button.right::before { flex: none; margin-right: 0.5ch; }
-.ck-opts.ck-spot code, .ck-ctx { font: 500 13px/1.45 var(--mono); white-space: pre; overflow-wrap: normal; tab-size: 2; color: var(--fg); background: none; }
+/* (D166) the font shorthand resets ligatures: set them off again, so `~>` shows as typed, not as an arrow */
+.ck-opts.ck-spot code, .ck-ctx { font: 500 13px/1.45 var(--mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; white-space: pre; overflow-wrap: normal; tab-size: 2; color: var(--fg); background: none; }
 .ck-opts.ck-spot code.ck-l, .ck-ctx .ck-l { display: block; white-space: pre-wrap; overflow-wrap: normal; word-break: normal; padding-left: var(--hang, 2ch); text-indent: calc(-1 * var(--hang, 2ch)); }
 @media (max-width: 760px) { .ck-opts.ck-spot code, .ck-ctx { font-size: 12px; } }
 /* (D118) a tap-the-line question whose lines come from several places: each line's place, small, over it */

@@ -30,7 +30,7 @@ locals {
     for f in fileset(var.config_dir, "*/warehouses.yml") : {
       for entry, w in yamldecode(file("${var.config_dir}/${f}")).warehouses :
       "${local.env}-${entry}" => {
-        size           = w.size
+        cluster_size   = w.cluster_size
         auto_stop_mins = w.auto_stop_mins
         team           = local.team_names[dirname(f)]
       }
@@ -38,6 +38,7 @@ locals {
   ]...)
 }
 
-# This file reads each entry and gives a left-out key its default. Which
-# attributes a warehouse may carry, and the rules for their values, are in the
-# workspace module's variables.tf, at the version main.tf asks for.
+# This file reads each entry; every key it reads is one an entry must set.
+# validations.tf checks the entries first, in the YAML's own words;
+# the workspace module's variables.tf lists what a warehouse may carry and
+# checks it again, at the version main.tf's range picks.

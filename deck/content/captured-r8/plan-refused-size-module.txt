@@ -1,0 +1,13 @@
+# terraform test -verbose -test-directory=plans -filter=plans/refused-size-module.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 1). This is the output of run "plan", lines 4-15 of example/_capture/raw/plan-refused-size-module.log, unchanged.
+Error: Invalid value for variable
+
+  on main.tf line 143, in module "workspace":
+ 143:   warehouses = local.warehouses
+    ├────────────────
+    │ var.warehouses is map of object with 2 elements
+
+Each warehouse's cluster_size must be one of: 2X-Small, X-Small, Small,
+Medium, Large, X-Large, 2X-Large, 3X-Large, 4X-Large, 5X-Large.
+
+This was checked by the validation rule at
+.terraform/modules/workspace/variables.tf:52,3-13.

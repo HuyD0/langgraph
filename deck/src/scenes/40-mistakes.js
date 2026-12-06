@@ -167,7 +167,8 @@
         // narration keeps its height on a 400 wide phone (five lines put the docked run over the subject)
         // (D149) what to tell them, as F9's why says it (D113: say what); "and read their plans" gave way, so the
         // narration keeps its length (the safety net's "Your branch's plan" row says to read UAT's and prod's)
-        note: "Read every line, not only yours: a plan shows every difference on the stack. UAT and prod take your tags at their next run: tell whoever confirms those runs which lines are yours.",
+        // (D168) other teams' stacks too, as job.10's blast radius taught: C3.12 asks it on this chapter's card
+        note: "Read every line, not only yours: a plan shows every difference on the stack. UAT, prod and other teams' stacks take your tags at their next run: tell whoever confirms those runs which lines are yours.",
         term: {
           word: "tag",
           means: "a label on a resource, a key and a value. Databricks copies a warehouse's tags into its usage records, so cost reports show it by name, hours later",
@@ -548,7 +549,9 @@
           // SQL warehouse": "Contact your Databricks representative to restore deleted warehouses within 14 days.").
           // "the one in use" and "a new one" keep it to four lines at 390 and 400 wide with its link ("the
           // warehouse in use; no run brings it back ... a new warehouse." took five, and moved the choices 2.5px)
-          why: "A new entry name is a new warehouse to Terraform, so Confirm destroys the one in use, and no run brings it back. A rename back after Confirm makes a new one.",
+          // (D166) the second destroy named (STORY rule: a destroy says what goes with it): the plan's `2 to destroy`
+          // is the warehouse and its permission. "No run brings it back" stays in the second result
+          why: "A new entry name is a new warehouse to Terraform, so Confirm destroys the one in use and who may use it. A rename back after Confirm makes a new one.",
           // (D144) what each choice does, in the choices' order, under the why (or, where the why stands
           // above the choices, under them) once answered: never before, as second lines they would give
           // the answer away (D111)
@@ -561,7 +564,7 @@
             "Discard changes nothing in Databricks. Next, a pull request puts the name `data-science` back in the warehouses file.",
           ],
           // (D112) what the step's screen shows above the card (tools/cards.mjs prints it; the walk checks it)
-          screen: ["dev-data-science will be destroyed", "Plan: 1 to add, 0 to change, 1 to destroy."],
+          screen: ["dev-data-science will be destroyed", "Plan: 2 to add, 0 to change, 2 to destroy."],
         },
       },
       {
@@ -625,7 +628,7 @@
         // forces a new workspace) in C3.5's, the plan that destroys: two new cases. Hard: H37 (a run Queued
         // behind the foundation stack's) for H30, after the failed runs; H32 retired (the rename's destroy is
         // asked at rename.0 and by F11)
-        check: ["F4", "C3.9", "C3.7", "C3.1", "C3.11", "C3.8"],
+        check: ["F4", "C3.12", "C3.9", "C3.7", "C3.1", "C3.11", "C3.8"], // (D167) C3.12: Monday's merge reaches another team
         checkHard: ["H31", "H10", "H37", "H33", "H28"], // (D117) H28: a module release that renames with no `moved` block
         // (D131) "Practice": what the questions are about, never a new ticket
         // (D132) "like the ones": C3.7 (a teammate's failed apply) and C3.8 (next month) are no event of the week
@@ -657,11 +660,12 @@
       o.units.shared.set({ state: "running" });
       o.tags(1, 0, false);
       const plan = (st, ctl, btns) => SCR.run({ title: "", by: "started by their merge", state: st, head: { by: false, pill: true }, buttons: btns || (st === "Unconfirmed" ? "show" : null), ctlSay: ctl, confirmPlain: true,
-        // (D146) a wide screen shows the resource line with its `-` (11); a phone's plain words start with it
-        // (D147) and the first setting's own `-` under it (12, `- auto_stop_mins = 10 -> null`): the codex's
+        // (D146) a wide screen shows the resource line with its `-` (36); a phone's plain words start with it
+        // (D147) and the first setting's own `-` under it (37, `- auto_stop_mins = 10 -> null`): the codex's
         // setting `-` row is lit at rename.0, and no screen showed a setting losing its value. A phone keeps
         // its two rows: a third left the summary line out ("2 lines not shown"), the line the choice needs
-        plan: { source: "plan-rename-key", lines: [[9], [11, 12], [100]], phone: [[9], [100]], hot: 9, plain: { 9: "`-` `dev-data-science` will be destroyed" } }, phone: ["head", "plan", "ctl"] });
+        // (D165) the warehouse's permission is destroyed with it (line 9): `2 to destroy` counts both
+        plan: { source: "plan-rename-key", lines: [[34], [36, 37], [125]], phone: [[34], [125]], hot: 34, plain: { 34: "`-` `dev-data-science` will be destroyed" } }, phone: ["head", "plan", "ctl"] });
       if (b === 0) {
         o.focus({ spacelift: 1, databricks: 1, azure: 0.5 }).desks("spacelift");
         // (D65) a short window: the choices stand where you sit, so the desk is left empty

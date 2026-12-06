@@ -5,10 +5,11 @@ tests/policy.tftest.hcl... tearing down
 tests/policy.tftest.hcl... pass
 tests/warehouses.tftest.hcl... in progress
   run "one_warehouse_per_key"... pass
-  run "size_and_auto_stop_reach_the_warehouse"... pass
+  run "cluster_size_and_auto_stop_reach_the_warehouse"... pass
+  run "users_group_can_use_each_warehouse"... pass
   run "auto_stop_zero_is_refused"... pass
 tests/warehouses.tftest.hcl... tearing down
 tests/warehouses.tftest.hcl... pass
 
-Success! 4 passed, 0 failed.
+Success! 5 passed, 0 failed.
 [exit code 0]

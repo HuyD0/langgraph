@@ -1,0 +1,19 @@
+# Spacelift stack settings for the sales team's dev environment. Kept with
+# the admin wrapper, not in the team's config repo: they say how Spacelift
+# runs the stacks, and nobody who edits the environment's configuration needs
+# to touch them.
+
+space: sales-dev
+description: Development environment of the sales team's workspace.
+
+# azurerm backend shared by every stack in this environment. Key is
+# <env>/<stack-type>.tfstate with the repo's prefix (sales-dev/...), set by
+# the admin stack.
+state:
+  resource_group: rg-tfstate-dev
+  storage_account: sttfstatedev0000
+  container: tfstate
+
+# Foundation waits for Confirm (the template auto-confirms it).
+autodeploy:
+  databricks-foundation: false

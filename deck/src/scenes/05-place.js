@@ -76,7 +76,7 @@
         // never arrives (content/captured-r8/plan-max-clusters-lost.txt)
         // (D118) the chapter as it is told now: the module's tests and release, the version's move, and
         // the entry, where the ticket pays off (it stopped at "run")
-        learned: "To add an option: module (accept, test, release), runbook code (a default that changes nothing, the version, plan, merge, run), then the entry." },
+        learned: "To add an option: module (accept, test, release), runbook code (a default that changes nothing, plan, merge, run), then the entry." },
       // (D125) three mistakes and one skill, each looked at by its layer
       { short: "your week on call", long: "three mistakes and a failed run, and where each problem is",
         learned: "Find the layer first. Start a run after a runbook merge; read a failed run's log; change the file, not the UI; Discard a destroy." },
@@ -131,44 +131,56 @@
       // asks no longer read as one day's. (D132) The ticket line that dated it ("week one: ...") is now the
       // Practice line, so the lead says "In week one" itself, and names the team: on the card the only
       // team named before it was your own. (D151) By its one name, the data science team, as the rest of
-      // the deck says it: "Harry's team" was a second name, and read as if the team were his
+      // the deck says it: the requester's name with "'s team" was a second name, and read as if the team were his
       // (two lines on a wide card, as it was: a third made a laptop's card scroll, which the layout audit refuses)
-      lead: "In week one, the `data-science` entry in __DECK_ENV_DEV__'s warehouses file made `dev-data-science`. Then the data science team wanted it in prod too.",
-      q: "What do you change so prod gets one too?", options: ["An entry in prod's folder", "Prod's own runbook code", "Nothing: __DECK_ENV_DEV__'s entry does it"], answer: 0,
-      why: "Each environment has its own folder in the __DECK_REPO_CONFIG_TITLE__, and all of them run the same runbook code. So prod gets its own warehouse from an entry in prod's folder.", clue: "Does prod read __DECK_ENV_DEV__'s folder?", term: "environment", replay: ["path.2", "path.5"] },
+      // (D167) the owner's assistant (WORKPLACE.md, second batch), "partly accurate": each environment has its own
+      // configuration, and prod gets the warehouse only after prod's entry goes through prod's process. The situation
+      // and the ask are the owner's words; the right choice names the process in its second line, and the why the
+      // steps. "All of them run the same runbook code" is gone: deployed versions may differ (a team-check row). The
+      // choices keep their meanings and places (prod's entry, prod's own code, nothing), so a stored pick means the
+      // same and the id stays. (No second lines: they made chapter 1's card taller than a phone's room, and its third
+      // choice fell under the fold at 390x690; the why says prod's process)
+      // (as long as it was: a longer situation left chapter 1's card under 230px of picture on a 400px phone)
+      // (D168) each choice something that happens, with what goes where (D113): "Prod's own runbook code" answered the
+      // old "What do you change?", and "Add it" put the warehouse in a folder. The why says prod's sign-off without the
+      // word "change request", which job.12 teaches. The meanings and places are as they were, so the id stays
+      lead: "The data science team has a SQL warehouse in __DECK_ENV_DEV__, made from the `data-science` entry. Now the team needs the same one in prod.",
+      q: "What needs to happen?", options: ["Write an entry for prod", "Write runbook code for prod", "Nothing: __DECK_ENV_DEV__'s entry does it"], answer: 0,
+      why: "Each environment has its own folder, so prod needs its own entry, then prod's process: a pull request, its plan, prod's sign-off and a Confirm.", clue: "Does prod read __DECK_ENV_DEV__'s folder?", term: "environment", replay: ["path.2", "path.5"] },
     // (D109) the owner's question, in C1.7's place (YAML's indentation: its skill, which check catches a
     // slip in an entry, is asked again by C2.9): where an entry's keys and their rules are written. The
     // runbook repo's code is the one place that reads an entry (example/runbook-repo/stack-types/
-    // databricks-service/config.tf: `w.size`, `w.auto_stop_mins`, the preconditions under them); the
+    // databricks-service/config.tf: `w.cluster_size`, `w.auto_stop_mins`; D165: validations.tf beside it); the
     // module repo's code makes the workspace; Databricks never reads the YAML. Its answer stands third
     // (D108: the card's answers stay spread over the three places)
     // (D111) the entry's own three lines (example/config-repo/environments/dev/platform-team/
     // warehouses.yml, lines 7 to 9); each place named with what it is, in the codex's words
     // (D115) the ask is about the keys alone. The runbook repo's code is still the one place that
-    // reads an entry, so the keys an entry may use are the ones its lines name (config.tf: `w.size`,
+    // reads an entry, so the keys an entry may use are the ones its lines name (config.tf: `w.cluster_size`,
     // `w.auto_stop_mins`); the rules for their values moved to the module repo's variables.tf, so
     // "keys and allowed values" had no one right place any more. The choices, their order and the
     // right one are as they were (a stored pick means the same); the module repo's second line and
     // the why say what its code does now
     { id: "C1.10", level: 1, cat: "How it connects",
-      ctxKey: ["data-science:", "size: 2X-Small", "auto_stop_mins: 10"], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "You wrote the `data-science` entry with two keys, `size` and `auto_stop_mins`. Before the pull request, you wanted to be sure both were keys an entry may use.",
+      ctxKey: ["data-science:", "cluster_size: 2X-Small", "auto_stop_mins: 10"], // (D146) the words the lines turn on, in sight at 390x690
+      lead: "You wrote the `data-science` entry with two keys, `cluster_size` and `auto_stop_mins`. Before the pull request, you wanted to be sure both were keys an entry may use.",
       src: "__DECK_ENV_DEV__'s warehouses file · your entry",
-      ctx: ["  data-science:", "    size: 2X-Small", "    auto_stop_mins: 10"],
+      ctx: ["  data-science:", "    cluster_size: 2X-Small", "    auto_stop_mins: 10"],
       q: "Where are the keys an entry may use written?", options: ["The __DECK_REPO_MODULE_TITLE__'s code", "The Databricks UI", "The __DECK_REPO_RUNBOOK_TITLE__'s code"], answer: 2,
       sub: ["makes each warehouse from what it is handed", "shows the warehouses that exist", "what every environment's stacks run"],
-      why: "The __DECK_REPO_RUNBOOK_TITLE__'s code is the one place that reads an entry, so its lines name each key. The __DECK_REPO_MODULE_TITLE__'s code holds the rules for values; the UI never sees your entry.", clue: "What reads your entry's lines, key by key?", term: "key", replay: ["path.3", "path.5"] },
+      // (D167) path.3 now shows the runbook's own check of values (validations.tf) beside the module's rule
+      why: "The __DECK_REPO_RUNBOOK_TITLE__'s code is the one place that reads an entry, so its lines name each key. Both code repos hold rules for values; the UI never sees your entry.", clue: "What reads your entry's lines, key by key?", term: "key", replay: ["path.3", "path.5"] },
     // (D111) the plan's summary line as content/captured-r8/plan-create.txt prints it
     { id: "C1.3", level: 1, cat: "Runs and confirming",
-      ctxKey: ["1 to add"], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "You opened a pull request for the `data-science` entry. Its proposed run planned the warehouse `dev-data-science`, and nothing was made yet.",
+      ctxKey: ["2 to add"], // (D146) the words the lines turn on, in sight at 390x690
+      lead: "You opened a pull request for the `data-science` entry. Its proposed run planned the warehouse `dev-data-science` and who may use it, and nothing was made yet.",
       src: "proposed run · the plan's last line · captured",
-      ctx: ["Plan: 1 to add, 0 to change, 0 to destroy."],
+      ctx: ["Plan: 2 to add, 0 to change, 0 to destroy."],
       q: "Which of these makes the warehouse?", options: ["The proposed run, confirmed", "The tracked run, confirmed", "The admin stack, triggered"], answer: 1,
       sub: ["the plan-only run a pull request gets", "started by your merge, on `__DECK_BRANCH__`", "holds each stack's settings"],
       why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on __DECK_ENV_DEV__'s stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", clue: "Nothing is made before the merge. What starts after it?", term: "tracked run", replay: ["path.4", "path.6"] },
     { id: "C1.2", level: 2, cat: "Runs and confirming",
-      lead: "You merged the `data-science` entry. The tracked run on __DECK_ENV_DEV__'s service stack planned `1 to add` and now needs a Confirm, but your teammate is away all day.",
+      lead: "You merged the `data-science` entry. The tracked run on __DECK_ENV_DEV__'s service stack planned `2 to add` and now needs a Confirm, but your teammate is away all day.",
       q: "What happens to the run while nobody confirms it?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits; later runs queue"], answer: 2,
       why: "On __DECK_ENV_DEV__'s stacks nothing applies until someone presses Confirm, so the run waits and holds the stack; runs behind it queue. Databricks stays as it was.", clue: "Who must act before Terraform changes anything?", term: "Confirm and Discard", replay: ["path.6", "path.7"] },
     // (D107) how far a config change reaches: only the stacks that read that environment's folder
@@ -206,9 +218,10 @@
       ctxKey: ["shared:", "auto_stop_mins: 10"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "The warehouse `dev-data-science` exists, and state, Terraform's record of what it made, lists it. Then you delete the `data-science` entry from the file and merge.",
       src: "__DECK_ENV_DEV__'s warehouses file · after your delete",
-      ctx: ["warehouses:", "  shared:", "    size: 2X-Small", "    auto_stop_mins: 10"],
-      q: "What does the next plan say?", options: ["No changes: state keeps it", "1 to destroy: its warehouse", "1 to change: it is stopped"], answer: 1,
-      why: "The record says Terraform made `dev-data-science`, and the file no longer asks for it, so the plan destroys the warehouse. Terraform makes Databricks match the files.", clue: "The record lists `dev-data-science`; the file no longer does. Which one wins?", term: "state", replay: ["path.6", "path.8"] },
+      ctx: ["warehouses:", "  shared:", "    cluster_size: 2X-Small", "    auto_stop_mins: 10"],
+      q: "What does the next plan say?", options: ["No changes: state keeps it", "2 to destroy, permission too", "1 to change: it is stopped"], answer: 1,
+      // (D166) the two destroys named: the warehouse and its permission, who may use it (plan-remove 8 and 21)
+      why: "The record says Terraform made `dev-data-science`, and the file no longer asks for it, so the plan destroys the warehouse and its permission, who may use it.", clue: "The record lists `dev-data-science`; the file no longer does. Which one wins?", term: "state", replay: ["path.6", "path.8"] },
     // (D98) Hard mode: the situations a platform team really meets, where the wrong move is plausible
     // and costly. A spot question shows the real lines (a plan, a log, a file): tap the one that answers.
     // Lines marked "an illustration" in src are written in Terraform's and Spacelift's own format, not
@@ -221,10 +234,10 @@
     // clause, and the name both stand on a phone's screen. That every check passed is in the situation
     // (it was the why's second sentence). The line is still the first, so a stored pick means the same
     { id: "H16", level: 3, hard: true, spot: true, cat: "How it connects", src: "plan · the run your merge started (an illustration)",
-      key: ["uat-data-science", "+ resource", "+ auto_stop_mins", "+ cluster_size", "1 to add"], // (D146) the words each line turns on, in sight at 390x690
+      key: ["uat-data-science", "+ resource", "+ auto_stop_mins", "+ cluster_size", "2 to add"], // (D146) the words each line turns on, in sight at 390x690
       lead: "You meant to add the warehouse in prod, so you copied the `data-science` entry into another warehouses file. Every check passed, you merged, and the merge started a run.",
       q: "Tap the plan line that shows where the entry really went.",
-      options: ["  # module.workspace.…team[\"uat-data-science\"] will be created", "  + resource \"databricks_sql_endpoint\" \"team\" {", "      + auto_stop_mins            = 10", "      + cluster_size              = \"2X-Small\"", "Plan: 1 to add, 0 to change, 0 to destroy."], answer: 0,
+      options: ["  # module.workspace.…team[\"uat-data-science\"] will be created", "  + resource \"databricks_sql_endpoint\" \"team\" {", "      + auto_stop_mins            = 10", "      + cluster_size              = \"2X-Small\"", "Plan: 2 to add, 0 to change, 0 to destroy."], answer: 0,
       clue: "A # line names the warehouse. Which environment starts its name?", term: "environment",
       // (D145) "this plan", "the # line": a # line names whatever the plan would add, change or destroy
       // (H1's names an access list, H4's the workspace), so the why says what this one names, no rule
@@ -262,12 +275,13 @@
     // (D111) its lead is back, as the situation: who wrote the entry, and which two things are wrong
     // in it. What the check reads is left to the learner (and to the clue)
     { id: "H26", level: 2, hard: true, spot: true, cat: "Which check catches it", src: "__DECK_ENV_DEV__'s warehouses file · a copy of shared (an illustration)",
-      key: ["warehouses:", "marketing:", "size: Tiny", "auto_stop_min: 10"], // (D146) the words each line turns on, in sight at 390x690
-      lead: "A teammate copied the `shared` entry to make a `marketing` warehouse and got two lines wrong. The real keys are `size` and `auto_stop_mins`; `Tiny` is no real size.",
+      key: ["warehouses:", "marketing:", "cluster_size: Tiny", "auto_stop_min: 10"], // (D146) the words each line turns on, in sight at 390x690
+      lead: "A teammate copied the `shared` entry to make a `marketing` warehouse and got two lines wrong. The keys are `cluster_size` and `auto_stop_mins`; `Tiny` is no real size.",
       q: "Tap the slip that the config check refuses.",
-      options: ["warehouses:", "  marketing:", "    size: Tiny", "    auto_stop_min: 10"], answer: 3,
+      options: ["warehouses:", "  marketing:", "    cluster_size: Tiny", "    auto_stop_min: 10"], answer: 3,
       clue: "The check reads names, not values. Which name is wrong?", term: "config check",
-      why: "The config check reads key names only, and no code reads `auto_stop_min`, with no s. `Tiny` passes the check; the __DECK_REPO_MODULE_TITLE__'s rule refuses `Tiny` when the plan runs.", replay: ["path.3"] },
+      // (D167) path.3 shows the runbook's own check of sizes, validations.tf, which meets `Tiny` first (plan-refused-size)
+      why: "The config check reads key names only, and no code reads `auto_stop_min`, with no s. `Tiny` passes it; the runbook's `validations.tf` refuses it when the plan runs.", replay: ["path.3"] },
     // (D162) H35, in H1's place. H1 put an access list on a warehouse in dev's config files, which the
     // example has never had (module-repo/CHANGELOG.md: "Permissions on a warehouse: none are set yet"). The
     // one permission it has is the compute policy's (module-repo/policy.tf 18-25: `CAN_USE` for
@@ -276,6 +290,10 @@
     // nothing destroyed that still takes access away, on what the example has: a group given the policy in
     // the UI. The lines are Terraform's own form, checked by an offline probe with the provider 1.141.0 and
     // a mocked provider (FACTS-R8 22.4); the address is the module's, shortened before its type
+    // (D165) the example now has the warehouse's own permission: the module's warehouses file declares
+    // databricks_permissions.warehouse_users beside each warehouse (example/module-repo/warehouses.tf 25-37,
+    // `CAN_USE` for `var.user_group`), so H1's and H34's premise (an access list on a warehouse) is real again.
+    // This question is unchanged; which one the card asks is the next chunk's (REAL-SHAPE-HANDOVER.md)
     { id: "H35", level: 3, hard: true, spot: true, cat: "Reading a plan", src: "plan · __DECK_ENV_DEV__'s service stack: - is taken away (an illustration)",
       key: ["policy_users will be updated in-place", "- access_control {", "\"finance\" -> null", "\"CAN_USE\" -> null", "0 to destroy"], // (D146) the words each line turns on, in sight at 390x690
       lead: "The __DECK_REPO_MODULE_TITLE__'s code lets `dbx-dev-users` use the compute policy `dev-single-node`, a limit on clusters people start. Someone also gave `finance` use of it in the UI.",
@@ -328,20 +346,20 @@
       why: "A newer provider can change the default of a setting your code doesn't set, on every warehouse. Read its CHANGELOG first; to keep the old value, set it in the code.", clue: "Nothing of yours changed. What does each run take afresh?", term: "provider", replay: ["job.3", "job.4"] },
     // (D107) in F1's place: what passing tests cannot tell you, and the one check that can
     // (D111) the run's own lines (D115: the module repo's run, content/captured-r8/
-    // test-module-pass-v0.3.0.txt, lines 10 to 12 and its count line, 16)
+    // test-module-pass-1.1.0.txt, lines 11 to 13 and its count line, 17)
     // (D112) without their two spaces of indent (a phone showed no line's "pass"); the rule is said in
     // the situation, and the choice says "asking 5 is refused", not "your rule"
     { id: "C2.8", level: 1, cat: "Which check catches it",
-      ctxKey: ["defaults_to_one\"... pass", "passes_through\"... pass", "above_four_is_refused\"... pass", "7 passed, 0 failed"], // (D146) the words the lines turn on, in sight at 390x690
+      ctxKey: ["defaults_to_one\"... pass", "passes_through\"... pass", "above_four_is_refused\"... pass", "8 passed, 0 failed"], // (D146) the words the lines turn on, in sight at 390x690
       // (D116) where the run was: the module repo ("your branch" names the runbook repo's branch
       // everywhere else, in this card's why too; the runbook branch's own run prints 5 passed)
       // (D145) the situation no longer says "on a stand-in, never on a real warehouse": that was the
       // answer in other words. It says the count's parts (job.6's "your 3 tests, 4 old ones"), so the
       // three lines and "7 passed" agree; the lines are the capture's, "shortened" (its other four runs
       // are left out). The clue asks where tests run, not which choice is no test's name
-      lead: "You ran `terraform test` in the __DECK_REPO_MODULE_TITLE__ on its `max_clusters` code, with the rule of 1 to 4: your 3 tests and 4 older ones all passed.",
+      lead: "You ran `terraform test` in the __DECK_REPO_MODULE_TITLE__ on its `max_clusters` code, with the rule of 1 to 4: your 3 tests and 5 older ones all passed.",
       src: "terraform test · the __DECK_REPO_MODULE_TITLE__ · captured, shortened",
-      ctx: ["run \"max_clusters_defaults_to_one\"... pass", "run \"max_clusters_passes_through\"... pass", "run \"max_clusters_above_four_is_refused\"... pass", "Success! 7 passed, 0 failed."],
+      ctx: ["run \"max_clusters_defaults_to_one\"... pass", "run \"max_clusters_passes_through\"... pass", "run \"max_clusters_above_four_is_refused\"... pass", "Success! 8 passed, 0 failed."],
       q: "What can these passing tests not tell you?", options: ["If asking for 5 is refused", "What changes in Databricks", "If no `max_clusters` gets 1"], answer: 1,
       why: "These tests run the module's code on a stand-in, so they prove its rules but touch no real warehouse. Only your branch's plan shows what real warehouses would change.", clue: "Where do tests run: on real warehouses, or on a stand-in?", term: "the safety net", replay: ["job.6", "job.10"] },
     // (D117) NEW, in C2.7's place (which stack's code a storage setting belongs in: the step that taught
@@ -349,13 +367,16 @@
     // the runbook code asks for its version (content/captured-r8/plan-after-module-release.txt: main's
     // code at v0.2.1, the tag v0.3.0 released, "No changes"). The lines: example/before/runbook-repo/
     // stack-types/databricks-service/main.tf lines 134 and 135, the address before "?ref=" shortened
+    // (D165) the module comes from the registry by a range now: main.tf lines 129 to 131, the source's
+    // address shortened. Every stack's next run takes 1.1.0 (content/captured-r8/init-after-module-release.txt)
+    // and plans No changes (plan-after-module-release.txt): the same answer, for the reason the why says
     { id: "C2.10", level: 1, cat: "How it connects",
-      ctxKey: ["module \"workspace\"", "ref=v0.2.1"], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "You released the module as `v0.3.0`, with `max_clusters` in it. No other file has changed: the runbook code on `__DECK_BRANCH__` still asks for the module like this.",
+      ctxKey: ["module \"workspace\"", "~> 1.0"], // (D146) the words the lines turn on, in sight at 390x690
+      lead: "You published the module as `1.1.0`, with `max_clusters` in it. No other file has changed: the runbook code on `__DECK_BRANCH__` asks the module registry for the module like this.",
       src: "runbook code · main.tf · the address shortened",
-      ctx: ["module \"workspace\" {", "  source = \"git::…?ref=v0.2.1\""],
+      ctx: ["module \"workspace\" {", "  source  = \"spacelift.io/…/databricks\"", "  version = \"~> 1.0\""],
       q: "Which warehouses change at their next run?", options: ["Every environment's", "Only __DECK_ENV_DEV__'s", "None of them"], answer: 2,
-      why: "A release changes nothing by itself. No environment uses `v0.3.0` until the runbook code asks for that version; then each environment gets it at its next run.", clue: "Which version does that line ask for?", term: "release", replay: ["job.8"] },
+      why: "Each stack's next run takes `1.1.0`, as `~> 1.0` takes any 1.x. A warehouse with no `max_clusters` gets 1, as before, so no warehouse changes.", clue: "That range takes `1.1.0`. What does a warehouse with no `max_clusters` get?", term: "release", replay: ["job.8"] },
     // (D162) C2.14, in C2.11's place. C2.11 asked back job.10's own point (why your branch's plan says No
     // changes: the default, 1). The same habit, a default that changes nothing, in a case the deck never
     // shows (a new case, level 3: enhance): a teammate's option read with no `try`. Terraform then needs the
@@ -383,7 +404,7 @@
       ctxKey: ["max_cluster: 3"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "The module accepts `max_clusters` and the runbook code reads it. You add it to the `data-science` entry, misspell the key, and open a pull request.",
       src: "__DECK_ENV_DEV__'s warehouses file · your entry (an illustration)",
-      ctx: ["  data-science:", "    size: 2X-Small", "    auto_stop_mins: 10", "    max_cluster: 3"],
+      ctx: ["  data-science:", "    cluster_size: 2X-Small", "    auto_stop_mins: 10", "    max_cluster: 3"],
       q: "Which check reads this file first?", options: ["The `max_clusters` tests", "A teammate's Confirm", "The config check"], answer: 2,
       sub: ["run the code on a stand-in", "a person reads the plan before it applies", "reads each key in the YAML files"],
       why: "No code reads `max_cluster`, so the config check fails the pull request. Tests check code, not entries; without the check, the runbook code would skip the key silently.", clue: "The slip is in a config file, not in code. What checks those?", term: "config check", replay: ["path.3", "job.1"] },
@@ -465,6 +486,7 @@
       why: "An entry with no `max_clusters` gets the default, so a default of 3 raises every warehouse's maximum to 3, prod's too once merged. Discard, and set the default to 1.", replay: ["job.9", "job.10"] },
     // (D117) NEW, Hard: the setting that got lost (the owner's support pattern). The entry asks, the
     // config check passes, the runbook code reads the key, and the plan says No changes with no error:
+    // (D165: now a range that leaves 1.1.0 out, "~> 1.0.0", content/captured-r8/plan-max-clusters-range.txt)
     // the runbook code still asks for the module at v0.2.1, which does not list max_clusters, so
     // Terraform drops the value (content/captured-r8/plan-max-clusters-lost.txt line 2 and
     // check-config-max-clusters-lost.txt). The lines are the setting's path: the entry's line, config.tf
@@ -475,13 +497,14 @@
     // main.tf, the plan), and the clue asks what the runbook code must ask the module for (H27's named
     // "the line that picks the version", the one line with a version in it)
     { id: "H29", level: 3, hard: true, spot: true, cat: "How it connects", src: "the setting's path, from the entry to the plan · shortened",
-      key: ["max_clusters: 3", "try(w.max_clusters, 1)", "ref=v0.2.1", "No changes."], // (D146) the words each line turns on, in sight at 390x690
-      lead: "Say it went another way: the module's `v0.3.0` accepts `max_clusters`, the `data-science` entry asks for 3, the config check passes, yet the plan says `No changes`.",
+      key: ["max_clusters: 3", "try(w.max_clusters, 1)", "~> 1.0.0", "No changes."], // (D146) the words each line turns on, in sight at 390x690
+      lead: "Say it went another way: the module's `1.1.0` accepts `max_clusters`, the `data-science` entry asks for 3, the config check passes, yet the plan says `No changes`.",
       q: "Tap the line where the setting was lost.",
-      options: ["    max_clusters: 3", "max_clusters   = try(w.max_clusters, 1)", "  source = \"git::…?ref=v0.2.1\"", "No changes. Your infrastructure matches the configuration."], answer: 2,
+      options: ["    max_clusters: 3", "max_clusters   = try(w.max_clusters, 1)", "  version = \"~> 1.0.0\"", "No changes. Your infrastructure matches the configuration."], answer: 2,
       from: ["the entry", "runbook code · config.tf", "runbook code · main.tf", "the plan"],
-      clue: "The entry asked for 3, and the runbook code read it. What must the runbook code ask the module for?", term: "version tag",
-      why: "The runbook code still asks for the module at `v0.2.1`, which has no `max_clusters`, so the 3 is dropped with no error. Move that line to `v0.3.0`.", replay: ["job.8", "job.9"] },
+      clue: "The entry asked for 3, and the runbook code read it. Which module versions does that code allow?", term: "range",
+      // (D166) the contrast in words the deck teaches (the range's codex meaning says it too); "patches" was untaught
+      why: "`~> 1.0.0` takes only 1.0.x releases, never `1.1.0`, so the run takes `1.0.0`, which has no `max_clusters`: the 3 is dropped with no error. Ask for `~> 1.0`.", replay: ["job.8", "job.9"] },
     // (D111) what the stack shows once the run has finished (an illustration, in Spacelift's words)
     { id: "H7", level: 2, hard: true, cat: "Before you merge",
       ctxKey: ["RUNBOOK_REF = add-max-clusters", "Finished · No changes"], // (D146) the words the lines turn on, in sight at 390x690
@@ -496,7 +519,7 @@
     // (D111) the plan's # lines by the end of their addresses, and its summary (an illustration)
     // (D112) the ask no longer rules two choices out by its own words ("before anyone confirms" against
     // "Confirm"; "ignore"); the third choice is the same wrong move, the plan thrown away unread
-    // (D140) `marketing`, as in C3.5, H17, H26 and H32: `reports` is Sam's ticket, the week after the week
+    // (D140) `marketing`, as in C3.5, H17, H26 and H32: `reports` is the reports team's ticket, the week after the week
     // on call (45-ticket.js), so no question before it makes or renames that entry (same ids: same answers)
     { id: "F4", level: 2, cat: "Reading a plan",
       ctxKey: ["\"dev-marketing\"] will be created", "\"dev-data-science\"] will be updated", "\"dev-shared\"] will be updated in-place", "1 to add, 2 to change"], // (D146) the words the lines turn on, in sight at 390x690
@@ -505,6 +528,19 @@
       ctx: ["# team[\"dev-marketing\"] will be created", "# team[\"dev-data-science\"] will be updated in-place", "# team[\"dev-shared\"] will be updated in-place", "Plan: 1 to add, 2 to change, 0 to destroy."],
       q: "What do you do with the waiting plan?", options: ["Confirm: they're only tags", "Ask that teammate to read it", "Discard it, start a new run"], answer: 1,
       why: "The two updated lines are the teammate's tags, merged and never run, so that teammate reads this plan before anyone confirms. A new run would plan the same lines again.", clue: "Whose change are the two updated lines, and has that person read them?", term: "unexpected lines", replay: ["merge.1", "merge.2"] },
+    // (D167) NEW, a new case (level 3): blast radius across teams, after F4 (Monday's runbook tags in your plan).
+    // Many teams keep config repos of their own and share one runbook repo and the module (the owner's setup,
+    // WORKPLACE.md); the example's second team, sales, has its own config repo and dev workspace with the entry
+    // `forecast` (example/teams/sales), and Monday's tag change plans `dev-forecast` updated in place though nobody
+    // touched that repo (content/captured-r8/plan-tag-warehouse-sales.txt). No lines: they would answer it
+    // (D168) both sides named: your config repo by an entry the learner wrote, the sales team's by its own; the choices
+    // say whose repo (they said "your team's" and "both teams'", groups the card had not named), and the clue points
+    // where the lead does not: the tag is code, in no entry. Its meanings and places are as they were, so the id stays.
+    // The why asks the sales team to read its plan, as job.10's habit says (one branch's plan shows one stack)
+    { id: "C3.12", level: 3, cat: "How it connects",
+      lead: "Monday you merged runbook code that tags every warehouse. Your config repo has `data-science`, the sales team's own has `forecast`, and both repos' stacks run that code.",
+      q: "Which config repos' warehouses can your merge change?", options: ["Both repos' warehouses", "Only your repo's", "Only the sales team's"], answer: 0,
+      why: "Both repos' stacks copy in the same runbook code, so your merge reaches `dev-forecast` too: its blast radius. Ask the sales team to read its plan before such a merge.", clue: "The tag is in the runbook code, not in any entry. Which stacks run that code?", term: "blast radius", replay: ["job.10", "merge.0"] },
     // (D125) a failed run (merge.3, merge.4). C3.4 asked the learner to recall "read the log"; these
     // make them read one.
     // (D162) C3.9, in C3.6's place. C3.6 asked merge.3's own log again, line for line (merge.3's move taps
@@ -536,7 +572,7 @@
     // drifted setting (an illustration: there it is auto stop, here the size)
     { id: "C3.1", level: 2, cat: "Reading a plan",
       ctxKey: ["will be updated in-place", "\"Small\" -> \"2X-Small\"", "1 to change"], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "Nobody has changed __DECK_ENV_DEV__'s warehouses file for weeks: the `data-science` entry still says `size: 2X-Small`. Yet a new plan wants to change the warehouse.",
+      lead: "Nobody has changed __DECK_ENV_DEV__'s warehouses file for weeks: the `data-science` entry still says `cluster_size: 2X-Small`. Yet a new plan wants to change the warehouse.",
       src: "plan · __DECK_ENV_DEV__'s service stack (an illustration)",
       ctx: ["# team[\"dev-data-science\"] will be updated in-place", "    ~ cluster_size = \"Small\" -> \"2X-Small\"", "Plan: 0 to add, 1 to change, 0 to destroy."],
       q: "Why does the plan change the size back?", options: ["The record lost its size", "Someone changed it in the UI", "A newer provider version"], answer: 1,
@@ -612,11 +648,17 @@
     // shorter name, each # line by the end of its address, the "because" line in two so a phone shows
     // "will be destroyed" and "is not in configuration" whole; with the block,
     // plan-module-rename-moved.txt counts 0, 0, 0)
+    // (D166) the "because" line in one again, its address shortened, to leave room for the permission's
+    // "must be replaced" line within five
     { id: "H28", level: 3, hard: true, cat: "Reading a plan",
-      ctxKey: ["team[\"dev-shared\"] will be destroyed", "is not in configuration", "warehouse[\"dev-shared\"] will be created", "2 to add, 0 to change, 2 to destroy"], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "A teammate's module release, `v0.4.0`, renames the warehouses' resource from `team` to `warehouse`. Your runbook branch moves to it, and your branch's plan says:",
-      src: "your branch's plan · __DECK_ENV_DEV__'s service stack · captured, shortened",
-      ctx: ["# …team[\"dev-shared\"] will be destroyed", "# (because databricks_sql_endpoint.team", "#   is not in configuration)", "# …warehouse[\"dev-shared\"] will be created", "Plan: 2 to add, 0 to change, 2 to destroy."],
+      ctxKey: ["team[\"dev-shared\"] will be destroyed", "is not in configuration", "warehouse[\"dev-shared\"] will be created", "4 to add, 0 to change, 4 to destroy"], // (D146) the words the lines turn on, in sight at 390x690
+      lead: "A teammate's module release, `2.0.0`, renames the warehouses' resource from `team` to `warehouse`. Your runbook branch asks for `~> 2.0`, and your branch's plan says:",
+      // (D166) the capture's stand-in provider shows each permission "updated in-place" (2 to add, 2 to change,
+      // 2 to destroy: plan-module-rename.txt 10-22 and 210). The real provider makes every object id of
+      // databricks_permissions, sql_endpoint_id among them, ForceNew (permissions/resource_permissions.go), so a
+      // new warehouse id replaces each permission: the counts and the permission's line as a real plan prints them
+      src: "your branch's plan · __DECK_ENV_DEV__'s service stack · shortened, counted as the real provider plans it",
+      ctx: ["# …team[\"dev-shared\"] will be destroyed", "# (because …team is not in configuration)", "# …warehouse[\"dev-shared\"] will be created", "# …warehouse_users[\"dev-shared\"] must be replaced", "Plan: 4 to add, 0 to change, 4 to destroy."],
       q: "What should the release have had, to prevent this?", options: ["A higher version number", "A new entry for each one", "A `moved` block"], answer: 2,
       sub: ["the number says how big a change is", "one more line in each warehouses file", "tells Terraform the old name's new name"],
       clue: "Terraform knows each warehouse by its address. What tells it an address was renamed?", term: "release",
@@ -627,7 +669,7 @@
     // (D162) H37, in H30's place. H30 asked Monday's own case again (a runbook merge starts no run: merge.0,
     // merge.1, F9), so it is retired; the Spacelift layer gets a case of its own (a new case, level 3): a
     // run Queued behind the stack it follows. The service stack depends on its environment's foundation
-    // stack (example/admin-wrapper/stacks.tf 78-86), and dev's foundation stack waits for a Confirm
+    // stack (example/admin-wrapper/stacks.tf 80-89; D165: the one dependency the template declares), and dev's foundation stack waits for a Confirm
     // (admin-wrapper/config/environments/dev.yml 16-17); the codex note lit at job.2 says a service stack's
     // run shows Queued while one on its foundation stack is still going (D161)
     // (D163) level 2: the codex note lit at job.2 says this case; T10 is its Normal form
@@ -664,7 +706,7 @@
     { id: "F13", level: 2, cat: "How it connects", final: true,
       lead: "A team asks for a warehouse option that no code knows yet. It needs a line in their entry, runbook code that reads it, and module code that accepts it.",
       q: "Which repo changes first, and which next?", options: ["Module, then runbook", "Runbook, then module", "Config, then runbook"], answer: 0,
-      why: "Each change must exist before the next one uses it: runbook code uses the module at a version, and an entry uses the runbook code. So module, runbook, then the entry.", clue: "What is used must exist first. Which of the three repos uses neither of the other two?", term: "order", replay: ["job.2", "job.12"] },
+      why: "Each change must exist before the next one uses it: runbook code takes a release of the module, and an entry uses the runbook code. So module, runbook, then the entry.", clue: "What is used must exist first. Which of the three repos uses neither of the other two?", term: "order", replay: ["job.2", "job.12"] },
     // (D107) in F8's place: how far a runbook change reaches, through a default (config.tf's
     // `try(w.max_clusters, 1)`: every environment's stacks copy the same code in)
     // (D111) the changed line: example/runbook-repo/stack-types/databricks-service/config.tf line 35,
@@ -691,7 +733,7 @@
     // (D162) F14, in F9's place. F9 asked merge.0's own case again (a runbook merge starts no run, taught at
     // job.11, merge.0 and merge.1), so it is retired; Spacelift, the team's biggest gap, gets a case the
     // story never shows (a new case, level 3): a stack with autodeploy on. The stacks' template turns it on
-    // for the foundation layer (example/admin-wrapper/config/templates/databricks.yml 14; stacks.tf 21-23),
+    // for the foundation layer (example/admin-wrapper/config/templates/databricks.yml 27; stacks.tf 23-25),
     // and only dev's own settings turn it off (config/environments/dev.yml 16-17): a tracked run there
     // applies straight after its plan, with no Confirm (Spacelift, "Stack settings": autodeploy). So the
     // proposed run's plan, before the merge, is the last one a person reads
@@ -712,15 +754,16 @@
       q: "Which check can stop the destroy?", options: ["The config check, run again", "Drift detection, that night", "A person reading the plan"], answer: 2,
       sub: ["reads each key in the YAML files", "finds changes made outside the files", "sees what the change would do"],
       why: "The config check tests how a change is written; drift detection finds changes made outside the files. Only a person reading the plan sees what this change does.", clue: "Is the destroy written in a file, or only in the plan?", term: "the safety net", replay: ["path.4", "rename.0"] },
-    // (D163) the story's own option and person: the `data-science` entry's 3, Harry's ask (job.12), not a
-    // second team with another value
+    // (D163) the story's own option and person: the `data-science` entry's 3, the data scientist's ask (job.12),
+    // not a second team with another value. (D164) "the data scientist" in the name's place took the lead to
+    // 182 of 170: a semicolon and "but needs a sign-off" keep it to 167, with its gloss of a change request
     // (D162) its premise made true: it asked about `min_clusters: 2`, a key no code reads (example/runbook-
     // repo/stack-types/databricks-service/config.tf 33-36), so the config check would refuse it and it could
-    // never "work in UAT". The key is `max_clusters`, which the runbook code reads and module v0.3.0 accepts
+    // never "work in UAT". The key is `max_clusters`, which the runbook code reads and module 1.1.0 accepts
     // (1 to 4), as chapter 2 made it. What is asked, the choices, their order and the right one are as they
     // were, so a stored pick means the same: the id stays
     { id: "F2", level: 2, cat: "Where a change goes", final: true,
-      lead: "The `data-science` entry's `max_clusters: 3` works in UAT, and Harry wants it in prod. Prod runs the same runbook code; a prod change needs a sign-off: a change request.",
+      lead: "The `data-science` entry's `max_clusters: 3` works in UAT; the data scientist wants it in prod. Prod runs the same runbook code but needs a sign-off: a change request.",
       q: "What gets `max_clusters: 3` into prod?", options: ["Trigger prod's stack", "Add it to prod's entry", "Nothing: the code is in prod"], answer: 1,
       why: "The code is already in prod, but prod's entry needs the line `max_clusters: 3`: open its pull request and a change request. DevOps merges it and confirms its run.", clue: "Prod has its own folder. What is not in it yet?", term: "environment", replay: ["job.11", "job.13"] },
     // the final check's Hard: the same five skills, in cases with less help
@@ -740,10 +783,10 @@
     // line with `try` was the answer before. The answer, its place and the other lines' places are as
     // they were (a stored pick means the same line), so the id is kept
     { id: "H22", level: 3, hard: true, final: true, spot: true, cat: "How it connects", src: "runbook code · config.tf, after a tidy-up (an illustration)",
-      key: ["w.size", "try(w.auto_stop_mins, 10)", "try(w.max_clusters, 2)", "local.team_names[dirname(f)]"], // (D146) the words each line turns on, in sight at 390x690
+      key: ["w.cluster_size", "try(w.auto_stop_mins, 10)", "try(w.max_clusters, 2)", "local.team_names[dirname(f)]"], // (D146) the words each line turns on, in sight at 390x690
       lead: "A teammate tidied the runbook code; `try(w.x, d)` is an entry's x, or d if it has none. Before, every entry set `auto_stop_mins`, and the `max_clusters` default was 1.",
       q: "Tap the line that changes warehouses in every environment.",
-      options: ["size           = w.size", "auto_stop_mins = try(w.auto_stop_mins, 10)", "max_clusters   = try(w.max_clusters, 2)", "team           = local.team_names[dirname(f)]"], answer: 2,
+      options: ["cluster_size   = w.cluster_size", "auto_stop_mins = try(w.auto_stop_mins, 10)", "max_clusters   = try(w.max_clusters, 2)", "team           = local.team_names[dirname(f)]"], answer: 2,
       clue: "A default reaches only entries that don't set the key. Which key do most entries not set?", term: "default",
       why: "Every entry sets `auto_stop_mins`, so its default of 10 changes nothing. An entry with no `max_clusters` gets 2, not 1, in every environment: ask for 1 before the merge.", replay: ["job.9", "job.11"] },
     { id: "H24", level: 3, hard: true, final: true, spot: true, cat: "Reading a plan", src: "plan · prod's service stack (an illustration)",
@@ -823,6 +866,10 @@
     // APPLY_TAG stay with the owner group", the admin group). The lines are Terraform's own, printed by an
     // offline probe with the provider 1.141.0 and a mocked provider (FACTS-R8 22.4). Databricks: `MANAGE`
     // lets a principal manage privileges on the object
+    // (D165) the example now has the warehouse's own permission: the module's warehouses file declares
+    // databricks_permissions.warehouse_users beside each warehouse (example/module-repo/warehouses.tf 25-37,
+    // `CAN_USE` for `var.user_group`), so H1's and H34's premise (an access list on a warehouse) is real again.
+    // This question is unchanged; which one the card asks is the next chunk's (REAL-SHAPE-HANDOVER.md)
     { id: "H36", level: 3, hard: true, spot: true, cat: "Reading a plan", src: "their branch's plan · __DECK_ENV_DEV__'s service stack (an illustration)",
       key: ["catalog_users will be updated in-place", "~ privileges = [", "+ \"MANAGE\",", "(2 unchanged elements hidden)", "0 to destroy"], // (D146) the words each line turns on, in sight at 390x690
       lead: "A teammate's runbook pull request edits the rights `dbx-dev-users` has on __DECK_ENV_DEV__'s catalog, a list in `main.tf`. Their branch's plan shows these lines.",
@@ -840,45 +887,63 @@
     // job.13 did). A case that did not happen in the story says "Say it went another way". A choice's
     // second line says what that stage looks at, never how the case went (T5's way), so no case answers
     // itself. T8 is Normal's too: chapter 2's route.
-    // (D140) They stand on Sam's ticket card now, so they speak of Sam's ticket, the one about to be done
-    // (the `reports` entry, `dev-reports`): the card and the panel are one ticket. T6 is a case that did
-    // not happen ("Say it went another way"): it named Sam's own entry and said its plan destroys
-    // `dev-shared`, which ticket.4's plan (`1 to add`) then contradicts
+    // (D140) They stand on the reports team's ticket card now, so they speak of that ticket, the one about to
+    // be done (the `reports` entry, `dev-reports`): the card and the panel are one ticket. T6 is a case that
+    // did not happen ("Say it went another way"): it named the reports team's own entry and said its plan
+    // destroys `dev-shared`, which ticket.4's plan (`1 to add`) then contradicts. (D164) The person who asks
+    // has no name: "someone from the reports team" on the card, then "the reports team"
     { id: "T1", level: 2, kind: "order", cat: "Where a change goes",
-      lead: "Sam's ticket asks for a `reports` entry, which becomes the warehouse `dev-reports`. Here are the stages a new entry meets, shuffled.",
+      lead: "The reports team's ticket asks for a `reports` entry, which becomes the warehouse `dev-reports`. Here are the stages a new entry meets, shuffled.",
       q: "Put the stages in the order a new entry meets them.",
       options: ["The ticket", "A branch and the entry", "The config check", "The proposed run's plan", "A teammate's review", "The merge", "Confirm", "The warehouse's own page"], answer: 0, show: [4, 2, 7, 0, 5, 1, 6, 3],
-      sub: ["Sam asks for a warehouse for reports", "`reports` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?"],
+      sub: ["the reports team asks for a warehouse", "`reports` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?"],
       clue: "Which comes before anything is planned? And nothing real changes before Confirm.", term: "tracked run",
       why: "A change is written, checked, planned and reviewed before it merges, and only the Confirm after the tracked run's plan changes Databricks. The page shows it really did.", replay: ["path.3", "path.4", "path.6", "path.7", "job.13"] },
     { id: "T2", level: 2, kind: "order", hard: true, cat: "Where a change goes",
-      lead: "Sam's ticket asks for a `reports` entry, which becomes the warehouse `dev-reports`. Here are the stages a new entry meets, and one after, shuffled.",
+      lead: "The reports team's ticket asks for a `reports` entry, which becomes the warehouse `dev-reports`. Here are the stages a new entry meets, and one after, shuffled.",
       q: "Put the stages in the order a new entry meets them.",
       options: ["The ticket", "A branch and the entry", "The config check", "The proposed run's plan", "A teammate's review", "The merge", "Confirm", "The warehouse's own page", "Drift detection"], answer: 0, show: [8, 4, 2, 7, 0, 5, 1, 6, 3],
-      sub: ["Sam asks for a warehouse for reports", "`reports` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?", "later, on a schedule: finds UI changes"],
+      sub: ["the reports team asks for a warehouse", "`reports` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?", "later, on a schedule: finds UI changes"],
       clue: "Which comes before anything is planned? And what keeps watching once it's made?", term: "drift",
       why: "A change is written, checked, planned and reviewed before it merges; only Confirm changes Databricks. Then drift detection checks that nobody changes it in the UI.", replay: ["path.4", "path.7", "manual.1"] },
     { id: "T3", level: 1, kind: "order", hard: true, cat: "How it connects",
       lead: "In chapter 2, `max_clusters` went through all three repos. Here are its stages, shuffled.",
       q: "Put the stages in the order `max_clusters` met them.",
-      options: ["Module: accept and set it", "terraform test", "The module's release", "Runbook: default, version", "Your branch's plan", "Merge, then start a run", "The entry asks for 3", "The warehouse's own page"], answer: 0, show: [6, 1, 3, 7, 0, 4, 2, 5],
-      sub: ["the input, its rule, the provider's setting", "the module's tests, on a stand-in", "a version tag, `v0.3.0`: nothing changes", "a default of 1; `?ref=` moved to `v0.3.0`", "before the merge: expect `No changes`", "a runbook merge starts no run by itself", "`max_clusters: 3` in `data-science`", "in Databricks: Scaling says max 3"],
+      options: ["Module: accept and set it", "terraform test", "The module's release", "Runbook: read it, default", "Your branch's plan", "Merge, then start a run", "The entry asks for 3", "The warehouse's own page"], answer: 0, show: [6, 1, 3, 7, 0, 4, 2, 5],
+      sub: ["the input, its rule, the provider's setting", "the module's tests, on a stand-in", "published as `1.1.0`: each stack takes it", "a default of 1; its range takes `1.1.0`", "before the merge: expect `No changes`", "a runbook merge starts no run by itself", "`max_clusters: 3` in `data-science`", "in Databricks: Scaling says max 3"],
       clue: "Nothing can ask for `max_clusters` before the module accepts it and is released.", term: "version tag",
       why: "Each repo accepts `max_clusters` before the next one uses it: the module, then the runbook code that calls it, then the entry. Nothing changes until the entry asks for 3.", replay: ["job.5", "job.8", "job.9", "job.12"] },
+    // (D167) NEW: a setting's path as a named skill (WORKPLACE.md, third batch: trace a setting from the YAML to the
+    // exact provider resource; it shows where to make a change, and why a Databricks feature is not yet in the
+    // config). The places `max_clusters` went through, as the example has them: the entry's line (warehouses.yml),
+    // the config check (check_config.py reads the names the code reads), config.tf line 35, main.tf's module call
+    // (`warehouses = local.warehouses`), the module's variables.tf (the input and its rule) and warehouses.tf
+    // (`max_num_clusters = each.value.max_clusters`), the provider's `databricks_sql_endpoint`, the warehouse's page.
+    // In the order the codex word "a setting's path" (job.2) gives them; level 2, the story's own option
+    // (D168) its own head and words (33-check.js: head, item, pool), so it never reads as the stages task again, and the
+    // lead says how it differs: the order the value travels, not the order you changed the repos (T3's)
+    { id: "T11", level: 2, kind: "order", cat: "How it connects", head: "A SETTING'S PATH", item: "place", pool: "Places to put in order",
+      lead: "In chapter 2, the `data-science` entry's `max_clusters: 3` became `max_num_clusters`. Order the places by how the value travels, not by when you changed them.",
+      q: "Put the setting's path in order, from the YAML to Databricks.",
+      options: ["The entry's line", "The config check", "Runbook code reads it", "Runbook code passes it", "The module's input", "The module's warehouse", "The provider", "The warehouse's own page"], answer: 0, show: [5, 2, 7, 0, 3, 6, 1, 4],
+      sub: ["`max_clusters: 3` in `data-science`", "is `max_clusters` a key the code reads?", "`try(w.max_clusters, 1)` in `__DECK_FILE_PARSING__`", "`main.tf` hands the warehouses to the module", "its input in `__DECK_FILE_MODULE_INPUTS__`, with a rule", "`__DECK_FILE_MODULE_WAREHOUSES__` sets `max_num_clusters`", "sends it for `databricks_sql_endpoint`", "in Databricks: Scaling says max 3"],
+      clue: "Start where a team writes YAML, and end where Databricks shows it.", term: "a setting's path",
+      // (D168) the codex word's list, the config check among it
+      why: "The entry is checked by the config check, read and passed on by the runbook code, set by the module, and sent by the provider. Walk it to find where a setting belongs.", replay: ["job.2", "job.5", "job.9"] },
     { id: "T4", level: 2, kind: "sort", cat: "Runs and confirming",
       lead: "These are the stages a new entry like `reports` meets, in order. Most of them only read, check or report.",
       q: "Tap each stage that changes the real warehouse.",
       options: ["The ticket", "A branch and the entry", "The config check", "The proposed run's plan", "A teammate's review", "The merge", "Confirm", "The warehouse's own page"], answer: 6,
-      sub: ["Sam asks for a warehouse for reports", "`reports` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?"],
+      sub: ["the reports team asks for a warehouse", "`reports` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?"],
       clue: "Plans, checks and reviews only read. Which stage acts on Databricks?", term: "Confirm and Discard",
       why: "Only the apply after Confirm changes Databricks; plans, checks and reviews only read or report. So a slip caught before Confirm costs nothing.", replay: ["path.6", "path.7"] },
     // (D162) T5 (a misspelt `max_cluster`: which stage stops it) is retired: it asked C2.9's case again
     // word for word, and C2.9 stays. T8 (a setting lost at the module's version) too: H29 asks it, and stays.
     // (D163) T10 in T9's place. T9 asked D4's case (a run Queued behind an Unconfirmed run on its own stack),
-    // which the codex's Queued row also states, and it put a what-if on Sam's `reports` merge before the
+    // which the codex's Queued row also states, and it put a what-if on the reports team's `reports` merge before the
     // learner writes that entry. T10 is H37's case in Normal, on the story's own option (as T7): a run Queued
     // with no run ahead of it on its own stack, held by dev's foundation stack, which the service stack runs
-    // after (example/admin-wrapper/stacks.tf 78-86; the codex note lit at job.2). Level 2, as H37: the note
+    // after (example/admin-wrapper/stacks.tf 80-89; the codex note lit at job.2). Level 2, as H37: the note
     // says it. Said as a case that did not happen (D130)
     { id: "T10", level: 2, cat: "Runs and confirming",
       lead: "Say it went another way: you merged `max_clusters: 3` in the `data-science` entry, and its run on __DECK_ENV_DEV__'s service stack has said Queued all morning, with no run ahead.",
@@ -967,6 +1032,24 @@
         taughtLater: { "in what order": "Plain English, which comes first; job.12 teaches order, the rule behind it" },
         a: "A team's entry goes in the __DECK_REPO_CONFIG_TITLE__. A new option starts in the module, then the runbook code, then the entry.",
         go: [{ page: "how it connects" }, { step: "job.2", say: "Where a warehouse option lives" }] },
+      // (D167) a setting's path as a named skill (WORKPLACE.md, third batch): trace a setting from the YAML to the exact
+      // provider resource; it shows where a change belongs, and why a Databricks setting is not in the YAML yet.
+      // Practice has it too: Trace the change's T11
+      { q: "Where does a setting go, from the YAML to Databricks?", at: "job.5",
+        // (D168) the codex word's list, the config check and Databricks among it (one list everywhere)
+        a: "Trace it: the entry, the config check, the runbook code, the module's input and resource, the provider, Databricks. It shows where a change belongs.",
+        go: [{ step: "job.2", say: "Where a warehouse option lives" }, { practice: "trace-the-change" }] },
+      // (D167) blast radius: other teams use the same runbook code and module. (D168) lit at job.10, where the word is
+      // now taught (job.8 held seven new words), with a link to it
+      { q: "Who else could my change reach?", at: "job.10",
+        a: "An entry reaches its own environment. A runbook merge or a module release reaches every team that uses them: its blast radius.",
+        go: [{ page: "how it connects" }, { step: "job.10", say: "Plan your branch: other teams too" }] },
+      // (D167) resilient, with a range: a fix as a new release (each range takes it), or the exact version that worked
+      // (main.tf 128); Spacelift's module registry: "Versions marked as bad cannot be downloaded or used by new
+      // consumers" (FACTS-R8 24.2). Said as that registry's feature, not every team's
+      { q: "A module release went wrong: how do I go back?", at: "job.8",
+        a: "Publish a fixed version, which each range takes next run, or ask for exactly the version that worked. Spacelift's registry can also mark it bad.",
+        go: [{ step: "job.8", say: "The module's release" }] },
       // (D156) after the repo, the file: the page planted with this one, at path.3
       { q: "What does each file in a repo hold?", at: "path.3",
         a: "Each file holds one part of the repo, and its name usually says which. The codex page lists the three repos' files, with a line on each.",
@@ -974,8 +1057,9 @@
       // (D158) easy to use: the environment folder's README has the keys and their values in a table, for
       // people (example/config-repo/environments/dev/README.md, "What a warehouse entry may say"); its link
       // opens the README's row in What's in each repo, which shows that table
+      // (D167) path.3's three checks, in order: keys the code reads, values the rules allow, then what will change
       { q: "Is my entry right?", at: "path.3",
-        a: "Copy an entry that works, look up its keys and their rules (your environment folder's `README.md` has a table), then run the config check yourself.",
+        a: "Copy an entry that works, then check its keys with the config check, its values against the rules (the folder's `README.md`), and what will change.",
         taughtLater: { rules: "Plain English here, as on path.3, whose screen shows the two rules in their own words; job.5 teaches the word", "run the config check": "To run a check is to start it, plain English. A run on a stack, the noun, is taught at path.5" },
         go: [{ step: "path.3" }, { file: "config.readme", say: "The README's table of keys" }] },
       // (D158) the owner, 2026-12-05, at path.3's command: "Where is this script coming from? What's it doing?"
@@ -988,7 +1072,7 @@
       // (D158) what makes a key required, once a default is written in the runbook code (job.9: try(w.max_clusters,
       // 1)); check_config.py: a key read inside try(...) has a default, every other key is required
       { q: "Which keys must an entry have?", at: "job.9",
-        a: "The runbook code gives some keys a default. A key with none, like `size`, is required: the config check fails an entry without it.",
+        a: "The runbook code gives some keys a default. A key with none, like `cluster_size`, is required: the config check fails an entry without it.",
         go: [{ step: "job.9" }] },
       // (path.6's word: "what Terraform would add, change or destroy; its summary line counts them").
       // (D134) a `#` line names each thing, as H16 and H20 teach; the lines under it are its settings
@@ -1052,14 +1136,16 @@
   // pointed at your branch (each stack has its own `RUNBOOK_REF`, changed and changed back) ----
   Deck.teamCheck = {
     at: "ticket.8",
-    lead: "Every team sets these up its own way, and this deck can't know yours. Ask a teammate, starting with the first five.",
+    // (D167) and the example is a smaller version of a real setup (WORKPLACE.md: so nobody assumes its paths, keys and scripts)
+    lead: "This deck's example is a smaller version of a real setup, and each team sets these up its own way. Ask a teammate these.",
     groups: [
       { title: "Ask in your first week", rows: [
         { from: "path.7", t: "Ask which of your stacks have autodeploy on, because on those a merge applies at once with no Confirm, so the pull request's plan is the last one a person reads." },
         { from: "merge.1", t: "Ask who starts and confirms UAT's and prod's runs after a runbook merge, and whether that merge needs its own change request, since it reaches prod at prod's next run." },
         { from: "job.10", t: "Ask how your team points one stack at your branch, and who changes it back, because while that stack's `RUNBOOK_REF` names your branch, a teammate's run of it uses your branch too." },
         // (D149) "a version range", which no step explains, said as what it does
-        { from: "job.8", t: "Ask whether your runbook code names the module by one exact tag nobody can move, because a branch, a moved tag or a range that allows newer versions sends new code to every environment's next run." },
+        // (D166) the deck's own example is a range (job.8): the question is which one your code uses
+        { from: "job.8", t: "Ask whether your runbook code takes the module by a range, like `~> 1.0`, or by one exact version, because with a range each new release reaches every environment at its next run." },
         { from: "manual.1", t: "Ask where your team reads the Databricks audit log and whether you can open it, because people who are not admins need access first, and you want it before you are on call." },
       ] },
       { title: "Runs and checks", rows: [
@@ -1083,6 +1169,14 @@
         { from: "manual.0", t: "Ask whether a warehouse's access is set in code, and who holds `CAN_MANAGE`, the right to change its settings and access, because they, its owner and workspace admins can change it in the UI." },
         { t: "Ask who grants a team the right to read tables, because `CAN_USE` only lets a team run queries on a warehouse, and reading a table is a separate grant." },
         { from: "path.8", t: "Ask how your team brings a warehouse made in the UI into Terraform's record, because runbook code that does it reaches every environment, and the first plan changes what the entry gets wrong." },
+      ] },
+      // (D167) the shared code and the teams that use it (WORKPLACE.md: about a dozen teams' config repos share one
+      // runbook repo and the modules; the runbook validates as well as the module; whether every environment runs the
+      // same runbook code is not known of the real setup, so the example's way is said as the example's)
+      { title: "Shared code and other teams", rows: [
+        { from: "job.10", t: "Ask which teams' config repos use your runbook code and modules, because a runbook merge reaches all of them, and a module release each one whose range takes it." },
+        { from: "path.3", t: "Ask what your runbook's validations file checks and whether its rules match the module's, because rules that disagree fail a plan where nobody expects it." },
+        { from: "path.5", t: "Ask which runbook code each environment's stacks copy in, because here every stack copies `__DECK_BRANCH__`'s, and your team may keep prod on an older version." },
       ] },
       // (D156) a file's name is a team's choice (What's in each repo, "How the files get their names"); its
       // link, path.3, where you look an entry's keys up in the file that reads the entries
@@ -1129,7 +1223,8 @@
     entry: "For an entry like your own: you consider its environment and cost, you run the config check and read the plan, and a pull request can undo it.",
     rows: [
       { name: "Considered", short: "what it changes and what it costs",
-        t: "You know what it changes, in which environments, and what it costs: each extra cluster is billed.",
+        // (D167) and for which teams: other teams' stacks use the same code (job.8's card, blast radius)
+        t: "You know what it changes, for which teams and environments, and what it costs: each extra cluster is billed.",
         go: { at: "job.8", say: "How far a change reaches" } },
       { name: "Designed", short: "older entries keep working as today",
         t: "Older entries keep working: an entry with no `max_clusters` keeps 1 cluster, as today.",
@@ -1142,7 +1237,11 @@
         t: "A slip, such as 40 clusters, is refused, with a message that says what to fix.",
         go: { at: "job.5", say: "A rule: 1 to 4 clusters" } },
       { name: "Resilient", short: "there is a way back if it goes wrong",
-        t: "If something goes wrong, there is a way back: a pull request that puts the old version back.",
+        // (D167) with a range: revert the runbook change, publish a fixed release that the range then takes, or ask for
+        // exactly the version that worked (main.tf 128: "Rolling back: ask for the exact version that worked"). Spacelift's
+        // registry can also mark a version bad, so new consumers cannot download it (its module registry page; FACTS-R8 24):
+        // Look it up's row says so, as a registry's own feature
+        t: "If something goes wrong, there is a way back: revert it, publish a fixed version, or ask for exactly the version that worked.",
         go: { at: "job.11", say: "The way back" } },
       { name: "Easy to use, work with and maintain", short: "a team writes one line",
         t: "A team writes only `max_clusters: 3`, and the next person can read what each change did, and why.",
@@ -1230,8 +1329,9 @@
       catches: "What a second reader sees in the change and its preview",
       cant: "Catch a line nobody reads: a missed destroy still merges" },
     { name: "Your branch's plan", at: "job.10",
-      catches: "What your runbook code, and a moved module version, change in __DECK_ENV_DEV__",
-      cant: "Show UAT's or prod's changes: read their next plans too" },
+      catches: "What your runbook code, and the module release it takes, change in __DECK_ENV_DEV__",
+      // (D167) nor other teams' stacks, which the same runbook code reaches (blast radius, job.8)
+      cant: "Show other environments' or teams' changes: read their plans too" },
     { name: "Confirm", at: "path.7",
       catches: "Anything a person sees in the plan, before it applies",
       cant: "Help if nobody reads: it is only as good as the reading" },
@@ -1273,15 +1373,40 @@
         holds: "The code every environment runs: it reads each entry and hands it on.",
         read: "Each run copies in its code on `__DECK_BRANCH__`; no stack watches it." },
       { name: "__DECK_REPO_MODULE_TITLE__",
-        holds: "The code that makes each warehouse, and the rules for its values.",
+        // (D167) "its own rules": the runbook repo checks values too (validations.tf), and the module checks again
+        holds: "The code that makes each warehouse, and its own rules for the values.",
         taughtLater: { rules: "Plain English here, as on path.3, whose screen shows the two rules in their own words; job.5 teaches the word" },
-        read: "The runbook code, at the version it asks for: a fixed copy." },
+        read: "The runbook code, at the version it asks for." },
+    ],
+    // (D167) the four roles, as the owner's assistant put them (WORKPLACE.md, third batch: provider resources are what
+    // Terraform can manage; modules put related resources behind a reusable interface; the runbook carries the team's
+    // conventions and runs things; the config repos give each environment its values, so teams don't write Terraform),
+    // in plain sentences, from the YAML down, each lit where the story teaches its part: the config repo and the
+    // runbook code at path.5 (the page's own step), the module at job.2, the provider and its resource at job.3
+    roles: [
+      // (D168) one config repo is met by path.5: the sales team's own is told at job.10
+      { what: "The config repo", at: "path.5", t: "Gives each environment its values, so a team writes YAML, not Terraform." },
+      { what: "The runbook code", at: "path.5", t: "Carries your team's ways: it reads each entry, fills in what it does not set, and hands it on." },
+      { what: "A module", at: "job.2", t: "Puts things made together, like a warehouse and who may use it, in one folder other code reuses." },
+      { what: "The provider", at: "job.3", t: "Its resources are what Terraform can manage, such as `databricks_sql_endpoint`." },
+    ],
+    // (D167) an environment's stacks, each in one plain sentence where the story first needs them (job.2, where the
+    // foundation stack is taught; WORKPLACE.md, second batch): the account stack has a lifecycle of its own, and the one
+    // declared dependency is foundation → service (example/admin-wrapper/stacks.tf 80-97), so the three never run as one chain
+    stacks: [
+      { what: "The account stack", at: "job.2", t: "Makes the environment's groups of people, in runs of its own: no stack is set to wait for it." },
+      { what: "The foundation stack", at: "job.2", t: "Makes the workspace itself, in Azure." },
+      { what: "The service stack", at: "job.2", t: "Makes what is inside the workspace, such as warehouses, and runs after the foundation stack." },
     ],
     reach: [
       { what: "A config entry", at: "path.6", t: "Reaches one environment: the one whose folder it is in.",
         taughtLater: { reaches: "The plain verb, gets to; job.8 teaches reach, how far a change goes, where all three rows are lit" } },
       { what: "A runbook merge", at: "job.8", t: "Reaches every environment, at its next run, prod too." },
-      { what: "A module release", at: "job.8", t: "Reaches no one until the runbook code asks for it; then each environment at its next run." },
+      { what: "A module release", at: "job.8", t: "Reaches each environment whose range takes it, at its next run." },
+      // (D167) the teams row: other teams' config repos are their own, the runbook code and the module are shared.
+      // (D168) some teams, named by one: the story's other teams (data science, reports) use your config repo. Lit at
+      // job.10, where blast radius is taught
+      { what: "Some teams", at: "job.10", t: "Sales, for one, keeps its own config repo; a runbook merge or a module release reaches it too." },
     ],
   };
 
@@ -1349,6 +1474,12 @@
         { id: "runbook.outputs", f: "outputs.tf", d: 1, at: "job.9",
           t: "What this code hands back after a run, such as each warehouse's id." },
         // (versions.tf: required_version, required_providers, the empty azurerm backend, the two provider blocks)
+        // (D166) validations.tf (D165): the runbook's own checks of each entry, before the module's call
+        // (D167) lit at path.3, whose screen now shows its list of sizes beside the module's rule: the second of the
+        // three checks, values, is both repos', on purpose (validations.tf 1-7)
+        // (D168) and why both: this one's message names your file and entry; the module guards its input from any code
+        { id: "runbook.validations", f: "validations.tf", d: 1, at: "path.3",
+          t: "Its own checks of each entry, so a message names your file and entry. The __DECK_REPO_MODULE_TITLE__ checks again, for any code." },
         { id: "runbook.versions", f: "versions.tf", d: 1, at: "job.9",
           t: "Which Terraform and provider versions it needs, where its state is kept, and which Databricks the provider talks to." },
         { id: "runbook.tests", f: "tests/", d: 1, at: "job.9",
@@ -1356,13 +1487,16 @@
         // (network.tf, storage.tf, workspace.tf: named as the style guide's own examples are)
         { id: "runbook.foundation", f: "stack-types/databricks-foundation/", d: 0, at: "job.2",
           t: "The foundation stack's code, which makes the workspace itself, in files named for what they make, such as `network.tf`." },
+        // (D166) the account layer (D165): the environment's account groups, on a lifecycle of their own
+        { id: "runbook.account", f: "stack-types/databricks-account/", d: 0, at: "job.2",
+          t: "The account stack's code, which makes the environment's groups of people, in a run of its own." },
       ] },
       { name: "__DECK_REPO_MODULE_TITLE__", rows: [
         { id: "module.variables", f: "__DECK_FILE_MODULE_INPUTS__", d: 0, at: "path.3", link: true,
           taughtLater: { rules: "Plain English here, as on path.3, whose screen shows the two rules in their own words; job.5 teaches the word" },
           t: "The values this code accepts and the rules for them, so this one file says what an entry may ask for." },
         { id: "module.warehouses", f: "__DECK_FILE_MODULE_WAREHOUSES__", d: 0, at: "path.5", link: true,
-          t: "The warehouses this code makes, one for each entry, each setting under the name Databricks uses for it." },
+          t: "The warehouses this code makes, one for each entry, each setting under the name Databricks uses for it, and who may use each one." },
         // (policy.tf: the single-node compute policy and who may use it)
         { id: "module.policy", f: "policy.tf", d: 0, at: "job.2",
           t: "A compute policy, which limits the clusters people start for themselves. It is not about warehouses, so it has a file of its own." },
@@ -1420,6 +1554,13 @@
         // locals.tf (environment x layer = one stack, from config/templates/databricks.yml), stacks.tf 5
         { id: "admin", at: "path.5", name: "The admin stack",
           t: "The stacks are made by code too: the admin stack's runs make each environment's stacks from one template, a file listing the stacks every environment gets." },
+        // (D167) an environment's stacks and the one declared dependency (admin-wrapper/config/templates/databricks.yml:
+        // account, foundation and service layers; stacks.tf 80-97: spacelift_stack_dependency, service on foundation, and
+        // none for the account layer). Lit at job.2, where the foundation stack is taught; WORKPLACE.md: never one chain
+        { id: "layers", at: "job.2", name: "An environment's stacks",
+          t: "Each environment has three: the account stack makes its groups of people, the foundation stack its workspace, and the service stack what is inside it." },
+        { id: "after", at: "job.2", name: "One runs after another",
+          t: "Spacelift is told one thing about them: the service stack runs after the foundation stack. The account stack runs on its own, so the three never run as one chain." },
         // stacks.tf 21-23 and the template (foundation true, service false); dev.yml turns foundation off
         { id: "autodeploy", at: "path.7", name: "Autodeploy",
           t: "Autodeploy is a setting: with it on, a tracked run applies straight after its plan, with no Confirm. __DECK_ENV_DEV_CAP__'s stacks have it off, so a plan with changes waits there for a Confirm." },
@@ -1442,9 +1583,10 @@
         // job.11's headline: "Your runbook merge starts no run, so you start one." (merge.0 asks it). (D161)
         // lit at job.11, the step that says it (job.10's note is about pull requests), and each repo as far as
         // it is true: a module merge reaches no stack until the runbook code asks for its tag (job.8's note:
-        // the runbook code still asks for v0.2.1, so a Trigger then plans no changes)
+        // the runbook code still asks for v0.2.1, so a Trigger then plans no changes). (D165) A release reaches every
+        // stack whose range takes it, at its next run (content/captured-r8/init-after-module-release.txt)
         { id: "start-none", at: "job.11", name: "The runbook and module repos",
-          t: "A merge into the __DECK_REPO_RUNBOOK_TITLE__ starts no run, because no stack watches it, so someone presses Trigger. A merge into the __DECK_REPO_MODULE_TITLE__ reaches no stack until the runbook code asks for its version tag." },
+          t: "A merge into the __DECK_REPO_RUNBOOK_TITLE__ starts no run, because no stack watches it, so someone presses Trigger. A release of the __DECK_REPO_MODULE_TITLE__ reaches every stack whose range takes it, at its next run." },
         // Spacelift's drift detection: proposed runs on a cron schedule; with reconcile, a tracked run. The drift
         // word (manual.0) names it; manual.1 shows it at work
         { id: "start-drift", at: "manual.0", name: "Drift detection",
@@ -1615,9 +1757,14 @@
     before: [
       { at: "job.5", t: "Change the module, then the runbook code, before any entry asks for the option." },
       { at: "job.7", t: "Give a new option a rule and tests, so a bad value fails before its change merges." },
-      { at: "job.8", t: "Release the module: nothing changes until the runbook code moves its version." },
+      // (D166) no "minor version" (untaught), and the condition H29 teaches: only a stack whose range takes it
+      // (D167) backward compatible, the word job.8 teaches: a release the range takes by itself must change nothing
+      { at: "job.8", t: "Keep a release backward compatible: every stack whose range takes it gets it at its next run." },
       { at: "job.9", t: "Give a new option a default that changes nothing, so older entries keep working." },
-      { at: "job.10", t: "See your branch's plan before you merge the runbook code." },
+      // (D167) the owner's assistant (WORKPLACE.md): before a shared change merges, find who uses it, keep it backward
+      // compatible, and read plans for more than one team. job.10, where the caption names every team's environments
+      // (D168) what the learner can do: one branch's plan shows one stack (the Spacelift page's RUNBOOK_REF row)
+      { at: "job.10", t: "Find which teams use the runbook code: your plan shows one stack, so ask them to read theirs." },
       { at: "job.11", t: "After a runbook merge, start a run yourself and read every line." },
     ],
   };
@@ -1650,10 +1797,11 @@
       do: "Run the __DECK_REPO_MODULE_TITLE__'s tests: `terraform test`",
       how: "In the __DECK_REPO_MODULE_TITLE__, one case each: no `max_clusters` gives 1, a normal value (3) gives 3, the rule refuses 5." },
     { id: "release", test: "C2.10", at: "job.8",
-      do: "Release the module: a version tag, a CHANGELOG line",
+      do: "Release the module: a version, a CHANGELOG line",
       // (D158) maintain. (D159) what its CHANGELOG line really says (CHANGELOG.md 0.3.0: what was added, that an
       // entry with no max_clusters gets 1); that it reaches nothing until the runbook code asks is the version row's
-      how: "After its pull request merges. Its CHANGELOG line says what changed and what an entry with no `max_clusters` gets." },
+      // (D167) a range takes it by itself, so the number says it breaks nothing and the CHANGELOG line tells each team
+      how: "After its pull request merges, as `1.1.0`: it adds and breaks nothing. Its CHANGELOG line tells each team what changed." },
     { id: "branch", at: "job.9",
       do: "Make a branch in the __DECK_REPO_RUNBOOK_TITLE__",
       how: "The service stack's code reads the option, so its runbook change starts on a branch of its own." },
@@ -1666,10 +1814,10 @@
       do: "Read the option, with a default that changes nothing",
       how: "`try(w.max_clusters, 1)` in `__DECK_FILE_PARSING__`: an entry that doesn't set it keeps 1 cluster, as today." },
     { id: "version", test: "C2.10", at: "job.9",
-      do: "Move the module's version, in the same pull request",
+      do: "Check the module's range takes your release",
       // (D118) whose plan: the entry's, once an entry asks ("the plan says No changes" read as a failure
       // sign, two rows before No changes is what the run row tells you to expect)
-      how: "In `main.tf`, move `?ref=` to your release, or an entry's `max_clusters: 3` never arrives: its plan says `No changes`." },
+      how: "`~> 1.0` in `main.tf` takes any 1.x. A run before your release, or a range without it, drops `max_clusters: 3`." },
     { id: "pr", at: "job.10",
       do: "Open the runbook pull request",
       how: "Say what the option does and that the module's tests pass; a teammate reviews it. It gets no plan." },
@@ -1719,7 +1867,7 @@
   // Mission complete, once every row of the steps has been taught; `when`: what a row not open yet says,
   // in the story's own words; `opens`: what a tap opens (30-ui.js). Nothing in it counts, scores or times:
   // its state is said in words. A row not open yet is on show too (saying when it opens), so no `why`
-  // names what the story has not met yet (no Sam and no `reports` before Sam asks: D140). `name` and
+  // names what the story has not met yet (no reports team and no `reports` before it asks: D140). `name` and
   // `when` at most 48 characters, `why` at most 120 and one sentence, the lead at most 130 (the build checks).
   // (D143) The ticket's `when` says it opens to be done again: it is read for eight steps while the learner
   // is doing that very ticket, and "Opens once you finish your own ticket" read as if it were shut to them ----
@@ -1729,7 +1877,8 @@
       { id: "review-a-chapter", opens: "review", at: "job.0", when: "Opens after chapter 1", name: "Review a chapter",
         why: "Read a chapter's steps again when something is unclear." },
       { id: "trace-the-change", opens: "trace", at: "ticket.0", when: "Opens with your own ticket, after chapter 3", name: "Trace the change",
-        why: "Put a change's stages in order, so you know where to look first when one fails." },
+        // (D167) and a setting's path, from the YAML to Databricks (T11), a named skill (WORKPLACE.md, third batch)
+        why: "Put a change's stages and a setting's path in order, so you know where to look first." },
       { id: "a-ticket-of-your-own", opens: "ticket", at: "ticket.8", when: "Opens to do again once you finish it", name: "A ticket of your own",
         why: "Do a whole ticket yourself, with less help, before a real one: a new warehouse, from the ask to its page." },
       { id: "your-first-option", opens: "steps", at: "end.0", when: "Opens at Mission complete", name: "Your first option, for real: steps to tick off",
@@ -1982,7 +2131,7 @@
   const LOOK = {
     config: { hue: "#df9466", chip: "YAML", name: "__DECK_REPO_CONFIG_TITLE__", sub: "what each environment has" },
     code: { hue: "#a598e6", chip: "HCL", name: "__DECK_REPO_RUNBOOK_TITLE__", sub: "reads entries" },
-    module: { hue: "#8a7040", edge: "#b0955e", chip: "HCL · v0.2.1", name: "__DECK_REPO_MODULE_TITLE__", sub: "makes each warehouse" },
+    module: { hue: "#8a7040", edge: "#b0955e", chip: "HCL · 1.0.0", name: "__DECK_REPO_MODULE_TITLE__", sub: "makes each warehouse" },
     admin: { hue: "#8d8a9c", chip: "HCL · Rego", name: "__DECK_REPO_ADMIN_TITLE__", sub: "the admin stack's own code" },
   };
   // (the "?" colour key names the two identity hues: a repo's own look, not a meaning)
@@ -2104,7 +2253,8 @@
     // folded corner, its lines REAL YAML in block style (never braces): the entry's name, then its
     // settings, indented. A fourth line for job.12's added one and job.1's line that does nothing.
     // The old bars stay for Go deeper's form card (blueBar), which is not a config file ----
-    const TW = 0.98, TH = 0.74, TE = 0.068;
+    // (D165) TE was 0.068: the size key is `cluster_size` now, the provider's own name, and its row is the longest
+    const TW = 0.98, TH = 0.74, TE = 0.056;
     const tile = new THREE.Group();
     tile.name = "entry-tile";
     tile.add(quad(TW, TH, solidMat("#15141f", 0.97), 0, TH / 2, 0));
@@ -2117,7 +2267,7 @@
       tile.add(m);
       bars.push(m);
     });
-    const YAML = ["data-science:", "  size: 2X-Small", "  auto_stop_mins: 10", "  max_clusters: 3"];
+    const YAML = ["data-science:", "  cluster_size: 2X-Small", "  auto_stop_mins: 10", "  max_clusters: 3"];
     const rowY = [0.6, 0.45, 0.3, 0.15], rowX = -TW / 2 + 0.04;
     const rows = YAML.map((t, i) => textRow(tile, rowX, rowY[i], TE, i === 3 ? 15 : 13, i === 3).set(t));
     // (job.1) the line that does nothing is struck through as it greys (a thin rule across it)
@@ -2167,13 +2317,13 @@
     // phone what the code reads only (no tiny text) ----
     const KE = 0.064, KA = KE * 0.6, PW = 13 * KA + 0.06, PH = 0.125, KX = 0.05, ROWG = 0.07;
     const HCL = {
-      wide: { head: "for entry, w in yamldecode(…).warehouses :", size: "size = w.size", auto_stop_mins: "auto_stop_mins = w.auto_stop_mins",
+      wide: { head: "for entry, w in yamldecode(…).warehouses :", size: "cluster_size = w.cluster_size", auto_stop_mins: "auto_stop_mins = w.auto_stop_mins",
         fixed: "", note: "# no line reads max_clusters", max_clusters: "max_clusters = try(w.max_clusters, …)", W: KX + PW + ROWG + 42 * KA + 0.06, H: 0.84, y: [0.53, 0.35, 0.17], hy: 0.72 },
       // (a phone: each port with its line under it, so the card is narrow enough to stand beside the
       // entry; the empty slot's comment in its line's place)
-      phone: { head: null, size: "w.size", auto_stop_mins: "w.auto_stop_mins", fixed: "", note: "# not read yet", max_clusters: "w.max_clusters", W: KX + 20 * 0.055 * 0.6 + 0.09, H: 0.92, y: [0.84, 0.58, 0.32], under: 0.125, em: 0.055, noteDy: 0 },
+      phone: { head: null, size: "w.cluster_size", auto_stop_mins: "w.auto_stop_mins", fixed: "", note: "# not read yet", max_clusters: "w.max_clusters", W: KX + 20 * 0.055 * 0.6 + 0.09, H: 0.92, y: [0.84, 0.58, 0.32], under: 0.125, em: 0.055, noteDy: 0 },
     };
-    const SOCK = ["size", "auto_stop_mins", "max_clusters"], PORT = { size: "size", auto_stop_mins: "auto stop", max_clusters: "max clusters" };
+    const SOCK = ["size", "auto_stop_mins", "max_clusters"], PORT = { size: "cluster size", auto_stop_mins: "auto stop", max_clusters: "max clusters" };
     const card = new THREE.Group();
     card.name = "code-card";
     const variant = (vk) => {
@@ -2225,7 +2375,7 @@
     R.labels.socket = kit.label2d("new option · on your branch", { parent: card, at: [0, 0, 0], size: narrow ? 14 : 15, color: "fg", bg: "plate", valign: "top", offset: [0, 10] });
     R.labels.socket._base = "new option · on your branch";
     // (review N9; repo looks: the ports carry their names now, so these two are kept for `explore` only)
-    for (const [name, words] of [["size", "size"], ["auto_stop_mins", "auto stop"]]) {
+    for (const [name, words] of [["size", "cluster size"], ["auto_stop_mins", "auto stop"]]) {
       const lb = kit.label2d(words, { parent: card, at: [HCL.wide.W / 2 + 0.03, HCL.wide.y[SOCK.indexOf(name)], 0.02], size: 14, color: "fg", bg: "plate", align: "left", offset: [4, 0] });
       lb._base = words;
       R.labels["sock." + name] = lb;
@@ -2306,8 +2456,8 @@
       const q = L.repos.config, th = 0.05, zf = q.at[2] + q.d / 2 - th / 2;
       const rec = pileOf("config", [[q.w, q.h, th, 0, q.h / 2, zf - q.at[2]]]);
       faceOf(rec, zf + th / 2 + 0.004, q.w * 0.94, q.h * 0.95, {
-        wide: { lines: ["warehouses:", "  data-science:", "    size: 2X-Small", "    auto_stop_mins: 10"], em: 0.058, top: q.h * 0.78, step: 0.15 },
-        phone: { lines: ["data-science:", "  size: 2X-Small"], em: 0.08, top: q.h * 0.7, step: 0.22 },
+        wide: { lines: ["warehouses:", "  data-science:", "    cluster_size: 2X-Small", "    auto_stop_mins: 10"], em: 0.058, top: q.h * 0.78, step: 0.15 },
+        phone: { lines: ["data-science:", "  cluster_size: 2X-Small"], em: 0.08, top: q.h * 0.7, step: 0.22 },
       }, { ear: true });
     }
     {
@@ -2320,8 +2470,8 @@
       const rec = pileOf("code", parts);
       const fx = ((n - 1) % 2 ? 0.03 : -0.03) * q.w;
       faceOf(rec, q.at[2] + z1 + 0.0175 + 0.004, q.w * 0.92, q.h * 0.92, {
-        wide: { lines: ["for entry, w in …", "size = w.size", "auto_stop_mins = …", 'module "workspace" {'], em: 0.054, top: q.h * 0.76, step: 0.15, dim: [0] },
-        phone: { lines: ["size = w.size", "auto_stop_mins = …"], em: 0.07, top: q.h * 0.66, step: 0.2 },
+        wide: { lines: ["for entry, w in …", "cluster_size = …", "auto_stop_mins = …", 'module "workspace" {'], em: 0.054, top: q.h * 0.76, step: 0.15, dim: [0] },
+        phone: { lines: ["cluster_size = …", "auto_stop_mins = …"], em: 0.07, top: q.h * 0.66, step: 0.2 },
       });
       rec.face.position.x += fx;
     }
@@ -2348,8 +2498,8 @@
       tg.position.set(q.at[0] + q.w * 0.12, GT + bh * 0.52, q.at[2] + bd / 2 + 0.005);
       tg.add(quad(0.42, 0.17, flatMat("#1a1710", 1), 0, 0, 0));
       tg.add(lineOf(rrPts(0, 0, 0.42, 0.17, 0.04, 0.004), LOOK.module.edge, 0.016));
-      // (D117) kept: the tag follows the story (v0.2.1 until chapter 2's release, then v0.3.0: o.moduleTag)
-      R.moduleTag = textRow(tg, -0.18, 0, 0.07, 13).set("v0.2.1").tint(colOf(LOOK.module.edge));
+      // (D117) kept: the tag follows the story (1.0.0 until chapter 2's release, then 1.1.0: o.moduleTag)
+      R.moduleTag = textRow(tg, -0.18, 0, 0.07, 13).set("1.0.0").tint(colOf(LOOK.module.edge));
       tg.userData.decor = true;
       group.add(tg);
       rec.face = tg;
@@ -2363,9 +2513,9 @@
     out.holo = {};
     {
       const HOLO = {
-        config: { rise: 0.22, lines: ["warehouses:", "  data-science:", "    size: 2X-Small", "    auto_stop_mins: 10"] },
+        config: { rise: 0.22, lines: ["warehouses:", "  data-science:", "    cluster_size: 2X-Small", "    auto_stop_mins: 10"] },
         // (D115) the runbook code calls the module at a version; the module repo holds the resource
-        code: { rise: 0.3, lines: ['module "workspace" {', '  source = "…?ref=v0.2.1"', "  warehouses = local…", "}"] },
+        code: { rise: 0.3, lines: ['module "workspace" {', '  version = "~> 1.0"', "  warehouses = local…", "}"] },
         module: { rise: 0.22, lines: ['resource "…_sql_endpoint" {', "  for_each = var.warehouses", "}"] },
         admin: { rise: 0.28, lines: ['resource "spacelift_stack"', '  branch = "main"'] },
       };
@@ -4099,7 +4249,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
   // release step on (and in every stop the story plays after it), its "before" until then
   function moduleVerAt(s) {
     const rel = Deck.place && Deck.place.moduleRelease;
-    if (!rel) return "v0.2.1";
+    if (!rel) return "1.0.0";
     try {
       const cur = Deck.current && Deck.current(), story = Deck.story || [];
       const i = cur ? story.findIndex((x) => x.id === cur.id) : -1, j = story.findIndex((x) => x.id === rel.stop);
@@ -4396,7 +4546,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
     // its label and ticks go with it, and the point to send dots to is o.mockAt("module")
     o.mock = (a, light, at) => ((need().mock = { a: a == null ? 1 : a, light: light || 0, at: at === "module" ? "module" : null }), o);
     o.mockAt = (at) => (at === "module" ? R.mockSpots.module : R.mockSpots.page).slice();
-    // (D117) the module repo's version tag, on its box and on its nameplate's chip: o.moduleTag("v0.3.0")
+    // (D117) the module repo's version tag, on its box and on its nameplate's chip: o.moduleTag("1.1.0")
     o.moduleTag = (ver) => ((need().moduleVer = String(ver)), o);
     // its ticks: n 0..3, how many tests have passed (each tick shows once its whole number is reached)
     // (deck 7) words: one short line beside each tick, its case (job.9: "left out → 1", "3 → 3",

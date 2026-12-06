@@ -1,0 +1,18 @@
+# terraform test -verbose -test-directory=plans -filter=plans/refused-missing-key.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 1). This is the output of run "plan", lines 4-20 of example/_capture/raw/plan-refused-missing-key.log, unchanged.
+Error: Unsupported attribute
+
+  on config.tf line 34, in locals:
+  34:         auto_stop_mins = w.auto_stop_mins
+
+This object does not have an attribute named "auto_stop_mins".
+
+Error: Resource precondition failed
+
+  on validations.tf line 45, in resource "terraform_data" "validations":
+  45:       condition     = length(local.missing_keys) == 0
+    ├────────────────
+    │ local.missing_keys is tuple with 1 element
+
+Each team's warehouses.yml lists its entries under warehouses:, and each
+entry sets cluster_size and auto_stop_mins. Missing:
+platform-team/warehouses.yml, entry data-science has no auto_stop_mins.

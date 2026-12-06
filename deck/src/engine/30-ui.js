@@ -1067,19 +1067,25 @@ const mapHere = () => {
   const M = D.repoMap, sc = D.current && D.current();
   return !!(M && sc && sc.act !== "detail" && sc.id + "." + D.state.beat === M.at);
 };
+// a list of "what" and its line, each lit at its own step, "Not met yet" until then
+const rmRows = (rows, n) => rows.map((r) => (ladderMet(r.at, n)
+  ? '<li class="rm-row"><dl><dt>' + rich(r.what) + "</dt><dd>" + rich(r.t) + "</dd></dl></li>"
+  : '<li class="rm-row unmet"><dl><dt>' + rich(r.what) + '</dt><dd class="tc-unmet">Not met yet</dd></dl></li>')).join("");
 function mapHtml(n) {
   const M = D.repoMap;
   if (!M || !Array.isArray(M.repos) || !M.repos.length) return "";
   const head = '<h3 class="codex-h">How it connects' + (mapHere() ? ' <span class="term-new">New</span>' : "") + "</h3>";
   if (!ladderMet(M.at, n)) return head + '<p class="tc-unmet ld-unmet">Met in chapter 1</p>';
   return (
-    head + '<p class="sn-lead">The three repos: what each holds, and who reads it.</p><ol class="rm-list">' +
+    head + '<p class="sn-lead">The three repos: what each holds, and who reads it.</p><ol class="rm-list rm-repos">' +
     M.repos.map((r, i) => '<li class="rm-row"><dl><dt><i aria-hidden="true">' + (i + 1) + "</i>" + rich(r.name) + '</dt><dd class="rm-holds"><b>Holds</b> ' + rich(r.holds) + '</dd><dd class="rm-read"><b>Who reads it</b> ' + rich(r.read) + "</dd></dl></li>").join("") +
-    '</ol><h4 class="ld-h">How far a change reaches</h4><ol class="rm-list rm-reach">' +
-    (M.reach || []).map((r) => (ladderMet(r.at, n)
-      ? '<li class="rm-row"><dl><dt>' + rich(r.what) + "</dt><dd>" + rich(r.t) + "</dd></dl></li>"
-      : '<li class="rm-row unmet"><dl><dt>' + rich(r.what) + '</dt><dd class="tc-unmet">Not met yet</dd></dl></li>')).join("") +
-    "</ol>"
+    "</ol>" +
+    // (D167) the four roles, from the YAML down to the provider; an environment's stacks and the one that runs after
+    // another; then how far a change reaches, other teams too: the owner's order (one team's change, the shared code,
+    // the module, the stacks, then the blast radius), each row lit at its own step
+    (M.roles && M.roles.length ? '<h4 class="ld-h">Who does what</h4><ol class="rm-list rm-roles">' + rmRows(M.roles, n) + "</ol>" : "") +
+    (M.stacks && M.stacks.length ? '<h4 class="ld-h">An environment\'s stacks</h4><ol class="rm-list rm-stacks">' + rmRows(M.stacks, n) + "</ol>" : "") +
+    '<h4 class="ld-h">How far a change reaches</h4><ol class="rm-list rm-reach">' + rmRows(M.reach || [], n) + "</ol>"
   );
 }
 // (D156) "What's in each repo" (Deck.repoFiles, 05-place.js): each repo's folders and files as a tree, each

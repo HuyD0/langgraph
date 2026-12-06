@@ -1,8 +1,8 @@
 # terraform test -verbose -test-directory=plans -filter=plans/refused-zero.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 1). This is the output of run "plan", lines 4-15 of example/_capture/raw/plan-refused-zero.log, unchanged.
 Error: Invalid value for variable
 
-  on main.tf line 147, in module "workspace":
- 147:   warehouses = local.warehouses
+  on main.tf line 143, in module "workspace":
+ 143:   warehouses = local.warehouses
     ├────────────────
     │ var.warehouses is map of object with 2 elements
 

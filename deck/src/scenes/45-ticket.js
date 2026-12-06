@@ -63,12 +63,14 @@
   // the tracked run's plan, as the step shows it (plan-practice-tracked.txt: 9 the new warehouse's
   // `#` line, 23 its name, 51 dev-shared's `#` line, 53 dev-shared's change, 55 dev-shared's name, 61 the
   // summary; a wide screen three lines (a laptop holds no more), a phone the short ones). (D140) Where
-  // dev-shared's change is shown, the line over it says whose it is: on a wide screen 51, not 9 (the only
-  // `#` line in sight was dev-reports', so the change read as the new warehouse's); on a phone, 55
+  // dev-shared's change is shown, the line over it says whose it is: on a wide screen 63, not 21 (the only
+  // `#` line in sight was dev-reports', so the change read as the new warehouse's); on a phone, 67.
+  // (D165) the capture's lines since the warehouse's permission sits beside it (9, 21: the two adds; the
+  // screens show the warehouse's, as before, and the caption says what `2 to add` counts)
   const tracked = (st, extra) => {
     const e = extra || {};
     return SCR.run(Object.assign({ title: TITLE, by: "started by your merge", state: st, head: { by: false, pill: true }, phone: ["head", "plan", "ctl"] }, e, {
-      plan: Object.assign({ source: "plan-practice-tracked", lines: [[51], [53], [61]], band: "plain" }, e.plan || {}),
+      plan: Object.assign({ source: "plan-practice-tracked", lines: [[63], [65], [73]], band: "plain" }, e.plan || {}),
     }));
   };
 
@@ -91,8 +93,11 @@
         // (D139) Trace the change, the final card's exercise until now, is this ticket's opening task:
         // put the stages in order before you meet them (33-check.js draws its line on the card)
         // (D162) T5 and T8 retired (C2.9's and H29's cases again). (D163) T10, a run Queued behind the foundation stack, in T9's place
-        trace: ["T1", "T4", "T7", "T10", "T6"],
-        traceHard: ["T2", "T4", "T3", "T7", "T10", "T6"],
+        // (D167) T11, a setting's path from the YAML to Databricks, after the stages: chapter 2's option, in story order
+        trace: ["T1", "T4", "T11", "T7", "T10", "T6"],
+        // (D168) in Hard, T3 (the stages max_clusters met, module first) apart from T11 (its path, entry first): T3 opens,
+        // and T2's stages keep their sort, T4, next to them (D130)
+        traceHard: ["T3", "T2", "T4", "T11", "T7", "T10", "T6"],
         card: {
           kind: "ticket",
           // "Last chapter:", as at every boundary (D131)
@@ -100,8 +105,9 @@
           title: "The reports team's own warehouse",
           // a label, quieter than the main quest's blue: this ticket is practice, not a third main ticket
           quest: "A ticket of your own.",
-          // who asks, and why now: the week on call's side quest (each warehouse tagged with its name)
-          youll: "Since last week's tags, the cost report names each warehouse; `dev-shared` mixes many teams' costs. Sam, from the reports team, wants their own.",
+          // who asks, and why now: the week on call's side quest (each warehouse tagged with its name).
+          // (D164) Who asks has no name and no job title: "someone from the reports team", then "the reports team"
+          youll: "Since last week's tags, the cost report names each warehouse; `dev-shared` mixes many teams' costs. Someone from the reports team wants their own.",
           ask: "The ticket: `dev-reports` in __DECK_ENV_DEV__, size `2X-Small`, stopping after 10 idle minutes.",
           // why the practice, then how it differs: less help than the chapters
           how: "You've watched each stage; now you do them. Nothing glows or says the next move until you ask for a clue.",
@@ -114,8 +120,8 @@
         // (shown once the move is made: what the entry is, and why that one was copied)
         // (D154) what is the same, named: it ended "asks for the same: small, 10 minutes."
         caption: "The entry copies `shared`, which asks for the same size and auto stop.",
-        // (D154) with its verb, and "Its entry" for "It": it read "Sam's ticket: `dev-reports` in dev, ..."
-        note: "Sam's ticket asks for `dev-reports` in __DECK_ENV_DEV__, size `2X-Small`, stopping after 10 idle minutes. Its entry goes in the same warehouses file as `data-science`, on your branch.",
+        // (D154) with its verb, and "Its entry" for "It": it read "[the asker]'s ticket: `dev-reports` in dev, ..."
+        note: "The reports team's ticket asks for `dev-reports` in __DECK_ENV_DEV__, size `2X-Small`, stopping after 10 idle minutes. Its entry goes in the same warehouses file as `data-science`, on your branch.",
         mood: "desk",
         cam: "deskRepo",
         zone: "github",
@@ -173,7 +179,8 @@
         objective: "Find what the plan would make",
         map: ["plan yard~add:spare"],
         // (D154) with its verb: it read "`1 to add`: your warehouse only."; the rest as path.4 says it
-        caption: "`1 to add` is your warehouse only. A teammate reviews, then you merge.",
+        // (D165) `2 to add`: the warehouse and, beside it, its permission (the module's warehouses file)
+        caption: "`2 to add` is yours alone: the warehouse and who may use it.",
         note: "The proposed run planned your branch: nothing is made yet. A `#` line names each thing it would add, change or destroy, and the summary line counts them.",
         mood: "spacelift",
         cam: "planBay",
@@ -184,7 +191,8 @@
           target: "plan-name",
           say: "Your move: find what it would make",
           clue: "Your entry asks for one warehouse: tap the line with that warehouse's name.",
-          done: "✓ `dev-reports`, the name Sam asked for: `1 to add`.",
+          // (D164) "the name the reports team asked for" took it past 60 characters: the ticket's card says the name
+          done: "✓ `dev-reports`, the name the ticket asks for: `2 to add`.",
         },
       },
       {
@@ -200,7 +208,7 @@
         zone: "spacelift",
         dur: 8,
         predict: {
-          lead: "Yesterday your pull request's plan said `1 to add`. Now your merge's tracked run waits as Unconfirmed, its plan above; your teammate asks whether to confirm it.",
+          lead: "Yesterday your pull request's plan said `2 to add`. Now your merge's tracked run waits as Unconfirmed, its plan above; your teammate asks whether to confirm it.",
           q: "What do you tell your teammate?",
           options: ["Yes, confirm it", "Not yet: I'll read it all", "Discard it; I'll start over"],
           answer: 1,
@@ -212,18 +220,21 @@
           ],
           // (D145) in the situation's own words, yesterday's `1 to add`: "your entry only adds a warehouse"
           // is ticket.6's first sentence, the next step's, which follows on from here
-          why: "Today's plan also says `1 to change`, where yesterday's said only `1 to add`. A plan shows every difference on the stack, so read every line first.",
-          screen: ["Unconfirmed", "Plan: 1 to add, 1 to change, 0 to destroy."],
+          why: "Today's plan also says `1 to change`, where yesterday's said only `2 to add`. A plan shows every difference on the stack, so read every line first.",
+          screen: ["Unconfirmed", "Plan: 2 to add, 1 to change, 0 to destroy."],
         },
       },
       {
         words: "Read every line before anyone confirms.",
         objective: "Find the line you did not ask for",
         map: ["plan yard~add:spare,change:shared"],
-        // (shown once the move is made: whose the line is, when, and that Sam agrees to 10. D140: the
-        // Confirm is ticket.7's, which says it; the audit log, how you find whose, is in the note)
-        caption: "Sam set `dev-shared`'s auto stop to 0 this morning, and agrees to 10.",
-        note: "Your entry only adds a warehouse. Whatever else the plan holds was caused by someone else: find whose it is (the audit log says) before anyone confirms.",
+        // (shown once the move is made: whose the line is, when, and that the reports team agrees to 10. D140:
+        // the Confirm is ticket.7's, which says it; the audit log, how you find whose, is in the note)
+        // (D164) "the reports team" for the name took it to 84 of 70. `dev-shared` stays named (on a wide screen
+        // the change read as the new warehouse's: D140's review), so "this morning" gives way: ticket.5 already
+        // dates it, yesterday's plan against this morning's run
+        caption: "The reports team set `dev-shared`'s auto stop to 0, and agrees to 10.",
+        note: "Your entry adds only a warehouse and who may use it. Whatever else the plan holds was caused by someone else: find whose it is (the audit log says) before anyone confirms.",
         mood: "spacelift",
         cam: "stall",
         zone: "spacelift",
@@ -239,7 +250,7 @@
       },
       {
         words: "Check the warehouse's own page.",
-        objective: "Check it is there, as Sam asked",
+        objective: "Check it is there, as the reports team asked",
         map: ["go none"],
         caption: "A finished run is not proof: the warehouse's page shows what arrived.",
         note: "Your teammate confirmed, and the run finished: Terraform made `dev-reports` and put `dev-shared`'s 10 back. The warehouse's own page in Databricks shows what it really has.",
@@ -250,10 +261,11 @@
         doit: {
           at: 0.3,
           target: "autostop",
-          say: "Your move: check what Sam asked for",
-          clue: "Sam asked for a warehouse that stops after 10 idle minutes: tap that setting.",
-          // (D154) with its verb: it read "Auto stop after 10 minutes, as Sam asked."
-          done: "✓ It stops after 10 idle minutes, as Sam asked.",
+          // (D164) "what the reports team asked for" is past 36 characters: the ticket is what they asked
+          say: "Your move: check the ticket's ask",
+          clue: "The reports team asked for a warehouse that stops after 10 idle minutes: tap that setting.",
+          // (D154) with its verb: it read "Auto stop after 10 minutes, as [the asker] asked."
+          done: "✓ It stops after 10 idle minutes, as the reports team asked.",
         },
       },
       {
@@ -340,7 +352,7 @@
         o.nameTag("dev-reports", "tile", 1);
         o.screen.show(SCR.pullRequest({ title: TITLE, branch: BRANCH, diff: false, open: opened ? undefined : "wait", state: "Open", review: "waiting",
           checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-practice-pass" }],
-          spacelift: { state: run > 0.5 ? "1 to add" : "in progress", dim: true }, phone: ["title", "check", "spacelift", "review"] })).from("dev");
+          spacelift: { state: run > 0.5 ? "2 to add" : "in progress", dim: true }, phone: ["title", "check", "spacelift", "review"] })).from("dev");
         shown(o, s, AT, "open-pr", after);
         return;
       }
@@ -355,7 +367,7 @@
         o.nameTag(p > 0.3 ? "dev-reports" : null, "spare", U.seq(p, 0.3, 0.4));
         if (p > 0.3) o.units.spare.name("planned, not made");
         o.screen.show(SCR.run({ kind: "Proposed run", title: TITLE, by: "push to your branch", state: "Finished", head: { by: false, pill: true }, buttons: null,
-          plan: { source: "plan-practice-proposed", lines: [[8], [22], [50]], phone: [[22], [50]], hot: d ? 22 : undefined, band: "plain", ids: { 22: "plan-name" } },
+          plan: { source: "plan-practice-proposed", lines: [[20], [34], [62]], phone: [[34], [62]], hot: d ? 34 : undefined, band: "plain", ids: { 34: "plan-name" } },
           phone: ["head", "plan"] })).from("dev");
         shown(o, s, AT, "plan-name", after);
         return;
@@ -374,7 +386,7 @@
         // after the answer: you read it, and the summary is banded amber (look again: 1 to change)
         if (o.answered()) o.dev.pose("reading").you(1);
         o.label("service", o.answered() ? "your run · you said: not yet" : "your run · Unconfirmed");
-        o.screen.show(tracked("Unconfirmed", { buttons: "dim", ctlSay: o.answered() ? "you said: not yet" : "your teammate asks: confirm?", plan: { lines: [[9], [61]], phone: [[61]], hot: o.answered() ? 61 : undefined, band: "amber" } })).from(null);
+        o.screen.show(tracked("Unconfirmed", { buttons: "dim", ctlSay: o.answered() ? "you said: not yet" : "your teammate asks: confirm?", plan: { lines: [[21], [73]], phone: [[73]], hot: o.answered() ? 73 : undefined, band: "amber" } })).from(null);
         return;
       }
       if (b === 6) {
@@ -389,12 +401,12 @@
         const fin = d && after >= 0.6;
         o.screen.show(tracked(fin ? "Finished" : d && after >= 0.3 ? "Applying" : "Unconfirmed", {
           buttons: fin || (d && after >= 0.3) ? null : "dim", confirmedBy: fin ? "a teammate" : undefined, ctlSay: fin || (d && after >= 0.3) ? undefined : "you said: not yet",
-          plan: { lines: [[51], [53], [61]], phone: [[23], [53], [55], [61]], hot: d ? 53 : undefined, ids: { 53: "plan-change" } } })).from(null);
+          plan: { lines: [[63], [65], [73]], phone: [[35], [65], [67], [73]], hot: d ? 65 : undefined, ids: { 65: "plan-change" } } })).from(null);
         shown(o, s, AT, "plan-change", after);
         return;
       }
       if (b === 7) {
-        // the warehouse's own page: dev-reports, as asked. (D140) The whole Auto Stop row takes the tap: Sam asked
+        // the warehouse's own page: dev-reports, as asked. (D140) The whole Auto Stop row takes the tap: the reports team asked
         // for 10 minutes, so "10" is what a learner taps, and the box alone was 18px
         const AT = 0.3, after = U.seq(p, AT, 1);
         o.focus({ databricks: 1, azure: 0.5 });
@@ -431,9 +443,9 @@
         ] : [
           { name: "1 · The entry", t: said(you("ticket.1"), "you wrote `reports`: `2X-Small`, stops after 10 idle minutes", "the `reports` entry"), id: "row-entry" },
           { name: "2 · The config check", t: said(you("ticket.2"), "you ran it yourself: OK, every key is one the code reads", "it passed"), id: "row-check" },
-          { name: "3 · The pull request and its plan", t: two(said(you("ticket.3"), "you opened it", "it was opened"), said(you("ticket.4"), "you found `dev-reports` in its plan, `1 to add`", "its plan, `1 to add`")), id: "row-pr" },
+          { name: "3 · The pull request and its plan", t: two(said(you("ticket.3"), "you opened it", "it was opened"), said(you("ticket.4"), "you found `dev-reports` in its plan, `2 to add`", "its plan, `2 to add`")), id: "row-pr" },
           { name: "4 · Before Confirm", t: said(waited && you("ticket.6"), "you said not yet, read every line and found `dev-shared`'s auto stop", "the line that was not yours"), id: "row-wait" },
-          { name: "5 · Its own page", t: said(you("ticket.7"), "you checked it: auto stop after 10 minutes, as Sam asked", "auto stop after 10 minutes"), id: "row-page" },
+          { name: "5 · Its own page", t: said(you("ticket.7"), "you checked it: auto stop after 10 minutes, as the reports team asked", "auto stop after 10 minutes"), id: "row-page" },
         ] })).from(null);
     },
   });

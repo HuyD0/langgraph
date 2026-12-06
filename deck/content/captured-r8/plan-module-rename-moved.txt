@@ -1,4 +1,4 @@
-# terraform test -verbose -test-directory=plans -filter=plans/module-rename-moved.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 392-412 of example/_capture/raw/plan-module-rename-moved.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/module-rename-moved.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 428-448 of example/_capture/raw/plan-module-rename-moved.log, unchanged.
 Terraform will perform the following actions:
 
   # module.workspace.databricks_sql_endpoint.team["dev-data-science"] has moved to module.workspace.databricks_sql_endpoint.warehouse["dev-data-science"]

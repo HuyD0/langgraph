@@ -1,4 +1,4 @@
-# terraform test -verbose -test-directory=plans -filter=plans/max-clusters-3.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 392-408 of example/_capture/raw/plan-max-clusters-3.log, unchanged.
+# terraform test -verbose -test-directory=plans -filter=plans/max-clusters-3.tftest.hcl   (Terraform v1.17.1, ran offline: mocked providers, no network, no workspace; the command's exit code was 0). This is the output of run "plan", lines 428-444 of example/_capture/raw/plan-max-clusters-3.log, unchanged.
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
   ~ update in-place

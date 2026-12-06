@@ -216,6 +216,10 @@ const CAPTURE_TITLES = [
   [/^plan-max-clusters-3$/, RUN + "plan"], // after the merge: team analytics' line asks for 3
   [/^test-service-pass-max-clusters$/, w("repo.runbook.title") + " · databricks-service · tests"],
   [/^plan-tag-warehouse$/, RUN + "plan"], // week 3: your next runbook change, each warehouse tagged with its name
+  // (D165) another team's workspace: the sales team's own config repo and stacks, the same runbook code
+  [/^plan-.*-sales$/, "sales team's " + w("env.dev") + " service stack · plan"],
+  // (D165) a run's first phase: which release of the workspace module the range picked
+  [/^init-/, RUN + "init"],
   [/^plan-/, RUN + "plan"],
   [/^sample-plan-/, RUN + "plan"],
   [/^sample-apply-/, RUN + "apply"],
@@ -227,8 +231,9 @@ const CAPTURE_TITLES = [
   [/^test-module-/, w("repo.module.title") + " · tests"],
   [/^validate-service$/, w("repo.runbook.title") + " · databricks-service"],
   [/^validate-admin-wrapper$/, w("repo.admin.title")],
-  [/^validate-module(-v[0-9.]+)?$/, w("repo.module.title")],
-  [/^fmt-module(-v[0-9.]+)?$/, w("repo.module.title")],
+  [/^validate-module(-[0-9.]+)?$/, w("repo.module.title")],
+  [/^fmt-module(-[0-9.]+)?$/, w("repo.module.title")],
+  [/^validate-account$/, w("repo.runbook.title") + " · databricks-account"],
   [/^schema-sql-endpoint$/, "provider schema · databricks_sql_endpoint"],
   [/^version$/, "terraform version"],
 ];
@@ -243,8 +248,9 @@ const untitled = [];
       if (rel.startsWith("_capture/") || rel === "README.md") continue;
       if (!exts.has(extname(f))) continue;
       // (D139) practice/: the config repo after your own ticket (the deck's last part), titled like the real file
-      const copy = /^(before|practice)\//.test(rel) ? rel.split("/")[0] : (/^gotchas\/([^/]+)\//.exec(rel) || [])[1] || "";
-      const inRepo = rel.replace(/^(before|practice)\//, "").replace(/^gotchas\/[^/]+\//, "");
+      // (D165) teams/<team>/: another team's config repo, read by the same runbook code and module
+      const copy = /^(before|practice)\//.test(rel) ? rel.split("/")[0] : /^teams\//.test(rel) ? rel.split("/").slice(0, 2).join("/") : (/^gotchas\/([^/]+)\//.exec(rel) || [])[1] || "";
+      const inRepo = rel.replace(/^(before|practice)\//, "").replace(/^teams\/[^/]+\//, "").replace(/^gotchas\/[^/]+\//, "");
       const dir = inRepo.split("/")[0];
       if (!REPOS[dir]) fatal(`example/${rel} is not inside one of the four repo folders (${Object.keys(REPOS).join(", ")}), so it has no title. Move it, or teach build.mjs the folder.`);
       // what a viewer reads of the path: the environment's folder in its words (section 0)
@@ -561,9 +567,13 @@ const BANNED = [
   // (D119, first shipped as D113, the owner, 2026-12-04, at "Left out gives 1": "This language is confusing"):
   // say what is missing in a full sentence ("an entry with no `max_clusters`", "a setting that is not set")
   "left out", "leave it out", "leave the option out",
-  // (D150, the owner, 2026-12-05): the requester is Harry, a data scientist on the data science team, and
-  // nobody in the story has a job title ("Sam, from the reports team", never "who leads the reports team")
+  // (D150, the owner, 2026-12-05): the requester is a data scientist on the data science team, and nobody in
+  // the story has a job title ("someone from the reports team", never "who leads the reports team")
   "priya", "who leads", "team lead",
+  // (D164, the owner, 2026-12-06: "let's just leave a name and keep it a data scientist", confirmed: no name):
+  // the requester is "a data scientist" (then "the data scientist"), and your own ticket's asker "someone from
+  // the reports team" (then "the reports team"). The names D150 gave them are refused as the old one is
+  "harry", "sam",
 ];
 // phrases that are allowed inside a backtick code span (they are banned only in prose)
 const PROSE_ONLY = new Set(["endpoint"]);
@@ -582,9 +592,11 @@ const FORMS = {
 };
 // what to write instead, said with the refusal
 const BANNED_HINT = {
-  priya: 'the requester is Harry, a data scientist (D150)',
-  "who leads": 'no job titles: name the team, as "Sam, from the reports team" (D150)',
-  "team lead": 'no job titles: name the team, as "Sam, from the reports team" (D150)',
+  priya: 'the requester has no name: "a data scientist", then "the data scientist" (D164)',
+  harry: 'the requester has no name: "a data scientist", then "the data scientist" (D164)',
+  sam: 'your own ticket\'s asker has no name: "someone from the reports team", then "the reports team" (D164)',
+  "who leads": 'no job titles: name the team, as "someone from the reports team" (D150, D164)',
+  "team lead": 'no job titles: name the team, as "someone from the reports team" (D150, D164)',
 };
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const bannedRe = BANNED.map((p) => {
@@ -2049,6 +2061,17 @@ if (!arg("only", "")) {
         else for (const h of bannedIn(r[k])) newError(`repo map, ${r.name}: ${k} contains ${sayBanned(h)}`);
       }
     }
+    // (D167) the four roles and an environment's stacks: each a name and one sentence, lit at a story step no earlier
+    // than the page's own
+    const sentences = (t) => (String(t).replace(/`[^`]*`/g, "x").match(/[.!?](\s|$)/g) || []).length;
+    for (const [list, say] of [[M.roles, "role"], [M.stacks, "stack"]]) for (const r of list || []) {
+      if (!r || !isWord(r.what) || r.what.length > 24) newError(`repo map: a ${say} row needs its name, 24 characters or fewer`);
+      if (!r || !isWord(r.t) || r.t.length > 100 || sentences(r.t) !== 1) newError(`repo map, ${r && r.what}: its line is one sentence, 100 characters or fewer`);
+      else for (const h of bannedIn(r.t)) newError(`repo map, ${r.what}: contains ${sayBanned(h)}`);
+      if (!r || !isStep(r.at)) newError(`repo map, ${r && r.what}: "at" must be a story step; "${r && r.at}" is not one`);
+      else if (at.indexOf(r.at) < at.indexOf(M.at)) newError(`repo map, ${r.what}: lit at ${r.at}, before the page is planted (${M.at})`);
+    }
+    if (M.roles && M.roles.length !== 4) newError("repo map: Deck.repoMap.roles lists the four roles (the config repos, the runbook code, a module, the provider)");
     for (const r of M.reach || []) {
       if (!r || !isWord(r.what) || r.what.length > 24) newError("repo map: a reach row needs what changes, 24 characters or fewer");
       if (!r || !isWord(r.t) || r.t.length > 96) newError(`repo map, ${r && r.what}: its line is one sentence, 96 characters or fewer`);

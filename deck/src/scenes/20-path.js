@@ -90,10 +90,11 @@
           kind: "chapter",
           goal: 1,
           title: "From a file to a warehouse",
-          // (D131) the main quest's first ticket, and who asked: Harry, named on the mission card (D150)
-          // (D132) the label "Main quest, ticket 1." is the page's (quest: true), so the line keeps to 150
+          // (D131) the main quest's first ticket, and who asked: a data scientist, as the mission card says
+          // (D164: no name). (D132) the label "Main quest, ticket 1." is the page's (quest: true), so the line
+          // keeps to 150: "for the data science team" would take it to 161, and the entry's name says the team
           quest: true,
-          youll: "Harry asked for a SQL warehouse for data science. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
+          youll: "A data scientist asked for a SQL warehouse. You'll add one entry to a file and watch each step until the warehouse exists in Databricks.",
         },
       },
       {
@@ -151,7 +152,9 @@
         dur: 9,
         term: [{
           word: "__DECK_REPO_CONFIG_TITLE__",
-          means: "the repo whose files say what each environment, such as __DECK_ENV_DEV__, should have",
+          // (D167) where the repos are first met: the example is a smaller version of a real setup (WORKPLACE.md), so
+          // nobody takes its paths, keys and scripts for their team's
+          means: "the repo whose files say what each environment, such as __DECK_ENV_DEV__, should have. This deck's repos are a smaller example of a real setup",
         }, {
           // (D152) "its own stacks" gave way: a stack is path.5's word, and its meaning says "one environment"
           word: "environment",
@@ -161,7 +164,7 @@
           },
         }, {
           word: "YAML",
-          means: "a plain text format for values, like `size: 2X-Small`; no code",
+          means: "a plain text format for values, like `cluster_size: 2X-Small`; no code",
         }, {
           word: "indentation",
           means: "the spaces at a line's start. In YAML they say what belongs to what: use spaces, never tabs, two for each level",
@@ -184,14 +187,15 @@
         // it; what it printed: content/captured-r8/check-config-entry-pass.txt)
         // (D115) what each value allows is no longer in that file: the runbook code hands each entry to
         // the workspace module, and the rules are the module's (example/before/module-repo/variables.tf,
-        // the module at v0.2.1: lines 58 and 65 are the rules' own words)
+        // the module at 1.0.0: lines 58 and 65 are the rules' own words)
         // (the headline asks, and the step's move answers: tap the line, look it up)
         words: "How do you know the entry is right?",
         objective: "Look up the entry's keys, then check it",
         // (what the move brings: where the keys are read, and where the rules for their values are.
         // D115: it read "Keys live in the runbook repo. The module repo builds the workspace.")
         // (D154) "its rules" named no owner (the runbook repo's? each key's?): the keys' rules
-        caption: "The __DECK_REPO_RUNBOOK_TITLE__ reads the keys. The __DECK_REPO_MODULE_TITLE__ holds their rules.",
+        // (D167) the runbook repo checks values too (validations.tf), and the module repo again, on purpose
+        caption: "The __DECK_REPO_RUNBOOK_TITLE__ reads the keys. It and the __DECK_REPO_MODULE_TITLE__ check values.",
         // (the first sentence is the three moves. The check reads names only: `size: Tiny` passes it, and
         // the code's rule stops the plan with its own message; run on the example, FACTS-R8 section 13)
         // (D117) the look-up has two places, and the note names both by their files: the keys in the runbook
@@ -202,7 +206,19 @@
         // (D154) the second clause with its own verb: it read "rules, in the module repo's `variables.tf`" (three
         // characters more, so the narration keeps its lines at 400 wide: ", and their rules are in" took one
         // more, and the picture under it moved onto the code card's lettering)
-        note: "Copy an entry that works, look up its keys and their rules, then run the config check. Keys are in the __DECK_REPO_RUNBOOK_TITLE__'s `__DECK_FILE_PARSING__`; rules are in the __DECK_REPO_MODULE_TITLE__'s `__DECK_FILE_MODULE_INPUTS__`, at the version in use.",
+        // (D167) the three checks in order, in words met by now (the owner's assistant, WORKPLACE.md: keys recognised,
+        // values that satisfy the rules, then the plan): the config check, this example's own script, for the keys; the
+        // runbook's validations.tf and the module's variables.tf for the values (both on purpose: the screen's heads say
+        // why); then what will change, which path.4's preview and path.6's plan show
+        // ("this deck's own script": the build refuses "this example's" on screen, D1, so the deck says whose it is
+        // in its own words; "first ... then", as "order" is job.12's word)
+        // (as long as it was: the narration keeps the room of all its words, and a longer one moved the picture under the
+        // move's chip on a 400px phone; D156: the module's file of inputs is named here, a link to its row in What's in each repo)
+        // (D168) and why the module checks again, in the note every size can open: it guards its input from any code (the
+        // runbook's message names your file: its head on a wide screen and its row in What's in each repo). "this deck's
+        // script" gave way (the codex word "config check" says whose it is): a longer narration put the picture's lettering
+        // under the move's chip on a 400px phone (the audit's lettering-ui)
+        note: "Three checks: keys the code reads, values the rules allow, then what will change. The config check finds unknown keys; `validations.tf` refuses wrong values, then `__DECK_FILE_MODULE_INPUTS__` again, for any code.",
         // (D152) the words this step uses before the codex teaches them, each said plainly here
         taughtLater: {
           rules: "Plain English here, and the screen shows the two rules in their own words (size must be one of ...); job.5 teaches the word where you write one",
@@ -231,20 +247,23 @@
           // "module" says "reuses at a version"
           word: "__DECK_REPO_MODULE_TITLE__",
           // (D118) and what a version is, once, before path.3's and path.5's notes use the word
-          means: "the repo whose code makes each warehouse and holds the rules for its values. Runbook code uses one fixed, numbered copy of it: a version",
+          // (D166) one idea: a version. The range is taught at job.8, where the release raises it
+          // (D168) the runbook repo checks values first (path.3's caption): this one checks them again, for any code
+          means: "the repo whose code makes each warehouse and checks its values again, for any code. Runbook code uses a numbered copy of it: a version",
           taughtLater: {
             rules: "Plain English here: what values each key may have, shown on this step's screen in the rules' own words; job.5 teaches the word",
           },
         }, {
           word: "key",
-          means: "the name before the colon in a YAML line, like `size`. The runbook code names each key an entry may use, and its value when an entry has none",
+          means: "the name before the colon in a YAML line, like `cluster_size`. The runbook code names each key an entry may use, and its value when an entry has none",
         }, {
           // (D109) here, where you first run it; it was path.4's (the pull request runs it again)
           // (D152) "each change sent for review": a pull request is path.4's word
           // (D158) where it lives and that a pull request runs it too, behind the word (the step says what it is
           // and why): example/config-repo/scripts/check_config.py; .github/workflows/ci.yml runs it on pull_request
           word: "config check",
-          means: "the __DECK_REPO_CONFIG_TITLE__'s script `scripts/check_config.py`: it checks every key, like `size`, is one the runbook code reads. Each pull request runs it too",
+          // (D167) the example's own script (WORKPLACE.md: say it is the example's; whether a team has one is a team-check row)
+          means: "this deck's own script in the __DECK_REPO_CONFIG_TITLE__, `check_config.py`: each key must be one the runbook code reads. Each pull request runs it too",
           taughtLater: {
             "each pull request runs it": "Where the check starts again; path.4, the next step, teaches the pull request. A run on a stack, the noun, is taught at path.5",
           },
@@ -255,7 +274,7 @@
         doit: {
           at: 0.3,
           target: "line-33",
-          say: "Your move: tap the line with `size`",
+          say: "Your move: tap the size line",
           done: "✓ Both keys are ones the code reads. Now your check runs.",
         },
       },
@@ -273,7 +292,7 @@
         // (D152) said for a learner who has met files, the entry, the config check and the pull request:
         // `main` by what it is for (path.1's "Terraform makes Databricks match the files"), and the preview
         // by what it shows. path.6, where a plan is taught (a run at path.5), names it: a proposed run's plan
-        note: "A pull request asks to merge your branch into `__DECK_BRANCH__`, the branch Databricks is made to match. The config check runs again, and a preview shows what would change: one warehouse to add. A teammate reviews, then you merge.",
+        note: "A pull request asks to merge your branch into `__DECK_BRANCH__`, the branch Databricks is made to match. The config check runs again, and a preview shows the new warehouse and who may use it. A teammate reviews, then you merge.",
         taughtLater: {
           "the config check runs again": "The check starts again, plain English. A run on a stack, the noun, is taught at path.5",
         },
@@ -300,7 +319,7 @@
         explore: {
           // (D154) with its verb: it read "Spacelift's preview: `1 to add`, your warehouse." (the ⊕ stands on
           // the row "Spacelift: preview", so "The preview" for the room: 90 characters at most)
-          "cell.spacelift": "The preview says `1 to add`, your warehouse. Anyone with Spacelift access can open it.",
+          "cell.spacelift": "`2 to add`: your warehouse and who may use it. Anyone in Spacelift can open the preview.",
         },
       },
       {
@@ -317,7 +336,7 @@
         // (D117) and the third repo's tie, in the same sentence: this code uses the module repo's at a set version
         // (D118) what a version is, in the sentence a phone shows; and what you change: only the entry
         // ("Today you change neither" read as the config repo and this code, and the entry is in the config repo)
-        note: "__DECK_ENV_DEV_CAP__'s service stack runs this code: it hands the `data-science` entry to the __DECK_REPO_MODULE_TITLE__'s code, at a set version (a fixed copy). Stacks watch the __DECK_REPO_CONFIG_TITLE__ and copy this code in each run. You change only the entry.",
+        note: "__DECK_ENV_DEV_CAP__'s service stack runs this code: it hands the `data-science` entry to the __DECK_REPO_MODULE_TITLE__'s code, at a version (a numbered copy). Stacks watch the __DECK_REPO_CONFIG_TITLE__ and copy this code in each run. You change only the entry.",
         mood: "spacelift",
         cam: "meet",
         camFrom: "github",
@@ -358,7 +377,7 @@
         // (D153) the step says the preview was a proposed run, the word this step teaches (only the codex said it,
         // and ticket.3's row and caption say "proposed run" next); for the room, "is seen before it costs anything"
         // became "seen here costs nothing"
-        note: "A run starts with a plan: what Terraform would add, change or destroy. Nothing is made yet: a mistake seen here costs nothing. Its `+ resource` line is the new warehouse, `1 to add`: your pull request's proposed run previewed it.",
+        note: "A run starts with a plan: what Terraform would add, change or destroy. Nothing is made yet: a mistake here costs nothing. Its `+` lines are your warehouse and who may use it: your pull request's proposed run previewed them.",
         taughtLater: {
           "+ resource": "Quoted from the plan, and the sentence says what the line is: the new warehouse. Job.3 teaches the word",
           applying: "One of the run's states in a row, as Spacelift names them, after the plan's. The next step, path.7, shows the apply",
@@ -508,7 +527,7 @@
         if (!check) {
           // the real lines: 33 and 34 of the runbook code read the entry's two keys. (D115) The rules
           // for their values are the module repo's: lines 58 and 65 of its variables.tf, at the version
-          // the runbook code asks for (v0.2.1), are the rules' own words (the plan prints them when a
+          // the runbook code asks for (1.0.0), are the rules' own words (the plan prints them when a
           // value is refused). Each file is named over its own lines, at every size: the title is the
           // runbook repo's file, and a row of its own names the module repo's (D116: a phone's title
           // read "config.tf · the module repo's rules", one file's name over four lines of two files,
@@ -516,14 +535,22 @@
           const lit = k2 >= 1 ? 4 : k1 >= 1 ? 2 : after > 0 ? 1 : 0;
           o.screen.show(SCR.editor({ source: "service-config-before", range: [33, 34], phone: [33, 34],
             tree: false, above: false, squeeze: true,
-            gloss: ph ? undefined : { 33: lit >= 1 ? "reads `size` from your entry" : "", 34: lit >= 2 ? "reads `auto_stop_mins`" : "" },
-            more: [{ source: "module-variables-before", lines: [[58, 58], [65, 65]], phone: true, dim: lit < 4,
-              head: ph ? "__DECK_REPO_MODULE_TITLE__ · __DECK_FILE_MODULE_INPUTS__:" : "__DECK_REPO_MODULE_TITLE__ · __DECK_FILE_MODULE_INPUTS__ at v0.2.1, the version the runbook code asks for · the rules:",
-              // (a wide screen keeps one row a rule; a phone shows each from its key's name on)
-              trim: { 58: "2X-Small, X-Small,", 65: "between 1 and 120." },
+            gloss: ph ? undefined : { 33: lit >= 1 ? "reads `cluster_size` from your entry" : "", 34: lit >= 2 ? "reads `auto_stop_mins`" : "" },
+            // (D167) values are checked twice, on purpose: first the runbook repo's own list of sizes (validations.tf
+            // line 11, whose message names your file and entry: plan-refused-size), then the module's rule (variables.tf
+            // line 58), which guards its input whatever code calls it. The auto stop rule (line 65) gave way: the README's
+            // table and the codex keep it. A phone: the list in one row, the rule in two, so the screen keeps its height
+            more: [{ source: "example/before/runbook-repo/stack-types/databricks-service/validations.tf", lines: [11], phone: true, dim: lit < 4,
+              head: ph ? "__DECK_REPO_RUNBOOK_TITLE__ · validations.tf, first:" : "__DECK_REPO_RUNBOOK_TITLE__ · validations.tf · first, in your file's words:",
+              trim: { 11: "\"Medium\"," }, clip: { 11: "\"Medium\"," }, rows: { 11: 2 } },
+            { source: "module-variables-before", lines: [58], phone: true, dim: lit < 4,
+              head: ph ? "__DECK_REPO_MODULE_TITLE__ · __DECK_FILE_MODULE_INPUTS__, again:" : "__DECK_REPO_MODULE_TITLE__ · __DECK_FILE_MODULE_INPUTS__ at 1.0.0 · checks again:",
+              // (a wide screen keeps one row a rule; a phone shows it from its key's name on)
+              trim: { 58: "2X-Small, X-Small," },
               // (D158) a phone shows more of the sizes, in two rows: the check's screen after it gains a line
               // (what the check is), and the two keep one height, so nothing under them moves
-              cut: { 58: "size must be", 65: "auto_stop_mins must" }, clip: { 58: "Small, Medium,", 65: "1 and 120." }, rows: { 58: 2, 65: 2 } }],
+              // (D167) a phone: the module's rule in one row, as far as "one of:" (the runbook's list above it has the sizes)
+              cut: { 58: "cluster_size must be" }, clip: { 58: "one of:" } }],
             title: "__DECK_REPO_RUNBOOK_TITLE__'s code · stack-types/databricks-service/__DECK_FILE_PARSING__", titlePhone: "__DECK_REPO_RUNBOOK_TITLE__ · __DECK_FILE_PARSING__" })).from("repo.code");
           point(o, s, AT, "line-33", after);
         } else {
@@ -579,7 +606,7 @@
           // (D152) Spacelift's row by what it is here, a preview: "proposed run" is path.6's word
           // (D153) at every size: the narration's preview, and path.6's "previewed it", are seen on a phone too. A
           // phone's row is one line, with no stack name before it (a stack is the next step's word)
-          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-entry-pass" }], spacelift: { state: chk > 0.5 ? "1 to add" : "in progress", dim: true, name: "Spacelift: preview", namePhone: "Spacelift: preview" }, phone: ["title", "check", "spacelift", "review"] })).from("dev");
+          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-entry-pass" }], spacelift: { state: chk > 0.5 ? "2 to add" : "in progress", dim: true, name: "Spacelift: preview", namePhone: "Spacelift: preview" }, phone: ["title", "check", "spacelift", "review"] })).from("dev");
         if (!opened) o.screen.pointer("open-pr", U.seq(p, 0.02, 0.15), open);
         return;
       }
@@ -604,14 +631,14 @@
         if (!o.isPhone()) o.label("code", p > 0.6 ? "__DECK_REPO_RUNBOOK_TITLE__ · reads entries" : 0);
         // (D115) the runbook code's own lines, as they are in chapter 1: config.tf reads every entry
         // (31), names it (32) and reads its two keys (33, 34); main.tf hands the result to the module
-        // repo's code (147), which makes each warehouse. (review E1) and one cluster for every entry,
+        // repo's code (143), which makes each warehouse. (review E1) and one cluster for every entry,
         // whatever it says, where chapter 2 starts: that line is the module repo's now (warehouses.tf
-        // line 10, at v0.2.1), under a row that names its file
+        // line 10, at 1.0.0), under a row that names its file
         // (D116) a phone too: it said "main.tf hands them on:", to nobody, and the one cluster, the
         // cause of chapter 2's ticket, was on a wide screen alone. A phone's rows are the two keys
         // read, the line that hands them to the module repo, and that repo's line with its one
         // cluster; the name's line (32) gives its two rows to it (path.2 and path.7 say the name)
-        const L = [31, 32, 33, 34, 147], phone = o.isPhone();
+        const L = [31, 32, 33, 34, 143], phone = o.isPhone();
         const gloss = phone
           ? { 33: "its size", 34: "its auto stop" }
           : { 31: "for every entry under `warehouses:`", 32: "one warehouse: __DECK_ENV_DEV__ plus the entry's name", 33: "its size from the entry", 34: "its auto stop from the entry" };
@@ -619,7 +646,7 @@
           dim: L.filter((n, i) => i >= lit), gloss, foot: null, tree: false, above: false, squeeze: true,
           trim: { 31: "for entry, w in" },
           more: [
-            { source: "service-main-before", lines: [147], phone: true, dim: lit < 5, head: phone ? "main.tf hands them to the __DECK_REPO_MODULE_TITLE__:" : "main.tf hands them to the __DECK_REPO_MODULE_TITLE__'s code:" },
+            { source: "service-main-before", lines: [143], phone: true, dim: lit < 5, head: phone ? "main.tf hands them to the __DECK_REPO_MODULE_TITLE__:" : "main.tf hands them to the __DECK_REPO_MODULE_TITLE__'s code:" },
             // (D156) the file's first use on a phone says what it holds, as a wide screen's does: it read "module
             // repo · warehouses.tf:", a bare name ("there": the module repo the row above
             // names; "them": the warehouses it hands on). It keeps one line at 390 wide, so the screen shows every
@@ -651,13 +678,17 @@
         o.callout("service", U.seq(p, 0.08, 0.16)).callout("gate", U.seq(pk, 0.7, 0.8));
         o.screen.show(SCR.run({ state: !pressed ? null : planned ? "Unconfirmed" : "Planning", by: "started by your merge", head: { by: pressed, pill: true },
           buttons: planned ? "dim" : "wait", ctlSay: "waits, holding the stack", // (V9, D58) an Unconfirmed run holds the stack (D4)
-          // (D146) with its resource line, whose `+` the note teaches (line 9 of the capture). A phone says it
+          // (D146) with its resource line, whose `+` the note teaches (line 21 of the capture). A phone says it
           // in one row, mark first, in the name line's place (the line itself takes two rows there, and the
           // screen then covered the outline's name)
-          // (D147) and on a phone too, the first setting's own `+` under it (line 10, `+ auto_stop_mins = 10`),
+          // (D147) and on a phone too, the first setting's own `+` under it (line 22, `+ auto_stop_mins = 10`),
           // said for its level as job.12's phone says its two `~`: the codex's setting `+` row is lit here, and
           // a phone showed no setting line
-          plan: { source: "plan-create", lines: [[9, 11], [22], [50]], phone: [[9, 10], [50]], plain: { 9: "`+ resource` `dev-data-science`, a new warehouse", 10: "`+ auto_stop_mins` this setting's first value, 10" }, wait: !planned, hot: 50, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");
+          // (D165) the plan adds two: the warehouse's permission beside it (its `+ resource` line, 9: the # line
+          // over it names the module, which job.2 teaches) stands first on a wide screen, so `2 to add` counts what
+          // the screen shows; the warehouse's cluster_size line (23) gives it its row
+          // (D166) the permission's line with its own plain words, on a phone too: `2 to add` counts two `+ resource`
+          plan: { source: "plan-create", lines: [[9], [21, 22], [34], [62]], phone: [[9], [21, 22], [62]], ids: { 9: "perm" }, plain: { 9: "`+ resource` its permission: the users' group may use it", 21: "`+ resource` `dev-data-science`, a new warehouse", 22: "`+ auto_stop_mins` this setting's first value, 10" }, wait: !planned, hot: 62, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");
         return;
       }
       if (b === 7) {

@@ -2,9 +2,10 @@
 tests/warehouses.tftest.hcl... in progress
   run "one_warehouse_per_entry"... pass
   run "name_is_env_then_entry"... pass
-  run "size_and_auto_stop_pass_through"... pass
+  run "cluster_size_and_auto_stop_pass_through"... pass
+  run "unknown_cluster_size_is_refused"... pass
 tests/warehouses.tftest.hcl... tearing down
 tests/warehouses.tftest.hcl... pass
 
-Success! 3 passed, 0 failed.
+Success! 4 passed, 0 failed.
 [exit code 0]

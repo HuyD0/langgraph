@@ -17,7 +17,7 @@ terraform {
 # and a secret or a short-lived OIDC token, reach the run as environment
 # variables from a Spacelift context. Nothing secret is in this repo.
 
-# Account level: groups, the metastore, who may enter the workspace.
+# Account level: the metastore, and who may enter the workspace.
 provider "databricks" {
   alias      = "accounts"
   host       = "https://accounts.azuredatabricks.net"
