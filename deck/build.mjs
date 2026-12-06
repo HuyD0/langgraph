@@ -477,6 +477,7 @@ const wrap = (dir, f) => `/* ---- ${posix(relative(here, join(dir, f)))} ---- */
 // ---- 3. check the scenes without a browser ----
 // errors stop the build. "New" errors are the Round 8 rules: --legacy-ok lists them as warnings.
 const errors = [], warnings = [];
+let levelReport = ""; // (D162) the count of new cases on each card, said with the report
 let downgraded = 0;
 const warn = (kind, msg) => warnings.push({ kind, msg });
 const newError = (msg) => {
@@ -1853,6 +1854,8 @@ if (anyModel && !arg("only", "")) {
       // (D111) every question stands on its own: its situation, its lines, its ask, its choices
       for (const p of setupProblems(c)) newError(`check ${id}: ${p}`);
       if (!CHECK_KINDS.includes(c.cat)) newError(`check ${id}: its kind (cat) "${c.cat}" is not one of: ${CHECK_KINDS.join(", ")}`);
+      // (D162) what it asks of the learner: 1 recall, 2 the deck's own example, 3 a new case (05-model.js)
+      if (![1, 2, 3].includes(c.level)) newError(`check ${id}: its level is 1 (recall), 2 (the deck's own example) or 3 (a new case), not ${JSON.stringify(c.level || null)}`);
       if (!c.clue || !c.term) newError(`check ${id}: every question has a clue and a term (the codex word its why leans on)`);
       // (D107) the term is a word the codex has, taught before the question is asked (its "In the
       // codex" link would open on an unlit row otherwise), or "the safety net"
@@ -1916,11 +1919,12 @@ if (anyModel && !arg("only", "")) {
       if (!Array.isArray(b.check) || !b.check.length) return void newError(`${where}: check is a list of check ids (Deck.checks), not ${JSON.stringify(b.check)}`);
       if (b.doit || b.predict || b.term) newError(`${where}: a Check yourself never sits on a step with a move, a question or a term`);
       // (D107) a card of the story asks five or six, the final card five (one sitting is enough for a
-      // learner with little to spare); Go deeper's own check is its own
+      // learner with little to spare); Go deeper's own check is its own. (D162) A chapter's, five to seven:
+      // room for two new cases on each, and never more than seven in one sitting
       if (!st.optional) for (const [k, list] of [["check", b.check], ["checkHard", b.checkHard]]) {
         if (!Array.isArray(list)) continue;
         const fin = b.card && b.card.kind === "final";
-        if (fin ? list.length !== 5 : list.length < 5 || list.length > 6) newError(`${where}: ${k} asks ${list.length} questions; ${fin ? "the final card asks five" : "a chapter's check asks five or six"}`);
+        if (fin ? list.length !== 5 : list.length < 5 || list.length > 7) newError(`${where}: ${k} asks ${list.length} questions; ${fin ? "the final card asks five" : "a chapter's check asks five to seven"}`);
         // the final card puts the story together: it asks how the platform connects and which check catches what
         if (fin) for (const kind of CHECK_KINDS.slice(-2)) if (!list.some((x) => (Deck.checks.byId(x) || {}).cat === kind)) newError(`${where}: ${k} has no question of the kind "${kind}"; the final card asks one of each of: ${CHECK_KINDS.slice(-2).join(", ")}`);
       }
@@ -1977,6 +1981,27 @@ if (anyModel && !arg("only", "")) {
     });
     for (const st of steps) for (const id of [].concat(st.def.check || [], st.def.checkHard || [])) if (Deck.checks.byId(id) && Deck.checks.byId(id).kind) newError(`${st.scene}.${st.beat}: check "${id}" is a Trace the change task: it goes in trace, not check`);
     if (whole) for (const c of Deck.checks.list) if (!used.has(c.id)) newError(`check ${c.id} is defined but on no step`);
+    // (D162) understanding, not recall: how many of each card's Normal questions are new cases (level 3), in
+    // play order; each chapter's card or sheet holds two or more. The final card, your own ticket's Trace the
+    // change and Go deeper are counted and said, not held to it
+    if (whole) {
+      const rows = [];
+      let ch = 0;
+      steps.forEach((st) => {
+        const b = st.def, where = `${st.scene}.${st.beat}`;
+        const list = Array.isArray(b.check) ? b.check : Array.isArray(b.trace) ? b.trace : null;
+        if (!list) return;
+        const cs = list.map((x) => Deck.checks.byId(x)).filter(Boolean);
+        const n3 = cs.filter((c) => c.level === 3).length;
+        const by = [1, 2, 3].map((l) => cs.filter((c) => c.level === l).length).join("/");
+        const fin = b.card && b.card.kind === "final";
+        const name = st.optional ? "Go deeper" : fin ? "the final card" : b.trace ? "your own ticket's Trace the change" : `chapter ${++ch}`;
+        rows.push(`${name} (${where}): ${n3} of ${cs.length} Normal questions are new cases (levels 1/2/3: ${by})`);
+        if (!st.optional && !fin && !b.trace && n3 < 2) newError(`${where}: chapter ${ch}'s Normal questions hold ${n3} new case(s) (level 3); two or more, so a learner carries each chapter's ideas to a case the deck never shows (D162)`);
+      });
+      const all = Deck.checks.list.filter((c) => !c.hard);
+      levelReport = `question levels (D162), Normal questions: ${all.filter((c) => c.level === 1).length} recall, ${all.filter((c) => c.level === 2).length} the deck's own example, ${all.filter((c) => c.level === 3).length} new cases; Hard: ${Deck.checks.list.filter((c) => c.hard && c.level === 3).length} of ${Deck.checks.list.filter((c) => c.hard).length} new cases\n` + rows.map((r) => "  " + r).join("\n");
+    }
   }
 }
 
@@ -2096,7 +2121,7 @@ if (!arg("only", "")) {
   const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
   const anyStep = (id) => story.some((s) => s.beats.some((_, j) => s.id + "." + j === id));
   const order = Deck.stepList ? Deck.stepList(story.filter((s) => !isStandIn(s))).map((x) => x.scene + "." + x.beat) : [];
-  const PAGES = ["how it connects", "what's in each repo", "reading a plan's symbols", "a good change", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "check how your team does it", "words"];
+  const PAGES = ["how it connects", "what's in each repo", "how spacelift runs your change", "reading a plan's symbols", "a good change", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "check how your team does it", "words"];
   const sentences = (t) => (String(t).replace(/`[^`]*`/g, "x").match(/[.!?](\s|$)/g) || []).length;
   // (D158) the rows of What's in each repo, by id: a Look it up link { file } opens one, once it is lit
   const fileRowsById = new Map(((Deck.repoFiles && Deck.repoFiles.repos) || []).flatMap((r) => (r.rows || []).map((x) => [x.id, x])));
@@ -2222,6 +2247,58 @@ if (!arg("only", "")) {
       if (!g || !isWord(g.say) || g.say.length > 40) newError(`${w}: its link's words (go.say) are 40 characters or fewer`);
     }
   }
+  // (D160) "How Spacelift runs your change" (Deck.spaceliftRun): planted at a story step; a lead of one or two
+  // sentences (why Spacelift, first); groups, each a title and rows; one group (`steps`) the statuses a run
+  // shows, each a name Spacelift gives a run (26-screens.js RUN_STATES); every row an id of its own, a name of 28
+  // characters or fewer, one or two full sentences of 200 characters or fewer, lit at a story step no earlier
+  // than the page; the notes the same with no name. A term's `see` and a question's `see` (predict.see) name a
+  // row, lit at or before the step that links to it, so the link never opens a row not met yet
+  const SR = Deck.spaceliftRun;
+  if (SR) {
+    const w0 = "how spacelift runs your change";
+    if (!isStep(SR.at)) newError(`${w0}: "at" must be a story step; "${SR.at}" is not one`);
+    if (!isWord(SR.lead) || SR.lead.length > 180 || sentences(SR.lead) > 2) newError(`${w0}: its lead is one or two sentences, 180 characters or fewer`);
+    else for (const h of bannedIn(SR.lead)) newError(`${w0}: its lead contains ${sayBanned(h)}`);
+    const ids = new Map();
+    const runStates = (Deck.screens && Deck.screens.RUN_STATES) || ["Queued", "Ready", "Preparing", "Initializing", "Planning", "Unconfirmed", "Confirmed", "Applying", "Finished", "Discarded", "Failed", "Stopped", "Canceled", "Skipped"];
+    const rowOk = (x, w, named) => {
+      if (!x || typeof x.id !== "string" || !/^[a-z][a-z-]*$/.test(x.id) || ids.has(x.id)) newError(`${w}: a row needs an id of its own (lower-case words joined by "-")`);
+      else ids.set(x.id, x.at);
+      if (named && (!isWord(x.name) || x.name.length > 28 || /[.!?]$/.test(x.name))) newError(`${w}: a name of 28 characters or fewer, no full stop`);
+      if (!x || !isWord(x.t) || x.t.length > 200 || sentences(x.t) < 1 || sentences(x.t) > 2 || !/[.!?]$/.test(x.t.trim())) newError(`${w}: its line is one or two full sentences, 200 characters or fewer`);
+      for (const t of [x && x.name, x && x.t]) if (isWord(t)) { for (const h of bannedIn(t)) newError(`${w}: contains ${sayBanned(h)}`); const bad = badText(t); if (bad) newError(`${w}: contains ${bad}`); }
+      if (!x || !isStep(x.at)) newError(`${w}: "at" must be a story step; "${x && x.at}" is not one`);
+      else if (order.indexOf(x.at) < order.indexOf(SR.at)) newError(`${w}: lit at ${x.at}, before the page is planted (${SR.at})`);
+    };
+    if (!Array.isArray(SR.groups) || !SR.groups.length) newError(`${w0}: Deck.spaceliftRun.groups lists its groups of rows`);
+    if ((SR.groups || []).filter((g) => g && g.steps).length !== 1) newError(`${w0}: one group (steps: true) is a run's statuses, in the order a run shows them`);
+    for (const g of SR.groups || []) {
+      if (!g || !isWord(g.title) || g.title.length > 40) newError(`${w0}: a group needs a title of 40 characters or fewer`);
+      if (!g || !Array.isArray(g.rows) || !g.rows.length) newError(`${w0}, "${g && g.title}": a group lists its rows`);
+      for (const x of (g && g.rows) || []) {
+        const w = `${w0}, "${g.title}" "${x && x.name}"`;
+        rowOk(x, w, true);
+        if ((g.steps || g.status) && x && !runStates.includes(x.name)) newError(`${w}: a status is named as Spacelift names it (${runStates.join(", ")})`);
+      }
+      if (g && g.steps && Array.isArray(g.rows)) {
+        const at = g.rows.map((x) => runStates.indexOf(x && x.name));
+        if (at.some((k, i) => i > 0 && k <= at[i - 1])) newError(`${w0}, "${g.title}": the statuses stand in the order a run shows them (${runStates.join(", ")})`);
+      }
+    }
+    for (const x of SR.notes || []) rowOk(x, `${w0}, a note "${quote(String((x && x.t) || ""))}"`, false);
+    // the links to it: a term's see (at the term's step) and a question's see (at its step)
+    for (const s of story.filter((sc) => !sc.optional && !isStandIn(sc)))
+      s.beats.forEach((b, j) => {
+        const here = s.id + "." + j;
+        const links = [].concat(b.term || []).filter((t) => t && t.see !== undefined).map((t) => [`term "${t.word}"`, t.see]).concat(b.predict && b.predict.see !== undefined ? [["predict.see", b.predict.see]] : []);
+        for (const [what, id] of links) {
+          if (!ids.has(id)) newError(`${here}: ${what}'s see "${id}" is not a row of How Spacelift runs your change (Deck.spaceliftRun)`);
+          else if (order.indexOf(ids.get(id)) > order.indexOf(here)) newError(`${here}: ${what}'s see "${id}" is a row lit at ${ids.get(id)}, after this step: the link would open a row not met yet`);
+        }
+      });
+    for (const s of story.filter((sc) => sc.optional))
+      s.beats.forEach((b, j) => { if ([].concat(b.term || []).some((t) => t && t.see !== undefined) || (b.predict && b.predict.see !== undefined)) newError(`${s.id}.${j}: see belongs on a main-path step`); });
+  }
   // (D158) a file's own table in What's in each repo (`table`): lines of the file itself, its head and its rows
   // each a table's row ("| ... |"), each row lit at a story step no earlier than the page
   for (const r of ((Deck.repoFiles && Deck.repoFiles.repos) || []).flatMap((x) => x.rows || [])) {
@@ -2287,6 +2364,11 @@ if (!arg("only", "")) {
     if (c.at != null && !story.filter((s) => !s.optional).some((s) => s.beats.some((_, i) => s.id + "." + i === c.at))) newError(`tool card ${c.name}: "at" must be a story step ("path.5"); "${c.at}" is not one`);
     // (D106) the step whose mistake lights the "Watch for" row: a story step too
     if (c.watchAt != null && !story.filter((s) => !s.optional).some((s) => s.beats.some((_, i) => s.id + "." + i === c.watchAt))) newError(`tool card ${c.name}: "watchAt" must be a story step ("merge.0"); "${c.watchAt}" is not one`);
+    // (D160) kindLine: what kind of tool it is, one line under its name, as short as a row
+    if (c.kindLine !== undefined) {
+      if (!isWord(c.kindLine) || c.kindLine.length > 70 || /[.!?]$/.test(c.kindLine)) newError(`tool card ${c.name}: its kindLine is one line, 70 characters or fewer, no full stop`);
+      else for (const h of bannedIn(c.kindLine)) newError(`tool card ${c.name}: its kindLine contains ${sayBanned(h)}`);
+    }
     for (const k of ["does", "never", "watch"]) {
       const t = c[k];
       if (typeof t !== "string" || !t.trim()) newError(`tool card ${c.name}: its "${k}" row is missing`);
@@ -2571,7 +2653,7 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
     const st = steps.find((x) => !x.optional && [].concat(x.def.check || [], x.def.checkHard || []).some((id) => { const c = Deck.checks && Deck.checks.byId && Deck.checks.byId(id); return !!(c && cats.has(c.cat)); }));
     return st ? st.scene + "." + st.beat : null;
   })();
-  const PAGES = { "look it up": Deck.lookItUp, "check how your team does it": Deck.teamCheck, "checklist for a change": Deck.checklist, "tool cards": Deck.toolCards, "the safety net": Deck.safetyNet, "how it connects": Deck.repoMap, "what's in each repo": Deck.repoFiles, "reading a plan's symbols": Deck.planSymbols, "a good change": Deck.goodChange, "where is the problem?": Deck.ladder,
+  const PAGES = { "look it up": Deck.lookItUp, "check how your team does it": Deck.teamCheck, "checklist for a change": Deck.checklist, "tool cards": Deck.toolCards, "the safety net": Deck.safetyNet, "how it connects": Deck.repoMap, "what's in each repo": Deck.repoFiles, "how spacelift runs your change": Deck.spaceliftRun, "reading a plan's symbols": Deck.planSymbols, "a good change": Deck.goodChange, "where is the problem?": Deck.ladder,
     "the safety net's note": Deck.safetyNetNote && { at: Deck.safetyNetNoteAt, t: Deck.safetyNetNote },
     "the checklist's last line": Deck.trainingAfter && Deck.checklist && { at: Deck.checklist.at, t: Deck.trainingAfter },
     "your roles": Array.isArray(Deck.roles) && { at: rolesAt, lead: Deck.rolesLead, rows: Deck.roles.map((r) => ({ name: r.name, cat: r.cat })) } };
@@ -2625,6 +2707,8 @@ if (!arg("only", "")) {
 }
 
 // ---- 3e. report: the warnings, then the errors, then one line with the counts ----
+// (D162) first, the count of new cases on each card (said, whatever else the build finds)
+if (levelReport) console.log(levelReport);
 for (const w of warnings) console.log("warning: " + w.msg);
 for (const e of errors) console.error("ERROR: " + e);
 {

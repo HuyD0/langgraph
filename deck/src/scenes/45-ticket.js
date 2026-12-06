@@ -90,8 +90,9 @@
         cine: { keys: [[0, "bays"], [1, "baysIn"]], bars: [0, 1] },
         // (D139) Trace the change, the final card's exercise until now, is this ticket's opening task:
         // put the stages in order before you meet them (33-check.js draws its line on the card)
-        trace: ["T1", "T4", "T5", "T7", "T8", "T6"],
-        traceHard: ["T2", "T4", "T3", "T5", "T7", "T8", "T6"],
+        // (D162) T5 and T8 retired (C2.9's and H29's cases again). (D163) T10, a run Queued behind the foundation stack, in T9's place
+        trace: ["T1", "T4", "T7", "T10", "T6"],
+        traceHard: ["T2", "T4", "T3", "T7", "T10", "T6"],
         card: {
           kind: "ticket",
           // "Last chapter:", as at every boundary (D131)

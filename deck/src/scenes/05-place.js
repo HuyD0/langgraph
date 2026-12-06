@@ -124,7 +124,7 @@
     // run was in dev only; C2.9: the slip is yours, the Confirm a teammate's). Where a choice was
     // reworded its place and its meaning are as they were, so no id changed.
     // ---- chapter 1's, on job.0's card: the change from file to record ----
-    { id: "C1.1", cat: "Where a change goes",
+    { id: "C1.1", level: 2, cat: "Where a change goes",
       // (no lines: it is the first question a learner meets, on a card that also says what the chapter
       // is for, and the situation and the three choices say all it turns on)
       // (D112) said as week one's, in the past: the card it stands on opens "A week later", so the two
@@ -150,7 +150,7 @@
     // "keys and allowed values" had no one right place any more. The choices, their order and the
     // right one are as they were (a stored pick means the same); the module repo's second line and
     // the why say what its code does now
-    { id: "C1.10", cat: "How it connects",
+    { id: "C1.10", level: 1, cat: "How it connects",
       ctxKey: ["data-science:", "size: 2X-Small", "auto_stop_mins: 10"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "You wrote the `data-science` entry with two keys, `size` and `auto_stop_mins`. Before the pull request, you wanted to be sure both were keys an entry may use.",
       src: "__DECK_ENV_DEV__'s warehouses file · your entry",
@@ -159,7 +159,7 @@
       sub: ["makes each warehouse from what it is handed", "shows the warehouses that exist", "what every environment's stacks run"],
       why: "The __DECK_REPO_RUNBOOK_TITLE__'s code is the one place that reads an entry, so its lines name each key. The __DECK_REPO_MODULE_TITLE__'s code holds the rules for values; the UI never sees your entry.", clue: "What reads your entry's lines, key by key?", term: "key", replay: ["path.3", "path.5"] },
     // (D111) the plan's summary line as content/captured-r8/plan-create.txt prints it
-    { id: "C1.3", cat: "Runs and confirming",
+    { id: "C1.3", level: 1, cat: "Runs and confirming",
       ctxKey: ["1 to add"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "You opened a pull request for the `data-science` entry. Its proposed run planned the warehouse `dev-data-science`, and nothing was made yet.",
       src: "proposed run · the plan's last line · captured",
@@ -167,14 +167,14 @@
       q: "Which of these makes the warehouse?", options: ["The proposed run, confirmed", "The tracked run, confirmed", "The admin stack, triggered"], answer: 1,
       sub: ["the plan-only run a pull request gets", "started by your merge, on `__DECK_BRANCH__`", "holds each stack's settings"],
       why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on __DECK_ENV_DEV__'s stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", clue: "Nothing is made before the merge. What starts after it?", term: "tracked run", replay: ["path.4", "path.6"] },
-    { id: "C1.2", cat: "Runs and confirming",
+    { id: "C1.2", level: 2, cat: "Runs and confirming",
       lead: "You merged the `data-science` entry. The tracked run on __DECK_ENV_DEV__'s service stack planned `1 to add` and now needs a Confirm, but your teammate is away all day.",
       q: "What happens to the run while nobody confirms it?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits; later runs queue"], answer: 2,
       why: "On __DECK_ENV_DEV__'s stacks nothing applies until someone presses Confirm, so the run waits and holds the stack; runs behind it queue. Databricks stays as it was.", clue: "Who must act before Terraform changes anything?", term: "Confirm and Discard", replay: ["path.6", "path.7"] },
     // (D107) how far a config change reaches: only the stacks that read that environment's folder
     // (D111) the change as a pull request shows it: the file's path, then the line taken out and the
     // line put in (the path and the entry are the example's; the change is an illustration)
-    { id: "C1.8", cat: "How it connects",
+    { id: "C1.8", level: 2, cat: "How it connects",
       ctxKey: ["environments/__DECK_ENV_DEV__/", "auto_stop_mins: 10", "auto_stop_mins: 5"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "You change `auto_stop_mins` from 10 to 5 in the `data-science` entry and merge. UAT and prod have folders of their own in the __DECK_REPO_CONFIG_TITLE__.",
       src: "your pull request · the file it changes (an illustration)",
@@ -182,11 +182,27 @@
       q: "Which environments' warehouses can this merge change?", options: ["Only __DECK_ENV_DEV__'s", "__DECK_ENV_DEV_CAP__'s and UAT's", "__DECK_ENV_DEV_CAP__'s, UAT's and prod's"], answer: 0,
       // (D131) its term is the codex's "How it connects": who reads the config repo, and an entry's reach
       why: "Only __DECK_ENV_DEV__'s stacks read __DECK_ENV_DEV__'s folder, so their plan can change only the warehouses that folder's entries describe. UAT and prod read their own folders.", clue: "Which stacks read __DECK_ENV_DEV__'s folder?", term: "how it connects", replay: ["path.5", "path.6"] },
+    // (D162) NEW, a new case (level 3): what starts a run, for a merge the story never shows, one that changes
+    // no environment's folder. The push policy (example/admin-wrapper/policies/deny_non_main_push.rego 14-17,
+    // 35-38, 46) lets a push start a tracked run only on a stack whose project root (stacks.tf 15,
+    // `environments/<env>`) holds a changed file, so a merge that changes only `scripts/check_config.py`
+    // starts none. Spacelift's habit "a merge into the runbook repo starts no run" (job.11, merge.0) as a case
+    // of its own: the same rule, in the config repo itself. The folders are the story's (uat and prod are
+    // the environments C1.8 names; the example has dev's only), so the lines are an illustration
+    // (D163) the situation says the push policy (a stack runs when a merge changes its environment's folder):
+    // path.5 says stacks watch the config repo, and other teams' policy may start every stack
+    { id: "C1.11", level: 3, cat: "Runs and confirming",
+      ctxKey: ["environments/__DECK_ENV_DEV__/", "environments/prod/", "scripts/check_config.py"], // (D146) the words the lines turn on, in sight at 390x690
+      lead: "A teammate's merge into the __DECK_REPO_CONFIG_TITLE__ changes only `scripts/check_config.py`. Here, a stack runs only when a merge changes a file in its environment's folder.",
+      src: "the __DECK_REPO_CONFIG_TITLE__'s folders and its script (an illustration)",
+      ctx: ["environments/__DECK_ENV_DEV__/", "environments/uat/", "environments/prod/", "scripts/check_config.py"],
+      q: "Which stacks start a tracked run from this merge?", options: ["Every stack", "Only __DECK_ENV_DEV__'s stacks", "None of them"], answer: 2,
+      why: "A merge starts a tracked run only on a stack whose folder it changed, such as `environments/__DECK_ENV_DEV__/`. The script sits outside every such folder, so no run starts.", clue: "Which folder does a stack watch, and is the script in one?", term: "stack", replay: ["path.5", "path.6"] },
     // (D107) in C1.6's place (what state is for: recall): what the record and the file decide together.
     // example/runbook-repo/stack-types/databricks-service/main.tf: "taking one out removes that warehouse"
     // (D111) the file once the entry is gone: example/before/config-repo/environments/dev/
     // platform-team/warehouses.yml, lines 3 to 6
-    { id: "C1.9", cat: "Reading a plan",
+    { id: "C1.9", level: 3, cat: "Reading a plan",
       ctxKey: ["shared:", "auto_stop_mins: 10"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "The warehouse `dev-data-science` exists, and state, Terraform's record of what it made, lists it. Then you delete the `data-science` entry from the file and merge.",
       src: "__DECK_ENV_DEV__'s warehouses file · after your delete",
@@ -204,7 +220,7 @@
     // edge), so the type in its middle gives way to "…": the start, which the why explains in one
     // clause, and the name both stand on a phone's screen. That every check passed is in the situation
     // (it was the why's second sentence). The line is still the first, so a stored pick means the same
-    { id: "H16", hard: true, spot: true, cat: "How it connects", src: "plan · the run your merge started (an illustration)",
+    { id: "H16", level: 3, hard: true, spot: true, cat: "How it connects", src: "plan · the run your merge started (an illustration)",
       key: ["uat-data-science", "+ resource", "+ auto_stop_mins", "+ cluster_size", "1 to add"], // (D146) the words each line turns on, in sight at 390x690
       lead: "You meant to add the warehouse in prod, so you copied the `data-science` entry into another warehouses file. Every check passed, you merged, and the merge started a run.",
       q: "Tap the plan line that shows where the entry really went.",
@@ -225,7 +241,7 @@
     // warehouses.yml (C1.8's path), so no data science team folder or team.yml exists to copy. The
     // learner makes the folder in UAT, as the capture's uat folder has it. The first choice's second line
     // says where team.yml sits, not what it does (that echoed the situation's "the teams the code knows")
-    { id: "H12", hard: true, cat: "Where a change goes", src: "proposed run · UAT's service stack · captured, shortened",
+    { id: "H12", level: 3, hard: true, cat: "Where a change goes", src: "proposed run · UAT's service stack · captured, shortened",
       ctxKey: ["Invalid index", "local.team_names[dirname(f)]", "\"platform-team\""], // (D146) the words the lines turn on, in sight at 390x690
       lead: "In UAT's folder you made a folder for data science with a `warehouses.yml`. The config check passed, but UAT's plan failed; its error ends with the teams the code knows:",
       ctx: ["Error: Invalid index", "  on config.tf line 36, in locals:", "  36:         team           = local.team_names[dirname(f)]", "    │ local.team_names is object with", "    │   1 attribute \"platform-team\""],
@@ -245,26 +261,31 @@
     // left. H26 had not shipped (it is in no exported copy), so its lines could change under the same id
     // (D111) its lead is back, as the situation: who wrote the entry, and which two things are wrong
     // in it. What the check reads is left to the learner (and to the clue)
-    { id: "H26", hard: true, spot: true, cat: "Which check catches it", src: "__DECK_ENV_DEV__'s warehouses file · a copy of shared (an illustration)",
+    { id: "H26", level: 2, hard: true, spot: true, cat: "Which check catches it", src: "__DECK_ENV_DEV__'s warehouses file · a copy of shared (an illustration)",
       key: ["warehouses:", "marketing:", "size: Tiny", "auto_stop_min: 10"], // (D146) the words each line turns on, in sight at 390x690
       lead: "A teammate copied the `shared` entry to make a `marketing` warehouse and got two lines wrong. The real keys are `size` and `auto_stop_mins`; `Tiny` is no real size.",
       q: "Tap the slip that the config check refuses.",
       options: ["warehouses:", "  marketing:", "    size: Tiny", "    auto_stop_min: 10"], answer: 3,
       clue: "The check reads names, not values. Which name is wrong?", term: "config check",
       why: "The config check reads key names only, and no code reads `auto_stop_min`, with no s. `Tiny` passes the check; the __DECK_REPO_MODULE_TITLE__'s rule refuses `Tiny` when the plan runs.", replay: ["path.3"] },
-    // (D111) its why no longer leans on "resource", a word taught two steps after this card
-    // (D112) the level is in the situation (the `+ permission_level` line was also "not asked for"),
-    // the source line says what + and - mean, and the why no longer says "UI"
-    { id: "H1", hard: true, spot: true, cat: "Reading a plan", src: "plan · __DECK_ENV_DEV__'s service stack: + is added, - is taken away (an illustration)",
-      key: ["will be updated in-place", "\"data-science\"", "\"CAN_USE\"", "\"finance\" -> null", "1 to change, 0 to destroy"], // (D146) the words each line turns on, in sight at 390x690
-      lead: "You add the group `data-science`, with the level `CAN_USE`, to a warehouse's access list in __DECK_ENV_DEV__'s config files, and open a pull request. Its proposed run shows this plan.",
-      q: "Tap the line you did not ask for.",
-      options: ["  # databricks_permissions.warehouse will be updated in-place", "          + group_name       = \"data-science\"", "          + permission_level = \"CAN_USE\"", "          - group_name       = \"finance\" -> null", "Plan: 0 to add, 1 to change, 0 to destroy."], answer: 3,
-      clue: "The summary says nothing is destroyed. Is anything taken away?", term: "plan",
-      why: "The file now lists the warehouse's whole access, and finance isn't in it, so the apply takes finance's access away. Add finance to the file first.", replay: ["path.6", "path.8"] },
+    // (D162) H35, in H1's place. H1 put an access list on a warehouse in dev's config files, which the
+    // example has never had (module-repo/CHANGELOG.md: "Permissions on a warehouse: none are set yet"). The
+    // one permission it has is the compute policy's (module-repo/policy.tf 18-25: `CAN_USE` for
+    // `var.user_group`, dev's `dbx-dev-users`), and the provider's databricks_permissions owns the policy's
+    // whole access: "changes made outside of Terraform will be reset". So the same lesson, a plan with
+    // nothing destroyed that still takes access away, on what the example has: a group given the policy in
+    // the UI. The lines are Terraform's own form, checked by an offline probe with the provider 1.141.0 and
+    // a mocked provider (FACTS-R8 22.4); the address is the module's, shortened before its type
+    { id: "H35", level: 3, hard: true, spot: true, cat: "Reading a plan", src: "plan · __DECK_ENV_DEV__'s service stack: - is taken away (an illustration)",
+      key: ["policy_users will be updated in-place", "- access_control {", "\"finance\" -> null", "\"CAN_USE\" -> null", "0 to destroy"], // (D146) the words each line turns on, in sight at 390x690
+      lead: "The __DECK_REPO_MODULE_TITLE__'s code lets `dbx-dev-users` use the compute policy `dev-single-node`, a limit on clusters people start. Someone also gave `finance` use of it in the UI.",
+      q: "No warehouse is destroyed. Tap the line that names who loses access.",
+      options: ["  # …databricks_permissions.policy_users will be updated in-place", "      - access_control {", "          - group_name       = \"finance\" -> null", "          - permission_level = \"CAN_USE\" -> null", "Plan: 0 to add, 1 to change, 0 to destroy."], answer: 2,
+      clue: "A `-` takes something away. Which line names a group?", term: "plan",
+      why: "The __DECK_REPO_MODULE_TITLE__'s code gives the policy to `dbx-dev-users` alone, so the apply takes away `finance`'s use, given in the UI. Ask who gave it and why before a Confirm.", replay: ["path.6", "path.8"] },
     // (D107) in H14's place (catalog rights: never taught): who confirms a waiting run
     // (D112) the entry, the file and the warehouse by name ("an entry for a new warehouse")
-    { id: "H17", hard: true, cat: "Runs and confirming",
+    { id: "H17", level: 2, hard: true, cat: "Runs and confirming",
       lead: "You merged the `marketing` entry into __DECK_ENV_DEV__'s warehouses file an hour ago, and `dev-marketing` still does not exist. The tracked run your merge started says Unconfirmed.",
       q: "What is your next move?", options: ["Trigger a new run", "Confirm it yourself", "Ask a teammate to confirm"], answer: 2,
       clue: "In chapter 1, who pressed Confirm on your run?", term: "Confirm and Discard",
@@ -273,30 +294,44 @@
     // holder is a teammate's run from their own computer; the stem no longer repeats the "Who:" line's word
     // (D112) nor does the ask (D111's "names who holds the lock" did): it asks where the holder ran
     // Terraform, which is read off the line (a.teammate@their-computer), not matched to its label
-    { id: "H3", hard: true, spot: true, cat: "Runs and confirming", src: "run log · __DECK_ENV_DEV__'s service stack (an illustration)",
+    { id: "H3", level: 3, hard: true, spot: true, cat: "Runs and confirming", src: "run log · __DECK_ENV_DEV__'s service stack (an illustration)",
       key: ["Error acquiring the state lock", "Lock Info:", "OperationTypeApply", "a.teammate@their-computer", "2026-11-24 16:42:07"], // (D146) the words each line turns on, in sight at 390x690
       lead: "You started a run on __DECK_ENV_DEV__'s service stack, and its plan stopped at once. State, Terraform's record, is locked: one run at a time may write it.",
       q: "Tap the line that shows where the lock's holder ran Terraform.",
       options: ["Error: Error acquiring the state lock", "Lock Info:", "  Operation: OperationTypeApply", "  Who:       a.teammate@their-computer", "  Created:   2026-11-24 16:42:07 +0000 UTC"], answer: 3,
       clue: "You can't free a lock you don't hold. Who does?", term: "state",
-      why: "A teammate ran Terraform on their own computer and still holds the state's lock. Ask them; never force it open while it may be writing, or the record can break.", replay: ["path.8", "path.7"] },
+      why: "A teammate ran Terraform on their own computer, outside the stack, and holds the lock. Ask them; never force it open while it may be writing, or the record can break.", replay: ["path.8", "path.7"] },
     // ---- chapter 2's, on job.13 (a story step: its own sheet, after the picture): find the setting,
     // place the code, test it, what tests can't tell, the entry, the proof ----
     // (D135) its second choice is the code that sets a warehouse's settings today: the module repo's
     // (warehouses.tf; job.3, which it replays, says "The module repo's code already names the
     // resource"). It named the runbook code, which reads an entry's keys and sets no setting. Same
     // place, same meaning (today's code), so a stored pick means the same
-    { id: "F3", cat: "Finding a setting",
+    { id: "F3", level: 1, cat: "Finding a setting",
       lead: "A team asks for a warehouse setting that today's code has never used. Before you write any code, you check that Terraform can set it at all.",
       q: "Where do you check that Terraform can set it?", options: ["The provider's page", "Today's module code", "Databricks' own UI"], answer: 0,
       sub: ["Terraform's plugin for Databricks, its docs", "the settings your warehouses use today", "what a person can set with clicks"],
       why: "The provider's Registry page lists every setting Terraform can make at your runs' version. Today's code shows only what it sets; the UI shows what clicks can set.", clue: "The provider is the plugin that talks to Databricks. Who lists its settings?", term: "provider", replay: ["job.3", "job.4"] },
+    // (D162) H5's case, promoted to Normal (a new case, level 3: maintain). The runbook code allows the
+    // provider `>= 1.70, < 2.0` and commits no lock file (example/runbook-repo/stack-types/
+    // databricks-service/versions.tf 4-9; no .terraform.lock.hcl), so each run takes the newest version in
+    // that range (HashiCorp, "Dependency Lock File"); a provider whose new version gives an unset, optional
+    // setting a new default plans that change on every warehouse (job.4: a setting you don't write takes
+    // its default). Normal is told the cause in the situation and asked the safe move; Hard's H5 asks the
+    // cause, with less said. dev's two warehouses by chapter 2's end, so 2 change (an illustration)
+    { id: "C2.12", level: 3, cat: "Reading a plan",
+      ctxKey: ["\"dev-data-science\"] will be updated", "\"dev-shared\"] will be updated", "2 to change"], // (D146) the words the lines turn on, in sight at 390x690
+      lead: "A new provider version came out, and each run takes the newest one its code allows. Nobody changed a file or a warehouse, yet __DECK_ENV_DEV__'s next plan says:",
+      src: "plan · __DECK_ENV_DEV__'s service stack (an illustration)",
+      ctx: ["# team[\"dev-data-science\"] will be updated in-place", "# team[\"dev-shared\"] will be updated in-place", "Plan: 0 to add, 2 to change, 0 to destroy."],
+      q: "What do you do before anyone confirms?", options: ["Confirm it: no file changed", "See what the version changed", "Discard it and run it again"], answer: 1,
+      why: "A newer provider can change the default of a setting your code doesn't set, on every warehouse. Read its CHANGELOG first; to keep the old value, set it in the code.", clue: "Nothing of yours changed. What does each run take afresh?", term: "provider", replay: ["job.3", "job.4"] },
     // (D107) in F1's place: what passing tests cannot tell you, and the one check that can
     // (D111) the run's own lines (D115: the module repo's run, content/captured-r8/
     // test-module-pass-v0.3.0.txt, lines 10 to 12 and its count line, 16)
     // (D112) without their two spaces of indent (a phone showed no line's "pass"); the rule is said in
     // the situation, and the choice says "asking 5 is refused", not "your rule"
-    { id: "C2.8", cat: "Which check catches it",
+    { id: "C2.8", level: 1, cat: "Which check catches it",
       ctxKey: ["defaults_to_one\"... pass", "passes_through\"... pass", "above_four_is_refused\"... pass", "7 passed, 0 failed"], // (D146) the words the lines turn on, in sight at 390x690
       // (D116) where the run was: the module repo ("your branch" names the runbook repo's branch
       // everywhere else, in this card's why too; the runbook branch's own run prints 5 passed)
@@ -314,23 +349,29 @@
     // the runbook code asks for its version (content/captured-r8/plan-after-module-release.txt: main's
     // code at v0.2.1, the tag v0.3.0 released, "No changes"). The lines: example/before/runbook-repo/
     // stack-types/databricks-service/main.tf lines 134 and 135, the address before "?ref=" shortened
-    { id: "C2.10", cat: "How it connects",
+    { id: "C2.10", level: 1, cat: "How it connects",
       ctxKey: ["module \"workspace\"", "ref=v0.2.1"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "You released the module as `v0.3.0`, with `max_clusters` in it. No other file has changed: the runbook code on `__DECK_BRANCH__` still asks for the module like this.",
       src: "runbook code · main.tf · the address shortened",
       ctx: ["module \"workspace\" {", "  source = \"git::…?ref=v0.2.1\""],
       q: "Which warehouses change at their next run?", options: ["Every environment's", "Only __DECK_ENV_DEV__'s", "None of them"], answer: 2,
       why: "A release changes nothing by itself. No environment uses `v0.3.0` until the runbook code asks for that version; then each environment gets it at its next run.", clue: "Which version does that line ask for?", term: "release", replay: ["job.8"] },
-    // (D117) NEW, in C2.5's place (which test proves the rule: C2.8 keeps the tests' question). Why a
-    // plan of No changes is the right result once the version has moved: the default (content/
-    // captured-r8/plan-branch-max-clusters.txt line 2; config.tf line 35, try(w.max_clusters, 1))
-    { id: "C2.11", cat: "Before you merge",
-      ctxKey: ["No changes."], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "Your runbook branch reads `max_clusters` and asks for the module at `v0.3.0`. No entry sets `max_clusters` yet, and your branch's plan on __DECK_ENV_DEV__'s service stack says:",
-      src: "your branch's plan · its first line · captured",
-      ctx: ["No changes. Your infrastructure matches the configuration."],
-      q: "Why is `No changes` the right result?", options: ["The new version isn't used", "Entries get the default, 1", "Nobody pressed Confirm"], answer: 1,
-      why: "An entry that doesn't set `max_clusters` gets the default, 1: what every warehouse has today. So nothing changes until an entry asks for more clusters.", clue: "No entry sets `max_clusters`. What does the line that reads it give each entry?", term: "default", replay: ["job.9", "job.10"] },
+    // (D162) C2.14, in C2.11's place. C2.11 asked back job.10's own point (why your branch's plan says No
+    // changes: the default, 1). The same habit, a default that changes nothing, in a case the deck never
+    // shows (a new case, level 3: enhance): a teammate's option read with no `try`. Terraform then needs the
+    // key in every entry, and one without it stops the plan with "Unsupported attribute ... This object does
+    // not have an attribute named" (config.tf's own header says so of a required key; checked offline,
+    // FACTS-R8 22.3), in every environment once merged, since all run this code. `min_clusters`: the module
+    // fixes `min_num_clusters = 1` (module-repo/warehouses.tf 9), so 1 is the default that changes nothing.
+    // The lines: config.tf line 35 as it is, and the teammate's line under it (an illustration)
+    // (D163) the situation says what `try` does, as H22 does: Normal never said it in words
+    { id: "C2.14", level: 3, cat: "Before you merge",
+      ctxKey: ["try(w.max_clusters, 1)", "= w.min_clusters"], // (D146) the words the lines turn on, in sight at 390x690
+      lead: "A teammate's branch reads `min_clusters`, which no entry has yet, on the second line, with no `try`. `try(w.max_clusters, 1)` gives 1 to an entry with no `max_clusters`.",
+      src: "their branch's runbook code · config.tf (an illustration)",
+      ctx: ["max_clusters   = try(w.max_clusters, 1)", "min_clusters   = w.min_clusters"],
+      q: "What will their branch's plan on __DECK_ENV_DEV__'s stack do?", options: ["It stops with an error", "Each warehouse gets 1", "It plans no changes"], answer: 0,
+      why: "With no `try`, every entry must have the key, so an entry without `min_clusters` stops the plan, in every environment once merged. Write `try(w.min_clusters, 1)`.", clue: "With no `try`, what can Terraform give an entry that has no `min_clusters`?", term: "default", replay: ["job.9", "job.10"] },
     // (D107) in C2.1's place: which check catches a misspelt key (example/config-repo/scripts/check_config.py:
     // "unknown key ... (no layer reads it; typo?)"), and what would happen without it
     // (D111) the entry with the slip (an illustration: the example's entry with one more line); each
@@ -338,7 +379,7 @@
     // (D112) the slip is yours, as the entry is in the story (job.12), so the Confirm is a teammate's,
     // as the deck teaches (the author never confirms); the tests are named by the option, not "your
     // option's"; Confirm's second line no longer repeats the ask's "reads ... first"
-    { id: "C2.9", cat: "Which check catches it",
+    { id: "C2.9", level: 2, cat: "Which check catches it",
       ctxKey: ["max_cluster: 3"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "The module accepts `max_clusters` and the runbook code reads it. You add it to the `data-science` entry, misspell the key, and open a pull request.",
       src: "__DECK_ENV_DEV__'s warehouses file · your entry (an illustration)",
@@ -350,7 +391,7 @@
     // changes` (H29's lost setting, or a version not moved) says Finished too (Spacelift: a no-op run
     // moves to Finished). "A teammate confirmed the plan" is gone: a confirmed plan had changes, which
     // made the run's status look like proof
-    { id: "C2.3", cat: "Which check catches it",
+    { id: "C2.3", level: 1, cat: "Which check catches it",
       lead: "You added `max_clusters: 3` to the `data-science` entry, and its tracked run says Finished. A run whose plan said `No changes` says Finished too.",
       q: "Which of these proves the change reached Databricks?", options: ["The warehouse's own page", "The run's Finished status", "The merged pull request"], answer: 0,
       sub: ["Databricks: what the warehouse has now", "Spacelift: Terraform reported no error", "GitHub: the file change was accepted"],
@@ -375,9 +416,9 @@
     // a line without its indent). The clue names the two lines that say what happens, so "which line" can
     // only be the third: "Two lines say the workspace is replaced. Which one ..." led to `-/+` once lines 1
     // and 4 were missed. Same lines, same order, same answer: the id stays
-    { id: "H4", hard: true, spot: true, cat: "Reading a plan", src: "plan · __DECK_ENV_DEV__'s foundation stack (an illustration)",
+    { id: "H4", level: 3, hard: true, spot: true, cat: "Reading a plan", src: "their branch's plan · __DECK_ENV_DEV__'s foundation stack (an illustration)",
       key: ["must be replaced", "-/+ resource", "# forces replacement", "1 to destroy"], // (D146) the words each line turns on, in sight at 390x690
-      lead: "In __DECK_ENV_DEV__'s `env.yml`, a teammate's pull request changes one setting of the workspace the foundation stack makes. Its plan would destroy the workspace and make a new one.",
+      lead: "A teammate's runbook branch makes infrastructure encryption an `env.yml` setting, and __DECK_ENV_DEV__'s `env.yml` sets it to false. Its plan would destroy and remake the workspace.",
       q: "Tap the line that says why the whole workspace is replaced.",
       options: ["  # azurerm_databricks_workspace.this must be replaced", "-/+ resource \"azurerm_databricks_workspace\" \"this\" {", "      ~ infrastructure_encryption_enabled = true -> false # forces replacement", "Plan: 1 to add, 0 to change, 1 to destroy."], answer: 2,
       clue: "`must be replaced` and `-/+` say what happens to the workspace. Which line says why?", term: "reading a plan's symbols",
@@ -388,7 +429,7 @@
     // the only one that repeats "provider"
     // (D148) a provider version moves with no file changed: the runbook code allows `>= 1.70, < 2.0` and commits
     // no lock file, so each run takes the newest (HashiCorp, the dependency lock file page). Nobody raises it
-    { id: "H5", hard: true, cat: "Reading a plan",
+    { id: "H5", level: 3, hard: true, cat: "Reading a plan",
       ctxKey: ["3 to change"], // (D146) the words the lines turn on, in sight at 390x690
       // (D145) where the version was raised, so "no file changed" is no longer false (the runbook code's
       // versions.tf is a file): no entry changed. The UI choice says a click, a word the card needs not teach
@@ -401,7 +442,7 @@
     // (D104) Terraform's own words for a test that expected a failure and got none; the run names are
     // those of example/module-repo/tests/warehouses.tftest.hcl (D115: the rule's tests are the module's)
     // (D116) in the module repo, where the rule and its seven tests are (it said "on your branch")
-    { id: "H6", hard: true, spot: true, cat: "Which check catches it", src: "terraform test · the __DECK_REPO_MODULE_TITLE__ (an illustration)",
+    { id: "H6", level: 3, hard: true, spot: true, cat: "Which check catches it", src: "terraform test · the __DECK_REPO_MODULE_TITLE__ (an illustration)",
       key: ["defaults_to_one\"... pass", "passes_through\"... pass", "above_four_is_refused\"... fail", "Missing expected failure", "6 passed, 1 failed"], // (D146) the words each line turns on, in sight at 390x690
       lead: "You changed the rule for `max_clusters` in the __DECK_REPO_MODULE_TITLE__ and ran `terraform test`. The test `max_clusters_above_four_is_refused` feeds in 5 and expects an error.",
       q: "Tap the line that says why that test failed.",
@@ -414,7 +455,7 @@
     // (D111) each # line names its warehouse by the end of its address, at the left edge (as H10's and
     // H20's): whole, it was 77 characters, the warehouse's name off a phone's edge. The other plan
     // lines a card shows to read (F4, C3.1, C3.5, F11) are written the same way
-    { id: "H18", hard: true, cat: "How it connects", src: "your branch's plan · __DECK_ENV_DEV__'s service stack (an illustration)",
+    { id: "H18", level: 3, hard: true, cat: "How it connects", src: "your branch's plan · __DECK_ENV_DEV__'s service stack (an illustration)",
       ctxKey: ["\"dev-data-science\"] will be updated", "~ max_num_clusters = 1 -> 3", "\"dev-shared\"] will be updated in-place", "2 to change"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "On your runbook branch, `max_clusters` has a default; the module's rule allows 1 to 4, and no entry uses it yet. You read your branch's plan on __DECK_ENV_DEV__'s service stack:",
       ctx: ["# team[\"dev-data-science\"] will be updated in-place", "    ~ max_num_clusters = 1 -> 3", "# team[\"dev-shared\"] will be updated in-place", "    ~ max_num_clusters = 1 -> 3", "Plan: 0 to add, 2 to change, 0 to destroy."],
@@ -433,7 +474,7 @@
     // what-if now, said as one; each line carries the place it is from (`from`: the entry, config.tf,
     // main.tf, the plan), and the clue asks what the runbook code must ask the module for (H27's named
     // "the line that picks the version", the one line with a version in it)
-    { id: "H29", hard: true, spot: true, cat: "How it connects", src: "the setting's path, from the entry to the plan · shortened",
+    { id: "H29", level: 3, hard: true, spot: true, cat: "How it connects", src: "the setting's path, from the entry to the plan · shortened",
       key: ["max_clusters: 3", "try(w.max_clusters, 1)", "ref=v0.2.1", "No changes."], // (D146) the words each line turns on, in sight at 390x690
       lead: "Say it went another way: the module's `v0.3.0` accepts `max_clusters`, the `data-science` entry asks for 3, the config check passes, yet the plan says `No changes`.",
       q: "Tap the line where the setting was lost.",
@@ -442,7 +483,7 @@
       clue: "The entry asked for 3, and the runbook code read it. What must the runbook code ask the module for?", term: "version tag",
       why: "The runbook code still asks for the module at `v0.2.1`, which has no `max_clusters`, so the 3 is dropped with no error. Move that line to `v0.3.0`.", replay: ["job.8", "job.9"] },
     // (D111) what the stack shows once the run has finished (an illustration, in Spacelift's words)
-    { id: "H7", hard: true, cat: "Before you merge",
+    { id: "H7", level: 2, hard: true, cat: "Before you merge",
       ctxKey: ["RUNBOOK_REF = add-max-clusters", "Finished · No changes"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "To see your branch's plan you set `RUNBOOK_REF` to your branch on __DECK_ENV_DEV__'s service stack and pressed Trigger. The plan said `No changes`, the run finished, and you log off.",
       src: "Spacelift · __DECK_ENV_DEV__'s service stack (an illustration)",
@@ -457,26 +498,34 @@
     // "Confirm"; "ignore"); the third choice is the same wrong move, the plan thrown away unread
     // (D140) `marketing`, as in C3.5, H17, H26 and H32: `reports` is Sam's ticket, the week after the week
     // on call (45-ticket.js), so no question before it makes or renames that entry (same ids: same answers)
-    { id: "F4", cat: "Reading a plan",
+    { id: "F4", level: 2, cat: "Reading a plan",
       ctxKey: ["\"dev-marketing\"] will be created", "\"dev-data-science\"] will be updated", "\"dev-shared\"] will be updated in-place", "1 to add, 2 to change"], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "Your new entry `marketing` has a plan waiting for a Confirm. It also changes two warehouses with a teammate's merged runbook tags, never read: a Confirm applies them too.",
+      lead: "Your new entry `marketing`'s plan waits for a Confirm. It also changes two warehouses: a teammate's merged runbook tags, which no run has applied and nobody has read.",
       src: "your entry's plan · __DECK_ENV_DEV__'s service stack (an illustration)",
       ctx: ["# team[\"dev-marketing\"] will be created", "# team[\"dev-data-science\"] will be updated in-place", "# team[\"dev-shared\"] will be updated in-place", "Plan: 1 to add, 2 to change, 0 to destroy."],
       q: "What do you do with the waiting plan?", options: ["Confirm: they're only tags", "Ask that teammate to read it", "Discard it, start a new run"], answer: 1,
       why: "The two updated lines are the teammate's tags, merged and never run, so that teammate reads this plan before anyone confirms. A new run would plan the same lines again.", clue: "Whose change are the two updated lines, and has that person read them?", term: "unexpected lines", replay: ["merge.1", "merge.2"] },
-    // (D125) a failed run (merge.3, merge.4). C3.4 asked the learner to recall "read the log"; these two
-    // make them read one. C3.6: the lines of content/captured-r8/plan-refused-zero.txt (2, 4, 5, 9 and
-    // 13; line 9 cut at "…" to fit a phone, as the screens cut it), the line to tap the rule's message
-    { id: "C3.6", spot: true, cat: "Runs and confirming", src: "the failed run's log · captured, shortened",
-      key: ["Invalid value for variable", "main.tf line 147", "local.warehouses", "between 1 and 120", "variables.tf:64"], // (D146) the words each line turns on, in sight at 390x690
-      lead: "Your pull request sets `auto_stop_mins: 0` on the `data-science` entry by mistake: you meant 5. The run it started on __DECK_ENV_DEV__'s service stack failed while planning.",
-      q: "Tap the line that says what to fix in your entry.",
-      options: ["Error: Invalid value for variable", "  on main.tf line 147, in module \"workspace\":", " 147:   warehouses = local.warehouses", "Each warehouse's auto_stop_mins must be between 1 and 120. 0 would …", ".terraform/modules/workspace/variables.tf:64,3-13."], answer: 3,
-      clue: "Which line names a value your entry can change?", term: "log",
-      why: "The message under `Error:` says auto stop must be 1 to 120, so the entry's 0 is what to fix. The run stopped while planning, so nothing was changed.", replay: ["merge.3"] },
+    // (D125) a failed run (merge.3, merge.4). C3.4 asked the learner to recall "read the log"; these
+    // make them read one.
+    // (D162) C3.9, in C3.6's place. C3.6 asked merge.3's own log again, line for line (merge.3's move taps
+    // the same line), so it is retired; H3's case, a state lock, comes to Normal (a new case, level 3:
+    // maintain), asked as the move a learner must make: never force a lock that may be writing. Terraform
+    // prints a lock's holder as user@host and its operation (H3's lines, an illustration); Spacelift runs
+    // one tracked run at a time on a stack, so the holder is someone's Terraform run from their own
+    // computer. HashiCorp, "State: Locking": force-unlock exists, and unlocking while someone else holds
+    // the lock "could cause multiple writers" (FACTS-R8 22.2). The lead says the lock can be forced, so the
+    // wrong move is one a newcomer can see
+    // (D163) the why says the apply went around the stack (path.5: Spacelift runs Terraform in one place)
+    { id: "C3.9", level: 3, cat: "Runs and confirming",
+      ctxKey: ["Error acquiring the state lock", "OperationTypeApply", "a.teammate@their-computer"], // (D146) the words the lines turn on, in sight at 390x690
+      lead: "You started a run on __DECK_ENV_DEV__'s service stack, and its plan stopped at once: state is locked, so one run at a time writes it. A lock can be forced open.",
+      src: "run log · __DECK_ENV_DEV__'s service stack (an illustration)",
+      ctx: ["Error: Error acquiring the state lock", "Lock Info:", "  Operation: OperationTypeApply", "  Who:       a.teammate@their-computer"],
+      q: "What is safe to do about the lock?", options: ["Force it open, then run", "Ask that teammate, and wait", "Trigger the run again now"], answer: 1,
+      why: "A teammate's apply from their own computer is writing state, outside the stack. Ask them to finish, and wait: forced open mid-write, the record can break.", clue: "Read the Operation line. Is anything writing state right now?", term: "state", replay: ["path.8", "merge.3"] },
     // (D125) what an apply that fails leaves behind: the "Creation complete" line (C3.4's lines, an
     // illustration in Terraform's own format; a warehouse's name is unique in its workspace, FACTS-R8 14.3)
-    { id: "C3.7", cat: "Runs and confirming",
+    { id: "C3.7", level: 2, cat: "Runs and confirming",
       ctxKey: ["Creation complete after 9s", "\"dev-b\"]: Creating...", "dev-b is taken"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "A teammate's run on __DECK_ENV_DEV__'s service stack was confirmed and began to apply. Its log ends with these lines, and the run says Failed.",
       src: "the failed run's log · its last lines (an illustration)",
@@ -485,31 +534,36 @@
       why: "`dev-a` finished before the error, so it exists and Terraform's record lists it: a failed run does not undo what it finished. `dev-b` was refused, so it was never made.", clue: "Which line says that something finished?", term: "log", replay: ["merge.3", "merge.4"] },
     // (D111) the plan's lines in the form content/captured-r8/plan-hand-change-analytics.txt prints a
     // drifted setting (an illustration: there it is auto stop, here the size)
-    { id: "C3.1", cat: "Reading a plan",
+    { id: "C3.1", level: 2, cat: "Reading a plan",
       ctxKey: ["will be updated in-place", "\"Small\" -> \"2X-Small\"", "1 to change"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "Nobody has changed __DECK_ENV_DEV__'s warehouses file for weeks: the `data-science` entry still says `size: 2X-Small`. Yet a new plan wants to change the warehouse.",
       src: "plan · __DECK_ENV_DEV__'s service stack (an illustration)",
       ctx: ["# team[\"dev-data-science\"] will be updated in-place", "    ~ cluster_size = \"Small\" -> \"2X-Small\"", "Plan: 0 to add, 1 to change, 0 to destroy."],
       q: "Why does the plan change the size back?", options: ["The record lost its size", "Someone changed it in the UI", "A newer provider version"], answer: 1,
       why: "The file still says 2X-Small, so someone changed the warehouse itself, usually in the UI. That's drift: the plan puts the file's value back.", clue: "What can change without a pull request: file, record or warehouse?", term: "drift", replay: ["manual.0", "manual.1"] },
-    { id: "C3.2", cat: "Where a change goes",
+    { id: "C3.2", level: 2, cat: "Where a change goes",
       lead: "Someone raised `dev-data-science`'s auto stop to 30 minutes in the Databricks UI, and the team wants to keep it. The `data-science` entry still says `auto_stop_mins: 10`.",
       q: "What makes the 30 minutes stay?", options: ["Put it in the team's file", "Confirm the next plan", "Edit the stack's settings"], answer: 0, show: [1, 2, 0],
       why: "Terraform makes Databricks match the files, so the next plan would put 10 back. Write `auto_stop_mins: 30` in the `data-science` entry, and 30 stays.", clue: "The file still has the old value. What will the next plan do?", term: "drift", replay: ["manual.1", "path.5"] },
-    // (D107) in F7's place (one setting forcing a replace: never shown on the Normal path): reading a
-    // plan's `1 to destroy`, as the rename's plan showed it (content/captured-r8/plan-rename-key.txt)
-    // (D111) a renamed entry's plan (an illustration: the form is the rename's captured plan)
-    // (D112) its last line only: with the two # lines above it the card said the answer word for word
-    // ("will be destroyed", "will be created"); the counts must be read
-    // (D145) no lines at all: the last line's counts were the answer in other words (`1 to add` and
-    // `1 to destroy` are "make one, delete one"). The situation says how Terraform tells warehouses apart
-    // (rename.1's caption), and the learner works out what a rename does. Same choices, same answer
-    { id: "C3.5", cat: "Reading a plan",
-      lead: "A teammate renamed the entry `marketing` to `marketing-team` in __DECK_ENV_DEV__'s warehouses file; its run waits for your Confirm. Terraform knows each warehouse by its entry's name.",
-      q: "What would Confirm do to the warehouses?", options: ["Delete one, make another", "Change one in place", "Add one, keep the old"], answer: 0,
-      why: "`marketing` is gone, so Confirm would destroy `dev-marketing`; `marketing-team` is new, so it would make `dev-marketing-team`. Discard, and ask the teammate why first.", clue: "Which entry name is gone from the file, and which is new?", term: "plan", replay: ["rename.0", "rename.1"] },
+    // (D162) C3.11, in C3.5's place. C3.5 asked rename.0's own case again (a renamed entry destroys its
+    // warehouse), one of five items on it; rename.0 and F11 keep it. H4's case comes to Normal (a new case,
+    // level 3: optimize): a change that would replace a resource for nothing, and the smaller change, none.
+    // The lines are H4's (content/captured-r8/sample-foundation-plan-replace.txt, typed in Terraform's form):
+    // the # line, the setting's line with `# forces replacement`, the summary. Normal is asked the move;
+    // Hard's H4 asks which line says why. Microsoft: infrastructure encryption is chosen when a workspace is
+    // made, and cannot be added later; a deleted workspace's notebooks and jobs go with it (D146)
+    // (D163) the situation says both changes: at HEAD the foundation layer fixes the setting (config.tf 27), and
+    // check_config.py refuses an env.yml key no layer reads; only a branch that makes it a key (example/gotchas/
+    // encryption-off) plans this. H4 the same
+    { id: "C3.11", level: 3, cat: "Reading a plan",
+      ctxKey: ["must be replaced", "# forces replacement", "1 to destroy"], // (D146) the words the lines turn on, in sight at 390x690
+      lead: "A teammate's runbook branch makes infrastructure encryption an `env.yml` setting, and __DECK_ENV_DEV__'s `env.yml` sets it to false. Its plan on __DECK_ENV_DEV__'s foundation stack says:",
+      src: "their branch's plan · __DECK_ENV_DEV__'s foundation stack (an illustration)",
+      ctx: ["# azurerm_databricks_workspace.this must be replaced", "~ infrastructure_encryption_enabled = true -> false # forces replacement", "Plan: 1 to add, 0 to change, 1 to destroy."],
+      q: "What do you ask your teammate to do?", options: ["Merge it: one value changes", "Merge, then Discard the run", "Keep encryption as it is"], answer: 2,
+      why: "The setting's line ends `# forces replacement`: it can't change on an existing workspace, so the apply deletes it with its notebooks and jobs. Keep encryption on.", clue: "Read the end of the setting's line. What happens to the workspace?", term: "reading a plan's symbols", replay: ["job.12", "path.6"] },
     // (D73) undoing an applied change: no undo button, a pull request that undoes it
-    { id: "F6", cat: "Runs and confirming",
+    { id: "F6", level: 2, cat: "Runs and confirming",
       lead: "Yesterday your pull request set `auto_stop_mins: 60` on the `data-science` entry; it was merged, confirmed and applied. Today the team says 60 is too long.",
       q: "How do you put the old value back?", options: ["A pull request undoing it", "Edit it back in the UI", "Discard its finished run"], answer: 0, show: [1, 2, 0],
       why: "The files are the truth, so a pull request that undoes the change, and its run, put the old value back. A UI edit would be drift, and a finished run can't be discarded.", clue: "What changes the files, and is reviewed first?", term: "infrastructure as code", replay: ["rename.2", "merge.2"] },
@@ -517,7 +571,7 @@
     // (D107) in H9's place (recall of manual.1): a line you didn't cause, in your own entry's plan
     // (D112) each # line by the end of its address, as H20's, so "will be created" and "will be
     // updated" stand on a phone's screen (H24's too)
-    { id: "H19", hard: true, spot: true, cat: "Reading a plan", src: "plan · __DECK_ENV_DEV__'s service stack (an illustration)",
+    { id: "H19", level: 2, hard: true, spot: true, cat: "Reading a plan", src: "plan · __DECK_ENV_DEV__'s service stack (an illustration)",
       key: ["\"dev-reports\"] will be created", "+ cluster_size = \"2X-Small\"", "\"dev-shared\"] will be updated in-place", "1 to add, 1 to change"], // (D146) the words each line turns on, in sight at 390x690
       lead: "You added one entry, `reports`, to __DECK_ENV_DEV__'s warehouses file. The plan of your pull request's proposed run lists more than your warehouse.",
       q: "Tap the line you did not cause.",
@@ -529,36 +583,25 @@
     // the same, the words that tell them apart off its edge
     // (D148) a create that fails part-way can leave a half-made warehouse, which Terraform marks tainted and
     // replaces at the next plan (HashiCorp, `terraform untaint`): the why no longer says `dev-b` was not made
-    { id: "H10", hard: true, spot: true, cat: "Runs and confirming", src: "apply · __DECK_ENV_DEV__'s service stack (an illustration)",
+    { id: "H10", level: 3, hard: true, spot: true, cat: "Runs and confirming", src: "apply · __DECK_ENV_DEV__'s service stack (an illustration)",
       key: ["\"dev-a\"]: Creating...", "Creation complete after 9s", "\"dev-b\"]: Creating...", "internal error"], // (D146) the words each line turns on, in sight at 390x690
       lead: "A confirmed run was making two new warehouses, `dev-a` and `dev-b`, when it stopped with an error. State is Terraform's record of what it has made.",
       q: "Tap the line that shows a warehouse is now in state.",
       options: ["team[\"dev-a\"]: Creating...", "team[\"dev-a\"]: Creation complete after 9s", "team[\"dev-b\"]: Creating...", "Error: cannot create the warehouse: internal error"], answer: 1,
       clue: "Which line says a warehouse finished being made?", term: "state",
       why: "`dev-a` was made and is in state; `dev-b` may be half-made. Fix the cause; the next plan makes `dev-b`, or replaces a half-made one: never finish it in the UI.", replay: ["merge.3", "path.8"] },
-    { id: "H15", hard: true, cat: "Reading a plan",
+    { id: "H15", level: 3, hard: true, cat: "Reading a plan",
       lead: "Every morning drift detection flags the same change: a group's access to `dev-shared` is gone again. No file changed, and each day's run puts the access back.",
       q: "What do you do next?", options: ["Find what keeps changing it", "Confirm its run each day", "Turn drift detection off"], answer: 0,
       clue: "If nothing in the files changed, something else is writing.", term: "drift",
       why: "A change that comes back every day means two owners: the file, and a script or person that keeps removing the access. Find that script or person, and agree on one owner.", replay: ["manual.1"] },
-    // (D107) in H8's place (two right answers, and "stray"): a rename hidden in a tidy-up
-    // (D108) as H10: each `#` line names its warehouse by the end of its address, at the left edge, so
-    // "will be destroyed" stands on a phone's screen (it lay 176px off it). The warehouse is the one
-    // H19 added, `dev-reports`: a short name, so the line fits a narrow phone too
-    // (D148) the situation says the tidy-up merged: a pull request's plan has no Discard, and the why says Discard
-    { id: "H20", hard: true, spot: true, cat: "Reading a plan", src: "plan · __DECK_ENV_DEV__'s service stack (an illustration)",
-      key: ["\"dev-reports\"] will be destroyed", "\"dev-reporting\"] will be created", "\"dev-shared\"] will be updated in-place", "~ auto_stop_mins = 10 -> 15", "1 to destroy"], // (D146) the words each line turns on, in sight at 390x690
-      lead: "A teammate's tidy-up of __DECK_ENV_DEV__'s warehouses file merged: it renamed the entry `reports` to `reporting` and raised one auto stop. A team uses `dev-reports` every day.",
-      q: "Tap the plan line that would hurt a team.",
-      options: ["# team[\"dev-reports\"] will be destroyed", "# team[\"dev-reporting\"] will be created", "# team[\"dev-shared\"] will be updated in-place", "    ~ auto_stop_mins = 10 -> 15", "Plan: 1 to add, 1 to change, 1 to destroy."], answer: 0,
-      clue: "The summary says 1 to destroy. Which warehouse, and who uses it?", term: "plan",
-      why: "Renaming `reports` to `reporting` deletes `dev-reports`, in use, and makes a new `dev-reporting`. Discard, then put the old name back in a pull request.", replay: ["rename.0", "rename.1"] },
+    // (D162) H20 (a rename hidden in a tidy-up) is retired: rename.0 and F11 keep the rename's destroy
     // (D112) an entry alone does not make a second warehouse: it plans one with the same name, and
     // Databricks refuses the name (FACTS-R8 14.3). The situation says what a plan makes (a newcomer
     // expects it to notice the warehouse); the right choice says how, not only "tell Terraform"
     // (D147) its codex word and its Look again lead to deep.6, which teaches the `import` block (D146),
     // the step before this sheet: a learner stuck here was sent only to path.8
-    { id: "H11", hard: true, cat: "Where a change goes",
+    { id: "H11", level: 2, hard: true, cat: "Where a change goes",
       lead: "A team relies on `dev-adhoc`, a warehouse made in the Databricks UI, with no entry and not in state. Terraform plans to make whatever has an entry but is not in state.",
       q: "How do you get Terraform to manage it?", options: ["Add to state, with an entry", "Add its entry and apply", "Delete it, then add it"], answer: 0, show: [1, 0, 2],
       clue: "An entry alone asks for a new warehouse. What tells Terraform that `dev-adhoc` already exists?", term: "import block",
@@ -569,7 +612,7 @@
     // shorter name, each # line by the end of its address, the "because" line in two so a phone shows
     // "will be destroyed" and "is not in configuration" whole; with the block,
     // plan-module-rename-moved.txt counts 0, 0, 0)
-    { id: "H28", hard: true, cat: "Reading a plan",
+    { id: "H28", level: 3, hard: true, cat: "Reading a plan",
       ctxKey: ["team[\"dev-shared\"] will be destroyed", "is not in configuration", "warehouse[\"dev-shared\"] will be created", "2 to add, 0 to change, 2 to destroy"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "A teammate's module release, `v0.4.0`, renames the warehouses' resource from `team` to `warehouse`. Your runbook branch moves to it, and your branch's plan says:",
       src: "your branch's plan · __DECK_ENV_DEV__'s service stack · captured, shortened",
@@ -581,14 +624,20 @@
       why: "With no `moved` block the new name is a new resource to Terraform, so every environment's plan destroys each warehouse and makes it again. Discard; ask for the block.", replay: ["rename.0", "job.10"] },
     // (D125) one incident question for each of chapter 3's encounters: two of the five questions of
     // "Where is the problem?" at once, the layer as the choice and the safe next step as its second line
-    // (D149) a what-if, said as one, as H29's is: in the story you started Monday's run (merge.1), as H24 says
-    { id: "H30", hard: true, cat: "Runs and confirming",
-      lead: "Say it went another way: on Monday you merged tags into the __DECK_REPO_RUNBOOK_TITLE__ and started no run. The next morning the cost report shows no warehouse names.",
-      q: "Which layer is the problem in, and what is safe to do?", options: ["Runbook code", "Spacelift", "Configuration"], answer: 1,
-      sub: ["rewrite the tags and merge them again", "no run started: start one, read every line", "add a tag line to each entry"],
-      clue: "Did any run apply that merge?", term: "where is the problem?",
-      why: "No stack watches the __DECK_REPO_RUNBOOK_TITLE__, so the merge started no run and nothing applied. Start the service stack's run and read every line before anyone confirms.", replay: ["merge.0", "merge.1"] },
-    { id: "H31", hard: true, cat: "Runs and confirming",
+    // (D162) H37, in H30's place. H30 asked Monday's own case again (a runbook merge starts no run: merge.0,
+    // merge.1, F9), so it is retired; the Spacelift layer gets a case of its own (a new case, level 3): a
+    // run Queued behind the stack it follows. The service stack depends on its environment's foundation
+    // stack (example/admin-wrapper/stacks.tf 78-86), and dev's foundation stack waits for a Confirm
+    // (admin-wrapper/config/environments/dev.yml 16-17); the codex note lit at job.2 says a service stack's
+    // run shows Queued while one on its foundation stack is still going (D161)
+    // (D163) level 2: the codex note lit at job.2 says this case; T10 is its Normal form
+    { id: "H37", level: 2, hard: true, cat: "Runs and confirming",
+      lead: "Your entry's run on __DECK_ENV_DEV__'s service stack has said Queued all morning. On __DECK_ENV_DEV__'s foundation stack, a teammate's run has waited Unconfirmed since yesterday.",
+      q: "Which layer is the problem in, and what is safe to do?", options: ["Configuration", "Spacelift", "State"], answer: 1,
+      sub: ["fix your entry's YAML and merge it again", "ask the teammate to finish their run first", "force the record's lock open, run again"],
+      clue: "Which of the two stacks runs first, and has its run finished?", term: "where is the problem?",
+      why: "The service stack runs after the foundation stack, so your run waits behind that Unconfirmed run. Ask the teammate to confirm or discard it; your entry is fine.", replay: ["job.2", "path.7"] },
+    { id: "H31", level: 2, hard: true, cat: "Runs and confirming",
       ctxKey: ["between 1 and 120", "validation rule", "modules/workspace/variables.tf"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "Your pull request sets `auto_stop_mins: 0` by mistake, where you meant 5. Its run failed while planning, and its log ends:",
       src: "the failed run's log · captured, shortened",
@@ -597,17 +646,9 @@
       sub: ["reads your pull request, not the module", "runs warehouses and never sees this rule", "your team: the rule holds everywhere"],
       clue: "Which repo's file does the last line name?", term: "where is the problem?",
       why: "The log names the module's own rule, which your team keeps for every environment. Put the 5 you meant in your entry; only the module's owners would change the rule.", replay: ["merge.3", "merge.4"] },
-    { id: "H32", hard: true, cat: "Reading a plan",
-      ctxKey: ["1 to add, 0 to change, 1 to destroy"], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "A teammate renamed the `marketing` entry to `marketing-team`, and it merged. Its run waits for your Confirm, and its plan ends with this line.",
-      src: "plan · the run their merge started · its last line (an illustration)",
-      ctx: ["Plan: 1 to add, 0 to change, 1 to destroy."],
-      q: "Which layer is the problem in, and what is safe to do?", options: ["State", "Configuration", "Provider and cloud"], answer: 0, show: [1, 0, 2],
-      sub: ["it tracks the old name: Discard, then ask", "the YAML is valid, so Confirm the run", "Databricks will refuse the run: run again"],
-      clue: "How does Terraform know which warehouse is which?", term: "where is the problem?",
-      why: "Terraform tracks a warehouse by its entry's name, so a new name reads as a new warehouse and the old warehouse is destroyed. Discard, and ask about a `moved` block.", replay: ["rename.0", "rename.1"] },
+    // (D162) H32 (a renamed entry, its layer) is retired: rename.0 and F11 keep the rename's destroy
     // (D125) prevention, Hard: the habit that would have stopped Tuesday's drift
-    { id: "H33", hard: true, cat: "Before you merge",
+    { id: "H33", level: 2, hard: true, cat: "Before you merge",
       lead: "On Tuesday someone turned off `dev-data-science`'s auto stop in the Databricks UI. Drift detection flagged it, and the next run puts the entry's 10 back.",
       q: "Which habit would have stopped this?", options: ["Confirm every drift plan", "Turn off drift detection", "Change the entry instead"], answer: 2, show: [2, 0, 1],
       clue: "Which change is reviewed, planned and kept?", term: "drift",
@@ -620,7 +661,7 @@
     // so "module" is no longer only a wrong answer. The situation lists the changes from the entry back,
     // not in the answer's order (as H21's, Hard's form of the same skill). F2, the card's last, is this
     // option's arrival in prod
-    { id: "F13", cat: "How it connects", final: true,
+    { id: "F13", level: 2, cat: "How it connects", final: true,
       lead: "A team asks for a warehouse option that no code knows yet. It needs a line in their entry, runbook code that reads it, and module code that accepts it.",
       q: "Which repo changes first, and which next?", options: ["Module, then runbook", "Runbook, then module", "Config, then runbook"], answer: 0,
       why: "Each change must exist before the next one uses it: runbook code uses the module at a version, and an entry uses the runbook code. So module, runbook, then the entry.", clue: "What is used must exist first. Which of the three repos uses neither of the other two?", term: "order", replay: ["job.2", "job.12"] },
@@ -628,7 +669,7 @@
     // `try(w.max_clusters, 1)`: every environment's stacks copy the same code in)
     // (D111) the changed line: example/runbook-repo/stack-types/databricks-service/config.tf line 35,
     // its default 2 where the file has 1 (an illustration), without its indent
-    { id: "F10", cat: "How it connects", final: true,
+    { id: "F10", level: 2, cat: "How it connects", final: true,
       ctxKey: ["try(w.max_clusters, 2)"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "A runbook merge changes one line: an entry without `max_clusters` now gets 2, not 1. Every environment runs this same code, and most entries don't set `max_clusters`.",
       src: "runbook code · config.tf, the changed line (an illustration)",
@@ -642,25 +683,28 @@
     // (D145) a default reaches only the entries that don't set the key: the `data-science` entry asks
     // for 3 since chapter 2 (job.12), so `dev-data-science` keeps 3. The situation and the why say "every
     // entry with no `max_clusters`", as F10 and H22 do
-    { id: "C3.8", cat: "Before you merge",
-      lead: "Next month, a teammate's runbook merge moves the `max_clusters` default from 1 to 2, for every entry with no `max_clusters`, prod's too. Nobody saw its plan.",
+    { id: "C3.8", level: 2, cat: "Before you merge",
+      lead: "Last month, a teammate's runbook merge moved the `max_clusters` default from 1 to 2, for every entry with no `max_clusters`, prod's too. Nobody saw its plan.",
       q: "Which habit would have caught it before the merge?", options: ["The config check", "A teammate's Confirm", "The branch's plan"], answer: 2,
-      sub: ["reads each key in the YAML files", "a person reads a run's plan after a merge", "the unmerged code, planned before merging"],
+      sub: ["reads each key in the YAML files", "a person reads a tracked run's plan", "the branch's code, planned on __DECK_ENV_DEV__'s stack"],
       why: "The branch's plan runs the unmerged code on __DECK_ENV_DEV__'s stack, so it shows each warehouse whose entry has no `max_clusters` going from 1 to 2. A Confirm comes after the merge.", clue: "Which of these runs your code before the merge?", term: "the safety net", replay: ["job.10"] },
-    // (D107) in F5's place (a third rename question): chapter 3's first mistake had no card question
-    // (D148) reading dev's plan does not protect prod: prod's next run is confirmed by DevOps, who never saw
-    // your lines, so the why says to tell them (the ask was "How do you stop your change reaching prod
-    // unread?", which the right choice alone could not do). Same choices, same answer: the id stays
-    { id: "F9", cat: "Runs and confirming", final: true,
-      lead: "Your runbook merge started no run: no stack watches that repo. The next run anyone starts, prod's too, carries your change to a Confirm by someone who never read it.",
-      q: "What do you do first?", options: ["Confirm the waiting run", "Start its run, read it all", "Nothing: merged is done"], answer: 1,
-      sub: ["there is no waiting run: nothing started one", "you see what it does while you're still here", "merged is not applied: no run has used it"],
-      why: "No run started, so start __DECK_ENV_DEV__'s service stack run and read its whole plan. Prod's next run carries your change too: tell DevOps, who confirm it, which lines are yours.", clue: "Is a run waiting? Who would have started it?", term: "tracked run", replay: ["merge.0", "merge.1"] },
+    // (D162) F14, in F9's place. F9 asked merge.0's own case again (a runbook merge starts no run, taught at
+    // job.11, merge.0 and merge.1), so it is retired; Spacelift, the team's biggest gap, gets a case the
+    // story never shows (a new case, level 3): a stack with autodeploy on. The stacks' template turns it on
+    // for the foundation layer (example/admin-wrapper/config/templates/databricks.yml 14; stacks.tf 21-23),
+    // and only dev's own settings turn it off (config/environments/dev.yml 16-17): a tracked run there
+    // applies straight after its plan, with no Confirm (Spacelift, "Stack settings": autodeploy). So the
+    // proposed run's plan, before the merge, is the last one a person reads
+    // (D163) level 2: the team-check row (ticket.8) and the codex's autodeploy row say this case
+    { id: "F14", level: 2, cat: "Runs and confirming", final: true,
+      lead: "UAT's foundation stack has autodeploy on, as the stacks' template sets it. A teammate's pull request changes UAT's `env.yml`, and its proposed run's plan is ready.",
+      q: "Where can a person still stop a mistake in this change?", options: ["At the tracked run's Confirm", "In the pull request's plan", "Discard, after the apply"], answer: 1,
+      why: "With autodeploy on, the tracked run applies straight after its plan, with no Confirm. So the pull request's plan is the last plan a person reads before UAT changes.", clue: "With autodeploy on, does the tracked run wait for anyone?", term: "tracked run", replay: ["path.6", "path.7"] },
     // (D107) the automatic checks test how a change is written, not what it does: a destroy passes
     // every one of them (a renamed entry's keys are all known: check_config.py reads names only)
     // (D111) the plan's two lines as content/captured-r8/plan-rename-key.txt prints them (the # line
     // by the end of its address); each check named with what it looks at, in the safety net's words
-    { id: "F11", cat: "Which check catches it", final: true,
+    { id: "F11", level: 2, cat: "Which check catches it", final: true,
       ctxKey: ["\"dev-data-science\"] will be destroyed", "1 to destroy"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "A pull request renames the `data-science` entry. Every key is spelt right, so the config check passes, but the plan would destroy a warehouse a team uses.",
       src: "the pull request's plan (an illustration)",
@@ -668,13 +712,20 @@
       q: "Which check can stop the destroy?", options: ["The config check, run again", "Drift detection, that night", "A person reading the plan"], answer: 2,
       sub: ["reads each key in the YAML files", "finds changes made outside the files", "sees what the change would do"],
       why: "The config check tests how a change is written; drift detection finds changes made outside the files. Only a person reading the plan sees what this change does.", clue: "Is the destroy written in a file, or only in the plan?", term: "the safety net", replay: ["path.4", "rename.0"] },
-    { id: "F2", cat: "Where a change goes", final: true,
-      lead: "A team's `min_clusters: 2` works in UAT, and they want it in prod. Prod runs the same runbook code, and a prod change needs a sign-off: a change request.",
-      q: "What gets `min_clusters: 2` into prod?", options: ["Trigger prod's stack", "Add it to prod's entry", "Nothing: the code is in prod"], answer: 1,
-      why: "The code is already in prod, but prod's entry needs the line `min_clusters: 2`: open its pull request and a change request. DevOps merges it and confirms its run.", clue: "Prod has its own folder. What is not in it yet?", term: "environment", replay: ["job.11", "job.13"] },
+    // (D163) the story's own option and person: the `data-science` entry's 3, Harry's ask (job.12), not a
+    // second team with another value
+    // (D162) its premise made true: it asked about `min_clusters: 2`, a key no code reads (example/runbook-
+    // repo/stack-types/databricks-service/config.tf 33-36), so the config check would refuse it and it could
+    // never "work in UAT". The key is `max_clusters`, which the runbook code reads and module v0.3.0 accepts
+    // (1 to 4), as chapter 2 made it. What is asked, the choices, their order and the right one are as they
+    // were, so a stored pick means the same: the id stays
+    { id: "F2", level: 2, cat: "Where a change goes", final: true,
+      lead: "The `data-science` entry's `max_clusters: 3` works in UAT, and Harry wants it in prod. Prod runs the same runbook code; a prod change needs a sign-off: a change request.",
+      q: "What gets `max_clusters: 3` into prod?", options: ["Trigger prod's stack", "Add it to prod's entry", "Nothing: the code is in prod"], answer: 1,
+      why: "The code is already in prod, but prod's entry needs the line `max_clusters: 3`: open its pull request and a change request. DevOps merges it and confirms its run.", clue: "Prod has its own folder. What is not in it yet?", term: "environment", replay: ["job.11", "job.13"] },
     // the final check's Hard: the same five skills, in cases with less help
     // (D112) H21's situation lists the three changes from the entry back, not in the answer's order
-    { id: "H21", hard: true, final: true, cat: "How it connects",
+    { id: "H21", level: 2, hard: true, final: true, cat: "How it connects",
       lead: "A new option needs three changes: an entry that asks for it, runbook code that passes it to the workspace module, and a new input on that module, in the __DECK_REPO_MODULE_TITLE__.",
       q: "In which order do the three changes merge?", options: ["Config, runbook, module", "Module, runbook, config", "Runbook, module, config"], answer: 1,
       clue: "Which code uses the module, and what uses that code?", term: "order",
@@ -688,14 +739,14 @@
     // (config.tf line 34 reads it with no default; check_config.py calls it required). Only the one
     // line with `try` was the answer before. The answer, its place and the other lines' places are as
     // they were (a stored pick means the same line), so the id is kept
-    { id: "H22", hard: true, final: true, spot: true, cat: "How it connects", src: "runbook code · config.tf, after a tidy-up (an illustration)",
+    { id: "H22", level: 3, hard: true, final: true, spot: true, cat: "How it connects", src: "runbook code · config.tf, after a tidy-up (an illustration)",
       key: ["w.size", "try(w.auto_stop_mins, 10)", "try(w.max_clusters, 2)", "local.team_names[dirname(f)]"], // (D146) the words each line turns on, in sight at 390x690
       lead: "A teammate tidied the runbook code; `try(w.x, d)` is an entry's x, or d if it has none. Before, every entry set `auto_stop_mins`, and the `max_clusters` default was 1.",
       q: "Tap the line that changes warehouses in every environment.",
       options: ["size           = w.size", "auto_stop_mins = try(w.auto_stop_mins, 10)", "max_clusters   = try(w.max_clusters, 2)", "team           = local.team_names[dirname(f)]"], answer: 2,
       clue: "A default reaches only entries that don't set the key. Which key do most entries not set?", term: "default",
       why: "Every entry sets `auto_stop_mins`, so its default of 10 changes nothing. An entry with no `max_clusters` gets 2, not 1, in every environment: ask for 1 before the merge.", replay: ["job.9", "job.11"] },
-    { id: "H24", hard: true, final: true, spot: true, cat: "Reading a plan", src: "plan · prod's service stack (an illustration)",
+    { id: "H24", level: 3, hard: true, final: true, spot: true, cat: "Reading a plan", src: "plan · prod's service stack (an illustration)",
       key: ["\"prod-finance\"] will be created", "+ name = \"prod-finance\"", "\"prod-shared\"] will be updated in-place", "1 to add, 1 to change"], // (D146) the words each line turns on, in sight at 390x690
       lead: "Monday you merged tags into the runbook code and started a run in __DECK_ENV_DEV__ only. Thursday a teammate adds the entry `finance` in prod, and its run plans this:",
       q: "Tap the line your Monday merge put in their plan.",
@@ -705,14 +756,14 @@
     // (D112) H24: on the story's Monday you did start a run, in dev (merge.1); prod's waited
     // (D111) each check named with what it looks at, in the safety net's words; the clue no longer
     // says the schedule (the second line does)
-    { id: "H23", hard: true, final: true, cat: "Which check catches it",
+    { id: "H23", level: 3, hard: true, final: true, cat: "Which check catches it",
       lead: "Your branch's plan on __DECK_ENV_DEV__'s service stack said `No changes`, and you set `RUNBOOK_REF` back. An hour later someone changes a warehouse's auto stop in the Databricks UI.",
       q: "Which check finds the UI change?", options: ["The config check", "Your branch's plan", "Drift detection"], answer: 2,
       sub: ["reads each key in the YAML files", "one run of your code, already finished", "plans a stack on its schedule"],
       clue: "No file changed, and nobody starts a run. What still looks?", term: "the safety net",
       why: "Your branch's plan saw one moment, and the config check reads only files. Drift detection plans on a schedule, so it finds a change made outside the files later.", replay: ["job.10", "manual.1"] },
     // (D112) the situation no longer names DevOps just before asking who: each choice says who that is
-    { id: "H25", hard: true, final: true, cat: "Runs and confirming",
+    { id: "H25", level: 2, hard: true, final: true, cat: "Runs and confirming",
       lead: "Your entry for prod is merged, and its change request, the sign-off a prod change needs, is granted. Prod's run waits, Unconfirmed.",
       q: "Who confirms prod's run?", options: ["DevOps", "You", "Any teammate"], answer: 0,
       sub: ["the team that runs prod", "the change's author", "as on __DECK_ENV_DEV__'s stacks"],
@@ -720,7 +771,7 @@
       why: "Prod needs a change request: DevOps, the team that runs prod, merge its pull request and confirm its run. In __DECK_ENV_DEV__ a teammate confirms; in prod, DevOps.", replay: ["job.12", "job.13"] },
     // Go deeper's own check, on deep.7: only what Go deeper taught
     // (D111) the drifted line and the summary as content/captured-r8/plan-hand-change-analytics.txt prints them
-    { id: "D1", cat: "Reading a plan",
+    { id: "D1", level: 1, cat: "Reading a plan",
       ctxKey: ["~ auto_stop_mins", "0 -> 10", "1 to change"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "Someone turned off auto stop on `dev-data-science` in the Databricks UI. No file changed and state still says 10, yet the next plan shows the difference.",
       src: "the next plan · __DECK_ENV_DEV__'s service stack · captured",
@@ -730,12 +781,12 @@
     // (D145) the version your runs use is a year old, so "first" has a reason on the card; each choice
     // says what it is (a script was a name only); the why says "what later versions added", not
     // "changelog", a word the card never used
-    { id: "D2", cat: "Finding a setting",
+    { id: "D2", level: 2, cat: "Finding a setting",
       lead: "A team asks for a Databricks feature. On the Terraform Registry, the provider's page for your runs' version, a year old, lists no resource and no setting for it.",
       q: "What do you try first?", options: ["A provider feature request", "A newer provider version", "A script after the apply"], answer: 1,
       sub: ["ask the plugin's makers to add it", "a later release of the same plugin", "your own code, run after each apply"],
       why: "Newer provider versions add settings, so first read what later versions added. If none has it, try a resource that covers it, then a feature request; a script comes last.", clue: "Before asking anyone, what might already exist?", term: "provider", replay: ["deep.5"] },
-    { id: "D3", cat: "Reading a plan",
+    { id: "D3", level: 2, cat: "Reading a plan",
       lead: "The provider had no setting for a value, so a script sets it after each apply; the value is in no resource and not in state. Later someone changes it in the UI.",
       q: "Which plan notices the change?", options: ["The next plan, as drift", "Only the run that ran it", "No plan ever"], answer: 2,
       why: "A plan reads only what its resources cover, and a script's value is in no resource and not in state. So no plan ever sees it change.", clue: "A plan compares what it tracks. Does it track this value?", term: "plan", replay: ["deep.6"] },
@@ -743,7 +794,7 @@
     // (D145) the situation says what rules two choices out: a Queued run has not planned (nothing of
     // yours to confirm), and a run that finished, failed or was discarded holds nothing (Spacelift: a
     // tracked run takes the stack's lock; Finished, Failed and Discarded are terminal states)
-    { id: "D4", cat: "Runs and confirming",
+    { id: "D4", level: 2, cat: "Runs and confirming",
       lead: "Your merge started a run on __DECK_ENV_DEV__'s service stack an hour ago, and it is Queued, not planned. A stack holds one run until that run finishes, fails or is discarded.",
       q: "What do you look for on the stack?", options: ["A teammate to Confirm yours", "An older run, Unconfirmed", "A failed run before it"], answer: 1,
       why: "Queued means waiting, not a failure in your YAML: the run waits behind the one holding the stack, often left Unconfirmed. Ask whoever started it to confirm or discard it.", clue: "Which kind of run stops and waits for a person?", term: "Confirm and Discard", replay: ["deep.7"] },
@@ -756,7 +807,7 @@
     // shows CAN_USE -> null and CAN_MANAGE whole
     // (D148) what a destroy takes: jobs, alerts and tools find a warehouse by its id, and a new one gets a new
     // id (Microsoft, the alerts page; the provider's databricks_job `warehouse_id`)
-    { id: "D5", cat: "Before you merge",
+    { id: "D5", level: 3, cat: "Before you merge",
       ctxKey: ["1 to destroy"], // (D146) the words the lines turn on, in sight at 390x690
       lead: "A teammate's pull request removes the `reports` entry from __DECK_ENV_DEV__'s warehouses file, as housekeeping. Its plan says `dev-reports` will be destroyed.",
       src: "plan · the pull request's proposed run · its last line",
@@ -764,13 +815,21 @@
       q: "What do you check before anyone confirms?", options: ["Nothing: it's housekeeping", "That the config check passed", "Who uses it; did they agree?"], answer: 2, show: [0, 2, 1],
       clue: "Once `dev-reports` is destroyed, who would notice first?", term: "Confirm and Discard",
       why: "A destroy deletes `dev-reports`; jobs, alerts and tools that use its id stop working. Check who uses it, on a schedule too, and that they agreed, before anyone confirms.", replay: ["rename.0", "rename.1"] },
-    { id: "H34", hard: true, spot: true, cat: "Reading a plan", src: "plan · __DECK_ENV_DEV__'s service stack: - is taken away, + is added (an illustration)",
-      key: ["will be updated in-place", "- access_control {", "- permission_level = \"CAN_USE\" -> null", "+ access_control {", "+ permission_level = \"CAN_MANAGE\"", "0 to destroy"], // (D146) the words each line turns on, in sight at 390x690
-      lead: "A teammate's pull request edits the `data-science` group's access to `dev-data-science` in __DECK_ENV_DEV__'s config files. Its proposed run shows this plan.",
+    // (D162) H36, in H34's place. H34 edited an access list on a warehouse in dev's config files, which the
+    // example has never had (module-repo/CHANGELOG.md: "Permissions on a warehouse: none are set yet"). The
+    // same lesson, more access with nothing destroyed, on what the example has: the users' rights on the
+    // catalog, a list in the runbook code (example/runbook-repo/stack-types/databricks-service/main.tf
+    // 102-111: `databricks_grant.catalog_users`, `USE_CATALOG` and `CREATE_SCHEMA`; its comment: "MANAGE and
+    // APPLY_TAG stay with the owner group", the admin group). The lines are Terraform's own, printed by an
+    // offline probe with the provider 1.141.0 and a mocked provider (FACTS-R8 22.4). Databricks: `MANAGE`
+    // lets a principal manage privileges on the object
+    { id: "H36", level: 3, hard: true, spot: true, cat: "Reading a plan", src: "their branch's plan · __DECK_ENV_DEV__'s service stack (an illustration)",
+      key: ["catalog_users will be updated in-place", "~ privileges = [", "+ \"MANAGE\",", "(2 unchanged elements hidden)", "0 to destroy"], // (D146) the words each line turns on, in sight at 390x690
+      lead: "A teammate's runbook pull request edits the rights `dbx-dev-users` has on __DECK_ENV_DEV__'s catalog, a list in `main.tf`. Their branch's plan shows these lines.",
       q: "No warehouse is destroyed. Tap the line that needs a second look.",
-      options: ["# databricks_permissions.warehouse will be updated in-place", "  - access_control {", "    - permission_level = \"CAN_USE\" -> null", "  + access_control {", "    + permission_level = \"CAN_MANAGE\"", "Plan: 0 to add, 1 to change, 0 to destroy."], answer: 4,
+      options: ["# databricks_grant.catalog_users will be updated in-place", "  ~ privileges = [", "      + \"MANAGE\",", "        # (2 unchanged elements hidden)", "Plan: 0 to add, 1 to change, 0 to destroy."], answer: 2,
       clue: "Nothing is destroyed. Does anyone get more than they had?", term: "plan",
-      why: "The - and + blocks swap `CAN_USE` for `CAN_MANAGE`, so the group could edit or delete the warehouse. No destroy does not mean no risk: agree to more access on purpose.", replay: ["path.6", "path.8"] },
+      why: "`MANAGE` lets all of `dbx-dev-users` decide who may use the catalog, which the code keeps for admins. No destroy does not mean no risk: agree to more access on purpose.", replay: ["path.6", "job.10"] },
     // ---- (D129) Trace the change, (D139) your own ticket's opening task (ticket.0's trace and traceHard
     // lists; 33-check.js). T1: the stages a new entry meets, chapter 1's (path.2 to path.7; the page:
     // job.13). T2: the same and drift detection (Hard). T3: chapter 2's route through the three repos
@@ -785,65 +844,73 @@
     // (the `reports` entry, `dev-reports`): the card and the panel are one ticket. T6 is a case that did
     // not happen ("Say it went another way"): it named Sam's own entry and said its plan destroys
     // `dev-shared`, which ticket.4's plan (`1 to add`) then contradicts
-    { id: "T1", kind: "order", cat: "Where a change goes",
+    { id: "T1", level: 2, kind: "order", cat: "Where a change goes",
       lead: "Sam's ticket asks for a `reports` entry, which becomes the warehouse `dev-reports`. Here are the stages a new entry meets, shuffled.",
       q: "Put the stages in the order a new entry meets them.",
       options: ["The ticket", "A branch and the entry", "The config check", "The proposed run's plan", "A teammate's review", "The merge", "Confirm", "The warehouse's own page"], answer: 0, show: [4, 2, 7, 0, 5, 1, 6, 3],
       sub: ["Sam asks for a warehouse for reports", "`reports` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?"],
       clue: "Which comes before anything is planned? And nothing real changes before Confirm.", term: "tracked run",
       why: "A change is written, checked, planned and reviewed before it merges, and only the Confirm after the tracked run's plan changes Databricks. The page shows it really did.", replay: ["path.3", "path.4", "path.6", "path.7", "job.13"] },
-    { id: "T2", kind: "order", hard: true, cat: "Where a change goes",
+    { id: "T2", level: 2, kind: "order", hard: true, cat: "Where a change goes",
       lead: "Sam's ticket asks for a `reports` entry, which becomes the warehouse `dev-reports`. Here are the stages a new entry meets, and one after, shuffled.",
       q: "Put the stages in the order a new entry meets them.",
       options: ["The ticket", "A branch and the entry", "The config check", "The proposed run's plan", "A teammate's review", "The merge", "Confirm", "The warehouse's own page", "Drift detection"], answer: 0, show: [8, 4, 2, 7, 0, 5, 1, 6, 3],
       sub: ["Sam asks for a warehouse for reports", "`reports` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?", "later, on a schedule: finds UI changes"],
       clue: "Which comes before anything is planned? And what keeps watching once it's made?", term: "drift",
       why: "A change is written, checked, planned and reviewed before it merges; only Confirm changes Databricks. Then drift detection checks that nobody changes it in the UI.", replay: ["path.4", "path.7", "manual.1"] },
-    { id: "T3", kind: "order", hard: true, cat: "How it connects",
+    { id: "T3", level: 1, kind: "order", hard: true, cat: "How it connects",
       lead: "In chapter 2, `max_clusters` went through all three repos. Here are its stages, shuffled.",
       q: "Put the stages in the order `max_clusters` met them.",
       options: ["Module: accept and set it", "terraform test", "The module's release", "Runbook: default, version", "Your branch's plan", "Merge, then start a run", "The entry asks for 3", "The warehouse's own page"], answer: 0, show: [6, 1, 3, 7, 0, 4, 2, 5],
       sub: ["the input, its rule, the provider's setting", "the module's tests, on a stand-in", "a version tag, `v0.3.0`: nothing changes", "a default of 1; `?ref=` moved to `v0.3.0`", "before the merge: expect `No changes`", "a runbook merge starts no run by itself", "`max_clusters: 3` in `data-science`", "in Databricks: Scaling says max 3"],
       clue: "Nothing can ask for `max_clusters` before the module accepts it and is released.", term: "version tag",
       why: "Each repo accepts `max_clusters` before the next one uses it: the module, then the runbook code that calls it, then the entry. Nothing changes until the entry asks for 3.", replay: ["job.5", "job.8", "job.9", "job.12"] },
-    { id: "T4", kind: "sort", cat: "Runs and confirming",
+    { id: "T4", level: 2, kind: "sort", cat: "Runs and confirming",
       lead: "These are the stages a new entry like `reports` meets, in order. Most of them only read, check or report.",
       q: "Tap each stage that changes the real warehouse.",
       options: ["The ticket", "A branch and the entry", "The config check", "The proposed run's plan", "A teammate's review", "The merge", "Confirm", "The warehouse's own page"], answer: 6,
       sub: ["Sam asks for a warehouse for reports", "`reports` in the config repo's YAML", "you run it: is every key name known?", "your pull request's plan: nothing applied", "reads your entry and its plan", "starts the tracked run and its plan", "the apply: runbook code, module, provider", "in Databricks: is it there, as asked?"],
       clue: "Plans, checks and reviews only read. Which stage acts on Databricks?", term: "Confirm and Discard",
       why: "Only the apply after Confirm changes Databricks; plans, checks and reviews only read or report. So a slip caught before Confirm costs nothing.", replay: ["path.6", "path.7"] },
-    { id: "T5", cat: "Which check catches it",
-      lead: "You add `max_cluster: 3` to the `data-science` entry, without the final s, and push your branch for a pull request.",
-      q: "Which stage stops it first?", options: ["The proposed run's plan", "The config check", "The warehouse's own page"], answer: 1,
-      sub: ["shows what Databricks would change", "reads each key name in the YAML", "shows the warehouse as it is now"],
-      clue: "Which stage reads the key names, before anything is planned?", term: "config check",
-      why: "No code reads `max_cluster`, so the config check fails with \"unknown key\" before any plan runs. Add the s and push again.", replay: ["path.3", "path.4"] },
-    { id: "T6", cat: "Reading a plan",
-      lead: "Say it went another way: your pull request only sets `auto_stop_mins: 5` on `data-science`, yet its proposed run's plan says `dev-shared` will be destroyed.",
-      q: "Where do you look before anyone confirms?", options: ["The config check", "The warehouse's own page", "The plan's lines"], answer: 2,
+    // (D162) T5 (a misspelt `max_cluster`: which stage stops it) is retired: it asked C2.9's case again
+    // word for word, and C2.9 stays. T8 (a setting lost at the module's version) too: H29 asks it, and stays.
+    // (D163) T10 in T9's place. T9 asked D4's case (a run Queued behind an Unconfirmed run on its own stack),
+    // which the codex's Queued row also states, and it put a what-if on Sam's `reports` merge before the
+    // learner writes that entry. T10 is H37's case in Normal, on the story's own option (as T7): a run Queued
+    // with no run ahead of it on its own stack, held by dev's foundation stack, which the service stack runs
+    // after (example/admin-wrapper/stacks.tf 78-86; the codex note lit at job.2). Level 2, as H37: the note
+    // says it. Said as a case that did not happen (D130)
+    { id: "T10", level: 2, cat: "Runs and confirming",
+      lead: "Say it went another way: you merged `max_clusters: 3` in the `data-science` entry, and its run on __DECK_ENV_DEV__'s service stack has said Queued all morning, with no run ahead.",
+      q: "Where do you look first?", options: ["The entry's YAML", "The foundation stack's runs", "The config check"], answer: 1,
+      sub: ["the entry as merged in the config repo", "the stack the service stack runs after", "reads each key name in the YAML"],
+      clue: "No run is ahead of yours on its own stack. Which stack's run must finish first?", term: "stack",
+      why: "The service stack runs after __DECK_ENV_DEV__'s foundation stack, so a run left Unconfirmed there holds yours. Ask whoever started it to confirm or discard it.", replay: ["job.2", "path.7"] },
+    { id: "T6", level: 3, cat: "Reading a plan",
+      lead: "Say it went another way: your pull request only sets `auto_stop_mins: 5` on `data-science`, yet its proposed run's summary line says `1 to destroy`.",
+      q: "Where do you see which warehouse would be destroyed?", options: ["The config check", "The warehouse's own page", "The plan's lines"], answer: 2,
       sub: ["reads each key name in the YAML", "shows the warehouse as it is now", "show what Databricks would change"],
       clue: "Which stage shows what a Confirm would delete?", term: "plan",
       why: "Only the plan shows what a Confirm would do, and that destroy would delete a warehouse a team uses. Stop, find whose change it is, and ask before anyone confirms.", replay: ["path.6", "merge.2"] },
-    { id: "T7", cat: "Runs and confirming",
+    { id: "T7", level: 2, cat: "Runs and confirming",
       lead: "Say it went another way: you merged `max_clusters: 3` in the `data-science` entry an hour ago, and the warehouse's page in Databricks still says max 1.",
       q: "Where do you look first?", options: ["The tracked run", "The config check", "The entry's YAML"], answer: 0,
       sub: ["a merge starts it: a plan, then the apply", "reads each key name in the YAML", "the entry as merged in the config repo"],
       clue: "What must happen after the plan before anything changes?", term: "tracked run",
       why: "A merge only starts the tracked run, and its apply waits for a teammate's Confirm. If the run says Unconfirmed, ask a teammate to read its plan and confirm.", replay: ["path.6", "path.7"] },
-    { id: "T8", cat: "How it connects",
-      lead: "Say it went another way: the `data-science` entry asks for `max_clusters: 3`, the config check passes, and the run's plan says `No changes`, with no error.",
-      q: "Where do you look first?", options: ["The config check", "The provider", "The module's version"], answer: 2,
-      sub: ["reads each key name in the YAML", "sets on Databricks what the module hands it", "the `?ref=` the runbook code asks for"],
-      clue: "The check passed and the runbook code reads the key. What does the code hand the 3 to?", term: "version tag",
-      why: "The runbook code reads the key, but a module version that doesn't list `max_clusters` drops it with no error. Check that `?ref=` in `main.tf` says `v0.3.0`.", replay: ["job.8", "job.9"] },
   ];
   // (D107) ids that once named a question and are gone (replaced by a question with a new id, or left
   // out). None is ever given to a new question (the build checks): picks are stored under ids
   // (D109) C1.7 too: its place on chapter 1's card is C1.10's
   // (D117) C2.5, C2.7 and F12: chapter 2 is told through the three repos now, and their places are
   // C2.11's, C2.10's and F13's. A stored pick under a retired id is never read (33-check.js)
-  const RETIRED = ["C1.4", "C1.5", "C1.6", "C1.7", "C2.1", "C2.2", "C2.4", "C2.5", "C2.6", "C2.7", "C3.3", "C3.4", "F1", "F5", "F7", "F8", "F12", "H2", "H8", "H9", "H13", "H14", "H27"]; // (D118) H27: its place is H29's. (D125) C3.4: C3.6 and C3.7
+  // (D162) eleven more: the rename's destroy asked five times (rename.0, C3.5, H32, H20, F11) is asked twice,
+  // rename.0 and F11; the exact repeats C3.6 (merge.3's), T5 (C2.9's) and T8 (H29's); Spacelift's repeats, F9
+  // and H30 (merge.0's case), each in a new case's place (F14, H37); C2.11 (job.10's own point) in C2.14's;
+  // H1 and H34, whose warehouse access lists the example never had, in H35's and H36's
+  const RETIRED = ["C1.4", "C1.5", "C1.6", "C1.7", "C2.1", "C2.2", "C2.4", "C2.5", "C2.6", "C2.7", "C3.3", "C3.4", "F1", "F5", "F7", "F8", "F12", "H2", "H8", "H9", "H13", "H14", "H27", // (D118) H27: its place is H29's. (D125) C3.4: C3.6 and C3.7
+    "C2.11", "C3.5", "C3.6", "F9", "H1", "H20", "H30", "H32", "H34", "T5", "T8", // (D162)
+    "T9"]; // (D163) T9: D4's case again; T10 in its place
   if (Deck.checks && typeof Deck.checks.define === "function") {
     Deck.checks.define(CHECKS);
     Deck.checks.retired = RETIRED;
@@ -1114,13 +1181,16 @@
   // (D148) each row true everywhere or saying where (STORY.md rule 11): Spacelift's "never" no longer calls
   // the apply a Confirm's (a stack with autodeploy on applies a tracked run by itself: Spacelift's stack
   // settings); Terraform's says what a destroy takes with it (a workspace's notebooks and jobs: Microsoft's
-  // "Delete a workspace"); Databricks' names the UI changes a plan undoes, those to a setting the code sets
+  // "Delete a workspace"); Databricks' names the UI changes a plan undoes, those to a setting the code sets.
+  // (D160) `kindLine`: a line under a card's name on what kind of tool it is (GRADUATION.md: "Spacelift: the
+  // runner: it runs the infrastructure code"), at most 70 characters, no full stop
   Deck.toolCards = [
     { name: "GitHub", zone: "github", at: "path.6",
       does: "Keeps the three repos; a pull request is checked, reviewed, merged",
       never: "Never changes Databricks by itself: a Spacelift run does that",
       watch: "A runbook merge starts no run: start one, then read the whole plan", watchAt: "merge.0" },
-    { name: "Spacelift", zone: "spacelift", at: "path.7",
+    // (D160) its kind, in a line under its name: what sort of tool it is, so the idea outlives the tool
+    { name: "Spacelift", zone: "spacelift", at: "path.7", kindLine: "The runner: it runs the infrastructure code",
       does: "Runs Terraform for each stack: a plan first, then apply on Confirm",
       never: "Never applies a proposed run: only a tracked run can apply",
       watch: "Plan lines you didn't cause: find their owner before Confirm", watchAt: "merge.2" },
@@ -1323,6 +1393,120 @@
     ],
   };
 
+  // ---- (D160) the codex's "How Spacelift runs your change": Spacelift as one picture, the team's newest and
+  // biggest gap (deck-work/final-review/GRADUATION.md; the approved plan's M2). Until now it was taught in
+  // pieces: the stack (path.5), the two kinds of run (path.6), Confirm and Discard (path.7), the branch
+  // variable (job.10), a runbook merge that starts no run (job.11, merge.0), a failed run (merge.3), drift
+  // detection (manual.1) and the statuses (deep.7, optional). Planted by an event (STORY.md rule 7): path.5,
+  // where the stack first appears and reads your merged entry. Each row is lit at the step that first shows or
+  // says it, "Not met yet" until then, so the page's shape is there from the start; a later step that lights a
+  // row marks it New (30-ui.js runHtml). Every fact is the example's (example/admin-wrapper: stacks.tf,
+  // contexts.tf, policies.tf and policies/*.rego, config/templates/databricks.yml, config/environments/dev.yml)
+  // or Spacelift's documentation, quoted in FACTS-R8 section 21. `groups`: titled lists; `steps: true` draws
+  // the list as one run's statuses in the order Spacelift shows them, numbered, with a strip of them above
+  // (deep.7's meanings, moved up to the main path; deep.7 keeps its own). `id`: what a term's `see` and a
+  // question's `see` name, so their link opens the page at that row. `name` at most 28 characters, `t` one or
+  // two full sentences of 200 characters or fewer (the build checks), every word taught by its row's step.
+  // `status: true`: a group of statuses that end a run early, each name drawn as the run screen's pill ----
+  Deck.spaceliftRun = {
+    at: "path.5",
+    // why before how: what Spacelift is for, in the story's words (the tool card's kind line says "the runner")
+    lead: "Spacelift is the runner: it runs Terraform for your team in one place, so your entry gets to Databricks the same way as each change before it, where the team can see it.",
+    groups: [
+      { title: "A stack", rows: [
+        // stacks.tf 13-15: repository = the config repo, branch = main, project_root = environments/<env>
+        { id: "stack", at: "path.5", name: "Repo, branch, folder",
+          t: "A stack watches one repo, one branch and one folder: the __DECK_REPO_CONFIG_TITLE__, `__DECK_BRANCH__`, and an environment's folder, such as `environments/__DECK_ENV_DEV__`." },
+        // locals.tf (environment x layer = one stack, from config/templates/databricks.yml), stacks.tf 5
+        { id: "admin", at: "path.5", name: "The admin stack",
+          t: "The stacks are made by code too: the admin stack's runs make each environment's stacks from one template, a file listing the stacks every environment gets." },
+        // stacks.tf 21-23 and the template (foundation true, service false); dev.yml turns foundation off
+        { id: "autodeploy", at: "path.7", name: "Autodeploy",
+          t: "Autodeploy is a setting: with it on, a tracked run applies straight after its plan, with no Confirm. __DECK_ENV_DEV_CAP__'s stacks have it off, so a plan with changes waits there for a Confirm." },
+        // stacks.tf 37-54: each stack's own RUNBOOK_REF, ignore_changes = [value] (the owner, 2026-12-05)
+        { id: "branch-var", at: "job.10", name: "`RUNBOOK_REF`",
+          t: "Each stack has its own `RUNBOOK_REF`, which names the __DECK_REPO_RUNBOOK_TITLE__ branch its runs copy in. To plan a branch, your team sets it on one stack, presses Trigger, then sets it back to `__DECK_BRANCH__`." },
+      ] },
+      { title: "What starts a run", rows: [
+        // the push policy's track rule (14-17, 35-38): a push to the tracked branch that changes a file under
+        // the stack's project root. Spacelift: "By default, any push to the tracked branch that changes a file
+        // in the project root triggers a tracked run"
+        { id: "start-merge", at: "path.6", name: "A merge",
+          t: "A merge into `__DECK_BRANCH__` starts a tracked run on each stack whose folder it changed: a change in __DECK_ENV_DEV__'s folder starts runs on __DECK_ENV_DEV__'s stacks only." },
+        // the push policy's propose rules (19-27, 41-44). Spacelift: proposed runs are previews; they plan only
+        { id: "start-pr", at: "path.6", name: "A pull request",
+          t: "A pull request that changes a file in a stack's folder gets a proposed run there: a plan only, which can't change anything." },
+        // Spacelift: "Tracked runs can be triggered manually by the user"; job.10 presses it first
+        { id: "start-trigger", at: "job.10", name: "The Trigger button",
+          t: "The Trigger button on a stack starts a tracked run there with no merge, when nothing else would start a run." },
+        // job.11's headline: "Your runbook merge starts no run, so you start one." (merge.0 asks it). (D161)
+        // lit at job.11, the step that says it (job.10's note is about pull requests), and each repo as far as
+        // it is true: a module merge reaches no stack until the runbook code asks for its tag (job.8's note:
+        // the runbook code still asks for v0.2.1, so a Trigger then plans no changes)
+        { id: "start-none", at: "job.11", name: "The runbook and module repos",
+          t: "A merge into the __DECK_REPO_RUNBOOK_TITLE__ starts no run, because no stack watches it, so someone presses Trigger. A merge into the __DECK_REPO_MODULE_TITLE__ reaches no stack until the runbook code asks for its version tag." },
+        // Spacelift's drift detection: proposed runs on a cron schedule; with reconcile, a tracked run. The drift
+        // word (manual.0) names it; manual.1 shows it at work
+        { id: "start-drift", at: "manual.0", name: "Drift detection",
+          t: "On a stack that has it on, drift detection makes a plan on a schedule to find drift. It can also be set to start a tracked run to undo the drift." },
+      ] },
+      // Spacelift's run states, in the order they happen (the 3D board's pads; 26-screens.js RUN_STATES):
+      // Ready, Preparing and Confirmed pass in a moment and are not listed (the heading says "step by step")
+      { title: "One run, step by step", steps: true, rows: [
+        { id: "queued", at: "path.7", name: "Queued",
+          t: "The run waits its turn: a stack works on one tracked run at a time. The run ahead is often left Unconfirmed: ask whoever started it to confirm or discard it." },
+        // (D161) a run's other wait, on the foundation stack, is a note lit at job.2, where that stack is taught
+        // contexts.tf 79-86, before_init: Spacelift's Initializing ("Run's workspace is currently initializing")
+        { id: "init", at: "path.5", name: "Initializing",
+          // (D161) the code on main only: a stack naming another branch is job.10's (the RUNBOOK_REF row)
+          t: "A hook, a few commands the stack runs before Terraform starts, copies the __DECK_REPO_RUNBOOK_TITLE__'s code on `__DECK_BRANCH__` in, beside the entries." },
+        { id: "planning", at: "path.6", name: "Planning",
+          t: "Terraform works out the plan: what it would add, change or destroy. Nothing changes yet, and a proposed run stops after this." },
+        // Spacelift: "Planned successfully, but run reports changes. Waiting for the user to review"; a run with
+        // no changes "transitions directly from planning to finished state"
+        { id: "unconfirmed", at: "path.7", name: "Unconfirmed",
+          t: "The plan has changes, so the run waits for a teammate to read it and press Confirm or Discard. A plan with no changes skips this and finishes." },
+        { id: "applying", at: "path.7", name: "Applying",
+          t: "Terraform makes the plan's changes in Databricks." },
+        // (D161) what Finished means, at path.7; C2.3's lesson (Finished alone proves nothing arrived) is the
+        // note lit at job.13, the step that teaches it
+        { id: "finished", at: "path.7", name: "Finished",
+          t: "The run ended with no error, and the plan's changes are made." },
+      ] },
+      { title: "Or it stops early", status: true, rows: [
+        { id: "discarded", at: "path.7", name: "Discarded",
+          t: "Someone pressed Discard: the plan was thrown away, and nothing changed." },
+        // Spacelift: Failed is terminal. Lit at merge.4, whose caption says it ("the stack is not blocked"), the
+        // step after the failure (merge.3 teaches the log, and its jump line keeps leading to Look it up: D134)
+        { id: "failed", at: "merge.4", name: "Failed",
+          // (D161) "nothing waits on": true of a proposed run too (merge.3's), which never held the stack
+          t: "An error stopped the run, and its log says where and why. Nothing waits on a failed run, so a new run can start once the cause is fixed." },
+      ] },
+      // (D161) what no step of the story shows, lit at ticket.8 with Check how your team does it: a stack's
+      // other settings, its contexts and its policies, true of the example and asked of your team's own
+      { title: "For your team's own stacks", last: true, rows: [ // last: drawn after the notes, which are about one run
+        // stacks.tf 17 (terraform_version), 23 (autodeploy), the environment variables 26-76
+        { id: "settings", at: "ticket.8", name: "Settings",
+          t: "A stack's other settings say how it runs, such as its Terraform version, 1.5.7; the entries in its folder say what to make." },
+        // contexts.tf: the credential context (autoattach:azure) and the runbook context (autoattach:terraform)
+        { id: "contexts", at: "ticket.8", name: "Contexts",
+          t: "A context is a set of shared values and commands that stacks attach: here one holds what each run needs to sign in to Azure and Databricks, and one copies the __DECK_REPO_RUNBOOK_TITLE__'s code in." },
+        // policies.tf: the push policy (deny_non_main_push.rego 14-48) and restrict_terraform_version.rego
+        // (pinned 1.5.7; any other version waits for one approval: the story's teammate, STORY.md's people)
+        { id: "policies", at: "ticket.8", name: "Policies",
+          t: "Policies are short pieces of code each run must pass. Here one lets a push start a run only on a stack whose folder changed, and one holds a run on another Terraform version until a teammate agrees." },
+      ] },
+    ],
+    // under the lists: the other lock, Terraform's own on state (FACTS-R8 section 6; H3's capture names "Who:")
+    notes: [
+      { id: "lock", at: "path.8", t: "Terraform also locks state, its record, during a run, so two runs never write it at once. A run that finds it locked stops with an error that says who holds the lock." },
+      // (D161) deep.7's other cause of Queued: stacks.tf 78-86 (the service stack depends on the foundation stack)
+      { id: "queued-foundation", at: "job.2", t: "A service stack's run also shows Queued while a run on its environment's foundation stack is still going, because the service stack runs after it." },
+      // (D161) C2.3's lesson, at job.13, the step whose note says only the warehouse's page proves the change
+      { id: "finished-proof", at: "job.13", t: "A run whose plan had no changes says Finished too, so Finished alone doesn't prove your change arrived: check the warehouse's own page." },
+    ],
+  };
+
   // ---- (D146) the codex's "Reading a plan's symbols": the mark at the start of a plan's line, read at two
   // levels (the owner, at H4 in version 50: "Isn't this ~ a symbol for in place change?"). A resource's
   // line says what happens to the whole thing; each setting's line under it has a mark of its own, for
@@ -1473,10 +1657,15 @@
     { id: "branch", at: "job.9",
       do: "Make a branch in the __DECK_REPO_RUNBOOK_TITLE__",
       how: "The service stack's code reads the option, so its runbook change starts on a branch of its own." },
-    { id: "option", test: "F10", at: "job.9",
+    // (D162) Test yourself: the option row tests C2.14 (why the default must change nothing), the run row
+    // C1.11 (which merge starts a run: F9 is retired)
+    // (D163) the version row C2.10 (what a release changes until the runbook code asks for its version; it
+    // was Hard's H29, which a Normal learner met with Hard's withheld clue), the log row C3.7 (a failed
+    // apply's log: what finished; C3.9, a state lock, tested no part of the row's "how")
+    { id: "option", test: "C2.14", at: "job.9",
       do: "Read the option, with a default that changes nothing",
       how: "`try(w.max_clusters, 1)` in `__DECK_FILE_PARSING__`: an entry that doesn't set it keeps 1 cluster, as today." },
-    { id: "version", test: "C2.11", at: "job.9",
+    { id: "version", test: "C2.10", at: "job.9",
       do: "Move the module's version, in the same pull request",
       // (D118) whose plan: the entry's, once an entry asks ("the plan says No changes" read as a failure
       // sign, two rows before No changes is what the run row tells you to expect)
@@ -1487,7 +1676,7 @@
     { id: "branchplan", at: "job.10",
       do: "See your branch's plan before you merge",
       how: "On __DECK_ENV_DEV__'s service stack, set `RUNBOOK_REF` to your branch, trigger, read the plan. Discard it if it waits; set it back." },
-    { id: "run", test: "F9", at: "job.11",
+    { id: "run", test: "C1.11", at: "job.11",
       do: "Merge, then start the run yourself",
       how: "Your merge reaches every environment, prod too, but starts no run. Start __DECK_ENV_DEV__'s service stack run: expect `No changes`." },
     { id: "plan", test: "F4", at: "merge.2",
@@ -1505,7 +1694,7 @@
       how: "In Databricks its Scaling says max 3. A run also says Finished when its plan said `No changes` and sent nothing." },
     // (D125) last: the skill chapter 3 teaches at merge.3, what to read a failed run's log for, for
     // when a run of this feature fails
-    { id: "log", test: "C3.6", at: "merge.3",
+    { id: "log", test: "C3.7", at: "merge.3",
       do: "Read a failed run's log",
       // ((D134) "the block under `Error:`", as merge.3 and the word "log" name it)
       how: "Find where it stopped (planning or applying), the block under `Error:` and whose file it names, and what finished." },

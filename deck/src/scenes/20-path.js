@@ -332,6 +332,7 @@
         term: [{
           word: "stack",
           means: "where Spacelift runs Terraform for one part of one environment. Its settings say how it runs (repo, branch, folder); the config files say what to make",
+          see: "stack", // (D160) a link to the codex's "How Spacelift runs your change", at this row
         }, {
           word: "run",
           means: "one go of Terraform on a stack: it works out what would change, then makes those changes once a teammate agrees",
@@ -376,11 +377,13 @@
         }, {
           word: "tracked run",
           means: "a run on `__DECK_BRANCH__`, started by a merge or the Trigger button. Its changes are made once a teammate agrees, or at once if its stack has autodeploy on",
+          see: "start-merge", // (D160)
         }, {
           // (D152) from path.4, where it was defined through "plan" and "run", taught here: the preview on your
           // pull request was one ("anyone with Spacelift access can open it" stays on path.4's ⊕)
           word: "proposed run",
           means: "the plan-only run a pull request gets: the preview you saw on yours. Its green tick means the plan ran, even if it destroys something",
+          see: "start-pr", // (D160)
         }],
       },
       {
@@ -403,6 +406,7 @@
         term: [{
           word: "Confirm and Discard",
           means: "a waiting plan's choice: Confirm applies it, with no way to stop it; Discard throws it away. By team practice a teammate confirms, not the author",
+          see: "unconfirmed", // (D160) the status a waiting plan shows
         }, {
           word: "apply",
           means: "the part of a run that makes the plan real: Terraform creates, changes or deletes things in Databricks",

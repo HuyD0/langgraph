@@ -94,8 +94,10 @@
         // (D107) in the story's order: the folder, the look-up, the runs, how far it reached, the record
         // (D109: C1.10, where an entry's keys are written, in C1.7's place; Hard gains H26, what the config
         // check reads, after H12, whose config check passed while its plan failed)
-        check: ["C1.1", "C1.10", "C1.3", "C1.2", "C1.8", "C1.9"],
-        checkHard: ["H16", "H12", "H26", "H1", "H17", "H3"], // (D98) Hard mode's
+        // (D162) seven: C1.11, a merge that changes no environment's folder (a new case), after how far a
+        // change reaches; Hard's H35 in H1's place (an access list the example never had)
+        check: ["C1.1", "C1.10", "C1.3", "C1.2", "C1.8", "C1.11", "C1.9"],
+        checkHard: ["H16", "H12", "H26", "H35", "H17", "H3"], // (D98) Hard mode's
         // (D94) one ticket the chapter's questions follow
         // (D112) dated: on a phone it stands straight under "A week later, ... slow when busy", and read
         // as a second ask of the same day. It is week one's, which also gives prod's entry (F2) a cause
@@ -412,6 +414,7 @@
           // change the branch variable in the stack"; example/admin-wrapper/stacks.tf)
           word: "branch variable",
           means: "`RUNBOOK_REF`: a variable on each stack that names the __DECK_REPO_RUNBOOK_TITLE__ branch its runs copy in. It is normally `__DECK_BRANCH__`",
+          see: "branch-var", // (D160) a link to the codex's "How Spacelift runs your change", at this row
         }],
         doit: {
           at: 0.3,
@@ -511,7 +514,9 @@
         // (D107) find, place, test, what tests can't tell, the entry, the proof
         // (D117) find, test, the release, the version's move, the entry, the proof (C2.7 and C2.5 gave their
         // places to C2.10 and C2.11); Hard gains H27, the setting that got lost
-        check: ["F3", "C2.8", "C2.10", "C2.11", "C2.9", "C2.3"],
+        // (D162) seven, two of them new cases: C2.12 (a newer provider's new default) after F3, the provider's
+        // page; C2.14 (an option read with no default) in C2.11's place, the runbook code's step
+        check: ["F3", "C2.12", "C2.8", "C2.10", "C2.14", "C2.9", "C2.3"],
         // (D147) H4 last: what it needs (a setting's own `~`, `-/+`) is taught at job.12, the chapter's last
         // step, so it comes after the questions on job.3 to job.10, in the story's order (same ids, same picks)
         checkHard: ["H5", "H6", "H18", "H7", "H29", "H4"], // (D118) H29 in H27's place

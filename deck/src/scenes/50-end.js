@@ -40,7 +40,10 @@
         cine: { keys: [[0, "mapOut"], [0.76, "mapOut"], [0.94, "mapIn", "push"]], bars: [0, 1] },
         // (D107) five, not ten: chapter 3's went to rename.2. Your first solo feature, from the ask to prod:
         // how the repos connect, how far a change reaches, the runbook merge, which check catches what, prod
-        check: ["F13", "F10", "F9", "F11", "F2"], // (D117) F13, the three-repo order, in F12's place
+        // (D162) F14 (a stack with autodeploy on: where a person can still stop a mistake) in F9's place
+        // (D163) so the five are: how the repos connect, how far a change reaches, where a person can still stop
+        // it (a stack with autodeploy on), which check catches what, prod
+        check: ["F13", "F10", "F14", "F11", "F2"], // (D117) F13, the three-repo order, in F12's place
         checkHard: ["H21", "H22", "H24", "H23", "H25"],
         // (D139) Trace the change, the exercise that stood here (D129, D130), is your own ticket's opening
         // task now (45-ticket.js, ticket.0's card): you put the stages in order, then meet each yourself
@@ -49,7 +52,8 @@
         // second one the first. A team's option, like chapter 2's, from the ask to prod.
         // (D142) the line is headed "Final check" on a phone, never "Practice"; on a wide screen it is these
         // words alone. (D143) So they open "questions on", as the chapter cards' lines do: a sentence there
-        ticket: "questions on a team's new option, from the ask to prod.",
+        // (D163) F14 (a teammate's change to UAT's `env.yml`) is no team's option: the line says a change and its stacks
+        ticket: "questions on a change, from the ask to prod, and the stacks it runs on.",
         card: {
           kind: "final",
           title: "Mission complete.",

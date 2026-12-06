@@ -146,6 +146,9 @@
           // (D145) a service stack's run: the tags are in the service stack's code (stack-types/
           // databricks-service/main.tf); a foundation stack's run never applies them (job.2)
           why: "No stack watches the __DECK_REPO_RUNBOOK_TITLE__, so your merge starts no run. The tag change waits on `__DECK_BRANCH__`, not applied, until anyone starts a service stack's run, prod's too.",
+          // (D160) once answered, a quiet link under the why to the codex's "How Spacelift runs your change", at
+          // the row on what starts a run (never before the answer: the row says it)
+          see: "start-none",
         },
       },
       {
@@ -399,6 +402,7 @@
         term: {
           word: "drift",
           means: "when what's really there no longer matches the files and the record, usually after a UI click. Spacelift's drift detection checks on a schedule",
+          see: "start-drift", // (D160) a link to the codex's "How Spacelift runs your change", at this row
         },
       },
       {
@@ -617,8 +621,12 @@
         // deeper's sheet, so this one stays at six. Hard: one incident
         // question per encounter (H30, H31, H32) and a habit that would have prevented one (H33); H19,
         // H15, H20 and H11 move to Go deeper's Hard sheet, so this one stays at six
-        check: ["F4", "C3.6", "C3.7", "C3.1", "C3.5", "C3.8"],
-        checkHard: ["H30", "H31", "H10", "H33", "H32", "H28"], // (D117) H28: a module release that renames with no `moved` block
+        // (D162) C3.9 (a state lock: never force it) in C3.6's place, the failed run; C3.11 (a setting that
+        // forces a new workspace) in C3.5's, the plan that destroys: two new cases. Hard: H37 (a run Queued
+        // behind the foundation stack's) for H30, after the failed runs; H32 retired (the rename's destroy is
+        // asked at rename.0 and by F11)
+        check: ["F4", "C3.9", "C3.7", "C3.1", "C3.11", "C3.8"],
+        checkHard: ["H31", "H10", "H37", "H33", "H28"], // (D117) H28: a module release that renames with no `moved` block
         // (D131) "Practice": what the questions are about, never a new ticket
         // (D132) "like the ones": C3.7 (a teammate's failed apply) and C3.8 (next month) are no event of the week
         ticket: "questions on problems like the ones in your week on call.",
