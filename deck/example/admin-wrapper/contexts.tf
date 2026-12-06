@@ -73,6 +73,9 @@ resource "spacelift_context" "runbook" {
   # The token is used by git for every github.com URL, so the clone below and
   # Terraform's fetch of the workspace module both sign in. Nothing here
   # prints the token.
+  # RUNBOOK_REF names the branch to clone. It is each stack's own variable
+  # (stacks.tf), not this context's, so pointing one stack at a branch leaves
+  # every other stack on __DECK_BRANCH__.
   before_init = [
     "test -n \"$STACK_TYPE\" || { echo 'STACK_TYPE is not set'; exit 1; }",
     "test -n \"$GITHUB_TOKEN\" || { echo 'GITHUB_TOKEN is not set'; exit 1; }",
@@ -81,14 +84,6 @@ resource "spacelift_context" "runbook" {
     "test -d \"/mnt/workspace/_runbook/stack-types/$STACK_TYPE\" || { echo \"no stack-types/$STACK_TYPE in the __DECK_REPO_RUNBOOK_TITLE__\"; exit 1; }",
     "cp -R \"/mnt/workspace/_runbook/stack-types/$STACK_TYPE/.\" .",
   ]
-}
-
-resource "spacelift_environment_variable" "runbook_ref" {
-  context_id = spacelift_context.runbook.id
-  name       = "RUNBOOK_REF"
-  value      = "__DECK_BRANCH__"
-  # Not a secret: keep it readable so run logs and the Environment tab show it.
-  write_only = false
 }
 
 resource "spacelift_environment_variable" "runbook_token" {

@@ -192,7 +192,7 @@
         }],
       },
       {
-        words: "Each setting is required, or optional with a default.",
+        words: "A setting is required, or optional and often has a default.",
         objective: "Watch: which settings are required",
         // (D116) whose code sets 1: the module's (warehouses.tf line 10 at v0.2.1; it read "Today's
         // code"). The line is touched, so it says what is missing in full, in the words the wording
@@ -202,7 +202,7 @@
         cam: "defaults",
         zone: "databricks",
         dur: 9,
-        term: { word: "default", means: "the value used when a setting or an option is not set" },
+        term: { word: "default", means: "the value used when a setting is not set. The runbook code, a module and a provider can each have one; each is used only when no value reaches it" },
       },
       {
         // (D117) NEW. The change starts at the far end (job.2): the module repo's code must accept the
@@ -247,10 +247,10 @@
         term: [{
           // (D121) the word gains its why: they stay, and `terraform test` runs them all before each later change merges (the example has no job that runs them by itself)
           word: "test",
-          means: "a small check you write once. Tests stay in the repo; `terraform test` runs them all, so a later change that breaks one is caught before merging",
+          means: "a small check you write once. Tests stay in the repo: run them all with `terraform test` before a pull request, so a break is caught before merging",
         }, {
           word: "stand-in",
-          means: "a fake Databricks that tests talk to, so nothing real is touched: a run takes seconds and costs nothing",
+          means: "a fake Databricks that tests talk to, so a run touches nothing real and costs nothing. Without one, a test makes real, billed resources by default",
         }],
       },
       {
@@ -260,7 +260,9 @@
         words: "Your 3 tests stay in the repo and guard `max_clusters`.",
         objective: "Watch: what your tests prove, now and later",
         caption: "Tests can't show what changes in Databricks: your branch's plan will.",
-        note: "Whoever changes this code next runs all the tests, so a change that breaks `max_clusters` is caught before it merges. The 4 older tests are other people's: they guard their options from you.",
+        // (D148) "should run": nothing in the example runs them by itself, and GitHub blocks a merge only where
+        // a repo requires a check (NUANCE-AUDIT.md A9)
+        note: "Whoever changes this code next should run all the tests: then a change that breaks `max_clusters` is caught before it merges. The 4 older tests are other people's: they guard their options from you.",
         mood: "bench",
         cam: "moduleTests",
         zone: "github",
@@ -288,7 +290,7 @@
           means: "a fixed copy of a module's code that other code can ask for by name: a version tag, plus a CHANGELOG line that says what changed",
         }, {
           word: "version tag",
-          means: "a release's name in Git, like `v0.3.0`. Code asks for a module at one tag, and gets that same copy at every run until the tag it names is changed",
+          means: "a release's name in Git, like `v0.3.0`. Code that asks for it gets the same copy at every run while nobody moves the tag, so a fix gets a new tag",
         }, {
           word: "reach",
           means: "how far a change goes: an entry, one environment; a runbook merge, every one at its next run; a module release, none until its version is asked for",
@@ -344,7 +346,11 @@
         caption: "A runbook merge reaches every environment, so plan your branch first.",
         // (D92) the team's way, confirmed by the owner: the stack's branch variable in Spacelift
         // (D104) a plan of No changes finishes with nothing to confirm or discard (as job.11's does)
-        note: "A runbook pull request gets no plan: no stack watches that repo. So on __DECK_ENV_DEV__'s service stack, set `RUNBOOK_REF` to your branch, trigger, and read the plan. `No changes` finishes with no Confirm; then set `RUNBOOK_REF` back.",
+        // (D148) a branch's plan that shows changes waits Unconfirmed: Discard it, since Confirm would apply
+        // unmerged code (the team's rule, FACTS-R8 10.7); `No changes` still finishes by itself (the done line)
+        // (D149) the condition first: this step's own plan says `No changes` and waits for nothing, so the
+        // Discard is said as what to do if the run waits (40 words, 3 sentences)
+        note: "A runbook pull request gets no plan: no stack watches that repo. On __DECK_ENV_DEV__'s service stack, set `RUNBOOK_REF` to your branch, trigger, read the plan. If the run waits, Discard it, as your branch isn't merged; then set `RUNBOOK_REF` back.",
         mood: "spacelift",
         cam: "branchIn", // (D53) where its cutscene comes to rest
         zone: "spacelift",
@@ -356,10 +362,12 @@
         cine: { keys: [[0, "branchPlan"], [0.31, "branchPlan"], [0.52, "branchIn", "push"]], bars: [0.31, 0.97], phoneBars: false },
         term: [{
           word: "your branch's plan",
-          means: "a run of your branch's code on __DECK_ENV_DEV__'s stack, before you merge: read its plan, change nothing, then set the branch back",
+          means: "a run of your branch's code on __DECK_ENV_DEV__'s stack before you merge. Confirm would apply unmerged code, so Discard it if it waits, then set the branch back",
         }, {
+          // (D148) each stack's own variable, changed on one stack and changed back (the owner, 2026-12-05: "We
+          // change the branch variable in the stack"; example/admin-wrapper/stacks.tf)
           word: "branch variable",
-          means: "`RUNBOOK_REF`, a setting on a stack in Spacelift: which branch of the __DECK_REPO_RUNBOOK_TITLE__ its runs use. Normally `__DECK_BRANCH__`",
+          means: "`RUNBOOK_REF`: a variable on each stack that names the __DECK_REPO_RUNBOOK_TITLE__ branch its runs copy in. It is normally `__DECK_BRANCH__`",
         }],
         doit: {
           at: 0.3,
@@ -388,10 +396,21 @@
         objective: "Watch: `max_clusters: 3` added to the entry",
         // (D132) the run plays in the step's first 70% (its old ten seconds), then the steps' card stands at the end
         map: ["go none@0.08-0.14", "go config@0.14-0.18", "go service@0.18-0.39", "plan analytics~change:analytics@0.39-0.6"], // the minimap (34-map.js, D54)
-        caption: "The plan shows the same warehouse changed in place: up to 3 clusters.",
+        // (D147) "not replaced": the other half of "in place", which the codex's page lights here (its `-/+`
+        // rows and why a whole resource is replaced), so the step raises the question those rows answer
+        caption: "Changed in place, not replaced: the same warehouse, up to 3 clusters.",
         // (D77) the order said outright: the code that reads an option, then the entry that uses it
         // (D117) the three in their order, the last one now
-        note: "Module, then runbook, now the entry: both repos' code knows `max_clusters`, so an entry may use it. You add `max_clusters: 3` to the `data-science` entry, as in chapter 1; a teammate confirms its plan.",
+        // (D146) the first change to a warehouse that exists, so the plan's two levels: the resource line's
+        // `~` (the same warehouse, changed in place) and the setting line's own `~` (that one value). The
+        // codex's "Reading a plan's symbols" lights both here, and with them `-/+`, the other half of "in place"
+        // The narration keeps the room of all its words, even closed: no taller than it was at 400 wide (four
+        // lines), or the picture slid under it and the audit found the code card's lettering there
+        // (D147) full sentences, each line's `~` with what it says ("on `resource`, the same warehouse changed
+        // in place; on `max_num_clusters`, only its value" had no verbs), and the mark named, "a tilde", held
+        // to the word before it by a no-break space (a lone `~` read as punctuation). Four lines at 400 and at
+        // 390 wide, as before ("Its plan has two tildes, `~`: the `resource` line's says ..." took five)
+        note: "Module, then runbook, now the entry gets `max_clusters: 3`. A tilde,\u00a0`~`, on its plan's `resource` line says the warehouse changes in place; one on `max_num_clusters` says only that value does.",
         mood: "github",
         cam: "sockets",
         zone: "github",
@@ -424,7 +443,10 @@
         caption: "UAT next, so users try it before prod; prod needs a change request.",
         // (D106) the proof is the warehouse's own page (C2.3); the caption says UAT and prod
         // (D131) and the main quest's pay-off, said by whom it was for: Priya's ask, a week old
-        note: "Its own page in Databricks shows Scaling max 3: proof the change arrived, not just a finished run. Busy, it used 3 clusters, about $9.00 an hour, and the queue drained, as Priya asked.",
+        // (D147) the confirm and the finished run said here, since job.12's narration no longer says them, and
+        // the warehouse named: "Its own page" came straight after job.12's `max_num_clusters`. "proves the
+        // change", so it keeps four lines at 390 wide (with "arrived" it took five and lay over the screen's last row)
+        note: "A teammate confirmed and the run finished, but only `dev-data-science`'s own page proves the change: Scaling max 3. Busy, it used 3 clusters, about $9.00 an hour, and the queue drained, as Priya asked.",
         mood: "build",
         cam: "queue",
         camFrom: "yard",
@@ -438,9 +460,12 @@
         // (D117) find, test, the release, the version's move, the entry, the proof (C2.7 and C2.5 gave their
         // places to C2.10 and C2.11); Hard gains H27, the setting that got lost
         check: ["F3", "C2.8", "C2.10", "C2.11", "C2.9", "C2.3"],
-        checkHard: ["H4", "H5", "H6", "H18", "H7", "H29"], // (D118) H29 in H27's place
-        // (D112) "a new setting": Hard's first question here is a workspace's setting (H4), Normal's a warehouse's (F3)
-        // (D131) "Practice", never a second ticket: what the questions are about (F3 and H4 say the new setting)
+        // (D147) H4 last: what it needs (a setting's own `~`, `-/+`) is taught at job.12, the chapter's last
+        // step, so it comes after the questions on job.3 to job.10, in the story's order (same ids, same picks)
+        checkHard: ["H5", "H6", "H18", "H7", "H29", "H4"], // (D118) H29 in H27's place
+        // (D112) "a new setting": Hard's first question here was a workspace's setting (H4), Normal's a warehouse's (F3).
+        // (D147) H4 is no longer first, and it is a teammate's change to a setting the workspace has, not a new one
+        // (D131) "Practice", never a second ticket: what the questions are about (F3 says the new setting)
         // (D132) tied to the ask it practises: Priya's second
         ticket: "questions on adding a new option, as you did for Priya.",
       },
@@ -659,11 +684,11 @@
         o.screen.show(SCR.card({ title: "what your tests prove", tag: "__DECK_REPO_MODULE_TITLE__", n,
           rows: ph ? [
             { name: "they prove", t: "an entry with no `max_clusters` keeps 1 · 3 gives 3 · 5 is refused", id: "row-tests" },
-            { name: "they stay", t: "the next change runs them too", id: "row-stay" },
+            { name: "they stay", t: "whoever changes it next should run them", id: "row-stay" },
             { name: "they can't", t: "show what changes in Databricks", id: "row-cant" },
           ] : [
             { name: "the tests · tests/warehouses.tftest.hcl", t: "an entry with no `max_clusters` keeps 1 · asking for 3 gives 3 · asking for 5 is refused", wide: runs, id: "row-tests" },
-            { name: "they stay in the repo", t: "whoever changes this code next runs them: a change that breaks `max_clusters` is caught before it merges · the 4 older tests guard other people's options", id: "row-stay" },
+            { name: "they stay in the repo", t: "whoever changes this code next should run them, so a break in `max_clusters` is caught before it merges · the 4 older tests guard other people's options", id: "row-stay" },
             { name: "what they can't tell", t: "what changes in the real Databricks: that is the plan's job", id: "row-cant" },
           ],
           titlePhone: "what your tests prove" })).from(null);
@@ -851,7 +876,11 @@
           return;
         }
         o.screen.show(SCR.run({ title: "", by: "started by the merge", state: planned ? "Finished" : "Planning", head: { by: false, pill: true }, buttons: null, confirmedBy: planned ? "a teammate" : undefined, ctlSay: planned ? undefined : "a teammate confirms or discards", config: { line: 7, add: "max_clusters: 3", addNo: 10 },
-          plan: { source: "plan-max-clusters-3", lines: [[11], [18]], phone: [[11], [18]], plain: { 11: "`max_num_clusters` 1 → 3 · changed in place" }, hot: 18, band: "plain", wait: !planned }, phone: ["plan", "ctl"] })).from(null);
+          // (D146) the resource's line (9) over the setting's (11): a wide screen shows them as printed, one
+          // inside the other; a phone says each level in the deck's words, mark first, and the summary's counts
+          // in one row (the line took two there, and the screen ran out of rows before "a teammate
+          // confirmed"; left out, the screen was a row shorter than the steps' card that follows it)
+          plan: { source: "plan-max-clusters-3", lines: [[9], [11], [18]], phone: [[9], [11], [18]], plain: { 9: "`~ resource` the same warehouse, changed in place", 11: "`~ max_num_clusters` this setting only, 1 → 3", 18: "`0 to add, 1 to change, 0 to destroy`" }, hot: 18, band: "plain", wait: !planned }, phone: ["plan", "ctl"] })).from(null);
         return;
       }
       // it grows when busy, and shrinks back: applied in place (amber edges, a write, no twin), the

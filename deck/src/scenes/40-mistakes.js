@@ -148,10 +148,15 @@
         prevent: "After a runbook merge, start its run straight away and read every line.",
         // (D71) the rule said outright: a plan shows every difference, whoever caused it
         // (D106) first sentence: the rule; then what UAT and prod do (they take it at their next run)
-        note: "Read every line, not only yours: a plan shows every difference on the stack. Here: `2 to change`, your tags only. UAT and prod take them at their next run; read those plans too.",
+        // (D148) prod's next run is started and confirmed by someone else, who meets your lines unexplained. "Here:
+        // `2 to change`, your tags only." gave way to it (the caption and the move's done line say it), so the
+        // narration keeps its height on a 400 wide phone (five lines put the docked run over the subject)
+        // (D149) what to tell them, as F9's why says it (D113: say what); "and read their plans" gave way, so the
+        // narration keeps its length (the safety net's "Your branch's plan" row says to read UAT's and prod's)
+        note: "Read every line, not only yours: a plan shows every difference on the stack. UAT and prod take your tags at their next run: tell whoever confirms those runs which lines are yours.",
         term: {
           word: "tag",
-          means: "a label on a resource, a key and a value. Databricks copies a warehouse's tags into its usage records, so costs show per warehouse",
+          means: "a label on a resource, a key and a value. Databricks copies a warehouse's tags into its usage records, so cost reports show it by name, hours later",
         },
         mood: "spacelift",
         cam: "mergeRun",
@@ -171,15 +176,17 @@
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"],
         caption: "Your next plan also shows their runbook change. Don't confirm yet.",
         layer: "spacelift",
-        prevent: "Start your own run as soon as you merge, so nobody else meets your lines.",
-        note: "A teammate merged runbook tags and went to lunch, as you nearly did. Your own lines are fine. Ask the teammate to read this plan: Confirm if they say it's right, otherwise Discard.",
+        // (D149) what to tell them. "whoever confirms", as merge.1 says: DevOps confirm prod's runs, but the
+        // deck does not name who confirms UAT's (the team page's second row asks)
+        prevent: "Start your run when you merge; tell whoever confirms UAT and prod your lines.",
+        note: "A teammate merged runbook tags and went to lunch, as you nearly did. Your own lines are fine. Ask the teammate to read this plan: Confirm if they say it's right, otherwise Discard, and they fix their code.",
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
         dur: 14,
         term: [{
           word: "unexpected lines",
-          means: "plan lines you didn't cause: code merged with no run, or a change made in the UI. Find the cause before anyone confirms",
+          means: "plan lines you didn't cause: code merged with no run, a change made in the UI, or a newer provider version. Find the cause before anyone confirms",
         }, {
           word: "owner",
           means: "whoever caused a plan line: the repo's history shows who merged code, the stack's runs show whose run never finished",
@@ -486,7 +493,11 @@
         objective: "Decide what to do with the waiting run",
         map: ["ping config", "plan yard~destroy:analytics,add:spare"], // the minimap (34-map.js, D54)
         layer: "state",
-        note: "The rename's pull request showed the destroy in its plan, but nobody caught it, and it merged. So the last check left is yours: the plan of its tracked run, before Confirm.",
+        // (D146) the first destroy you meet: its `-` on the resource line (the codex's "Reading a plan's symbols" lights it)
+        // (D147) the mark named, "a minus sign", and held to the words on each side by no-break spaces: a
+        // lone `-` in a sentence read as a dash ("A - marks what it would destroy"). "marks a destroy", so the
+        // narration keeps its four lines at 390 and 400 wide ("the destroy" is its first sentence's word)
+        note: "The rename's pull request showed the destroy in its plan, but nobody caught it, and it merged. So the last check left is yours: the plan of its tracked run, before Confirm. A minus sign,\u00a0`-`,\u00a0marks a destroy.",
         mood: "held",
         cam: "stall",
         zone: "spacelift",
@@ -495,7 +506,11 @@
         predict: {
           lead: "A teammate renamed the entry `data-science` to `data-science-team`, and it merged. Its tracked run waits for your Confirm; the data science team uses `dev-data-science`.",
           q: "What do you do with the waiting run?",
-          clue: "Read the plan on the screen: what would Confirm destroy?",
+          // (D146) the mark that says it, which a phone's screen now shows first on the line
+          // (D147) named, "a minus sign", and kept on one row with the words beside it (a phone broke the
+          // line after "a -", which read as a broken hyphen). "On the screen", so the clue keeps its three
+          // lines at 390 wide and the choices stay where they stood
+          clue: "On the screen, a minus sign,\u00a0`-`,\u00a0marks what Confirm would destroy. Which warehouse is it?",
           options: ["Confirm: it's only a rename", "Confirm, then rename it back", "Discard the run"],
           answer: 2,
           // (D144) the owner, at this why in version 50: "Makes one more? Not sure about this explanation".
@@ -510,7 +525,12 @@
           // why says when a rename back makes a new warehouse; and "for good", what Confirm's loss means.
           // Four lines at 390x690 with its link, so the choices stay where they stood ("Renaming back after
           // Confirm makes another new warehouse" took five, and moved them 2.2px)
-          why: "A new entry name is a new warehouse to Terraform, so Confirm destroys the warehouse in use for good. A rename back after Confirm makes a new warehouse.",
+          // (D149) "for good" said where it is true: no run brings the old warehouse back, while Look it up's
+          // row lit here says Databricks can restore a deleted warehouse within 14 days (Microsoft, "Create a
+          // SQL warehouse": "Contact your Databricks representative to restore deleted warehouses within 14 days.").
+          // "the one in use" and "a new one" keep it to four lines at 390 and 400 wide with its link ("the
+          // warehouse in use; no run brings it back ... a new warehouse." took five, and moved the choices 2.5px)
+          why: "A new entry name is a new warehouse to Terraform, so Confirm destroys the one in use, and no run brings it back. A rename back after Confirm makes a new one.",
           // (D144) what each choice does, in the choices' order, under the why (or, where the why stands
           // above the choices, under them) once answered: never before, as second lines they would give
           // the answer away (D111)
@@ -518,7 +538,8 @@
             "Confirm destroys `dev-data-science` while the data science team uses it, and makes `dev-data-science-team`.",
             // (D145) in words the story has taught: an id is taught in Go deeper only, and no step shows
             // the tools a team connects with
-            "A rename back after Confirm destroys `dev-data-science-team` too and makes a new `dev-data-science`: the warehouse the team used never comes back.",
+            // (D149) "never comes back" was false of Databricks' restore within 14 days; what is true is the run's
+            "A rename back after Confirm destroys `dev-data-science-team` too and makes a new `dev-data-science`: no run brings back the warehouse the team used.",
             "Discard changes nothing in Databricks. Next, a pull request puts the name `data-science` back in the warehouses file.",
           ],
           // (D112) what the step's screen shows above the card (tools/cards.mjs prints it; the walk checks it)
@@ -541,7 +562,7 @@
         // (D121) the explore tag names a `moved` block: the word says what it is and what it prevents
         term: {
           word: "moved block",
-          means: "a few lines of Terraform that say an old name is now a new one, so a rename keeps the resource instead of destroying it",
+          means: "lines of Terraform that say an old name is now a new one, so a rename keeps the resource. Delete one too soon and a stack not yet moved destroys it",
         },
         // (D53) held wide while you choose; on Discard a short impact and a push-in on the warehouse as
         // what Confirm would do shrinks away and the creature is knocked off it; back out as the queries go in again
@@ -613,7 +634,11 @@
       o.units.shared.set({ state: "running" });
       o.tags(1, 0, false);
       const plan = (st, ctl, btns) => SCR.run({ title: "", by: "started by their merge", state: st, head: { by: false, pill: true }, buttons: btns || (st === "Unconfirmed" ? "show" : null), ctlSay: ctl, confirmPlain: true,
-        plan: { source: "plan-rename-key", lines: [[9], [100]], phone: [[9], [100]], hot: 9, plain: { 9: "`dev-data-science` will be destroyed" } }, phone: ["head", "plan", "ctl"] });
+        // (D146) a wide screen shows the resource line with its `-` (11); a phone's plain words start with it
+        // (D147) and the first setting's own `-` under it (12, `- auto_stop_mins = 10 -> null`): the codex's
+        // setting `-` row is lit at rename.0, and no screen showed a setting losing its value. A phone keeps
+        // its two rows: a third left the summary line out ("2 lines not shown"), the line the choice needs
+        plan: { source: "plan-rename-key", lines: [[9], [11, 12], [100]], phone: [[9], [100]], hot: 9, plain: { 9: "`-` `dev-data-science` will be destroyed" } }, phone: ["head", "plan", "ctl"] });
       if (b === 0) {
         o.focus({ spacelift: 1, databricks: 1, azure: 0.5 }).desks("spacelift");
         // (D65) a short window: the choices stand where you sit, so the desk is left empty

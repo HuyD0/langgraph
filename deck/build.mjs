@@ -669,6 +669,19 @@ function setupProblems(c) {
       for (const h of bannedIn(t)) out.push(`its second line "${t}" contains ${sayBanned(h)}`);
     }
   }
+  // (D146) the words each line turns on, named so the walk can find them on a 390x690 phone: a spot
+  // question's `key`, one for each line, a piece of that line; a question with lines to read, `ctxKey`,
+  // pieces of its lines. A piece is 40 characters or fewer, and has no run of spaces before "=" (a phone
+  // drops those)
+  const pieceOk = (k, line) => typeof k === "string" && k.trim() && k.length <= 40 && !/ {2,}=/.test(k) && typeof line === "string" && line.includes(k);
+  if (c.spot) {
+    if (!Array.isArray(c.key) || !Array.isArray(c.options) || c.key.length !== c.options.length) out.push("a tap-the-line question names the words each line turns on: key, one for each line");
+    else c.key.forEach((k, j) => { if (!pieceOk(k, c.options[j])) out.push(`its key ${JSON.stringify(k)} is not a piece of line ${j + 1} of 40 characters or fewer, with no run of spaces before "="`); });
+  } else if (c.key != null) out.push("key is for a tap-the-line question's lines");
+  if (hasLines) {
+    if (!Array.isArray(c.ctxKey) || !c.ctxKey.length) out.push("a question with lines to read names the words they turn on: ctxKey");
+    else for (const k of c.ctxKey) if (!c.ctx.some((l) => pieceOk(k, l))) out.push(`its ctxKey ${JSON.stringify(k)} is not a piece of one of its lines of 40 characters or fewer, with no run of spaces before "="`);
+  } else if (c.ctxKey != null) out.push("ctxKey is for a question with lines to read (ctx)");
   // (a tap-the-line question's choices are lines of a file, not words)
   const choices = !c.spot && Array.isArray(c.options) ? c.options.filter((t) => typeof t === "string").map((t, k) => [`choice ${k + 1}`, t]) : [];
   const seconds = Array.isArray(c.sub) ? c.sub.filter((t) => typeof t === "string").map((t, k) => [`choice ${k + 1}'s second line`, t]) : [];
@@ -688,7 +701,7 @@ const sayBanned = (h) => `the banned phrase "${h.phrase}"` + (h.found.toLowerCas
 // every string a scene carries as data, with where it sits. Keys that name things (ids, sources,
 // cameras) are not words on screen and are left out.
 // (D54) "map" holds the minimap's beats ("go service"): names, not words on screen
-const NOT_WORDS = new Set(["id", "station", "objs", "place", "source", "cam", "camFrom", "cams", "mood", "zone", "chapter", "kind", "lang", "backdrop", "face", "show", "focus", "_file", "target", "coach", "map"]);
+const NOT_WORDS = new Set(["key", "ctxKey", "id", "station", "objs", "place", "source", "cam", "camFrom", "cams", "mood", "zone", "chapter", "kind", "lang", "backdrop", "face", "show", "focus", "_file", "target", "coach", "map"]);
 function stringsOf(value, path, out, depth = 0) {
   if (depth > 8) return out; // scene data is shallow; this only guards against an object that holds itself
   if (typeof value === "string") out.push({ path, text: value });
@@ -1177,6 +1190,13 @@ for (const s of Deck.scenes) {
       } else if (!b.card && s.act !== "detail" && !isStandIn(s)) {
         if (s.optional) warn("other", `${where}: no objective (the goal line over the headline); an optional stop may leave it out, but the line helps`);
         else newError(`${where}: a story step needs an objective: what the learner is doing, as a goal, 48 characters at most ("Add your team's entry")`);
+      }
+      // (D149) book: the codex page a practice stop's last step plants, opened by a quiet button beside Do it
+      // again (30-ui.js); only a page this very step plants, so the button never opens one that says Not met yet
+      if (b.book !== undefined) {
+        const planted = { "check how your team does it": Deck.teamCheck && Deck.teamCheck.at };
+        if (!s.practice || !b.again) newError(`${where}: book belongs on a practice stop's last step (again: true), beside Do it again`);
+        if (!(b.book in planted) || planted[b.book] !== s.id + "." + i) newError(`${where}: book "${b.book}" must name a codex page this step plants (${Object.keys(planted).join(", ")})`);
       }
       // (D140) seen: your own ticket's last step when most of its moves were played by Next: the headline and
       // the goal it shows then ("You saw a whole ticket."), held to the same rules as words and objective
@@ -1816,6 +1836,10 @@ if (anyModel && !arg("only", "")) {
         // (D131) the codex's repo map: planted at Deck.repoMap.at, so a question leaning on it comes after
         if (!Deck.repoMap) newError(`check ${id}: its term is "how it connects", but the deck has no Deck.repoMap (05-place.js)`);
         else if (idx(Deck.repoMap.at) > i) newError(`check ${id}: its term "how it connects" is planted at ${Deck.repoMap.at}, after the question (${where})`);
+      } else if (c.term.toLowerCase() === "reading a plan's symbols") {
+        // (D146) the codex's page on a plan's marks: planted at Deck.planSymbols.at, so a question leaning on it comes after
+        if (!Deck.planSymbols) newError(`check ${id}: its term is "reading a plan's symbols", but the deck has no Deck.planSymbols (05-place.js)`);
+        else if (idx(Deck.planSymbols.at) > i) newError(`check ${id}: its term "reading a plan's symbols" is planted at ${Deck.planSymbols.at}, after the question (${where})`);
       } else if (c.term.toLowerCase() === "where is the problem?") {
         // (D125) the codex's ladder of layers: planted at Deck.ladder.at, so a question leaning on it comes after
         if (!Deck.ladder) newError(`check ${id}: its term is "where is the problem?", but the deck has no Deck.ladder (05-place.js)`);
@@ -1825,7 +1849,9 @@ if (anyModel && !arg("only", "")) {
       if (c.spot) {
         if (c.options.length < 3 || c.options.length > 8) newError(`check ${id}: a spot question has 3 to 8 lines, not ${c.options.length}`);
         if (c.show) newError(`check ${id}: a spot question's lines stand in their file's order: no "show"`);
-        for (const op of c.options) if (op.length > 72) newError(`check ${id}: line "${op.slice(0, 30)}…" is ${op.length} characters; at most 72`);
+        // (D147) measured without its indent: a line wider than its box goes on in the next row (D146), and
+        // the indent says what is inside what (H4's setting line, six spaces in, under `-/+ resource`)
+        for (const op of c.options) if (op.trimStart().length > 72) newError(`check ${id}: line "${op.trim().slice(0, 30)}…" is ${op.trimStart().length} characters without its indent; at most 72`);
         // (D118) from: the place each line is from, one for every line or none (short: it stands over its line)
         if (c.from && (c.from.length !== c.options.length || !c.from.every((t) => typeof t === "string" && t.trim() && t.length <= 30))) newError(`check ${id}: "from" names the place of every line (${c.options.length} of them), each at most 30 characters`);
       } else {
@@ -1886,7 +1912,7 @@ if (anyModel && !arg("only", "")) {
       const prev = steps[i - 1] && steps[i - 1].def, next = steps[i + 1] && steps[i + 1].def;
       if (!b.card && ((prev && prev.predict) || (next && next.predict))) newError(`${where}: a Check yourself on a story step never stands next to a "Think first" question (two question screens in a row)`);
       // (D98) Hard mode's questions (checkHard) follow the same rules; a spot question's options are
-      // lines of a plan, a log or a file (3 to 8 of them, 72 characters at most)
+      // lines of a plan, a log or a file (3 to 8 of them, 72 characters at most, not counting the indent: D147)
       for (const id of b.check.concat(Array.isArray(b.checkHard) ? b.checkHard : [])) {
         const c = Deck.checks.byId(id);
         if (!c) { newError(`${where}: check "${id}" is not defined (Deck.checks.define in 05-place.js)`); continue; }
@@ -1986,7 +2012,7 @@ if (!arg("only", "")) {
   const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
   const anyStep = (id) => story.some((s) => s.beats.some((_, j) => s.id + "." + j === id));
   const order = Deck.stepList ? Deck.stepList(story.filter((s) => !isStandIn(s))).map((x) => x.scene + "." + x.beat) : [];
-  const PAGES = ["how it connects", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "words"];
+  const PAGES = ["how it connects", "reading a plan's symbols", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "check how your team does it", "words"];
   const sentences = (t) => (String(t).replace(/`[^`]*`/g, "x").match(/[.!?](\s|$)/g) || []).length;
   const L = Deck.lookItUp;
   if (L) {
@@ -2012,9 +2038,37 @@ if (!arg("only", "")) {
           if (!anyStep(g.step)) newError(`${w}: a link's step "${g.step}" is not a step of the deck`);
         } else if (!g || !PAGES.includes(g.page)) newError(`${w}: a link is { step } or { page } (one of: ${PAGES.join(", ")}); got ${JSON.stringify(g)}`);
         if (g && g.page === "checklist for a change" && !Deck.checklist) newError(`${w}: it links to the checklist, but the deck has no Deck.checklist`);
+        if (g && g.page === "check how your team does it" && !Deck.teamCheck) newError(`${w}: it links to Check how your team does it, but the deck has no Deck.teamCheck`);
         if (g && g.say != null && (!isWord(g.say) || g.say.length > 40)) newError(`${w}: a link's words (say) are 40 characters or fewer`);
       }
     }
+  }
+  // (D146) Reading a plan's symbols: planted at a story step, each row lit at a story step no earlier,
+  // a mark and one full sentence (150 characters or fewer); its notes and its why, one or two sentences,
+  // 210 characters or fewer
+  const PS = Deck.planSymbols;
+  if (PS) {
+    if (!isStep(PS.at)) newError(`plan symbols: "at" must be a story step; "${PS.at}" is not one`);
+    if (!isWord(PS.lead) || PS.lead.length > 170 || sentences(PS.lead) > 2) newError("plan symbols: its lead is one or two sentences, 170 characters or fewer");
+    for (const [part, list] of [["resource", PS.resource], ["setting", PS.setting]]) {
+      if (!Array.isArray(list) || list.length < 2) newError(`plan symbols: ${part} lists two or more marks`);
+      for (const r of list || []) {
+        const w = `plan symbols, ${part} "${r && r.mark}"`;
+        if (!r || typeof r.mark !== "string" || !r.mark.trim() || r.mark.length > 24) newError(`${w}: a mark of 24 characters or fewer`);
+        if (!r || !isWord(r.t) || r.t.length > 150 || sentences(r.t) !== 1) newError(`${w}: its line is one full sentence, 150 characters or fewer`);
+        else for (const h of bannedIn(r.t)) newError(`${w}: contains ${sayBanned(h)}`);
+        if (!r || !isStep(r.at)) newError(`${w}: "at" must be a story step; "${r && r.at}" is not one`);
+        else if (order.indexOf(r.at) < order.indexOf(PS.at)) newError(`${w}: lit at ${r.at}, before the page is planted (${PS.at})`);
+      }
+    }
+    for (const [part, list] of [["note", PS.note], ["why", PS.why]])
+      for (const r of list || []) {
+        const w = `plan symbols, ${part} at ${r && r.at}`;
+        if (!r || !isWord(r.t) || r.t.length > 210 || sentences(r.t) > 2) newError(`${w}: one or two sentences, 210 characters or fewer`);
+        else for (const h of bannedIn(r.t)) newError(`${w}: contains ${sayBanned(h)}`);
+        if (!r || !isStep(r.at)) newError(`${w}: "at" must be a story step; "${r && r.at}" is not one`);
+        else if (order.indexOf(r.at) < order.indexOf(PS.at)) newError(`${w}: lit before the page is planted (${PS.at})`);
+      }
   }
   const C = Deck.checklist;
   if (C) {
@@ -2026,6 +2080,30 @@ if (!arg("only", "")) {
     for (const r of C.rows || []) {
       if (!r || !isWord(r.t) || r.t.length > 80) newError(`checklist, ${r && r.stage}: its line is 80 characters or fewer`);
       else for (const h of bannedIn(r.t)) newError(`checklist, ${r.stage}: contains ${sayBanned(h)}`);
+    }
+  }
+  // (D148) "Check how your team does it" (Deck.teamCheck): planted at a story step; a lead of one or two
+  // sentences; groups, each a title and rows; the first group, what to ask in your first week, exactly five
+  // rows; every row one sentence that starts "Ask", 200 characters or fewer, with no banned phrase; its
+  // `from`, when it has one, a story step met by the time the page is (so its link shows with the row)
+  const T = Deck.teamCheck;
+  if (T) {
+    if (!isStep(T.at)) newError(`team check: "at" must be a story step; "${T.at}" is not one`);
+    if (!isWord(T.lead) || T.lead.length > 130 || sentences(T.lead) > 2) newError("team check: its lead is one or two sentences, 130 characters or fewer");
+    else for (const h of bannedIn(T.lead)) newError(`team check: its lead contains ${sayBanned(h)}`);
+    if (!Array.isArray(T.groups) || !T.groups.length) newError("team check: Deck.teamCheck.groups lists the groups of questions");
+    else if (!Array.isArray(T.groups[0].rows) || T.groups[0].rows.length !== 5) newError(`team check: the first group (what to ask in your first week) has exactly five rows; it has ${(T.groups[0].rows || []).length}`);
+    for (const g of T.groups || []) {
+      if (!g || !isWord(g.title) || g.title.length > 40) newError("team check: a group needs a title, 40 characters or fewer");
+      for (const r of (g && g.rows) || []) {
+        const w = `team check, "${String(r && r.t).slice(0, 48)}..."`;
+        if (!r || !isWord(r.t) || !/^Ask /.test(r.t) || r.t.length > 200 || sentences(r.t) !== 1) newError(`${w}: a row is one sentence that starts "Ask", 200 characters or fewer`);
+        else for (const h of bannedIn(r.t)) newError(`${w}: contains ${sayBanned(h)}`);
+        if (r && r.from !== undefined) {
+          if (!isStep(r.from)) newError(`${w}: "from" must be a story step; "${r.from}" is not one`);
+          else if (order.indexOf(r.from) > order.indexOf(T.at)) newError(`${w}: its step ${r.from} comes after the page is planted (${T.at}), so its link would not show`);
+        }
+      }
     }
   }
   const lf = Deck.linksFrom, latest = Deck.stepMovesLatest ? Deck.stepMovesLatest() : 0;

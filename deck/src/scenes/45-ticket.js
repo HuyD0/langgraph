@@ -232,7 +232,7 @@
         words: "Check the warehouse's own page.",
         objective: "Check it is there, as Sam asked",
         map: ["go none"],
-        caption: "A merge or a finished run says it was sent. Its page shows it arrived.",
+        caption: "A finished run is not proof: the warehouse's page shows what arrived.",
         note: "Your teammate confirmed, and the run finished: Terraform made `dev-reports` and put `dev-shared`'s 10 back. The warehouse's own page in Databricks shows what it really has.",
         mood: "build",
         cam: "newOne",
@@ -261,6 +261,9 @@
         dur: 12,
         // "Do it again" (30-ui.js): the same ticket from its card, every move waiting again
         again: true,
+        // (D149) the page this step plants, a quiet button under Do it again that opens the codex at it (the
+        // brief: "a link from ticket.8 to the page, not more words"); the narration is unchanged
+        book: "check how your team does it",
         // (D140) when most moves were played by Next, not the learner's (Deck.practiceMine), the headline and
         // the goal say what is true: the ticket was seen, its stages in order (30-ui.js; the rows drop "shown for you")
         seen: { words: "You saw a whole ticket.", objective: "Watch: its stages, in order" },

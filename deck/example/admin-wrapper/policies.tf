@@ -10,7 +10,7 @@ resource "spacelift_policy" "deny_non_main_push" {
   space_id    = spacelift_space.infrastructure.id
   body        = file("${path.module}/policies/deny_non_main_push.rego")
   labels      = ["autoattach:terraform"]
-  description = "Only the tracked branch deploys; pull requests get proposed runs; everything else is ignored."
+  description = "Spacelift's default, made explicit: a change under the stack's folder gets a tracked run on the tracked branch and a proposed run in a pull request; everything else is ignored."
 }
 
 resource "spacelift_policy" "restrict_terraform_version" {

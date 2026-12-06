@@ -147,16 +147,24 @@
         objective: "Watch: the values a plan cannot see",
         map: ["fog script", "plan yard"], // the minimap (34-map.js, D54)
         caption: "Plans check only resources, because only resources are in state.",
-        note: "A generic REST provider makes a resource, so it is in state and each plan reads it. A script's change, or a warehouse made by clicking, is not in state, so no plan sees it.",
+        // (D146) and how one made by clicking comes into state, which Go deeper's H11 asks
+        // (D147) on the step's own thread, what is not in state: the script's change, then the warehouse made
+        // by clicking, which stays outside it until an `import` block adds it (a sentence of its own, it read
+        // as a second idea that answered another question)
+        note: "A generic REST provider makes a resource, in state, so each plan reads it. A script's change is not in state, so no plan sees it. A warehouse made by clicking isn't in state until an `import` block adds it.",
         mood: "hood",
         cam: "twoWays",
         zone: false,
         path3: [2, 3], // (review) a plan in Spacelift reading Databricks
         dur: 12,
-        term: {
+        term: [{
           word: "generic REST provider",
           means: "a community-made plugin that calls any API address you give it; you write each call and its JSON",
-        },
+        }, {
+          // (D146) H11's answer said it only in its why
+          word: "import block",
+          means: "a few lines of Terraform that add something that already exists, like a warehouse made by clicking, to state, so plans see it from then on",
+        }],
       },
       {
         // (V9, ROUND8.md D57, brief C.10) reading a run: the three states a newcomer meets, and the
@@ -165,7 +173,7 @@
         words: "A run's status says what it is waiting for.",
         objective: "Read what a run is waiting for",
         caption: "Queued, Unconfirmed, Failed: what each means, and what to do.",
-        note: "A run is Queued behind a run holding the stack, often one left Unconfirmed. Unconfirmed waits for a teammate's Confirm. Failed: its log names the step, and the error or the policy that stopped it.",
+        note: "A run is Queued behind another run, on its stack or the foundation stack, often left Unconfirmed. Unconfirmed waits for a teammate's Confirm. Failed: its log names the step, and the error or the policy that stopped it.",
         mood: "spacelift",
         cam: "readRun",
         zone: "spacelift",
@@ -206,7 +214,7 @@
         o.label("service", 1);
         o.screen.show(SCR.card({ title: "reading a run", tag: "an illustration", n, hot: n >= 1 && n <= 3 ? n - 1 : undefined,
           rows: [
-            { name: "Queued", t: "behind a run holding the stack, often one left Unconfirmed", wide: ["find it, and have it confirmed or discarded"], id: "run-q" },
+            { name: "Queued", t: "it waits for a run on this stack, or on the foundation stack", wide: ["find it, and have it confirmed or discarded"], id: "run-q" },
             { name: "Unconfirmed", t: "waits for a teammate's Confirm; none applies on its own", wide: ["that is how __DECK_ENV_DEV__'s stacks are set"], id: "run-u" },
             { name: "Failed", t: "its log names the step, and the error or the policy", wide: ["a failed run holds nothing: fix it, then start a new run"], id: "run-f" },
             { name: "policies", t: "rules every run must pass, written in Rego code", wide: ["your team helps write the Databricks stacks' policies"], id: "run-p" },
