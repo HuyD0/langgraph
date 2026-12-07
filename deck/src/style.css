@@ -564,6 +564,12 @@ body.bare #controls, body.bare #rail { display: none; }
 #terms .codex-look.lit, #terms .codex-check.lit, #terms .codex-signs.lit, #terms .codex-team.lit, #terms .codex-good.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
 /* (D158) A good change: the checklist's rows, each quality's link under its line (Look it up's buttons) */
 .gc-row .lk-links { margin-top: 6px; }
+/* (D169) more of each quality (Deck.goodChange rows' `also`), quieter than the row's own line, each lit at its step */
+.gc-also { margin: 8px 0 0; padding-left: 1.1em; font: 400 14px/1.45 var(--body); color: var(--muted); }
+.gc-also li { margin: 4px 0 0; }
+.gc-also li::marker { color: var(--track-ink); }
+.gc-also code { color: var(--track-ink); }
+.gc-also .lk-links { margin-top: 4px; }
 /* (D156) What's in each repo: each repo's tree, a file's name as the repo shows it (in the structure teal),
    indented by how deep it sits, beside its line on a wide screen and over it on a phone. A row not met yet:
    its name and "Not met yet" on one line, unlit as an unlit term is. The row a file's name in the story
@@ -2422,6 +2428,10 @@ body.cine-on #map:hover, body.cine-on #map:focus-visible { opacity: 1; }
 #twpop[hidden] { display: none; }
 #twpop .twp-w { margin: 0 0 4px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); }
 #twpop .twp-m { margin: 0; font: 400 15px/1.45 var(--body); }
+/* (D169) a word's own lines of code (term.code), in its popover and its codex row: the questions' block (.ck-code) */
+.tw-src { margin: 8px 0 4px; font: 600 12px/1.4 var(--mono); letter-spacing: 0.04em; color: var(--muted); }
+.tw-src code { color: var(--track-ink); }
+.tw-code { margin-bottom: 4px; }
 /* (D156) a file's name as the repo writes it (no capitals), then its repo */
 #twpop .twp-w.twp-f { text-transform: none; letter-spacing: 0; font-size: 13px; }
 #twpop code { color: var(--track-ink); font-family: var(--mono); }
@@ -2561,6 +2571,10 @@ body.clued #notes::before { display: none; }
   /* (html body: 31-look.js sets a question's headline to 26px after this sheet) */
   html body.has-predict #headline { font-size: 22px; }
   #choice[data-kind="predict"] .coach .face { display: none; }
+  /* (D172) a step with a move: its rows stand 8px apart, so the move's chip and its done line stay clear of
+     the narration's first lines (manual.1 and merge.1, whose layer strip and prevent line stand over the
+     chip, reached 34px and 30px into them) */
+  body.has-doit #words { gap: 8px; }
 }
 
 /* ---- (D112) the reviews of D111 ---------------------------------------------------------------

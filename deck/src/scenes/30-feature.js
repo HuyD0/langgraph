@@ -107,7 +107,12 @@
         // (D132) and whose ask they are about: the first, the warehouse. (D164) The requester has no name, and "for
         // the data scientist" took this line to two rows on a 400px phone, which with the card's longer line
         // left 193px of picture (230 at least): "your first entry" is ticket 1's, one row (232px, as before)
-        ticket: "questions on your first entry.",
+        // (D171) STORY's rule 4: chapter 1's questions on chapter 2's card say which work they look back on, over every
+        // question (lookBack: 33-check.js draws the line over each, not only the first), in the same words each time.
+        // One row at 390 wide over the first question too, headed "Check yourself" there on a phone ("looking back:
+        // chapter 1, your first entry." took two, and left 213px of picture on a 400px phone, where 230 is the least)
+        ticket: "looking back on your first entry.",
+        lookBack: true,
         // (D152) the chapter's card names its subject before job.1 teaches the word, and says what it is for
         taughtLater: {
           option: "The card says what the option is for, more clusters, and the top line names the chapter by it; job.1, next, teaches the word",
@@ -191,7 +196,9 @@
           // them, why before how: a module is a folder, Terraform reads its .tf files as one, and the names
           // are for people (HashiCorp, "Files and directories": FACTS-R8 section 19). "passing it values" gave
           // way: job.5's input says it ("a value a module accepts from the code that uses it")
-          means: "a folder of Terraform code that other code reuses at a version, so each thing is made alike. Its `.tf` files are read as one; their names help people",
+          // (D169) optimize: reuse the module, never copy it, so a fix is made once (GRADUATION.md, M4); "each thing is
+          // made alike" gave way to the why of reuse (150 characters)
+          means: "a folder of Terraform code that other code reuses at a version, not copies, so a fix is made once. Its `.tf` files are read as one; names help people",
         }, {
           word: "foundation stack",
           means: "the stack that makes an environment's workspace in Azure, with code of its own; the service stack runs after it and fills the workspace",
@@ -225,7 +232,11 @@
         dur: 11,
         term: [{
           word: "provider",
-          means: "the plugin Terraform uses to talk to one service, such as Databricks; its page lists every setting",
+          // (D169) maintain: the runbook code allows `>= 1.70, < 2.0` with no lock file (runbook-repo/stack-types/
+          // databricks-service/versions.tf 4-9), so each run takes the newest 1.x (C2.12's case) and a 2.0, which may
+          // break code, waits until a pull request moves the range: an upgrade made on purpose
+          // (D170) said with no version numbers, which job.8 teaches, and with why a pull request: it may break code
+          means: "Terraform's plugin for Databricks; its page lists every setting. Runs take its newest version; one that may break code waits for a pull request",
         }, {
           word: "resource",
           means: "one thing Terraform makes and tracks, like one warehouse; the provider names each kind, like `databricks_sql_endpoint`",
@@ -350,12 +361,17 @@
           // no max_clusters gets 1, and "code that does not pass it plans no changes"); 0.3.0 gives no "what to do"
           // (D167) the CHANGELOG's value with a range: every stack takes a release by itself, so its line is how a team
           // learns what reached it
-          means: "a fixed copy of a module's code, with a number and a CHANGELOG line. Stacks in range take it by themselves, so that line tells each team what changed",
+          // (D169) the why in the first clause (the owner, 2026-12-05: "They're new devs; they probably don't know the value
+          // of the changelog or tagging"): one tested copy, so every stack runs what passed its tests, not whatever was merged
+          // last; and the CHANGELOG's "what to do" (gotchas/module-rename/module-repo/CHANGELOG.md, 2.0.0's "What to do")
+          means: "one tested copy of a module's code that never changes, so every stack runs what passed its tests. Its CHANGELOG line says what changed and what to do",
         }, {
           word: "version tag",
           // (D167) semantic versions, the promise a range trusts (example/module-repo/CHANGELOG.md 3-8: a new optional
           // input is a minor release, a renamed input or resource a major one; Spacelift's registry requires them)
-          means: "a release's number, like `1.1.0`: a new middle number adds and breaks nothing; a new first number, `2.0.0`, may break code. A release never changes",
+          // (D169) the why first, what the number tells a reader, with the patch release (CHANGELOG.md 3-8: "a fix that
+          // changes nothing else is a patch release"); "A release never changes" is the release's own meaning now
+          means: "a release's number, saying what kind of change: a new last number fixes, a new middle one adds and breaks nothing, a new first one may break code",
           taughtLater: { tag: "The version tag this meaning teaches, said short; merge.1's tag is another thing, a label on a resource" },
         }, {
           // (D167) the industry's word for what a release that every stack takes by itself must be
@@ -373,7 +389,9 @@
         }, {
           // (D166) what `~>` does, with the contrast H29 turns on
           word: "range",
-          means: "what runbook code asks the module registry for, like `~> 1.0`: any 1.x release. `~> 1.0.0` takes only 1.0.x. Each run takes the newest in it",
+          // (D169) what a range is for: fixes and additions come in by themselves, a breaking `2.0.0` waits until someone
+          // moves the range on purpose (main.tf 118-128; CHANGELOG.md 10-16); the contrast H29 turns on stays
+          means: "what runbook code asks the module registry for: `~> 1.0` takes each 1.x by itself, and `2.0.0` only once someone moves it; `~> 1.0.0` takes only 1.0.x",
         }],
       },
       {
@@ -400,7 +418,7 @@
         // release is behind you here; the next step looks back at its rule and tests, where the
         // rule's numbers are said (until the retelling puts the module's step first)
         // (D117) both edits, in the order the screen shows them (two lines at 1280x720, as before)
-        note: "On a branch of the __DECK_REPO_RUNBOOK_TITLE__, you add the line that reads `max_clusters`; `main.tf` stays as it is: its range, any `1.x`, already takes `1.1.0`.",
+        note: "On a branch of the __DECK_REPO_RUNBOOK_TITLE__, you add the line that reads `max_clusters`; `main.tf` stays as it is: its range already takes every `1.x`, so `1.1.0` too.", // (D171) no definition between commas (STORY rule 7)
         mood: "desk",
         cam: "branchCard",
         zone: "github",
@@ -417,7 +435,11 @@
           screen: ["max_clusters = try(…,", "main.tf asks the module registry:", "version = \"~> 1.0\""],
           options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
           answer: 1,
-          why: "A default of 1 changes no warehouse until its entry asks for more clusters. A default of 3 could raise busy warehouses' bills; an error would refuse every older entry.",
+          // (D169) the two defaults said once, plainly, where the second is written: the runbook's `try(..., 1)` and the
+          // module's `optional(number, 1)` (variables.tf 45) give the same 1, so neither layer changes a warehouse
+          // (D170) the step's own `try` first, the line on the screen above; the module's line is not shown (job.5 cuts it
+          // at "optional(number"), so it is said in words
+          why: "`try(…, 1)` gives an entry with no `max_clusters` 1, as the module does, so no warehouse changes. A default of 3 could raise bills; an error would refuse older entries.",
         },
       },
       {
@@ -567,7 +589,9 @@
         // places to C2.10 and C2.11); Hard gains H27, the setting that got lost
         // (D162) seven, two of them new cases: C2.12 (a newer provider's new default) after F3, the provider's
         // page; C2.14 (an option read with no default) in C2.11's place, the runbook code's step
-        check: ["F3", "C2.12", "C2.8", "C2.10", "C2.14", "C2.9", "C2.3"],
+        // (D169) C2.15 in C2.10's place (job.8's release): why a module is taken by release, not from a branch (a new
+        // case; C2.10 asked back job.8's caption)
+        check: ["F3", "C2.12", "C2.8", "C2.15", "C2.14", "C2.9", "C2.3"],
         // (D147) H4 last: what it needs (a setting's own `~`, `-/+`) is taught at job.12, the chapter's last
         // step, so it comes after the questions on job.3 to job.10, in the story's order (same ids, same picks)
         checkHard: ["H5", "H6", "H18", "H7", "H29", "H4"], // (D118) H29 in H27's place
@@ -859,9 +883,13 @@
         if (p < 0.36) {
           // the CHANGELOG's own lines for 1.1.0 (example/module-repo/CHANGELOG.md 20, 24, 25), and the
           // line of main's runbook code that asks the registry for a range (example/before/.../main.tf 131)
+          // (D169) the CHANGELOG's reason, one clause where it is shown: a teammate reads it in the release's review,
+          // before every stack in range takes it (a phone has no glosses: its title bar says what the file is for)
           o.screen.show(SCR.editor({ source: "module-changelog", range: [[20, 20], [24, 25]], phone: [24], typed: [20], tree: false, clip: { 24: "on a warehouse" },
+            gloss: ph ? undefined : { 20: "what changed and what to do, read in review before stacks take it" },
             more: [{ source: "service-main-before", lines: [131], phone: true, dim: true, head: ph ? "runbook code asks for any 1.x:" : "__DECK_REPO_RUNBOOK_TITLE__ · main.tf on __DECK_BRANCH__ asks the module registry for any 1.x:" }],
-            title: "__DECK_REPO_MODULE_TITLE__ · the release", titlePhone: "__DECK_REPO_MODULE_TITLE__ · CHANGELOG.md" })).from(null);
+            // (D169) a phone has no glosses: its title bar says what the CHANGELOG is for (the headline names the module)
+            title: "__DECK_REPO_MODULE_TITLE__ · the release", titlePhone: "CHANGELOG.md: read before stacks take it" })).from(null); // (D170) the why, not what it holds
         } else if (p < 0.72) {
           o.screen.show(SCR.run({ title: "", state: pk >= 0.9 ? "Finished" : "Planning", head: { by: true, pill: false }, buttons: null,
             plan: { source: "plan-after-module-release", lines: [[2]], phone: [[2]], wait: pk < 0.85, hot: 2, band: "plain" }, phone: ["head", "plan", "state"],

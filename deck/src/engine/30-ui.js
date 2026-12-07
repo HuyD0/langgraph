@@ -262,7 +262,7 @@ UI.showTerm = function (el) {
   pop.setAttribute("aria-label", f ? "What this file holds" : "What this word means");
   pop.innerHTML = f
     ? '<p class="twp-w twp-f">' + rich("`" + f.f + "` · " + f.repo) + '</p><p class="twp-m">' + rich(f.t) + '</p><button type="button" class="twp-go" data-tf-codex="' + esc(f.id) + '">In the codex</button>'
-    : '<p class="twp-w">' + rich(t.word) + '</p><p class="twp-m">' + rich(t.means) + '</p><button type="button" class="twp-go" data-tw-codex="' + esc(t.word) + '">In the codex</button>' +
+    : '<p class="twp-w">' + rich(t.word) + '</p><p class="twp-m">' + rich(t.means) + "</p>" + termCode(t) + '<button type="button" class="twp-go" data-tw-codex="' + esc(t.word) + '">In the codex</button>' +
       // (D160) a Spacelift word: the page that shows the whole of it, at its row, once that row is met
       (t.see && UI.runRowMet && UI.runRowMet(t.see) ? '<button type="button" class="twp-go twp-see" data-tw-see="' + esc(t.see) + '">See how Spacelift runs it</button>' : "");
   pop.hidden = false;
@@ -274,6 +274,12 @@ UI.showTerm = function (el) {
   const top = r.bottom + 8 + ph <= vh - 8 ? r.bottom + 8 : Math.max(8, r.top - 8 - ph);
   pop.style.transform = "translate(" + Math.round(l) + "px," + Math.round(top) + "px)";
 };
+// (D169) a word's own lines of code (term.code: the moved block's four), under its meaning, in its popover and its
+// codex row: one sideways-scrolling block, every line as written (the questions' .ck-code), its source above it
+function termCode(t) {
+  if (!t || !Array.isArray(t.code) || !t.code.length) return "";
+  return (t.codeSrc ? '<p class="tw-src">' + rich(t.codeSrc) + "</p>" : "") + '<div class="ck-code tw-code" role="region" tabindex="0" aria-label="' + esc(t.word + ", as code") + '"><pre class="ck-ctx">' + t.code.map((l) => "<span>" + esc(l) + "</span>").join("\n") + "</pre></div>";
+}
 UI.hideTerm = function () {
   const pop = document.getElementById("twpop");
   if (pop && !pop.hidden) {
@@ -1504,9 +1510,21 @@ function goodHtml(n) {
     if (!sc || !sc.beats[b] || !ladderMet(g.at, n)) return "";
     return '<button type="button" class="lk-go lk-step" data-scene="' + esc(sid) + '" data-step="' + b + '"><span class="lk-say">' + rich(g.say || "") + '</span><span class="lk-where">' + esc(UI.stepLabel(sc, b).replace(/^./, (c) => c.toUpperCase())) + "</span></button>";
   };
+  // (D169) `also`: more of the quality, each one sentence, shown once its step is met (none before: the row's own
+  // line stands alone until then), with a link to the page that shows it whole where it names one
+  const pageLink = (g) => {
+    const p = g && g.page ? codexPages().find((x) => x.word === g.page) : null;
+    if (!p || !ladderMet(p.at, n)) return "";
+    return '<button type="button" class="lk-go lk-page" data-word="' + esc(g.page) + '"><span class="lk-say">' + rich(g.say || LOOK_SAY[g.page] || g.page) + '</span><span class="lk-where">In the codex</span></button>';
+  };
+  const also = (r) => {
+    const met = (Array.isArray(r.also) ? r.also : []).filter((x) => x && ladderMet(x.at, n));
+    if (!met.length) return "";
+    return '<ul class="gc-also">' + met.map((x) => "<li>" + rich(x.t) + (x.go ? '<div class="lk-links">' + pageLink(x.go) + "</div>" : "") + "</li>").join("") + "</ul>";
+  };
   return (
     head + '<p class="sn-lead">' + rich(G.lead) + "</p>" + (G.entry ? '<p class="sn-lead gc-entry">' + rich(G.entry) + "</p>" : "") + '<ol class="cl-list gc-list">' +
-    G.rows.map((r, i) => '<li class="cl-row gc-row"><dl><dt><i aria-hidden="true">' + (i + 1) + "</i>" + rich(r.name) + "</dt><dd>" + rich(r.t) + '<div class="lk-links">' + link(r.go) + "</div></dd></dl></li>").join("") +
+    G.rows.map((r, i) => '<li class="cl-row gc-row"><dl><dt><i aria-hidden="true">' + (i + 1) + "</i>" + rich(r.name) + "</dt><dd>" + rich(r.t) + '<div class="lk-links">' + link(r.go) + "</div>" + also(r) + "</dd></dl></li>").join("") +
     "</ol>"
   );
 }
@@ -1719,7 +1737,7 @@ function fillTerms() {
     // (D160) a Spacelift word's way to the page that shows the whole of it, at its row, once that row is met
     const see = t.see && runRowMet(t.see, n) ? '<button type="button" class="term-see" data-sr="' + esc(t.see) + '">See how Spacelift runs it</button>' : "";
     return (
-      '<div class="term met' + (isNew ? " new" : "") + '" data-word="' + esc(t.word) + '"><dt>' + rich(t.word) + (isNew ? ' <span class="term-new">New</span>' : "") + "</dt><dd>" + rich(t.means) +
+      '<div class="term met' + (isNew ? " new" : "") + '" data-word="' + esc(t.word) + '"><dt>' + rich(t.word) + (isNew ? ' <span class="term-new">New</span>' : "") + "</dt><dd>" + rich(t.means) + termCode(t) +
       (see ? '<span class="term-links">' + seenBtn + see + "</span>" : seenBtn) + "</dd></div>"
     );
   };

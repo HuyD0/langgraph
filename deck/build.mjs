@@ -684,6 +684,11 @@ function setupProblems(c) {
     if ((lead.match(/[.!?](\s|$)/g) || []).length > 2) out.push("its lead is two sentences at most");
     const open = /^(It|This|They|An entry)\b/.exec(lead);
     if (open) out.push(`its lead opens with "${open[1]}": nothing on the card has been named yet, so name the thing or the person` + (open[1] === "An entry" ? " (which entry, in which file)" : ""));
+    // (D171) STORY's "A question makes sense where it is asked", rule 3: no pointing word with nothing named. C1.11 said
+    // "Here, a stack runs only when ...": here pointed at nothing (and the rule it stated was the answer). Say "In your
+    // team's setup", or name the stack, file or folder
+    const point = /(?:^|[.;:!?]\s+)(Here),|\b(this setup|in this case)\b/i.exec(lead);
+    if (point) out.push(`its lead says "${point[1] || point[2]}" with nothing named: say whose setup ("In your team's setup") or name the stack, file or folder`);
     for (const h of bannedIn(lead)) out.push(`its lead contains ${sayBanned(h)}`);
   }
   const hasLines = Array.isArray(c.ctx) && c.ctx.length > 0;
@@ -1085,6 +1090,14 @@ for (const s of Deck.scenes) {
         // one plain line in the Terms list (the page's own limit: Deck.termList)
         // (Version 8: 150, not 120: the binding story's term 13, "your branch's plan", is 142)
         if (means.length > 150) newError(`${tw} "${word}": means is ${means.length} characters; at most 150 (one plain line)`);
+        // (D169) code: the word as code writes it (the moved block's four lines), shown under its meaning in its popover
+        // and its codex row: two to six lines of 48 characters or fewer (a phone's popover shows one that long whole),
+        // and codeSrc, one line of 70 or fewer that says whose lines they are
+        if (t.code !== undefined) {
+          if (!Array.isArray(t.code) || t.code.length < 2 || t.code.length > 6 || !t.code.every((l) => typeof l === "string" && l.length <= 48)) newError(`${tw} "${word}": code is two to six lines of 48 characters or fewer`);
+          if (!isWord(t.codeSrc) || t.codeSrc.length > 70) newError(`${tw} "${word}": code needs codeSrc, one line of 70 characters or fewer that says whose lines they are`);
+          else for (const h of bannedIn(t.codeSrc)) newError(`${tw} "${word}": codeSrc contains ${sayBanned(h)}`);
+        } else if (t.codeSrc !== undefined) newError(`${tw} "${word}": codeSrc is for a term with code`);
         if (word) {
           const key = word.toLowerCase().replace(/[`\s]+/g, " ").trim();
           if (taught.has(key)) newError(`${tw} "${word}" is taught twice (first at ${taught.get(key).at}). A word is taught once in the deck: keep the step where it is first needed`);
@@ -1953,6 +1966,12 @@ if (anyModel && !arg("only", "")) {
       }
       const prev = steps[i - 1] && steps[i - 1].def, next = steps[i + 1] && steps[i + 1].def;
       if (!b.card && ((prev && prev.predict) || (next && next.predict))) newError(`${where}: a Check yourself on a story step never stands next to a "Think first" question (two question screens in a row)`);
+      // (D171) STORY's "A question makes sense where it is asked", rule 4: a chapter card's check asks the last
+      // chapter's questions under the new chapter's quest, so its line ("looking back on ...") stands over every
+      // question, not only the first (lookBack: true; 33-check.js). Every check has its line (ticket)
+      if (typeof b.ticket !== "string" || !b.ticket.trim()) newError(`${where}: a Check yourself has its line, ticket: what the questions are about ("questions on ..."), over its first question`);
+      if (b.card && b.card.kind === "chapter" && b.lookBack !== true) newError(`${where}: a chapter card's check asks the last chapter's questions, so its line says which work they look back on over every question: lookBack: true, and a ticket that says it ("looking back on ...")`);
+      if (b.lookBack !== undefined && (b.lookBack !== true || !/^looking back\b/i.test(String(b.ticket || "")))) newError(`${where}: lookBack is true or absent, and its ticket says which work the questions look back on ("looking back on ...")`);
       // (D98) Hard mode's questions (checkHard) follow the same rules; a spot question's options are
       // lines of a plan, a log or a file (3 to 8 of them, 72 characters at most, not counting the indent: D147)
       for (const id of b.check.concat(Array.isArray(b.checkHard) ? b.checkHard : [])) {
@@ -2268,6 +2287,22 @@ if (!arg("only", "")) {
       if (!g || !isStep(g.at)) newError(`${w}: go.at must be the story step that shows it; "${g && g.at}" is not one`);
       else if (order.indexOf(g.at) < order.indexOf(G.at)) newError(`${w}: its step ${g.at} comes before the page is planted (${G.at})`);
       if (!g || !isWord(g.say) || g.say.length > 40) newError(`${w}: its link's words (go.say) are 40 characters or fewer`);
+      // (D169) also: more of the quality, each one full sentence of 110 characters or fewer, lit at a story step (its
+      // words are checked against that step with the page's, below), with a link only to a codex page (go: { page, say })
+      if (r && r.also !== undefined) {
+        if (!Array.isArray(r.also) || !r.also.length || r.also.length > 3) newError(`${w}: also lists one to three more examples of the quality`);
+        for (const x of Array.isArray(r.also) ? r.also : []) {
+          const xw = `${w}, also "${x && typeof x.t === "string" ? x.t.slice(0, 40) : ""}…"`;
+          if (!x || !isStep(x.at)) newError(`${xw}: its at must be the story step that shows it; "${x && x.at}" is not one`);
+          if (!x || !isWord(x.t) || x.t.length > 110 || sentences(x.t) !== 1 || !/[.!?]$/.test(x.t.trim())) newError(`${xw}: it is one full sentence, 110 characters or fewer`);
+          else for (const h of bannedIn(x.t)) newError(`${xw}: contains ${sayBanned(h)}`);
+          if (x && x.go !== undefined) {
+            const PAGE_NAMES = ["how it connects", "what's in each repo", "how spacelift runs your change", "reading a plan's symbols", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "check how your team does it"];
+            if (!x.go || !PAGE_NAMES.includes(x.go.page)) newError(`${xw}: its link names a codex page (go: { page }), one of: ${PAGE_NAMES.join(", ")}`);
+            if (x.go && x.go.say !== undefined && (!isWord(x.go.say) || x.go.say.length > 40)) newError(`${xw}: its link's words (go.say) are 40 characters or fewer`);
+          }
+        }
+      }
     }
   }
   // (D160) "How Spacelift runs your change" (Deck.spaceliftRun): planted at a story step; a lead of one or two

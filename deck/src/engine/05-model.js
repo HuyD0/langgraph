@@ -156,7 +156,9 @@ Deck.termList = function (scenes) {
         first[key] = where;
         if (t.means.length > 150) problems.push(where + ': the meaning of "' + t.word + '" is ' + t.means.length + " characters; at most 150 (the story's longest, term 13, is 142)");
         // (D160) see: a row of the codex's "How Spacelift runs your change" (Deck.spaceliftRun) the word links to
-        list.push({ word: t.word.trim(), means: t.means.trim(), scene: sc.id, step: i, n: list.length + 1, see: typeof t.see === "string" ? t.see : "" });
+        // (D169) code: a few lines that show the word as it is written in code (the moved block's four); codeSrc: whose
+        const code = Array.isArray(t.code) && t.code.length && t.code.every((l) => typeof l === "string") ? t.code.slice() : null;
+        list.push({ word: t.word.trim(), means: t.means.trim(), scene: sc.id, step: i, n: list.length + 1, see: typeof t.see === "string" ? t.see : "", code, codeSrc: code && typeof t.codeSrc === "string" ? t.codeSrc : "" });
       }
     });
   }

@@ -328,7 +328,14 @@
     // one thing. A phone's line now names the block, which its header has no room for ("Check yourself", or
     // "Final check" on the final card); a wide screen's header names it, so there the line is its words alone
     const cap = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
-    const ticket = bt && bt.ticket && i === 0 && !c.again ? '<p class="ck-ticket"><b class="ck-tk-ph">' + (inFinal ? "Final check" : "Check yourself") + '</b> <span class="ck-tk-ph">' + rich(bt.ticket) + '</span><span class="ck-tk-wd">' + rich(cap(bt.ticket)) + "</span></p>" : "";
+    // (D171) the owner, at C1.8 on chapter 2's card on a phone: "I don't understand where this change is coming from".
+    // A sheet of one chapter's questions on the next chapter's card (beat.lookBack: true, its line saying which work:
+    // "looking back on your first entry.") says so over EVERY question, at every size, not only over the
+    // first: by question 5 the card has scrolled, and what stood in sight was chapter 2's quest. Over the first
+    // question a phone's line still names the block, as every sheet's does; over the others it is the words alone
+    const every = !!(bt && bt.lookBack === true);
+    const ticket = bt && bt.ticket && (i === 0 || every) && !c.again ? '<p class="ck-ticket' + (every ? " ck-back" : "") + '">' +
+      (i === 0 ? '<b class="ck-tk-ph">' + (inFinal ? "Final check" : "Check yourself") + '</b> <span class="ck-tk-ph">' + rich(bt.ticket) + '</span><span class="ck-tk-wd">' + rich(cap(bt.ticket)) + "</span>" : rich(cap(bt.ticket))) + "</p>" : "";
     const cat = catChip(c); // (D136) the kind as a role
     const pick = CK.picks[id];
     const picked = pick != null;

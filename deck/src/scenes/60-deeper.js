@@ -188,6 +188,9 @@
         dur: 12,
         check: ["C3.2", "F6", "D1", "D2", "D3", "D4", "D5"], // (D125) C3.2 and F6 from chapter 3's sheet (it keeps six)
         checkHard: ["H19", "H15", "H11", "H36"], // (D125) from chapter 3's Hard sheet. (D162) H20 retired; H36 in H34's place
+        // (D171) the sheet's line over its first question, as every other sheet has: its questions look back on Go
+        // deeper, the week on call (D1's Tuesday) and your own ticket (H19), which the step's headline does not say
+        ticket: "questions on Go deeper, your week on call and your ticket.",
         recap: "The provider turns each resource into API calls. A plan reads every resource first, so it finds drift. A run's status says what it waits for.",
       },
     ],
