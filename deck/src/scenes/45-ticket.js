@@ -233,7 +233,9 @@
         // (D164) "the reports team" for the name took it to 84 of 70. `dev-shared` stays named (on a wide screen
         // the change read as the new warehouse's: D140's review), so "this morning" gives way: ticket.5 already
         // dates it, yesterday's plan against this morning's run
-        caption: "The reports team set `dev-shared`'s auto stop to 0, and agrees to 10.",
+        // (D171) set it where: a click in the UI ("set" read as a file change, and the reports team had only asked for a
+        // warehouse)
+        caption: "`dev-shared`'s 0 was a UI click by the reports team; they agree to 10.",
         note: "Your entry adds only a warehouse and who may use it. Whatever else the plan holds was caused by someone else: find whose it is (the audit log says) before anyone confirms.",
         mood: "spacelift",
         cam: "stall",

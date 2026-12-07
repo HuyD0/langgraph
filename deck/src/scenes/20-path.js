@@ -218,7 +218,13 @@
         // runbook's message names your file: its head on a wide screen and its row in What's in each repo). "this deck's
         // script" gave way (the codex word "config check" says whose it is): a longer narration put the picture's lettering
         // under the move's chip on a 400px phone (the audit's lettering-ui)
-        note: "Three checks: keys the code reads, values the rules allow, then what will change. The config check finds unknown keys; `validations.tf` refuses wrong values, then `__DECK_FILE_MODULE_INPUTS__` again, for any code.",
+        // (D171) each check by its repo, in a full sentence: "then `variables.tf` again, for any code" was clipped (again
+        // what, for which code?), and its two files had no repo. The module's file of inputs keeps its name, a link to its
+        // row in What's in each repo (D156); the runbook's `validations.tf` is named on the screen under its repo's head.
+        // No longer than it was: a longer narration (the files and the order, 202 characters) put the picture's lettering
+        // under the move's chip on a 400px phone (the audit's lettering-ui, as at D168), and the screen's heads say "first"
+        // and "again". The first sentence, all a phone shows before More, is as it was
+        note: "Three checks: keys the code reads, values the rules allow, then what will change. The config check finds unknown keys; the __DECK_REPO_RUNBOOK_TITLE__ and the __DECK_REPO_MODULE_TITLE__'s `__DECK_FILE_MODULE_INPUTS__` refuse a wrong value.",
         // (D152) the words this step uses before the codex teaches them, each said plainly here
         taughtLater: {
           rules: "Plain English here, and the screen shows the two rules in their own words (size must be one of ...); job.5 teaches the word where you write one",
@@ -274,7 +280,9 @@
         doit: {
           at: 0.3,
           target: "line-33",
-          say: "Your move: tap the size line",
+          // (D171) "the size line" did not say the entry's or the code's: the line by its number, as the code card shows it
+          // ("tap the code's size line" made the chip wider, over the picture's lettering on a 400px phone)
+          say: "Your move: tap line 33",
           done: "✓ Both keys are ones the code reads. Now your check runs.",
         },
       },
@@ -442,7 +450,9 @@
         dur: 11,
         term: {
           word: "state",
-          means: "Terraform's record of what it made, in cloud storage; each plan compares it with the files and what is real. It can hold passwords: keep it secret",
+          // (D169) maintain: one state per stack (admin-wrapper/stacks.tf 58-71: key <env>/<stack-type>.tfstate), and why,
+          // so a mistake on one cannot reach another's record; "in cloud storage" and "compares" are the step's own note
+          means: "Terraform's record of what it made, one per stack, so a mistake on one can't change what another stack made. It can hold passwords: keep it secret",
         },
       },
     ],

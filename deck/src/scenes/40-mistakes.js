@@ -16,7 +16,9 @@
     mergeRun: CAM([-4.0, -0.3, 2.6], 21, 32, -8, PHS([-3.4, 0.4, 1.4], 32, 52, -10, 20)),
     // merge.0: previewDesk's wide pose; (deck 7 round 3) a phone holds the runbook repo, the service stack
     // and your empty desk, so "no run started" lands on the stack the viewer may have picked
-    codeMerge: Object.assign({}, PL.cams.previewDesk, { phone: PHS([-7.2, 0.3, 0.6], 25, 40, -6, 50) }),
+    // (D171) wide: previewDesk's pose looking 1.6 further left, so with the stack's settings on the screen (the side
+    // column) your desk and the creature on the runbook repo stand clear of the question's choices on a tablet
+    codeMerge: CAM([-6.0, 0.5, 2.0], 25.5, 34, -4, PHS([-7.2, 0.3, 0.6], 25, 40, -6, 50)),
     // manual.0 (deck 7 round 3: a phone pulled back so dev-data-science' thread is in the frame: dashed amber
     // where it drifted, beside dev-shared's solid one)
     night: CAM([4.6, 1.0, -0.3], 14, 20, -8, PHS([3.6, 0.6, 0.2], 15, 28, -10, 40)),
@@ -137,9 +139,15 @@
           // is hidden there while a step asks its question: style.css, body.has-predict #caption)
           // (D145) "by themselves only when": "start a run when it changes" left open that a runbook
           // merge starts one too, and the codex's "tracked run: started by a merge" says so
-          lead: "Side quest: you merged a tag (a label for cost reports) on every warehouse into the __DECK_REPO_RUNBOOK_TITLE__. Stacks start a run by themselves only when the __DECK_REPO_CONFIG_TITLE__ changes.",
+          // (D171) the situation stated the rule ("Stacks start a run by themselves only when the config repo changes")
+          // and the ask asked it back, the owner's C1.11 pattern. The evidence is on the step's screen now, above the
+          // card: dev's service stack's settings, the repo, branch and folder it watches (admin-wrapper/stacks.tf 15-17:
+          // repository, branch, project_root), drawn from the step's start at every size (predict.screen says them); the
+          // learner applies them. And the tag has its reason first, the term after its plain words
+          lead: "Side quest: so cost reports name each warehouse, you merge a label on each, called a tag, into the __DECK_REPO_RUNBOOK_TITLE__. Each of your stacks has settings like the ones on screen.",
           q: "Which run does this merge start by itself?",
-          clue: "Which repo do the stacks watch, and which repo did you merge into?",
+          clue: "Which repo do the stacks' settings name, and which repo did you merge into?",
+          screen: ["__DECK_ENV_DEV__'s service stack · its settings", "repository · __DECK_REPO_CONFIG_TITLE__", "branch · __DECK_BRANCH__", "folder · environments/__DECK_ENV_DEV__/"],
           options: ["The service stack's run", "Every stack's run", "No run at all"],
           answer: 2,
           // (D104) "the tag change you merged": the caption has tied the tags to the ticket by now
@@ -220,7 +228,8 @@
         // stopped it, but not every error says what to fix (this one does: the narration and the move)
         caption: "When a run fails, its log says where it stopped and why.",
         // (D138) 5, not 10: the entry already says 10, so 10 would not stop it sooner
-        note: "You set `dev-data-science` to stop sooner, and type `auto_stop_mins: 0` where you meant 5. The run stopped while planning, so nothing was changed. The block under `Error:` names the module's rule and says what to fix.",
+        // (D171) who wants it sooner and why, in the first sentence, all a phone shows before More (STORY rule 16)
+        note: "To save money, the data scientist asks for `dev-data-science` to stop sooner; you type `auto_stop_mins: 0` where you meant 5. The run stopped while planning, so nothing changed. The block under `Error:` names the module's rule and what to fix.",
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
@@ -283,6 +292,10 @@
         // (a phone has room for one: there the service stack's label says it for every stack)
         if (pick === 1 && o.isPhone() && said > 0) o.label("service", "no stack's run started");
         else if (pick === 1) o.label("admin", said > 0 ? "admin stack · no run started" : 0);
+        // (D171) the evidence the question turns on, from the step's start, at every size: what dev's service stack
+        // watches (admin-wrapper/stacks.tf 15-17). predict.screen says the same lines (the walk checks them)
+        o.screen.show(SCR.card({ title: "__DECK_ENV_DEV__'s service stack · its settings", tag: o.isPhone() ? "" : "an illustration", n: 3,
+          rows: [{ name: "repository", t: "__DECK_REPO_CONFIG_TITLE__", id: "set-repo" }, { name: "branch", t: "`__DECK_BRANCH__`", id: "set-branch" }, { name: "folder", t: "`environments/__DECK_ENV_DEV__/`", id: "set-folder" }] })).from("stack.service");
         return;
       }
       if (s.beat === 3) {
@@ -416,9 +429,13 @@
         // (D131) Monday's side quest pays off: the tag puts the warehouse in the cost report by name
         // (D132) a verb for each figure: the report shows what was billed; $24.50 is what auto stop would
         // have cost (09:00 to 17:10, FACTS-R8 8.5.5), which no report shows
-        caption: "By its tag, the report shows $72.00; auto stop would have cost $24.50.",
+        // (D171) whose tag: Monday's side quest ("By its tag" pointed at nothing unless you recalled it); the figure as it was
+        caption: "By Monday's tag, the report shows $72.00; auto stop would cost $24.50.",
         // (D94) the ⊕ line is gone (it lay on the developer once the step holds for the move): its fact is here
-        note: "Overnight, Spacelift's drift detection planned the stack and flagged it as drifted. Ask who changed it (the audit log says) and why. If it was a mistake, a run puts 10 back; if it was wanted, change the file.",
+        // (D171) which stack, in the first sentence a phone shows, and 10 of what: the file's
+        // (D172) the first sentence, all a phone shows before More, in one row: at 390x690 its two rows lay on the move's
+        // chip. Which stack it planned is the second sentence's
+        note: "Drift detection flagged `dev-data-science`. It planned __DECK_ENV_DEV__'s service stack overnight: ask who changed the warehouse (the audit log says) and why. If it was a mistake, a run puts the file's 10 back; if wanted, change the file.",
         mood: "crosswind",
         cam: "catch",
         zone: "spacelift",
@@ -523,7 +540,8 @@
         dur: 8,
         encounter: true, // (D82)
         predict: {
-          lead: "A teammate renamed the entry `data-science` to `data-science-team`, and it merged. Its tracked run waits for your Confirm; the data science team uses `dev-data-science`.",
+          // (D171) why the teammate renamed it: to match its team (STORY rule 7: no reason wedged between commas)
+          lead: "A teammate renamed the entry `data-science` to `data-science-team` to match its team, and it merged. Its run waits for your Confirm; that team uses `dev-data-science`.",
           q: "What do you do with the waiting run?",
           // (D146) the mark that says it, which a phone's screen now shows first on the line
           // (D147) named, "a minus sign", and kept on one row with the words beside it (a phone broke the
@@ -551,7 +569,9 @@
           // warehouse in use; no run brings it back ... a new warehouse." took five, and moved the choices 2.5px)
           // (D166) the second destroy named (STORY rule: a destroy says what goes with it): the plan's `2 to destroy`
           // is the warehouse and its permission. "No run brings it back" stays in the second result
-          why: "A new entry name is a new warehouse to Terraform, so Confirm destroys the one in use and who may use it. A rename back after Confirm makes a new one.",
+          // (D171) "destroys ... who may use it" read as if people were destroyed: its list of users ("its list of who may
+          // use it" took a fifth line at 390 wide, and moved the choices 2px)
+          why: "A new entry name is a new warehouse to Terraform, so Confirm destroys the one in use and its list of users. A rename back after Confirm makes a new one.",
           // (D144) what each choice does, in the choices' order, under the why (or, where the why stands
           // above the choices, under them) once answered: never before, as second lines they would give
           // the answer away (D111)
@@ -572,7 +592,11 @@
         objective: "Discard the run so nothing is deleted",
         // (D145) how Terraform tells warehouses apart, the reason under rename.0's why (it said the same
         // as that why), and the answer to H32's clue on rename.2's sheet
-        caption: "Terraform knows each warehouse only by its entry's name.",
+        // (D169) maintain: what Terraform knows a thing by is its address, and the `for_each` key in it is the entry's
+        // name (module-repo/warehouses.tf 1-5: "Terraform knows each warehouse by its key"; the plan's
+        // `team["dev-data-science"]`), so a new name is a new address
+        // (D170) "address" was never taught: the name itself, as the plan prints it, shows the entry in it
+        caption: "Terraform knows a warehouse by name, like `team[\"dev-data-science\"]`.",
         map: ["plan none"], // the minimap (34-map.js, D54)
         // (D125) no strip here: on a phone it pushed the picture down under the labels; rename.2 lights it
         note: "The rename is still in the __DECK_REPO_CONFIG_TITLE__, so the next run plans the same delete. Discard only throws this run away: nothing changes in Databricks.",
@@ -583,7 +607,14 @@
         // (D121) the explore tag names a `moved` block: the word says what it is and what it prevents
         term: {
           word: "moved block",
-          means: "lines of Terraform that say an old name is now a new one, so a rename keeps the resource. Delete one too soon and a stack not yet moved destroys it",
+          // (D169) "address", the caption's word. And its four lines, shown where the word is (its codex row and its
+          // popover): the module's own block at 2.0.0 (example/gotchas/module-rename/module-repo/warehouses.tf 44-47),
+          // checked offline (content/captured-r8/plan-module-rename-moved.txt: `has moved to`, 0 to add, 0 to destroy)
+          // (D170) "name", the caption's word; the source line a full sentence that says this block is another case
+          // (FACTS-R8 25.2: an entry's rename is not said to be kept this way)
+          means: "lines of Terraform that tell it an old name is now a new one, so nothing is remade. Delete one too soon and a stack not yet moved destroys it",
+          code: ["moved {", "  from = databricks_sql_endpoint.team", "  to   = databricks_sql_endpoint.warehouse", "}"],
+          codeSrc: "This block is from another case, the module's `2.0.0` rename:",
         },
         // (D53) held wide while you choose; on Discard a short impact and a push-in on the warehouse as
         // what Confirm would do shrinks away and the creature is knocked off it; back out as the queries go in again
@@ -596,7 +627,9 @@
         },
         explore: {
           // (D106) no later step keeps a promise: name the real tool instead
-          tag: "Safe renames exist: a `moved` block. Ask your team.",
+          // (D169) the block's four lines are on its codex word (a ⊕ line holds three rows at most: the audit; and at 400x860
+          // "its lines in the codex" put the line on the creature)
+          tag: "Safe renames exist: a `moved` block, in the codex. Ask your team.",
         },
       },
       {
