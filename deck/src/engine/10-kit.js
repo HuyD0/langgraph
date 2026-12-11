@@ -1599,7 +1599,7 @@ function rowMake(k, name, d, P, i) {
 //            { t: "Discard", primary: false, off: true }] }. They are a picture, not controls
 kit.panel.rows = {
   line: {
-    sig: (d, P) => [d.t, d.typed ? 1 : 0, d.dim ? 1 : 0, d.strong ? 1 : 0, d.lang == null ? P.lang : d.lang, d.no == null ? "" : d.no, d.mark || "", d.pill ? JSON.stringify(d.pill) : "", P._gutter ? 1 : 0, P._marks ? 1 : 0, P._small ? 1 : 0, d.chars == null ? "" : d.chars, d.gloss || ""].join("\u0001"),
+    sig: (d, P) => [d.t, d.typed ? 1 : 0, d.dim ? 1 : 0, d.strong ? 1 : 0, d.lang == null ? P.lang : d.lang, d.no == null ? "" : d.no, d.mark || "", d.pill ? JSON.stringify(d.pill) : "", P._gutter ? 1 : 0, P._marks ? 1 : 0, P._small ? 1 : 0, d.chars == null ? "" : d.chars, d.gloss || "", d.glossWait ? 1 : 0].join("\u0001"),
     make(d, P, i) {
       let text = String(d.t == null ? "" : d.t).replace(/\t/g, "  ");
       const lang = d.lang == null ? P.lang : d.lang;
@@ -1626,7 +1626,8 @@ kit.panel.rows = {
       row.innerHTML =
         (P._gutter ? '<span class="no">' + (no != null ? escText(no) : "") + "</span>" : "") +
         (P._marks ? '<span class="mk' + (d.mark === "+" ? " add" : d.mark === "-" ? " del" : "") + '">' + escText(d.mark || "") + "</span>" : "") +
-        '<span class="pp-tx" style="--in:' + lead + '">' + html + caret + (d.gloss ? ' <span class="pp-gloss">' + (D.rich ? D.rich(String(d.gloss)) : escText(d.gloss)) + "</span>" : "") + "</span>" + pillHtml(d.pill);
+        '<span class="pp-tx" style="--in:' + lead + '">' + html + caret + (d.gloss ? ' <span class="pp-gloss"' + (d.glossWait ? ' style="visibility:hidden"' : "") + ">" + (D.rich ? D.rich(String(d.gloss)) : escText(d.gloss)) + "</span>" : "") + "</span>" + pillHtml(d.pill);
+      // (D179) glossWait: the gloss keeps its room, unseen, until its line is whole (a command still being typed)
       return row;
     },
   },
@@ -1744,6 +1745,25 @@ function fitRows(P, cap) {
   const need = rows.map((r) => Math.max(1, Math.round(r.el.offsetHeight / lh)));
   const total = need.reduce((a, b) => a + b, 0);
   P._drawn = total;
+  // (D179, the opening plan 1.5) for the audit's panel-lines: the most rows one gloss takes, and how many of the rows are
+  // lines of a file (a row with its number). (D180) The gloss's own rows, as the plan's 1.5 says it ("each gloss whole and
+  // up to 2 rows"): D179 counted the line and its gloss together, so a printed line that wraps by itself (path.7's OK
+  // line) could carry no gloss at all on a phone. An inline gloss's rows are its line boxes; a gloss on a row of its own
+  // (.sc-rgl) is its height in its own line height
+  const glossRows = rows.map((r) => {
+    let most = 0;
+    for (const g of r.el.querySelectorAll(".pp-gloss")) {
+      const boxes = g.getClientRects().length;
+      const glh = parseFloat(getComputedStyle(g).lineHeight) || lh;
+      most = Math.max(most, boxes > 1 ? boxes : Math.max(1, Math.round(g.getBoundingClientRect().height / glh)));
+    }
+    return most;
+  });
+  P._tall = glossRows.length ? Math.max(...glossRows) : 0;
+  P._fileLines = rows.filter((r) => {
+    const no = r.el.querySelector(":scope > .no");
+    return !!no && !!no.textContent.trim();
+  }).length;
   if (!cap || total <= cap) return;
   const last = rows.length - 1, keep = rows[last].keep && need[last] < cap - 1 ? need[last] : 0;
   const end = keep ? last : last + 1;
@@ -2490,7 +2510,10 @@ function decorate(P, off) {
         // inside the row's text, never a grid cell of its own (a label | value row would wrap)
         // (the three-things card: after its label, "the file ⊕", so a wrapped value never pushes it to a line of its own)
         const tx = c.querySelector(":scope > .pp-tx") || (c.classList.contains("pp-pl") && c.querySelector(":scope > .sc-lbl")) || c.querySelector(":scope > .sc-ctl-in") || c;
-        tx.appendChild(xGlyph("pp-x"));
+        // (D179) before a row's gloss line (a pull request's check row), so the ⊕ stays on the row it opens
+        const gl = tx.querySelector(":scope > .sc-rgl");
+        if (gl) tx.insertBefore(xGlyph("pp-x"), gl);
+        else tx.appendChild(xGlyph("pp-x"));
       }
       c.classList.add("has-x");
       c.setAttribute("role", "button");
@@ -2549,7 +2572,7 @@ kit._panelRects = function () {
           // a panel on the stage is a "screen" (in every window size); any other is a "board"
           id: (P.stage ? "screen." : "board.") + P.id, kind: P.stage ? "screen" : "board", stage: P.stage, lines: [Object.assign({}, box)], size: parseFloat(getComputedStyle(P.body).fontSize) || 0,
           text: (P._title ? P._title + ": " : "") + (P.body.textContent || "").replace(/\s+/g, " ").trim().slice(0, 100),
-          rows: P._rows.length, asked: P._asked, drawn: P._drawn, cap: P._cap, cut: P._cut, mode: P._mode, docked: P._mode !== "pin",
+          rows: P._rows.length, asked: P._asked, drawn: P._drawn, cap: P._cap, cut: P._cut, mode: P._mode, docked: P._mode !== "pin", tall: P._tall || 0, fileLines: P._fileLines || 0,
           callout: !!P._callOn, pointer: P._ptrOn && P._ptr ? P._ptr.id : "", band: P._band || null,
           clipped: P.el.scrollWidth > P.el.clientWidth + 1, alpha: P._a == null ? 1 : P._a, ax: P._ax, ay: P._ay,
         },

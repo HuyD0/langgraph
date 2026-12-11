@@ -881,6 +881,8 @@ function offerResume(at) {
   const n = UI.stepNumber ? UI.stepNumber(D.order[i], parseInt(b, 10) || 0) : 0;
   if (n <= 1) return false;
   UI.resumeAt = n;
+  // (D179) and its name as the top line counts it, "step 4 of chapter 2" (UI.stepLabel)
+  UI.resumeLabel = UI.stepLabel ? UI.stepLabel(D.order[i], U.clamp(parseInt(b, 10) || 0, 0, D.order[i].beats.length - 1)) : "";
   // (Version 12) left inside Go deeper: "Pick up in Go deeper"
   UI.resumeIn = D.order[i].optional ? D.order[i].stationName || D.order[i].title : "";
   S.resumeKey = at; // (deck.at is not written while the card offers it: D133)

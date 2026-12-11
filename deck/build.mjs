@@ -738,7 +738,7 @@ const sayBanned = (h) => `the banned phrase "${h.phrase}"` + (h.found.toLowerCas
 // every string a scene carries as data, with where it sits. Keys that name things (ids, sources,
 // cameras) are not words on screen and are left out.
 // (D54) "map" holds the minimap's beats ("go service"): names, not words on screen
-const NOT_WORDS = new Set(["key", "ctxKey", "id", "station", "objs", "place", "source", "cam", "camFrom", "cams", "mood", "zone", "chapter", "kind", "lang", "backdrop", "face", "show", "focus", "_file", "target", "coach", "map"]);
+const NOT_WORDS = new Set(["key", "ctxKey", "id", "station", "objs", "place", "source", "cam", "camFrom", "cams", "mood", "zone", "chapter", "kind", "lang", "backdrop", "face", "show", "focus", "_file", "target", "coach", "map", "modeSwitch", "askNot"]); // (D179) modeSwitch: a place; askNot: an author's reason
 function stringsOf(value, path, out, depth = 0) {
   if (depth > 8) return out; // scene data is shallow; this only guards against an object that holds itself
   if (typeof value === "string") out.push({ path, text: value });
@@ -917,6 +917,12 @@ function rangesOf(text) {
   return v.map((r) => (typeof r === "number" ? [r, r] : Array.isArray(r) && r.length === 1 ? [r[0], r[0]] : r));
 }
 
+// (D179) the narration's first sentence, cut as the page cuts it (30-ui.js splitNote): a code span and "e.g." never end one
+const splitFirst = (s) => {
+  const mask = String(s).replace(/`[^`]*`/g, (m) => "x".repeat(m.length)).replace(/\b(e\.g|i\.e|etc|vs)\./g, (m) => m.slice(0, -1) + "x");
+  const m = /[.?!]["')\]\u201d]*\s+(?=\S)/.exec(mask);
+  return m ? String(s).slice(0, m.index + m[0].length).trimEnd() : String(s);
+};
 // how long a text is, for the budgets: backticks are not counted; a code span's words are
 const wordCount = (s) => s.replace(/`/g, "").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 const sentenceCount = (s) => {
@@ -1003,6 +1009,8 @@ const MODEL_KEYS = ["at", "tile", "add", "lamp", "note", "label", "you", "hold",
 const placed = new Map(), lit = new Map(), noted = new Map(), taught = new Map(), goalAt = new Map();
 // Version 7: the moves, cards and ⊕ names of the whole build (design/ROUND8-V7-PLAN.md 2.1)
 const moves = [], cardSteps = [], practiceMoves = [];
+// (D179) the steps that place the questions' mode switch (modeSwitch): one in a whole deck
+const modeSteps = [];
 const PLACE_KEYS = Deck.place && Array.isArray(Deck.place.keys) ? new Set(Deck.place.keys) : null;
 const isWord = (v) => typeof v === "string" && v.trim().length > 0;
 let youAt = "", anyModel = false, termProblems = 0;
@@ -1062,6 +1070,10 @@ for (const s of Deck.scenes) {
       const w = wordCount(b.note), n = sentenceCount(b.note);
       if (w > 40) warn("note", `${where}: note is ${w} words; at most 40`);
       if (n > 3) warn("note", `${where}: note is ${n} sentences; at most three`);
+      // (D179, the opening plan 1.2 and 1.5) the narration's first sentence is all a step shows before More: the plain
+      // meaning of its new words, in one whole sentence of 32 words at most (cut as the page cuts it, 30-ui.js splitNote)
+      const first = splitFirst(b.note), fw = wordCount(first);
+      if (fw > 32) warn("note", `${where}: the narration's first sentence is ${fw} words; at most 32 (it is all a step shows before More)`);
     }
     // Round 8: mood and zone on a step. zone: false on a step says "no zone in the top line for
     // this step" (all four are in view), whatever the scene's zone is
@@ -1220,7 +1232,9 @@ for (const s of Deck.scenes) {
       }
       if (!b.words) errors.push(`${where}: needs words (the headline)`);
       else if (b.words.length > 60 && !isStandIn(s)) warn("headline", `${where}: headline is ${b.words.length} characters; at most 60`);
-      if (typeof b.caption === "string" && b.caption.length > 70 && !isStandIn(s)) warn("caption", `${where}: caption is ${b.caption.length} characters; at most 70`);
+      // (D179, the opening plan 1.5) 160, not 70: reasons were cut to fit 70. The caption is the step's why, in whole sentences
+      if (typeof b.caption === "string" && b.caption.length > 160 && !isStandIn(s)) warn("caption", `${where}: caption is ${b.caption.length} characters; at most 160`);
+      if (typeof b.caption === "string" && !isStandIn(s) && !/[.?!]["')\]\u201d`]*$/.test(b.caption.trim())) warn("caption", `${where}: caption is the step's why, in whole sentences: it ends with a full stop`);
       // (D79) the objective line: what the learner is doing on this step, as a goal ("Add your team's
       // entry"). Every story step that is not a card has one, 48 characters at most, starting with a
       // verb; a card has none. On an optional stop (Go deeper) a missing one is only a warning.
@@ -1353,13 +1367,17 @@ for (const s of Deck.scenes) {
           for (const k of ["note", "caption", "predict", "doit", "explore", "term", "act", "ask"]) if (b[k] !== undefined && !(k === "term" && c && c.kind === "mission")) newError(`${where}: a card step has no ${k} (the card is all it says; ROUND8-V7-PLAN 2.1)`);
           if (!isWord(b.words)) newError(`${where}: a card step still needs words (its headline, for All slides and links; not drawn while the card shows)`);
           if (c.kind === "mission") {
-            const allowed = ["kind", "header", "title", "rows", "lead", "how", "button"];
+            // (D179, the opening plan's E4) the journey: `lead` over the three chapters' titles (the page draws them from
+            // the chapter cards), then `after`, what comes after them. `how` is optional and left out: the stop line
+            // stands alone (Next shows its word, the first move's chip names its line, the coach mark says what ⊕ is)
+            const allowed = ["kind", "header", "title", "rows", "lead", "after", "how", "button"];
             for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (mission) has an unknown key "${k}". It takes ${allowed.join(", ")}`);
             if (c.header !== "YOUR MISSION") newError(`${where}: card.header is "YOUR MISSION" (the overview's 1.1), not ${JSON.stringify(c.header)}`);
             if (!isWord(c.title)) newError(`${where}: card.title is the mission's title ("You've joined the AI/ML platform team.")`);
             if (!Array.isArray(c.rows) || c.rows.length !== 2 || !c.rows.every(isWord)) newError(`${where}: card.rows is the overview's 1.1 rows 1 and 2, two strings`);
-            if (!isWord(c.lead)) newError(`${where}: card.lead is "**By the end you'll know**"`);
-            if (!isWord(c.how)) newError(`${where}: card.how is the overview's 1.1 "how" row`);
+            if (!isWord(c.lead) || !/:\**$/.test(c.lead.trim())) newError(`${where}: card.lead is the line over the journey, ending with a colon ("**Your journey has three chapters:**")`);
+            if (c.after !== undefined && (!isWord(c.after) || c.after.length > 90 || !/[.!?]$/.test(c.after.trim()))) newError(`${where}: card.after is one whole sentence of 90 characters or fewer, under the journey ("After them, you take a ticket of your own.")`);
+            if (c.how !== undefined && !isWord(c.how)) newError(`${where}: card.how is optional; when given it is a line of words`);
             if (c.button !== "Start") newError(`${where}: card.button is "Start", not ${JSON.stringify(c.button)}`);
             if (i !== 0) newError(`${where}: the mission card is the first step of its stop`);
           } else if (c.kind === "chapter" && c.optional) {
@@ -1377,8 +1395,14 @@ for (const s of Deck.scenes) {
             // (D132) quest: the label the page draws in front of the "You'll" line: true for the main quest's
             // ticket ("Main quest, ticket <goal>.", numbered by the goal, as the header is), or a short label
             // of another kind (chapter 3's "Next: your week on call."), quieter
-            const allowed = ["kind", "goal", "title", "quest", "youll", "recap"];
+            // (D180, the opening plan's E6) lookIntro: the look-back's line (moment 1), on a card whose step asks the last
+            // chapter's questions (lookBack), one or two whole sentences that say what the questions are and that Skip goes on
+            const allowed = ["kind", "goal", "title", "quest", "youll", "recap", "lookIntro"];
             for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (chapter) has an unknown key "${k}". It takes ${allowed.join(", ")} (the header and the length are computed)`);
+            if (b.lookBack === true && (!isWord(c.lookIntro) || c.lookIntro.length > 120 || !/[.!?]$/.test(c.lookIntro.trim()) || !/\bSkip\b/.test(c.lookIntro)))
+              newError(`${where}: card.lookIntro is the look-back's line (moment 1): whole sentences, 120 characters or fewer, that say what the questions are and that Skip goes on`);
+            if (c.lookIntro !== undefined && b.lookBack !== true) newError(`${where}: card.lookIntro is for a card whose step asks the last chapter's questions (lookBack: true)`);
+            textOk("card.lookIntro", c.lookIntro);
             if (c.quest !== undefined && c.quest !== true && !(isWord(c.quest) && c.quest.length <= 32 && /\.$/.test(c.quest) && !/^main quest/i.test(c.quest))) newError(`${where}: card.quest is true (the page writes "Main quest, ticket ${c.goal}.") or a short label of another kind, 32 characters or fewer, ending with a full stop`);
             if (typeof c.youll === "string" && /^\*\*/.test(c.youll)) newError(`${where}: card.youll opens with a bold label: the page draws the quest's label (card.quest)`);
             textOk("card.quest", typeof c.quest === "string" ? c.quest : undefined);
@@ -1393,7 +1417,8 @@ for (const s of Deck.scenes) {
             if (!isWord(c.youll)) newError(`${where}: card.youll is the chapter's "You'll" line`);
             // (D132) 150 again: the quest's label is the page's (card.quest), not the line's. (D131 had made it
             // 170 for a "**Main quest, ticket 2.**" written into the line)
-            else if (c.youll.length > 150) newError(`${where}: card.youll is ${c.youll.length} characters; at most 150`);
+            // (D179, the opening plan 1.5) 200: chapter 1's line says what an entry is, and chapter 2's what a cluster is
+            else if (c.youll.length > 200) newError(`${where}: card.youll is ${c.youll.length} characters; at most 200`);
           } else if (c.kind === "final") {
             const allowed = ["kind", "title", "last", "header", "deeper"];
             for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (final) has an unknown key "${k}". It takes ${allowed.join(", ")} (the rows come from Deck.goals; the buttons are the engine's)`);
@@ -1477,7 +1502,18 @@ for (const s of Deck.scenes) {
       }
       if (b.ask && !/\?$/.test(b.words || "")) errors.push(`${where}: a question step (ask: true) needs words that end with a question mark`);
       // (D109) a move's step may ask in its headline: the move is how the learner answers it (path.3)
-      if (!b.ask && !b.predict && !b.doit && /\?$/.test(b.words || "")) warn("other", `${where}: the headline is a question; add ask: true so the learner is told to think first`);
+      // (D179, the opening plan E13) or a watch step says why it takes no "Think first" (askNot: "<reason>", a sentence):
+      // its caption starts the answer at once, and the chip would be a second instruction where nothing takes an answer
+      if (b.askNot !== undefined && (b.ask || b.predict || b.doit || !/\?$/.test(b.words || "") || typeof b.askNot !== "string" || b.askNot.trim().length < 20 || !/[.!?]$/.test(b.askNot.trim())))
+        newError(`${where}: askNot is the reason a watch step whose headline is a question takes no ask: true, one sentence of 20 characters or more`);
+      if (!b.ask && !b.predict && !b.doit && b.askNot === undefined && /\?$/.test(b.words || "")) warn("other", `${where}: the headline is a question; add ask: true so the learner is told to think first (or askNot: its reason)`);
+      // (D179, the opening plan E7) where the questions' mode switch stands: "card" on a chapter card, "check" under the
+      // first question's choices of a card's check (job.0's look-back). One step in the deck has it (also under "?")
+      if (b.modeSwitch !== undefined) {
+        if (b.modeSwitch === "card" ? !(b.card && b.card.kind === "chapter" && !b.card.optional) : b.modeSwitch === "check" ? !(b.card && Array.isArray(b.check) && b.check.length) : true)
+          newError(`${where}: modeSwitch is "card" (on a chapter card) or "check" (under the first question of a card's check), not ${JSON.stringify(b.modeSwitch)} here`);
+        modeSteps.push(`${s.id}.${i}`);
+      }
     }
   } else {
     if (!(s.station in stationOf)) errors.push(`${at}: station "${s.station}" has no story scene`);
@@ -1801,6 +1837,15 @@ if (anyModel && !arg("only", "")) {
     // (Version 12) the last step of the story: an optional stop after it (Go deeper) is no part of it
     if (c.kind === "final" && whole && idx(c.stepId) !== steps.filter((x) => !x.optional).length - 1) newError(`${c.stepId}: the final card is the last step of the whole story (only an optional stop may follow it)`);
   }
+  // (D179, the opening plan E7) the questions' mode switch stands on one step of the deck (and under "?")
+  if (whole && modeSteps.length !== 1) newError(`the questions' mode switch (modeSwitch) is on ${modeSteps.length ? modeSteps.join(", ") : "no step"}: one step has it, "card" on chapter 1's card or "check" on job.0's look-back`);
+  // (D179, the opening plan E8) the coach mark says what ⊕ marks (the mission card no longer does): it stands on the
+  // first step of the story that has a ⊕
+  if (whole) {
+    const firstX = steps.find((x) => !x.optional && x.def.explore && !x.def.card && !x.def.predict && Object.keys(x.def.explore).length);
+    const coachAt = steps.filter((x) => x.def.coach !== undefined).map((x) => x.scene + "." + x.beat);
+    if (firstX && (coachAt.length !== 1 || coachAt[0] !== firstX.scene + "." + firstX.beat)) newError(`the coach mark (coach) stands on the first step with a ⊕, ${firstX.scene}.${firstX.beat}, and only there (it is on ${coachAt.join(", ") || "no step"}): it says what ⊕ marks`);
+  }
   if (Deck.goals && Deck.goals.list.length && Deck.goalList) {
     const gl = Deck.goalList(real);
     for (const p of gl.problems) newError(`goals: ${p}`);
@@ -1818,7 +1863,8 @@ if (anyModel && !arg("only", "")) {
         if (!g.reached) newError(`goals: goal ${g.n} is never reached (a model entry { at, goal: ${g.n} })`);
       }
       const lens = gl.goals.map((g) => g.steps);
-      const want = [8, 14, 11]; // (D173: chapter 2 gains job.8, the module's numbered versions, before the release)
+      const want = [15, 14, 11]; // (D180: the opening plan, chapter 1's 15 steps, one idea and at most two new words each)
+      // was [8, 14, 11]: (D173: chapter 2 gains job.8, the module's numbered versions, before the release)
       // was [8, 13, 11]: (D131: chapter 3 ends with Friday's look back, rename.3)
       // was [8, 13, 10]: (D125: chapter 3's failed run gets two steps, merge.3 the log and merge.4 what to do)
       // was [8, 13, 9]: (D121: chapter 2's tests get two steps, job.6 and job.7)
@@ -1835,8 +1881,8 @@ if (anyModel && !arg("only", "")) {
         else console.log(`note: the deck takes about ${m.toFixed(1)} minutes (the mission card shows the computed figure)`);
         for (const g of gl.goals) if (g.card && g.reached) {
           const cm = Deck.minutes(real, g.card.index + 1, g.reached.index);
-          // R11: the chapter lengths only inform (the card shows the computed figure)
-          console.log(`note: chapter ${g.n} takes about ${cm.toFixed(1)} minutes; its card says "about ${Math.max(1, Math.round(cm))} min"`);
+          // R11: the chapter lengths only inform. (D179, decision 3) The card shows its steps, no minutes
+          console.log(`note: chapter ${g.n} takes about ${cm.toFixed(1)} minutes at a fluent reader's pace; its card says "${g.steps} steps", no minutes (D179)`);
         }
       }
     }
@@ -1895,6 +1941,10 @@ if (anyModel && !arg("only", "")) {
         // (D146) the codex's page on a plan's marks: planted at Deck.planSymbols.at, so a question leaning on it comes after
         if (!Deck.planSymbols) newError(`check ${id}: its term is "reading a plan's symbols", but the deck has no Deck.planSymbols (05-place.js)`);
         else if (idx(Deck.planSymbols.at) > i) newError(`check ${id}: its term "reading a plan's symbols" is planted at ${Deck.planSymbols.at}, after the question (${where})`);
+      } else if (c.term.toLowerCase() === "how terraform makes a change") {
+        // (D176) the codex's page on the model: planted at Deck.terraformModel.at, so a question leaning on it comes after
+        if (!Deck.terraformModel) newError(`check ${id}: its term is "how terraform makes a change", but the deck has no Deck.terraformModel (05-place.js)`);
+        else if (idx(Deck.terraformModel.at) > i) newError(`check ${id}: its term "how terraform makes a change" is planted at ${Deck.terraformModel.at}, after the question (${where})`);
       } else if (c.term.toLowerCase() === "where is the problem?") {
         // (D125) the codex's ladder of layers: planted at Deck.ladder.at, so a question leaning on it comes after
         if (!Deck.ladder) newError(`check ${id}: its term is "where is the problem?", but the deck has no Deck.ladder (05-place.js)`);
@@ -2272,7 +2322,9 @@ if (!arg("only", "")) {
   const G = Deck.goodChange;
   if (G) {
     if (!isStep(G.at)) newError(`a good change: "at" must be a story step; "${G.at}" is not one`);
-    if (!isWord(G.lead) || G.lead.length > 130 || sentences(G.lead) > 2) newError("a good change: its lead is one or two sentences, 130 characters or fewer");
+    // (D177) 220: the lead names which code every team's warehouses come from and what the six are (it said "the same
+    // code" and "Each is shown", and a newcomer could tell neither)
+    if (!isWord(G.lead) || G.lead.length > 220 || sentences(G.lead) > 2) newError("a good change: its lead is one or two sentences, 220 characters or fewer");
     else for (const h of bannedIn(G.lead)) newError(`a good change: its lead contains ${sayBanned(h)}`);
     // (D159) entry: how the six apply to an entry like your own (the practice ticket's lens opens the page)
     if (G.entry !== undefined && (!isWord(G.entry) || G.entry.length > 160 || sentences(G.entry) !== 1)) newError("a good change: its entry line is one sentence, 160 characters or fewer");
@@ -2298,7 +2350,7 @@ if (!arg("only", "")) {
           if (!x || !isWord(x.t) || x.t.length > 110 || sentences(x.t) !== 1 || !/[.!?]$/.test(x.t.trim())) newError(`${xw}: it is one full sentence, 110 characters or fewer`);
           else for (const h of bannedIn(x.t)) newError(`${xw}: contains ${sayBanned(h)}`);
           if (x && x.go !== undefined) {
-            const PAGE_NAMES = ["how it connects", "what's in each repo", "how spacelift runs your change", "reading a plan's symbols", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "check how your team does it"];
+            const PAGE_NAMES = ["how it connects", "what's in each repo", "how terraform makes a change", "how spacelift runs your change", "reading a plan's symbols", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "check how your team does it"];
             if (!x.go || !PAGE_NAMES.includes(x.go.page)) newError(`${xw}: its link names a codex page (go: { page }), one of: ${PAGE_NAMES.join(", ")}`);
             if (x.go && x.go.say !== undefined && (!isWord(x.go.say) || x.go.say.length > 40)) newError(`${xw}: its link's words (go.say) are 40 characters or fewer`);
           }
@@ -2357,6 +2409,53 @@ if (!arg("only", "")) {
       });
     for (const s of story.filter((sc) => sc.optional))
       s.beats.forEach((b, j) => { if ([].concat(b.term || []).some((t) => t && t.see !== undefined) || (b.predict && b.predict.see !== undefined)) newError(`${s.id}.${j}: see belongs on a main-path step`); });
+  }
+  // (D175) "How Terraform makes a change" (Deck.terraformModel): the Spacelift page's rules (planted at a story step; a
+  // lead of one or two sentences, why first; groups, each a title and rows; every row an id of its own, a name of 28
+  // characters or fewer, one or two full sentences of 200 characters or fewer, lit at a story step no earlier than the
+  // page; the notes the same with no name). A row's `code` is lines of an embedded file (never retyped): its source, its
+  // lines, a head of 90 characters or fewer, and its reading, each part a piece of the lines shown and one plain line
+  // of 80 characters or fewer
+  const TF = Deck.terraformModel;
+  if (TF) {
+    const w0 = "how terraform makes a change", tids = new Set();
+    if (!isStep(TF.at)) newError(`${w0}: "at" must be a story step; "${TF.at}" is not one`);
+    if (!isWord(TF.lead) || TF.lead.length > 180 || sentences(TF.lead) > 2) newError(`${w0}: its lead is one or two sentences, 180 characters or fewer`);
+    else for (const h of bannedIn(TF.lead)) newError(`${w0}: its lead contains ${sayBanned(h)}`);
+    const tfRow = (x, w, named) => {
+      if (!x || typeof x.id !== "string" || !/^[a-z][a-z-]*$/.test(x.id) || tids.has(x.id)) newError(`${w}: a row needs an id of its own (lower-case words joined by "-")`);
+      else tids.add(x.id);
+      if (named && (!isWord(x.name) || x.name.length > 28 || /[.!?]$/.test(x.name))) newError(`${w}: a name of 28 characters or fewer, no full stop`);
+      if (!x || !isWord(x.t) || x.t.length > 200 || sentences(x.t) < 1 || sentences(x.t) > 2 || !/[.!?]$/.test(x.t.trim())) newError(`${w}: its line is one or two full sentences, 200 characters or fewer`);
+      for (const t of [x && x.name, x && x.t]) if (isWord(t)) { for (const h of bannedIn(t)) newError(`${w}: contains ${sayBanned(h)}`); const bad = badText(t); if (bad) newError(`${w}: contains ${bad}`); }
+      if (!x || !isStep(x.at)) newError(`${w}: "at" must be a story step; "${x && x.at}" is not one`);
+      else if (order.indexOf(x.at) < order.indexOf(TF.at)) newError(`${w}: lit at ${x.at}, before the page is planted (${TF.at})`);
+      const c = x && x.code;
+      if (c !== undefined) {
+        const src = c && sources[c.source];
+        if (!src) newError(`${w}: its code's source "${c && c.source}" is not an embedded file`);
+        else {
+          const all = src.text.split("\n");
+          const ranges = (Array.isArray(c.lines) && c.lines.length === 2 && c.lines.every(Number.isInteger) ? [c.lines] : c.lines || []).map((r) => (Array.isArray(r) ? r : [r, r]));
+          const shown = ranges.flatMap(([a, b]) => all.slice(a - 1, b)).join("\n");
+          if (!ranges.length || ranges.some(([a, b]) => !(a >= 1 && b <= all.length && a <= b))) newError(`${w}: its code's lines ${JSON.stringify(c.lines)} are not lines of ${c.source}`);
+          if (!isWord(c.head) || c.head.length > 90) newError(`${w}: its code's head says whose lines they are, 90 characters or fewer`);
+          if (!Array.isArray(c.reading) || !c.reading.length) newError(`${w}: its code's reading says what each part of the lines is`);
+          for (const r of c.reading || []) {
+            if (!r || typeof r.find !== "string" || !shown.includes(r.find)) newError(`${w}: its reading's part "${r && r.find}" is not in the lines shown`);
+            if (!r || !isWord(r.t) || r.t.length > 80) newError(`${w}: its reading of "${r && r.find}" is one plain line, 80 characters or fewer`);
+            else for (const h of bannedIn(r.t)) newError(`${w}: its reading contains ${sayBanned(h)}`);
+          }
+        }
+      }
+    };
+    if (!Array.isArray(TF.groups) || !TF.groups.length) newError(`${w0}: Deck.terraformModel.groups lists its groups of rows`);
+    for (const g of TF.groups || []) {
+      if (!g || !isWord(g.title) || g.title.length > 40) newError(`${w0}: a group needs a title of 40 characters or fewer`);
+      if (!g || !Array.isArray(g.rows) || !g.rows.length) newError(`${w0}, "${g && g.title}": a group lists its rows`);
+      for (const x of (g && g.rows) || []) tfRow(x, `${w0}, "${g.title}" "${x && x.name}"`, true);
+    }
+    for (const x of TF.notes || []) tfRow(x, `${w0}, a note "${quote(String((x && x.t) || ""))}"`, false);
   }
   // (D158) a file's own table in What's in each repo (`table`): lines of the file itself, its head and its rows
   // each a table's row ("| ... |"), each row lit at a story step no earlier than the page
@@ -2589,16 +2688,33 @@ if (typeof Deck.termList === "function" && !termProblems) {
 // warned about unless it says, in a sentence, why each of the four is needed there (`fourWords: "<why>"`, read by a
 // person; ROUND8.md D173 has path.2's and path.3's); five or more stop the build: split the step, or teach each word at
 // the step where the story first needs it ----
+// (D179, the opening plan 1.4 and E13) the opening (the mission and chapter 1, the stops `mission` and `path`): at most
+// TWO new words a step, each said in plain words on the same screen; three or more stop the build, and fourWords is
+// refused there. Elsewhere as above until chapters 2 and 3 are planned again. The steps the opening plan splits are
+// listed in OPENING_SPLIT until the part that splits them lands: each is a warning while it is over the cap, and an
+// entry for a step that is within it stops the build, so the list only shrinks. (D180) The steps' part emptied it:
+// chapter 1 is the plan's 15 steps, each within the cap
+const TWO_WORDS = new Set(["mission", "path"]);
+const OPENING_SPLIT = {};
 if (!arg("only", "")) {
   for (const s of story.filter((x) => !isStandIn(x)))
     s.beats.forEach((b, i) => {
       if (!b) return;
       const where = `${s.id}.${i}`, words = b.term == null ? [] : [].concat(b.term).filter((t) => t && t.word).map((t) => t.word);
+      if (TWO_WORDS.has(s.id)) {
+        const pending = OPENING_SPLIT[where];
+        if (words.length >= 3 && pending) warn("other", `${where}: teaches ${words.length} new words (${words.join(", ")}): at most two a step in the opening (D179); waiting: ${pending}`);
+        else if (words.length >= 3) newError(`${where}: teaches ${words.length} new words (${words.join(", ")}): at most two a step in the opening, the mission and chapter 1, each said in plain words on the screen (D179, the opening plan 1.4). Split the step, or teach a word where the story first needs it`);
+        else if (pending) newError(`${where}: OPENING_SPLIT names it, but it teaches ${words.length} new word(s), within the cap: take its entry out of the list`);
+        if (b.fourWords !== undefined && !pending) newError(`${where}: fourWords is refused in the opening (the mission and chapter 1): a step there teaches at most two new words (D179)`);
+        return;
+      }
       if (b.fourWords !== undefined && (words.length !== 4 || typeof b.fourWords !== "string" || b.fourWords.trim().length < 20))
         newError(`${where}: fourWords is the reason a step teaches four new words, a sentence of 20 characters or more; this step teaches ${words.length}`);
       if (words.length >= 5) newError(`${where}: teaches ${words.length} new words (${words.join(", ")}): at most three a step, four with the reason in fourWords (STORY.md rule 13). Split the step, or teach each word where the story first needs it`);
       else if (words.length === 4 && b.fourWords === undefined) warn("other", `${where}: teaches four new words (${words.join(", ")}): at most three a step (STORY.md rule 13), or say in fourWords why each one is needed there`);
     });
+  for (const k of Object.keys(OPENING_SPLIT)) if (!story.some((s) => s.id === k.split(".")[0] && s.beats[+k.split(".")[1]])) newError(`OPENING_SPLIT names ${k}, which is not a step: take its entry out of the list`);
 }
 
 // ---- (D152) taught before used (STORY.md rule 2) ----
@@ -2620,7 +2736,7 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
   const real = story.filter((s) => !isStandIn(s));
   const steps = Deck.stepList(real), finder = Deck.codexFinder(real);
   // the words a step's update() draws: each scene's own update(), its `if (b === n)` blocks
-  const NOT_TEXT = new Set(["term", "check", "checkHard", "trace", "traceHard", "layer", "book", "lens", "taughtLater", "at", "answer", "fourWords"]);
+  const NOT_TEXT = new Set(["term", "check", "checkHard", "trace", "traceHard", "layer", "book", "lens", "taughtLater", "at", "answer", "fourWords", "askNot", "modeSwitch"]);
   const drawn = new Map(); // scene id -> Map(step -> [{ path, text }])
   for (const f of new Set(real.map((s) => s._file))) {
     const view = scanFile(join(dirOf[f], f)), mine = Deck.scenes.filter((s) => s._file === f);
@@ -2652,13 +2768,14 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
       drawn.set(s.id, byStep);
     });
   }
-  // the goals' lines a card shows (05-place.js, Deck.goals): the mission card each goal's long line, the
-  // final card each goal's lesson (a chapter's card shows neither: 30-ui.js)
+  // the goals' lines a card shows (05-place.js, Deck.goals): the mission card each chapter's title (D179, its
+  // journey: 30-ui.js chapterTitle), the final card each goal's lesson (a chapter's card shows neither: 30-ui.js)
   const goalLines = (st) => {
     const c = st.def.card, out = [];
     if (!c || !Deck.goalList) return out;
     for (const g of Deck.goalList(real).goals) {
-      if (c.kind === "mission") out.push({ path: `the mission card's goal ${g.n}`, text: g.long || "" });
+      const at = g.card && real.find((x) => x.id === g.card.scene), title = at && at.beats[g.card.beat] && at.beats[g.card.beat].card ? at.beats[g.card.beat].card.title : "";
+      if (c.kind === "mission") out.push({ path: `the mission card's chapter ${g.n}`, text: title || g.long || "" });
       else if (c.kind === "final") out.push({ path: `the final card's goal ${g.n} lesson`, text: g.learned || "" });
     }
     return out;
@@ -2712,12 +2829,44 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
       if (/^(?:predict|doit\.clue)\b/.test(path)) continue;
       for (const p of vagueIn(text)) newError(`${st.scene}.${st.beat}: ${path} has ${p} (D154: every step's sentences say what they count)`);
     }
+  // (D177) a codex word's meaning wedged into a sentence (STORY.md rule 7; the owner, 2026-12-06, at C1.9's "state,
+  // Terraform's record of what it made, lists it": "the wording here is weird"). What the build can tell without a
+  // false alarm: a codex word, then a comma or a bracket, then the opening words of that word's own codex meaning
+  // ("state, Terraform's record ...", "state (Terraform's record ..."); and the same turned round, the meaning's
+  // opening words and then the word alone between two commas ("Terraform's record of what it made, state, lists it").
+  // Refused in every step's words (what its update() draws too), every codex meaning and page, and every question.
+  // Say the plain words with the term after them ("Terraform's record of what it made, called state, still lists
+  // it"), or give the meaning a sentence of its own. A list ("the module, the provider, Databricks") is never refused:
+  // nothing after its commas opens a meaning. Other shapes of the rule (a name between commas after plain words, as in
+  // "A tool, Terraform, makes") are read by a person: the build cannot tell them from a list
+  const wordsOf = (t) => String(t).toLowerCase().replace(/`/g, "").match(/[\p{L}\p{N}][\p{L}\p{N}'\u2019_.-]*/gu) || [];
+  const opening = new Map(Deck.termList(real).list.map((t) => [t.word, wordsOf(t.means).slice(0, 3).join(" ")]));
+  const wedgeIn = (text) => {
+    const hits = [], str = String(text == null ? "" : text);
+    for (const h of finder.find(str)) {
+      const open = opening.get(h.word);
+      if (!open || open.split(" ").length < 3) continue;
+      const after = /^\s*(?:,|\()\s*/.exec(str.slice(h.to));
+      if (after && wordsOf(str.slice(h.to + after[0].length)).slice(0, 3).join(" ") === open)
+        hits.push(`"${h.found}" with its meaning wedged in after it ("…${str.slice(Math.max(0, h.from - 12), h.to + after[0].length + 30).trim()}…")`);
+      // turned round: ", state," straight after the plain words that open its meaning
+      else if (/,\s*$/.test(str.slice(0, h.from)) && /^\s*,/.test(str.slice(h.to)) && wordsOf(str.slice(Math.max(0, h.from - 90), h.from)).join(" ").includes(open))
+        hits.push(`"${h.found}" wedged between commas after the words that say what it is ("…${str.slice(Math.max(0, h.from - 40), h.to + 12).trim()}…")`);
+    }
+    return hits;
+  };
+  const WEDGE_FIX = `: say the plain words with the term after them ("Terraform's record of what it made, called state, still lists it"), or give the meaning a sentence of its own (STORY.md rule 7, D177)`;
+  for (const st of steps) for (const { path, text } of shown(st)) for (const w of wedgeIn(text)) newError(`${st.scene}.${st.beat}: ${path} has ${w}${WEDGE_FIX}`);
+  for (const c of (Deck.checks && Deck.checks.list) || [])
+    for (const [k, v] of Object.entries({ lead: c.lead, q: c.q, options: c.spot ? [] : c.options, sub: c.sub, why: c.why, clue: c.clue, results: c.results }))
+      for (const t of [].concat(v || [])) if (typeof t === "string") for (const w of wedgeIn(t)) newError(`check ${c.id}: its ${k} has ${w}${WEDGE_FIX}`);
   // each codex meaning, against the step that teaches it (a word taught on the same step is taught)
   for (const st of steps)
     for (const t of [].concat(st.def.term || [])) {
       if (!t || typeof t.means !== "string") continue;
       const where = `${st.scene}.${st.beat} term "${t.word}"`;
       judge(where, st.index, [{ path: "its meaning", text: t.means }], allowsOf(where, t, st.index));
+      for (const w of wedgeIn(t.means)) newError(`${where}: its meaning has ${w}${WEDGE_FIX}`); // (D177)
     }
   // the codex's pages (05-place.js): each line against the step that lights it, its own `at` (or `<key>At`
   // for one key, as a tool card's `watchAt`) or its page's (a row not met yet shows no words of its own);
@@ -2730,12 +2879,12 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
     const st = steps.find((x) => !x.optional && [].concat(x.def.check || [], x.def.checkHard || []).some((id) => { const c = Deck.checks && Deck.checks.byId && Deck.checks.byId(id); return !!(c && cats.has(c.cat)); }));
     return st ? st.scene + "." + st.beat : null;
   })();
-  const PAGES = { "look it up": Deck.lookItUp, "check how your team does it": Deck.teamCheck, "checklist for a change": Deck.checklist, "tool cards": Deck.toolCards, "the safety net": Deck.safetyNet, "how it connects": Deck.repoMap, "what's in each repo": Deck.repoFiles, "how spacelift runs your change": Deck.spaceliftRun, "reading a plan's symbols": Deck.planSymbols, "a good change": Deck.goodChange, "where is the problem?": Deck.ladder,
+  const PAGES = { "look it up": Deck.lookItUp, "check how your team does it": Deck.teamCheck, "checklist for a change": Deck.checklist, "tool cards": Deck.toolCards, "the safety net": Deck.safetyNet, "how it connects": Deck.repoMap, "what's in each repo": Deck.repoFiles, "how terraform makes a change": Deck.terraformModel, "how spacelift runs your change": Deck.spaceliftRun, "reading a plan's symbols": Deck.planSymbols, "a good change": Deck.goodChange, "where is the problem?": Deck.ladder,
     "the safety net's note": Deck.safetyNetNote && { at: Deck.safetyNetNoteAt, t: Deck.safetyNetNote },
     "the checklist's last line": Deck.trainingAfter && Deck.checklist && { at: Deck.checklist.at, t: Deck.trainingAfter },
     "your roles": Array.isArray(Deck.roles) && { at: rolesAt, lead: Deck.rolesLead, rows: Deck.roles.map((r) => ({ name: r.name, cat: r.cat })) } };
   // (D156) f: a file's name, std: names a line calls standard (a name is not a word to teach)
-  const PAGE_NOT = new Set(["at", "id", "test", "link", "layer", "replay", "kind", "key", "to", "icon", "mark", "steps", "zone", "taughtLater", "f", "d", "std"]);
+  const PAGE_NOT = new Set(["at", "id", "test", "link", "layer", "replay", "kind", "key", "to", "icon", "mark", "steps", "zone", "taughtLater", "f", "d", "std", "source", "lines", "find"]); // (D175) a code part: its file, its lines, the piece of them a reading names
   const stepIndex = (at) => (typeof at === "string" ? steps.findIndex((x) => x.scene + "." + x.beat === at) : -1);
   for (const [name, page] of Object.entries(PAGES)) {
     if (!page) continue;
@@ -2743,6 +2892,7 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
       if (depth > 8 || v == null) return;
       if (typeof v === "string") {
         if (stepIndex(at) >= 0) judge(`codex: ${name}`, stepIndex(at), [{ path: `${path} (lit at ${at})`, text: v }], allows);
+        for (const w of wedgeIn(v)) newError(`codex: ${name}: ${path} has ${w}${WEDGE_FIX}`); // (D177)
         return;
       }
       if (Array.isArray(v)) return v.forEach((x, k) => walkPage(x, `${path}[${k}]`, at, allows, depth + 1));
@@ -3019,6 +3169,9 @@ if (!LAYOUT.single) {
         scenes: order.map((s) => ({ id: s.id, act: s.act, station: s.station, title: s.title, beats: s.beats.length, file: s._file, hash: hashOf(s) })),
         // every term the deck teaches, in the order the steps were checked: { word, means, at: "<scene id>.<step>" }
         terms: [...taught.values()].map((t) => ({ word: t.word, means: t.means, at: t.at })),
+        // (D179) the opening (its stops) and its steps still waiting to be split: the audit holds the opening to the
+        // plan's phone rules now, and these steps to them once they are split (OPENING_SPLIT)
+        opening: { stops: [...TWO_WORDS], split: Object.keys(OPENING_SPLIT) },
       },
       null,
       2

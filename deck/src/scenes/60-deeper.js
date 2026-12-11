@@ -91,10 +91,8 @@
         zone: false,
         path3: [2, 3], // (review) a plan in Spacelift reading Databricks
         dur: 11,
-        term: {
-          word: "API",
-          means: "the web addresses a program calls to make, read, change or delete things; Databricks' API answers in JSON",
-        },
+        // (D175) its word "API" is job.3's now, where the provider is met (a word is taught once, where it is first
+        // needed); this step's note still says what Databricks' API is, and that its style is REST
       },
       {
         words: "The provider creates the warehouse with one POST request.",
@@ -317,7 +315,7 @@
         o.label("plug", rep > 0 ? 0 : "the provider");
         const replyOn = rep >= 1;
         const body = (wide) => [
-          { t: wide ? CREATE : "`POST …/api/2.0/sql/warehouses`", gloss: wide ? "signed in as the stacks' machine account" : undefined, id: "req" },
+          { t: wide ? CREATE : "`POST …/api/2.0/sql/warehouses`", gloss: wide ? "signed in as the stacks' own account" : undefined, id: "req" },
           { t: '`"name": "dev-data-science",`', id: "f-name" },
           { t: '`"cluster_size": "2X-Small",`', gloss: "your `cluster_size`", hot: go > 0 && !replyOn ? "plain" : undefined, id: "f-size" },
           { t: '`"auto_stop_mins": 10,`', gloss: "your `auto_stop_mins`", id: "f-stop" },
@@ -362,7 +360,7 @@
         // (a real refresh heads the plan with Terraform's note; the captures, from tests, have none)
         const noted = (wide) => ({ t: wide ? "Note: Objects have changed outside of Terraform" : "Objects have changed outside of Terraform", dim: true, wait: meet < 0.6, id: "plan-note" });
         const body = (wide) => [
-          { t: wide ? READ : "`GET …/sql/warehouses/0000000000000002`", gloss: wide ? "signed in as the stacks' machine account" : undefined, id: "req" },
+          { t: wide ? READ : "`GET …/sql/warehouses/0000000000000002`", gloss: wide ? "signed in as the stacks' own account" : undefined, id: "req" },
         ].concat(wide ? [{ t: '`"name": "dev-data-science",`', dim: true, id: "f-name" }] : [])
           .concat([
             { t: '`"auto_stop_mins": 0,`', hot: ans ? "amber" : undefined, gloss: "the file says 10", id: "f-stop" },
@@ -397,7 +395,7 @@
         o.label("plug", go <= 0 ? "the provider" : 0);
         const sent = go > 0, done = rep >= 1;
         const body = (wide) => [
-          { t: wide ? EDIT : "`POST …/0000000000000002/edit`", gloss: wide ? "signed in as the stacks' machine account" : undefined, id: "req" },
+          { t: wide ? EDIT : "`POST …/0000000000000002/edit`", gloss: wide ? "signed in as the stacks' own account" : undefined, id: "req" },
           { t: '`"name": "dev-data-science",`', dim: true, id: "f-name" },
           { t: '`"cluster_size": "2X-Small",`', dim: true, id: "f-size" },
           { t: '`"max_num_clusters": 3,`', typed: true, hot: sent ? "plain" : undefined, gloss: "the change", id: "f-max" },

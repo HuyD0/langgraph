@@ -23,7 +23,8 @@
         // (D131) one main quest, two tickets, one requester: the word the story uses (STORY.md part 1, "your
         // first ticket") and the person who asks, named once here and on each chapter card
         // (D132) a quest you are given, not two tickets in hand on day one: the second's cause comes a week later
-        words: "You join the team. Your main quest: two tickets.",
+        // (D177) a sentence with its verb: it read "Your main quest: two tickets."
+        words: "You join the team. Your main quest has two tickets.",
         mood: "morning",
         cam: "missionDesk",
         camFrom: "above",
@@ -32,16 +33,17 @@
         // R12: "SQL warehouse" is said inline on the card; this puts it first in the Terms list
         term: {
           word: "SQL warehouse",
-          means: "compute that answers a team's SQL queries, on one or more clusters (groups of machines)",
+          // (D177) "compute" as a noun and a bare "SQL" needed a meaning of their own: machines, and what a query is
+          means: "machines in Databricks that answer a team's SQL queries, which are questions about data. It has one or more clusters, each a group of machines",
         },
         // (D152) the mission card says what is to come, so it uses words the codex teaches later; each one
         // here is plain English, or the line says what it means
+        // (D179) the card's journey names the chapters by their titles (30-ui.js, E4): the goals' long lines are no
+        // longer drawn here, so their two entries went, and chapter 2's title came
+        // (D180) "add an option for more" left with the cluster sentence (the opening plan 2.1, row 9): job.0 says it
         taughtLater: {
-          "sets up and runs what they use": "Runs is plain English here: looks after. A run on a stack, the noun, is taught at path.5",
-          "add an option so it can add clusters": "The sentence says what the option is for, adding clusters; job.1 teaches the word",
-          "a new option teams can ask for": "The goal's line says what the option is, something teams can ask for; job.1 teaches the word",
-          "test it before they use it": "Plain English here, try it out first; job.6 teaches a test, and why it matters",
-          "a failed run": "A goal the deck will teach, said on the card that lists them all; a run is taught at path.5, long before chapter 3",
+          "Add a new option to the code": "Chapter 2's title, said on the card that names the journey's chapters; job.1, the chapter's first step, teaches the word",
+          "a failed run": "Chapter 3's title, said on the card that names the journey's chapters; a run is taught in chapter 1, long before chapter 3",
           "a warehouse · running": "Running is the warehouse's own state in Databricks, shown on its name: it is on",
         },
         card: {
@@ -49,16 +51,34 @@
           header: "YOUR MISSION",
           title: "You've joined the AI/ML platform team.",
           rows: [
-            "Teams use Databricks to query data and build models. Your team sets up and runs what they use, like SQL warehouses (compute that answers a team's SQL queries), and changes it only through code.",
+            // (D177) the warehouse's meaning in a clause of its own, in plain words (it sat in brackets mid-sentence, and
+            // called a warehouse "compute"); "only by editing files": path.2 says YAML is plain values, not code, two
+            // steps after this card said "only through code"
+            // (four lines at 400 wide, as it was: "Your team changes them" a second time took a fifth, and with the row
+            // below a line longer too, a returning learner's card no longer fitted a 400x860 phone)
+            // (D180, the opening plan 2.1) "You change them only by editing files, never by clicking." went to path.1's
+            // caption, beside its reason: it is not needed before she starts
+            "Teams use Databricks to query data and build models. Your team sets up and looks after what they use, such as SQL warehouses: machines that answer SQL queries.",
             // (D132) the second ticket is the data scientist's second ask, a week later (chapter 2's card); "in three
             // places" meant the three repos, while the tour's "three places" are GitHub, Spacelift and Databricks
             // (D139) and the last part: a ticket of your own, done yourself (45-ticket.js). (D140) Named, and
             // apart from the main quest's two: "Last, one is all yours." had no noun and read as a third of the two
             // (D164) the requester has no name: a data scientist (he/him), with no job title
-            "**Your main quest, two tickets.** First, a data scientist asks for a SQL warehouse. Second, a week later, he finds it slow when busy: you add an option so it can add clusters (more groups of machines). After those two, a ticket of your own.",
+            // (D177) each sentence with its verb; a ticket said once as what it is, an ask for work; and the link from
+            // "slow when busy" to "an option for more": the warehouse has one cluster (the module's code sets 1: job.4)
+            // (five lines at 400 wide, as it was: "First," gave way, as "A week later" says the order)
+            // (D179) "After those two, you take a ticket of your own." left this row for the card's `after` line, under
+            // the journey it follows (the opening plan's E4)
+            // (D180, the opening plan 2.1, rows 8 and 9) each ticket by its place ("In the first", "In the second"); the second's
+            // cluster and its option went to chapter 2's card (job.0), which says "cluster" with its cause
+            "**Your main quest has two tickets, each an ask for work.** In the first, a data scientist asks for a SQL warehouse. In the second, a week later, he finds it slow when busy.",
           ],
-          lead: "**By the end you'll know**",
-          how: "Tap Next or swipe to go on. When something glows, tap it. ⊕ marks an optional extra.",
+          // (D179, the opening plan's E4 and the owner's decision 4) the journey: the page draws the three chapters'
+          // titles under this lead, then `after`. The long goals ("By the end you'll know") wait for their chapters and the
+          // final card. The "how" row went: Next shows its word on every finished step, the first move's chip names its
+          // line, and the coach mark on the first ⊕ says what it marks
+          lead: "**Your journey has three chapters:**",
+          after: "After them, you take a ticket of your own.",
           button: "Start",
         },
       },

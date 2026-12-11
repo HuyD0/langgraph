@@ -385,9 +385,11 @@ Deck.stepWords = function (b) {
   if (!b) return 0;
   const c = b.card;
   if (c && typeof c === "object") {
-    let n = wordsIn(c.header) + wordsIn(c.title) + wordsIn(c.lead) + wordsIn(c.how) + wordsIn(Deck.questLabel(c)) + wordsIn(c.youll) + wordsIn(c.last);
+    let n = wordsIn(c.header) + wordsIn(c.title) + wordsIn(c.lead) + wordsIn(c.after) + wordsIn(c.how) + wordsIn(Deck.questLabel(c)) + wordsIn(c.youll) + wordsIn(c.last);
     for (const r of Array.isArray(c.rows) ? c.rows : []) n += wordsIn(r);
     const goals = GOALS.list;
+    // (D179) the mission card names each chapter by its title now; its long line stands in for it here (a title's
+    // words are a chapter card's, which this step does not see)
     if (c.kind === "mission") for (const g of goals) n += wordsIn(g.long);
     if (c.kind === "chapter" && !c.optional && goals[c.goal - 2]) n += wordsIn(goals[c.goal - 2].learned);
     if (c.kind === "final") for (const g of goals) n += wordsIn(g.short) + wordsIn(g.learned);
