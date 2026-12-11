@@ -142,7 +142,9 @@ D.zones = {
   },
   azure: {
     // (D152) "Terraform's record": path.1 shows this sign, and the record's name, state, is path.8's word
-    name: "Azure", sub: "under the workspace · holds Terraform's record", mood: "azure", top: 0.36,
+    // (D177) what Azure is, on the sign that first names it: "under the workspace" pointed at a thing, and never said
+    // Azure is the cloud
+    name: "Azure", sub: "the cloud under Databricks · keeps Terraform's record", mood: "azure", top: 0.36,
     ink: "#5ea0ef", edge: "#0078d4", ground: "#0e1726", groundLit: "#17253d", pool: "#50e6ff",
     mark: { o: "M7 9 H25 V17 H29 V26 H3 V17 H7 Z", i: "M8 24.5 L12.5 19 M15 24.5 L19.5 19 M22 24.5 L26.5 19", dots: [] },
   },

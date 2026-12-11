@@ -229,7 +229,7 @@
         caption: "When a run fails, its log says where it stopped and why.",
         // (D138) 5, not 10: the entry already says 10, so 10 would not stop it sooner
         // (D171) who wants it sooner and why, in the first sentence, all a phone shows before More (STORY rule 16)
-        note: "To save money, the data scientist asks for `dev-data-science` to stop sooner; you type `auto_stop_mins: 0` where you meant 5. The run stopped while planning, so nothing changed. The block under `Error:` names the module's rule and what to fix.",
+        note: "To save money, the data scientist asks for `dev-data-science` to stop sooner; you type `auto_stop_mins: 0` where you meant 5. The run stopped while planning, so nothing changed. The lines under `Error:` name the module's rule and what to fix.",
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
@@ -238,7 +238,7 @@
         capFirst: true, // (D126) the point stays on screen while the move waits
         term: {
           word: "log",
-          means: "a run's own record of each step. Read it for where it stopped, the block under `Error:` and whose file it names, and what finished before it",
+          means: "a run's own record of each step. Read it for where it stopped, the lines under `Error:` and whose file they name, and what finished before it",
         },
         doit: {
           at: 0.3,
@@ -307,7 +307,7 @@
         o.subject(["stack.service"]);
         o.dev.pose(after > 0 ? "typing" : "reading").you(1);
         o.label("service", "your run · Failed");
-        o.screen.show(SCR.run({ kind: "Proposed run", title: "Stop dev-data-science sooner", by: "push to your branch", state: "Failed", head: { by: false, pill: true }, buttons: null,
+        o.screen.show(SCR.run({ kind: "Proposed run", title: "Stop dev-data-science sooner", by: "your pull request", state: "Failed", head: { by: false, pill: true }, buttons: null,
           plan: { source: "plan-refused-zero", lines: [[2, 2], [9, 10], [12, 13]], phone: [[2, 2], [9, 10], [13, 13]], join: [[9, 10]], hot: did ? 9 : undefined, band: "plain", ids: { 9: "log-fix" } },
           phone: ["head", "plan"] })).from("dev");
         point(o, s, AT, "log-fix", after);

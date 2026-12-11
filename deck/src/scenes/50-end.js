@@ -43,7 +43,9 @@
         // (D162) F14 (a stack with autodeploy on: where a person can still stop a mistake) in F9's place
         // (D163) so the five are: how the repos connect, how far a change reaches, where a person can still stop
         // it (a stack with autodeploy on), which check catches what, prod
-        check: ["F13", "F10", "F14", "F11", "F2"], // (D117) F13, the three-repo order, in F12's place
+        // (D175) so the five are: who talks to Databricks when a teammate confirms (a new case), how far a change reaches,
+        // where a person can still stop it, which check catches what, prod. The three repos' order (F13, retired) is Hard's H21
+        check: ["F15", "F10", "F14", "F11", "F2"], // (D117) F13, the three-repo order, in F12's place; (D175) F15 in F13's
         checkHard: ["H21", "H22", "H24", "H23", "H25"],
         // (D139) Trace the change, the exercise that stood here (D129, D130), is your own ticket's opening
         // task now (45-ticket.js, ticket.0's card): you put the stages in order, then meet each yourself

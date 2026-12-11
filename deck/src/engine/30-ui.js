@@ -67,9 +67,38 @@ UI.stepNumber = function (sc, b) {
   }
   return (DECK.startOf[sc.id] || 0) + b + 1;
 };
-// (Version 12) how a step is named in a replay link or a list: "step 6", or in an optional stop
-// "Go deeper 4" (its own count)
+// (D179, the owner's decision 8 on the opening plan) a step is counted within its chapter, "Step 3 of 15", wherever
+// a learner reads its number: the top line, Pick up, a replay link, Seen in, Taught in, Back to your place, the
+// codex's links and All slides. A story step after its chapter's card, up to the step that reaches the chapter's
+// goal, is counted in that chapter (the card's "N steps" are those); Go deeper's steps after its card, in Go deeper.
+// A card, your own ticket (D139: nothing there is counted) and a page behind a stop have no count. The chapter
+// marks beside the count still draw the whole journey (chapterLine).
+//   UI.chapterStep(scene, step) -> { k, of, chapter: n } | { k, of, stop: "Go deeper" } | null
+UI.chapterStep = function (sc, b) {
+  if (!sc || sc.act === "detail" || sc.practice) return null;
+  const beat = sc.beats && sc.beats[b];
+  if (!beat || beat.card) return null;
+  if (sc.optional) {
+    let k = 0;
+    for (let i = 0; i <= b; i++) if (sc.beats[i] && !sc.beats[i].card) k++;
+    return { k, of: sc.beats.filter((x) => x && !x.card).length, stop: sc.stationName || sc.title };
+  }
+  const gl = DECK.gl, i = (DECK.startOf[sc.id] || 0) + b;
+  if (!gl) return null;
+  for (const g of gl.goals) if (g.card && g.reached && i > g.card.index && i <= g.reached.index) return { k: i - g.card.index, of: g.steps, chapter: g.n };
+  return null;
+};
+// how a step is named in a replay link or a list: "step 4 of chapter 1", "step 3 of Go deeper"; a card by
+// what it is ("your mission", "the start of chapter 2", "Mission complete"); your own ticket by its name
+// (a deck with no chapters, as a stand-in build: "step 6", its place in the deck)
 UI.stepLabel = function (sc, b) {
+  const c = UI.chapterStep(sc, b);
+  if (c) return "step " + c.k + " of " + (c.chapter ? "chapter " + c.chapter : c.stop);
+  const card = sc && sc.beats && sc.beats[b] && sc.beats[b].card;
+  if (DECK.gl && card && card.kind === "mission") return "your mission";
+  if (DECK.gl && card && card.kind === "final") return "Mission complete";
+  if (DECK.gl && card && card.kind === "chapter") return "the start of " + (card.optional ? sc.stationName || sc.title : "chapter " + card.goal);
+  if (DECK.gl && sc && sc.practice) return "your own ticket";
   if (sc && sc.optional) return (sc.stationName || sc.title) + " " + (b + 1);
   return "step " + UI.stepNumber(sc, b);
 };
@@ -189,16 +218,24 @@ UI.setMode = function (m) {
     b.tabIndex = on ? 0 : -1;
   }
   // said, not shown: the tick already shows the choice, and a toast lay over Go on on a phone
-  UI.say(MODE === "hard" ? "Hard chosen: more new cases, the real lines, less help." : "Normal chosen: three choices, a clue first.");
+  UI.say((MODE === "hard" ? "Hard chosen. " : "Normal chosen. ") + MODE_SAYS[MODE]);
+};
+// (D179, the opening plan's E7) what each mode means, in whole sentences after its label (it read "Three choices, a
+// clue first" and "More new cases: tap the real line, less help"). True of every question: Trace the change's order
+// questions have more than three choices ("Most"), 16 of 28 Hard questions are new cases and 12 ask for a line to tap
+// ("More", "some"), and Hard's first wrong pick says only "Look again" (D98: the clue after two)
+const MODE_SAYS = {
+  normal: "Most questions have three choices, and the clue comes after one wrong pick.",
+  hard: "More questions are new cases, some ask you to tap a real line, and the clue comes after two wrong picks.",
 };
 // (D102) two described choices, a radio group: what each mode means, said where it is chosen.
-// (D104) `where` ("card" or "help") keeps the label's id unique; the chosen one is the group's one
+// (D104) `where` ("card", "help" or, D179, "check") keeps the label's id unique; the chosen one is the group's one
 // Tab stop, and the arrow keys move the choice inside the group
 UI.modeSwitch = function (where) {
   const m = UI.mode(), id = "mode-l-" + (where || "card");
   const b = (k, w, say) => '<button type="button" class="mode-b" role="radio" data-mode="' + k + '" aria-checked="' + (m === k) + '" tabindex="' + (m === k ? 0 : -1) + '"><b>' + w + "</b><span>" + say + "</span></button>";
   return '<div class="mode-sw"><p class="mode-l" id="' + id + '">Questions</p><div class="mode-pick" role="radiogroup" aria-labelledby="' + id + '">' +
-    b("normal", "Normal", "Three choices, a clue first") + b("hard", "Hard", "More new cases: tap the real line, less help") + "</div></div>";
+    b("normal", "Normal", MODE_SAYS.normal) + b("hard", "Hard", MODE_SAYS.hard) + "</div></div>";
 };
 // choose a mode from one of its buttons; the keyboard stays on the chosen one, in the same place
 // (the card is drawn again, so the button is found again there)
@@ -458,7 +495,7 @@ UI.init = function () {
   $("controls").innerHTML =
     '<button id="b-prev" type="button" aria-label="Previous step" title="Previous step (Left arrow)">' + ICON.prev + "</button>" +
     (DECK.details ? '<button id="b-dig" type="button" class="wide" title="Go down to the details (Down arrow)">' + ICON.down + "<span>Details</span></button>" : "") +
-    '<button id="b-next" type="button" class="primary" aria-label="Next step" title="Next step (Right arrow or Space)">' + ICON.next + "</button>" +
+    '<button id="b-next" type="button" class="primary" aria-label="Next step" title="Next step (Right arrow or Space)"><span class="nx-say">Next</span>' + ICON.next + "</button>" +
     '<span class="sep" aria-hidden="true"></span>' +
     '<button id="b-notes" type="button" aria-pressed="true" aria-label="Narration" title="Show or hide the narration (N)">' + ICON.notes + "</button>" +
     '<button id="b-over" type="button" aria-label="All slides" title="All slides (O)">' + ICON.grid + "</button>" +
@@ -868,9 +905,10 @@ function buildOverview() {
     const st = D.stations[sc.station];
     const first = sc.act === "detail" ? sc.beats[0] && sc.beats[0].callout : sc.beats[0] && sc.beats[0].words;
     const th = thumbs[sc.id] ? '<span class="th" style="background-image:url(' + thumbs[sc.id] + ')"></span>' : "";
-    // where the stop is on the path: "steps 4 to 6 of 30"
-    const from = sc.act === "detail" ? 0 : UI.stepNumber(sc, 0), to = from + sc.beats.length - 1;
-    const where = sc.optional ? "optional · " + sc.beats.length + " steps" : from ? (from === to ? "step " + from : "steps " + from + " to " + to) : "";
+    // where the stop is in its chapter: "steps 4 to 6" (D179: counted within the chapter, as the top line counts)
+    // (a deck with no chapters: its place in the deck, "steps 4 to 6")
+    const ks = sc.act === "detail" ? [] : sc.beats.map((_, i) => (DECK.gl ? UI.chapterStep(sc, i) : { k: UI.stepNumber(sc, i) })).filter(Boolean);
+    const where = sc.optional ? "optional · " + ks.length + " steps" : ks.length ? (ks.length === 1 ? "step " + ks[0].k : "steps " + ks[0].k + " to " + ks[ks.length - 1].k) : "";
     return (
       '<li><button type="button" data-id="' + esc(sc.id) + '">' + th +
       '<span class="n">' + esc(st ? st.name : "") + (where ? '<span class="at"> · ' + where + "</span>" : "") + "</span>" +
@@ -944,8 +982,9 @@ function buildHelp() {
   const hasStrip = D.strip && D.platformModel && D.scenes.some((sc) => Array.isArray(sc.model) && sc.model.length);
   const rows = [["Right arrow, Space or swipe left", "Next step"], ["Left arrow or swipe right", "Previous step"]];
   // what a finger does (shown first on a touch screen, where there are no keys). Version 7: a tap on
-  // the picture does nothing, so a missed tap never skips a step
-  const touch = [["Swipe left, or the arrow bottom right", "Next step"], ["Swipe right, or the back arrow", "Previous step"], ["Tapping the picture", "Does nothing: a missed tap never skips a step"]];
+  // the picture does nothing, so a missed tap never skips a step. (D179) "the blue Next button": a phone's Next
+  // shows its word in place of its arrow once a step is done (E3), and stands second from the left, not bottom right
+  const touch = [["Swipe left, or the blue Next button", "Next step"], ["Swipe right, or the back arrow", "Previous step"], ["Tapping the picture", "Does nothing: a missed tap never skips a step"]];
   const moves = DECK.moves > 0, names = DECK.explores > 0;
   if (moves) {
     rows.push(["Your move: tap the glowing control", "Or press Next and it plays by itself"]);
@@ -1065,7 +1104,7 @@ function safetyNetHtml(n) {
   );
 }
 // (D131) "How it connects": the three repos, what each holds and who reads it, then how far a change
-// in each reaches. Planted at Deck.repoMap.at (path.5: the stack reads your merged entry and copies
+// in each reaches. Planted at Deck.repoMap.at (path.12, D180: the stack reads your merged entry and copies
 // the runbook code in); until then its heading and "Met in chapter 1". Each reach row is lit at its own
 // step, as a safety net row is. On its planting step it is marked New, the book too, and the codex
 // opens at it. A question whose term is "how it connects" opens it (openTermAt)
@@ -1097,7 +1136,7 @@ function mapHtml(n) {
 // (D156) "What's in each repo" (Deck.repoFiles, 05-place.js): each repo's folders and files as a tree, each
 // with its plain line, lit at the step that first shows or uses it; until then its name and "Not met yet"
 // on one line, so the tree's shape is there from the start. Under them, how the files get their names, each
-// line once it is lit. Planted at path.3 (until then, when it is met); New there and at each later step that
+// line once it is lit. Planted at path.5 (D180; until then, when it is met); New there and at each later step that
 // lights a row or a line (fileSteps), as Reading a plan's symbols is. A file's name in the narration or in
 // Training opens it at that file's row (UI.openFileAt)
 function filesHtml(n) {
@@ -1151,10 +1190,11 @@ function fileStepHere() {
 }
 // (D157) where the codex shows a page it opens at, or its jump line brings up: its top, or, for What's in
 // each repo on a step that lights more of it, its first row or line marked New, with a row of the tree above
-// it, so what is new is what you see first (it opened at the config repo's rows, lit since path.3)
+// it, so what is new is what you see first (it opened at the config repo's rows, lit since path.5)
 function pageScrollTop(box, list, pg) {
   // (D160) and How Spacelift runs your change, the same way: its first row marked New
-  const first = pg.classList.contains("codex-files") ? pg.querySelector(".rf-row.new, .rf-note.new") : pg.classList.contains("codex-run") ? pg.querySelector(".sr-row.new, .sr-note.new") : null;
+  // (D175) and How Terraform makes a change
+  const first = pg.classList.contains("codex-files") ? pg.querySelector(".rf-row.new, .rf-note.new") : pg.classList.contains("codex-run") || pg.classList.contains("codex-tf") ? pg.querySelector(".sr-row.new, .sr-note.new") : null;
   if (!first) return Math.max(0, pg.offsetTop - list.offsetTop - 12);
   return Math.max(0, list.scrollTop + first.getBoundingClientRect().top - list.getBoundingClientRect().top - 56);
 }
@@ -1178,7 +1218,7 @@ UI.openFileAt = function (id, from) {
 // what your team's own stacks may set up their own way: D161) and notes, each row
 // lit at the step that first shows or says it, "Not met yet" until then, so the page's shape is there from
 // the start. The steps' group is drawn as a sequence: a strip of the statuses in the order a run shows them,
-// then the same statuses numbered, each with what it means. Planted at path.5 (until then, when it is met);
+// then the same statuses numbered, each with what it means. Planted at path.11 (D180; until then, when it is met);
 // New there and at each later step that lights a row (runSteps), those rows marked New, as What's in each
 // repo marks its rows. A term's `see` and a question's `see` open it at one row (UI.openRunAt)
 const RUN_INK = { Unconfirmed: "warn", Finished: "pass", Failed: "fail", Discarded: "off" };
@@ -1261,10 +1301,61 @@ UI.runRowMet = (id) => {
   const sc = D.current && D.current();
   return !!sc && runRowMet(id, UI.stepNumber(sc, D.state.beat));
 };
+// (D175) "How Terraform makes a change" (Deck.terraformModel, 05-place.js): the model of infrastructure as code, in
+// the Spacelift page's form. Its lead (why first), its groups of rows (what the code says; what happens in each run)
+// and its notes, each row lit at the step that first shows or says it, "Not met yet" until then. A row's `code` is
+// lines of an embedded example file, read from the file itself (Deck.lines), never retyped, in a sideways-scrolling
+// region as a word's code is (termCode), with what each part of them is under it. Planted at path.12 (D180; until then,
+// when it is met); New there and at each later step that lights a row (tfSteps), those rows marked New
+const tfRows = () => {
+  const T = D.terraformModel;
+  return T && Array.isArray(T.groups) ? T.groups.flatMap((g) => g.rows || []).concat(T.notes || []) : [];
+};
+function tfCode(c, name) {
+  if (!c || typeof D.lines !== "function") return "";
+  const l = D.lines(c.source, c.lines) || [];
+  if (!l.length) return "";
+  const reading = (c.reading || []).map((r) => '<li><code>' + esc(r.find) + "</code> " + rich(r.t) + "</li>").join("");
+  return (c.head ? '<p class="tw-src">' + rich(c.head) + "</p>" : "") +
+    '<div class="ck-code tw-code tf-code" role="region" tabindex="0" aria-label="' + esc(name + ", as code") + '"><pre class="ck-ctx">' +
+    l.map((x) => "<span" + (x.dim ? ' class="dim"' : "") + ">" + esc(x.t) + "</span>").join("\n") + "</pre></div>" +
+    (reading ? '<ul class="tf-read">' + reading + "</ul>" : "");
+}
+function tfHtml(n) {
+  const T = D.terraformModel;
+  if (!T || !Array.isArray(T.groups) || !T.groups.length) return "";
+  const head = '<h3 class="codex-h">How Terraform makes a change' + (pagesHere().includes(".codex-tf") ? NEW_MARK : "") + "</h3>";
+  if (!ladderMet(T.at, n)) return head + '<p class="tc-unmet ld-unmet">' + metIn(T.at) + "</p>";
+  const k = tfStepHere(), fresh = (x) => !!k && x.at === k;
+  const row = (x) => {
+    const lit = ladderMet(x.at, n), nw = lit && fresh(x);
+    return '<li class="rm-row sr-row tf-row' + (lit ? "" : " unmet") + (nw ? " new" : "") + '" data-tf-model="' + esc(x.id) + '"><dl><dt>' + rich(x.name) + (nw ? NEW_MARK : "") + "</dt>" +
+      (lit ? "<dd>" + rich(x.t) + tfCode(x.code, x.name.replace(/`/g, "")) + "</dd>" : '<dd class="tc-unmet">Not met yet</dd>') + "</dl></li>";
+  };
+  const notes = (T.notes || []).filter((x) => ladderMet(x.at, n));
+  return (
+    head + '<p class="sn-lead">' + rich(T.lead) + "</p>" +
+    T.groups.map((g) => '<h4 class="ld-h">' + rich(g.title) + '</h4><ol class="rm-list rm-reach sr-list tf-list">' + (g.rows || []).map(row).join("") + "</ol>").join("") +
+    notes.map((x) => '<p class="sr-note tf-note' + (fresh(x) ? " new" : "") + '" data-tf-model="' + esc(x.id) + '">' + rich(x.t) + (fresh(x) ? NEW_MARK : "") + "</p>").join("")
+  );
+}
+// the steps after its planting that light a row or a note of "How Terraform makes a change"
+function tfSteps() {
+  const T = D.terraformModel;
+  if (!T) return [];
+  return [...new Set(tfRows().map((r) => r && r.at).filter((a) => typeof a === "string" && a !== T.at))];
+}
+// the step on screen, when it is one of tfSteps (a later step that lights more of the page), or ""
+function tfStepHere() {
+  const sc = D.current && D.current();
+  if (!sc || sc.act === "detail" || !D.terraformModel) return "";
+  const k = sc.id + "." + D.state.beat;
+  return tfSteps().includes(k) ? k : "";
+}
 // (D146) "Reading a plan's symbols": the mark at the start of a plan's line, on a resource's line (what
 // happens to the whole thing) and on a setting's line (what happens to that one value), and why a
 // setting can make a whole resource be replaced. Planted at the first plan you read (Deck.planSymbols.at,
-// path.6); each row is lit at the step that shows it, "Not met yet" until then, as the safety net's are.
+// path.13, D180); each row is lit at the step that shows it, "Not met yet" until then, as the safety net's are.
 // On its planting step it is marked New, the book too; it gives way to the step's own New words, as Look
 // it up does. A question whose term is "reading a plan's symbols" opens it (openTermAt)
 // (D147) marked New again, the book too, at each later step that lights a row or a line of it
@@ -1299,11 +1390,14 @@ function codexPages() {
   return [
     { word: "look it up", sel: ".codex-look", at: D.lookItUp ? D.lookItUp.at : "", plants: true },
     { word: "how it connects", sel: ".codex-map", at: D.repoMap ? D.repoMap.at : "", plants: true },
-    // (D156) planted at path.3 with Look it up, which comes first (the step's own page there); after How it
+    // (D156) planted at path.5 (D180; Look it up at path.6, the step's own page there); after How it
     // connects in the codex, the three repos then what is in each
     { word: "what's in each repo", sel: ".codex-files", at: D.repoFiles ? D.repoFiles.at : "", plants: true, also: fileSteps() },
-    // (D160) planted at path.5 with How it connects, which comes first (the step's own page there): the repos,
+    // (D160) planted at path.11 (D180; How it connects at path.12, the step's own page there): the repos,
     // then what is in each, then how Spacelift runs a change through them
+    // (D175) planted at path.12, with How it connects: after the repos and their files, how Terraform turns their code into a change,
+    // then how Spacelift runs it
+    { word: "how terraform makes a change", sel: ".codex-tf", at: D.terraformModel ? D.terraformModel.at : "", plants: true, also: tfSteps() },
     { word: "how spacelift runs your change", sel: ".codex-run", at: D.spaceliftRun ? D.spaceliftRun.at : "", plants: true, also: runSteps() },
     { word: "the safety net", sel: ".codex-net", at: first(D.safetyNet) },
     { word: "reading a plan's symbols", sel: ".codex-signs", at: D.planSymbols ? D.planSymbols.at : "", plants: true, also: signSteps() },
@@ -1327,15 +1421,15 @@ function signSteps() {
   return [...new Set(all.filter((a) => typeof a === "string" && a !== P.at))];
 }
 // the page planted on the step on screen (its selector), or "" (D147: or a page it lights more of)
-// (D156) every such page, in the codex's order: two can be New on one step (path.3 plants Look it up and
-// What's in each repo; path.5 plants How it connects and lights files). The first is the one the codex
+// (D156) every such page, in the codex's order: two can be New on one step (path.12 plants How it connects and How
+// Terraform makes a change, and lights files; D180). The first is the one the codex
 // opens at and the jump line names; each one's heading carries New
 function pagesHere() {
   const sc = D.current && D.current();
   if (!sc || sc.act === "detail") return [];
   const k = sc.id + "." + D.state.beat;
   // (D160) a page planted here comes before one only lit more here, so the step's own page is the one the codex
-  // opens at and the jump line names (path.6 plants Reading a plan's symbols and lights How Spacelift runs your
+  // opens at and the jump line names (path.13 plants Reading a plan's symbols and lights How Spacelift runs your
   // change, which stands before it in the codex)
   const all = codexPages().filter((x) => x.plants && (x.at === k || (x.also || []).includes(k)));
   return all.filter((x) => x.at === k).concat(all.filter((x) => x.at !== k)).map((x) => x.sel);
@@ -1365,8 +1459,8 @@ UI.codexPlace = function (slug) {
 // (D133) "Look it up": the questions people ask while they work (Deck.lookItUp, 05-place.js), each with
 // the step or page that answers it. A row is lit at its `at`; a link shows once its own step is met. A
 // step's link opens it as a look-up (the place you were is kept: Back to your place returns); a page's
-// opens the codex there. Planted at path.3; before it, its heading and "Met in chapter 1"
-const LOOK_SAY = { "how spacelift runs your change": "How Spacelift runs your change", "a good change": "A good change", "what's in each repo": "What's in each repo", "check how your team does it": "Check how your team does it", "reading a plan's symbols": "Reading a plan's symbols", "how it connects": "How it connects", "where is the problem?": "Where is the problem?", "the safety net": "The safety net", "before you merge": "Before you merge", "checklist for a change": "Checklist for a change", words: "The words, below" };
+// opens the codex there. Planted at path.6 (D180); before it, its heading and "Met in chapter 1"
+const LOOK_SAY = { "how terraform makes a change": "How Terraform makes a change", "how spacelift runs your change": "How Spacelift runs your change","a good change": "A good change", "what's in each repo": "What's in each repo", "check how your team does it": "Check how your team does it", "reading a plan's symbols": "Reading a plan's symbols", "how it connects": "How it connects", "where is the problem?": "Where is the problem?", "the safety net": "The safety net", "before you merge": "Before you merge", "checklist for a change": "Checklist for a change", words: "The words, below" };
 function lookHtml(n) {
   const L = D.lookItUp;
   if (!L || !Array.isArray(L.rows) || !L.rows.length) return "";
@@ -1597,12 +1691,14 @@ function buildTerms() {
     // net beside it, Before you merge (chapter 2), Where is the problem? (chapter 3). (D133) the checklist
     // after Before you merge (job.14)
     (D.repoMap ? '<section class="codex-map" data-word="how it connects" aria-label="How it connects"></section>' : "") +
-    // (D156) planted at path.3; beside How it connects: the three repos, then what is in each
+    // (D156) planted at path.5 (D180); beside How it connects: the three repos, then what is in each
     (D.repoFiles ? '<section class="codex-files" data-word="what\'s in each repo" aria-label="What\'s in each repo"></section>' : "") +
-    // (D160) planted at path.5, with How it connects: after the repos, how Spacelift runs a change through them
-    (D.spaceliftRun ? '<section class="codex-run" data-word="how spacelift runs your change" aria-label="How Spacelift runs your change"></section>' : "") +
+    // (D175) planted at path.12, with How it connects: after the repos and their files, how Terraform makes a change
+    (D.terraformModel ? '<section class="codex-tf" data-word="how terraform makes a change" aria-label="How Terraform makes a change"></section>' : "") +
+    // (D160) planted at path.11, before How it connects (path.12): after the repos, how Spacelift runs a change through them
+    (D.spaceliftRun ?'<section class="codex-run" data-word="how spacelift runs your change" aria-label="How Spacelift runs your change"></section>' : "") +
     (Array.isArray(D.safetyNet) && D.safetyNet.length ? '<section class="codex-net" data-word="the safety net" aria-label="The safety net"></section>' : "") +
-    // (D146) planted at path.6, the first plan you read, after How it connects (path.5)
+    // (D146) planted at path.13, the first plan you read, after How it connects (path.12)
     (D.planSymbols ? '<section class="codex-signs" data-word="reading a plan\'s symbols" aria-label="Reading a plan\'s symbols"></section>' : "") +
     // (D158) planted at job.1: after the pages of chapter 1, before chapter 2's habits
     (D.goodChange ? '<section class="codex-good" data-word="a good change" aria-label="A good change"></section>' : "") +
@@ -1624,8 +1720,12 @@ function buildTerms() {
       else if (jump.dataset.to === "new") list.scrollTop = newTermsTop(box);
       else if (jump.dataset.to === "page") {
         // (D147) up to the page this step plants or lights, as the codex opens at one (toggleTerms)
-        const pg = pageHere() && box.querySelector(pageHere());
-        if (pg) list.scrollTop = pageScrollTop(box, list, pg);
+        // (D176) or to the New page the line names (jumpNext), above or below
+        const sel = jump.dataset.page || pageHere(), pg = sel && box.querySelector(sel);
+        if (pg) {
+          list.scrollTop = pageScrollTop(box, list, pg);
+          jumpSeen.set.add(sel);
+        }
       }
       fillJump();
       return;
@@ -1704,6 +1804,8 @@ function fillTerms() {
   if (map) map.innerHTML = mapHtml(n);
   const files = box.querySelector(".codex-files"); // (D156)
   if (files) files.innerHTML = filesHtml(n);
+  const tf = box.querySelector(".codex-tf"); // (D175)
+  if (tf) tf.innerHTML = tfHtml(n);
   const run = box.querySelector(".codex-run"); // (D160)
   if (run) run.innerHTML = runHtml(n);
   const net = box.querySelector(".codex-net");
@@ -1798,6 +1900,35 @@ UI.auditTerms = function () {
 // of sight without a sign of it: scrolled down past the tool cards, it says they are above; at the
 // top with this step's New term(s) below the fold, it says so. Otherwise it keeps its room, empty,
 // so the list never moves when it changes
+// (D176) every page that is New on a step gets its turn on the jump line. It named only the step's first New page
+// and its New words, so a second or third New page was never led to (path.12 plants How it connects and How Terraform
+// makes a change; job.3 lights a row of What's in each repo and the Terraform page's provider row). The pages that
+// have been in view since the codex opened on this step are kept here; while one has not been, the line names it,
+// with an arrow for where it is, before the words (the next one below first, then one above). Once each has been in view the line is as it was (D84, D147)
+let jumpSeen = { k: "", set: new Set() };
+const jumpMark = (pg) => (pg.classList.contains("codex-files") ? pg.querySelector(".rf-row.new, .rf-note.new") : pg.classList.contains("codex-run") || pg.classList.contains("codex-tf") ? pg.querySelector(".sr-row.new, .sr-note.new") : null) || pg;
+function jumpNext(box, list) {
+  const sc = D.current && D.current(), k = sc ? sc.id + "." + D.state.beat : "";
+  if (jumpSeen.k !== k) jumpSeen = { k, set: new Set() };
+  const lr = list.getBoundingClientRect();
+  const rest = [];
+  const here = pagesHere();
+  for (const sel of here) {
+    const pg = box.querySelector(sel);
+    if (!pg) continue;
+    const top = jumpMark(pg).getBoundingClientRect().top;
+    if (top >= lr.top - 4 && top < lr.bottom - 24) jumpSeen.set.add(sel);
+    else if (!jumpSeen.set.has(sel)) rest.push({ sel, pg, top, up: top < lr.top });
+  }
+  // Look it up leads the codex, so the line's "up" lands on it (D134): where it is the step's own page (path.6) and
+  // has not been in view, that "up" comes first; it is never named as a page
+  if (here[0] === ".codex-look" && rest.some((x) => x.sel === ".codex-look")) return null;
+  const look = rest.findIndex((x) => x.sel === ".codex-look");
+  if (look >= 0) rest.splice(look, 1);
+  // the nearest one below first, so the pages come in the order they stand in on the way down to the words; then
+  // one above, the step's own page first (pagesHere's order, D160)
+  return rest.filter((x) => !x.up).sort((a, b) => a.top - b.top)[0] || rest[0] || null;
+}
 function fillJump() {
   const box = $("terms");
   if (!box || box.hidden) return;
@@ -1808,13 +1939,15 @@ function fillJump() {
   const fresh = box.querySelectorAll(".term.new"), first = fresh[0];
   const below = !above && first && first.getBoundingClientRect().top > lr.bottom - 24;
   // (D147) a page this step plants or lights more of (pageHere), out of sight above the words: the line
-  // says it is New and a tap brings it into view, as "New at this step" does for words below (path.6's
-  // jump line named Look it up, the tools, the safety net and Practice, never the page it planted). Look
+  // says it is New and a tap brings it into view, as "New at this step" does for words below (the plan's
+  // step's jump line, path.13 since D180, named Look it up, the tools, the safety net and Practice, never the page it planted). Look
   // it up leads the codex, so the line's "up" already lands on it (D134)
-  const pgSel = pageHere(), pg = above && pgSel && pgSel !== ".codex-look" ? box.querySelector(pgSel) : null;
-  const pgUp = !!pg && pg.getBoundingClientRect().bottom < lr.top + 24;
+  const next = jumpNext(box, list); // (D176) a New page not yet in view comes first
+  const pgSel = next ? next.sel : pageHere(), pg = next ? next.pg : above && pgSel && pgSel !== ".codex-look" ? box.querySelector(pgSel) : null;
+  const pgUp = !!next || (!!pg && pg.getBoundingClientRect().bottom < lr.top + 24);
   const to = pgUp ? "page" : above ? "up" : below ? "new" : "";
   btn.dataset.to = to;
+  btn.dataset.page = pgUp ? pgSel : "";
   // (D134) once Look it up is met it leads the line, as it leads the codex (where someone stuck starts)
   // (D137) and your roles, once its tiles show: it sits above the words, beside Training
   const net = !!box.querySelector(".codex-net");
@@ -1822,7 +1955,7 @@ function fillJump() {
   const up = [].concat(box.querySelector(".codex-look .lk-list") ? ["Look it up"] : [], [net ? "the tools" : "the tool cards"], net ? ["the safety net"] : [], box.querySelector(".codex-roles .ro-list") ? ["your roles"] : [], box.querySelector(".codex-train") ? ["Practice"] : []);
   const upSay = up.length > 1 ? up.slice(0, -1).join(", ") + " and " + up[up.length - 1] : up[0];
   btn.innerHTML = pgUp
-    ? '<span aria-hidden="true">\u2191</span> New at this step: ' + esc(LOOK_SAY[pg.dataset.word] || pg.getAttribute("aria-label") || "")
+    ? '<span aria-hidden="true">' + (next && !next.up ? "\u2193" : "\u2191") + '</span> New at this step: ' + esc(LOOK_SAY[pg.dataset.word] || pg.getAttribute("aria-label") || "")
     : above
     ? '<span aria-hidden="true">\u2191</span> ' + upSay.charAt(0).toUpperCase() + upSay.slice(1)
     : below
@@ -1872,7 +2005,7 @@ UI.openTermAt = function (word, from) {
   const want = String(word || "").toLowerCase();
   // (D107) "the safety net" is the codex's list of checks, not a term: the same link opens it
   // (D133) and the other pages: Look it up, the checklist
-  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-look[data-word], .codex-map[data-word], .codex-files[data-word], .codex-run[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word], .codex-check[data-word], .codex-signs[data-word], .codex-good[data-word], .codex-team[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
+  const rowEl = [...box.querySelectorAll(".term[data-word], .codex-look[data-word], .codex-map[data-word], .codex-files[data-word], .codex-tf[data-word], .codex-run[data-word], .codex-net[data-word], .codex-ladder[data-word], .codex-before[data-word], .codex-check[data-word], .codex-signs[data-word], .codex-good[data-word], .codex-team[data-word]")].find((r) => r.dataset.word.toLowerCase() === want);
   if (!rowEl) return;
   const list = box.querySelector(".terms-list");
   if (list) list.scrollTop = Math.max(0, rowEl.offsetTop - list.offsetTop - 12);
@@ -1894,6 +2027,7 @@ UI.toggleTerms = function () {
   const back = termsBack;
   termsBack = null;
   if (!box.hidden) {
+    jumpSeen = { k: "", set: new Set() }; // (D176) each opening starts the jump line's turns again
     fillTerms();
     // the codex scrolls inside the card (the header, Close and the jump line stay). It opens at its
     // top, on the tool cards, unless this step teaches a term: then it scrolls just far enough to show
@@ -1901,13 +2035,14 @@ UI.toggleTerms = function () {
     const list = box.querySelector(".terms-list");
     // (D131) on the step that plants "How it connects", the codex opens at it (its New term, if any,
     // is then below: the jump line says so). (D133) The same for Look it up and the checklist. (D134)
-    // Look it up gives way to the step's own New words (path.3's four): it keeps its New mark, and
+    // Look it up gives way to the step's own New words (path.6's key, D180): it keeps its New mark, and
     // the jump line names it, above
     const here = pageHere();
-    // (D146) and Reading a plan's symbols, planted on path.6 with three New words of its own
+    // (D146) and Reading a plan's symbols, planted on path.13 with New words of its own
     // (D156) and What's in each repo, which lights rows on steps that teach words of their own (job.2)
     // (D160) and How Spacelift runs your change, which lights rows on steps that teach words of their own
-    const map = here && !((here === ".codex-look" || here === ".codex-signs" || here === ".codex-files" || here === ".codex-run") && box.querySelector(".term.new")) ? box.querySelector(here) : null;
+    // (D175) and How Terraform makes a change, the same way
+    const map = here && !((here === ".codex-look" || here === ".codex-signs" || here === ".codex-files" || here === ".codex-run" || here === ".codex-tf") && box.querySelector(".term.new")) ? box.querySelector(here) : null;
     list.scrollTop = map ? pageScrollTop(box, list, map) : newTermsTop(box);
     fillJump();
     box.querySelector("button").focus({ preventScroll: true });
@@ -2931,7 +3066,20 @@ UI.fitHeadline = function () {
   };
   for (let fit = 1; fit <= 2 && tooTall(); fit++) h.dataset.fit = String(fit);
 };
+// (D181) the top line keeps to its row: where the zone's name, the count and the stop's name do not fit side by side (a
+// 390px phone on chapter 1's Spacelift and Databricks steps: "Step 11 of 15" ran under "File to Databricks"), the
+// zone's name gives way and its mark, in the zone's ink, stays
+UI.fitTop = function () {
+  const e = $("eyebrow"), c = $("count");
+  if (!e) return;
+  e.classList.remove("tight");
+  if (!c || c.hidden || !c.getClientRects().length) return;
+  const on = [...document.querySelectorAll("#rail li.on")].find((x) => x.getClientRects().length);
+  const room = on ? on.getBoundingClientRect().left - 2 : window.innerWidth - 2;
+  if (c.getBoundingClientRect().right > room) e.classList.add("tight");
+};
 window.addEventListener("resize", () => {
+  UI.fitTop();
   UI.fitHeadline();
   if (UI.fitChoice) UI.fitChoice();
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
@@ -3048,7 +3196,7 @@ UI.show = function (sc, b, o) {
     const spec = detail || beat.card ? false : beat.path3 !== undefined ? beat.path3 : STOP[zid] ? [STOP[zid]] : false;
     const lit = spec === "all" ? [1, 2, 3] : Array.isArray(spec) ? spec : [];
     // (D152) Spacelift's stop by what works there, Terraform (path.1's word): the line stands from path.1 on,
-    // and a run is path.5's word
+    // and a run is path.10's word (D180)
     const W3 = [["GitHub", "the file"], ["Spacelift", "Terraform"], ["Databricks", "the warehouse"]];
     p3.innerHTML = W3.map((w, i) => {
       const on = lit.indexOf(i + 1) >= 0;
@@ -3072,23 +3220,26 @@ UI.show = function (sc, b, o) {
   const count = $("count");
   if (count) {
     const n = detail ? 0 : UI.stepNumber(sc, b);
-    // (Version 12) an optional stop counts apart: "3 of 7" beside its name (Go deeper), never "31 / 36"
-    // (D139) your own ticket shows no number: nothing there is counted (its dots, the pips, say where you are)
-    if (!detail && sc.practice) {
+    // (D179, decision 8) "Step 3 of 15": the step's place in its chapter (UI.chapterStep), in Go deeper its place
+    // there. A card says its chapter itself and shows none; (D139) your own ticket shows no number: nothing there
+    // is counted (its dots, the pips, say where you are). A deck with no chapters counts its steps, "7 / 29"
+    const c = detail ? null : UI.chapterStep(sc, b);
+    if (c) {
+      count.textContent = "Step " + c.k + " of " + c.of;
+      count.hidden = false;
+      count.setAttribute("aria-label", (c.chapter ? "Chapter " + c.chapter : c.stop) + ", step " + c.k + " of " + c.of);
+    } else if (!detail && !DECK.gl && !sc.practice && n && DECK.steps > 1) {
+      count.textContent = n + " / " + DECK.steps;
+      count.hidden = false;
+      count.setAttribute("aria-label", "Step " + n + " of " + DECK.steps);
+    } else {
       count.textContent = "";
       count.hidden = true;
       count.removeAttribute("aria-label");
-    } else if (!detail && sc.optional) {
-      count.textContent = b + 1 + " of " + sc.beats.length;
-      count.hidden = false;
-      count.setAttribute("aria-label", (sc.stationName || sc.title) + ", step " + (b + 1) + " of " + sc.beats.length);
-    } else {
-      count.textContent = n && DECK.steps > 1 ? n + " / " + DECK.steps : "";
-      count.hidden = !count.textContent;
-      if (n) count.setAttribute("aria-label", "Step " + n + " of " + DECK.steps);
     }
   }
   chapterLine(sc, b, detail);
+  UI.fitTop();
   UI.lookChanged();
   $("pips").innerHTML = sc.beats.length > 1 ? sc.beats.map((_, i) => "<i" + (i === b ? ' class="on"' : i < b ? ' class="was"' : "") + "></i>").join("") : "";
 
@@ -3108,6 +3259,8 @@ UI.show = function (sc, b, o) {
     const goal = !detail && !beat.card && beat.objective ? (seenAll ? beat.seen.objective : beat.objective) : "";
     obj.querySelector(".ob-t").innerHTML = rich(goal);
     obj.hidden = !goal;
+    // (D179) a new step starts undone: the frame marks it done once it is learned
+    if (obj.classList.contains("is-done")) objectiveDone(obj, false);
   }
   const h = $("headline");
   h.innerHTML = rich(detail ? sc.title : (seenAll ? beat.seen.words : beat.words) || sc.title);
@@ -3240,7 +3393,8 @@ UI.show = function (sc, b, o) {
   if (next.dataset.endKey !== endKey) {
     next.dataset.endKey = endKey;
     next.dataset.end = end ? "1" : "0";
-    next.innerHTML = endBack ? ICON.prev + '<span><span class="wide-only">Back to </span>Mission complete</span>' : end ? ICON.again + "<span>Start again</span>" : ICON.next;
+    // (D179, E3) Next's word is always in its markup, keeping its room; it shows once Next is ready (UI.frame)
+    next.innerHTML = endBack ? ICON.prev + '<span><span class="wide-only">Back to </span>Mission complete</span>' : end ? ICON.again + "<span>Start again</span>" : '<span class="nx-say">Next</span>' + ICON.next;
     next.classList.toggle("wide", end);
     next.classList.toggle("again", end);
     next.setAttribute("aria-label", endBack ? "Back to Mission complete" : end ? "Start again" : "Next step");
@@ -3293,6 +3447,7 @@ UI.show = function (sc, b, o) {
     if (s.key === sc.station) btn.setAttribute("aria-current", "step");
     else btn.removeAttribute("aria-current");
   });
+  UI.fitTop(); // (D181) again, with the rail's stop named for this step
 };
 
 // (D93) a first wrong pick on a step's question: that choice struck, a clue, the others still open,
@@ -3570,8 +3725,7 @@ const isPhone = () => (D.world && D.world.NARROW_MAX ? !!D.world.narrow : window
 // ---- minutes (ROUND8-INTERACTION 6.3): computed, so the cards and the drawer stay true ----
 // UI.minutes(from, to): the minutes the story's steps from..to take (indexes from 0), unrounded
 UI.minutes = (from, to) => (D.minutes ? D.minutes(D.story, from, to) : 0);
-// "about 2.5 min": to the half minute (ROUND8-INTERACTION 6.3), never under 1
-const aboutMin = (m) => Math.max(1, Math.round(m * 2) / 2);
+// (D179: the chapter cards' "about 2.5 min" is gone; Go deeper's card and Mission complete's line round to the minute)
 // the current step's place in the whole story, from 0
 UI.stepIndex = () => {
   const sc = D.current();
@@ -3656,6 +3810,11 @@ const cardKind = () => {
   return el && !el.hidden ? el.dataset.kind || "" : "";
 };
 UI.cardKind = cardKind;
+// (D179) a goal's chapter by its card's own title ("From a file to a warehouse"); its long line where it has no card
+const chapterTitle = (g) => {
+  const at = g && g.card, sc = at && D.byId[at.scene], c = sc && sc.beats[at.beat] && sc.beats[at.beat].card;
+  return (c && c.title) || (g && g.long) || "";
+};
 // the header's small ring (the chapter's goal)
 const ringGlyph = (n) =>
   '<svg class="cd-ring" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><text x="10" y="13.6" text-anchor="middle" font-size="10" font-weight="700" fill="currentColor">' + n + "</text></svg>";
@@ -3680,7 +3839,9 @@ function cardHtml(c, sc, b) {
     // (D124) the warm-up is one tap away, never under the card's fold: a quiet link under "Pick up"
     // opens it in the card's whole space, with Pick up still the one button and a way back
     const warm = resume && UI.checkForCard ? UI.checkForCard(c, sc, b).html : "";
-    const pick = btn("resume", UI.resumeIn ? "Pick up in " + esc(UI.resumeIn) : "Pick up at step " + UI.resumeAt, true);
+    // (D179) the place by its chapter's count, as the top line says it: "Pick up at step 4 of chapter 2"
+    const where = UI.resumeLabel || "step " + UI.resumeAt;
+    const pick = btn("resume", UI.resumeIn ? "Pick up in " + esc(UI.resumeIn) : (where === "your own ticket" ? "Pick up in " : "Pick up at ") + esc(where), true);
     // (D137) "Your answer isn't kept or scored": it said "Nothing is kept", while the answer lights its
     // kind's role (D136), which is kept
     if (warm && UI.warmOpen)
@@ -3696,9 +3857,16 @@ function cardHtml(c, sc, b) {
       '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
       (Array.isArray(c.rows) ? c.rows.map((r) => '<p class="cd-row">' + cardRich(r) + "</p>").join("") : "") +
       (c.lead ? '<p class="cd-lead">' + cardRich(plain(c.lead)) + "</p>" : "") +
-      (goals.length ? '<ol class="cd-goals">' + goals.map((g) => '<li data-goal="' + g.n + '"><b class="cd-n">' + CIRCLED[g.n - 1] + "</b><span>" + rich(g.long) + "</span></li>").join("") + "</ol>" : "") +
-      // (D123) no total time: where saving works, the line first says the learner may stop at any step
-      (c.how ? '<p class="cd-how">' + (!resume && D.store && D.store.works && D.store.works() ? '<span class="cd-stop">Stop whenever you like. Your place is saved on this device.</span> ' : "") + cardRich(c.how) + "</p>" : "") +
+      // (D179, the opening plan's E4) the journey: the three chapters by their cards' own titles (one name each,
+      // STORY.md rule 4), each with its ring's glyph, so the rings at the top right are named once; the lessons wait
+      // for their chapters (the final card keeps them). The markup stays li[data-goal]: the lines still fly into the
+      // rings when the card gives way (showCard)
+      (goals.length ? '<ol class="cd-goals">' + goals.map((g) => '<li data-goal="' + g.n + '"><b class="cd-n">' + CIRCLED[g.n - 1] + "</b><span>" + rich(chapterTitle(g)) + "</span></li>").join("") + "</ol>" : "") +
+      // (D179) what comes after the journey, on its own line ("After them, you take a ticket of your own.")
+      (c.after ? '<p class="cd-row cd-after">' + cardRich(c.after) + "</p>" : "") +
+      // (D123) no total time: where saving works, the line says the learner may stop at any step. (D179, E4) The
+      // "how" row is gone: Next shows its word (E3), a move's chip names its line, and the coach mark says what ⊕ is
+      (!resume && D.store && D.store.works && D.store.works() ? '<p class="cd-how"><span class="cd-stop">Stop whenever you like. Your place is saved on this device.</span>' + (c.how ? " " + cardRich(c.how) : "") + "</p>" : c.how ? '<p class="cd-how">' + cardRich(c.how) + "</p>" : "") +
       "</div>" +
       '<div class="cd-btns">' +
       // (D141) a learner who finished: Keep practising, next to Start from the beginning (one tap to Practice)
@@ -3725,8 +3893,10 @@ function cardHtml(c, sc, b) {
   if (c.kind === "chapter" && c.optional) {
     // (Version 12, D51 point 3) Go deeper's own card: optional, no goal; Go on, or back to Mission complete
     const op = gl && gl.optional ? gl.optional.find((x) => x.scene === sc.id) : null;
-    // (counted as the top line counts it, "1 of 7", and timed as Mission complete's line times it)
-    const len = op && op.steps > 1 ? op.steps + " steps · about " + Math.max(1, Math.round(UI.minutes(op.from, op.to))) + " min" : "";
+    // (counted as the top line counts it, the steps after this card: D179, "Step 1 of 7"; timed as Mission
+    // complete's line times it. Its minutes stay until the owner asks: the opening plan's decision 3)
+    const nOpt = sc.beats.filter((x) => x && !x.card).length;
+    const len = op && nOpt > 1 ? nOpt + " steps · about " + Math.max(1, Math.round(UI.minutes(op.from, op.to))) + " min" : "";
     return (
       '<div class="cd-scroll">' +
       '<p class="cd-head"><span>' + esc(plain(c.header || "OPTIONAL")) + "</span></p>" +
@@ -3737,11 +3907,30 @@ function cardHtml(c, sc, b) {
       '<div class="cd-btns">' + btn("next", "Go on", true) + (UI.finalStep() ? btn("back", "Back to Mission complete", false) : "") + "</div>"
     );
   }
+  // (D180, the opening plan's E6 and section 5) a chapter card that asks the last chapter's questions (job.0) faces two
+  // ways, so it has two moments, in the order of time: first the look-back, while its check is neither done nor skipped
+  // (moment 1: the questions, one at a time, with the questions' mode under the first one's choices, and nothing between
+  // the learner and the question), then the chapter's start (moment 2). Next, Skip and the last question's "Go on to
+  // chapter 2" show moment 2 (33-check.js); nothing on moment 1 goes past it to the chapter's first step
+  if (c.kind === "chapter" && c.goal > 1 && UI.lookBackOpen && UI.lookBackOpen(sc, b)) {
+    const was = c.goal - 1;
+    return (
+      '<div class="cd-scroll is-look" data-moment="1">' +
+      '<p class="cd-head">' + ringGlyph(was) + '<i class="cd-tick">' + CHECK + "</i><span>CHAPTER " + was + " · LOOKING BACK</span></p>" +
+      (c.lookIntro ? '<p class="cd-youll cd-lookin">' + cardRich(c.lookIntro) + "</p>" : "") +
+      (UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
+      "</div>" +
+      // (on a look-up, the way back to the learner's place, as every chapter card has; no Go on: the question is the task)
+      (look && look.at ? '<div class="cd-btns">' + savePoint() + "</div>" : "")
+    );
+  }
   if (c.kind === "chapter") {
     const g = goals[c.goal - 1], prev = goals[c.goal - 2];
-    const len = g && g.card && g.reached ? g.steps + " steps · about " + aboutMin(UI.minutes(g.card.index + 1, g.reached.index)) + " min" : "";
+    // (D179, the opening plan's decision 3) "15 steps", no minutes: the figure was a fluent reader's, and a time
+    // that is wrong for the learner would make her feel slow; the steps give the chapter's size
+    const len = g && g.card && g.reached ? g.steps + " steps" : "";
     return (
-      '<div class="cd-scroll">' +
+      '<div class="cd-scroll"' + (c.goal > 1 && sc.beats[b] && sc.beats[b].lookBack ? ' data-moment="2"' : "") + ">" +
       '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span></p>" +
       // (D131) orientation at the boundary: what the last chapter did, in one line ("Last chapter:", the
       // card's `recap`), then the new chapter's title and its quest, then any check. It stands at every
@@ -3757,7 +3946,9 @@ function cardHtml(c, sc, b) {
       (c.youll ? '<p class="cd-youll">' + (D.questLabel && D.questLabel(c) ? '<b class="cd-quest' + (c.quest === true ? "" : " is-aside") + '">' + esc(D.questLabel(c)) + "</b> " : "") + cardRich(c.youll) + "</p>" : "") +
       (len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
       // (D102) chapter 1's card: the questions' mode, chosen before the first question (also under "?")
-      (c.goal === 1 ? '<div class="cd-setup">' + UI.modeSwitch("card") + "</div>" : "") +
+      // (D179, E7) where the step says: modeSwitch "card" draws it here; "check" under the card's first question's
+      // choices (33-check.js), where the choice first matters (the opening plan moves it to job.0's look-back)
+      (sc.beats[b] && sc.beats[b].modeSwitch === "card" ? '<div class="cd-setup">' + UI.modeSwitch("card") + "</div>" : "") +
       // (Version 8, D47) the closing chapter's Check yourself, under its lesson
       (UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
       "</div>" +
@@ -3816,9 +4007,14 @@ UI.refreshCard = function (sc, b) {
   const beat = sc.beats[b] || {};
   if (!beat.card) return;
   const sy = el.querySelector(".cd-scroll") ? el.querySelector(".cd-scroll").scrollTop : 0;
+  const was = el.querySelector('.cd-scroll[data-moment="1"]');
   el.innerHTML = '<div class="cd-in">' + cardHtml(beat.card, sc, b) + "</div>";
   const sc2 = el.querySelector(".cd-scroll");
-  if (sc2) sc2.scrollTop = sy;
+  // (D180) moment 1 gave way to moment 2: the chapter's start opens at its top, and the picture's queue builds from now
+  // (05-place.js o.lookedBackFor); Take it, back to moment 1, keeps the place in the questions
+  const moved = !!was !== !!el.querySelector('.cd-scroll[data-moment="1"]');
+  if (was && moved) UI.lookClosedAt = D.state.t;
+  if (sc2) sc2.scrollTop = moved ? 0 : sy;
 };
 // showCard(card, scene, step): put the step's card up, or take the last one down. Leaving the
 // mission card forwards flies its three goal lines into the rings (FLIP, about 600 ms; a fade
@@ -3843,6 +4039,7 @@ function showCard(c, sc, b, o) {
   if (el._key !== key || el.hidden) {
     el._key = key;
     UI.warmOpen = false;
+    UI.lookClosedAt = null; // (D180) a card entered: its picture plays with the step (o.lookedBackFor)
     el.dataset.kind = c.kind;
     // (D139) your own ticket's card has a chapter card's look
     el.className = "card k-" + c.kind + (c.kind === "ticket" ? " k-chapter" : "");
@@ -4101,14 +4298,22 @@ UI.frame = function () {
   // (D155) the move's done line gives way to the narration opened over it: on a short phone the
   // words of a long step reach down to the narration's room (path.2 at 390x690: the code card's
   // seven lines), and the chip showed through the narration's first lines. Less brings it back
+  // (D181) It gives way to the narration's first sentence too, More closed, where the two would cross: on a 390x690
+  // phone path.4's words (the headline's three lines, the caption, the entry's four lines each read out whole) reach
+  // down to it, and the done line, two lines once played, stood on the sentence that says what YAML and indentation
+  // are. The narration wins, as with More open; the objective's done sign says the move is done
   const dbox = document.querySelector("#choice .doit");
   if (dbox) {
     let under = false;
-    if (dbox.dataset.state === "done" && moreOpen) {
-      const all = $("note").querySelector(".n-all"), dn = dbox.querySelector(".dz-done");
-      if (all && dn && all.getClientRects().length && dn.getClientRects().length) {
-        const a = all.getBoundingClientRect(), c = dn.getBoundingClientRect();
-        under = c.bottom > a.top && c.top < a.bottom && c.right > a.left && c.left < a.right;
+    if (dbox.dataset.state === "done") {
+      const nt = $("note"), all = nt && (moreOpen ? nt.querySelector(".n-all") : nt.querySelector(".n-one") || nt), dn = dbox.querySelector(".dz-done");
+      if (all && dn && all.getClientRects().length && dn.getClientRects().length && getComputedStyle(all).visibility !== "hidden") {
+        // (D181) More closed: the first sentence's own lines, not the box it sits in (its leading reached 2px over a done
+        // line that stood clear, merge.1 at 390x690); More open: the opened narration's box, as D155 had it
+        const rg = document.createRange();
+        rg.selectNodeContents(all);
+        const c = dn.getBoundingClientRect(), boxes = moreOpen ? [all.getBoundingClientRect()] : [...rg.getClientRects()];
+        under = boxes.some((a) => a.width > 0 && c.bottom > a.top && c.top < a.bottom && c.right > a.left && c.left < a.right);
       }
     }
     if (dbox.classList.contains("under-note") !== under) dbox.classList.toggle("under-note", under);
@@ -4140,15 +4345,20 @@ UI.frame = function () {
   const next = $("b-next");
   // (D108) nor while a sheet's questions wait: the sheet asks for the viewer, not Next
   const ready = !!next && sc.act !== "detail" && S.p >= 1 && S.delay <= 0 && !D.waiting() && !cardKind() && !PEEK.open && !UI.atEnd() && !next.disabled && !UI.touring && !(UI.checkWaits && UI.checkWaits());
+  // (D179, the opening plan's E3) and says its word "Next" beside the arrow whenever it is ready, at every size (it
+  // was once, after 20 s idle, on a phone). The word keeps its room while it is unseen, so nothing moves when it shows
   if (ready !== UI._ready) {
     UI._ready = ready;
     next.classList.toggle("ready", ready);
+    next.classList.toggle("say", ready && next.dataset.end !== "1");
   }
-  // the shy viewer's nudge: the word "Next" beside the arrow, once, after 20 s idle on a phone
-  if (next && ready && !UI._saidNext && isPhone() && S.idleT >= 20 && next.dataset.end !== "1") {
-    UI._saidNext = true;
-    if (!next.querySelector(".nx-say")) next.insertAdjacentHTML("afterbegin", '<span class="nx-say">Next</span>');
-    next.classList.add("say");
+  // (D179, E2) the step says it is done: once it is learned (played to its end, its move made, its question
+  // answered: the deck's own "learned", D80), the objective's diamond becomes a tick in the pass green and its label
+  // reads Done; its words stay. A still picture at the step's end is done as the learner would see it
+  const obj = $("objective");
+  if (obj) {
+    const done = !!b && !b.card && sc.act !== "detail" && S.p >= 1 && S.delay <= 0 && !D.waiting() && (S.still || !!(S.learned && S.learned[keyOf()]));
+    if (obj.classList.contains("is-done") !== done) objectiveDone(obj, done);
   }
   if (!UI.touring) coachMark(b);
   if (UI.tour) UI.tour.frame(); // (D90) the first-visit tour
@@ -4157,7 +4367,14 @@ UI.frame = function () {
   // (D111) a question's card keeps to its room as the screen above it settles (its rows, the fonts)
   if (b && b.predict && sc.act !== "detail") UI.fitChoice();
 };
-// any input: the coach mark goes (and is remembered), and so does the word "Next"
+// (D179, E2) the objective's label and mark: "Objective" and the blue diamond, or "Done" and the pass-green tick. Both
+// words stand in one cell (style.css), so the label keeps the width of the longer and the line never rewraps: on a
+// 400px phone an objective near its 48 characters took two rows beside "Objective" and one beside "Done", and
+// everything under it moved up
+function objectiveDone(obj, done) {
+  obj.classList.toggle("is-done", done);
+}
+// any input: the coach mark goes (and is remembered). (D179) The word "Next" stays while Next is ready
 UI.poked = function () {
   if (UI._coachOn) {
     UI._coachOn = false;
@@ -4166,38 +4383,63 @@ UI.poked = function () {
     D.state.tips.coach = true;
     if (D.store) D.store.save("tips");
   }
-  const next = $("b-next");
-  if (next && next.classList.contains("say")) next.classList.remove("say");
 };
-// the one-time coach mark: "Tap a ⊕ name to see what it is.", by the step's coach label once the
-// step has finished. It keeps off the words, the screen and the controls.
+// the one-time coach mark, by the step's coach ⊕ once the step has finished: "⊕ marks an optional extra. Tap one
+// to read more, or go on." (D179, the opening plan's E8: the legend left the mission card for the first ⊕ she meets,
+// where it means something). It keeps off the words, the screen's lines and the controls.
+// (D179) Its ⊕ is a page label (its key) or a cell of a screen ("cell.<id>", path.4's preview row): a cell's coach
+// stands under or over the cell's row where those are clear, else under or over the whole screen, pointing at the ⊕
+function coachAnchor(b) {
+  const key = b && b.coach;
+  if (!key || !D.kit) return null;
+  if (/^cell\./.test(key)) {
+    const st = D.kit._exploreState ? D.kit._exploreState({ [key]: 1 })[0] : null;
+    if (!st || !st.shown || !st.el) return null;
+    const P = (D.kit._allPanels ? D.kit._allPanels() : []).find((x) => x.el && x.el.contains(st.el));
+    return { el: st.el, glyph: st.el.querySelector(".pp-x"), panel: P ? P.el : null };
+  }
+  const L = D.kit.labelByKey(key);
+  const on = !!L && L._shown === true && !L._hid && L.el.classList.contains("has-x") && !(D.world && D.world.flying && D.world.flying());
+  return on ? { el: L.el, glyph: L.el.querySelector(".l2d-x"), panel: null } : null;
+}
 function coachMark(b) {
   const c = $("coach");
   if (!c) return;
   const S = D.state;
-  const L = b && b.coach && !S.tips.coach && S.p >= 1 && S.delay <= 0 && !PEEK.open && D.kit ? D.kit.labelByKey(b.coach) : null;
-  const on = !!L && L._shown === true && !L._hid && L.el.classList.contains("has-x") && !(D.world && D.world.flying && D.world.flying());
-  if (!on) {
+  const A = b && b.coach && !S.tips.coach && S.p >= 1 && S.delay <= 0 && !PEEK.open ? coachAnchor(b) : null;
+  if (!A) {
     if (!c.hidden) c.hidden = true;
     UI._coachOn = false;
     return;
   }
   if (c.hidden) c.hidden = false;
   UI._coachOn = true;
-  const lr = L.el.getBoundingClientRect(), cw = c.offsetWidth, ch = c.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
-  const avoid = UI.rects().filter((u) => ["headline", "caption", "note", "controls", "screen", "board", "choice", "strip", "top"].includes(u.kind));
-  const g = L.el.querySelector(".l2d-x");
-  const gx = g ? g.getBoundingClientRect().left + 7 : lr.right - 8;
+  const lr = A.el.getBoundingClientRect(), cw = c.offsetWidth, ch = c.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+  // (D179) the narration by the words it shows: with More closed, its first sentence (as UI.fitChoice reads it).
+  // Its whole room (D79) stood 100px above that sentence on a 390x690 phone, so no place was clear and the mark fell
+  // back onto the pull request's review row; any input, More's tap too, takes the mark away
+  const notes = $("notes"), note = $("note");
+  const one = notes && note && notes.classList.contains("has-more") && !notes.classList.contains("more-open") ? note.querySelector(".n-one") : null;
+  const oneR = one ? one.getBoundingClientRect() : null;
+  const avoid = UI.rects()
+    .filter((u) => ["headline", "caption", "note", "controls", "screen", "board", "choice", "strip", "top"].includes(u.kind))
+    .map((u) => (u.kind === "note" && oneR && oneR.height > 1 ? Object.assign({}, u, { lines: [{ l: oneR.left, t: oneR.top, r: oneR.right, b: oneR.bottom }] }) : u));
+  const gr = A.glyph ? A.glyph.getBoundingClientRect() : null;
+  const gx = gr ? gr.left + gr.width / 2 : lr.right - 8;
   const place = (top) => {
     const l = Math.max(16, Math.min(vw - 16 - cw, gx - cw / 2));
     return { l, t: top, r: l + cw, b: top + ch };
   };
-  const tries = [place(lr.bottom + 12), place(lr.top - 12 - ch)];
+  const pr = A.panel ? A.panel.getBoundingClientRect() : null;
+  // (D181) last, under the screen with a smaller gap, the arrow at its edge: on a 390x690 phone path.9's pull request,
+  // each row read out whole, ends 59px over the narration's box, and the mark (54px) fell back onto the review row
+  const tries = [place(lr.bottom + 12), place(lr.top - 12 - ch)].concat(pr ? [place(pr.bottom + 12), place(pr.top - 12 - ch), place(pr.bottom + 4)] : []);
   const clear = (r) => r.t >= 8 && r.b <= vh - 8 && !avoid.some((u) => u.lines.some((q) => q.l < r.r && q.r > r.l && q.t < r.b && q.b > r.t));
   const best = tries.find(clear) || tries[0];
-  c.dataset.side = best === tries[1] ? "above" : "below";
+  const k = tries.indexOf(best);
+  c.dataset.side = k === 1 || k === 3 ? "above" : "below";
   c.style.transform = "translate(" + Math.round(best.l) + "px," + Math.round(best.t) + "px)";
-  c.style.setProperty("--ax", Math.round(gx - best.l) + "px");
+  c.style.setProperty("--ax", Math.round(Math.max(14, Math.min(cw - 14, gx - best.l))) + "px");
 }
 
 // ---- for tools/audit.mjs and tools/walk.mjs: the interactive pieces as they stand now ----
@@ -4229,6 +4471,13 @@ UI.auditUI = function () {
       buttons: [...card.querySelectorAll(".cd-btns button")].map((x) => ({ text: x.textContent.trim(), rect: box(x) })),
       texts: texts(card, ".cd-head span, .cd-head, .cd-title, .cd-row, .cd-lead, .cd-goals li span, .cd-how, .cd-done span, .cd-lastch span, .cd-youll, .cd-len, .cd-last, .cd-lasttime, .cd-save, .cd-btns button"),
       save: ((card.querySelector(".cd-save") || {}).textContent || "").trim(),
+      // (D179, the opening plan 1.5) a look-back's question: its ask and its choices in the card's view without scrolling
+      lookBack: !!(b && b.lookBack && card.querySelector(".ck .ck-q")),
+      askInView: (() => {
+        const sv = scroll ? scroll.getBoundingClientRect() : inner ? inner.getBoundingClientRect() : null, q = card.querySelector(".ck .ck-q"), o = card.querySelector(".ck .ck-opts");
+        const seen = (el) => { if (!el || !sv) return false; const r = el.getBoundingClientRect(); return r.top >= sv.top - 1 && r.bottom <= sv.bottom + 1; };
+        return seen(q) && seen(o);
+      })(),
       lastTime: ((card.querySelector(".cd-lasttime") || {}).textContent || "").trim(),
       above: Math.round(Math.max(top.bottom, strip ? strip.b : 0)),
     };

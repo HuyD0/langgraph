@@ -58,18 +58,21 @@ function buildStops() {
       ? "Your change travels through three places: GitHub, then Spacelift, then Databricks. This bar lights up the place each step is in. At the end, you take a ticket through them yourself."
       : "Your change travels through three places: GitHub, then Spacelift, then Databricks. The picture shows each one as you get there. At the end, you take a ticket through them yourself.",
   });
-  if (shown($("objective"))) out.push({ id: "objective", target: () => rectOf($("objective")), words: "This line says what the step is for. Read it first if you lose your place." });
+  // (D180, the opening plan's E9 and 6.3) the objective's job, and its done sign (E2: its label reads DONE, with a tick)
+  if (shown($("objective"))) out.push({ id: "objective", target: () => rectOf($("objective")), words: "This line says what to do or watch for. When the step is done, it says Done." });
   if (document.body.classList.contains("no-notes") && $("b-notes")) out.push({ id: "notes", target: () => rectOf($("b-notes")), words: "The narration is off. Tap this button to turn it back on." });
   else if (shown($("notes")))
     out.push({
       id: "notes",
       target: () => rectOf($("notes")),
-      words: $("notes").classList.contains("has-more") ? "The narration explains the step. Tap More to read the rest, and Less to fold it away." : "The narration explains the step. Some steps have More to tap for the rest.",
+      // (D180, the opening plan 6.3) the narration's one job in the opening: its first sentence says each new word in plain
+      // words (the plan's 1.2). With no More on the step (path.1, where the tour opens), the line says no more than that
+      words: $("notes").classList.contains("has-more") ? "The narration says what each new word means. Tap More for the rest, and Less to fold it away." : "The narration says what each new word means.",
     });
   if ($("b-prev") && $("b-next")) out.push({ id: "nav", target: () => union(rectOf($("b-prev")), rectOf($("b-next"))), words: "The blue arrow goes to the next step, and the arrow beside it goes back. The deck never moves on by itself." });
   // (D141) Practice, beside the book: where it lives, and its mark, in one line
   if ($("b-practice") && shown($("b-practice"))) out.push({ id: "practice", target: () => rectOf($("b-practice")), words: "Practice lives here: a place to try what the story taught, yourself. A dot on it means something new has opened." });
-  if ($("b-terms") && shown($("b-terms"))) out.push({ id: "book", target: () => rectOf($("b-terms")), words: "The book explains the four tools and every new word." }); // (D132) no repo map named: the tour plays at chapter 1's card, before any repo is; path.5 plants the page. (D141) Training is Practice's now
+  if ($("b-terms") && shown($("b-terms"))) out.push({ id: "book", target: () => rectOf($("b-terms")), words: "The book explains the four tools and every new word." }); // (D132) no repo map named: the tour plays at chapter 1's card, before any repo is; path.12 plants the page (D180). (D141) Training is Practice's now
   if ($("b-help")) out.push({ id: "help", target: () => rectOf($("b-help")), words: "Stuck? Tap ? to see what every colour and button means, or to take this tour again." });
   return out;
 }

@@ -46,8 +46,11 @@
     rich(s).replace(/<code>([^<]*)<\/code>/g, (m, t) => "<code>" + t.replace(/\//g, "/<wbr>").replace(/([A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+)+)/g, '<span class="ck-nw">$1</span>') + "</code>");
   // (D105) a line of a plan, a log or a file, as the screens show it: only the mark is coloured
   // (+ add, - destroy, ~ change, -/+ replace, -> becomes); the rest keeps the normal ink
+  // (D175) a line `terraform init` prints ("- Installing databricks/databricks v1.141.0...") starts with a dash too: it
+  // is a list's bullet, not a destroy, so it keeps the normal ink (red means a mistake or a destroy, and nothing else)
+  const INIT_LINE = /^\s*- (?:Finding|Installing|Installed|Using|Reusing|Downloading) /;
   const tint = (t) =>
-    esc(t)
+    INIT_LINE.test(t) ? esc(t) : esc(t)
       .replace(/^(\s*)(-\/\+|[+~-])(?= )/, (m, s, k) => s + '<b class="pm ' + ({ "+": "add", "~": "chg" }[k] || "del") + '">' + k + "</b>")
       .replace(/ -&gt; /g, ' <b class="pm chg">-&gt;</b> ');
   UI.tintLine = tint; // (D111) a step's own question shows its lines the same way (30-ui.js)
@@ -377,11 +380,14 @@
         })
         .join("");
       const last = nextLeft(ids, i) < 0;
+      // (D180, the opening plan's E6) a chapter card's look-back (job.0's moment 1): after the last why, the card's one
+      // primary button says where it goes, "Go on to chapter 2", and shows the chapter's start (moment 2)
+      const onward = last && every && bt.card && bt.card.kind === "chapter" ? "Go on to chapter " + bt.card.goal : "";
       after =
         '<p class="ck-why ' + (pick === c.answer ? "pass" : "fail") + '"><b>' + (pick === c.answer ? "Right." : "The answer: " + rich(c.options[c.answer]) + ".") + "</b> " + rich(c.why) + "</p>" +
         // (D77) Next comes straight after the why, before the replay links: under them it fell below
         // the card's fold on a phone and had to be scrolled to
-        '<p class="ck-go"><button type="button" class="ck-next" data-ck="next">' + (last ? "Done" : "Next question ›") + "</button></p>" +
+        '<p class="ck-go"><button type="button" class="ck-next' + (onward ? " primary" : "") + '" data-ck="next">' + (onward || (last ? "Done" : "Next question ›")) + "</button></p>" +
         (links || termBtn ? '<p class="ck-links"><span class="ck-again">Look again:</span>' + links + termBtn + "</p>" : "");
     }
     return (
@@ -406,6 +412,10 @@
       (after ? '<div class="ck-fb">' + after + "</div>" : "") +
       (c.src && c.spot && !c.ctx ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
       (c.spot ? '<div class="ck-code"><ol class="ck-opts ck-spot">' + opts + "</ol></div>" : '<ol class="ck-opts' + (stacked(c) ? " ck-stack" : "") + (c.sub ? " ck-subs" : "") + '">' + opts + "</ol>") +
+      // (D179, the opening plan's E7) the questions' mode under the first question's choices, at every size, on a card
+      // whose step says so (modeSwitch: "check"): where the choice first matters, never between the learner and the
+      // question. The same switch as under "?"
+      (i === 0 && bt && bt.modeSwitch === "check" && UI.modeSwitch ? '<div class="ck-mode">' + UI.modeSwitch("check") + "</div>" : "") +
       "</div>"
     );
   }
@@ -468,6 +478,14 @@
     if (CK.miss) for (const id of idsOfKey(key)) delete CK.miss[id];
     delete CK.done[key];
     delete CK.pos[key];
+  };
+  // (D180, the opening plan's E6) a chapter card that asks the last chapter's questions (lookBack: job.0) has two moments:
+  // the look-back, while its check is neither done nor skipped, then the chapter's start (30-ui.js cardHtml). True while
+  // the look-back is open. Skip, the last question's "Go on to chapter 2", Next, Space, Right and a swipe (checkPending)
+  // all close it, keeping the answers given; Take it on the chapter's start opens it again on the questions left
+  UI.lookBackOpen = function (sc, b) {
+    const beat = beatOf(sc, b);
+    return !!(beat && beat.card && beat.card.kind === "chapter" && beat.lookBack === true && idsOf(beat).length && !finished(keyOf(sc, b)));
   };
   UI.checkForCard = function (c, sc, b) {
     // (D139) your own ticket's card: Trace the change's line, its opening task (no check of its own)
@@ -965,9 +983,12 @@
     const sc = D.current(), b = D.state.beat;
     if (CK.replayFrom && !(CK.replayFrom.id === sc.id && CK.replayFrom.beat === b)) return UI.checkReturn();
     if (UI.checkPending()) {
+      const look = UI.lookBackOpen(sc, b);
       CK.done[keyOf(sc, b)] = true;
       save();
       redraw();
+      // (D180) from the look-back, the keyboard goes to the chapter's start's Go on (the question it was on is gone)
+      if (look) focusWayOn(keyOf(sc, b));
       return true;
     }
     const st = sheetStep();
@@ -1002,10 +1023,11 @@
   };
   // the final card's block still waits (Next goes past it, not to Start again); (Version 12) so does
   // a story step's with a recap (Go deeper's last): Next goes past it to the recap row
+  // (D180) and a chapter card's look-back (job.0's moment 1): Next shows the chapter's start, never the next step
   UI.checkPending = function () {
     const sc = D.current(), b = D.state.beat, beat = beatOf(sc, b);
     if (!(beat && idsOf(beat).length && !finished(keyOf(sc, b)))) return false;
-    return !!((beat.card && beat.card.kind === "final") || (!beat.card && beat.recap));
+    return !!((beat.card && beat.card.kind === "final") || (!beat.card && beat.recap) || UI.lookBackOpen(sc, b));
   };
   // (D104) a chapter card whose check nobody has touched (no pick, no miss, not skipped): the first
   // Space, Enter or Right brings its first question into view and gives it the keyboard, once a

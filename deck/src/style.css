@@ -160,6 +160,9 @@ body.mode-detail #labels { display: none; }
 .zchip { display: inline-flex; align-items: center; gap: 6px; }
 .zchip svg { width: 16px; height: 16px; flex: none; }
 .zchip b { font-weight: inherit; }
+/* (D181) where the top line has no room for it beside the count and the stop's name (30-ui.js UI.fitTop), the zone's
+   name gives way; its mark stays */
+#eyebrow.tight .zchip b { display: none; }
 body.mode-detail #act { color: var(--accent); }
 #where:empty { display: none; }
 /* how far along the path this step is: "7 / 30" */
@@ -212,6 +215,11 @@ body.mode-detail #act { color: var(--accent); }
 @media (max-width: 1499px) { #path3 li .p3w { display: none; } }
 @media (max-width: 1199px) { #path3 li:not(.on) b { display: none; } #path3 li { padding-right: 7px; } #path3 li.on { padding-right: 12px; } }
 @media (max-width: 1009px) { #path3 { display: none; } }
+/* (D181) the route bar keeps its words' width: with chapter 1's sixteen pips the top line's left part grew, and the bar,
+   shrunk below its words, ran "Databricks" under the rail's stop at 1366 wide. The left part wraps instead (its pips
+   on a second row, as chapter 2's already did). From 1200px, where every stop is named; below, only the lit stop is,
+   and the bar gives way as before (at 1024 wide it would push the rail off the screen) */
+@media (min-width: 1200px) { #path3 { flex-shrink: 0; } }
 #rail { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 2px; pointer-events: auto; transition: opacity 0.4s; }
 #rail button {
   all: unset; cursor: pointer; display: flex; align-items: center; gap: 6px; padding: 8px 6px; border-radius: 8px;
@@ -255,6 +263,18 @@ body.mode-detail #act { color: var(--accent); }
 #objective .ob-l::before { content: ""; position: absolute; left: 0; top: 50%; width: 6px; height: 6px; margin-top: -4px; transform: rotate(45deg); background: var(--accent); box-shadow: 0 0 8px rgba(91, 140, 255, 0.7); }
 #objective .ob-t { min-width: 0; }
 #objective code { font: 600 1em/1 var(--mono); color: inherit; }
+/* (D179, E2) the step is done: the diamond becomes a tick in the pass green and the label reads DONE; the words stay.
+   Both words share one cell, so the label is as wide as OBJECTIVE either way and the line never rewraps */
+#objective .ob-l { display: inline-grid; }
+#objective .ob-l > span { grid-area: 1 / 1; }
+#objective .ob-d, #objective.is-done .ob-a { visibility: hidden; }
+#objective.is-done .ob-d { visibility: visible; }
+#objective.is-done .ob-l { color: var(--pass); }
+#objective.is-done .ob-l::before {
+  width: 9px; height: 7px; margin-top: -5px; transform: none; box-shadow: none; background: var(--pass);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 9'%3E%3Cpath d='M1 4.6l3.2 3.1L11 1' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 9'%3E%3Cpath d='M1 4.6l3.2 3.1L11 1' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 @media (max-width: 760px) { #objective { gap: 8px; font-size: 14px; } }
 /* a part's opening line, over the first step of each part (ROUND8-OVERVIEW section 2) */
 #part { margin: 0 0 -6px; font: 600 var(--t-eyebrow)/1.4 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--track-ink); }
@@ -636,6 +656,16 @@ body.bare #controls, body.bare #rail { display: none; }
 .sr-row.now, .sr-row.new, .sr-note.now, .sr-note.new { background: rgba(52, 216, 196, 0.08); border-radius: 6px; }
 .sr-row dt .term-new, .sr-note .term-new { vertical-align: 1px; }
 #terms .codex-run.lit, #terms .sr-row.lit, #terms .sr-note.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+/* (D175) How Terraform makes a change: the Spacelift page's rows (sr-row), and under the HCL row the block itself, in a
+   word's code region (sideways scroll, no wrap), with what each part of it is under it: the part in the structure teal,
+   then its plain words */
+#terms .codex-tf.lit { animation: term-lit 1.6s ease-out 1; border-radius: 8px; }
+.tf-row .tw-src { margin-top: 8px; }
+.tf-code .ck-ctx span.dim { color: var(--muted); }
+.tf-read { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.tf-read li { font: 400 14px/1.45 var(--body); color: var(--fg); padding-left: 1.2em; text-indent: -1.2em; overflow-wrap: anywhere; }
+.tf-read li > code:first-child { font: 600 13px/1.45 var(--mono); color: var(--track-ink); margin-right: 4px; }
+.tf-read code { white-space: nowrap; }
 /* (D160) a tool card's kind, under its name */
 .tool-card .tc-kind { margin: -2px 0 8px; font: 500 14px/1.4 var(--body); color: var(--fg); }
 /* (D160) a Spacelift word's two links, side by side, each with its own 44px tap area: when they wrap, the row gap
@@ -1351,6 +1381,12 @@ body.still .sg-arc { animation: none; }
 .sc-cn .sc-lead { color: var(--fg); }
 .pp-check .sc-cn .sc-lead { font-family: var(--mono); font-weight: 600; }
 .pp-check .pill { margin-left: 8px; }
+/* (D179, E12) a check's plain reading, whole, on its own line under the check's name */
+.pp-check:has(> .sc-rgl) { flex-wrap: wrap; row-gap: 0; }
+/* (D180) border-box: the indent sits inside the row's width (a full-width gloss plus its indent ran 25px past the screen's edge) */
+.pp-check > .sc-rgl { flex: 1 0 100%; padding-left: 25px; box-sizing: border-box; min-width: 0; }
+/* (D179, E7) the questions' mode under a look-back's first question's choices */
+.ck-mode { margin-top: 12px; }
 .sc-cn.dim, .sc-ic.dim { color: var(--tool-muted); font-weight: 500; }
 .sc-req { display: inline-block; margin-left: 4px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; font: 600 11px/1.6 var(--mono); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); vertical-align: 1px; }
 /* output a tool printed, under the thing that printed it */
@@ -1640,6 +1676,16 @@ body[data-card="mission"] #count, body[data-card="mission"] #pips { display: non
   #card.k-mission .cd-how { font-size: 14px; line-height: 1.35; }
   #card.k-mission .cd-goals { gap: 3px; }
   #card.k-mission .cd-btns { padding: 8px 16px 14px; }
+  /* (D180, D181, the opening plan 2.2) a short phone (390x690): the card's gaps close, never its words, so the whole
+     card fits with no scrolling (it scrolled 34px with the plan's words) and the picture keeps its 150px under it */
+  @media (max-height: 720px) {
+    #card.k-mission .cd-scroll { gap: 4px; padding-top: 12px; }
+    #card.k-mission .cd-row, #card.k-mission .cd-goals li { line-height: 1.38; }
+    #card.k-mission .cd-lead { margin: 2px 0 -2px; }
+    #card.k-mission .cd-goals { gap: 1px; }
+    #card.k-mission .cd-how { margin: 0; }
+    #card.k-mission .cd-btns { padding: 6px 16px 10px; }
+  }
   /* a chapter card: a bottom sheet about 300px tall, above the controls; the step's picture plays above it */
   #card.k-chapter, #card.k-final { align-items: end; padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   #card.k-chapter .cd-in, #card.k-final .cd-in { width: 100%; border-radius: 16px; }
@@ -1801,9 +1847,30 @@ body.peeking #note { visibility: hidden; }
 #controls #b-next.ready { animation: nx-breathe 2s ease-in-out infinite; }
 @keyframes nx-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(91, 140, 255, 0); } 50% { box-shadow: 0 0 0 7px rgba(91, 140, 255, 0.34); } }
 @media (prefers-reduced-motion: reduce) { #controls #b-next.ready { animation: none; box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.45); } }
-#b-next .nx-say { display: none; font-weight: 600; }
-#b-next.say { padding: 0 12px 0 14px; }
-#b-next.say .nx-say { display: inline; }
+/* (D179, E3) the word "Next" beside the arrow whenever Next is ready, at every size. Its room is kept while it is
+   unseen, so the controls never move when it shows */
+#b-next .nx-say { flex: none; width: 2.4em; text-align: left; font-weight: 600; visibility: hidden; }
+#controls #b-next:not(.again) { padding: 0 12px 0 14px; }
+#b-next.say .nx-say { visibility: visible; }
+/* while the word is unseen the arrow stands in the middle of the kept room (an arrow at the right of an empty blue
+   space read as a button missing its label); it steps right as the word shows, inside the button only */
+/* (not onto a card, where the arrow stands in the middle at once, nor in a still picture, which caught it half-way) */
+body:not(.has-card):not(.still) #b-next:not(.again) > svg { transition: transform 0.25s ease; }
+#b-next:not(.again):not(.say) > svg { transform: translateX(calc(-0.5 * (2.4em + 8px))); }
+/* a phone: the seven controls leave Next room for its word or its arrow, not both (at 390 wide the arrow was squeezed
+   to nothing, and a waiting Next looked empty). The two share one cell: the arrow while Next waits, the word once it
+   is ready; the button is as wide either way */
+@media (max-width: 760px) {
+  #controls #b-next:not(.again) { display: inline-grid; place-items: center; }
+  #b-next:not(.again) > * { grid-area: 1 / 1; }
+  #b-next:not(.again) .nx-say { width: auto; text-align: center; }
+  #b-next:not(.again):not(.say) > svg { transform: none; }
+  #b-next.say:not(.again) > svg { visibility: hidden; }
+}
+/* a card has its own one primary button: Next is the arrow alone there (its word never shows on a card) */
+body.has-card #b-next .nx-say { display: none; }
+body.has-card #controls #b-next:not(.again) { padding: 0 11px; }
+body.has-card #b-next:not(.again) > svg { transform: none; }
 
 /* watch again: the small ↺ after the pips (wide screens) */
 #b-again { all: unset; box-sizing: border-box; display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -8px -6px -8px -4px; border-radius: 8px; cursor: pointer; pointer-events: auto; color: var(--muted); }
@@ -2026,6 +2093,9 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
   #card.k-chapter .cd-btns button.primary { flex: none; }
   .cd-lasttime { font-size: 14px; padding: 7px 10px; }
   #card .cd-btns button.cd-link { flex: none; }
+  /* (D179) the warm-up's two ways on share one row, as they did: "Pick up at step 4 of chapter 2" (the chapter's
+     count) wraps inside its 48px button instead of taking a row of its own from the question's room */
+  #card .cd-scroll.is-warm + .cd-btns button.primary { flex: 1 1 0; min-width: 0; text-align: center; }
   /* (Version 12 review) a phone's final card: each goal by its short name, so the score, the last
      line and the way into Go deeper all show unscrolled */
   #card.k-final .cd-learned { display: none; }
@@ -2756,3 +2826,8 @@ body.doit-wait #ladder, body.doit-wait #guard { display: none; } /* (D126) the l
   #card.k-chapter.k-ticket .cd-title { font-size: 30px; }
   #card.k-chapter.k-ticket .cd-youll { font-size: 14px; line-height: 1.42; }
 }
+/* (D180, the opening plan's E6) job.0's moment 1, the look-back: its head keeps one line on a 390px phone (the rule after
+   it gives way first), and the lines under it keep the chapter card's rhythm */
+#card.k-chapter .is-look .cd-head::after { flex: 1 1 24px; min-width: 0; max-width: 72px; }
+#card.k-chapter .is-look .cd-head span { white-space: nowrap; }
+#card.k-chapter .cd-lookin { margin-top: 10px; }

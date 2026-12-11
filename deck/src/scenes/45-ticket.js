@@ -368,7 +368,7 @@
         o.plan(U.seq(p, 0.04, 0.3), [["shared", "same"], ["analytics", "same"], ["spare", "empty"]], { add: "spare" });
         o.nameTag(p > 0.3 ? "dev-reports" : null, "spare", U.seq(p, 0.3, 0.4));
         if (p > 0.3) o.units.spare.name("planned, not made");
-        o.screen.show(SCR.run({ kind: "Proposed run", title: TITLE, by: "push to your branch", state: "Finished", head: { by: false, pill: true }, buttons: null,
+        o.screen.show(SCR.run({ kind: "Proposed run", title: TITLE, by: "your pull request", state: "Finished", head: { by: false, pill: true }, buttons: null,
           plan: { source: "plan-practice-proposed", lines: [[20], [34], [62]], phone: [[34], [62]], hot: d ? 34 : undefined, band: "plain", ids: { 34: "plan-name" } },
           phone: ["head", "plan"] })).from("dev");
         shown(o, s, AT, "plan-name", after);

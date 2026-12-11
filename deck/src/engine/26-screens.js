@@ -211,7 +211,10 @@ const KINDS = {
     return '<span class="pp-tx">' + html + "</span>";
   },
   // the product's own small print (a pull request's "you merged 1 commit into main ..."): { row: "meta", t }
-  meta: (d) => '<span class="pp-tx">' + rich(d.t || "") + "</span>",
+  // (D179, E12) gloss: its plain reading after it, whole
+  // (D180) glossWait: the gloss keeps its room, unseen, until the line it reads out is true (path.10: "now in `main`" once
+  // merged), so the row never changes its height
+  meta: (d) => '<span class="pp-tx">' + rich(d.t || "") + (d.gloss ? ' <span class="pp-gloss"' + (d.glossWait ? ' style="visibility:hidden"' : "") + ">" + rich(String(d.gloss)) + "</span>" : "") + "</span>",
   // a run's states: { row: "track", chips: [{ t, done, lit, kind, phone }] }
   track: (d) => track(d),
   // a label and a control: { row: "field", label, value, mono, glyph: state, box: { on, id }, num: { t, off }, t, after }
@@ -240,14 +243,19 @@ const KINDS = {
     return (
       '<span class="sc-ic ' + (kind || "q") + (d.dim ? " dim" : "") + '" aria-hidden="true">' + icon + "</span>" +
       '<span class="sc-cn' + (d.dim ? " dim" : "") + '">' + (d.lead ? '<span class="sc-lead">' + esc(d.lead) + "</span> · " : "") + nobreak(esc(d.name || "")) + (d.sub ? ' <span class="sc-by">' + esc(d.sub) + "</span>" : "") + (d.required ? ' <span class="sc-req">Required</span>' : "") + "</span>" +
-      pill({ t: st, kind })
+      pill({ t: st, kind }) +
+      // (D179, the opening plan E12) the check's plain reading, whole, on a line of its own under it
+      (d.gloss ? '<span class="pp-gloss sc-rgl">' + rich(String(d.gloss)) + "</span>" : "")
     );
   },
   // output a tool printed, one line: { row: "out", t, tone: "fail" | "dim", chars }
+  // (D179, the opening plan E11) gloss: its plain reading beside it, whole (glossWait: its room kept, unseen, until
+  // the line is printed); the gloss is the deck's words, in the gloss's own ink, never the output's tone
   out: (d) => {
     const t = String(d.t || "");
     const n = d.chars == null ? t.length : Math.max(0, Math.min(t.length, Math.round(d.chars)));
-    return '<span class="pp-tx' + (d.tone ? " sc-" + d.tone : "") + '">' + (esc(t.slice(0, n)) || "​") + (n < t.length ? '<span class="pp-ghost">' + esc(t.slice(n)) + "</span>" : "") + "</span>";
+    return '<span class="pp-tx' + (d.tone ? " sc-" + d.tone : "") + '">' + (esc(t.slice(0, n)) || "​") + (n < t.length ? '<span class="pp-ghost">' + esc(t.slice(n)) + "</span>" : "") +
+      (d.gloss ? ' <span class="pp-gloss"' + (d.glossWait || n < t.length ? ' style="visibility:hidden"' : "") + ">" + rich(String(d.gloss)) + "</span>" : "") + "</span>";
   },
   // a run in a stack's list: { row: "run", title, by, state, kind, delta: [add, change, destroy], blockedBy, none }
   run: (d) =>
@@ -609,8 +617,15 @@ SC.ticket = function (o) {
 //            "analytics"), on the line once it is wholly shown (wide and phone)
 //   title, titlePhone   the title bar's words (path.2: "config repo · dev's file"; a wide screen
 //            may add the path)
+//   (D179, the opening plan E10)
+//   branchLine  false: the file list leaves out its "⎇ branch" row (before a branch is taught)
+//   tree     a list of the step's own rows for the file list: [{ t, in, gloss, dim, id }] (in: the indent in
+//            characters). With code: false the list stands alone (path.2a: where the entry goes): each row is drawn
+//            as a line, its gloss read out beside it at every size, whole; a dim row has none. A phone shows the
+//            rows that have a gloss (or those whose words `phone` lists)
 SC.editor = function (o) {
   o = o || {};
+  if (o.code === false) return treeAlone(o);
   const key = keyOf(o.source || W.file);
   const isDev = key === W.file || key === W.before || /config-repo\/environments\/dev\/platform-team\/warehouses\.yml$/.test(key);
   // (Version 8, ROUND8.md D46; D62) the team's warehouses file is block-style YAML, as the real one:
@@ -661,6 +676,9 @@ SC.editor = function (o) {
       }
     } else if (o.caret && l.no === last) d.caret = true;
     if (o.gloss && o.gloss[l.no]) d.gloss = o.gloss[l.no];
+    // (D180) a gloss on a line not yet wholly typed keeps its room, unseen, so the screen never grows as the line types in
+    // (path.4: the entry's three lines and their readings)
+    if (d.gloss && d.chars != null && d.chars < l.t.length) d.glossWait = true;
     if (o.mistake === l.no) d.mistake = true;
     if (o.hot === l.no) d.hot = "plain";
     d.id = "line-" + l.no;
@@ -718,7 +736,8 @@ SC.editor = function (o) {
   }
   // wide: the repo's file list beside the code
   let tree;
-  if (isDev && !f.copy) {
+  if (Array.isArray(o.tree)) tree = o.tree.map((r) => ({ t: r.t, in: r.in || 0, dim: r.dim || undefined, sel: r.sel || undefined, head: r.head || undefined }));
+  else if (isDev && !f.copy) {
     tree = [
       { t: W.repo, head: true },
       { t: "⎇ " + branch, dim: true },
@@ -743,6 +762,8 @@ SC.editor = function (o) {
     if (f.folder) tree.push({ t: f.folder + "/" });
     for (const p of sib.slice(from, from + 5)) tree.push({ t: p.slice(p.lastIndexOf("/") + 1), in: f.folder ? 2 : 0, sel: p === f.inside, m: p === f.inside && typed.length ? "M" : "" });
   } else tree = [];
+  // (D179, E10) no branch row before a branch is taught
+  if (o.branchLine === false) tree = tree.filter((r) => !/^⎇ /.test(String(r.t || "")));
   // (D173) say: the deck's own words straight under the code (before another file's lines), at every size, lit in
   // turn as the docs' numbered rows are (job.8: what a version's number says and what line 131 asks for; job.10: the
   // line's plain reading): [{ t, id, hot, dim, wait, rows, phone }]. wait keeps a row's room until it shows, so a
@@ -836,6 +857,22 @@ SC.editor = function (o) {
   return done({ zone: null, title, titlePhone, clock: o.clock || "", lines: wide, phone, strip: code.filter((d) => d.no != null).slice(-1).concat(footRow ? [footRow] : []) });
 };
 
+// (D179, the opening plan E10) the editor's file list alone, read out row by row (path.2a: the config repo's files for
+// dev, before the entry is written): { tree: [{ t, in, gloss, dim, id }], title, titlePhone, phone: [row words] }.
+// Each row is a line: its name at its indent, its gloss beside it, whole, at every size (a phone wraps it to two
+// rows). A phone shows the rows with a gloss, or the rows whose words `phone` lists. No code, no branch row
+function treeAlone(o) {
+  const rows = (Array.isArray(o.tree) ? o.tree : []).filter((r) => r && r.t).map((r, i) => {
+    const d = { t: " ".repeat(Math.max(0, r.in || 0)) + r.t, dim: r.dim || undefined, id: r.id || "tree-" + i, _part: "tree", _words: r.t };
+    if (r.gloss && !r.dim) d.gloss = r.gloss;
+    return d;
+  });
+  const want = Array.isArray(o.phone) ? o.phone : null;
+  const phone = rows.filter((r) => (want ? want.indexOf(r._words) >= 0 : !!r.gloss)).map((r) => Object.assign({}, r));
+  for (const r of rows.concat(phone)) delete r._words;
+  return done({ zone: null, title: o.title || "editor · " + W.repo, titlePhone: o.titlePhone, clock: o.clock || "", lines: rows, phone });
+}
+
 // The editor: the diff (GROUNDED 3.2). The diff is worked out from the two files, as `diff -u`
 // prints it (three lines of context).
 //   { variant: "add" | "typo" | "rename", before, after, typed: true, mistake: "+" | "-" | null, hot }
@@ -882,6 +919,11 @@ SC.diff = function (o) {
 //            name before it (D153: path.4's, a step before a stack is taught)
 //   Part names for `phone`: title, meta, path, del, diff, check, out, spacelift, review, merge.
 //   (Version 7)
+//   (D179, the opening plan E12)
+//   glosses  { meta, check, spacelift }: the row's plain reading, whole, at every size the row shows (GitHub's line
+//            under the title, the config check, the preview), as the editor's lines have theirs. (D180) metaWait: true keeps
+//            GitHub's line's gloss unseen, its room kept, until it is true (path.10's "now in `main`", once merged)
+//   spacelift.lead  false: no stack's name before "Spacelift: preview" (before a stack is taught: path.4a, path.4b)
 //   open     "wait" | "pressed": the pull request is not opened yet (path.3's move): the title row
 //            holds the button "Open pull request" (id "open-pr", the deck's own words) in the
 //            badge's place, and every row under it keeps its room, unseen. Leave it out once the
@@ -890,6 +932,7 @@ SC.pullRequest = function (o) {
   o = o || {};
   const merged = o.merge === "merged" || o.state === "Merged";
   const state = merged ? "Merged" : o.state || "Open";
+  const GL = o.glosses && typeof o.glosses === "object" ? o.glosses : {};
   const repo = o.repo || W.repo, ownRepo = repo === W.repo;
   const rows = [];
   const pre = o.open === "wait" || o.open === "pressed";
@@ -900,7 +943,7 @@ SC.pullRequest = function (o) {
   // (Round 8 polish: the file list is left out; the diff row under it shows the line)
   const branch = o.branch || (ownRepo ? W.branch : null);
   if (o.meta !== false && branch)
-    rows.push({ row: "meta", t: "you " + (merged ? "merged" : "want to merge") + " 1 commit into `__DECK_BRANCH__` from `" + branch + "`", phone: false, _part: "meta" });
+    rows.push({ row: "meta", t: "you " + (merged ? "merged" : "want to merge") + " 1 commit into `__DECK_BRANCH__` from `" + branch + "`", phone: false, gloss: GL.meta || undefined, glossWait: (GL.meta && GL.metaWait) || undefined, _part: "meta" });
   let phoneDiff = null;
   if (o.diff && typeof o.diff === "object") {
     const df = o.diff, A = keyOf(df.before), B = keyOf(df.after);
@@ -929,7 +972,7 @@ SC.pullRequest = function (o) {
   checks.forEach((c, i) => {
     const st = c.state || "queued";
     const fin = st === "passed" || st === "failed";
-    rows.push({ row: "check", name: c.name || W.check, state: st, required: c.required || st === "failed", dim: c.dim, sep: i === 0, mistake: c.mistake, hot: c.hot, id: i ? "check-" + i : "check", _part: "check" });
+    rows.push({ row: "check", name: c.name || W.check, state: st, required: c.required || st === "failed", dim: c.dim, sep: i === 0, mistake: c.mistake, hot: c.hot, gloss: (i === 0 && GL.check) || undefined, id: i ? "check-" + i : "check", _part: "check" });
     if (c.out !== false) {
       // its output, under it: the room is kept until the check has finished
       const key = c.source || (st === "failed" ? "check-config-mistyped-key" : "check-config-pass");
@@ -938,7 +981,7 @@ SC.pullRequest = function (o) {
     }
   });
   const sp = o.spacelift === undefined ? (ownRepo ? { state: "No changes", dim: true } : null) : o.spacelift;
-  if (sp) rows.push({ row: "check", lead: W.stack, name: sp.name || "Spacelift: proposed run", state: sp.state || "No changes", dim: sp.dim, mistake: sp.mistake, hot: sp.hot, id: "spacelift", _part: "spacelift" });
+  if (sp) rows.push({ row: "check", lead: sp.lead === false ? undefined : W.stack, name: sp.name || "Spacelift: proposed run", state: sp.state || "No changes", dim: sp.dim, mistake: sp.mistake, hot: sp.hot, gloss: GL.spacelift || undefined, id: "spacelift", _part: "spacelift" });
   if (o.review !== null) {
     const r = o.review || "waiting";
     rows.push({ row: "who", who: o.reviewer || "a teammate", t: r === "reviewed" ? "" : "review", done: { t: r, kind: r === "reviewed" ? "pass" : "" }, sep: !checks.length && !sp ? true : undefined, id: "review", _part: "review" });
@@ -1033,6 +1076,14 @@ SC.checkOutput = function (o) {
 //     (D158) gloss: the deck's dim line straight under what it printed, wide only (path.3: what the check does and
 //     why, and its own word "layers" in words met by then; a phone says it in its sayPhone, the one row it has) }
 //   Ids the pointer can travel to: "cmd" (the command), "out" (what it printed), "also"
+//   (D179, the opening plan E11) glosses: { cmd, out, also }: each row's plain reading beside it, whole, at every size
+//     (a phone wraps it to two rows), shown once the row is: the command's, the OK line's and the misspelt line's.
+//     With glosses a phone shows the rows `phone` names, by part: "cmd", "out", "also-lead" (the `also` lead row) and
+//     "also". Default: the OK line, the lead and the misspelt line; the command's line is left out. The lead stays
+//     with the misspelt line: without it a phone showed "OK" and an "unknown key" line as if one run printed both.
+//     `say`, `sayPhone` and `gloss`
+//     are the old wide-only and phone-only rows: a phone's shorter wording is what clipped the rows (the opening plan
+//     1.5), so a screen with glosses takes none of them (the page reports the mix as an error, which the walk refuses)
 SC.localCheck = function (o) {
   o = o || {};
   const key = o.source || "check-config-pass";
@@ -1042,18 +1093,24 @@ SC.localCheck = function (o) {
   const shown = o.out !== false && typing >= 1;
   const out = (lines(key, [[2, 2]])[0] || { t: "" }).t;
   const raw = rawText(key), failed = raw.some((l) => /^\[exit code [1-9]\d*\]$/.test(l));
+  const G = o.glosses && typeof o.glosses === "object" ? o.glosses : null;
+  if (G && (o.say || o.sayPhone || o.gloss) && D.fail) D.fail("Deck.screens.localCheck", new Error("glosses with say, sayPhone or gloss: a phone's shorter wording is what clipped the rows; give each row its gloss"));
   const rows = [
     { t: cmd, typed: true, chars: typing >= 1 ? null : Math.round(2 + (cmd.length - 2) * typing), caret: (typing > 0 && typing < 1) || undefined, id: "cmd", _part: "cmd" },
     { row: "out", t: out, tone: failed ? "fail" : "", chars: shown ? null : 0, id: "out", _part: "out" },
   ];
+  if (G && G.cmd) Object.assign(rows[0], { gloss: G.cmd, glossWait: typing < 1 || undefined });
+  if (G && G.out) Object.assign(rows[1], { gloss: G.out, glossWait: !shown || undefined });
   if (o.gloss) rows.push({ row: "say", t: o.gloss, phone: false, wait: !shown || undefined, id: "gloss", _part: "gloss" });
   if (o.also) {
     const n = o.also.line || 2, al = (lines(o.also.source, [[n, n]])[0] || { t: "" }).t, i = o.also.from ? al.indexOf(o.also.from) : -1;
-    rows.push({ row: "say", t: o.also.lead || "", sep: true, phone: false, wait: !shown || undefined, _part: "also" });
-    rows.push({ row: "out", t: i > 0 ? "…" + al.slice(i) : al, tone: "dim", chars: shown ? null : 0, phone: false, id: "also", _part: "also" });
+    rows.push({ row: "say", t: o.also.lead || "", sep: true, phone: !!G, wait: !shown || undefined, _part: G ? "also-lead" : "also" });
+    rows.push({ row: "out", t: i > 0 ? "…" + al.slice(i) : al, tone: "dim", chars: shown ? null : 0, phone: !!G, id: "also", _part: "also", gloss: G && G.also ? G.also : undefined, glossWait: (G && G.also && !shown) || undefined });
   }
   for (const t of [].concat(o.say || [])) if (t) rows.push({ row: "say", t, phone: false, wait: !shown || undefined, _part: "say" });
-  const phone = pick(rows, ["cmd", "out"]).concat(o.sayPhone ? [{ row: "say", t: o.sayPhone, wait: !shown || undefined, _part: "say" }] : []);
+  const phone = G
+    ? pick(rows, Array.isArray(o.phone) ? o.phone : ["out", "also-lead", "also"])
+    : pick(rows, ["cmd", "out"]).concat(o.sayPhone ? [{ row: "say", t: o.sayPhone, wait: !shown || undefined, _part: "say" }] : []);
   return done({ zone: null, title: o.title || "your computer · the config check", titlePhone: o.titlePhone, clock: o.clock || "", lines: rows, phone });
 };
 
@@ -1716,6 +1773,8 @@ SC.places = function (o) {
 //   wide     dim cells a wide screen adds under the row's words, joined by " · "
 //   minRows  (D131) the row keeps the height of n rows of text (n may be a fraction): a docked
 //            card that follows or precedes a run on a phone keeps the run's height, so nothing moves
+//   phone    (D180) the rows a phone shows, by index ([2, 3]: path.11's folder and run rows), each whole, with the
+//            `say` lines under them that have phone: true; default every row. A phone shows fewer rows, never shorter words
 //   Ids the pointer can travel to: "row-0" ... (or the row's own id)
 SC.card = function (o) {
   o = o || {};
@@ -1724,10 +1783,11 @@ SC.card = function (o) {
   const n = o.n == null ? list.length : o.n;
   const wide = [], phone = [];
   const says = o.say || [];
+  const onPhone = (i) => !Array.isArray(o.phone) || o.phone.indexOf(i) >= 0;
   list.forEach((r, i) => {
     const row = { row: "cd", name: r.name, t: r.t, num: Array.isArray(o.numbers) ? o.numbers[i] : o.numbers ? i + 1 : undefined, dimmed: i >= n || undefined, hot: o.hot === i ? "plain" : undefined, mistake: o.mark === i || undefined, minRows: r.minRows || undefined, id: r.id || "row-" + i };
     wide.push(Object.assign({}, row, { wide: r.wide && r.wide.length ? r.wide : undefined }));
-    phone.push(row);
+    if (onPhone(i)) phone.push(row);
     for (const sy of says.filter((x) => x.after === i)) {
       const sr = { row: "say", t: sy.t, wait: i >= n || undefined };
       wide.push(sr);
