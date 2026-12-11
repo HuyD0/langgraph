@@ -1233,7 +1233,10 @@ for (const s of Deck.scenes) {
       if (!b.words) errors.push(`${where}: needs words (the headline)`);
       else if (b.words.length > 60 && !isStandIn(s)) warn("headline", `${where}: headline is ${b.words.length} characters; at most 60`);
       // (D179, the opening plan 1.5) 160, not 70: reasons were cut to fit 70. The caption is the step's why, in whole sentences
-      if (typeof b.caption === "string" && b.caption.length > 160 && !isStandIn(s)) warn("caption", `${where}: caption is ${b.caption.length} characters; at most 160`);
+      // (D182, the owner's decision 6 by inference) 180: where the headline uses a word whose meaning stood on the bottom
+      // line, read last on a desktop, that sentence moved up into the caption beside the why (path.3's is 172 characters).
+      // Four rows at 1366x860 and at 390 wide, as a 160-character caption already took
+      if (typeof b.caption === "string" && b.caption.length > 180 && !isStandIn(s)) warn("caption", `${where}: caption is ${b.caption.length} characters; at most 180`);
       if (typeof b.caption === "string" && !isStandIn(s) && !/[.?!]["')\]\u201d`]*$/.test(b.caption.trim())) warn("caption", `${where}: caption is the step's why, in whole sentences: it ends with a full stop`);
       // (D79) the objective line: what the learner is doing on this step, as a goal ("Add your team's
       // entry"). Every story step that is not a card has one, 48 characters at most, starting with a
@@ -2696,11 +2699,32 @@ if (typeof Deck.termList === "function" && !termProblems) {
 // chapter 1 is the plan's 15 steps, each within the cap
 const TWO_WORDS = new Set(["mission", "path"]);
 const OPENING_SPLIT = {};
+// (D182, the opening plan 1.4) a tool's name is a new word too, counted on the step whose own words (headline,
+// objective, caption, narration) first name it: D180 counted path.2's Terraform and Spacelift as none, so an edit
+// could have put two codex words beside them and the build said nothing. (The route bar names the three places on
+// every step: the plan counts the names where a sentence first says them)
+const TOOL_NAMES = ["GitHub", "Spacelift", "Terraform"];
+const toolsFirst = {};
+{
+  const met = new Set();
+  for (const s of story.filter((x) => !isStandIn(x)))
+    s.beats.forEach((b, i) => {
+      if (!b) return;
+      const said = [b.words, b.objective, b.caption, b.note].filter((t) => typeof t === "string").join(" ");
+      for (const t of TOOL_NAMES)
+        if (!met.has(t) && new RegExp("\\b" + t + "\\b").test(said)) {
+          met.add(t);
+          (toolsFirst[`${s.id}.${i}`] = toolsFirst[`${s.id}.${i}`] || []).push(t);
+        }
+    });
+}
 if (!arg("only", "")) {
   for (const s of story.filter((x) => !isStandIn(x)))
     s.beats.forEach((b, i) => {
       if (!b) return;
-      const where = `${s.id}.${i}`, words = b.term == null ? [] : [].concat(b.term).filter((t) => t && t.word).map((t) => t.word);
+      const where = `${s.id}.${i}`, codex = b.term == null ? [] : [].concat(b.term).filter((t) => t && t.word).map((t) => t.word);
+      // (D182) in the opening, the tools' names a step first says count with its codex words
+      const words = TWO_WORDS.has(s.id) ? codex.concat(toolsFirst[where] || []) : codex;
       if (TWO_WORDS.has(s.id)) {
         const pending = OPENING_SPLIT[where];
         if (words.length >= 3 && pending) warn("other", `${where}: teaches ${words.length} new words (${words.join(", ")}): at most two a step in the opening (D179); waiting: ${pending}`);

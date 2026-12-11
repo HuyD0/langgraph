@@ -1742,6 +1742,9 @@ body[data-card="mission"] #count, body[data-card="mission"] #pips { display: non
 #choice .doit[data-state="done"] .dz-done { display: flex; }
 /* (D155) under the opened narration (30-ui.js UI.frame): unseen, keeping its room, until Less */
 #choice .doit.under-note .dz-done { visibility: hidden; }
+/* (D182) and while a move waits, its chip wins: where the chip's words would cross the narration's sentence in sight
+   (path.4 at 390x690), the narration is unseen, keeping its room, until the move is made (30-ui.js UI.frame) */
+#notes.give-way #note { visibility: hidden; }
 /* (deck 7 fix) on a phone the chip and its done line sit on a solid panel, so the picture's threads
    never run through the words; the padding is there from the start (nothing moves), the panel only
    once there is something on it */
@@ -2198,6 +2201,10 @@ body.still #words.swap #headline { animation: none; }
      a little smaller and the rows a little closer, so the picture above keeps its 230px */
   #card.k-chapter .cd-scroll:has(.ck) { gap: 8px; }
   #card.k-chapter .cd-scroll:has(.ck) .cd-title { font-size: 30px; }
+  /* (D182) job.0's moment 1, the look-back, has no primary button: Next is a way on (to chapter 2's start, never past
+     it), so on a phone the card's scrim ends above the controls and they read whole. At 390x690 it ran over them, and
+     Back, Next and the rest stood dimmed under it */
+  #card.k-chapter:has(.is-look) { background: linear-gradient(180deg, rgba(3, 3, 8, 0) 38%, rgba(3, 3, 8, 0.88) 58%, rgba(3, 3, 8, 0.96) calc(100% - 68px - env(safe-area-inset-bottom, 0px)), rgba(3, 3, 8, 0.3) calc(100% - 58px - env(safe-area-inset-bottom, 0px))); }
 }
 /* a short wide window (a laptop): the title card with its check keeps to the window, unscrolled */
 @media (min-width: 761px) and (max-height: 800px) {

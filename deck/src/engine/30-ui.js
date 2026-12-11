@@ -4015,7 +4015,16 @@ UI.refreshCard = function (sc, b) {
   const moved = !!was !== !!el.querySelector('.cd-scroll[data-moment="1"]');
   if (was && moved) UI.lookClosedAt = D.state.t;
   if (sc2) sc2.scrollTop = moved ? 0 : sy;
+  // (D182) the dialog's name says which moment it shows ("Chapter 2" while it looked back on chapter 1), and a screen
+  // reader hears the chapter's start when it comes (#say still held the check's offer)
+  el.setAttribute("aria-label", cardLabel(beat.card, sc, b));
+  if (was && moved) UI.say("Chapter " + beat.card.goal + " starts: " + plain(beat.card.title || "") + ".");
 };
+// (D182) a card's name for a screen reader: job.0's moment 1 is the last chapter's look-back
+function cardLabel(c, sc, b) {
+  if (c.kind === "chapter" && c.goal > 1 && UI.lookBackOpen && UI.lookBackOpen(sc, b)) return "Chapter " + (c.goal - 1) + ", looking back";
+  return c.kind === "mission" ? "Your mission" : c.kind === "final" ? "Mission complete" : c.kind === "ticket" ? "A ticket of your own" : c.optional ? plain(c.title || "Optional") : "Chapter " + c.goal;
+}
 // showCard(card, scene, step): put the step's card up, or take the last one down. Leaving the
 // mission card forwards flies its three goal lines into the rings (FLIP, about 600 ms; a fade
 // under reduced motion), so the rings visibly are the goals.
@@ -4043,7 +4052,7 @@ function showCard(c, sc, b, o) {
     el.dataset.kind = c.kind;
     // (D139) your own ticket's card has a chapter card's look
     el.className = "card k-" + c.kind + (c.kind === "ticket" ? " k-chapter" : "");
-    el.setAttribute("aria-label", c.kind === "mission" ? "Your mission" : c.kind === "final" ? "Mission complete" : c.kind === "ticket" ? "A ticket of your own" : c.optional ? plain(c.title || "Optional") : "Chapter " + c.goal);
+    el.setAttribute("aria-label", cardLabel(c, sc, b));
     el.innerHTML = '<div class="cd-in">' + cardHtml(c, sc, b) + "</div>";
     el.hidden = false;
     if (!o.instant) restart(el.firstChild);
@@ -4303,6 +4312,23 @@ UI.frame = function () {
   // down to it, and the done line, two lines once played, stood on the sentence that says what YAML and indentation
   // are. The narration wins, as with More open; the objective's done sign says the move is done
   const dbox = document.querySelector("#choice .doit");
+  // (D182) and while the move waits for her, the chip wins: where its words would cross the narration's sentence in
+  // sight, the narration gives way until the move is made (then the done line gives way to it, above). On a 390x690 phone
+  // path.4's chip, "Your move: tap the new entry's line", stood under the narration's first sentence, three lines there,
+  // and what to do at the deck's first move could not be read. Nothing moves: the narration keeps its room, unseen
+  const notesEl = $("notes");
+  let give = false;
+  if (dbox && notesEl && dbox.dataset.state === "hold") {
+    const nt = $("note"), all = nt && (moreOpen ? nt.querySelector(".n-all") : nt.querySelector(".n-one") || nt);
+    const parts = [...dbox.querySelectorAll(".dz-say, .dz-skip")].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden").map((e) => e.getBoundingClientRect());
+    if (all && all.getClientRects().length && parts.length) {
+      const rg = document.createRange();
+      rg.selectNodeContents(all);
+      const boxes = moreOpen ? [all.getBoundingClientRect()] : [...rg.getClientRects()];
+      give = parts.some((c) => boxes.some((a) => a.width > 0 && c.bottom > a.top && c.top < a.bottom && c.right > a.left && c.left < a.right));
+    }
+  }
+  if (notesEl && notesEl.classList.contains("give-way") !== give) notesEl.classList.toggle("give-way", give);
   if (dbox) {
     let under = false;
     if (dbox.dataset.state === "done") {

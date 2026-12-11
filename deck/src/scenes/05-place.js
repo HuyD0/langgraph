@@ -1396,7 +1396,7 @@
     // (D177) which code, and what "each" is: "the same code" named none, and "Each is shown" pointed at qualities the
     // lead had not named. The entry line with its verb ("For an entry like your own:" had none)
     // ("the runbook and module repos": the page is planted at job.1, and a module is job.2's word)
-    // (D182) the two repos by their own words, as path.4 names them, so another word set names them too (220 characters at most)
+    // (D183) the two repos by their own words, as path.4 names them, so another word set names them too (220 characters at most)
     lead: "Every team's warehouses come from the same code in the __DECK_REPO_RUNBOOK_TITLE__ and __DECK_REPO_MODULE_TITLE__, so a change to it must be safe for all of them. A good change has six qualities, and chapter 2's `max_clusters` change shows each one.",
     entry: "An entry like your own needs them too: you consider its environment and cost, run the config check, read the plan, and know another pull request can undo it.",
     rows: [
