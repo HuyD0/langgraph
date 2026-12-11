@@ -1406,7 +1406,7 @@ function lookHtml(n) {
 }
 // (D133) the checklist for a change (Deck.checklist): chapter 1's stages in Trace the change's words, each
 // with what you do there, numbered as the safety net is; under them Training's line on UAT and prod.
-// Planted at job.13; before it, its heading and "Met in chapter 2"
+// Planted at job.14; before it, its heading and "Met in chapter 2"
 function checklistHtml(n) {
   const C = D.checklist;
   if (!C || !Array.isArray(C.rows) || !C.rows.length) return "";
@@ -1595,7 +1595,7 @@ function buildTerms() {
     (Array.isArray(D.toolCards) && D.toolCards.length ? '<section class="codex-tools" aria-label="The four tools"></section>' : "") +
     // (D131) the pages in the order the story plants them: How it connects (chapter 1) and the safety
     // net beside it, Before you merge (chapter 2), Where is the problem? (chapter 3). (D133) the checklist
-    // after Before you merge (job.13)
+    // after Before you merge (job.14)
     (D.repoMap ? '<section class="codex-map" data-word="how it connects" aria-label="How it connects"></section>' : "") +
     // (D156) planted at path.3; beside How it connects: the three repos, then what is in each
     (D.repoFiles ? '<section class="codex-files" data-word="what\'s in each repo" aria-label="What\'s in each repo"></section>' : "") +
@@ -2655,7 +2655,7 @@ UI.rects = function () {
     for (const el of choice.querySelectorAll("button, .why, .lead, .face")) add("choice." + i++, "choice", el, el.tagName === "BUTTON" || el.classList.contains("why") || el.classList.contains("face"));
     // (D112) a question's whole card (kind "qcard"): its situation, its lines and its ask are words to
     // read too, so the page's labels keep off all of it. Only its buttons and its why were listed, and
-    // on a phone a scene label was laid across the situation ("config repo · YAML" over job.9's)
+    // on a phone a scene label was laid across the situation ("config repo · YAML" over job.10's)
     if (choice.dataset.kind === "predict") add("qcard", "qcard", choice, true);
   }
   if (!document.body.classList.contains("no-notes") && !document.body.classList.contains("picked")) add("note", "note", $("note"));
@@ -3336,6 +3336,8 @@ function whyPlace(choice) {
 }
 function settleWhy(choice, was, back) {
   const why = choice.querySelector(".why"), ol = choice.querySelector("ol");
+  const lead = choice.querySelector(".pq-lead");
+  if (lead) lead.style.marginBottom = "";
   // (D144) what each choice does stands last: after the why where it is under the choices, after the
   // choices where the why stands above them (a short phone), so the choices never move for it
   const res = choice.querySelector(".pq-res:not([hidden])");
@@ -3354,6 +3356,16 @@ function settleWhy(choice, was, back) {
   // (its first line in view, clear of the fade: only where the room above the choices is too small do they move)
   const pr = choice.getBoundingClientRect(), r = why.getBoundingClientRect();
   if (r.top < pr.top + 30) choice.scrollTop += r.top - pr.top - 30;
+  // (D174) whole lines only: the situation gives its room to the clue, and at 390x690 its last line stood cut in half at
+  // the card's top edge. Where the top edge cuts it, the room under it grows by the cut part and the card scrolls by the
+  // same, so the ask, the clue and the choices do not move and the situation leaves whole (the headline and the step's
+  // screen above still say it; scrolling the card up shows it)
+  const top = choice.getBoundingClientRect().top, lr = lead ? lead.getBoundingClientRect() : null;
+  if (lr && lr.top < top - 1 && lr.bottom > top + 1) {
+    const d = Math.ceil(lr.bottom - top);
+    lead.style.marginBottom = (parseFloat(getComputedStyle(lead).marginBottom) || 0) + d + "px";
+    choice.scrollTop += d;
+  }
   UI.fitChoice();
 }
 // (D111) a question's card keeps to the room between its own top and the controls: on a short phone

@@ -36,9 +36,9 @@
 //                  that fades). Two red rings grow round it only when a plan on the same step is what
 //                  shows it: nothing on the platform raises the drift or an unrun merge
 //                  places: runbook config analytics none
-//   grow <place>   the warehouse's clusters: small pips grow by it, then shrink back (job.13)
+//   grow <place>   the warehouse's clusters: small pips grow by it, then shrink back (job.14)
 //   reach prod     a faint dotted line from the runbook repo, through the dial, to production: every
-//                  environment's next run takes the runbook repo's main. "~nochange" (job.11: the
+//                  environment's next run takes the runbook repo's main. "~nochange" (job.12: the
 //                  default keeps its plan at No changes) or "~unchecked" (merge.0: it goes out in
 //                  whatever run comes next); the bigger map says which
 //   "@0.3-0.6" after a beat: when in the step it plays (default: the beats share 0.2 to 0.8 in
@@ -404,7 +404,7 @@ function makeInst(big) {
     '<ellipse class="mp-ward" cx="0" cy="0" rx="10" ry="10" pathLength="100"/>' +
     // production's line at a runbook merge (dotted: dashed means planned in this deck)
     '<path class="mp-reach" d="' + REACH_D + '"/>' +
-    // cluster pips (job.13)
+    // cluster pips (job.14)
     '<g class="mp-pips">' + [0, 1, 2].map((i) => '<circle data-n="' + i + '" cx="' + (PT.analytics[0] - 7 + i * 7) + '" cy="' + (PT.analytics[1] - 15) + '" r="2.4"/>').join("") + "</g>" +
     // your change
     (big ? '<g class="mp-dot"><circle class="halo" r="8.5"/><circle class="core" r="5.2"/></g>' : '<g class="mp-dot"><circle class="halo" r="13"/><circle class="core" r="8"/></g>') +

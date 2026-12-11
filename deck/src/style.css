@@ -1304,7 +1304,8 @@ body.still .sg-arc { animation: none; }
 /* the deck's own words: dim, in body type */
 .pp-say { font: 400 14px/1.45 var(--body); color: var(--muted); }
 .pp-say .pp-tx { padding-left: 0; text-indent: 0; }
-.pp-say code { color: var(--fg); }
+/* (D173) ligatures off here too (a font shorthand upstream sets them on): job.8's `~> 1.0` shows as typed, not as an arrow */
+.pp-say code { color: var(--fg); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 .pp-say b { color: var(--fg); font-weight: 600; }
 /* a run's states */
 .pp-track { flex-wrap: wrap; gap: 4px 0; padding-block: 4px; }

@@ -150,6 +150,8 @@
         cam: "deskRepo",
         zone: "github",
         dur: 9,
+        // (D173) STORY.md rule 13: four new words, each first needed here, where you write the entry (ROUND8.md D173)
+        fourWords: "You write the entry here: in the config repo, in dev's file (an environment), in YAML, whose indentation the caption says is its structure. Each is first needed here, and each is used on this step's screen",
         term: [{
           word: "__DECK_REPO_CONFIG_TITLE__",
           // (D167) where the repos are first met: the example is a smaller version of a real setup (WORKPLACE.md), so
@@ -211,7 +213,7 @@
         // runbook's validations.tf and the module's variables.tf for the values (both on purpose: the screen's heads say
         // why); then what will change, which path.4's preview and path.6's plan show
         // ("this deck's own script": the build refuses "this example's" on screen, D1, so the deck says whose it is
-        // in its own words; "first ... then", as "order" is job.12's word)
+        // in its own words; "first ... then", as "order" is job.13's word)
         // (as long as it was: the narration keeps the room of all its words, and a longer one moved the picture under the
         // move's chip on a 400px phone; D156: the module's file of inputs is named here, a link to its row in What's in each repo)
         // (D168) and why the module checks again, in the note every size can open: it guards its input from any code (the
@@ -236,6 +238,9 @@
         cam: "lookup",
         zone: "github",
         dur: 12,
+        // (D173) STORY.md rule 13: four new words, each first needed here, one idea, how you know the entry is right
+        // (ROUND8.md D173)
+        fourWords: "One idea, how you know the entry is right: you look its keys up in the runbook repo's code (the move), run the config check yourself, and the caption says the module repo checks values again. Each is first needed here",
         term: [{
           // (D109) here, where its code is first read; path.5 says what the code does with the entry
           // (D116) one verb for each repo: this one's code reads an entry and hands it on, the module
@@ -253,7 +258,7 @@
           // "module" says "reuses at a version"
           word: "__DECK_REPO_MODULE_TITLE__",
           // (D118) and what a version is, once, before path.3's and path.5's notes use the word
-          // (D166) one idea: a version. The range is taught at job.8, where the release raises it
+          // (D166) one idea: a version. The range is taught at job.8 (D173), where the module's versions are met
           // (D168) the runbook repo checks values first (path.3's caption): this one checks them again, for any code
           means: "the repo whose code makes each warehouse and checks its values again, for any code. Runbook code uses a numbered copy of it: a version",
           taughtLater: {
@@ -316,7 +321,7 @@
           },
         }, {
           // (D152) `main` by what it is for, as the narration says it: a stack is path.5's word
-          // (D153) and where that is true: the config repo's (job.8 merges the module repo's, and nothing changes)
+          // (D153) and where that is true: the config repo's (job.9 merges the module repo's, and nothing changes)
           word: "branch",
           means: "your own copy of a repo's files to change; in the __DECK_REPO_CONFIG_TITLE__, `__DECK_BRANCH__` is the branch Databricks is made to match",
         }, {
@@ -692,7 +697,7 @@
           // in one row, mark first, in the name line's place (the line itself takes two rows there, and the
           // screen then covered the outline's name)
           // (D147) and on a phone too, the first setting's own `+` under it (line 22, `+ auto_stop_mins = 10`),
-          // said for its level as job.12's phone says its two `~`: the codex's setting `+` row is lit here, and
+          // said for its level as job.13's phone says its two `~`: the codex's setting `+` row is lit here, and
           // a phone showed no setting line
           // (D165) the plan adds two: the warehouse's permission beside it (its `+ resource` line, 9: the # line
           // over it names the module, which job.2 teaches) stands first on a wide screen, so `2 to add` counts what

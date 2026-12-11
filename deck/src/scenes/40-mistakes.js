@@ -175,7 +175,7 @@
         // narration keeps its height on a 400 wide phone (five lines put the docked run over the subject)
         // (D149) what to tell them, as F9's why says it (D113: say what); "and read their plans" gave way, so the
         // narration keeps its length (the safety net's "Your branch's plan" row says to read UAT's and prod's)
-        // (D168) other teams' stacks too, as job.10's blast radius taught: C3.12 asks it on this chapter's card
+        // (D168) other teams' stacks too, as job.11's blast radius taught: C3.12 asks it on this chapter's card
         note: "Read every line, not only yours: a plan shows every difference on the stack. UAT, prod and other teams' stacks take your tags at their next run: tell whoever confirms those runs which lines are yours.",
         term: {
           word: "tag",
@@ -650,7 +650,7 @@
         // (D131) two seconds more: the run, then the fix's steps as a numbered card. (D132) Seven more: the
         // card stands whole for about eight seconds before the check's sheet rises (on a phone it covers it)
         dur: 25,
-        // (D107) chapter 3's questions, here as chapter 2's sit on job.13 (its own sheet, once the
+        // (D107) chapter 3's questions, here as chapter 2's sit on job.14 (its own sheet, once the
         // picture has played): the week on call, in its order. The final card keeps five
         // (D125) C3.6 and C3.7 in C3.4's place: read a failed run's log, and what an apply that fails
         // leaves; C3.8, the habit that would have caught a problem met on call. C3.2 and F6 move to Go
@@ -820,7 +820,7 @@
       // the merge's tracked run: no run until the merge, then Planning, then Finished with No changes
       // (its rows kept from the step's start, so the docked screen keeps its height on a phone)
       const fin = pk >= 0.72;
-      // (D131) the fix as steps: once its run has finished, a numbered card, in the note's words (as job.10's
+      // (D131) the fix as steps: once its run has finished, a numbered card, in the note's words (as job.11's
       // steps follow its run). The rename has no Training row: Training is chapter 2's feature
       if (q >= 0.86) {
         const lit = 1 + Math.floor(2.999 * U.seq(q, 0.86, 0.96)), ph = o.isPhone();
