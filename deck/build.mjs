@@ -1818,7 +1818,8 @@ if (anyModel && !arg("only", "")) {
         if (!g.reached) newError(`goals: goal ${g.n} is never reached (a model entry { at, goal: ${g.n} })`);
       }
       const lens = gl.goals.map((g) => g.steps);
-      const want = [8, 13, 11]; // (D131: chapter 3 ends with Friday's look back, rename.3)
+      const want = [8, 14, 11]; // (D173: chapter 2 gains job.8, the module's numbered versions, before the release)
+      // was [8, 13, 11]: (D131: chapter 3 ends with Friday's look back, rename.3)
       // was [8, 13, 10]: (D125: chapter 3's failed run gets two steps, merge.3 the log and merge.4 what to do)
       // was [8, 13, 9]: (D121: chapter 2's tests get two steps, job.6 and job.7)
       // was [8, 12, 9]: (D117: chapter 2 gains the module's own step, job.5, and its release, job.7)
@@ -2582,6 +2583,24 @@ if (typeof Deck.termList === "function" && !termProblems) {
   for (const msg of found) newError(`terms: ${msg}`);
 }
 
+// ---- (D173) at most three new words a step (STORY.md rule 13). The owner, 2026-12-06, at the release (then job.8) of
+// version 57: "Where is this coming from, they might have never seen version or know of it?" That step taught six codex
+// words at once (release, version tag, backward compatible, reach, module registry, range). A step that teaches four is
+// warned about unless it says, in a sentence, why each of the four is needed there (`fourWords: "<why>"`, read by a
+// person; ROUND8.md D173 has path.2's and path.3's); five or more stop the build: split the step, or teach each word at
+// the step where the story first needs it ----
+if (!arg("only", "")) {
+  for (const s of story.filter((x) => !isStandIn(x)))
+    s.beats.forEach((b, i) => {
+      if (!b) return;
+      const where = `${s.id}.${i}`, words = b.term == null ? [] : [].concat(b.term).filter((t) => t && t.word).map((t) => t.word);
+      if (b.fourWords !== undefined && (words.length !== 4 || typeof b.fourWords !== "string" || b.fourWords.trim().length < 20))
+        newError(`${where}: fourWords is the reason a step teaches four new words, a sentence of 20 characters or more; this step teaches ${words.length}`);
+      if (words.length >= 5) newError(`${where}: teaches ${words.length} new words (${words.join(", ")}): at most three a step, four with the reason in fourWords (STORY.md rule 13). Split the step, or teach each word where the story first needs it`);
+      else if (words.length === 4 && b.fourWords === undefined) warn("other", `${where}: teaches four new words (${words.join(", ")}): at most three a step (STORY.md rule 13), or say in fourWords why each one is needed there`);
+    });
+}
+
 // ---- (D152) taught before used (STORY.md rule 2) ----
 // The owner, 2026-12-05, at path.4's "before the stacks run it": "How would they even know what this means
 // at this point? Runs a stack?" A word the codex teaches (Deck.termList) that a main-path step's own words
@@ -2601,7 +2620,7 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
   const real = story.filter((s) => !isStandIn(s));
   const steps = Deck.stepList(real), finder = Deck.codexFinder(real);
   // the words a step's update() draws: each scene's own update(), its `if (b === n)` blocks
-  const NOT_TEXT = new Set(["term", "check", "checkHard", "trace", "traceHard", "layer", "book", "lens", "taughtLater", "at", "answer"]);
+  const NOT_TEXT = new Set(["term", "check", "checkHard", "trace", "traceHard", "layer", "book", "lens", "taughtLater", "at", "answer", "fourWords"]);
   const drawn = new Map(); // scene id -> Map(step -> [{ path, text }])
   for (const f of new Set(real.map((s) => s._file))) {
     const view = scanFile(join(dirOf[f], f)), mine = Deck.scenes.filter((s) => s._file === f);

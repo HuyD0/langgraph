@@ -743,6 +743,11 @@ SC.editor = function (o) {
     if (f.folder) tree.push({ t: f.folder + "/" });
     for (const p of sib.slice(from, from + 5)) tree.push({ t: p.slice(p.lastIndexOf("/") + 1), in: f.folder ? 2 : 0, sel: p === f.inside, m: p === f.inside && typed.length ? "M" : "" });
   } else tree = [];
+  // (D173) say: the deck's own words straight under the code (before another file's lines), at every size, lit in
+  // turn as the docs' numbered rows are (job.8: what a version's number says and what line 131 asks for; job.10: the
+  // line's plain reading): [{ t, id, hot, dim, wait, rows, phone }]. wait keeps a row's room until it shows, so a
+  // docked screen never grows; phone: false keeps it off a phone
+  const says = (o.say || []).filter((s) => s && s.t).map((s, i) => ({ row: "say", t: s.t, id: s.id || "say-" + i, hot: s.hot ? "plain" : undefined, dim: s.dim || undefined, wait: s.wait || undefined, minRows: s.rows || undefined, cls: "sc-step", phone: s.phone !== false, _part: "say" }));
   const wideCode = (o.above !== false && above > 0 ? [{ t: "⋯  " + above + " lines above", dim: true }] : []).concat(code, more);
   let wide;
   if (o.tree !== false && tree.length) {
@@ -758,7 +763,9 @@ SC.editor = function (o) {
       if (l.cls) r.cls = l.cls;
       wide.push(r);
     }
-  } else wide = wideCode.map((l) => Object.assign({}, l));
+  } else wide = wideCode.slice(0, wideCode.length - more.length).concat(says, more).map((l) => Object.assign({}, l));
+  // (D173) with the file list beside the code, the deck's rows go under it all
+  if (o.tree !== false && tree.length) wide.push(...says);
   if (footRow) wide.push(footRow);
   // a phone: the lines it names (cut where asked), never a "⋯" row; the chip and its pill fit one
   // row only without the branch's name (the title bar has the file)
@@ -803,8 +810,9 @@ SC.editor = function (o) {
       // a phone: half the indent (every character counts on a 400px screen); (review, D46) never
       // for YAML, whose two-space indent is its structure and whose lines are short
       if (/\.ya?ml$/.test(key)) return d;
-      const lead = /^ */.exec(d.t)[0].length, keep = Math.ceil(lead / 2);
-      return lead > 1 ? Object.assign({}, d, { t: d.t.slice(lead - keep), chars: d.chars == null ? undefined : Math.max(0, d.chars - (lead - keep)) }) : d;
+      // (D173) flush: no indent at all, so a long line stays one row (job.10's whole `try(...)` line at 390 wide)
+      const lead = /^ */.exec(d.t)[0].length, keep = o.flush ? 0 : Math.ceil(lead / 2);
+      return lead > (o.flush ? 0 : 1) ? Object.assign({}, d, { t: d.t.slice(lead - keep), chars: d.chars == null ? undefined : Math.max(0, d.chars - (lead - keep)) }) : d;
     });
   const phoneFoot = footRow && foot.done ? Object.assign({}, footRow, { t: null }) : footRow;
   // (review E1) another file's rows a phone shows too (job.9: main.tf's line 163, before and after)
@@ -821,7 +829,8 @@ SC.editor = function (o) {
     }
     return o.squeeze && d.t ? Object.assign({}, d, { t: d.t.replace(/(\S) {2,}(?=\S)/g, "$1 ").replace(/^ +/, "") }) : d;
   });
-  const phone = phoneCode.concat(phoneMore, phoneFoot ? [phoneFoot] : []);
+  // (D173) the deck's rows straight under the code they read, before another file's lines
+  const phone = phoneCode.concat(says.filter((r) => r.phone), phoneMore, phoneFoot ? [phoneFoot] : []);
   const title = o.title || "editor · " + fileTitle(key);
   const titlePhone = o.titlePhone || (title.length <= 44 ? title : fileTitle(key, 44));
   return done({ zone: null, title, titlePhone, clock: o.clock || "", lines: wide, phone, strip: code.filter((d) => d.no != null).slice(-1).concat(footRow ? [footRow] : []) });

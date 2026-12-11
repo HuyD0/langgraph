@@ -62,7 +62,7 @@
           // (D131) the main quest's two tickets done, said for whom: the data science team, which the data scientist is on
           // (D139) and the practice ticket, said as done: the reports team's warehouse, from the ask to its page
           // (D151) the team by its one name, as the rest of the deck says it; the data scientist (D164: no
-          // name) stays the asker on chapter 2's card and in job.13's note ("as the data scientist asked")
+          // name) stays the asker on chapter 2's card and in job.14's note ("as the data scientist asked")
           last: "The data science team has its warehouse, and it adds clusters when it's busy. You took the reports team's ticket from the ask to its page. Now you can carry a change through all three repos, safely.",
           // (Version 12, D51 point 3) the way into Go deeper (60-deeper.js); its minutes are computed
           deeper: "What the provider sends to Databricks, and how to read a run. Optional, about 3 minutes.",
