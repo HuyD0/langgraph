@@ -85,7 +85,9 @@
         // (D116) "the code": the option is the module repo's code and the runbook repo's, so the card
         // names neither alone (it read "to the runbook repo's code" and "The runbook repo's code has
         // no option")
-        words: "Chapter 2: add a new option to the code.",
+        // (D184) the chapter's title says what an option is for ("to the code": the mission card names no code, and path.12
+        // said you change only the entry)
+        words: "Chapter 2: add a new option teams can ask for.",
         mood: "desk",
         cam: "queueCardIn", // (D53) where its cutscene comes to rest
         // (D53) a title card: bars throughout, one slow push on the queue
@@ -124,7 +126,7 @@
         card: {
           kind: "chapter",
           goal: 2,
-          title: "Add a new option to the code",
+          title: "Add a new option teams can ask for",
           // (D131) what the last chapter did, one line, above the title (30-ui.js: "Last chapter:")
           recap: "your entry became a warehouse.",
           // (D180, the opening plan 5) moment 1's line, under its head: what the questions are and that Skip goes on
@@ -138,7 +140,8 @@
           // (D180, the opening plan 5) the cause, from the mission card: the warehouse runs on one group of machines,
           // called a cluster (plain words first, the term after them, STORY.md rule 7). "all three repos" rests on
           // path.5's map (180 characters, of 200)
-          youll: "A week later, the data scientist finds the warehouse slow when busy: it runs on one group of machines, called a cluster. You'll add an option for more clusters, in all three repos.",
+          // (D184) the cause joined as a cause ("because"), not glued on with a colon as a second fact
+          youll: "A week later, the data scientist finds the warehouse slow when it is busy, because it runs on only one group of machines, called a cluster. You'll add an option for more clusters, in all three repos.",
         },
       },
       {
@@ -150,12 +153,16 @@
         words: "The `data-science` entry can't ask for more clusters yet.",
         // (one line on a 390px phone, as it was: a second took the picture's room under the docked card; "refused" is
         // the caption's verb and the picture's plate on the fallen line)
+        // (D184) which line is the caption's now, straight under the headline ("Watch: why `max_clusters: 3` is refused"
+        // took two rows at 390 wide, and the picture lost its room under the docked card)
         objective: "Watch: why a new line is refused",
         // (D154) in sentences with their verbs: it read "Config check: unknown key `max_clusters`." and
         // "...reads: today just `size` and `auto_stop_mins`."
         // (D168) the trade-off where it shows by default (the note's second sentence was behind More at every size)
         // (D177) the cause and its effect, both in sight: "teams write YAML, so code comes first" skipped the link (rule 8)
-        caption: "No runbook code reads `max_clusters`, so the config check refuses it.",
+        // (D184) what she did comes first: the caption refused a line nobody had written yet (it was the bottom line's). One
+        // sentence, in event order; with the narration below it, the picture keeps 120px under the docked card at 390x690
+        caption: "You add `max_clusters: 3`, but no runbook code reads that key, so the config check refuses it. To make the key work, you change code every team uses.",
         // (D167) where chapter 2 begins, why the code has no option yet (WORKPLACE's trade-off): the YAML is a simpler
         // layer over Terraform, so a new Databricks setting reaches teams only once the code under it changes, which is
         // the chapter's journey (job.2's card names that code, repo by repo). The two keys it reads are on the code card
@@ -166,7 +173,13 @@
         // entries, so a new setting needs the code changed first ("fails a `max_clusters` line" was clipped). Four lines
         // at 390 wide, as it was: a fifth took the picture's room under the docked card ("when busy" and "in the entry"
         // gave way: the headline names the entry, and the chapter's card says when)
-        note: "For more clusters, you try `max_clusters: 3`. The config check refuses it: an entry can use only keys the runbook code reads. Teams write only entries, so a new setting needs the code changed first.",
+        // (D184) the step's word in a sentence in sight (it was only on a plate), and one name for one thing (key, setting and
+        // option were three). Why a change to that code needs the six qualities is the card's own tag and row ("they keep
+        // every team's warehouses safe"). Two lines shorter than it was at 390 wide, for the caption's line above (the
+        // narration keeps the room of all its words, and the picture needs 120px under the docked card)
+        // (D185) "which are called options" could hang on "reads": the keys get their name in a sentence of their own, the
+        // pattern of path.10's "Adding a change to main is called a merge", and what that means for an entry follows
+        note: "The keys the runbook code reads are called options. An entry may ask only for those.",
         mood: "github",
         cam: "socketsGood",
         camFrom: "yard",
@@ -179,7 +192,7 @@
         term: {
           word: "option",
           // (D117) both repos' code: the runbook repo's reads it, the module repo's accepts it
-          means: "something a team's entry may ask for, like `cluster_size`. The __DECK_REPO_RUNBOOK_TITLE__'s code must read it, and the __DECK_REPO_MODULE_TITLE__'s code must accept it",
+          means: "a key the __DECK_REPO_RUNBOOK_TITLE__'s code reads, so a team's entry may use it, like `cluster_size`. The __DECK_REPO_MODULE_TITLE__'s code must accept it too",
         },
       },
       {
@@ -1306,7 +1319,7 @@
       o.units.analytics.name("dev-data-science · " + word);
       // (D87) its card: what the entry asks for now, chapter 2's change on its last line
       // (D88) a phone shows no card: it would cover the three clusters on the lid, the step's subject
-      o.callout("unit.analytics", o.isPhone() ? 0 : U.seq(p, 0.04, 0.12), ["small · stops after 10 idle minutes", "up to 3 clusters when busy"]);
+      o.callout("unit.analytics", o.isPhone() ? 0 : U.seq(p, 0.04, 0.12), ["2X-Small · stops after 10 idle minutes", "up to 3 clusters when busy"]);
       o.light("afternoon", U.seq(p, 0.35, 0.9));
       const running = Math.round(1 + 2 * grow - 2 * shrink);
       // the warehouse's own page: Scaling up to 3, the clusters running now; then the next plan's words

@@ -144,7 +144,7 @@
       // (D168) each choice something that happens, with what goes where (D113): "Prod's own runbook code" answered the
       // old "What do you change?", and "Add it" put the warehouse in a folder. The why says prod's sign-off without the
       // word "change request", which job.13 teaches. The meanings and places are as they were, so the id stays
-      lead: "The data science team has a SQL warehouse in __DECK_ENV_DEV__, made from the `data-science` entry. Now the team needs the same one in prod.",
+      lead: "The data science team has a SQL warehouse in __DECK_ENV_DEV__, made from the `data-science` entry. Now the team needs a warehouse like it in prod.",
       q: "What needs to happen?", options: ["Write an entry for prod", "Write runbook code for prod", "Nothing: __DECK_ENV_DEV__'s entry does it"], answer: 0,
       why: "Each environment has its own folder, so prod needs its own entry, then prod's process: a pull request, its plan, prod's sign-off and a Confirm.", clue: "Does prod read __DECK_ENV_DEV__'s folder?", term: "environment", replay: ["path.3", "path.11"] },
     // (D109) the owner's question, in C1.7's place (YAML's indentation: its skill, which check catches a
@@ -164,27 +164,32 @@
     { id: "C1.10", level: 1, cat: "How it connects",
       ctxKey: ["data-science:", "cluster_size: 2X-Small", "auto_stop_mins: 10"], // (D146) the words the lines turn on, in sight at 390x690
       // (D171) said as week one's: on chapter 2's card nothing else said whose entry or when
-      lead: "In week one, you wrote the `data-science` entry with two keys, `cluster_size` and `auto_stop_mins`, and wanted to be sure both were keys an entry may use.",
+      // (D184) "In week one": nothing had called chapter 1 that, and on job.0's look-back the card's "A week later" comes
+      // after the questions, so the learner is still in that week. The same for C1.3 and C1.2
+      lead: "When you wrote the `data-science` entry, with its two keys `cluster_size` and `auto_stop_mins`, you wanted to be sure both were keys an entry may use.",
       src: "__DECK_ENV_DEV__'s warehouses file · your entry",
       ctx: ["  data-science:", "    cluster_size: 2X-Small", "    auto_stop_mins: 10"],
-      q: "Where are the keys an entry may use written?", options: ["The __DECK_REPO_MODULE_TITLE__'s code", "The Databricks UI", "The __DECK_REPO_RUNBOOK_TITLE__'s code"], answer: 2,
-      sub: ["makes each warehouse from what it is handed", "shows the warehouses that exist", "what every environment's stacks run"],
+      // (D184) the ask in a plain order, and "UI", never said in chapter 1, as Databricks' own pages
+      q: "Where is the list of keys an entry may use?", options: ["The __DECK_REPO_MODULE_TITLE__'s code", "Databricks' own pages", "The __DECK_REPO_RUNBOOK_TITLE__'s code"], answer: 2,
+      sub: ["makes each warehouse from the values it gets", "shows the warehouses that exist", "what every environment's stacks run"],
       // (D167) path.3 now shows the runbook's own check of values (validations.tf) beside the module's rule
-      why: "The __DECK_REPO_RUNBOOK_TITLE__'s code is the one place that reads an entry, so its lines name each key. Both code repos hold rules for values; the UI never sees your entry.", clue: "What reads your entry's lines, key by key?", term: "key", replay: ["path.6", "path.8"] },
+      why: "The __DECK_REPO_RUNBOOK_TITLE__'s code is the one place that reads an entry, so its lines name each key. Both code repos hold rules for values, and Databricks never reads your entry.", clue: "What reads your entry's lines, key by key?", term: "key", replay: ["path.6", "path.8"] },
     // (D111) the plan's summary line as content/captured-r8/plan-create.txt prints it
     { id: "C1.3", level: 1, cat: "Runs and confirming",
       ctxKey: ["2 to add"], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "In week one, you opened a pull request for the `data-science` entry. Its proposed run planned the warehouse `dev-data-science` and who may use it; nothing was made.", // (D171) week one's
+      lead: "You opened a pull request for the `data-science` entry. Its proposed run planned the warehouse `dev-data-science` and who may use it, but made nothing.", // (D171) week one's; (D184) no "In week one" (C1.10), no semicolon
       src: "proposed run · the plan's last line · captured",
       ctx: ["Plan: 2 to add, 0 to change, 0 to destroy."],
-      q: "Which of these makes the warehouse?", options: ["The proposed run, confirmed", "The tracked run, confirmed", "The admin stack, triggered"], answer: 1,
+      // (D184) "triggered": the Trigger button is never shown in chapter 1. Still a run on the admin stack, as it was
+      q: "Which of these makes the warehouse?", options: ["The proposed run, confirmed", "The tracked run, confirmed", "A run on the admin stack"], answer: 1,
       sub: ["the plan-only run a pull request gets", "started by your merge, on `__DECK_BRANCH__`", "holds each stack's settings"],
       why: "A proposed run only plans; it can never apply. Your merge starts a tracked run on __DECK_ENV_DEV__'s stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", clue: "Nothing is made before the merge. What starts after it?", term: "tracked run", replay: ["path.11", "path.13"] },
     { id: "C1.2", level: 2, cat: "Runs and confirming",
       // (D171) week one's, in the past: "now needs a Confirm" read as today's, a week later
-      lead: "In week one, you merged the `data-science` entry. The tracked run on __DECK_ENV_DEV__'s service stack planned `2 to add` and needed a Confirm, but your teammate was away all day.",
-      q: "What happens to a run while nobody confirms it?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits; later runs queue"], answer: 2,
-      why: "On __DECK_ENV_DEV__'s stacks nothing applies until someone presses Confirm, so the run waits and holds the stack; runs behind it queue. Databricks stays as it was.", clue: "Who must act before Terraform changes anything?", term: "Confirm and Discard", replay: ["path.13", "path.14"] },
+      // (D184) no "In week one" (C1.10); "queue", a new word on the right choice, and the semicolons said in words
+      lead: "You merged the `data-science` entry. The tracked run on __DECK_ENV_DEV__'s service stack planned `2 to add` and needed a Confirm, but your teammate was away all day.",
+      q: "What happens to a run while nobody confirms it?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits, as do later runs"], answer: 2,
+      why: "On __DECK_ENV_DEV__'s stacks nothing applies until someone presses Confirm, so the run waits, and the stack's later runs wait behind it. Databricks stays as it was.", clue: "Who must act before Terraform changes anything?", term: "Confirm and Discard", replay: ["path.13", "path.14"] },
     // (D107) how far a config change reaches: only the stacks that read that environment's folder
     // (D111) the change as a pull request shows it: the file's path, then the line taken out and the
     // line put in (the path and the entry are the example's; the change is an illustration)
@@ -1440,7 +1445,8 @@
         // Look it up's row says so, as a registry's own feature
         // (D177) "revert" is taught nowhere by job.1, and "ask for exactly the version" had no one asking ("publish", as it
         // was: a release is job.9's word, and this row is on job.1's card)
-        t: "If it goes wrong, you can undo the merge, publish a fixed version, or have the runbook code ask for the exact version that worked.",
+        // (D184) job.1's card shows this row, and a version is job.8's: the same three ways back in words met by job.1
+        t: "If it goes wrong, you can undo the merge, put out a fix, or go back to the code that worked.",
         go: { at: "job.12", say: "The way back" },
         // (D169) maintain: one state per stack (stacks.tf 58-71), so a mistake stays where it was made
         also: [{ at: "path.15", t: "Each stack keeps its own state, so a mistake on one stack can't change what another made." }] },
@@ -4490,7 +4496,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         gate: { at: () => (R.gate ? R.gate.at : [-2.7, 0.4, 2.55]), title: "the confirm gate", lines: ["a teammate confirms"], hides: [], ink: "#b79cff", dx: 1 },
         provider: { at: () => [-1.6, crY, cz], title: "databricks provider", lines: ["Terraform's plugin for Databricks"], hides: ["plug"], ink: "#ff8f78", dx: 1 },
         "unit.shared": { at: () => R.units.shared.at("top"), title: null, lines: ["made before you came · on record"], unit: "shared", ink: "#ff8f78", dx: -1 },
-        "unit.analytics": { at: () => R.units.analytics.at("top"), title: null, lines: ["small · stops after 10 idle minutes"], unit: "analytics", ink: "#ff8f78", dx: 1 },
+        "unit.analytics": { at: () => R.units.analytics.at("top"), title: null, lines: ["2X-Small · stops after 10 idle minutes"], unit: "analytics", ink: "#ff8f78", dx: 1 },
       };
       for (const key in DEF) {
         const d = DEF[key];

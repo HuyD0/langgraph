@@ -119,21 +119,29 @@
           // called an entry" left it open whether the file or the lines are the entry: the lines are named where they end
           // their clause, and the watching is a sentence of its own (176 characters, of 200)
           quest: true,
-          youll: "A data scientist asked for a SQL warehouse. You'll ask for it in a file, with a few lines called an entry. Then you'll watch each step until the warehouse exists in Databricks.",
+          // (D184) she writes the lines; the data scientist did the asking ("ask for it in a file": ask whom?). The lines get
+          // their name in a sentence of their own, and "each step" (the deck's, or the change's?) is the entry, followed
+          youll: "A data scientist asked for a SQL warehouse. You'll write a few lines in a file to ask for it. Those lines are called an entry. Then you'll follow your entry until the warehouse exists in Databricks.",
         },
       },
       {
         // (D180, the plan's path.1a) path.1's first half: why files, with the reason beside it
         words: "Files in GitHub list what Databricks should have.",
         // (the thing she can see happen: the file lights, then a thread to the warehouse it lists)
-        objective: "Watch: the file, then the warehouse it lists",
+        // (D184) "a file": none had been shown when she reads this line, the first of the step
+        objective: "Watch: a file, then the warehouse it lists",
         // (D121) why files, before how they become a warehouse. (D180) "never by clicking" came from the mission card,
         // next to its reason now (the opening plan 2.1, row 5)
-        caption: "You change warehouses only by editing files, never by clicking. A change in a file is reviewed first. A click in Databricks is not.",
+        // (D184) the headline names GitHub, and what GitHub is stood on the bottom line, read last: it is the caption's first
+        // sentence now, inside what happens (your team keeps the files there). The why says who reviews and before what
+        // ("reviewed first" said neither); "never by clicking" is the practice's own sentence, the narration's
+        // (D185) "editing them": the nearest plural was warehouses, the opposite of the point. The files are said again
+        caption: "Your team keeps these files on a website called GitHub. You make or change warehouses only by editing the files, so a teammate can review each change before Databricks changes.",
         path3: "all", // (D65) the map: all three stops lit, as the tour's first stop names them
         // (D180) GitHub said in plain words (both readers: never explained), and the practice named by what it is,
         // "changing Databricks by changing files", not by a pointing "this" (D177). Terraform and the route are path.2's
-        note: "GitHub is a website that keeps your team's files and every change made to them, and changing Databricks by changing files is called infrastructure as code.",
+        // (D184) one idea: the practice and its name (GitHub, glued on with "and", is the caption's)
+        note: "Changing Databricks by changing files, never by clicking in it, is called infrastructure as code.",
         mood: "survey",
         cam: "road",
         camFrom: "start",
@@ -142,7 +150,7 @@
         // (D180) "workspace" left chapter 1: no step here says it in sight now; job.2 teaches it where the story needs it
         term: [{
           word: "infrastructure as code",
-          means: "files list what should exist, and a tool called Terraform creates, changes or deletes things to match them",
+          means: "keeping what should exist in files. A tool called Terraform then creates, changes or deletes things to match the files",
         }],
       },
       {
@@ -151,10 +159,14 @@
         objective: "Watch: the three places a change goes through",
         // ("not how to make it": it read "not the steps", which she could take for the deck's own steps. "a tool", so a
         // phone, whose narration is at the foot, never shows Terraform's name before its meaning)
-        caption: "The files say what should exist, not how to make it. A tool works out how, and makes Databricks match.",
+        // (D184) the headline is the route, and "A tool" under it was read as Spacelift, the place the headline and the sign
+        // had just named; its name waited for the bottom line. Each tool is named where it is first met, plain words first:
+        // Terraform works out how, Spacelift is where your team uses it, and from there Databricks changes. "That tool" and
+        // "the service where Terraform does its work" (the owner's example of a roundabout phrase) went
+        caption: "A tool called Terraform works out how to make what the files say. Your team uses it on a website called Spacelift. From there, Terraform changes Databricks to match the files.",
         path3: "all",
-        // ("does its work", not "runs": a run is path.10's word, D152)
-        note: "That tool is Terraform, and Spacelift is the service where Terraform does its work.",
+        // (D184) the model of infrastructure as code, what and not how, with its "so" (D175's words)
+        note: "The files say what should exist but not how to make it, so working out how is Terraform's job.",
         // (D152) the district's sign and the map's label say "Terraform runs here": the verb, plain English
         taughtLater: {
           "Terraform runs here": "The verb, plain English: Terraform does its work here. A run, the noun, is taught at path.10",
@@ -176,9 +188,12 @@
         // is stood on the bottom line, read last on a desktop: the caption says what the config repo is, in plain words,
         // with its folder for each stage of work, then why dev's. The stages' name, environment, is the narration's
         // (172 characters: the caption's limit is 180 now)
-        caption: "The __DECK_REPO_CONFIG_TITLE__ is a set of files in GitHub with a folder for each stage of work: __DECK_ENV_DEV__ to try changes, UAT for users to check them, prod for real use. The ticket is for __DECK_ENV_DEV__.",
-        // (the term after its plain words, and what each folder holds, as the card's first row reads it)
-        note: "Each stage of work is called an environment, and its folder says what it should have.",
+        // (D184) a dictionary opening ("The config repo is ...") under a headline that says where the entry goes, then a
+        // list and a jump ("The ticket is for dev."). Now what happens first, the name where its clause ends, then why dev's
+        // folder in the data scientist's own terms. The three stages' list is the word's, in the narration
+        caption: "Entries go in a set of files in GitHub called the __DECK_REPO_CONFIG_TITLE__, with a folder for each stage of work. The data scientist wants his warehouse in __DECK_ENV_DEV__, where changes are tried first.",
+        // (the term after its plain words, with the list it names; what each folder holds is the More)
+        note: "Each stage of work is called an environment: __DECK_ENV_DEV__ to try changes, UAT for users to check them, prod for real use. Each environment's folder says what that environment should have.",
         mood: "desk",
         cam: "deskRepo",
         zone: "github",
@@ -187,7 +202,8 @@
           word: "__DECK_REPO_CONFIG_TITLE__",
           // (D167) where the repos are first met: the example is a smaller version of a real setup (WORKPLACE.md), so
           // nobody takes its paths, keys and scripts for their team's
-          means: "a repo is a set of files in GitHub; this one says what each environment should have. This deck's repos are a smaller example of a real setup",
+          // (D184) the semicolon went, and the example's size is said as a fact about files, not as doubt about the setup
+          means: "a repo, or set of files in GitHub, that says what each environment should have. A real team's config repo has more files than this one",
         }, {
           // (D180, the opening plan 6.4) "a stage of work", without the workspace, which left chapter 1
           word: "environment",
@@ -202,24 +218,35 @@
         map: ["go config"], // the minimap (34-map.js, D54)
         // (D180) why those values, once the move is made: the entry is a copy of `shared` (said until now only at
         // ticket.1), and what its lines ask for, in plain words (the diagnosis's first "more words" item)
-        caption: "You copied the `shared` entry above it, so the new warehouse asks for the same: the smallest size, stopping after 10 idle minutes.",
+        // (D184) "You copied the `shared` entry above it": `shared` had not been met, "it" had no thing, and the past tense
+        // was for a move still to come. `shared` is introduced first, and the copy is the entry's, in the present. What the
+        // same is, the smallest size and a stop after 10 idle minutes, is lines 8 and 9's readings beside it, at every size:
+        // with the list said here too, the caption's sixth row on a 400x860 phone put the docked file over the picture's
+        // subject (the audit's subject-covered)
+        caption: "The file already holds an entry that works, called `shared`. Your entry copies its size and its stop after 10 idle minutes.",
         // (D180) the two words, plain words first and each term after them ("called YAML", "called indentation"); the
         // caption it replaces said "plain values", and path.6 says what a value is. The More line is true of every line
         // of the entries (PyYAML 6.0.3 on the example's file: each of lines 4 to 9 a space in or out fails to load)
         // (D182) each name ends its own clause ("called YAML;", "are called indentation"): the sentence stacked two "called"
         // clauses between commas, and a reader went back to find what each name belonged to. One sentence still, so both
         // words stand in sight without More
-        note: "The file is written in a plain format with no code, called YAML; the spaces that start each line are called indentation, and they show what belongs to what. A line one space off from the others breaks the file.",
+        // (D184) one idea, how this file is written, with no semicolon: the plain words first, each name where its clause
+        // ends, and "those spaces" with their thing just before them. "with no code" puzzled a reader looking at lines that
+        // look like code to her, and "what belongs to what" said nothing she could see. Both words stay in sight
+        // (D185) "in which ... : those spaces are called" was read twice, and "what the line belongs to" named nothing on the
+        // screen. The first sentence holds the two names, each where its clause ends, with no colon; what the spaces show,
+        // which entry a value is part of (lines 8 and 9 under line 7), is the next sentence
+        note: "This file is written in a plain format called YAML, where the spaces that start a line are called indentation. They show which entry each line belongs to. A line one space off from the others breaks the file.",
         mood: "desk",
         cam: "deskRepo",
         zone: "github",
         dur: 9,
         term: [{
           word: "YAML",
-          means: "a plain text format for values, like `cluster_size: 2X-Small`; no code",
+          means: "a plain text format for values, like `cluster_size: 2X-Small`. It holds values, not code",
         }, {
           word: "indentation",
-          means: "the spaces at a line's start. In YAML they say what belongs to what: use spaces, never tabs, two for each level",
+          means: "the spaces at the start of a line. In YAML they show which entry each line belongs to. Use two spaces more than the line it belongs under, never tabs",
         }],
         doit: {
           at: 0.3,
@@ -234,12 +261,14 @@
         // asks it shows the map of the three repos the answer needs. (D182) The three checks (D167's order: keys, values,
         // then what will change) are path.8's first sentence, with their terms; here the caption says why the repos matter
         words: "How do you know the entry is right?",
-        objective: "Watch: the three repos and what each holds",
+        objective: "Watch: three repos, and what each one holds", // (D184) "the three repos", when she had met one
         // ("a good start, not proof": example/config-repo/environments/dev/README.md 40 and 41)
         // (D182) one three a step: the caption listed three checks beside a card, an objective and plates of three repos,
         // and a reader could not tell which three to watch. The caption says why the repos matter (the entry is checked
         // against their code); the three checks are said with their terms at path.8, and each has its why on its own step
-        caption: "A copy is a good start, not proof. You check your entry against the code that reads it and makes the warehouse, and that code is in two more repos.",
+        // (D184) "A copy" of what (the copy was a step back), and "the code that reads it and makes the warehouse" read as one
+        // code in two repos. The copy is said whole (the example's README's words), and the two codes apart
+        caption: "Copying an entry that works is a good start, not proof. So you check your entry against the code that uses it, in two other repos: one reads entries, and one makes warehouses.",
         askNot: "A watch step: its caption starts the answer, and the Think first chip would be a second instruction.",
         // (D182) which repo holds which code, the plain words first and each repo's name after them (STORY.md rule 7: "the
         // runbook repo, whose code reads each entry," gave each name its meaning between commas after it)
@@ -253,12 +282,14 @@
           // (D116) one verb for each repo: this one's code reads an entry and hands it on, the module repo's makes the
           // warehouse. (D152) "uses the same code": a run is path.10's word
           word: "__DECK_REPO_RUNBOOK_TITLE__",
-          means: "the repo whose code reads each entry and hands it on to be made; every environment, prod included, uses the same code, so a team writes only an entry",
+          // (D184) to whom it hands what ("hands it on to be made"), and no semicolon
+          means: "the repo whose code reads each entry and hands its values to the __DECK_REPO_MODULE_TITLE__'s code. Every environment uses this code, so a team writes only an entry",
         }, {
           // (D110, D115, D116, D118) it makes each warehouse and holds the rules; a version, once (D166). (D168) the
           // runbook repo checks values first (path.8's card): this one checks them again, for any code
           word: "__DECK_REPO_MODULE_TITLE__",
-          means: "the repo whose code makes each warehouse. It checks the values it gets, whatever code sends them. Runbook code uses a numbered copy of it: a version",
+          // (D184) the version's sentence whole ("Runbook code uses a numbered copy of it: a version" was clipped)
+          means: "the repo whose code makes each warehouse. It checks the values it gets, whatever code sends them. Each numbered copy of it is called a version",
         }],
       },
       {
@@ -269,17 +300,24 @@
         // bottom line, read last; while the move waited the caption was hidden, so the headline, the chip and that line
         // were all a desktop showed. The caption is the key in plain words and why each is looked up, and it stands while
         // the move waits (capFirst, D126): why before how. What the look-up found is the done line's
-        caption: "A key is the name before the colon in a YAML line, like `cluster_size`. A key no code reads would do nothing, so you look each one up.",
+        // (D184) the owner's example of a dictionary opening, "A key is ...": the caption starts from what she sees in her
+        // entry, and the name comes where its sentence ends ("That name is the line's key")
+        // (D185) the entry's own first line, `data-science:`, is a name and a colon too, and nobody looks it up: the lines
+        // meant are the ones under it, as the entry's card shows them
+        caption: "Each line under `data-science:` starts with a name and a colon, like `cluster_size:`. That name is the line's key. A key no code reads does nothing, so you look up each one.",
         capFirst: true,
         // (D180) "value" said plainly for the first time anywhere (path.8 and path.12 use it)
-        note: "The value is the part after the colon, like `2X-Small`, and it is what the line asks for. The keys an entry may use are the ones this code reads.",
+        // (D184) the plain words first and the name last, with no "and it is" tail; "this code" by its name
+        note: "What the line asks for, like `2X-Small`, comes after the colon and is called its value. The keys an entry may use are the ones the __DECK_REPO_RUNBOOK_TITLE__'s code reads.",
         mood: "desk",
         cam: "lookup",
         zone: "github",
         dur: 8,
         term: [{
           word: "key",
-          means: "the name before the colon in a YAML line, like `cluster_size`. The runbook code names each key an entry may use, and its value when an entry has none",
+          // (D185) "and a value for any it does not have" was not true of chapter 1's code (config.tf 33 and 34 read both keys
+          // with no default; defaults come at job.4 and job.10), and its "it" was the entry's or the code's
+          means: "the name before the colon in a YAML line, like `cluster_size`. An entry may use only the keys the runbook code reads",
         }],
         doit: {
           at: 0.3,
@@ -292,21 +330,28 @@
       },
       {
         // (D180, the plan's path.3c) path.3's check screen as its own step: what the check does for every key
-        words: "You run the config check, and it says OK.",
-        objective: "Watch: what the check prints on your computer",
+        // (D184) "the config check" was named in the headline and the objective before anything said what it is (the owner's
+        // example): the headline says what happens with plain words, and the caption names it
+        words: "You run a program that checks every key, and it says OK.",
+        objective: "Watch: what the program prints on your computer",
         // (true of the card's own example: a misspelt required key fails the plan, FACTS-R8 13.2, so the caption says
         // only what holds for any misspelt key, that the check names it early; "before a teammate reads your entry" is
         // ticket.2's own order, check then pull request)
-        caption: "A misspelt key is one no code reads. The check names it on your computer, before a teammate reads your entry.",
+        // (D184) under "it says OK", a caption about a misspelt key was a jump (the owner's example). The caption names the
+        // program, in a sentence of its own, and says what OK means; a misspelt key is the narration's, said as what the
+        // check would do
+        // (D185) "dev's files" said less than the check does: check_config.py 91-106 reads every environment's folder, and the
+        // story has three (path.3, job.13). Not "the config repo": its workflow file holds keys the check never reads
+        caption: "This program is called the config check. It looks up every key in each environment's folder, as you did for your two keys. OK means the runbook code reads each one.",
         // ("script" with its plain words first, the real term after them; the codex word says where it lives)
         // (D182) what the check does first, and "called a script" where its clause ends: it stood between commas in the
         // middle of the sentence, and a reader read it twice
-        note: "The config check looks up every key in __DECK_ENV_DEV__'s files, as you did for your two keys; it is a small program in the __DECK_REPO_CONFIG_TITLE__, called a script. Your pull request runs it again, on its own.",
+        // (D184) why the check matters, as what it would do, then where it lives with the word script where its clause ends.
+        // "Your pull request runs it again" used a pull request two steps early: path.9's check row says it runs again
+        note: "If a key were misspelt, like `auto_stop_min` with no final s, no code would read it, and the check would name it. The check is a small program in the __DECK_REPO_CONFIG_TITLE__, called a script.",
         // (D152) words this step uses before the codex teaches them, each said plainly here
         taughtLater: {
-          "pull request": "Where the check starts again, said ahead of path.9, the next step but one, which teaches the pull request",
-          "runs it again": "Starts it again, plain English. A run, the noun, is taught at path.10",
-          "run the config check": "To run a check is to start it, plain English. A run, the noun, is taught at path.10",
+          "You run a program": "To run a program is to start it, plain English. A run, the noun, is taught at path.10",
           "runs the check": "Starts the check, plain English. A run, the noun, is taught at path.10",
         },
         mood: "desk",
@@ -317,7 +362,8 @@
           // (D109) here, where it first runs; (D158) where it lives and that a pull request runs it too, behind the word
           word: "config check",
           // (D167) the example's own script (WORKPLACE.md: say it is the example's; whether a team has one is a team-check row)
-          means: "this deck's own script in the __DECK_REPO_CONFIG_TITLE__, `check_config.py`: each key must be one the runbook code reads. Each pull request runs it too",
+          // (D184) "this deck's own script" read as if the slides had a script: it is a program in the deck's own config repo
+          means: "a small program in this deck's __DECK_REPO_CONFIG_TITLE__, `check_config.py`. It checks that each key is one the runbook code reads. GitHub uses it on changes too",
           taughtLater: {
             "each pull request runs it": "Where the check starts again; path.9 teaches the pull request. A run, the noun, is taught at path.10",
           },
@@ -327,17 +373,21 @@
         // (D180, the plan's path.3d) what the check cannot do, as this step's cause, in sight: the second of the three
         // checks. "the size", not "the values": validations.tf checks only missing keys and the size (27 to 51); the
         // auto stop's range is the module's alone (variables.tf 65), and the step shows neither
-        words: "You look up the two rules that check the size.",
-        objective: "Watch: the sizes each rule allows",
+        // (D184) "the two rules" before any rule was shown (the owner's example), and "the size" of what
+        words: "You look up two rules that check your entry's size.",
+        objective: "Watch: the sizes the code allows", // (D184) "each rule" came before the headline met the two
         // (`cluster_size: Tiny` passes the check and is refused by validations.tf: FACTS-R8 13.2 and 13.3)
-        caption: "The config check reads key names only, so a wrong size like `Tiny` would pass it. The rules refuse it before anything is made.",
+        // (D184) each "it" one thing: the check in the first sentence, a wrong size in the second, said again
+        caption: "The config check reads only key names, so a wrong size like `Tiny` would get past it. These two rules refuse a wrong size before anything is made.",
         // (D167) the owner's order, with its terms now that path.6 has taught key and value (D182: path.5 no longer lists them);
         // the third is the preview the pull request shows next
-        note: "You check three things, in turn: the keys, the values, and what will change. The third, what will change, is what your pull request's preview shows next.",
+        // (D184) "three things" on a step about two rules was a jump, and "your pull request's preview" came a step before the
+        // pull request: the step's own place in the checks, then the third in what she does
+        // (D185) "checked your entry twice" when she had looked up, run a program and read two rules, and "Your third check is
+        // what your entry will change" called a check a change: two things checked, and the third thing to check
+        note: "You have now checked two things: your entry's keys and its size. The third is what your entry will change in Databricks. You see those changes when you ask a teammate to review your entry.",
         taughtLater: {
           rules: "Plain English here, and the screen shows the two rules in their own words (size must be one of ...); job.5 teaches the word where you write one",
-          "each rule allows": "Plain English in the objective, and the screen shows each rule in its own words; job.5 teaches the word where you write one",
-          "pull request's preview": "Said ahead of the next step, path.9, which teaches the pull request and shows its preview",
         },
         mood: "desk",
         cam: "lookup",
@@ -351,11 +401,17 @@
         // (D121) why a pull request and a review, before how. (D152) in the words met so far
         // (D182, the owner's decision 6 by inference) the headline names a pull request, and what one is stood on the bottom
         // line, read last on a desktop: it is the caption's first sentence now, the kept why after it, word for word
-        caption: "A pull request asks to add your change to the files Databricks is made to match. Checks and a teammate's review catch a slip before Databricks changes.",
+        // (D184) she wrote her entry on path.4, so "add your change to the files" made no sense until the bottom line said it
+        // was on her own copy (v59's order, the copy first), and "the files Databricks is made to match" was the owner's
+        // example of a roundabout phrase. The copy first, then what a pull request asks, inside the story
+        // (D185) the screen says `main` twice ("merge 1 commit into main") while the caption said "the team's copy": the copy
+        // is named where its clause ends, so the screen's word is met in the caption under the headline
+        caption: "You wrote your entry on your own copy of the files, not on the team's copy, called `__DECK_BRANCH__`. A pull request asks to add your change to `__DECK_BRANCH__`, after checks and a teammate's review.",
         map: ["go main"], // the minimap (34-map.js, D54)
         // (D180) the branch as her own act, where it matters. `main` is path.10's caption's. (D182) "called a branch" ends
         // its sentence (it stood before a semicolon, with the pull request after it)
-        note: "You made your change on your own copy of the files, called a branch.",
+        // (D184) both copies named, so `main` is met before path.10 uses it; the why of the checks and the review is the More
+        note: "Each copy of the files is called a branch: yours is `add-data-science-warehouse`, and the team's is `__DECK_BRANCH__`. Terraform makes Databricks match `__DECK_BRANCH__`, so the checks and the review catch a slip before Databricks changes.",
         taughtLater: {
           "want to merge": "GitHub's own words on its page, under the title; the next step, path.10, teaches merge",
           "Merge pull request": "GitHub's own button, dim until the checks and the review are done; the next step, path.10, teaches merge",
@@ -369,14 +425,14 @@
         term: [{
           // (D180, the opening plan 6.4) "to add", not "to merge": merge is the next step's word
           word: "pull request",
-          means: "a request to add a branch's changes to `__DECK_BRANCH__`; checks run on it and a teammate reviews it first",
+          means: "a request to add a branch's changes to `__DECK_BRANCH__`, the team's copy. Checks run on it, and a teammate reviews it first",
           taughtLater: {
             "checks run on it": "Checks start on it, plain English. A run, the noun, is taught at path.10",
           },
         }, {
           // (D152) `main` by what it is for; (D153) and where that is true: the config repo's
           word: "branch",
-          means: "your own copy of a repo's files to change; in the __DECK_REPO_CONFIG_TITLE__, `__DECK_BRANCH__` is the branch Databricks is made to match",
+          means: "a copy of a repo's files that you can change on your own. In the __DECK_REPO_CONFIG_TITLE__, Terraform makes Databricks match the branch `__DECK_BRANCH__`",
         }],
         // (D152) "proposed run" is path.13's word; here it is the preview
         explore: {
@@ -390,29 +446,36 @@
       {
         // (D180, the plan's path.4b) path.4's second half: why you merge only after both, and what the merge starts
         words: "The `data-science` entry is checked, reviewed and merged.",
-        objective: "Watch: the review, then your change going in",
+        objective: "Watch: the review, then your change joins `__DECK_BRANCH__`", // (D184) "going in": into what?
         // (STORY.md rule 8: the "so" joins two things she can see: `main` is what Databricks is made to match)
         // (D182, the owner's decision 6 by inference) the headline says "merged", and what merging is stood on the bottom
         // line, read last on a desktop: the caption says it first, then what `main` is with why you wait for both (the "so"
         // joins two things she can see, STORY.md rule 8; `main`'s meaning is a clause of its own, not one after a comma)
-        caption: "To merge is to add your branch's change to `__DECK_BRANCH__`. Databricks is made to match `__DECK_BRANCH__`, so you merge only once the checks pass and a teammate has reviewed.",
+        // (D184) the owner's example of a dictionary opening, "To merge is ...": what you do and why come first (path.9 said
+        // what `main` is), and the name after them, pointing at the sentence just before
+        caption: "You add your change to `__DECK_BRANCH__` only once the checks pass and a teammate reviews it, because Terraform makes Databricks match `__DECK_BRANCH__`. Adding a change to `__DECK_BRANCH__` is called a merge.",
         map: ["go main"], // the minimap (34-map.js, D54)
         // (D180) a run met here, where her merge starts one (it was path.5's word, behind a tapped word). (D182) "starts one
         // go of Terraform" was not true of the example: a merge into dev's folder starts a run on every one of dev's stacks
         // (admin-wrapper/stacks.tf 15-17, the push policy), as path.11's caption says ("starts their runs"); so the merge
         // starts Terraform, and each go of it is a run. The More line is the codex's merge's own warning
-        note: "Your merge starts Terraform in Spacelift, and each go of Terraform is called a run. GitHub can let you merge before both are done: wait for both.",
+        // (D184) "each go of Terraform" was the owner's example of a roundabout phrase; "both" two places back is said whole
+        // (D185) "set Terraform to work" and "each piece of that work" were as roundabout as "each go of Terraform", and path.12
+        // uses "piece" for a block: a run is said as what she can picture, Spacelift starting Terraform. One sentence, so the
+        // word stays in sight with its plain words. "each time Spacelift starts Terraform is called a run" took a third row
+        // at 390 wide and lay over the pull request's review row: "each start" says it in two
+        note: "Your merge makes Spacelift start Terraform, and each start is called a run. GitHub may let you merge before the checks pass or before a teammate reviews: wait for both.",
         mood: "github",
         cam: "deskMain",
         zone: "github",
         dur: 7,
         term: [{
           word: "merge",
-          means: "joining a branch's changes into `__DECK_BRANCH__`, after its checks pass and a teammate reviews it. Wait for both: GitHub can let you merge sooner",
+          means: "adding a branch's changes to `__DECK_BRANCH__`, once its checks pass and a teammate has reviewed them. GitHub may let you merge sooner, so wait for both",
         }, {
           // (D180, the opening plan 6.4) "in Spacelift", not "on a stack": a stack is path.11's word
           word: "run",
-          means: "one go of Terraform in Spacelift: it works out what would change, then makes those changes once a teammate agrees",
+          means: "each time Spacelift starts Terraform. A run works out what would change, then makes those changes once a teammate agrees",
         }],
       },
       {
@@ -425,11 +488,21 @@
         // (D182, the owner's decision 6 by inference) the headline and the caption say "stack", and what a stack is stood on
         // the bottom line, about 650px under the headline at 1920x1080: the caption says it first, then why the merge
         // starts the stacks' runs. Which stack makes warehouses is the objective's and the plate's, and the narration's
-        caption: "A stack is where Spacelift runs Terraform for one part of one environment. __DECK_ENV_DEV_CAP__'s stacks watch __DECK_ENV_DEV__'s folder, so a merge that changes a file there starts their runs.",
+        // (D184) the owner's example of a dictionary opening, "A stack is ...", with "one part of one environment" (which
+        // part?), and why the headline names the service stack waited for the bottom line. Now the stacks met where
+        // Spacelift does the work, and which one makes your warehouse; why every one of dev's stacks starts a run is the
+        // narration's, in its own sentence (the example: admin-wrapper/stacks.tf 15-17, the push policy)
+        // (D185) "each environment's work" did not say what work (the owner's rule on abstract phrases): Terraform makes each
+        // environment with a few stacks (admin-wrapper/stacks.tf: one stack per environment and layer), and the service
+        // stack makes the warehouses
+        // (D186) "Terraform makes each environment with a few parts called stacks" could be read as Terraform making the
+        // stacks (the card shows the admin stack that does), and "runs Terraform ... in a few parts" read like stages in time,
+        // beside path.13's "the first part of a run". Now Spacelift splits each environment into stacks and runs each one
+        caption: "Spacelift splits each environment into a few stacks and runs Terraform on each one. __DECK_ENV_DEV_CAP__'s service stack makes __DECK_ENV_DEV__'s warehouses, so its run is the one that makes yours.",
         map: ["go service"], // the minimap (34-map.js, D54)
         // (the stack's meaning is the caption's; the service stack is said as the part that makes warehouses; the tracked
         // run has a card row of its own)
-        note: "__DECK_ENV_DEV_CAP__'s service stack is the part that makes __DECK_ENV_DEV__'s warehouses, so its run is the one that makes your warehouse.",
+        note: "__DECK_ENV_DEV_CAP__'s stacks all watch __DECK_ENV_DEV__'s folder, so a merge that changes a file there starts a run on every one of them.",
         mood: "spacelift",
         cam: "meet",
         camFrom: "github",
@@ -438,32 +511,43 @@
         term: [{
           word: "stack",
           // (D177) a list of nouns in brackets gave way to a clause: its settings name its repo, branch and folder
-          means: "where Spacelift runs Terraform for one part of one environment. Its settings name its repo, branch and folder; the config files say what to make",
+          means: "a part in Spacelift that makes some of an environment's things, like its warehouses. Its settings name the repo, branch and folder it watches",
           see: "stack", // (D160) a link to the codex's "How Spacelift runs your change", at this row
         }, {
           word: "tracked run",
           // (D177) without "the Trigger button" and "autodeploy", neither met by now
-          means: "a run on `__DECK_BRANCH__`, started by a merge or by Trigger in Spacelift. A teammate agrees before it changes anything, unless its stack is set not to wait",
+          // (D184) "a run on main" when runs were said to be on stacks, and "Trigger" a bare name: the button said as one
+          means: "a run started by a merge into `__DECK_BRANCH__`, or by Spacelift's Trigger button. It waits for a teammate to agree, unless its stack is set not to wait",
           see: "start-merge", // (D160)
         }],
         // (V9, ROUND8.md D58, brief D) the admin stack's role is on its label; the ⊕ says the rest (it stood on path.5,
         // the code's step; it is this step's now, where the stacks are met. No coach: path.9's ⊕ was the first)
         explore: {
-          admin: "The admin stack holds each stack's settings. Your team agrees to its changes.",
+          // (D184) "its" was the stack's or the settings'?; "the other stacks'", since the admin stack's own are not its own
+          admin: "The admin stack holds the other stacks' settings. Changing them needs your team to agree.",
         },
       },
       {
         // (D116) what this code does with the entry, in the codex's verb: it reads it and hands it on
         words: "The __DECK_REPO_RUNBOOK_TITLE__'s code reads the entry and hands it on.",
-        objective: "Watch: your two values, handed from code to code",
+        objective: "Watch: your values handed to the __DECK_REPO_MODULE_TITLE__", // (D184) handed to whom: the headline's "on"
         map: ["go service"], // the minimap (34-map.js, D54)
         // (D180) both facts were behind More, and the diagnosis calls the first the crux of chapters 2 and 3. "takes a
         // fresh copy ... from the runbook repo" says where the copy comes from (it read "copies this code in", and a
         // tester asked: into where?). "The code", not "It", which could be the run or the code
-        caption: "Each run takes a fresh copy of this code from the __DECK_REPO_RUNBOOK_TITLE__. The code already reads both of your keys, so you change only the entry.",
+        // (D184) "Each run takes a fresh copy" opened on a new point the headline had not prepared: the copy is now her own
+        // run's, the run path.11 started, copied as the code stands then (admin-wrapper/contexts.tf 77-84: each layer stack's
+        // run clones it at RUNBOOK_REF), and the second sentence says why that matters to her
+        // (D185) "as it is at that moment": which moment? It is when the run starts. And the headline's own action, reading the
+        // entry and handing it on, is said under it, not left to the screen
+        caption: "When your run starts, it copies this code from the __DECK_REPO_RUNBOOK_TITLE__. The code already reads both of your keys and hands their values on, so the entry is all you change.",
         // (D175) what the language says, the one clause on the step that names it, "not how to make it" as path.2 says
         // it; the block, the piece it is written in, plain words first
-        note: "HCL is Terraform's language, written in pieces called blocks: it says what should exist, not how to make it. __DECK_ENV_DEV_CAP__'s service stack runs this code, as UAT's and prod's do.",
+        // (D184) three things in one sentence, and an "it" that could be HCL or the blocks: the two words now, the language
+        // and its pieces, and what HCL says (path.2's model) behind More in a sentence of its own
+        // (D185) two ideas glued with "and", and "it" the code's or HCL's: one idea, how the code is written, with both words
+        // in sight
+        note: "This code is written in Terraform's language, called HCL, in pieces called blocks. Like your entry, HCL says what should exist, not how to make it. UAT's and prod's service stacks run this code too.",
         mood: "spacelift",
         cam: "meet",
         zone: "spacelift",
@@ -473,7 +557,7 @@
         term: [{
           // (D175) the piece HCL is made of, where the language is first named
           word: "block",
-          means: "a piece of Terraform code: its type, then its labels, then its settings between braces, each `key = value`",
+          means: "a piece of Terraform code: its type, then its labels, then its settings between braces, `{ }`, each `key = value`",
         }],
       },
       {
@@ -481,7 +565,7 @@
         // plan by evidence on the screen (the stages, the dashed outline), not by recalling a sentence. The rule is the
         // why, shown after the answer. It does not repeat C1.2 (a run waits while nobody confirms) or C1.3
         words: "First, Terraform makes a plan.",
-        objective: "Answer what the run has changed so far",
+        objective: "Choose what the run has changed so far", // (D184) "Answer what" is not said
         map: ["plan analytics~add:analytics"], // the minimap (34-map.js, D54)
         // (D146) the first plan she reads, so its first mark: `+` (the codex's "Reading a plan's symbols" is planted here).
         // A wide screen shows it before the answer; nothing a phone needs is in it (a phone hides it while the question
@@ -502,13 +586,15 @@
         predict: {
           // (the situation shows the evidence and states no rule, STORY's question rule 2: the plan's meaning is the clue's.
           // "summary line", not "last line": the capture prints "Changes to Outputs" after it, plan-create 64 to 69)
-          lead: "Your merge started a tracked run on __DECK_ENV_DEV__'s service stack. The plan's summary line says `2 to add`, and the run's stage says Unconfirmed.",
+          // (D184) "stage" meant dev, UAT or prod at path.3: the run's place is its status. And which line is the summary is
+          // said by what it does (it is not the last: "Changes to Outputs" follows it)
+          lead: "Your merge started a tracked run on __DECK_ENV_DEV__'s service stack. The line that counts the plan's changes says `2 to add`, and the run's status says Unconfirmed.",
           q: "What has changed in Databricks so far?",
           // (the first choice reads the evidence wrongly on purpose: it takes `2 to add` as done. D182: "What `2 to add`
           // counts" read as a phrase with no subject; the plan's two `+ resource` lines are what it names)
           options: ["The 2 things the plan lists", "Nothing yet", "The warehouse, not running"],
           answer: 1,
-          clue: "A plan lists what Terraform would do. Which of the run's stages have happened so far?",
+          clue: "A plan lists what Terraform would do. Which parts of the run have happened so far?",
           // (what the step's screen shows above the card while the question is open)
           screen: ["Planning › Unconfirmed › Applying › Finished", "Plan: 2 to add, 0 to change, 0 to destroy."],
           // (kept: path.6's model sentence, the diagnosis's KEEP list)
@@ -516,19 +602,22 @@
           // (`2 to add` counts the warehouse and its permission, plan-create 8 to 9 and 20 to 21: the users' group already
           // exists. The proposed run is said where every size shows it after the answer, in the answer's own row)
           results: [
-            "`2 to add` counts what Terraform would add: the warehouse and who may use it. Neither exists until the plan is applied.",
-            "Nothing has changed: the tracked run waits at Unconfirmed. Your pull request's preview came from a run that only plans, called a proposed run.",
+            // (D184) "applied" is the next step's word: what has to happen first, in words met by now
+            "`2 to add` counts what Terraform would add: the warehouse and who may use it. Neither exists before a teammate confirms the plan.",
+            // (D184) the bridge back to the pull request said ("a plan too"), and the name where its clause ends
+            "Nothing has changed: the tracked run waits at Unconfirmed. Your pull request's preview was a plan too, from a plan-only run called a proposed run.",
             "No warehouse exists yet, running or not: the outline in the picture is planned, not made.",
           ],
         },
         term: [{
           word: "plan",
-          means: "the first part of a run: what Terraform would add, change or destroy; its summary line counts them",
+          // (D185) the line's name, which ticket.4, ticket.6's clue and the codex use, said where its clause ends
+          means: "the first part of a run, which lists what Terraform would add, change or destroy. The line that counts them is called the summary line",
         }, {
           // (D152) from path.4, where it was defined through "plan" and "run", taught here: the preview on your pull
           // request was one ("anyone with Spacelift access can open it" stays on path.9's ⊕)
           word: "proposed run",
-          means: "the plan-only run a pull request gets: the preview you saw. Its green tick means the plan finished, not that it is safe: it may destroy something",
+          means: "the run a pull request gets, which only plans: the preview you saw. Its green tick means the plan finished. It does not mean the plan is safe",
           see: "start-pr", // (D160)
         }],
       },
@@ -538,11 +627,13 @@
         map: ["go analytics"], // the minimap (34-map.js, D54)
         // (D180, the plan's path.14) the reason under the headline: the narration's first sentence moved up, and "apply"
         // said in plain words in sight (it was behind More, as "the apply makes")
-        caption: "The plan waits until a teammate confirms it, so a second person reads it first.",
+        // (D184) "a second person" after whom, "first" before what: said
+        caption: "The plan waits until a teammate confirms it, so someone besides you reads it before anything is made.",
         // (D176) who makes the change: the run, signed in as the stacks' own account (admin-wrapper/contexts.tf 6-20; the
         // final card's F15 turns on it), now in sight on the warehouse's callout too. "Its name is dev plus the entry's
         // name." went: path.4's and path.12's glosses say it in sight (40 words)
-        note: "Terraform then makes the plan real, which is called applying it: `dev-data-science` exists now, at an example cost of $3.00 an hour. The run signs in to Databricks as the stacks' own account, not as a person.",
+        // (D184) the word, then a colon and another fact: the cost is a sentence of its own, behind More
+        note: "Terraform then carries out the plan, which is called applying it. `dev-data-science` now exists, at an example cost of $3.00 an hour. The run signs in to Databricks as the stacks' own account, not as a person.",
         mood: "build",
         cam: "newOne",
         zone: "databricks",
@@ -554,11 +645,11 @@
         cine: { keys: [[0, "newConfirm"], [0.13, "newConfirm"], [0.2, "newWide"], [0.36, "newOne", "push"], [0.38, "newOne"], [0.41, "newClose", "snap"], [0.64, "newClose"], [0.82, "newOne"]], bars: [0.16, 0.88], hits: [0.38] },
         term: [{
           word: "Confirm and Discard",
-          means: "a waiting plan's two buttons. Confirm makes the plan real, and that cannot be stopped; Discard throws it away. By team practice, a teammate confirms",
+          means: "a waiting plan's two buttons. Confirm carries the plan out, which cannot be stopped. Discard throws it away. By team practice, a teammate confirms",
           see: "unconfirmed", // (D160) the status a waiting plan shows
         }, {
           word: "apply",
-          means: "the part of a run that makes the plan real: Terraform creates, changes or deletes things in Databricks",
+          means: "the part of a run that carries out the plan. Terraform creates, changes or deletes things in Databricks",
         }],
       },
       {
@@ -570,10 +661,13 @@
         // the narration's first sentence, read last on a desktop; it is the caption now, under the headline, where every
         // other step's why stands. (D177 had no caption here: on a 390px phone one put the picture's plate "state" against
         // its last word. Looked at again at 390x690 and 400x860: the plates keep clear)
-        caption: "Without this record, called state, Terraform could not tell what it already made.",
+        // (D184) the name wedged between commas in a sentence that opened on a negative, read twice: what the record is for,
+        // then its name, each in a sentence
+        caption: "Terraform reads this record at each run to know what it has already made. The record is called state.",
         // (what each plan does with the record, which manual.1's drift and the questions on state rely on, in one sentence
         // with where it is kept: the card's title says the comparison too, so the narration says it with the record first)
-        note: "The record is kept in cloud storage, and each plan compares it with the file and the warehouse.",
+        // (D184) two facts apart: what each plan does with the record, and why, in sight; where it is kept, behind More
+        note: "Each plan compares this record with the file and the warehouse, to find what must change. The record is kept in cloud storage.",
         mood: "vault",
         cam: "threeEnds",
         zone: false,
@@ -581,7 +675,8 @@
         term: {
           word: "state",
           // (D169) maintain: one state per stack (admin-wrapper/stacks.tf 58-71: key <env>/<stack-type>.tfstate)
-          means: "Terraform's record of what it made, one per stack, so a mistake on one can't change what another stack made. It can hold passwords: keep it secret",
+          // (D184) "one" meant a record, then a stack: one thing for each
+          means: "Terraform's record of what it made. Each stack has its own, so a mistake on one can't change another's. It can hold passwords: keep it secret",
         },
       },
     ],
@@ -596,7 +691,7 @@
         o.subject(["unit.analytics"]);
         o.change.record({}); // (review M2) no teal thread before path.15 introduces it
         o.bay("analytics", U.seq(p, 0.1, 0.5) * (1 + 0.6 * Math.sin(Math.PI * U.seq(p, 0.5, 0.8))));
-        o.label("empty", "the data science team's warehouse goes here");
+        o.label("empty", "the new warehouse goes here"); // (D184) no team was named yet: the card says "a data scientist"
         return;
       }
       if (b === 1 || b === 2) {
@@ -631,7 +726,7 @@
         const lit = U.seq(p, 0.12, 0.26);
         o.repo("config", lit);
         o.entry("config.rise", { a: lit, blue: 0, s: 0.9, label: p >= 0.5 ? "__DECK_ENV_DEV__'s folder" : 0 });
-        o.label("config", p >= 0.3 ? "__DECK_REPO_CONFIG_TITLE__ · what each environment should have" : 0);
+        o.label("config", p >= 0.3 ? "__DECK_REPO_CONFIG_TITLE__ · what each stage of work should have" : 0); // (D184) the caption's words
         o.label("code", 0);
         // (E10) the file list alone, each lit row read out; no branch row: a branch is path.9's word
         o.screen.show(SCR.editor({ code: false, branchLine: false, title: "__DECK_REPO_CONFIG_TITLE__ · the files for __DECK_ENV_DEV__",
@@ -640,7 +735,7 @@
             { t: "env.yml", in: 2, dim: true },
             { t: "platform-team/", in: 2, gloss: "your team's folder in __DECK_ENV_DEV__" },
             { t: "team.yml", in: 4, dim: true },
-            { t: "warehouses.yml", in: 4, gloss: "your team's warehouses, one entry each" },
+            { t: "warehouses.yml", in: 4, gloss: "your team's warehouses, with an entry for each" },
             { t: "scripts/check_config.py", dim: true },
           ] })).from("repo.config");
         return;
@@ -674,6 +769,9 @@
             // subject. "the warehouse will be called ..." and "the warehouse's name: ..." took two rows at 390 wide, broke the
             // name at its hyphen and pushed line 9 out of a phone's seven rows; this one is no longer than the old gloss,
             // which fitted one row there
+            // (D184) where "dev-" comes from, said where the name is first made (it waited for path.12's gloss); the picture's
+            // tag shows the whole name as the line is typed. No longer than the old gloss, so one row on a phone
+            // (D185) "dev plus this name" left her to work the name out; v62's reading gives it, and the picture's tag is the same
             7: "the warehouse name: `dev-data-science`",
             8: "its size: 2X-Small, the smallest",
             9: "it stops by itself after 10 idle minutes",
@@ -703,7 +801,7 @@
           rows: [
             { name: "__DECK_REPO_CONFIG_TITLE__", t: "Holds the entries: what each team wants in each environment.", id: "row-cfg" },
             { name: "__DECK_REPO_RUNBOOK_TITLE__", t: "Holds code that reads each entry and hands it to the __DECK_REPO_MODULE_TITLE__'s code.", id: "row-run" },
-            { name: "__DECK_REPO_MODULE_TITLE__", t: "Holds code that makes each warehouse from what it is handed.", id: "row-mod" },
+            { name: "__DECK_REPO_MODULE_TITLE__", t: "Holds code that makes each warehouse from the values the __DECK_REPO_RUNBOOK_TITLE__'s code hands it.", id: "row-mod" }, // (D184) handed what, by whom
           ] })).from(null);
         return;
       }
@@ -753,11 +851,15 @@
           // comma (close to STORY.md rule 7); the headline names the config check, and the narration says what a script is
           title: "your computer · the __DECK_REPO_CONFIG_TITLE__'s script",
           glosses: {
-            cmd: "runs the check, with the __DECK_REPO_RUNBOOK_TITLE__ beside the __DECK_REPO_CONFIG_TITLE__",
+            cmd: "starts the check, and tells it where to find the __DECK_REPO_RUNBOOK_TITLE__", // (D184) "with ... beside" said no why
             // (two rows at 400 wide, said whole at every size: the plan's second sentence, on the two numbers, took the
             // gloss to four rows; the line itself says what they count)
-            out: "Every key in __DECK_ENV_DEV__'s files is read by a part of the runbook code, called a layer.",
-            also: "No part of the runbook code reads `auto_stop_min`, written without its s.",
+            // (D184) what OK says, then the script's word for the code's parts in a sentence of its own
+            // (D185) "that code's parts layers": which word was the name? The parts first, then the check's word for them
+            // (v62's "read by a part of the runbook code"). Which keys is the caption's: with "in each environment's folder"
+            // here too, the reading took three rows on a phone (the audit), where two is the most
+            out: "Every key is read by a part of the runbook code. The check calls those parts layers.",
+            also: "No part of the runbook code reads `auto_stop_min`: the s at its end is missing.",
           },
           also: { source: "check-config-entry-typo", from: "unknown key", lead: "a misspelt key, `auto_stop_min`, is reported like this:" },
           // (a phone: the OK line and its reading, the step's event, in its seven rows; the misspelt key, its lead and its
@@ -816,7 +918,8 @@
         // every size: the check run again, the preview (its stack's name left out: a stack is path.11's word), and once
         // merged, GitHub's own line (wide; its room kept until then)
         o.screen.show(SCR.pullRequest({ open: opened ? undefined : "wait", state: merged ? "Merged" : "Open", review: rev > 0.5 ? "reviewed" : "waiting",
-          glosses: { meta: first ? undefined : "your branch's change, now in `__DECK_BRANCH__`", metaWait: !merged, check: "the check you ran, run again on its own", spacelift: "what would change, shown before anything does" },
+          // (D184) path.9's GitHub line read out too: "merge", "commit" and `main` stood there with no reading (wide only)
+          glosses: { meta: first ? "GitHub's words for asking to add your change to `__DECK_BRANCH__`" : "your branch's change, now in `__DECK_BRANCH__`", metaWait: !first && !merged, check: "the check you ran, run again on its own", spacelift: "what would change, shown before anything does" },
           checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-entry-pass" }],
           spacelift: { state: chk > 0.5 ? "2 to add" : "in progress", dim: true, name: "Spacelift: preview", namePhone: "Spacelift: preview", lead: false },
           // (D182) a phone's path.9 shows the two checks alone, its objective's: its caption says what a pull request is
@@ -851,7 +954,7 @@
             { name: "repo", t: "The stack reads the files in the __DECK_REPO_CONFIG_TITLE__.", id: "row-repo" },
             { name: "branch", t: "The stack watches merges into `__DECK_BRANCH__`.", id: "row-branch" },
             { name: "folder", t: "A merge starts a run only when it changes a file in `environments/__DECK_ENV_DEV__/`. UAT's and prod's stacks each watch their own folder.", id: "row-folder" },
-            { name: "the run", t: "A run that a merge starts is called a tracked run, and it can change Databricks once a teammate agrees.", id: "row-run" },
+            { name: "the run", t: "A run started by a merge is called a tracked run. It can change Databricks once a teammate agrees.", id: "row-run" }, // (D184) the name and the rule apart
           ],
           say: [{ t: "Your merge changed `environments/__DECK_ENV_DEV__/platform-team/warehouses.yml`, which is in this folder.", after: 3 }] })).from(null);
         return;
@@ -895,7 +998,9 @@
             // (D156, D175) the file says what it holds, and what makes them, a block (the codex reads it part by part)
             { source: "module-warehouses-before", lines: [10], phone: true, dim: lit < 5,
               head: "__DECK_REPO_MODULE_TITLE__ · __DECK_FILE_MODULE_WAREHOUSES__, whose block makes each warehouse:",
-              gloss: { 10: "always one group of machines, whatever the entry says" } },
+              // (D184) "whatever the entry says" read as a jump: nobody had asked for more machines yet. Chapter 2's card
+              // says it with its cause
+              gloss: { 10: "each warehouse gets one group of machines" } },
           ],
           // (D177) "code · HCL · path" was a pile of nouns, with a folder path never met by now
           title: "__DECK_REPO_RUNBOOK_TITLE__'s code, in HCL · __DECK_FILE_PARSING__", titlePhone: "__DECK_REPO_RUNBOOK_TITLE__'s code · HCL" })).from("repo.code");
@@ -924,7 +1029,8 @@
         o.callout("service", U.seq(p, 0.02, 0.1), ["makes __DECK_ENV_DEV__'s warehouses"]).callout("gate", U.seq(pk, 0.7, 0.8));
         o.screen.show(SCR.run({ state: !pressed ? null : planned ? "Unconfirmed" : "Planning", by: "started by your merge", head: { by: pressed, pill: true },
           // (D180) the footer whole at every size (a phone read "waits for a teammate", clipped)
-          buttons: planned ? "dim" : "wait", ctlSay: "The run waits for a teammate to confirm it, and the stack's other runs wait behind it.",
+          // (D184) two facts, two sentences (C1.2 asks about the second)
+          buttons: planned ? "dim" : "wait", ctlSay: "The run waits until a teammate confirms it. Until then, the stack's other runs wait behind it.",
           // (D146, D147, D165, D166) the resource lines and the summary, each read out: `2 to add` counts the two
           // `+ resource` lines the screen shows (the warehouse's permission, 9, and the warehouse, 21)
           plan: { source: "plan-create", lines: [[9], [21, 22], [34], [62]], ids: { 9: "perm" },
@@ -966,7 +1072,7 @@
         // as the stacks' own account (the final card's F15 turns on it; it was behind More only)
         // (D181) a phone's callout shows one line: the sign-in, which F15 relies on and which is behind More there (what
         // the entry asked for is path.4's caption)
-        o.callout("unit.analytics", U.seq(p, 0.84, 0.94), { tag: "new", lines: ["small · stops after 10 idle minutes", "made by the run, signed in as the stacks' own account"], phone: "made by the run, signed in as the stacks' own account" });
+        o.callout("unit.analytics", U.seq(p, 0.84, 0.94), { tag: "new", lines: ["2X-Small · stops after 10 idle minutes", "made by the run, signed in as the stacks' own account"], phone: "made by the run, signed in as the stacks' own account" });
         o.queries("analytics", 0.92 * U.seq(p, 0.82, 0.99));
         return;
       }
