@@ -216,7 +216,9 @@ logs one line and serves the public one. The build writes only into a pack folde
 a word token left over stops the build: fix the words, never the checks. After a merge that changes
 `deck/` or `src/drill/content/page/horizon.*`, build it again (`tests/test_deck.py` fails on a stale
 one). Never edit `deck/` itself at work. Removing `content-packs/internal/deck/` goes back to the
-public deck.
+public deck. Any other deck (`/decks/<name>.html`) works the same way: the work copy's build of it
+goes in `content-packs/internal/decks/<name>/deck.html` and is served instead of the public
+`src/drill/content/decks/<name>.html`.
 
 ## Found something while at work
 

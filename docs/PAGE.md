@@ -330,7 +330,8 @@ scrolled to that room (the platform deck's last card links to `./#track-platform
 focus is the platform or both (`deckStartHtml`), until the deck has been opened on this device
 (`drill-deck-seen` in local storage, set by any `[data-deck]` link); a line at the top of the
 platform track's first lesson (`deckPointerHtml`); and the link in the platform track's title card,
-which stays.
+which stays. Each other deck the server serves (`moreDecks`, from `decks` in `/api/health`) gets a
+link of its own in that title card, named by the deck's own title; with none, nothing is shown.
 
 - **How the platform repos fit together** comes first because it is the map: product teams ask in
   YAML (config repo), the Terraform runbook reads it and adds defaults and access, modules and

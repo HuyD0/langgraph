@@ -128,6 +128,6 @@ async function localBackend() {
     save: async row => { const res = await fetch("/api/board", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(row) }); if (!res.ok) await fail(res); },
     leave: async () => { const res = await fetch("/api/board", { method: "DELETE" }); if (!res.ok) await fail(res); },
   };
-  return { s, db, user: { id: async () => health.user }, board, local: true, team: !!health.team, app: !!health.app, deck: !!health.deck, shared: sharedServer(health) || !ownAddress(location.hostname), signIn: health.app === true,
+  return { s, db, user: { id: async () => health.user }, board, local: true, team: !!health.team, app: !!health.app, deck: !!health.deck, decks: Array.isArray(health.decks) ? health.decks : [], shared: sharedServer(health) || !ownAddress(location.hostname), signIn: health.app === true,
     feedback: body => post("/api/feedback", body), served: body => post("/api/served", body) };  // team: at work, a manager sees progress
 }

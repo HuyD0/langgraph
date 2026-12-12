@@ -21,7 +21,11 @@ with the same wrapper, ETag and gzip as the page, as are the films ("The Watch":
 and so is the platform deck at `/deck.html` (`src/drill/content/deck.html`, built from `deck/` by
 `node deck/build.mjs`, or a content pack's own `deck/deck.html` when one is there; it records
 nothing, and with no deck file there is simply no `/deck.html`: `deck` in `/api/health` says which,
-and the platform track's room links to it only then), and `.drill/drill.db` is created on first run.
+and the platform track's room links to it only then), and so is each other deck at
+`/decks/<name>.html` (`src/drill/content/decks/<name>.html`, or a content pack's own
+`decks/<name>/deck.html` first; a name is lowercase letters, digits and dashes, and `decks` in
+`/api/health` lists each by name and title, empty when there are none), and `.drill/drill.db` is
+created on first run.
 
 By default the server listens on `127.0.0.1`, the address that means "this computer only" (it is
 called the loopback address: what is sent to it never leaves the computer). No other device can

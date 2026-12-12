@@ -11,6 +11,7 @@ import asyncio
 import os
 import re
 import time
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
@@ -617,6 +618,69 @@ def test_a_content_packs_own_deck_comes_first(store, bank, monkeypatch, tmp_path
     client = client_with(store, Bank(bank.data, bank.packs), "unused")
     page = client.get("/deck.html")
     assert page.status_code == 200 and "<title>Our deck</title>" in page.text.split("</head>")[0] and "our words" in page.text
+
+
+def _decks_client(store, bank, monkeypatch, public: Path, packs: Path | None = None):
+    """A server whose other decks come from ``public`` (the committed pages) and, if given, a pack folder."""
+    from drill.server import bank as bank_module
+
+    monkeypatch.setattr(bank_module, "DECKS_DIR", public)
+    if packs is None:
+        monkeypatch.delenv("DRILL_CONTENT_PACKS", raising=False)
+    else:
+        monkeypatch.setenv("DRILL_CONTENT_PACKS", str(packs))
+    return client_with(store, Bank(bank.data, bank.packs), "unused")
+
+
+def test_another_deck_is_served_at_its_own_name(store, bank, monkeypatch, tmp_path):
+    """/decks/<name>.html: each committed deck page, served from memory like the platform deck, and named in health."""
+    public = tmp_path / "decks"
+    public.mkdir()
+    (public / "fabric.html").write_text("<title>Fabric &amp; more</title>\n<p>fabric words</p>", encoding="utf-8")
+    client = _decks_client(store, bank, monkeypatch, public)
+    assert client.get("/api/health").json()["decks"] == [{"name": "fabric", "title": "Fabric & more"}]
+    first = client.get("/decks/fabric.html")
+    assert first.status_code == 200 and first.text.startswith("<!doctype html>") and "fabric words" in first.text
+    assert client.get("/decks/fabric.html", headers={"If-None-Match": first.headers["etag"]}).status_code == 304
+    assert client.get("/deck.html").status_code == 200  # the platform deck is still there, unchanged
+
+
+def test_a_name_that_is_not_a_deck_is_a_404_and_never_a_path(store, bank, monkeypatch, tmp_path):
+    """Only a lowercase name of letters, digits and dashes becomes a route; nothing a request names is read."""
+    public = tmp_path / "decks"
+    public.mkdir()
+    (public / "Not A Name.html").write_text("<title>x</title>", encoding="utf-8")
+    (public / "ok-1.html").write_text("<title>ok</title>", encoding="utf-8")
+    (tmp_path / "secret.html").write_text("<title>secret</title>", encoding="utf-8")
+    client = _decks_client(store, bank, monkeypatch, public)
+    assert [d["name"] for d in client.get("/api/health").json()["decks"]] == ["ok-1"]
+    for url in ("/decks/nothing.html", "/decks/Not%20A%20Name.html", "/decks/..%2Fsecret.html", "/decks/../secret.html"):
+        assert client.get(url).status_code == 404, url
+
+
+def test_a_packs_own_deck_comes_first_and_a_broken_one_falls_back(store, bank, monkeypatch, tmp_path):
+    """A work copy builds each deck with its own words into its pack; an unreadable or empty one is skipped."""
+    public = tmp_path / "decks"
+    public.mkdir()
+    for name in ("ours", "broken", "empty"):
+        (public / f"{name}.html").write_text(f"<title>public {name}</title>", encoding="utf-8")
+    pack = tmp_path / "pack"
+    for name in ("ours", "broken", "empty", "only-here"):
+        (pack / "decks" / name).mkdir(parents=True)
+    (pack / "decks" / "ours" / "deck.html").write_text("<title>Our words</title>", encoding="utf-8")
+    (pack / "decks" / "broken" / "deck.html").write_bytes(b"\xff\xfe not text")
+    (pack / "decks" / "empty" / "deck.html").write_text("  \n", encoding="utf-8")
+    (pack / "decks" / "only-here" / "deck.html").write_text("<title>Only here</title>", encoding="utf-8")
+    client = _decks_client(store, bank, monkeypatch, public, pack)
+    titles = {d["name"]: d["title"] for d in client.get("/api/health").json()["decks"]}
+    assert titles == {"broken": "public broken", "empty": "public empty", "only-here": "Only here", "ours": "Our words"}
+    assert "Our words" in client.get("/decks/ours.html").text and "public broken" in client.get("/decks/broken.html").text
+
+
+def test_with_no_other_decks_the_server_starts_as_before(store, bank, monkeypatch, tmp_path):
+    client = _decks_client(store, bank, monkeypatch, tmp_path / "no-such-folder")
+    assert client.get("/api/health").json()["decks"] == [] and client.get("/decks/fabric.html").status_code == 404
+    assert client.get("/").status_code == 200
 
 
 def test_reading_the_deck_touches_no_store_and_no_model(store, bank):

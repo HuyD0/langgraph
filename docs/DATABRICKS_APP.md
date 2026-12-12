@@ -78,7 +78,9 @@ To share the deck without starting the app, host it on its own:
   (`./#track-platform`). A work copy can
   put its own build, with its own words, in its overlay pack at `deck/deck.html`
   ([PORTING.md](PORTING.md)); that one is served instead. With no deck file the app starts as before,
-  with no `/deck.html`.
+  with no `/deck.html`. Any other deck, `src/drill/content/decks/<name>.html` (or an overlay pack's
+  `decks/<name>/deck.html`), is served the same way at `/decks/<name>.html`, and the Platform track
+  room links to it.
 
 Inside the app the server notices it is an app (`DATABRICKS_APP_NAME`) and changes three
 things: it listens on every address (on your computer it keeps to `127.0.0.1`, this computer

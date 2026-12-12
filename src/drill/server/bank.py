@@ -7,7 +7,9 @@ and the tools can never disagree about what a lesson is.
 from __future__ import annotations
 
 import copy
+import html
 import logging
+import re
 from pathlib import Path
 
 from drill.content import build_data, render_page
@@ -45,6 +47,65 @@ def _read_deck() -> str | None:
     return None
 
 
+# More decks beside the platform deck (deck/README.md, "More decks"): each is built by
+# `node deck/build.mjs --deck <name>` into DECKS_DIR/<name>.html and committed. A work copy's overlay may hold
+# its own, with its own words, at <pack folder>/decks/<name>/deck.html (docs/PORTING.md). A name is lowercase
+# letters, digits and dashes, so it is safe in a URL and never a path.
+DECKS_DIR = Path(__file__).resolve().parents[1] / "content" / "decks"
+DECK_NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
+
+
+def _usable_page(path: Path) -> str | None:
+    """The text of a deck page, or ``None`` (with one log line when it can't be read or is empty)."""
+    try:
+        if not path.is_file():
+            return None
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:  # is_file() raises too when a parent can't be searched
+        log.warning("the deck at %s can't be read (%s); skipping it", path, e)
+        return None
+    if not text.strip():
+        log.warning("the deck at %s is empty; skipping it", path)
+        return None
+    return text
+
+
+def _read_decks() -> dict[str, str]:
+    """Every other deck by name, each from its first usable file, overlay first (see :attr:`Bank.decks`)."""
+    from drill.content.packs import pack_dirs
+
+    places: dict[str, list[Path]] = {}
+    try:
+        for pack in pack_dirs():
+            folder = pack / "decks"
+            if folder.is_dir():
+                for sub in sorted(folder.iterdir()):
+                    if DECK_NAME.fullmatch(sub.name):
+                        places.setdefault(sub.name, []).append(sub / "deck.html")
+    except OSError as e:  # a pack folder that can't be looked at: the public decks still can
+        log.warning("the content pack folders can't be looked at for decks (%s)", e)
+    try:
+        if DECKS_DIR.is_dir():
+            for page in sorted(DECKS_DIR.glob("*.html")):
+                if DECK_NAME.fullmatch(page.stem):
+                    places.setdefault(page.stem, []).append(page)
+    except OSError as e:
+        log.warning("the deck folder %s can't be looked at (%s)", DECKS_DIR, e)
+    decks: dict[str, str] = {}
+    for name in sorted(places):
+        text = next((t for t in map(_usable_page, places[name]) if t is not None), None)
+        if text is not None:
+            decks[name] = text
+    return decks
+
+
+def deck_title(text: str, fallback: str) -> str:
+    """A deck page's own title (its ``<title>``), for a link to it; ``fallback`` when it has none."""
+    found = re.search(r"<title>(.*?)</title>", text[:8000], re.S | re.I)
+    title = html.unescape(found.group(1)).strip() if found else ""
+    return title or fallback
+
+
 def _options(ask: dict) -> list[str]:
     """What a practice question offers: its options, the plan's rows to tap, or nothing for Fix the YAML."""
     if ask.get("pick"):
@@ -67,6 +128,7 @@ class Bank:
         self._films: dict[str, str] | None = None
         self._deck: str | None = None
         self._deck_read = False
+        self._decks: dict[str, str] | None = None
 
     @classmethod
     def load(cls) -> "Bank":
@@ -116,6 +178,15 @@ class Bank:
             self._deck_read = True
             self._deck = _read_deck()
         return self._deck
+
+    @property
+    def decks(self) -> dict[str, str]:
+        """The other decks by name (``/decks/<name>.html``), read once. For each name, a content pack
+        folder's ``decks/<name>/deck.html`` comes first (a work copy's own words), else :data:`DECKS_DIR`'s
+        ``<name>.html``. A file that can't be read or is empty is skipped, as for :attr:`deck`. Never raises."""
+        if self._decks is None:
+            self._decks = _read_decks()
+        return self._decks
 
     def order(self) -> list[str]:
         """Every lesson id, in the order the path shows them."""
