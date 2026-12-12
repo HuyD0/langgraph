@@ -226,7 +226,10 @@ UI.setMode = function (m) {
 // ("More", "some"), and Hard's first wrong pick says only "Look again" (D98: the clue after two)
 const MODE_SAYS = {
   normal: "Most questions have three choices, and the clue comes after one wrong pick.",
-  hard: "More questions are new cases, some ask you to tap a real line, and the clue comes after two wrong picks.",
+  // (D185) "new cases" was never said: a new case is a situation the story did not show, so the words say that. Five
+  // lines in the switch at 390 and 400 wide, as before (a sixth leaves job.0's card under 230px of picture, the walk):
+  // "go beyond" and "a real line" each took a sixth at 390
+  hard: "More questions go past the story, some ask you to tap a line, and the clue comes after two wrong picks.",
 };
 // (D102) two described choices, a radio group: what each mode means, said where it is chosen.
 // (D104) `where` ("card", "help" or, D179, "check") keeps the label's id unique; the chosen one is the group's one

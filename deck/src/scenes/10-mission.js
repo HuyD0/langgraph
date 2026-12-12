@@ -34,7 +34,11 @@
         term: {
           word: "SQL warehouse",
           // (D177) "compute" as a noun and a bare "SQL" needed a meaning of their own: machines, and what a query is
-          means: "machines in Databricks that answer a team's SQL queries, which are questions about data. It has one or more clusters, each a group of machines",
+          // (D184) the plain words first and the name at the end of its clause; "It has" after plural machines, "which are
+          // questions about data" and "each a group of machines" were read twice
+          // (D185) "about its data, called SQL queries": was the data or the questions called that? The questions' name is a
+          // sentence of its own, and the machines are said again where "them" would now point at the questions (150 at most)
+          means: "machines in Databricks that answer questions about a team's data. Those questions are called SQL queries. The machines work in groups called clusters",
         },
         // (D152) the mission card says what is to come, so it uses words the codex teaches later; each one
         // here is plain English, or the line says what it means
@@ -42,7 +46,7 @@
         // longer drawn here, so their two entries went, and chapter 2's title came
         // (D180) "add an option for more" left with the cluster sentence (the opening plan 2.1, row 9): job.0 says it
         taughtLater: {
-          "Add a new option to the code": "Chapter 2's title, said on the card that names the journey's chapters; job.1, the chapter's first step, teaches the word",
+          "Add a new option teams can ask for": "Chapter 2's title, said on the card that names the journey's chapters; job.1, the chapter's first step, teaches the word",
           "a failed run": "Chapter 3's title, said on the card that names the journey's chapters; a run is taught in chapter 1, long before chapter 3",
           "a warehouse · running": "Running is the warehouse's own state in Databricks, shown on its name: it is on",
         },
@@ -58,7 +62,8 @@
             // below a line longer too, a returning learner's card no longer fitted a 400x860 phone)
             // (D180, the opening plan 2.1) "You change them only by editing files, never by clicking." went to path.1's
             // caption, beside its reason: it is not needed before she starts
-            "Teams use Databricks to query data and build models. Your team sets up and looks after what they use, such as SQL warehouses: machines that answer SQL queries.",
+            // (D184) what a warehouse does in plain words, with no meaning hung after a colon; "what they use" named nothing
+            "Teams use Databricks to ask questions of their data and to build models. Your team sets up and looks after the machines they use, such as SQL warehouses, which answer those questions.",
             // (D132) the second ticket is the data scientist's second ask, a week later (chapter 2's card); "in three
             // places" meant the three repos, while the tour's "three places" are GitHub, Spacelift and Databricks
             // (D139) and the last part: a ticket of your own, done yourself (45-ticket.js). (D140) Named, and
@@ -71,14 +76,17 @@
             // the journey it follows (the opening plan's E4)
             // (D180, the opening plan 2.1, rows 8 and 9) each ticket by its place ("In the first", "In the second"); the second's
             // cluster and its option went to chapter 2's card (job.0), which says "cluster" with its cause
-            "**Your main quest has two tickets, each an ask for work.** In the first, a data scientist asks for a SQL warehouse. In the second, a week later, he finds it slow when busy.",
+            // (D184) the owner's example of a roundabout phrase: "each an ask for work" had no verb and said less than "ticket"
+            // did. What a ticket is, after the colon; who sends both, so "he" has its man in the sentence before
+            "**Your main quest has two tickets: two written requests for work from a data scientist.** In the first, he asks for a SQL warehouse. In the second, a week later, he says the warehouse is slow when it is busy.",
           ],
           // (D179, the opening plan's E4 and the owner's decision 4) the journey: the page draws the three chapters'
           // titles under this lead, then `after`. The long goals ("By the end you'll know") wait for their chapters and the
           // final card. The "how" row went: Next shows its word on every finished step, the first move's chip names its
           // line, and the coach mark on the first ⊕ says what it marks
           lead: "**Your journey has three chapters:**",
-          after: "After them, you take a ticket of your own.",
+          // (D184) "them" was the chapters, two lines up past their titles: named
+          after: "After the three chapters, you take a ticket of your own.",
           button: "Start",
         },
       },
