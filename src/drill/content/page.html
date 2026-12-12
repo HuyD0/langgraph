@@ -1574,7 +1574,7 @@ function trackPage(tr) {
   const go = nid && nid === todayLesson() ? "" : nid ? `<button class="btn" data-open="${nid}">${d || started(nid) ? "Continue: " + lessonNo(nid) + " " + esc(LESSONS[nid].title) : "Start the track"}</button>` : `<span class="meta">You've finished every lesson in this track so far.</span>`;
   // The same room as a phase: its own paper (blueprint), the inner rim, and a title shape that glows while you're in it.
   const st = d === ids.length ? "done" : ids.some(id => started(id) && !isDoneL(id)) ? "now" : "";
-  return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}">${horizonHtml("t", d, ids.length)}<div class="titlecard">${badgeSvg(TRACK_SHAPE, 22, st)}<span class="mt"><span class="row1"><span class="eyebrow">${progress.focus === "platform" ? "Your track" : "Side track · any time"}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span>${deckOn && tr.id === "platform" ? `<a class="filmlink" href="deck.html" data-deck>${ic("play")}Open the platform deck</a>` : ""}</span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>${go}${scenes}</section>`;
+  return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}">${horizonHtml("t", d, ids.length)}<div class="titlecard">${badgeSvg(TRACK_SHAPE, 22, st)}<span class="mt"><span class="row1"><span class="eyebrow">${progress.focus === "platform" ? "Your track" : "Side track · any time"}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span>${deckOn && tr.id === "platform" ? `<a class="filmlink" href="deck.html" data-deck>${ic("play")}Open the platform deck</a>` : ""}${tr.id === "platform" ? moreDecks.map(k => `<a class="filmlink" href="decks/${encodeURIComponent(k.name)}.html">${ic("play")}${esc(k.title)}</a>`).join("") : ""}</span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>${go}${scenes}</section>`;
 }
 // The AI gateway modules sit together in the track under one header that says what the gateway is and
 // opens the blueprint (blueprint.html, a page of its own built and served beside this one; no progress).
@@ -1740,6 +1740,7 @@ function phasePage(i, prefix) {
 let aiOff = false, aiOffApp = false, feedbackTo = null, servedTo = null;  // feedbackTo/servedTo: the server's, when there is one  // aiOffApp: the hosted app, where the learner can't start a model
 let teamOn = false;  // at work (drill-server in team mode): the learner is told their manager sees their progress
 let deckOn = false;  // the server serves the platform deck (/deck.html): the platform track links to it, same tab
+let moreDecks = [];  // the server's other decks ({name, title}, /decks/<name>.html): the platform track links to each, by its title
 // The deck, opened on this device: until then a platform learner's Home shows "Start here", and the
 // platform track's first lesson points to it (both only where the server serves the deck).
 const deckSeen = () => { try { return store.get("drill-deck-seen") === "1"; } catch { return false; } };
@@ -3292,6 +3293,7 @@ goHome();
   aiOff = !!(backend.local && !s); aiOffApp = !!backend.app; feedbackTo = backend.feedback || null; servedTo = backend.served || null; if (aiOff && !cur) renderHome();
   if (backend.team) { teamOn = true; $("teamNote").textContent = TEAM_LINE; $("teamSetting").hidden = false; if (!cur) renderHome(); }
   if (backend.deck) { deckOn = true; if (!cur) renderHome(); }
+  if (backend.decks && backend.decks.length) { moreDecks = backend.decks; if (!cur) renderHome(); }
   if (db && user) {
     try {
       const id = await user.id();

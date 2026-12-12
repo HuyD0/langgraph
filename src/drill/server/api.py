@@ -42,7 +42,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.gzip import GZipMiddleware
 
 from drill.config import PROJECT_ROOT
-from drill.server.bank import Bank
+from drill.server.bank import Bank, deck_title
 from drill.server.guard import LimitReached, PersonLimits, is_off_topic, with_rules
 from drill.server.router import PAGE_TIERS, ModelRouter, NoModelAvailable, PromptTooLong, estimate_tokens, parse_json, to_messages
 from drill.server import activity, team
@@ -592,6 +592,11 @@ def create_app(
     if bank.deck is not None:
         film_route("deck.html", bank.deck)
 
+    # The other decks (/decks/<name>.html), served the same way: one fixed route per deck found at start, so a
+    # name that is not a deck is a 404 and no request ever names a file (Bank.decks).
+    for name, source in bank.decks.items():
+        film_route(f"decks/{name}.html", source)
+
     # The blueprint's steps by number (0 Start, 1 to 10 the layers, 11 the whole system), read from the page this
     # server sends, so a report shows the names the page showed and never words a browser made up.
     bp_layers = blueprint_layer_names(bank.blueprint)
@@ -638,6 +643,7 @@ def create_app(
             "team": team.enabled(store),  # true at work: managers see progress, study lists and questions
             "app": behind_login(),  # behind a login (the Databricks App): the learner can't start a model themselves
             "deck": bank.deck is not None,  # /deck.html is served: the platform track links to it
+            "decks": [{"name": n, "title": deck_title(s, n)} for n, s in bank.decks.items()],  # /decks/<name>.html
         }
 
     @app.get("/api/me")
