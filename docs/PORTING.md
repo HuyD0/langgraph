@@ -134,12 +134,58 @@ today; nothing promises any of it yet.
 | CI, `.github/workflows/test.yml` (every push and pull request, and weekly) | `uv sync --dev`, then the full `uv run pytest -q` (with the `slow` notebook tests) on Python 3.12 with no cloud credentials; `make check` on Windows; a job that fails if a `notebooks/m*.ipynb` has no `NotImplementedError` left |
 | CI, `.github/workflows/codeql.yml` | CodeQL `security-and-quality` on Python and JavaScript, pull requests to `main` and weekly |
 | CI, `.github/workflows/deck-image.yml` (only when the deck's page, its wrapper `src/drill/server/wrapper.py` or `deploy/deck/` changes) | Builds the deck's container image and reads the page back from it (`deploy/deck/check.sh`); from `main` in the public repository it also publishes the image to ghcr.io. A work copy never publishes |
-| GitHub settings | Secret scanning and push protection are on |
+| Before a release is tagged, by hand | `make release` (`uv run drill dev release-check`): every package pinned in `uv.lock` against known security advisories (below) |
+| CI, `.github/workflows/release-check.yml` (only when a `v0.*` tag is pushed, or started by hand from the Actions tab) | The same release check. Never on a pull request or a push to a branch |
+| GitHub settings | Secret scanning and push protection are on. Dependency alerts are off (a repository setting only the owner can change) |
 | Dependabot, `.github/dependabot.yml` | Monthly update pull requests: Python (uv) minor and patch grouped, majors one each; GitHub Actions grouped; the two base images of the deck's container image grouped |
 
 **Releases are tags.** Each time `main` is published to the claude.ai page as version N, that commit
 is tagged `v0.N`, so a tag is a build someone has looked at. `git tag` lists them; the work copy merges
 tags, never `main`.
+
+**Before tagging, run the release check:** `make release` (`uv run drill dev release-check`). A
+downstream copy may have its own dependency review, which stops a release that pins a package
+with a known security advisory. This finds that here first. It reads `uv.lock`, sends each
+package's name and version (nothing else) to the public [OSV database](https://osv.dev), and
+prints one line for each advisory:
+
+```text
+pillow 13.0.0  GHSA-rr9w-vmjp-9cg9 (also CVE-2026-137940)  severity MODERATE  no fixed version yet  development only: dev group -> mlflow -> matplotlib -> pillow
+```
+
+- **Where it is installed** is the part to read first. `deployed app` means the package is in
+  `requirements.txt`, so the running app has it. `project dependency` and `optional extra` mean
+  the project asks for it but the deployed app does not install it. `development only` means it
+  arrives only with the development group (tests, notebooks, the local MLflow), and the chain
+  shows what brings it in.
+- **It ends with 0, 1 or 2:** 0 when nothing was found, 1 when something was, 2 when the check
+  could not be completed (no network, an answer that made no sense). A 2 is not a pass: run it again.
+  It also ends with 2 when a package was left out: only packages from PyPI itself (`pypi.org`) are
+  asked about, so one from a git source or from another package index is printed as `not checked`
+  and its name is not sent anywhere. A lock file with no PyPI package in it ends with 2 as well.
+- **A finding with a fixed version:** update the package in its own pull request
+  (`uv lock --upgrade-package <name>`, then `uv run drill cloud requirements`, then `make check`),
+  merge it, and run the release check again.
+- **A finding with no fixed version yet, or one you have read and accept for this release:** pass
+  it by name with `uv run drill dev release-check --allow GHSA-xxxx-xxxx-xxxx` (repeat `--allow`
+  for more than one). It is still printed, marked `ALLOWED`. There is no saved list of allowed
+  advisories on purpose: each release names them again, and the release notes should say which
+  and why. `--json` prints the findings in a form to paste into a request.
+- **It runs only at release time.** It is not part of `make check`, the tests or any pull
+  request, because a new advisory is published on its own day and would turn an unrelated change
+  red. `.github/workflows/release-check.yml` can be started by hand from the Actions tab before
+  tagging; type the advisories you pass by name into its `allow` box, separated by spaces. That
+  run is the record that the release was checked, and it shows what was allowed.
+- **The same workflow runs again when a `v0.*` tag is pushed, and that run may be red.** A pushed
+  tag cannot carry the `allow` list, so the run on the tag reports everything open on that day and
+  fails whenever any advisory is open, even one you allowed. Read it as a report, not as a verdict
+  on the release. The tag already exists by then, so it stops nothing.
+
+What it does not cover: it reads this repository's `uv.lock` (and `requirements.txt`) only. The
+separate lock files under `ai-starter/` and `notebooks/learning/` are not read, and neither are the
+deck's container image or the iPhone app. It knows only what OSV has published so far, so it does
+not replace GitHub's dependency alerts, which keep watching between releases; those are off today,
+and turning them on is a repository setting only the owner can change.
 
 **Not automated, on purpose.** A sync script, a path manifest or a workflow that labels pull
 requests by surface would need to know which paths each downstream actually takes, how it
@@ -320,7 +366,9 @@ Verify the internal words appear on both decks. A working page alone can hide a 
 A bug, a wrong fact, better wording: the fix goes to the public repository **first** and flows
 down with the next merge. It is never retyped into the public copy from internal text, and never
 fixed only at work. Security findings are the same: CodeQL and dependency alerts in the work
-repository show up on code it did not write, so they are fixed here and flow down.
+repository show up on code it did not write, so they are fixed here and flow down. A package
+with a security advisory is the same: it is updated here first, the release check above
+(`make release`) is run again, and the fix flows down with the next release.
 
 1. Write it down as a note with no internal names: what, where, how to see it.
 2. In the public clone, make the change, run `make check` (it runs the
