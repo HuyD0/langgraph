@@ -229,9 +229,14 @@ saved progress stay in place. The optional classic link in a lesson response is 
 
 **Check the deployable files.** Install the server from `requirements.txt` or use
 `uv sync --locked --no-dev --extra lakebase` in the runtime image. This keeps the MLflow
-tracking client and retrieval dependencies. Use the development group for local model
-training, the MLflow UI and notebooks. Scan the lockfiles as well as the installed image.
-The lockfiles also include development tools and training dependencies.
+tracking client and retrieval dependencies. Use the development group for the tests and
+notebooks. Neither install has the full `mlflow` package: the MLflow UI and server run apart from the
+project with `uv run drill tracing ui` (the README's "On MLflow" says how), and `tests/test_dependencies.py`
+fails if the full package or Pillow comes back into the default install. Scan the lockfiles
+as well as the installed image. The root `uv.lock` also includes development tools. Two folders
+are separate projects with their own lockfiles, and those still use the full `mlflow` package
+(so they list Pillow): `ai-starter/uv.lock` and `notebooks/learning/coach_retrieval/uv.lock`,
+which also holds the training dependencies. Neither is part of the app or of `uv sync` at the root.
 For JavaScript CodeQL, include the page parts and the assembled script. From the app folder,
 run the following in a disposable scan copy before creating the database.
 

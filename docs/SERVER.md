@@ -478,7 +478,9 @@ Learners are told up front: in team mode (`team` in `/api/health`) the page show
 
 Every request is one MLflow trace, in experiment `daily-drill` (in `.drill/mlflow.db` unless
 `MLFLOW_TRACKING_URI` points elsewhere; view it with
-`uv run mlflow ui --backend-store-uri sqlite:///.drill/mlflow.db`). A question in the page's
+`uv run drill tracing ui --backend-store-uri sqlite:///.drill/mlflow.db`;
+the tracking UI is in the full `mlflow` package, which that command runs apart from this project, see the
+[README](../README.md#on-mlflow)). A question in the page's
 Ask box looks like this:
 
 ```
@@ -528,6 +530,9 @@ back, and its reply), trace Claude Code itself, into its own experiment:
 uv run mlflow autolog claude -d . -u http://localhost:5050 -n claude-code --local -y
 ```
 
+The MLflow server at `http://localhost:5050` must be running: `uv run drill tracing ui --port 5050`
+starts it.
+
 This installs MLflow's Claude Code plugin for this folder only and writes the settings to
 `.claude/settings.local.json`, which git ignores. A trace is written when each turn ends.
 It records whole conversations, including any file contents Claude read. Turn it off with
@@ -568,6 +573,7 @@ restart drill-server each time:
 ```bash
 uv run drill tracing use databricks
 uv run drill tracing use local      # back to this computer's MLflow (http://localhost:5050)
+uv run drill tracing ui --port 5050 # start that MLflow server (leave it running; Ctrl+C stops it)
 ```
 
 Only the `MLFLOW_TRACKING_URI` line in `.env` changes. Traces in Databricks can cost money:

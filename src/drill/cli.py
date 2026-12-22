@@ -259,7 +259,7 @@ def start_cmd(
 
     if setup_tracing(settings):
         console.print(f"[dim]tracing to MLflow experiment '{settings.mlflow_experiment}' "
-                      f"— view with: uv run mlflow ui[/dim]")
+                      f"— view with: uv run drill tracing ui[/dim]")
 
     def on_event(kind: str, payload: dict) -> None:
         if kind == "problem":
@@ -1093,6 +1093,29 @@ def tracing_use_cmd(
     if value == "databricks":
         console.print("Databricks also needs DATABRICKS_CONFIG_PROFILE in .env; check with `uv run drill tracing check`.")
     console.print("Restart drill-server to pick it up.")
+
+
+@tracing_app.command("ui", context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
+def tracing_ui_cmd(ctx: typer.Context) -> None:
+    """Start MLflow's page of traces and runs (the tracking UI) on this computer. Stop it with Ctrl+C.
+
+    Anything after `ui` goes to MLflow as it is, for example `--port 5050` or
+    `--backend-store-uri sqlite:///.drill/mlflow.db`. The page and its server are only in the full
+    `mlflow` package, which this project does not install, so `uvx` runs that package apart from
+    the project, at the same version as the MLflow installed here.
+    """
+    from drill.tracking import tracking_ui_command
+
+    command = tracking_ui_command(*ctx.args)
+    console.print(f"[dim]{' '.join(command)}[/dim]")
+    try:
+        code = subprocess.call(command)
+    except FileNotFoundError:
+        console.print("[red]`uvx` was not found. It comes with uv; run the line above once uv is on your PATH.[/red]")
+        raise typer.Exit(1) from None
+    except KeyboardInterrupt:
+        code = 0
+    raise typer.Exit(code)
 
 
 @tracing_app.command("check")

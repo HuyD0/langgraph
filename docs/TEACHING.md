@@ -85,7 +85,7 @@ model. Invoke, show the graph is parked mid-execution, then resume with
 
 ```bash
 uv run drill start --problem two_sum     # solve it badly on purpose
-uv run mlflow ui                         # open the trace tree
+uv run drill tracing ui                  # open the trace tree (http://localhost:5000)
 ```
 
 Show the span tree: node by node, the prompt the tutor was sent, the reply. Then

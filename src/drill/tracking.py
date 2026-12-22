@@ -24,6 +24,21 @@ from drill.config import DrillSettings, databricks_user, experiment_path, is_dat
 from drill.problems import Problem
 from drill.state import DrillState
 
+def tracking_ui_command(*options: str) -> list[str]:
+    """The command that starts MLflow's page of traces and runs (the tracking UI), as a list of words.
+
+    This project installs ``mlflow-skinny``: MLflow's client and trace storage without the web
+    page or its server. Those are only in the full ``mlflow`` package, so ``uvx`` runs that
+    package in a separate, throwaway environment; nothing is added to this project's own install.
+    The version is the installed ``mlflow-skinny`` one, so the page reads the store the same way
+    the app wrote it. ``options`` are passed to ``mlflow ui`` as they are (``--port``,
+    ``--backend-store-uri``). ``uv run drill tracing ui`` runs it.
+    """
+    from importlib.metadata import version
+
+    return ["uvx", "--from", f"mlflow=={version('mlflow-skinny')}", "mlflow", "ui", *options]
+
+
 def setup_tracing(settings: DrillSettings | None = None) -> bool:
     """Turn on MLflow tracing for LangGraph. Returns True if it took effect.
 

@@ -259,7 +259,7 @@ def use_mlflow(name: str) -> str:
 
     Under the test suite (DRILL_NOTEBOOK_OFFLINE=1) it uses a fresh temporary folder;
     otherwise ``.drill/m10/mlflow.db`` in the repo (git ignores .drill), which you can
-    browse with ``mlflow ui``.
+    browse with MLflow's tracking UI (``uv run drill tracing ui``; the notebook has the full line).
     """
     import mlflow
 
