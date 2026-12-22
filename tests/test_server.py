@@ -535,6 +535,37 @@ def test_a_reload_of_an_unchanged_page_is_a_304(store, bank):
     assert client.get("/", headers={"If-None-Match": '"something-else"'}).status_code == 200
 
 
+def test_every_whole_page_is_sent_the_same_way(store, bank):
+    """The page, the blueprint and a film come from one helper: the same tag for both forms, and every
+    answer (compressed, plain and 304) says the form depends on what the browser accepts."""
+    import gzip
+
+    from drill.content.build import film_files
+
+    client = client_with(store, bank, "unused")
+    for path in ("/", "/blueprint.html", "/" + next(iter(film_files()))):
+        plain = client.get(path, headers={"Accept-Encoding": "identity"})
+        small = client.get(path, headers={"Accept-Encoding": "gzip"})
+        again = client.get(path, headers={"Accept-Encoding": "gzip", "If-None-Match": small.headers["etag"]})
+        assert plain.status_code == small.status_code == 200 and again.status_code == 304, path
+        assert "content-encoding" not in plain.headers and small.headers["content-encoding"] == "gzip", path
+        assert plain.content == small.content and plain.content.startswith(b"<!doctype html>"), path  # the same page
+        for answer in (plain, small, again):
+            assert answer.headers["vary"] == "Accept-Encoding", path  # once: the helper or the middleware, never both
+            assert answer.headers["cache-control"] == "no-cache" and answer.headers["etag"] == plain.headers["etag"], path
+        assert plain.headers["content-type"] == small.headers["content-type"] == "text/html; charset=utf-8", path
+        with client.stream("GET", path, headers={"Accept-Encoding": "gzip"}) as sent:  # the bytes as sent
+            packed = b"".join(sent.iter_raw())
+        assert gzip.decompress(packed) == plain.content and int(small.headers["content-length"]) == len(packed), path
+
+
+def test_the_page_and_the_blueprint_stay_in_the_api_description(store, bank):
+    """Folding the routes into one helper keeps what the API description listed: the two pages, not the films."""
+    paths = client_with(store, bank, "unused").get("/openapi.json").json()["paths"]
+    assert "get" in paths["/"] and "get" in paths["/blueprint.html"]
+    assert not [p for p in paths if p.startswith("/the-watch")]
+
+
 def test_the_films_are_served_beside_the_page(store, bank):
     """The films ("The Watch") are pages of their own, served like the page: whole, cached and compressed."""
     from drill.content.build import film_files

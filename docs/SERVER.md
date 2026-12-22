@@ -27,6 +27,18 @@ and the platform track's room links to it only then), and so is each other deck 
 `/api/health` lists each by name and title, empty when there are none), and `.drill/drill.db` is
 created on first run.
 
+All of these pages are sent by one function, `cached_page` in `src/drill/server/api.py`. When the
+server starts it does the work once for each page: it works out the page's ETag (a short tag that
+names this exact text) and makes one gzip copy (gzip is the usual way to shrink text before
+sending it). A browser that already holds the page sends the tag back and gets a 304, which means
+"nothing changed, keep your copy", with no page attached. A browser that accepts gzip gets the
+small copy, and any other gets the page as it is. Every one of these answers carries
+`Vary: Accept-Encoding`, which tells any cache between the server and the browser that the answer
+depends on what the browser said it accepts. A stronger way to shrink the page (zstd or Brotli)
+is not offered: it would make the first download about a quarter smaller (measured: 1.86 MB with
+gzip, 1.40 MB with zstd), but it needs a package this project does not list as its own, so it
+would be added in `cached_page`, with that package, in a change of its own.
+
 By default the server listens on `127.0.0.1`, the address that means "this computer only" (it is
 called the loopback address: what is sent to it never leaves the computer). No other device can
 open the page, which matters because the server has no sign-in. `DRILL_HOST` changes the

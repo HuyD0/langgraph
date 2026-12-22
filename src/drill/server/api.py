@@ -35,7 +35,7 @@ import logging
 import os
 import re
 import time
-from typing import Any, AsyncIterator, Literal
+from typing import Any, AsyncIterator, Callable, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, Response, StreamingResponse
@@ -451,6 +451,37 @@ class IdleStop:
         return True
 
 
+def cached_page(text: str) -> Callable[[Request], Response]:
+    """The one way this server sends a whole HTML page: the main page, the blueprint, the films and the decks.
+
+    ``text`` is the finished page. The work is done once, here, when the server starts: the ETag names
+    this exact text, so a reload only downloads the page again when it changed (``no-cache`` means "ask
+    first", not "never keep"), and the gzip copy is made once, because compressing 5 MB for every visitor
+    was most of the server's work when a whole team arrived at once (the load test). GZipMiddleware
+    leaves an encoded answer alone. Every answer says ``Vary: Accept-Encoding`` once, so a cache in
+    front of the server never hands one form to a browser that asked for the other: this function
+    sets it on the gzip answer and on the 304, and GZipMiddleware sets it on the uncompressed page
+    (setting it here too would send the header twice). A further encoding would be added here and
+    nowhere else.
+    """
+    raw = text.encode("utf-8")
+    etag = '"' + hashlib.sha1(raw, usedforsecurity=False).hexdigest() + '"'  # a cache tag, not a secret
+    small = gzip.compress(raw, 6)
+    headers = {"ETag": etag, "Cache-Control": "no-cache"}
+    varies = {**headers, "Vary": "Accept-Encoding"}
+    kind = "text/html; charset=utf-8"
+
+    def answer(request: Request) -> Response:
+        offered = [t.strip().removeprefix("W/") for t in request.headers.get("if-none-match", "").split(",")]
+        if etag in offered or "*" in offered:
+            return Response(status_code=304, headers=varies)
+        if "gzip" in request.headers.get("accept-encoding", ""):
+            return Response(small, media_type=kind, headers={**varies, "Content-Encoding": "gzip"})
+        return Response(raw, media_type=kind, headers=headers)
+
+    return answer
+
+
 def create_app(
     store: DocStore | None = None,
     router: ModelRouter | None = None,
@@ -551,56 +582,15 @@ def create_app(
         return Response(paintings[key], media_type="image/webp",
                         headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
-    etag = '"' + hashlib.sha1(served.encode("utf-8"), usedforsecurity=False).hexdigest() + '"'  # a cache tag, not a secret
-    # Compressed once, here: compressing 5 MB for every visitor was most of the server's work when a
-    # whole team arrived at once (the load test). GZipMiddleware leaves an encoded answer alone.
-    served_gz = gzip.compress(served.encode("utf-8"), 6)
-
-    @app.get("/")
-    def page(request: Request) -> Response:
-        headers = {"ETag": etag, "Cache-Control": "no-cache"}
-        offered = [t.strip().removeprefix("W/") for t in request.headers.get("if-none-match", "").split(",")]
-        if etag in offered or "*" in offered:
-            return Response(status_code=304, headers=headers)
-        if "gzip" in request.headers.get("accept-encoding", ""):
-            return Response(served_gz, media_type="text/html; charset=utf-8",
-                            headers={**headers, "Content-Encoding": "gzip", "Vary": "Accept-Encoding"})
-        return HTMLResponse(served, headers=headers)
+    app.add_api_route("/", cached_page(served), methods=["GET"], name="page")
 
     # The Unity Gateway blueprint: a second page, served the same way (rendered once, ETag, gzip).
-    served_bp = whole_page(bank.blueprint)
-    etag_bp = '"' + hashlib.sha1(served_bp.encode("utf-8"), usedforsecurity=False).hexdigest() + '"'  # a cache tag, not a secret
-    served_bp_gz = gzip.compress(served_bp.encode("utf-8"), 6)
-
-    @app.get("/blueprint.html")
-    def blueprint(request: Request) -> Response:
-        headers = {"ETag": etag_bp, "Cache-Control": "no-cache"}
-        offered = [t.strip().removeprefix("W/") for t in request.headers.get("if-none-match", "").split(",")]
-        if etag_bp in offered or "*" in offered:
-            return Response(status_code=304, headers=headers)
-        if "gzip" in request.headers.get("accept-encoding", ""):
-            return Response(served_bp_gz, media_type="text/html; charset=utf-8",
-                            headers={**headers, "Content-Encoding": "gzip", "Vary": "Accept-Encoding"})
-        return HTMLResponse(served_bp, headers=headers)
+    app.add_api_route("/blueprint.html", cached_page(whole_page(bank.blueprint)), methods=["GET"], name="blueprint")
 
     # The films ("The Watch": /the-watch.html and /the-watch-<phase>.html): pages of their own, served the
     # same way. They only play; nothing is recorded, so watching never counts as studying.
     def film_route(name: str, source: str) -> None:
-        served_f = whole_page(source)
-        etag_f = '"' + hashlib.sha1(served_f.encode("utf-8"), usedforsecurity=False).hexdigest() + '"'  # a cache tag, not a secret
-        served_f_gz = gzip.compress(served_f.encode("utf-8"), 6)
-
-        def film(request: Request) -> Response:
-            headers = {"ETag": etag_f, "Cache-Control": "no-cache"}
-            offered = [t.strip().removeprefix("W/") for t in request.headers.get("if-none-match", "").split(",")]
-            if etag_f in offered or "*" in offered:
-                return Response(status_code=304, headers=headers)
-            if "gzip" in request.headers.get("accept-encoding", ""):
-                return Response(served_f_gz, media_type="text/html; charset=utf-8",
-                                headers={**headers, "Content-Encoding": "gzip", "Vary": "Accept-Encoding"})
-            return HTMLResponse(served_f, headers=headers)
-
-        app.add_api_route(f"/{name}", film, methods=["GET"], include_in_schema=False)
+        app.add_api_route(f"/{name}", cached_page(whole_page(source)), methods=["GET"], include_in_schema=False)
 
     for name, source in bank.films.items():
         film_route(name, source)
