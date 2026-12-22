@@ -4,7 +4,7 @@ Two outputs:
 
 - **The curriculum map** (``docs/tutor/CURRICULUM_MAP.md``): every module and lesson (its
   Learn text, check question and answer, exercise, interview pattern and "what to say",
-  gotcha card), the practice sets, notebooks and glossary. It is generated from the content
+  gotcha card), notebooks and glossary. It is generated from the content
   itself, so it can never drift: ``uv run drill tutor map`` (a test fails when it is stale).
 - **A snapshot** of where the learner is: lessons done and in progress, check questions and
   gotchas missed, exercises that needed hints, study items due. It is personal, so it is
@@ -136,7 +136,7 @@ def curriculum_map(data: dict | None = None) -> str:
             lesson = data["lessons"][lesson_id]
             problem = bank[lesson_id]
             question, options, right, why = lesson["check"][:4]
-            pattern, pattern_text, say, _classic = lesson["angle"][:4]
+            pattern, pattern_text, say = lesson["angle"][:3]
             lines += [
                 f"### {number}. {_plain(lesson['title'])} (`{lesson_id}`)",
                 "",
@@ -167,9 +167,6 @@ def curriculum_map(data: dict | None = None) -> str:
                 ]
             lines.append("")
 
-    lines += ["## Practice sets", "", "Optional practice outside the path.", ""]
-    for name, ids in (("Classic interview problems", data["classics"]),):
-        lines.append(f"- **{name}**: " + "; ".join(f"{_plain(bank[i]['title'])} (`{bank[i]['fn']}`)" for i in ids))
     lines += [
         "",
         "## Notebooks",
@@ -372,7 +369,7 @@ def snapshot(progress: dict, study_items: list[dict], data: dict | None = None, 
         if next_up:
             focus.append(f"prepare for the next lesson, {title[next_up]}")
     lines.extend(["", "## Suggested focus for the next session", ""])
-    fallback = "- Carry on with the next lesson." if next_up else "- Revisit earlier lessons, try the practice sets, or do a mock interview."
+    fallback = "- Carry on with the next lesson." if next_up else "- Revisit an earlier lesson or try a project."
     lines.append("- " + "; ".join(focus) + "." if focus else fallback)
     return "\n".join(lines) + "\n"
 

@@ -445,14 +445,15 @@ body.mode-story #map::after { content:"Map"; }
 body.mode-story #map .mp-open { position:static; width:13px; height:13px; }
 #controls button:not(.primary) { border-color:transparent; background:transparent; }
 #controls button:not(.primary):hover { background:var(--card-bg); }
-#controls #b-next:not(.again):not(.say) { width:auto; padding:0 12px; gap:6px; }
-#controls #b-next:not(.again):not(.say)::before { content:"Next"; font:700 15px var(--body); }
+/* Use the deck's own label. Keep it beside the arrow as the scene finishes. */
+#controls #b-next:not(.again) { display:inline-flex; flex:none; padding:0 12px; gap:6px; }
+#controls #b-next:not(.again) .nx-say { visibility:visible; width:auto; font:700 15px/1 var(--body); }
+#controls #b-next:not(.again) > svg { visibility:visible; transform:none; }
 @media(max-width:430px) {
   #controls { gap:4px; }
   #controls .sep { display:none; }
-  #controls #b-next:not(.again):not(.say) { padding:0 8px; }
+  #controls #b-next:not(.again) { padding:0 8px; }
 }
-@media(max-width:359px) { #controls #b-next:not(.again):not(.say)::before { display:none; } }
 /* The full course continues in the same painted locations as the shift.
    Keep file rows in their original DOM so their hit targets and focus survive. */
 body.station-lesson { background:var(--bg); }
@@ -639,6 +640,9 @@ body.station-lesson:not(.at-desk):not(.station-route) #hud::before {
   body.station-lesson #controls #b-next { margin:0 auto; }
   body.station-lesson:not(.at-desk) #controls { justify-content:space-between; }
   body.at-desk.peeking #peek { background:var(--bg); }
+}
+@media(max-width:359px) {
+  body.station-lesson:not(.at-desk) #controls #b-prev::after { content:none; }
 }
 
 

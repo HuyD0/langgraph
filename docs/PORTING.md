@@ -32,6 +32,7 @@ uv run drill cloud port --target work --catalog <team catalog> --model <catalog.
 
 | You need | Why |
 |---|---|
+| **Python 3.11–3.13** (3.12 in CI) | The locked app dependencies need Python 3.11 or newer. Rebuild an older virtual environment or base image before importing. |
 | **Databricks Apps** and **serverless** on in the workspace | The app, and the warehouse the dashboard reads through |
 | **Lakebase** (Autoscaling) in the workspace's region | Everyone's progress, study lists and activity |
 | A **governed model service** in Unity Gateway, `catalog.schema.service` | The tutor's model, with the gateway's limits and usage reports |
@@ -184,6 +185,65 @@ way above. The public test suite runs unchanged in the work copy: the `UPSTREAM`
 few two-copy tests (`tests/test_porting.py`, `tests/test_packs.py`, `tests/test_scrub.py`) to the
 work copy's expectations, so a sync pull request there is green when nothing is wrong. `app.yaml` already points `DRILL_CONTENT_PACKS` at that folder, so nothing the public
 repository owns is edited at work.
+
+**If the app lives inside another repository**, keep the parent repository's automation.
+GitHub only runs workflows from the repository root. Leave the app's entire `.github/`
+directory out of a nested import. In that layout only the public workflow and Dependabot
+checks are inapplicable. The container, wrapper, base image pins, content and security
+tests still run. A standalone checkout still checks its automation. Run checks from
+the folder with the app's `pyproject.toml`, using its environment. Pytest puts that
+folder's `src` first so a previous install cannot supply an older lesson list. If a
+lesson appears missing, check both its file and its entry in
+`src/drill/content/modules/__init__.py` against the same release.
+
+**Check a staged import** with `python scripts/check_import.py v0.N` from the app folder.
+Fetch the public tag into the local repository first and stage the imported files by path,
+including deletions. The check reads the index, lists missing, changed, extra and unstaged
+files, and compares the staged `UPSTREAM` marker if tracked. It leaves files untouched.
+It ignores the internal pack, local configuration, internal README and repository automation.
+Keep the page and its parts, tokens, module order, lesson files, tests and screenshot
+gallery together from the same tag. Resolve differences before running `make check`.
+Do not copy individual snippets across releases to satisfy a failing test.
+
+**For a nested app with a clean, previously tagged copy**, apply the difference between
+two fetched releases from the parent repository root. This carries deletions, binary art
+and executable bits. Substitute your folder and the two tags. Keep the patch outside the
+repository. Stop on any failed command, especially if local edits prevent the patch applying.
+
+```bash
+git diff --binary --output=../drill.patch OLD_TAG NEW_TAG -- . ':!.github' ':!.databricks' ':!content-packs/internal' ':!UPSTREAM' ':!README-internal.md'
+git apply --check --index --directory=apps/course ../drill.patch
+git apply --index --directory=apps/course ../drill.patch
+cd apps/course
+git rev-parse "NEW_TAG^{commit}" > UPSTREAM
+git add -- UPSTREAM
+python scripts/check_import.py NEW_TAG
+uv sync --locked --python 3.12
+uv run --locked drill dev check
+```
+
+Rebuild an internal deck with the commands below if the overlay supplies its own words.
+Keep the same folder in deployment. The app and the standalone deck share the page wrapper.
+An old interview practice file should disappear with the patch. Existing lesson IDs and
+saved progress stay in place. The optional classic link in a lesson response is now null.
+
+**Check the deployable files.** Install the server from `requirements.txt` or use
+`uv sync --locked --no-dev --extra lakebase` in the runtime image. This keeps the MLflow
+tracking client and retrieval dependencies. Use the development group for local model
+training, the MLflow UI and notebooks. Scan the lockfiles as well as the installed image.
+The lockfiles also include development tools and training dependencies.
+For JavaScript CodeQL, include the page parts and the assembled script. From the app folder,
+run the following in a disposable scan copy before creating the database.
+
+```bash
+PYTHONPATH=src python3 -S -c 'from drill.content.build import page_source; print(page_source())' > codeql-page.html
+```
+
+Run the Python and JavaScript security-and-quality suites with the parent repository's
+policy. Check the public and overlay builds at the deployment prefix, including `/`,
+`/api/health` and `/deck.html`. For the [standalone deck](../deploy/deck/README.md),
+scan the final image after its Alpine updates. Keep scanning and deployment credentials
+in the parent environment.
 
 **Bring in a new release** whenever one is tagged here. Do it on a branch and open a pull
 request with the label `upstream-sync`: the guard in `overlay.yml` fails any other pull request

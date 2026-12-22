@@ -14,6 +14,10 @@ running the whole Daily Drill server.
 
 ## What to know first
 
+- The build needs the Alpine package repositories or an approved mirror. Both stages
+  apply package updates. Build with `--no-cache`, scan the resulting image and promote
+  that same digest. The web server runs as UID 101 and checks `/deck.html` on port 8080.
+
 - **Anyone with the address can open it.** There is no sign-in. The deck is already public in this
   repository, so nothing new is shown. A deck built with a work copy's own words is different:
   don't host that one this way.

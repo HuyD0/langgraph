@@ -63,6 +63,13 @@ def test_requirements_pin_every_package_the_app_needs():
     assert not needed - pinned, f"not in requirements.txt: {sorted(needed - pinned)}"
 
 
+def test_deployed_app_uses_the_tracking_client_without_training_packages():
+    text = (PROJECT_ROOT / "requirements.txt").read_text(encoding="utf-8")
+    pins = set(re.findall(r"^([\w.-]+)==", text.lower(), flags=re.M))
+    assert {"mlflow-skinny", "numpy", "sqlalchemy", "alembic", "sqlparse", "databricks-sdk"} <= pins
+    assert not {"mlflow", "matplotlib", "pillow", "orjson"} & pins
+
+
 def test_setup_values_are_kept_out_of_git(tmp_path, monkeypatch):
     monkeypatch.setattr(cloud, "PROJECT_ROOT", tmp_path)
     cloud.write_overrides("work", {"experiment_id": "1"})

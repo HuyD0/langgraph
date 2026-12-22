@@ -3,7 +3,7 @@ let pendingSel = null, lastPointer = null;
 const ed = $("code");
 function sourceFor(node) {
   const el = node && (node.nodeType === 1 ? node : node.parentElement);
-  const t = cur ? (cur.kind === "practice" ? cur.p.title : LESSONS[cur.id].title) : "";
+  const t = cur ? LESSONS[cur.id].title : "";
   if (!el) return t || "Daily Drill";
   if (el.closest("#code")) return "My code · " + t;
   if (el.closest(".task")) return "Task · " + t;

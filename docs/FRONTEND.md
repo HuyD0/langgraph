@@ -45,7 +45,10 @@ keep the first and last steps from **Show paths** as well as the commit.
 Treat synced progress as input. Use `savedCount` to bound review positions and hint counts,
 pick marks from `MARKS`, and use `esc` on text and quoted HTML attributes. Resolve a clicked
 lesson or practice ID against the course before using it. The checks in `test_page_safety.py`
-and `test_share.py` cover malformed saved progress and valid results.
+and `test_share.py` cover malformed saved progress and valid results. Keep the test fixtures
+in a full CodeQL scan. A mock storage implementation can link reads and writes that use
+different keys. Encode text in the result card even after validating a saved number.
+Check the main branch scan after merging because a pull request can report fewer paths.
 
 ## The four layers, top to bottom
 
@@ -78,11 +81,12 @@ It's deliberately simple, and every feature follows the same three steps:
    `cur` is what's open now (`{ kind, id, p, step }`). Short-lived state for one feature lives in
    one small object next to its code: `CLZ` (Explain gaps), `M` (the
    machine), `rv` (review).
-2. **Rendering is functions that return HTML strings**, set with `innerHTML`: `renderHome()`,
-   `learnPane()`, `checkPane()`, `anglePane()`, `renderFoot()`, `renderPocket()`. After changing
-   state, call the render function for the part that changed. Wrap anything from content or
-   the user in `esc()` (plain text) or `md()` (lesson text with **bold** and `code`); never put
-   raw strings into HTML.
+2. **Render the part that changed.** Home and lesson completion use `replaceChildren`.
+   `uiNode` appends strings as text, so a learner's own words cannot become markup.
+   Assign button IDs with `dataset`. For existing HTML helpers such as `learnPane()`,
+   `checkPane()` and `renderPocket()`, encode every text or attribute value with `esc()`
+   or use `md()` for lesson text that allows **bold** and `code`. Only pass rendered
+   markup from these helpers to `innerHTML`. Never insert raw strings.
 3. **Events are delegated.** One `document` click handler, in the `events` section, routes on
    `data-*` attributes: `data-open="<lesson id>"`, `data-step`, `data-opt`, `data-clz` and so on.
    To add a button, render it with a new `data-` attribute and add one line to that handler.
@@ -211,7 +215,9 @@ as one page.
   changes the image URLs to private, cacheable `art/<digest>.webp` paths on the same host.
   Rebuild and restart to change them. `page/city.css` controls the crops, the light effects
   and the wide layout. `page/city.js` uses scroll position or a pointer to move the planes
-  independently. The mobile Map shortcut and swipe use the existing tab controls.
+  independently. Below 1000 px, `setMapJump()` switches the header between Map and Home.
+  A non-null `mapView` gives the atlas its `browsing` class and hides the daily column.
+  Swiping the painting uses the existing phase tabs.
   `visibleMap()` keeps map browsing separate from `todayLesson()`.
   `changePath()` opens a native dialog on Home. Choosing a path calls the same
   `setFocus()` as the Notebook. Closing without a choice leaves the saved step intact.
@@ -375,6 +381,14 @@ opens the course root on the server and the neighboring index file on iOS.
 `make design` checks this transition and the exit at both sizes and difficulties.
 See the [training review](PLATFORM_TRAINING_REVIEW.md) for the
 question grades, replay checks and ownership assumptions. Run `tests/test_deck_image.py` to check that the image assembles in isolation.
+
+**Platform map.** `PLATFORM_STAGES` in `page.html` groups the core topics by task.
+Add a new core Platform topic to a stage in course order. **All topics** reads the
+whole track, including extra modules from content packs. Opening a stage only
+filters what is visible. Lesson numbering, links and saved progress use the full track.
+Tap the landmark or the artwork in Quick practice to explore the cities. The map shares
+`tourCamera` with the full tour. Keep the left side draggable and leave room for phase
+swipes on the right. **Follow a change** opens the separate Platform deck.
 
 **Add a module or a track.** A module file plus its place in `PATH` or `TRACKS` in
 `modules/__init__.py`; a sprite symbol `s-<lesson id>` in `page/sprite.svg` for each lesson's sticker; `MOD_ICON` for the

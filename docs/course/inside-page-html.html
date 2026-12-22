@@ -230,7 +230,7 @@ body.ask-on .askbtn { display: inline-flex; }
  },
  {
   "file": "src/drill/content/page.html",
-  "find": "data-open=\"${esc(tid)}\"",
+  "find": "start.dataset.open = tid;",
   "lesson": "html"
  },
  {
@@ -430,8 +430,9 @@ body.ask-on .askbtn { display: inline-flex; }
 <main id="lesson" class="wrap" hidden>
 <main id="done" class="wrap" hidden aria-live="polite"></main>
 
-<!-- Home inserts the lesson ID into a button. -->
-<button class="btn primary" data-open="${esc(tid)}">Start the first lesson${ic("arrowr")}</button>
+<!-- JavaScript on Home makes the button, then adds its data-open attribute. -->
+const start = uiNode("button", "btn primary", label, uiIcon("arrowr"));
+start.dataset.open = tid;
 </script>
 <script type="text/plain" id="r-css">
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -1188,7 +1189,7 @@ const L = [
     "Daily Drill's HTML is mostly **empty boxes**: `<main id=\"home\"></main>` has nothing inside until JavaScript fills it with your path. And the buttons JavaScript draws carry a label like `data-open=\"split_by_key\"`, which tells the script which lesson to open. You'll use that in lesson 10.",
   ],
   key: "class is for CSS, id is for JavaScript, data- carries your own information.",
-  real: { id: "r-html", file: "src/drill/content/page.html", sub: "the screens, and a button the script draws", note: "Only one screen is visible at a time. The script puts the lesson ID in `data-open`. It uses `esc()` so quotes in an ID stay inside the attribute." },
+  real: { id: "r-html", file: "src/drill/content/page.html", sub: "the screens, and a button the script draws", note: "Only one screen is visible at a time. The script puts the lesson ID in `data-open`. The browser turns `dataset.open` into a `data-open` attribute. The ID stays a single value even if it contains quotes." },
   play: { html: "p2-html", css: "p2-css", tab: "html" },
   task: "Add a third button for the lesson **Precision and recall**. Give it `class=\"btn\"` and `data-open=\"precision_recall\"`.",
   check: (r) => { const b = r.querySelector('button[data-open="precision_recall"]'); if (!b) return [false, "No button with data-open=\"precision_recall\" yet. Check the spelling and the quotes."]; if (!b.classList.contains("btn")) return [false, "The button is there but has no class=\"btn\", so it isn't styled like the others."]; return [true, "That's exactly what Home's buttons look like. Notice the hidden paragraph stays hidden."]; },
@@ -1286,13 +1287,13 @@ const L = [
   answer: { js: "a8-js" },
   quiz: { q: "What does $(\"lesson\").hidden = true do?", opts: ["Deletes the lesson screen", "Hides the element with id=\"lesson\"", "Hides every lesson"], a: 1, why: "$ finds the one element with that id; hidden = true stops it showing." },
 },
-{ id: "render", part: 2, title: "Screens are functions that return HTML",
+{ id: "render", part: 2, title: "Drawing a screen safely",
   idea: [
-    "Daily Drill draws every screen the same way: a function takes data and **returns HTML as text**. Then `element.innerHTML = thatText` puts it on the page. When the data changes, call the function again.",
+    "Home and the lesson recap use `uiNode` to add words as plain text. The Learn step uses another technique. A function **returns HTML as text**, then `element.innerHTML = thatText` puts it on the page.",
     "The text is built with a **template literal**: backticks with `${...}` holes, like `` `<b>${title}</b>` ``. Whatever is in the hole is pasted in.",
-    "That's also the danger. If a lesson title contains `<b>` or `<script>`, pasting it in raw makes it real HTML. So text from content or from a person always goes through `esc()` first, which turns `<` into `&lt;` so it shows as a character. This project's rule: **never put raw text into HTML**.",
+    "That's also the danger. If a lesson title contains `<b>` or `<script>`, pasting it in raw makes it real HTML. So text inside an HTML template goes through `esc()` first, which turns `<` into `&lt;` so it shows as a character. This project's rule: **never put raw text into HTML**.",
   ],
-  key: "data → function → HTML text → innerHTML; always esc() the data.",
+  key: "Append plain text directly. In an HTML template, use esc() on the data.",
   real: { id: "r-render", file: "src/drill/content/page.html", sub: "safe text, and the Learn step", note: "learnPane() builds the Learn step you read every day. md() escapes the text, then allows **bold** and `code`; withTrust() uses it too, and places the trust marks and sticker callbacks. A lesson with a picture gets it from diagramHtml(), after the paragraph its data names." },
   play: { html: "p9-html", css: "p9-css", js: "p9-js", tab: "js" },
   task: "Make `row()` return a button for one lesson, like the comment shows. Use `esc()` on both the ID and the title. The third title has tags that must show as plain text.",

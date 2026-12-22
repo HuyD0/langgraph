@@ -120,3 +120,13 @@ def _isolate_env(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
     # Retrieval stays off too, so a test server never embeds every lesson with the developer's Ollama;
     # tests/test_retrieve.py hands its servers a retriever with a fake embedding model.
     monkeypatch.setenv("DRILL_RETRIEVAL", "off")
+
+
+@pytest.fixture(scope="session")
+def nested_import() -> bool:
+    """Only a subdirectory import leaves repository-level automation to a parent."""
+    import subprocess
+
+    root = Path(__file__).resolve().parents[1]
+    prefix = subprocess.check_output(["git", "rev-parse", "--show-prefix"], cwd=root).strip()
+    return bool(prefix) and not (root / ".github").exists()

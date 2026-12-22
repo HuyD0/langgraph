@@ -17,21 +17,23 @@ final class LessonJourney: XCTestCase {
     private func tap(_ text: String, scroll: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
         let item = button(text)
         XCTAssertTrue(item.waitForExistence(timeout: 10), "Missing button \(text)", file: file, line: line)
-        if scroll {
-            // WebKit can report an offscreen hit point while its automatic scroll is in flight.
-            // Scroll first and locate the choice again between the two fixed bars.
-            let web = app.webViews.firstMatch
-            let visible = web.frame.insetBy(dx: 0, dy: 76)
-            for _ in 0..<5 {
-                let y = item.frame.midY
-                if visible.minY...visible.maxY ~= y { break }
-                let down = y > visible.maxY
-                let from = web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.72 : 0.28))
-                let to = web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.28 : 0.72))
-                from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.15)
-            }
-        }
+        if scroll { scrollIntoView(item) }
         item.tap()
+    }
+
+    private func scrollIntoView(_ item: XCUIElement) {
+        // WebKit can report an offscreen hit point while its automatic scroll is in flight.
+        // Scroll first and locate the choice again between the two fixed bars.
+        let web = app.webViews.firstMatch
+        let visible = web.frame.insetBy(dx: 0, dy: 76)
+        for _ in 0..<5 {
+            let y = item.frame.midY
+            if visible.minY...visible.maxY ~= y { break }
+            let down = y > visible.maxY
+            let from = web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.72 : 0.28))
+            let to = web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.28 : 0.72))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.15)
+        }
     }
 
     private func capture(_ name: String) {
@@ -169,8 +171,9 @@ final class LessonJourney: XCTestCase {
         let art = app.webViews.switches["Interactive drawing"].firstMatch
         XCTAssertTrue(art.waitForExistence(timeout: 5))
         let origin = art.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let from = origin.withOffset(CGVector(dx: 217, dy: -30))
-        let to = origin.withOffset(CGVector(dx: 60, dy: -30))
+        // Swipe the painting, clear of the draggable miniature and the film button.
+        let from = origin.withOffset(CGVector(dx: -10, dy: -55))
+        let to = origin.withOffset(CGVector(dx: -128, dy: -55))
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
         let tokyo = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Tokyo")).firstMatch
         XCTAssertTrue(tokyo.waitForExistence(timeout: 5))
@@ -181,9 +184,31 @@ final class LessonJourney: XCTestCase {
         XCTAssertTrue(button("Start the first lesson").waitForExistence(timeout: 5))
     }
 
+    private func openTour() {
+        // WebKit exposes the dialog opener as Other on iOS 27. Look it up by its label.
+        let tour = app.webViews.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@", "Explore Sapporo in 3D")).firstMatch
+        XCTAssertTrue(tour.waitForExistence(timeout: 6))
+        tour.tap()
+    }
+
+    func testTourFromQuickPracticeOpensPlatformStages() {
+        openTour()
+        let gateway = app.webViews.switches["Akihabara, Platform"].firstMatch
+        XCTAssertTrue(gateway.waitForExistence(timeout: 5))
+        gateway.tap()
+        tap("View lessons")
+        tap("Make a change", scroll: true)
+        tap("Terraform foundations", scroll: true)
+        XCTAssertTrue(button("Lesson P3.1,").waitForExistence(timeout: 5))
+        tap("Stages", scroll: true)
+        tap("All topics", scroll: true)
+        XCTAssertTrue(button("P12").waitForExistence(timeout: 5))
+    }
+
     func testCityTourKeepsTheDailyPath() {
         tap("Browse lesson map")
-        tap("3D tour")
+        openTour()
         // WebKit exposes buttons with aria-pressed as switches.
         let nara = app.webViews.switches["Nara, Build and trace"].firstMatch
         XCTAssertTrue(nara.waitForExistence(timeout: 5))
@@ -215,6 +240,8 @@ final class LessonJourney: XCTestCase {
         tap("Set up Databricks")
         let deck = app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Platform deck")).firstMatch
         XCTAssertTrue(deck.waitForExistence(timeout: 10))
+        scrollIntoView(deck)
+        XCTAssertTrue(deck.isHittable)
         deck.tap()
         let start = app.webViews.buttons["3D walkthrough"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 20))

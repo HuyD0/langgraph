@@ -299,7 +299,6 @@ details.more > summary .label { color: var(--fg); font-weight: 600; font-size: 1
 .btn .ic { width: 18px; height: 18px; }
 .tab { display: inline-flex; align-items: center; gap: 6px; }
 .tab .ic { width: 17px; height: 17px; }
-.sets h3 { font: 800 18px/1.2 var(--head); margin: 8px 0 0; }
 
 /* lesson */
 #lesson { padding-block: 8px calc(100px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
@@ -491,7 +490,6 @@ body.no-ai .ai-only { display: none; }
 .modbody { border: 0; border-radius: 0; background: none; }
 .modbody .rows { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); }
 .modbody .row { padding-left: 16px; min-height: 50px; }
-.sets h3 { margin: 12px 0 0; }
 details.quiet > summary { list-style: none; cursor: pointer; color: var(--accent); font-weight: 600; padding: 4px 0; min-height: 36px; display: flex; align-items: center; }
 details.quiet > summary::-webkit-details-marker { display: none; }
 details.quiet > summary::after { content: "+"; margin-left: 8px; font-family: var(--mono); }
@@ -704,7 +702,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 
 :root[data-theme="dusk"] .stk.next .stg { filter: url(#aura); }
 :root[data-theme="dusk"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 4px rgba(91,140,255,.55)); }
-:root[data-theme="dusk"] .ministk svg.now { filter: drop-shadow(0 0 3px rgba(91,140,255,.8)); animation: dd-ember 2.6s ease-in-out infinite; }
 @keyframes dd-ember {
   0%, 100% { filter: drop-shadow(0 0 3px rgba(91,140,255,.75)) drop-shadow(0 -2px 3px rgba(179,234,255,.35)); }
   31% { filter: drop-shadow(0 0 5px rgba(91,140,255,.95)) drop-shadow(0 -3px 4px rgba(179,234,255,.55)); }
@@ -718,7 +715,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 :root[data-theme="light"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 3px rgba(35,70,209,.35)); }
 :root[data-theme="light"] .btn.primary:not([disabled]) { animation: ink-flame 3.2s ease-in-out infinite; }
 :root[data-theme="light"] .stepbtn[aria-current="step"] i { box-shadow: 0 0 6px rgba(35,70,209,.45); }
-:root[data-theme="light"] .ministk svg.now { filter: drop-shadow(0 0 2px rgba(35,70,209,.55)); }
 @keyframes ink-flame {
   0%, 100% { box-shadow: 0 0 12px rgba(35,70,209,.22), 0 -5px 16px -8px rgba(35,70,209,.30); }
   17% { box-shadow: 0 0 18px rgba(35,70,209,.32), 0 -10px 22px -8px rgba(35,70,209,.40); }
@@ -775,8 +771,8 @@ p.checked .ic { width: 15px; height: 15px; }
 .stk svg { width: 56px; height: 56px; overflow: visible; }
 .stk .lbl { font-size: 13px; line-height: 1.3; text-align: center; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; color: var(--muted); }
 /* The lesson seals keep their phase shapes. Only upcoming lessons have a broken outline. */
-.stk, .ministk, .smini { --seal: var(--path-ink); --enamel: var(--path-bg); }
-.track .stk, .track .ministk, .smini.track { --seal: var(--track-ink); --enamel: var(--track-soft); }
+.stk, .smini { --seal: var(--path-ink); --enamel: var(--path-bg); }
+.track .stk, .smini.track { --seal: var(--track-ink); --enamel: var(--track-soft); }
 .stk .sh { stroke-width: 1.5; fill: var(--enamel); stroke: var(--seal); }
 .stk .rim { fill: none; stroke: var(--seal); stroke-width: .8; opacity: .52; }
 .stk .ico { fill: none; stroke: var(--fg); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -907,11 +903,6 @@ p.checked .ic { width: 15px; height: 15px; }
 .sphase { justify-content: flex-start; min-height: 44px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
 .sphase svg { overflow: visible; }
 mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 0 1px; }
-.ministk { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 4px; }
-.ministk svg { width: 16px; height: 16px; overflow: visible; }
-.ministk .sh { stroke-width: 1.6; fill: var(--enamel); stroke: var(--seal); }
-.ministk .done .sh { fill: var(--fg); stroke: var(--fg); stroke-dasharray: none; }
-.ministk .now .sh { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: none; }
 .upnext { background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
 .upnext .top-row { display: flex; align-items: center; gap: 10px; }
 .upnext .top-row svg { width: 26px; height: 26px; flex: none; }
@@ -1291,7 +1282,6 @@ const RENAMED = Object.assign(Object.create(null), D.aliases || {},
   ...Object.entries(LESSONS).flatMap(([id, L]) => ((L.pack && L.pack.aliases) || []).map(old => ({ [old]: id }))));
 const renamedTo = id => (typeof id === "string" && Object.hasOwn(RENAMED, id) ? RENAMED[id] : id);
 const knownLesson = raw => { const want = renamedTo(raw); return ALL_LESSONS.find(id => id === want) || null; };
-const knownProblem = raw => (BANK.find(p => p.id === raw) || {}).id || null;
 const modOf = {}; D.modules.forEach(m => m.lessons.forEach(id => { modOf[id] = m; }));
 const TRACKS = (D.tracks || []).map(tr => Object.assign({ key: "track-" + tr.id }, tr, {
   lessons: tr.modules.flatMap(mid => D.modules.find(m => m.id === mid).lessons) }));
@@ -1302,7 +1292,7 @@ const STEPS = ["Learn", "Check", "Build", "Explain"];
 // A lesson whose Build step opens on practice questions calls it Practice: nothing gets built.
 const stepNames = id => packOf(id) || (byId[id] && byId[id].practice) ? ["Learn", "Check", "Practice", "Explain"] : STEPS;
 const STEP_ICON = ["book", "help", "code", "quote"];
-const MOD_ICON = { "use-case": "bulb", "coding-agents": "compass", foundations: "chart", experiments: "flask", "llm-apps": "chat", rag: "search", agents: "bot", "agent-teams": "puzzle", pricing: "briefcase", evals: "listcheck", models: "scale", tracing: "waterfall", llmops: "gauge", shipping: "rocket", production: "wrench", security: "alert", reliability: "activity", "platform-repos": "listcheck", "azure-databricks": "cloud", terraform: "code", changes: "pencil", platform: "wrench", spacelift: "clipcheck", troubleshooting: "bug", workspace: "layers", access: "key", "ai-gateway": "gate", "guardrails-records": "eye", "gateway-operations": "power", "databricks-ai": "sparkle", classics: "trophy" };
+const MOD_ICON = { "use-case": "bulb", "coding-agents": "compass", foundations: "chart", experiments: "flask", "llm-apps": "chat", rag: "search", agents: "bot", "agent-teams": "puzzle", pricing: "briefcase", evals: "listcheck", models: "scale", tracing: "waterfall", llmops: "gauge", shipping: "rocket", production: "wrench", security: "alert", reliability: "activity", "platform-repos": "listcheck", "azure-databricks": "cloud", terraform: "code", changes: "pencil", platform: "wrench", spacelift: "clipcheck", troubleshooting: "bug", workspace: "layers", access: "key", "ai-gateway": "gate", "guardrails-records": "eye", "gateway-operations": "power", "databricks-ai": "sparkle" };
 const ic =(n, cls) => `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const tile = (n, cls) => `<span class="tile${cls ? " " + cls : ""}">${ic(n)}</span>`;
 function ring(done, total) {
@@ -1696,15 +1686,6 @@ function renderTop() {
 }
 
 // ---------- home: the learning path ----------
-function markFor(id, isLesson) {
-  if (isLesson) {
-    const s = progress.lessons[id];
-    if (s && s.done) return '<span class="mark done" aria-label="Done">✓</span>';
-    if (started(id)) return '<span class="mark part" aria-label="In progress"></span>';
-    return '<span class="mark" aria-label="Not started"></span>';
-  }
-  return progress.solved[id] ? '<span class="mark done" aria-label="Solved">✓</span>' : '<span class="mark" aria-label="Not solved"></span>';
-}
 let openMods = null, viewPh = null, mapView = null;
 // The six phases of the path, in order; every module belongs to exactly one (test_content checks it).
 const PHASES = D.lifecycle.map((st, i) => Object.assign({ key: "p" + i }, st));
@@ -1797,7 +1778,10 @@ function emblem(city, state) {
 function cityPanel(city, done, total) {
   const complete = total > 0 && done === total;
   return `<div class="panorama" aria-hidden="true" data-city="${complete ? "dawn" : city}">${complete ? "" : cityFire()}</div>
-    <button type="button" class="tour-open" data-tour="${city}">${ic("compass")}3D tour</button>
+    <button type="button" class="tour-open" data-tour="${city}" aria-haspopup="dialog"
+      aria-label="Explore ${PLACES[city]} in 3D" title="Drag to turn. Click to explore ${PLACES[city]}.">
+      <canvas aria-hidden="true"></canvas>
+    </button>
     <button type="button" class="drawing" data-drawing aria-label="Interactive drawing" title="Toggle interactive drawing" aria-pressed="false">${ic("sparkle")}</button>`;
 }
 function cityFire() {
@@ -1808,43 +1792,76 @@ function cityFire() {
 /*INCLUDE page/city.js*/
 /*INCLUDE page/landmarks.js*/
 /*INCLUDE page/tour.js*/
-// A track on Home: its own box with one scene per module. After each module's lessons
-// come its planned ones, faded, so you can see what is coming without being able to open it.
-function trackPage(tr, preview) {
-  const ids = tr.lessons, d = ids.filter(isDoneL).length, nid = trackNext(tr);
-  const sceneList = tr.modules.map((mid, k) => {
-    const m = MOD[mid], md_ = m.lessons.filter(isDoneL).length, key = "t" + mid;
-    const open = openMods.has(key) || (!openMods.has("x" + key) && m.lessons.includes(nid));
+// These groups are just a view of the course. Topic numbers, next lesson and
+// deep links always follow the full track, including any added by a content pack.
+const GATEWAY_MODS = ["ai-gateway", "guardrails-records", "gateway-operations"];
+const PLATFORM_STAGES = [
+  ["Get oriented", "Repos and Azure Databricks", "compass", ["platform-repos", "azure-databricks"]],
+  ["Make a change", "Terraform and Spacelift", "code", ["terraform", "changes", "spacelift", "troubleshooting"]],
+  ["Manage Databricks", "Resources and access", "layers", ["workspace", "access", "platform"]],
+  ["Run the AI gateway", "Guardrails and monitoring", "gate", GATEWAY_MODS]
+];
+let platformView = null;
+function trackOverview(tr, nid, preview) {
+  const rows = PLATFORM_STAGES.map(([title, detail, icon, topics], index) => {
+    const ids = tr.modules.filter(mid => topics.includes(mid)).flatMap(mid => MOD[mid].lessons);
+    if (!ids.length) return "";
+    const done = ids.filter(isDoneL).length;
+    const count = done === ids.length ? "Done" : done ? done + " / " + ids.length : ids.length + (ids.length === 1 ? " lesson" : " lessons");
+    return `<button class="stage-row" data-outline="${index}">${ic(icon)}
+      <span><b>${esc(title)}</b><small>${esc(detail)}</small></span>
+      <span class="stage-count${done === ids.length ? " full" : ""}">${count}</span>${ic("arrowr")}</button>`;
+  }).join("");
+  const next = !nid ? `<span class="meta">You've finished every lesson in this track so far.</span>` :
+    preview ? "" : `<button class="stage-next${nid === todayLesson() ? " today-link" : ""}" data-open="${esc(nid)}">
+      ${stickerSvg(nid, "now", 20)}<span><small>${started(nid) ? "Continue" : "Next"} · ${lessonNo(nid)}</small><b>${esc(LESSONS[nid].title)}</b></span>${ic("arrowr")}</button>`;
+  return `<div class="outline">${next}<div class="outline-head"><b>Learning stages</b>
+    <button class="linkbtn" data-outline="all">All topics${ic("arrowr")}</button></div>${rows}</div>`;
+}
+function trackTopics(tr, nid, preview) {
+  const stage = tr.id === "platform" ? PLATFORM_STAGES[platformView] : null;
+  const topics = stage ? tr.modules.filter(mid => stage[3].includes(mid)) : tr.modules;
+  const sceneList = topics.map(mid => {
+    const k = tr.modules.indexOf(mid), m = MOD[mid], md_ = m.lessons.filter(isDoneL).length, key = "t" + mid;
+    const open = openMods.has(key) || (!openMods.has("x" + key) && platformView !== "all" && m.lessons.includes(nid));
     const soon = (m.planned || []).map(p => `<span class="stk soon" role="img" aria-label="Coming soon: ${esc(p.title)}" title="${esc(p.blurb)}"><span class="no">Soon</span><svg viewBox="-28 -28 56 56" aria-hidden="true">${phShape(TRACK_SHAPE, 24)}</svg><span class="lbl">${esc(p.title)}</span></span>`).join("");
     const more = m.planned && m.planned.length ? `<span class="soonn">+${m.planned.length} soon</span>` : "";
-    return `<div class="scene"><button class="scenehead" data-scene="${key}" aria-expanded="${open}">${ic(MOD_ICON[mid] || "book")}<b>P${k + 1} · ${esc(m.title)}</b>${more}<span class="n${md_ === m.lessons.length ? " full" : ""}">${md_}/${m.lessons.length}</span>${ic("chevron", "chev")}</button>
-      ${open ? `<div class="stickers">${m.lessons.map(id => sticker(id, preview)).join("")}${soon}</div>` : minis(m.lessons)}</div>`;
+    return `<div class="scene"><button class="scenehead" data-scene="${esc(key)}" aria-expanded="${open}">${ic(MOD_ICON[mid] || "book")}<b>P${k + 1} · ${esc(m.title)}</b>${more}<span class="n${md_ === m.lessons.length ? " full" : ""}">${md_}/${m.lessons.length}</span>${ic("chevron", "chev")}</button>
+      ${open ? `<div class="stickers">${m.lessons.map(id => sticker(id, preview)).join("")}${soon}</div>` : ""}</div>`;
   });
-  const scenes = gatewaySection(tr, sceneList);
-  // One button per destination: when the Today card already opens this lesson, the Next sticker is enough.
-  const go = preview || (nid && nid === todayLesson()) ? "" : nid ? `<button class="btn track-start" data-open="${esc(nid)}">${d || started(nid) ? "Continue: " + lessonNo(nid) + " " + esc(LESSONS[nid].title) : "Start the track"}</button>` : `<span class="meta">You've finished every lesson in this track so far.</span>`;
+  const scenes = platformView === "all" ? sceneList.join("") : gatewaySection(topics, sceneList);
+  if (tr.id !== "platform") return scenes;
+  return `<div class="outline"><div class="outline-head">
+    <button class="linkbtn" data-outline="back">${ic("arrowl")}Stages</button>
+    <b>${stage ? esc(stage[0]) : "All topics"}</b></div>${scenes}</div>`;
+}
+function trackPage(tr, preview) {
+  const ids = tr.lessons, d = ids.filter(isDoneL).length, nid = trackNext(tr);
+  const scenes = tr.id === "platform" && platformView === null ? trackOverview(tr, nid, preview) : trackTopics(tr, nid, preview);
   // The same room as a phase: its own paper (blueprint), the inner rim, and an emblem that glows while you're in it.
   const st = d === ids.length ? "done" : ids.some(id => started(id) && !isDoneL(id)) ? "now" : "";
   return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}"><div class="hzwrap">${horizonHtml("t", d, ids.length)}${cityPanel("t", d, ids.length)}</div><div class="titlecard">${emblem("t", st)}<span class="mt"><span class="row1"><span class="eyebrow">${preview ? "Preview" : progress.focus === "platform" || progress.focus === "both" ? "Daily path" : "Side track"} · ${PLACES.t}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span></span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>
-    ${tr.id === "platform" && deckOn ? `<a class="map-ticket" href="deck.html?from=drill&amp;basics=map">${ic("layers")}<span><b>Platform basics</b><small>Meet Azure Databricks in a 3-minute story. No coding needed.</small></span>${ic("arrowr")}</a>` : ""}
+    ${tr.id === "platform" && deckOn && platformView === null ? `<div class="map-stories">
+      <a class="map-ticket" href="deck.html?from=drill&amp;basics=map">${ic("book")}<span>Platform basics<small>3 min story</small></span></a>
+      <a class="map-ticket" href="deck.html?from=drill">${ic("layers")}<span>Follow a change<small>Walkthrough</small></span></a>
+    </div>` : ""}
     ${tr.id === "platform" ? moreDecks.map(k => `<a class="map-ticket" href="decks/${encodeURIComponent(k.name)}.html">${ic("play")}<span><b>${esc(k.title)}</b></span>${ic("arrowr")}</a>`).join("") : ""}
-    ${go ? `<div class="track-links">${go}</div>` : ""}${scenes}</section>`;
+    ${scenes}</section>`;
 }
 // The AI gateway modules sit together in the track under one header that says what the gateway is and
 // opens the blueprint (blueprint.html, a page of its own built and served beside this one; no progress).
 // Same tab, not a new one: the claude.ai viewer refuses a new tab for a page published beside this one.
 // #drill tells the blueprint's activity report it was opened from here (the server sends no referrer).
-const GATEWAY_MODS = ["ai-gateway", "guardrails-records", "gateway-operations"];
 const GATEWAY_THUMB = `<svg viewBox="0 0 240 92" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
   <rect x="6" y="16" width="26" height="16" rx="2"/><path d="M19 46 l9 9 l-9 9 l-9 -9 z"/><path d="M8 82 h24 l3 5 h-30 z"/>
   <path d="M34 24 L60 42 M30 55 H60 M36 82 L60 60" opacity=".7"/>
   <rect x="60" y="30" width="126" height="38" rx="6"/><path d="M81 34 V64 M102 34 V64 M123 34 V64 M144 34 V64 M165 34 V64" opacity=".6"/>
   <path d="M186 42 L206 30 M186 56 L206 66" opacity=".7"/><path d="M208 30 a7 7 0 0 1 14 -2 a6 6 0 0 1 10 6 h-24 z"/><path d="M220 58 l7 4 v8 l-7 4 l-7 -4 v-8 z"/>
   <rect x="70" y="4" width="96" height="16" rx="3" stroke-dasharray="3 3" opacity=".7"/><path d="M118 74 V88 M110 88 h16" opacity=".7"/></g></svg>`;
-function gatewaySection(tr, sceneList) {
-  const at = tr.modules.map((mid, k) => GATEWAY_MODS.includes(mid) ? k : -1).filter(k => k >= 0);
+function gatewaySection(topics, sceneList) {
+  const at = topics.map((mid, k) => GATEWAY_MODS.includes(mid) ? k : -1).filter(k => k >= 0);
   if (!at.length) return sceneList.join("");
-  const ids = at.flatMap(k => MOD[tr.modules[k]].lessons), d = ids.filter(isDoneL).length;
+  const ids = at.flatMap(k => MOD[topics[k]].lessons), d = ids.filter(isDoneL).length;
   const head = `<div class="gwhead"><div class="gwtext"><span class="eyebrow">The AI gateway · ${at.length} modules · ${d}/${ids.length} lessons</span>
     <b>One front door for every model call</b><p>Every model call and every tool call goes through one place that knows who is calling, checks what is said, limits how much, picks the model and records it all. These modules build it up, one layer at a time.</p>
     <p class="gwtip">New here? Look at the drawing first, then do the lessons in order.</p>
@@ -1971,20 +1988,16 @@ for (const ev of ["pointerup", "pointercancel", "pointermove"]) document.addEven
 // After a long press, the lifted finger must not open the lesson.
 document.addEventListener("click", e => { if (pressed && e.target.closest("[data-tip]")) { e.stopImmediatePropagation(); e.preventDefault(); pressed = false; } }, true);
 document.addEventListener("contextmenu", e => { if (e.target.closest("[data-tip]")) e.preventDefault(); });
-function minis(ids) {
-  return `<div class="ministk" aria-hidden="true">${ids.map(id => { const st = stickerState(id); return `<svg class="${st}" viewBox="-9 -9 18 18">${phShape(shapeOf(id), 7)}</svg>`; }).join("")}</div>`;
-}
-// One phase as a page of stickers, one scene per module. The scene holding the next lesson is open;
-// the others fold to a row of small shapes, so a 55-lesson phase stays short.
+// A closed topic needs just its title and completion count.
 function phasePage(i, prefix, preview) {
   const ph = PHASES[i], ids = phLessons(ph), d = ids.filter(isDoneL).length, nid = nextLesson();
   const scenes = ph.modules.map(mid => {
     const m = MOD[mid], md_ = m.lessons.filter(isDoneL).length, key = prefix + mid;
-    // Open by default: a small phase in full; in a big one, the scene with the next lesson, else the first.
+    // Show one topic to start, even in a short phase.
     const here = ph.modules.find(x => MOD[x].lessons.includes(nid)) || ph.modules[0];
-    const open = openMods.has(key) || (!openMods.has("x" + key) && (ids.length <= 16 || mid === here));
-    return `<div class="scene"><button class="scenehead" data-scene="${key}" aria-expanded="${open}">${ic(MOD_ICON[mid] || "book")}<b>${esc(m.title)}</b><span class="n${md_ === m.lessons.length ? " full" : ""}">${md_}/${m.lessons.length}</span>${ic("chevron", "chev")}</button>
-      ${open ? `<div class="stickers">${m.lessons.map(id => sticker(id, preview)).join("")}</div>` : minis(m.lessons)}</div>`;
+    const open = openMods.has(key) || (!openMods.has("x" + key) && mid === here);
+    return `<div class="scene"><button class="scenehead" data-scene="${esc(key)}" aria-expanded="${open}">${ic(MOD_ICON[mid] || "book")}<b>${esc(m.title)}</b><span class="n${md_ === m.lessons.length ? " full" : ""}">${md_}/${m.lessons.length}</span>${ic("chevron", "chev")}</button>
+      ${open ? `<div class="stickers">${m.lessons.map(id => sticker(id, preview)).join("")}</div>` : ""}</div>`;
   }).join("");
   return { d, n: ids.length, scenes };
 }
@@ -2066,7 +2079,24 @@ function changePath(trigger) {
 /*INCLUDE page/experiment.js*/
 /*INCLUDE page/project-lab.js*/
 /*INCLUDE page/project.js*/
+// append treats strings as text, including saved answers and labels that contain markup.
+function uiNode(tag, cls, ...children) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  node.append(...children);
+  return node;
+}
+function uiIcon(name) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const use = document.createElementNS(icon.namespaceURI, "use");
+  icon.setAttribute("class", "ic");
+  icon.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", "#i-" + name);
+  icon.append(use);
+  return icon;
+}
 function renderHome() {
+  stopMapTour();
   renderTop();
   $("deckNav").hidden = !deckOn;
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === (progress.focus || "ai"))));
@@ -2074,71 +2104,81 @@ function renderHome() {
   if (!openMods) openMods = new Set([nid ? phaseOf[modOf[nid].id].key : PHASES[0].key]);
   const doneToday = progress.days.includes(today()), wd = WEEKDAYS[new Date().getDay()];
   const fresh = !progress.days.length && !Object.keys(progress.solved).length && !ALL_LESSONS.some(started);
-  let hello, card;
   const preview = fresh && !progress.focus;
   if (quickMode ?? (preview && !mapView)) {
     renderQuick();
     return;
   }
-  const selected = PATH_NAMES[progress.focus];
-  const showRoute = !selected || progress.focus === "both" || progress.focus !== (plat ? "platform" : "ai");
-  const pathButton = TRACKS.length
-    ? `<button class="linkbtn path-edit" data-change-path aria-controls="pathPicker"
-         aria-label="${selected ? "Change daily path. Current path: " + selected : "Choose your daily path"}">${selected ? `<span>Daily path</span> ${selected}` : "Choose daily path"} ${ic("chevron")}</button>` : "";
-  const dailyLine = status => `<div class="daily-line">${pathButton}<span class="eyebrow">${showRoute ? (plat ? "Platform" : "AI") + " · " : ""}${status}</span></div>`;
-  if (tid && preview) {
-    hello = `<h1><span class="welcome">Welcome to</span> Daily Drill.</h1><p class="meta">Learn by doing on Databricks. One short lesson a day, about 20 minutes.</p>`;
-    card = `<section class="next focuspick"><h2>Choose your daily path</h2>
-      <span class="meta">You can switch anytime and keep your progress.</span>${pathChoices(null)}</section>`;
-  } else if (tid && fresh) {
-    hello = `<h1>Let’s begin.</h1><p class="meta">${progress.focus === "both" ? "You’ll take turns between AI and the platform." : "Everything runs right here."} You can ask for a clue before seeing the answer.</p>`;
-    card = `<section class="next${plat ? " track" : ""}">${dailyLine("About 20 min")}
-      <h2>${esc(LESSONS[tid].title)}</h2>
-      ${lessonSteps(tid, 0)}
-      <p class="howto">Learn the idea, answer a few questions, ${stepNames(tid)[2] === "Practice" ? "try it on an example" : "write a little Python"}, then explain it in one sentence.</p>
-      <ul class="meta first-notes">
-        <li>Select a sentence to save it to your Study list.</li>
-        ${location.protocol === "file:" ? "<li>Progress stays on this device.</li>" : ""}
-        ${teamOn ? `<li><b>Who sees it:</b> ${esc(TEAM_LINE)}</li>` : ""}
-      </ul>
-      <button class="btn primary" data-open="${esc(tid)}">Start the first lesson${ic("arrowr")}</button></section>${plat ? "" : filmPoster()}`;
-  } else if (tid) {
-    const m = modOf[tid], go = started(tid), step = go ? savedCount(lp(tid).step, 3) : 0;
-    const label = go ? "Continue at " + stepNames(tid)[step] : doneToday ? "Start the next lesson" : "Start today’s lesson";
-    hello = doneToday && !go
-      ? `<h1>Done for today.</h1><p class="meta">Come back tomorrow, or keep going if you have time.</p>`
-      : `<h1>${go ? "Welcome back." : wd + "’s lesson."}</h1><p class="meta">${esc(m.title)} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}</p>`;
-    card = `<section class="next${plat ? " track" : ""}">${dailyLine(go ? "Step " + (step + 1) + " of 4" : "About 20 min")}
-      <h2>${esc(LESSONS[tid].title)}</h2>
-      ${go ? lessonSteps(tid, step) : ""}
-      <button class="btn primary" data-open="${esc(tid)}">${label}${ic("arrowr")}</button>
-      ${dueList().length ? `<button class="linkbtn reviewline" data-review-start>${ic("clock")}${dueList().length} quick review${dueList().length === 1 ? "" : "s"} · about ${Math.max(1, Math.round(dueList().length * .7))} min</button>` : ""}</section>`;
+  const go = tid && started(tid), resume = go && !mapView;
+  const step = go ? savedCount(lp(tid).step, 3) : 0;
+  const daily = uiNode("div", resume ? "daily resume-only" : "daily");
+  const hello = uiNode("div", "hello" + (fresh ? "" : " returning") + (!tid || (doneToday && !go) ? " dawn" : ""));
+  daily.append(hello);
+  const greet = (title, line) => hello.append(uiNode("h1", "", title), uiNode("p", "meta", line));
+  if (!tid) {
+    greet("Path complete.", "You’ve finished every lesson. Revisit any of them on the map.");
+  } else if (preview) {
+    hello.innerHTML = `<h1><span class="welcome">Welcome to</span> Daily Drill.</h1><p class="meta">Learn by doing on Databricks. One short lesson a day, about 20 minutes.</p>`;
+    const picker = uiNode("section", "next focuspick");
+    picker.innerHTML = `<h2>Choose your daily path</h2>
+      <span class="meta">You can switch anytime and keep your progress.</span>${pathChoices(null)}`;
+    daily.append(picker);
   } else {
-    hello = `<h1>Path complete.</h1><p class="meta">You’ve finished every lesson. Revisit any of them below.</p>`;
-    card = "";
+    const m = modOf[tid], names = stepNames(tid);
+    if (fresh) greet("Let’s begin.", (progress.focus === "both" ? "You’ll take turns between AI and the platform." : "Everything runs right here.") + " You can ask for a clue before seeing the answer.");
+    else if (doneToday && !go) greet("Done for today.", "Come back tomorrow, or keep going if you have time.");
+    else greet(go ? "Welcome back." : wd + "’s lesson.", `${m.title} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}`);
+    const line = uiNode("div", "daily-line");
+    const selected = Object.hasOwn(PATH_NAMES, progress.focus) ? PATH_NAMES[progress.focus] : "";
+    if (TRACKS.length) {
+      const path = uiNode("button", "linkbtn path-edit");
+      path.dataset.changePath = "";
+      path.setAttribute("aria-controls", "pathPicker");
+      path.setAttribute("aria-label", selected ? "Change daily path. Current path: " + selected : "Choose your daily path");
+      if (selected) path.append(uiNode("span", "", "Daily path"), " " + selected);
+      else path.append("Choose daily path");
+      path.append(" ", uiIcon("chevron"));
+      line.append(path);
+    }
+    const route = plat ? "platform" : "ai";
+    const prefix = progress.focus === route ? "" : (plat ? "Platform · " : "AI · ");
+    line.append(uiNode("span", "eyebrow", prefix + (go ? "Step " + (step + 1) + " of 4" : "About 20 min")));
+    const card = uiNode("section", plat ? "next track" : "next", line, uiNode("h2", "", LESSONS[tid].title));
+    if (fresh || go) {
+      const steps = document.createElement("template");
+      steps.innerHTML = lessonSteps(tid, step);
+      card.append(steps.content);
+    }
+    if (fresh) {
+      const activity = names[2] === "Practice" ? "try it on an example" : "write a little Python";
+      const notes = uiNode("ul", "meta first-notes", uiNode("li", "", "Select a sentence to save it to your Study list."));
+      if (location.protocol === "file:") notes.append(uiNode("li", "", "Progress stays on this device."));
+      if (teamOn) notes.append(uiNode("li", "", uiNode("b", "", "Who sees it:"), " " + TEAM_LINE));
+      card.append(uiNode("p", "howto", `Learn the idea, answer a few questions, ${activity}, then explain it in one sentence.`), notes);
+    }
+    const label = fresh ? "Start the first lesson" : go ? "Continue at " + names[step] : doneToday ? "Start the next lesson" : "Start today’s lesson";
+    const start = uiNode("button", "btn primary", label, uiIcon("arrowr"));
+    start.dataset.open = tid;
+    card.append(start);
+    const due = fresh ? 0 : dueList().length;
+    if (due) {
+      const review = uiNode("button", "linkbtn reviewline", uiIcon("clock"),
+        `${due} quick review${due === 1 ? "" : "s"} · about ${Math.max(1, Math.round(due * .7))} min`);
+      review.dataset.reviewStart = "";
+      card.append(review);
+    }
+    daily.append(card);
+    if (resume) {
+      const nav = uiNode("div", "resume-nav");
+      if (names[step + 1]) nav.append(uiNode("span", "", "Up next · " + names[step + 1]));
+      const browse = uiNode("button", "linkbtn", "Browse lessons ", uiIcon("arrowr"));
+      browse.dataset.browseLessons = "";
+      nav.append(browse);
+      daily.append(nav);
+    }
   }
-  const map = visibleMap(mapView, plat, TRACKS.length);
-  const today_ = nid ? phaseIdx(nid) : PHASES.length - 1;
-  const nidx = viewPh != null ? viewPh : today_, nph = PHASES[nidx], st_ = phState(nidx);
-  const pg = phasePage(nidx, "h", preview);
-  const where = preview ? "Preview" : nidx === today_ && nid ? "You are here" : st_ === "done" ? "Done" : nidx < today_ ? "Earlier" : "Coming up";
-  const chip = `<span class="chip${!preview && nidx === today_ && nid ? " here" : ""}">${where}</span>`;
-  const book = `<section class="book room paper${nidx}" id="phasePanel" role="tabpanel" aria-labelledby="phtab${nidx}" aria-label="Phase ${nidx + 1} of 6: ${esc(nph.name)}, ${where}"><div class="hzwrap">${horizonHtml(nidx, pg.d, pg.n)}${cityPanel(nidx, pg.d, pg.n)}<a class="filmplay${filmSeen(nph) ? "" : " new"}" href="${filmOf(nph)}" data-film="${filmOf(nph)}" aria-label="Watch the ${esc(nph.name)} film, about a minute">${ic("play")}<small>1 min</small></a></div><div class="titlecard">${emblem(nidx, preview ? "" : st_)}<span class="mt"><span class="row1"><span class="eyebrow">Phase ${nidx + 1} of ${PHASES.length} · ${PLACES[nidx]}</span>${chip}</span><b>${esc(nph.name)}</b><span>${esc(nph.text)}</span><span class="makes">You come out with <b>${esc(PH_MAKES[nidx] || "")}</b></span></span><span class="n${pg.d === pg.n ? " full" : ""}">${pg.d}/${pg.n}</span></div>${pg.scenes}</section>`;
-  const after = nidx === today_ ? PHASES[nidx + 1] : null;
-  const upnext = after ? `<section class="upnext"><div class="top-row">${badgeSvg(nidx + 1, 10, "")}<span class="eyebrow">Next · ${esc(after.name)}</span></div><p>${esc(after.modules.map(mid => MOD[mid].title).join(" · "))}</p>${minis(phLessons(after))}</section>` : "";
-  const block = (id, icon, title, done, total, rows) => {
-    const open = openMods.has(id);
-    return `<section class="module" id="m-${id}"><button class="modhead" data-toggle="${id}" aria-expanded="${open}">${ic(icon)}<span class="mt"><b>${esc(title)}</b></span><span class="n${done === total ? " full" : ""}">${done}/${total}</span>${ic("chevron", "chev")}</button>
-      <div class="modbody"${open ? "" : " hidden"}><div class="rows">${rows}</div></div></section>`;
-  };
-  const set = (id, title, ids) => block(id, MOD_ICON[id], title, ids.filter(x => progress.solved[x]).length, ids.length,
-    ids.map(x => `<button class="row" data-practice="${esc(x)}">${markFor(x, false)}<span class="t">${esc(byId[x].title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join(""));
-  const resume = tid && started(tid) && !mapView;
-  const nextStep = resume && stepNames(tid)[savedCount(lp(tid).step, 3) + 1];
-  $("home").innerHTML = `<div class="daily${resume ? " resume-only" : ""}"><div class="hello${fresh ? "" : " returning"}${!tid || (doneToday && !started(tid)) ? " dawn" : ""}">${hello}</div>
-    ${card}
-    ${resume ? `<div class="resume-nav">${nextStep ? `<span>Up next · ${nextStep}</span>` : ""}
-      <button class="linkbtn" data-browse-lessons>Browse lessons ${ic("arrowr")}</button></div>` : ""}
+  const extras = document.createElement("template");
+  extras.innerHTML = `${tid && fresh && !preview && !plat ? filmPoster() : ""}
     <div class="quick-links">
       <button class="quick-return" data-quick-open>${ic("sparkle")} Quick practice</button>
       ${jobShortcut()}
@@ -2147,9 +2187,23 @@ function renderHome() {
     ${deckStartHtml()}
     ${aiOffNote()}
     ${studyRowHtml()}
-    ${boardCardHtml()}
-    </div>
-    <div class="atlas" id="lessonMap"${resume ? " hidden" : ""}>
+    ${boardCardHtml()}`;
+  daily.append(extras.content);
+  const map = visibleMap(mapView, plat, TRACKS.length);
+  const today_ = nid ? phaseIdx(nid) : PHASES.length - 1;
+  const chosen = PHASES.findIndex((_, i) => i === viewPh);
+  const nidx = chosen < 0 ? today_ : chosen, nph = PHASES[nidx], st_ = phState(nidx);
+  const pg = phasePage(nidx, "h", preview);
+  const where = preview ? "Preview" : nidx === today_ && nid ? "You are here" : st_ === "done" ? "Done" : nidx < today_ ? "Earlier" : "Coming up";
+  const chip = `<span class="chip${!preview && nidx === today_ && nid ? " here" : ""}">${where}</span>`;
+  const book = `<section class="book room paper${nidx}" id="phasePanel" role="tabpanel" aria-labelledby="phtab${nidx}" aria-label="Phase ${nidx + 1} of 6: ${esc(nph.name)}, ${where}"><div class="hzwrap">${horizonHtml(nidx, pg.d, pg.n)}${cityPanel(nidx, pg.d, pg.n)}<a class="filmplay${filmSeen(nph) ? "" : " new"}" href="${filmOf(nph)}" data-film="${filmOf(nph)}" aria-label="Watch the ${esc(nph.name)} film, about a minute">${ic("play")}<small>1 min</small></a></div><div class="titlecard">${emblem(nidx, preview ? "" : st_)}<span class="mt"><span class="row1"><span class="eyebrow">Phase ${nidx + 1} of ${PHASES.length} · ${PLACES[nidx]}</span>${chip}</span><b>${esc(nph.name)}</b><span>${esc(nph.text)}</span><span class="makes">You come out with <b>${esc(PH_MAKES[nidx] || "")}</b></span></span><span class="n${pg.d === pg.n ? " full" : ""}">${pg.d}/${pg.n}</span></div>${pg.scenes}</section>`;
+  const after = nidx === today_ ? PHASES[nidx + 1] : null;
+  const upnext = after ? `<section class="upnext"><div class="top-row">${badgeSvg(nidx + 1, 10, "")}<span class="eyebrow">Next · ${esc(after.name)}</span></div><p>${esc(after.modules.map(mid => MOD[mid].title).join(" · "))}</p></section>` : "";
+  const atlas = uiNode("div", "atlas");
+  atlas.id = "lessonMap";
+  atlas.classList.toggle("browsing", !!mapView);
+  atlas.hidden = !!resume;
+  atlas.innerHTML = `
     <div class="map-head">
       <div class="map-heading">
       ${map === "ai" && nidx !== today_ ? `<button class="linkbtn back-today" data-phase="${today_}">${ic("arrowl")}${preview || plat ? "Back to " + esc(PHASES[today_].name) : "Back to today"}</button>` : "<h2>Browse lessons</h2>"}
@@ -2161,13 +2215,13 @@ function renderHome() {
     </div>
     ${map === "platform" ? TRACKS.map(tr => trackPage(tr, preview)).join("") : `
     <div class="phasebox${!preview && nidx === today_ && nid ? " here" : ""}" data-showing="${nidx}">${railHtml(null, nidx, preview)}${book}</div>
-    ${upnext}`}
-    <div class="sets"><h3>Practice sets</h3></div>
-    <div class="list">${set("classics", "Classic interview problems", D.classics)}</div></div>`;
+    ${upnext}`}`;
+  $("home").replaceChildren(daily, atlas);
   hideTip();
-  if (resume) { resetMapJump(); return; }
+  setMapJump(!!mapView);
+  if (resume) return;
   requestAnimationFrame(markTrails); setTimeout(markTrails, 60);
-  trackFx(); horizonDraw(); frameCity();
+  trackFx(); horizonDraw(); frameCity(); startMapTour();
   if (map === "ai" && !pathOpened) { pathOpened = true; requestAnimationFrame(() => phaseFx(null)); }
 }
 
@@ -2607,7 +2661,7 @@ function closeSearch() {
 }
 
 // ---------- views ----------
-let cur = null;   // { kind: "lesson" | "practice", id, p, step, from }
+let cur = null;   // { kind: "lesson" | "done", id, p, step }
 function show(view) {
   hideTip();
   $("home").hidden = view !== "home";
@@ -2624,12 +2678,12 @@ function show(view) {
   if (pkOpen) { pkOpen = false; pkItem = null; }
   renderPocket();
 }
-function goHome(map = null) { quickMode = false; cur = null; viewPh = null; mapView = map; show("home"); renderHome(); }
+function goHome(map = null) { platformView = null; quickMode = false; cur = null; viewPh = null; mapView = map; show("home"); renderHome(); }
 function openLesson(id, step) {
   if (!id) return;
   for (const k in WALK) delete WALK[k];
   const s = lp(id);
-  cur = { kind: "lesson", id, p: byId[id], from: null };
+  cur = { kind: "lesson", id, p: byId[id] };
   const m = modOf[id];
   lessonBar(id);
   $("lessonTitle").textContent = LESSONS[id].title;
@@ -2671,19 +2725,6 @@ function openHashLesson() {
   const id = /^\w+$/.test(raw) ? knownLesson(raw) : null;
   if (id) openLesson(id, 0);
 }
-function openPractice(pid, from) {
-  if (!pid) return;
-  cur = { kind: "practice", id: pid, p: byId[pid], from };
-  $("lessonWhere").textContent = "Practice · Classic interview problems"; $("lessonWhere").title = "";
-  $("lessonTitle").textContent = byId[pid].title;
-  delete $("lessonHead").dataset.arrival;
-  $("lessonCity").textContent = "";
-  $("lessonRail").hidden = true; $("aheadNote").hidden = true;
-  $("stepper").hidden = true;
-  loadProblem(cur.p);
-  show("lesson");
-  setStep(2);
-}
 function stepDone(i, id = cur && cur.kind === "lesson" && cur.id) {
   if (!id) return false;
   const s = lp(id), L = LESSONS[id];
@@ -2714,7 +2755,7 @@ function setStep(i, keep) {  // keep: stay where you are on the page (answering 
     fxMove(i === 2 && !pk ? $("paneBuild") : $("paneText"), [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], "--dur-slide");
 }
 // One primary action per step. On Build it is Run tests, in this bar; Skip is quiet, beside it.
-const building = () => cur.kind === "practice" || (cur.step === 2 && !packOf(cur.id));
+const building = () => cur.step === 2 && !packOf(cur.id);
 const solvedNow = () => !!(cur.p && progress.solved[cur.p.id]);
 function renderFoot() {
   const prev = $("prevBtn"), next = $("nextBtn"), mid = $("midBtn"), i = cur.step;
@@ -2725,21 +2766,21 @@ function renderFoot() {
     return;
   }
   prev.hidden = false; prev.className = "btn"; next.disabled = false;
-  prev.innerHTML = ic("arrowl") + (cur.kind === "practice" && cur.from ? "Back to lesson" : "Back");
+  prev.innerHTML = ic("arrowl") + "Back";
   mid.hidden = true; next.hidden = false; delete next.dataset.run;
   let label, icon = "arrowr", quiet = false;
   if (building() && flowing() && !qfFinished()) {
-    next.hidden = cur.kind === "lesson" && !showPracticeSkip(QF);
-    label = cur.kind === "lesson" ? "Skip to Explain" : (cur.from ? "Back to lesson" : "Done"); quiet = true;
+    next.hidden = !showPracticeSkip(QF);
+    label = "Skip to Explain"; quiet = true;
   } else if (building() && flowing()) {
     mid.hidden = false; mid.textContent = "Practise again"; mid.dataset.act = "repractice";
-    label = cur.kind === "lesson" ? "Next: Explain" : (cur.from ? "Back to lesson" : "Done");
+    label = "Next: Explain";
   } else if (building() && !solvedNow()) {
     label = "Run tests"; icon = "play"; next.dataset.run = "";
     if (cur.kind === "lesson") { mid.hidden = false; mid.textContent = "Skip"; mid.dataset.act = "skip"; }
   } else if (building()) {
     mid.hidden = false; mid.textContent = "Run again"; mid.dataset.act = "run";
-    label = cur.kind === "lesson" ? "Next: Explain" : (cur.from ? "Back to lesson" : "Done");
+    label = "Next: Explain";
   } else if (i === 0) label = "Next: Check";
   else if (i === 1) {
     if (checkDone(cur.id)) label = "Next: " + stepNames(cur.id)[2];
@@ -2758,12 +2799,11 @@ function renderFoot() {
 }
 function goPrev() {
   if (cur.kind === "done") { if (cur.after) openLesson(cur.after); return; }
-  if (cur.kind === "practice") { if (cur.from) openLesson(cur.from, 3); else goHome(); return; }
   if (cur.step === 0) backFromLesson(); else setStep(cur.step - 1);
 }
 function goNext() {
   if (cur.kind === "done") { backFromLesson(); return; }
-  if (building() && flowing()) { if (cur.kind !== "lesson") { goPrev(); return; } setStep(3); return; }  // Next (or Skip) past the practice questions
+  if (building() && flowing()) { setStep(3); return; }  // Next (or Skip) past the practice questions
   if (building() && !solvedNow()) { runTests(); return; }
   if (cur.kind !== "lesson") { goPrev(); return; }
   if (cur.step < 3) { setStep(cur.step + 1); return; }
@@ -2805,27 +2845,55 @@ function showDone(id, after, fresh) {
   const sol = progress.solved[p.id], [, , ans] = L.check, first = (s.first || {}).check;
   const fc = Array.isArray(first) ? first : null;
   const hints = savedCount(sol?.hints, sol?.mode === "practice" && p.practice ? p.practice.asks.length : 3);
-  const item = (ok, html) => `<li class="${ok ? "" : "skip"}">${ic(ok ? "check" : "arrowr")}<span>${html}</span></li>`;
-  const recap = [
-    s.checked === null && !fc ? item(false, "You skipped the check.")
-    : fc && fc.length > 1 ? item(true, `Answered the check: ${fc.filter(m => m === "sign").length} of ${fc.length} right first time.`)
-    : item(true, (fc ? fc[0] === "sign" : s.checked === ans) ? "Got the check right first time." : "Worked through the check."),
-    sol && sol.mode === "practice" && p.practice ? item(true, `Answered the practice questions: ${p.practice.asks.length - hints} of ${p.practice.asks.length} right first time.`)
-    : sol ? item(true, `Solved <b>${esc(p.title)}</b>${hints ? ` with ${hints} ${hints === 1 ? "hint" : "hints"}` : " with no hints"}.`)
-        : item(false, `Skipped <b>${esc(p.title)}</b>.<button class="linkbtn" data-build="${esc(id)}">Try it now</button>`),
-    item(true, `Learned the pattern: <b>${esc(L.angle[0])}</b>.`),
-  ].join("");
+  const recap = uiNode("ul", "recap");
+  const item = (ok, ...parts) => recap.append(uiNode("li", ok ? "" : "skip",
+    uiIcon(ok ? "check" : "arrowr"), uiNode("span", "", ...parts)));
+  if (s.checked === null && !fc) item(false, "You skipped the check.");
+  else if (fc && fc.length > 1) item(true, `Answered the check: ${fc.filter(m => m === "sign").length} of ${fc.length} right first time.`);
+  else item(true, (fc ? fc[0] === "sign" : s.checked === ans) ? "Got the check right first time." : "Worked through the check.");
+  if (sol?.mode === "practice" && p.practice) {
+    item(true, `Answered the practice questions: ${p.practice.asks.length - hints} of ${p.practice.asks.length} right first time.`);
+  } else if (sol) {
+    item(true, "Solved ", uiNode("b", "", p.title), hints ? ` with ${hints} ${hints === 1 ? "hint" : "hints"}.` : " with no hints.");
+  } else {
+    const retry = uiNode("button", "linkbtn", "Try it now");
+    retry.dataset.build = id;
+    item(false, "Skipped ", uiNode("b", "", p.title), ".", retry);
+  }
+  item(true, "Learned the pattern: ", uiNode("b", "", L.angle[0]), ".");
+  const check = uiNode("span", "donecheck", uiIcon("check"));
+  const header = uiNode("div", "donehead", check, uiNode("h1", "", head), uiNode("p", "", sub));
+  const badges = document.createElement("template");
+  badges.innerHTML = promo + (res ? resultHtml(res) : "");
+  const screen = document.createDocumentFragment();
+  screen.append(header, badges.content);
+  if (after) {
+    screen.append(uiNode("section", "next", uiNode("span", "eyebrow", "Next time · about 20 min"),
+      uiNode("h2", "", LESSONS[after].title), uiNode("span", "meta", `${phaseOf[modOf[after].id].name}, ${modOf[after].title}.`)));
+  }
+  const board = document.createElement("template");
+  board.innerHTML = boardDoneLine(id);
   const city = trackOf[id] ? "t" : PHASES.indexOf(ph);
-  const next = after ? `<section class="next"><span class="eyebrow">Next time · about 20 min</span><h2>${esc(LESSONS[after].title)}</h2><span class="meta">${esc(phaseOf[modOf[after].id].name)}, ${esc(modOf[after].title)}.</span></section>`
-    : "";
-  $("done").innerHTML = `<div class="donehead"><span class="donecheck">${ic("check")}</span><h1>${head}</h1><p>${sub}</p></div>
-    ${promo}
-    ${res ? resultHtml(res) : ""}
-    ${next}
-    ${boardDoneLine(id)}
-    <section class="newstk"><div class="panorama" aria-hidden="true" data-city="${doneN === ids.length ? "dawn" : city}"></div><span class="eyebrow">${PLACES[city]} · New sticker · ${doneN} of ${ids.length} in ${esc(inPh)}</span><span class="stk done">${stickerSvg(id, "done", 24)}</span><h2>${esc(L.title)}</h2><p>${esc(modOf[id].title)}, in the ${esc(ph.name)}${trackOf[id] ? "" : " phase"}. Every sticker in ${esc(ph.name)} has this shape.</p><p>${doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson."}</p></section>
-    <section class="card"><span class="eyebrow">In this lesson</span><ul class="recap">${recap}</ul></section>
-    <div class="keyidea">${ic("quote")}<div>${(s.said || "").trim() ? `<b>You said</b><p>${esc(s.said.trim())}</p><b class="ours">Ours</b>` : "<b>Say it like this</b>"}<p>${md(L.angle[2])}</p></div></div>`;
+  const panorama = uiNode("div", "panorama");
+  panorama.setAttribute("aria-hidden", "true");
+  panorama.dataset.city = doneN === ids.length ? "dawn" : city;
+  const sticker = uiNode("span", "stk done");
+  sticker.innerHTML = stickerSvg(id, "done", 24);
+  screen.append(board.content, uiNode("section", "newstk", panorama,
+    uiNode("span", "eyebrow", `${PLACES[city]} · New sticker · ${doneN} of ${ids.length} in ${inPh}`),
+    sticker, uiNode("h2", "", L.title),
+    uiNode("p", "", `${modOf[id].title}, in the ${ph.name}${trackOf[id] ? "" : " phase"}. Every sticker in ${ph.name} has this shape.`),
+    uiNode("p", "", doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson.")));
+  const quote = uiNode("div");
+  const said = typeof s.said === "string" ? s.said.trim() : "";
+  if (said) quote.append(uiNode("b", "", "You said"), uiNode("p", "", said), uiNode("b", "ours", "Ours"));
+  else quote.append(uiNode("b", "", "Say it like this"));
+  const example = uiNode("p");
+  example.innerHTML = md(L.angle[2]);
+  quote.append(example);
+  screen.append(uiNode("section", "card", uiNode("span", "eyebrow", "In this lesson"), recap),
+    uiNode("div", "keyidea", uiIcon("quote"), quote));
+  $("done").replaceChildren(screen);
   renderTop(); show("done"); renderFoot();
   if (res) prepareResult(res);
   if (fresh) boardSave();
@@ -3048,7 +3116,7 @@ document.addEventListener("input", e => {
 });
 function anglePane() {
   const L = LESSONS[cur.id], p = cur.p, Ln = LEARN[cur.id] || {};
-  const [pattern, text, say, classic] = L.angle;
+  const [pattern, text, say] = L.angle;
   const practised = !!(p.practice && p.practice.explain && flowing());  // the Build step was practice questions, not code
   // after practice questions, Explain names what you did; after code, how the code did it
   const P = practised ? p.practice : {}, realworld = practised ? P.realworld : p.realworld;
@@ -3069,7 +3137,6 @@ function anglePane() {
     ${packMore}
     ${gotchaCard()}
     ${gotchas ? `<section class="sec"><h3>Watch out for</h3><ul class="gl">${gotchas}</ul></section>` : ""}
-    ${classic && byId[classic] ? `<button class="linkbtn" data-classic="${classic}">Practice the classic: ${esc(byId[classic].title)}${ic("arrowr")}</button>` : ""}
     ${askPanel()}`;
 }
 
@@ -3505,7 +3572,7 @@ ed.addEventListener("blur", () => setTimeout(() => { if (document.activeElement 
 
 // ---------- events ----------
 $("homeBtn").onclick = () => goHome();
-$("backPath").onclick = () => { if (cur && cur.kind === "practice" && cur.from) openLesson(cur.from, 3); else backFromLesson(); };
+$("backPath").onclick = backFromLesson;
 $("prevBtn").onclick = goPrev;
 $("nextBtn").onclick = goNext;
 $("midBtn").onclick = () => { const a = $("midBtn").dataset.act; if (a === "run") runTests(); else if (a === "repractice") qfReset(); else setStep(3); };
@@ -3578,6 +3645,7 @@ document.addEventListener("click", async e => {
   const sn = t.closest("[data-snote]"); if (sn) { closeSearch(); openPocket(sn.dataset.snote); return; }
   const mapButton = t.closest("[data-map]");
   if (mapButton) {
+    platformView = null;
     mapView = mapButton.dataset.map;
     renderHome();
     document.querySelector(".map-switch [aria-pressed=true]")?.focus({ preventScroll: true });
@@ -3602,18 +3670,28 @@ document.addEventListener("click", async e => {
     phaseFx(from);
     return;
   }
+  const outline = t.closest("[data-outline]");
+  if (outline) {
+    const action = outline.dataset.outline, back = action === "back", from = platformView;
+    platformView = back ? null : action === "all" ? "all" : Number(action);
+    renderHome();
+    const panel = document.querySelector("#track-platform .outline");
+    const target = [...panel.querySelectorAll("[data-outline]")].find(b => b.dataset.outline === (back ? String(from) : "back"));
+    target?.focus({ preventScroll: true });
+    panel.querySelector(".outline-head").scrollIntoView({ block: "start" });
+    return;
+  }
   const sc = t.closest("[data-scene]");
   if (sc) {  // fold or open a scene; "x" remembers a fold of a scene that is open by default
     const key = sc.dataset.scene, open = sc.getAttribute("aria-expanded") === "true";
     if (open) { openMods.delete(key); openMods.add("x" + key); } else { openMods.add(key); openMods.delete("x" + key); }
-    const y = window.scrollY; renderHome(); window.scrollTo(0, y); return;
+    const y = window.scrollY; renderHome(); window.scrollTo(0, y);
+    [...document.querySelectorAll("[data-scene]")].find(b => b.dataset.scene === key)?.focus({ preventScroll: true });
+    return;
   }
   if (t.closest("[data-aihide]")) { try { sessionStorage.setItem("drill-aihide", "1"); } catch {} t.closest(".aioff").remove(); return; }
-  const tg = t.closest("[data-toggle]"); if (tg) { const id = tg.dataset.toggle, open = !openMods.has(id); if (open) openMods.add(id); else openMods.delete(id); tg.setAttribute("aria-expanded", String(open)); tg.nextElementSibling.hidden = !open; return; }
   const open = t.closest("[data-open]"); if (open) { openLesson(knownLesson(open.dataset.open)); return; }
   const bld = t.closest("[data-build]"); if (bld) { openLesson(knownLesson(bld.dataset.build), 2); return; }
-  const pr = t.closest("[data-practice]"); if (pr) { openPractice(knownProblem(pr.dataset.practice), null); return; }
-  const cl = t.closest("[data-classic]"); if (cl) { openPractice(knownProblem(cl.dataset.classic), cur.id); return; }
   const aq = t.closest("[data-askq]"); if (aq) { const c = askChipList[+aq.dataset.askq]; if (!aq.disabled && c) askLesson(c.q, c.how, undefined, c.key); return; }
   if (t.closest("[data-askfill]")) { const box = $("askInput"); if (box && !box.disabled) { box.value = ASK_FILL; box.focus(); box.setSelectionRange(ASK_FILL.length, ASK_FILL.length); } return; }
   const asv = t.closest("[data-asksave]"); if (asv) { saveAsk(+asv.dataset.asksave); return; }

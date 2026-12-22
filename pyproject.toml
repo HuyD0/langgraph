@@ -4,10 +4,10 @@ version = "0.1.0"
 description = "An agentic coding-interview tutor built on LangGraph, traced and evaluated with MLflow."
 authors = [{ name = "HuyD0" }]
 readme = "README.md"
-requires-python = ">=3.10,<3.14"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     # Graph orchestration
-    "langgraph>=1.0,<2",
+    "langgraph>=1.3.5,<2",
     "langchain-core>=1.0,<2",
     # Azure AI Foundry. Two endpoint flavours are supported, see src/drill/llm.py:
     #   - Azure OpenAI deployments  -> langchain-openai's AzureChatOpenAI
@@ -15,8 +15,11 @@ dependencies = [
     "langchain-openai>=1.0,<2",
     "langchain-azure-ai>=1.0,<2",
     "azure-identity>=1.15",
-    # Tracing, run tracking and evaluation
-    "mlflow>=3.0,<4",
+    # The deployed server uses the MLflow client, SQL tracking and vector retrieval.
+    "mlflow-skinny>=3.18,<4",
+    "alembic>=1.9,<2",
+    "sqlparse>=0.4",
+    "numpy>=1.26,<3",
     # CLI
     "typer>=0.12",
     "rich>=13.0",
@@ -46,6 +49,8 @@ drill-mcp = "drill.server.mcp:main"
 
 [dependency-groups]
 dev = [
+    # Local tracking UI, model training, evaluation and the teaching notebooks.
+    "mlflow>=3.18,<4",
     "ipytest>=0.14.2",
     "jupyterlab>=4.6.4",
     "pytest>=8.0",
@@ -74,6 +79,8 @@ packages = ["src/drill"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# A parent repository or another checkout may already have drill on the Python path.
+pythonpath = ["src"]
 markers = [
     "needs_llm: requires live Azure AI Foundry credentials",
     "mlflow: exercises tracking, trace storage, registry or scorers",

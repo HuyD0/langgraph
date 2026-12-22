@@ -102,7 +102,6 @@ function studyGroup(it) {  // the lesson an item came from, in path order
   if (!lessonOrder) { lessonOrder = {}; let n = 0; for (const m of D.modules) for (const id of m.lessons) lessonOrder[id] = n++; }
   const id = renamedTo(it.problemId || "");
   if (id in lessonOrder && LESSONS[id]) return { key: id, title: LESSONS[id].title, order: lessonOrder[id] };
-  if (byId[id]) return { key: id, title: "Practice: " + byId[id].title, order: 1e5 };
   return { key: "", title: "Other", order: 2e5 };
 }
 const studyMatches = (it, q) => !q || [it.text, it.note, it.explanation, it.source, studyGroup(it).title].some(t => (t || "").toLowerCase().includes(q));
