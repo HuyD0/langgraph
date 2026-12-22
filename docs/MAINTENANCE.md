@@ -23,7 +23,10 @@ Every command runs from the repository's root. Why it works this way, with the r
 1. `uv run drill cloud start`, then `uv run drill cloud check`. Every row should say ✓.
 2. Look at the Actions tab. The weekly test run and CodeQL should both be green.
 3. Merge the Dependabot pull requests that are green. A red one, or a major version: ask
-   Claude Code to explain the failure before changing anything.
+   Claude Code to explain the failure before changing anything. One failure is expected: a pull
+   request that changes `uv.lock` is red until `requirements.txt` is written again from it
+   (`uv run drill cloud requirements`, then commit the file), because a test compares the two
+   line for line. `uv run drill cloud requirements --check` shows the lines that differ.
 4. Open the app at phone size: one lesson, the Notebook and the platform deck.
 5. `uv run drill cloud stop`.
 6. If you host the deck on its own ([deploy/deck/README.md](../deploy/deck/README.md)): open its

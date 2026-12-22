@@ -182,27 +182,59 @@ def setup(target: str, profile: str | None, project: str, create_lakebase: bool,
 
 # -- deploy and run -------------------------------------------------------------
 
-def requirements() -> Path:
-    """Write requirements.txt from uv.lock: the exact versions the tests ran, plus this repo itself."""
+REQUIREMENTS_FIX = "uv run drill cloud requirements"
+
+
+def requirements_text(*, frozen: bool = False) -> str:
+    """What requirements.txt should say for uv.lock: the exact versions the tests ran, plus this repo itself.
+
+    Writes nothing to requirements.txt. ``frozen`` is for checking: it reads uv.lock exactly as it is.
+    """
+    command = ["uv", "export", "--no-dev", "--extra", "lakebase", "--no-hashes", "--no-emit-project",
+               "--format", "requirements-txt", "--quiet"]
+    if frozen:
+        # --frozen, not --locked. Both leave uv.lock alone, but --locked first works out whether uv.lock
+        # still agrees with pyproject.toml, which can read package details from the network and fails for
+        # a reason that has nothing to do with requirements.txt. --frozen only reads uv.lock, so a check
+        # can never rewrite the lock file or go online, and it answers one question: does requirements.txt
+        # say what uv.lock says? (Whether uv.lock agrees with pyproject.toml is `uv lock --check`.)
+        command.append("--frozen")
     try:
         out = subprocess.run(
-            ["uv", "export", "--no-dev", "--extra", "lakebase", "--no-hashes", "--no-emit-project",
-             "--format", "requirements-txt", "--quiet"],
-            cwd=PROJECT_ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            command, cwd=PROJECT_ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
             check=True, timeout=5 * 60,
         ).stdout
     except (OSError, subprocess.SubprocessError) as exc:
         detail = getattr(exc, "stderr", None) or exc
-        raise CloudError(f"Couldn't write requirements.txt with `uv export`: {detail}") from None
+        raise CloudError(f"Couldn't read the packages from uv.lock with `uv export`: {detail}") from None
     pins = [line for line in out.splitlines() if line and not line.startswith(("#", " "))]
     head = (
         "# What a Databricks App installs (it reads only this file). Generated from uv.lock, so the\n"
         "# app runs the exact versions the tests ran; regenerate with `uv run drill cloud requirements`.\n"
         "# The last line installs this repo itself, editable, so its lessons and skill folder are found.\n"
     )
+    return head + "\n".join(pins) + "\n-e .\n"
+
+
+def requirements() -> Path:
+    """Write requirements.txt from uv.lock (uv brings uv.lock up to date with pyproject.toml first)."""
     path = PROJECT_ROOT / "requirements.txt"
-    path.write_text(head + "\n".join(pins) + "\n-e .\n", encoding="utf-8")
+    path.write_text(requirements_text(), encoding="utf-8")
     return path
+
+
+def requirements_drift() -> list[str]:
+    """The lines where requirements.txt and uv.lock disagree; an empty list means they match. Writes nothing.
+
+    A line starting with ``-`` is in requirements.txt and should not be; one starting with ``+`` is missing.
+    """
+    import difflib
+
+    path = PROJECT_ROOT / "requirements.txt"
+    have = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    want = requirements_text(frozen=True).splitlines()
+    return [line for line in difflib.unified_diff(have, want, "requirements.txt", "uv.lock", lineterm="", n=0)
+            if not line.startswith(("---", "+++", "@@"))]
 
 
 def stamp_version() -> str:
