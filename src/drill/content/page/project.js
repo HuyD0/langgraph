@@ -203,17 +203,20 @@ function passProject(step, status) {
 }
 async function runProjectTests(button, step) {
   const out = $("projectResult"), editor = $("projectEditor");
-  if (busy || typeof Sk === "undefined") {
-    out.textContent = busy ? "Python is busy. Try again in a moment." : "Python didn’t load. Reload and try again.";
-    return;
-  }
+  if (busy) { out.textContent = "Python is busy. Try again in a moment."; return; }
   const text = editor.value, record = projectBook[activeProject.id];
   record.code[projectIndex] = text;
   const code = projectCode(activeProject, record, projectIndex+1);
   const labs = activeProject.stages.slice(0, projectIndex+1).filter(s => s.fn);
   button.disabled = busy = true;
-  out.textContent = "Running tests…";
+  out.textContent = pythonReady() ? "Running tests…" : "Loading Python…";
   try {
+    if (!await loadPython()) {  // the first run fetches Python (loadPython in page.html)
+      if (out.isConnected) out.textContent = PY_MISSING;
+      return;
+    }
+    if (!out.isConnected || editor.value !== text) return;
+    out.textContent = "Running tests…";
     let passed = 0;
     if (activeProject.id === "experiment" && step.fn === "right_id") labs.push(trialBatch(step));
     for (const lab of labs) {

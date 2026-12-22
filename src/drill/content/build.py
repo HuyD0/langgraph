@@ -318,14 +318,32 @@ def skill_files() -> dict:
     return {"name": "vet-ai-use-case", "path": ".claude/skills/vet-ai-use-case", "files": files}
 
 
+def _inert_json(value: object) -> str:
+    """JSON that is safe inside a <script> block, as data or as code.
+
+    A browser ends the block at ``</script`` and changes how it reads the rest at ``<!--``, wherever they
+    appear, so every "<" is written as the escape ``\\u003c``, which JSON.parse and JavaScript both read
+    back as "<". The text may not hold the page's own content marker either.
+    """
+    text = json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
+    assert "/*DATA*/{}" not in text, "prepared answers may not contain the page's /*DATA*/{} marker"
+    return text
+
+
 def render_page(data: dict) -> str:
     """page.html with the design tokens and the content embedded: still one HTML file."""
     template = page_source()
     assert "/*DATA*/{}" in template, "page.html has lost its /*DATA*/{} marker"
     assert "/*TOKENS*/" in template, "page.html has lost its /*TOKENS*/ marker"
+    assert template.count("/*PREPARED*/{}") == 1, "page.html needs its /*PREPARED*/{} marker exactly once"
     tokens = TOKENS.read_text(encoding="utf-8")
+    # The tutor's prepared answers are two fifths of the content and are read only when a lesson shows Ask.
+    # They stay in the one page, but in a block of their own that the browser keeps as plain text
+    # (<script type="application/json">) until page/ask.js first reads it, so opening the page never waits on them.
+    prepared, data = data.get("prepared") or {}, {k: v for k, v in data.items() if k != "prepared"}
     return (template
             .replace("/*TOKENS*/", tokens, 1)
+            .replace("/*PREPARED*/{}", _inert_json(prepared), 1)
             # "<" is escaped so no lesson text can end the <script> block: </script> and <!-- are the two sequences a browser acts on.
             .replace("/*DATA*/{}", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")))
 

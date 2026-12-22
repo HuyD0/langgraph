@@ -52,8 +52,19 @@ function askChips() {
 }
 // Answers to the standard questions, written ahead and checked (drill.tutor_prepared): shown at once,
 // with no model, when the chip's words match exactly. With no live tutor, Ask keeps just these.
-const PREP = D.prepared || {};
-const prepFor = c => c && c.key && cur && (PREP[cur.id] || {})[c.key] && PREP[cur.id][c.key].q === c.q ? PREP[cur.id][c.key] : null;
+// They are a large share of the page, so the build keeps them out of the content the page reads as it opens:
+// they sit as plain text in a block of their own (#prepData, build.render_page) and are read here the first
+// time a lesson shows Ask. Until that block has arrived (it comes last in the page), there are none yet.
+let PREP = null;
+function prepAnswers() {
+  if (PREP) return PREP;
+  const box = $("prepData");
+  if (!box) return {};
+  try { PREP = JSON.parse(box.textContent) || {}; }
+  catch { if (document.readyState === "loading") return {}; PREP = {}; }  // half arrived: read it again next time
+  return PREP;
+}
+const prepFor = c => { const mine = c && c.key && cur ? prepAnswers()[cur.id] : null; return mine && mine[c.key] && mine[c.key].q === c.q ? mine[c.key] : null; };
 const ASK_FILL = "In my situation, ";  // the learner finishes it: their real setup, not an invented one
 let askChipList = [];
 function askPanel() {
@@ -70,6 +81,19 @@ function askPanel() {
       : $("openCoach")?.hasAttribute("data-native")
         ? `<p class="meta askoff">These answers work offline. To ask your own question, tap AI coach at the top of this lesson.</p>`
         : `<p class="meta askoff">Typed questions need the live tutor, which isn't running right now. The questions above have answers ready.</p>`}</section>`;
+}
+// The prepared answers come last in the page, so a lesson can be on screen before them. When they are in,
+// only Ask is added (or its own section swapped): the rest of the step stays as the learner left it, with
+// the picture on the step they reached and any note they opened still open.
+function askArrives() {
+  const pane = $("paneText");
+  if (!cur || cur.kind !== "lesson" || sample || pane.hidden) return;
+  if (cur.step === 1) { const st = checkState(cur.id); if (!st.solved[Math.min(st.at, checkQs(cur.id).length - 1)]) return; }  // Ask waits for the answer here
+  const have = pane.querySelector(".asklesson");
+  if (have && have.querySelector("[data-askq]")) return;  // its questions are already drawn
+  const html = askPanel();
+  if (!html) return;
+  if (have) have.outerHTML = html; else pane.insertAdjacentHTML("beforeend", html);
 }
 // His face says what kind of reply it is: eyes open for an explanation, the blindfold for a hint or a
 // question back to you. The label says the words are generated. Each finished answer ends with

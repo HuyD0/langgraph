@@ -6,7 +6,8 @@ pricing and sizing, reliability, shipping and the Azure Databricks platform), ea
 going Learn, Check, Build, Explain. The same page is what `drill-server` serves on your computer ([SERVER.md](SERVER.md)).
 
 The page is one self-contained HTML file. Python exercises run in the browser with
-[Skulpt](https://skulpt.org). On claude.ai, hints, reviews and the study list use the
+[Skulpt](https://skulpt.org), which the page fetches the first time Python is needed. If it cannot
+load, the page says so and the next press of Run tries again. On claude.ai, hints, reviews and the study list use the
 artifact's `sample` and `db` capabilities, and saving the shared result's picture uses
 `downloads` (claude.ai asks the viewer first); served locally they talk to `/api/*` and use a
 plain download link instead.
@@ -482,7 +483,7 @@ idea, ungraded:
   step, recorded as `resolved` (true or false) on that answer's trace. Still stuck asks for a simpler
   explanation, whose trace carries `retry_of` (the first answer's request id), so the pair can become
   an eval case. On claude.ai, where there is no MLflow, the same feedback is kept in `mine.feedback`.
-- **Prepared answers, so Ask is always on** (`drill.tutor_prepared`, `PREP` in `page/ask.js`): the
+- **Prepared answers, so Ask is always on** (`drill.tutor_prepared`, `prepAnswers` in `page/ask.js`, which reads them from their own block in the page the first time a lesson shows Ask): the
   standard questions (what a term means, when it stops working, how to spot it going wrong, why
   not each wrong Check option, the gotcha) have answers drafted ahead by a strong
   model on Databricks and passed by a second model as judge (correct to the lesson, answers it, plain

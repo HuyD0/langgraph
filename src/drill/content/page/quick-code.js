@@ -96,14 +96,16 @@ function showQuickTests(lab, result) {
 async function testQuickCode(button) {
   const out = $("quickTests");
   if (busy) { out.textContent = "Python is busy. Try again in a moment."; return; }
-  if (typeof Sk === "undefined") {
-    out.textContent = "Python didn’t load. You can still inspect the test cases and solution. Reload to try again.";
-    return;
-  }
   const index = quickState.task, draft = quickDrafts[index], lab = quickLabs[index], code = draft.code;
   button.disabled = busy = true;
-  out.textContent = "Running…";
+  out.textContent = pythonReady() ? "Running…" : "Loading Python…";
   try {
+    if (!await loadPython()) {  // the first run fetches Python (loadPython in page.html)
+      if (out.isConnected) out.textContent = PY_MISSING + " You can still read the test cases and the solution.";
+      return;
+    }
+    if (!out.isConnected || draft.code !== code) return;
+    out.textContent = "Running…";
     const { out: text, error } = await runPython(harness(lab, code));
     if (!out.isConnected || draft.code !== code) return;
     draft.result = quickTestResult(lab, text, error);

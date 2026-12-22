@@ -19,12 +19,21 @@ Read with: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) (tokens, rules, looks), [PAGE.md
 ```
 modules/*.py ──build_data()──▶ JSON ─┐
 tokens.css ──────────────────────────┼─▶ page.html ──render_page()──▶ dist/daily-drill.html
-page.html (template) ────────────────┘    /*DATA*/{}  and  /*TOKENS*/  are replaced
+page.html (template) ────────────────┘    /*DATA*/{}, /*PREPARED*/{} and /*TOKENS*/ are replaced
 ```
 
 - `build.py` turns every lesson into plain data and inlines it at `/*DATA*/{}`; `tokens.css` goes
   in at `/*TOKENS*/`; each part in `page/` goes in at its `/*INCLUDE page/<file>*/` line. Nothing
   else is generated.
+- The tutor's prepared answers are about two fifths of the content and only Ask reads them, so the
+  build keeps them out of `D`. They go in at `/*PREPARED*/{}`, a block after the script that the
+  browser keeps as plain text (`<script type="application/json" id="prepData">`), and
+  `prepAnswers()` in `page/ask.js` reads it the first time a lesson shows Ask. In both blocks every
+  `<` is written as `\u003c`, so no text can end a script block. The page is still one file.
+  The block is the last thing in the page, so a lesson can be open before it arrives: when the page
+  has finished loading, `askArrives()` adds Ask to the open step and leaves the rest of the step
+  alone. It never calls `setStep`, which would put the Learn picture back on its first step and
+  close a note the learner had opened.
 - The page reads its content from that data (`D`, then `LESSONS`, `MOD`, `ORDER`, `TRACKS` ...).
   **Never hard-code lesson text in `page.html`**: put it in the module file, and add a field to
   `build_data()` if the page needs something new.
@@ -99,7 +108,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | Marker | What it holds |
 |---|---|
 | `motion: short effects for real moments` | The `FX` markup and the `fxScreen` / `fxOn` / `fxMove` engine |
-| `Python literals and test harness` | Running the learner's code with Skulpt and checking the cases |
+| `Python literals and test harness` | Running the learner's code with Skulpt and checking the cases. `loadPython()` fetches Skulpt's two files the first time Python is needed (Run tests, a quick code task, a project step), never while the page opens. A fetch that fails or takes longer than `PY_WAIT` gives the buttons back and shows `PY_MISSING`; the next press tries again |
 | `progress (account when signed in, this browser otherwise)` | `progress`, `lp`, saving, streak days |
 | `home: the learning path` | `renderHome`, `todayLesson`, `lessonSteps`, phases, stickers, hover card and the platform track |
 | `build it for real` | The "with the real libraries" notebook panel |
@@ -116,7 +125,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `sticker callbacks` | An earlier lesson's sticker after the phrase that uses its idea, and its card (`cbMarkHtml`, `cbPopHtml`, `openCb`); `withTrust` places both. The Look again card after Learn (`againHtml`, `againStep`, saved as `lp(id).again`). Data in `content/callbacks.py` **In `page/callbacks.js`** (styles: `page/callbacks.css`) |
 | `step panes` | `learnPane`, `checkPane` (the Check questions one at a time: `checkQs`, `checkState`, `checkPick`, `checkHelp`), the Explain gaps (`clozeHtml`), `anglePane`. `lessonCoach` places a single still portrait beside the reply in Check, Explain and Practice. Ask uses the same sheet. `checkClue` supplies help for older questions |
 | `spot the gotcha` | The gotcha challenge in Explain **In `page/gotcha.js`** (styles: `page/gotcha.css`) |
-| `ask about this lesson` | The tutor chips and answers: the hero's portrait beside each answer, Got it / Still stuck (`askGot`, `askStuck`), the quiet signals (`askSignal`), and prepared answers served with no model (`PREP`, `prepFor`; keys from `askChips`, matched by `drill.tutor_prepared.chips`). **In `page/ask.js`** (styles: `page/ask.css`) |
+| `ask about this lesson` | The tutor chips and answers: the hero's portrait beside each answer, Got it / Still stuck (`askGot`, `askStuck`), the quiet signals (`askSignal`), and prepared answers served with no model (`prepAnswers`, `prepFor`, read from the `#prepData` block on first use; keys from `askChips`, matched by `drill.tutor_prepared.chips`). **In `page/ask.js`** (styles: `page/ask.css`) |
 | `build step` | `loadProblem`, the editor area, running tests |
 | `practice questions` | Build as a decision or reading real evidence: YAML, plans, runs, traces (`QF`, `qfRender`). Options are shuffled in a fixed order per question with the Check step's `checkOrder`; a lesson with practice questions calls the step Practice (`stepNames`). **In `page/practice.js`** (styles: `page/practice.css`) |
 | `tables of rows` | `isRows`, `rowsTable`: an example's list of rows shown as a table, and after a run your result beside the expected rows |
@@ -155,6 +164,35 @@ A step button pressed with the keyboard keeps focus on the step it opened (`setS
 (`#paneText`) is not a live region: only the small notes inside it are (`aria-live` or `role="status"`).
 
 The [iPhone build](../ios/README.md) packages the same standalone page for local WebKit.
+
+### What the page does not do while it opens
+
+Home is drawn by the main script, so anything in front of that script, or run by it before
+`renderHome()`, delays the first screen. Keep these out of boot:
+
+- **Python** is fetched on first use (`loadPython()`), not by a script tag. Opening the Build step
+  starts the fetch quietly, so the first Run rarely waits for it.
+- **Prepared answers** sit after the script as plain text and are parsed on first use (`prepAnswers()`).
+- **The Notebook's glossary and growth chart** are drawn when the Notebook first opens
+  (`openNotebook`); **the search index** is made by `searchIndex()` on the first search.
+- **Home is drawn once** for everything the backend says (the team line, the decks, the AI-off
+  note): boot sets the flags, then calls `renderHome()` one time.
+
+And these keep a press from redoing work:
+
+- **Run tests** saves on this device, shows the result and starts the animation at once. The account
+  copy is saved in the background (`saveProgress()` is not awaited there), and a failed save still says so.
+- **A Check answer saves once.** Its handler saves, then redraws the step with `setStep(1, true)`,
+  which saves again only if the furthest step moved. A handler that calls `setStep(…, true)` must
+  save first.
+- **The code-box watcher** (`colourCode` and its `MutationObserver`) ignores changes that cannot hold
+  a code box (`NO_CODE_INSIDE`: the editor's own colouring, motion effects, the banner). The fade on a
+  box that scrolls sideways is measured when the box appears, changes size or gets new text, not on
+  every change to the page.
+- **A streamed study-list answer** redraws its own box (`liveId`, `liveHtml` in `page/study-list.js`),
+  not the whole pocket.
+
+`tests/test_page_speed.py` holds these in place.
 
 ### Practice and the full course
 
@@ -286,7 +324,9 @@ words under each module). `build.story_sources()` stitches `tokens.css`, `page/h
 Home's own banners with no colour of their own; the course's phases, lines and modules come from
 `modules.LIFECYCLE`. The narration, cards and module words are in `beats.js`; the picture labels
 ("same", "must-pass: failed") in `acts.js`; the end panel's words in `engine.js`; the controls in
-`template.html`. Every line is a full sentence that makes sense on its own, and each phase film explains
+`template.html`. The engine reads sizes from the page in one place, `measure()`, when the window,
+the sky or the top bar changes size, never every frame; while paused it draws the sky once
+(`skyDirty`), so set `skyDirty = true` after anything that changes the sky while the clock is stopped. Every line is a full sentence that makes sense on its own, and each phase film explains
 its own terms, because it may be watched alone. A new module on the path needs its plain words in
 `PLAIN`, and a new phase its own stop, action and night (`STOPS`, `ACTS`, `N` and `NIGHT`; tests say which). Check a change by playing it from
 `drill-server` at 375×812 and 1366×860 (`/the-watch.html`); `tests/test_story.py` covers the build.

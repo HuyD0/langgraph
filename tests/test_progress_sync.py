@@ -409,3 +409,66 @@ def test_practice_examples_combine_across_devices_without_awarding_lessons_or_da
       return {examples, days, lessons, current, solved};
     """)
     assert got == {"examples": ["code0", "invite1", "reply2", "timer"], "days": [], "lessons": {}, "current": None, "solved": {}}
+
+
+def test_a_save_nobody_waits_for_is_on_this_device_at_once_and_still_reaches_the_account():
+    """Run tests shows its result without waiting for the account (runTests calls saveProgress and moves on).
+    The copy on this device is written before saveProgress waits for anything, the account copy follows,
+    and a failure is still said once."""
+    got = run("""
+      const doc = account();
+      const a = tab();
+      await a.connectProgress(doc);
+      a.progress.solved.sum = { count: 1 }; const pending = a.saveProgress();   // not waited for
+      const here = a.saved().solved.sum.count, thereYet = !!(doc.now().solved || {}).sum;
+      await pending;
+      doc.fail.set = true;
+      a.progress.solved.next = { count: 1 }; const failing = a.saveProgress();  // not waited for, and the account is down
+      const kept = a.saved().solved.next.count;
+      await failing;
+      return { here, thereYet, there: doc.now().solved.sum.count, kept, toasts };
+    """)
+    assert got["here"] == 1 and not got["thereYet"], "this device has it before the account answers"
+    assert got["there"] == 1, "the account copy still gets the save"
+    assert got["kept"] == 1 and got["toasts"] == ["Not saved to your account yet. Kept on this device."]
+
+
+def test_run_tests_shows_the_result_before_the_account_answers():
+    page = page_source()
+    start = page.index("async function runTests() {")
+    body = page[start:page.index("\n}\n", start)]
+    assert "await saveProgress" not in body, "the result waits for the account again"
+    assert body.index("saveProgress(); renderTop();") < body.index('$("machine").scrollIntoView'), "save here first, then show the result"
+
+
+def _step_save_line() -> str:
+    page = page_source()
+    step = page[page.index("function setStep("):page.index("// One primary action per step.")]
+    return next(line for line in step.splitlines() if "saveProgress()" in line)
+
+
+def test_an_answer_in_check_saves_once_and_opening_a_step_always_saves():
+    """Each Check answer saves and then redraws its step (setStep(1, true)). The redraw saves again only if the
+    furthest step moved; any other setStep saves, which is what records a lesson being opened."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    script = """
+      let saves = 0; const saveProgress = () => { saves++; };
+      const rec = { step: 1, done: false }, lp = () => rec, cur = { kind: "lesson", id: "L" };
+      const step = (i, keep) => { const before = saves; /*LINE*/ return [saves - before, rec.step]; };
+      const out = [step(1, true), step(2, true), step(2, false), step(0, false)];
+      rec.done = true; out.push(step(3, true), step(3, false));
+      console.log(JSON.stringify(out));
+    """.replace("/*LINE*/", _step_save_line())
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr[-1500:]
+    same, moved, opened, back, done_redraw, done_open = json.loads(out.stdout)
+    assert same == [0, 1], "redrawing the step an answer was given on saved a second time"
+    assert moved == [1, 2], "a redraw that moves the furthest step is saved"
+    assert opened == [1, 2] and back == [1, 2], "opening a step saves, and going back never lowers the furthest step"
+    assert done_redraw == [0, 2] and done_open == [1, 2], "a finished lesson keeps its step"
+    page = page_source()
+    redraws = [line for line in page.splitlines() if "setStep(1, true)" in line]
+    assert len(redraws) == 4 and all("saveProgress(); setStep(1, true)" in line for line in redraws), \
+        "every redraw of Check after an answer must save first: setStep(1, true) does not"

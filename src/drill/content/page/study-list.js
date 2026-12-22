@@ -111,10 +111,14 @@ function quizBlock(it) {
   if (!it.quiz) return "";
   return `<div class="ai"><h4>Quiz</h4><p>${md(it.quiz.question)}</p>${revealed.has(it.id) ? `<div>${fmt(it.quiz.answer)}</div>` : `<p><button class="mini" data-act="reveal" data-id="${esc(it.id)}">Think first, then show the answer</button></p>`}</div>`;
 }
+// The answer being written right now: the inside of its own box, which carries the id liveId(it). The pocket
+// draws it (pkDetail, threadBlock), and each piece that arrives redraws this one box, not the whole pocket.
+const liveId = it => "pk-live-" + it.id;
+const liveHtml = s => s.field === "thread" ? `<h4>You asked</h4><p>${esc(s.q)}</p>${fmt(s.text || "Thinking…")}` : `<h4>Explanation</h4>${fmt(s.text)}`;
 function threadBlock(it) {
   const s = streaming[it.id] || {};
   const thread = (it.thread || []).map(t => `<div class="ai"><h4>You asked</h4><p>${esc(t.q)}</p>${fmt(t.a)}</div>`).join("");
-  const live = s.field === "thread" ? `<div class="ai"><h4>You asked</h4><p>${esc(s.q)}</p>${fmt(s.text || "Thinking…")}</div>` : "";
+  const live = s.field === "thread" ? `<div class="ai" id="${esc(liveId(it))}">${liveHtml(s)}</div>` : "";
   return thread + live;
 }
 // ---------- the pocket: the study list as a tray, and review as a focus field ----------
@@ -168,7 +172,7 @@ function pkDetail(it) {
     <div class="pk-ladder" role="img" aria-label="Reviews after 3, 10, 30 and 90 days">${REVIEW_DAYS.map((d, k) => `<span class="${k < stage ? "on" : k === stage ? "now" : ""}">${d} days</span>`).join("")}</div>
     <div class="pk-next">${pkNext(it)}${menu}</div>
     ${showNote ? `<input class="field" data-note="${esc(it.id)}" id="note-${esc(it.id)}" value="${esc(it.note || "")}" placeholder="Your note: what's confusing about it?" aria-label="Your note">` : ""}
-    ${expl ? `<div class="ai"><h4>Explanation</h4>${fmt(expl)}</div>` : ""}
+    ${expl ? (s.field === "explanation" ? `<div class="ai" id="${esc(liveId(it))}">${liveHtml(s)}</div>` : `<div class="ai"><h4>Explanation</h4>${fmt(expl)}</div>`) : ""}
     ${quizBlock(it)}${threadBlock(it)}
     ${sample && (pkAsk === it.id || s.field === "thread") ? `<form class="ask" data-ask="${esc(it.id)}"><input class="field" id="ask-${esc(it.id)}" placeholder="Ask a follow-up question" aria-label="Ask a follow-up question"${dis}><button class="btn" type="submit"${dis}>Ask</button></form>` : ""}
     <div class="pk-links">${links}</div>
@@ -310,7 +314,12 @@ const studyTrace = (it, feature, more) => Object.assign({ feature, lesson_id: re
 async function streamInto(it, field, prompt, extra, trace) {
   busyItems.add(it.id); streaming[it.id] = Object.assign({ field, text: "" }, extra || {}); renderStudy();
   try {
-    const { text } = await sample(prompt, withTrace({ onText: ({ text }) => { streaming[it.id].text = text; renderStudy(); } }, trace));
+    const { text } = await sample(prompt, withTrace({ onText: ({ text }) => {
+      const s = streaming[it.id]; s.text = text;
+      const box = document.getElementById(liveId(it));
+      if (box) box.innerHTML = liveHtml(s);  // only the answer's own box: the scroll position, an open menu and a half-typed question stay as they are
+      else renderStudy();                    // its box is not on screen yet (the first piece of an explanation), or the item is closed
+    } }, trace));
     return text;
   } catch (e) {
     if (e && e.code === "not_granted") { sample = null; sampleOff = true; document.body.classList.add("no-ai"); }

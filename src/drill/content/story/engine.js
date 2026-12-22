@@ -90,9 +90,20 @@ function stir(i) { document.querySelectorAll("#wsvg svg.cu").forEach((c, k) => c
 // =====================================================================================================
 const cam = { cx: 200, cy: 60, s: 1 }, cam0 = { cx: 200, cy: 60, s: 1, t: 0, dur: 1.6 };
 const easeIO = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+// Sizes read from the page: measured once at the start and again when the window, the sky or the top bar
+// changes size, never every frame. A new size also means the sky must be drawn again, even while paused.
+const view = { top: 0, w: 0, h: 0, stale: true };
+let skyDirty = true;
+function measure() {
+  view.top = document.querySelector(".bar.top").offsetHeight; view.w = canvas.clientWidth; view.h = canvas.clientHeight;
+  view.stale = false; skyDirty = true;
+}
+addEventListener("resize", () => { view.stale = true; });
+if (typeof ResizeObserver !== "undefined") { const ro = new ResizeObserver(() => { view.stale = true; }); ro.observe(canvas); ro.observe(document.querySelector(".bar.top")); }
 function band() {
+  if (view.stale) measure();
   const H = innerHeight, Wd = innerWidth, portrait = Wd / H < .8;
-  const top = $("bar-top-h") ? 0 : document.querySelector(".bar.top").offsetHeight;
+  const top = view.top;
   return portrait ? { x0: 0, x1: Wd, y0: H * .24, y1: H * .24 + Wd * .42 } : { x0: 0, x1: Wd, y0: Math.max(top + 10, H * .3), y1: H * .66 };
 }
 function fit(box, low) {
@@ -166,7 +177,9 @@ function initGL() {
 }
 function drawSky(fade) {
   if (!GL) return;
-  const { gl, U } = GL, w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);
+  if (view.stale) measure();
+  skyDirty = false;
+  const { gl, U } = GL, w = Math.round(view.w * scale), h = Math.round(view.h * scale);
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   gl.viewport(0, 0, w, h);
   gl.uniform2f(U.r, w, h); gl.uniform1f(U.t, now % 600); gl.uniform1f(U.night, Math.max(0, nightAt(cam.cx) - .35 * W.liftNow)); gl.uniform1f(U.ground, groundPx() * scale);
@@ -229,7 +242,7 @@ function rebuild(i) {
 }
 function next() { const B = BEATS[F.i]; if (B.wait) return; if (F.i < BEATS.length - 1) go(F.i + 1); }
 function back() { if (F.i > 0) go(F.i - 1); }
-function setPaused(v) { F.paused = v; $("pause").textContent = v ? "Play" : "Pause"; }
+function setPaused(v) { F.paused = v; skyDirty = true; $("pause").textContent = v ? "Play" : "Pause"; }
 $("back").onclick = e => { e.stopPropagation(); back(); };
 $("pause").onclick = e => { e.stopPropagation(); setPaused(!F.paused); };
 $("skip").onclick = e => { e.stopPropagation(); const end = BEATS.length - 1; if (F.i !== end) { rebuild(end); F.i = end - 1; go(end); F.t0 = now - (BEATS[end].endAt || 0); } };
@@ -256,7 +269,8 @@ function endPanel(B) {
 }
 
 // =====================================================================================================
-// The loop: draws only while the page is visible; Pause stops the clock on a timed beat.
+// The loop: draws only while the page is visible; Pause stops the clock on a timed beat. While paused the
+// sky is the same picture every frame, so it is drawn once and again only when its size changes.
 // =====================================================================================================
 let last = performance.now(), samples = [], tuned = false;
 function frame(ms) {
@@ -266,7 +280,7 @@ function frame(ms) {
 }
 function tick(dt) {
   const B = BEATS[F.i];
-  if (F.paused && !B.wait) { drawSky(F.fade); return; }
+  if (F.paused && !B.wait) { if (skyDirty || view.stale) drawSky(F.fade); return; }
   now += dt;
   for (let k = ACT_TIMERS.length - 1; k >= 0; k--) if (ACT_TIMERS[k].t <= now) { const fn = ACT_TIMERS[k].fn; ACT_TIMERS.splice(k, 1); fn(); }
   const at = now - F.t0;

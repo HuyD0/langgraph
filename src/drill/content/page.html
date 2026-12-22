@@ -1276,8 +1276,6 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
 </aside>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
 <script>
 const D = /*DATA*/{};
 const BANK = D.bank, LEARN = D.learn, LESSONS = D.lessons;
@@ -1490,6 +1488,34 @@ for _d_i, (_d_a, _d_e) in enumerate(_d_cases):
     except Exception as _d_x:
         print("@@" + str(_d_i) + "|err|" + type(_d_x).__name__ + ": " + str(_d_x))
 `;
+}
+// Python is two files (Skulpt) from a CDN. They load the first time Python is needed, never while the
+// page opens, so Home does not wait for another site. A load that fails or takes too long is forgotten,
+// so the next press of Run tries again.
+const PY_FILES = ["https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js", "https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"];
+const PY_WAIT = 20000;  // long enough for a slow phone network, short enough that Run never looks frozen
+const PY_MISSING = "Python could not load on this network. Check your connection, then run it again.";
+const pythonReady = () => typeof Sk !== "undefined" && !!Sk.builtinFiles;
+let pythonLoading = null;
+function loadPython() {
+  if (pythonReady()) return Promise.resolve(true);
+  if (pythonLoading) return pythonLoading;
+  const tags = [];
+  const one = src => new Promise((ok, fail) => {
+    const tag = document.createElement("script");
+    tag.src = src; tag.onload = ok; tag.onerror = fail; tags.push(tag);
+    document.head.appendChild(tag);
+  });
+  let timer;
+  const all = PY_FILES.reduce((before, src) => before.then(() => one(src)), Promise.resolve()).then(pythonReady, () => false);
+  const late = new Promise(done => { timer = setTimeout(() => done(false), PY_WAIT); });
+  const mine = pythonLoading = Promise.race([all, late]).then(ready => {
+    clearTimeout(timer);
+    if (!ready) { for (const tag of tags) { tag.onload = tag.onerror = null; tag.remove(); } }
+    if (pythonLoading === mine) pythonLoading = null;
+    return ready;
+  });
+  return mine;
 }
 async function runPython(src) {
   let out = "";
@@ -1917,10 +1943,10 @@ function sticker(id, preview = false) {
 // Only join neighbors in the same row. Each link ends before the next sticker.
 function markTrails() {
   for (const box of document.querySelectorAll(".stickers")) {
-    const kids = [...box.children];
+    const kids = [...box.children], tops = kids.map(k => k.offsetTop);  // measure every sticker first, then mark: one layout, not one per sticker
     kids.forEach((k, i) => {
       const n = kids[i + 1];
-      k.classList.toggle("link", !!n && n.matches("button") && n.offsetTop === k.offsetTop);
+      k.classList.toggle("link", !!n && n.matches("button") && tops[i + 1] === tops[i]);
     });
   }
 }
@@ -2537,11 +2563,13 @@ async function draftReview() {
 // also teaches the shape of the path. Matching is plain: every word typed must appear.
 const plainText = t => String(t).replace(/\*\*|`/g, "");
 let searchFrom = "home", searchY = 0, wordOpen = null;
-const SEARCH_INDEX = ALL_LESSONS.map(id => {
+// Built the first time Search needs it, not while the page opens: it lower-cases every lesson's text.
+let searchIndexMade = null;
+const searchIndex = () => searchIndexMade || (searchIndexMade = ALL_LESSONS.map(id => {
   const L = LESSONS[id], m = modOf[id], ph = phaseOf[m.id];
   return { id, title: L.title.toLowerCase(), fn: ((byId[id] || {}).fn || "").toLowerCase(),
     body: [L.learn.join(" "), L.example[0], L.angle[0], m.title, ph.name].map(plainText).join(" ").toLowerCase() };
-});
+}));
 const GLOSS = (D.glossary || []).flatMap(([, terms]) => terms.map(([term, def]) => ({ term, def })));
 const searchTerms = q => q.toLowerCase().split(/\s+/).filter(Boolean);
 function hiTerms(text, terms) {
@@ -2559,7 +2587,7 @@ function lessonHit(id, terms, note) {
   return `<button class="shit" data-open="${esc(id)}" data-tip="${esc(id)}">${miniShape(id)}<span class="mt"><b>${hiTerms(LESSONS[id].title, terms)}</b><span><span class="no">${lessonNo(id)}</span> ${esc(phaseOf[modOf[id].id].name)} · ${esc(modOf[id].title)}${fn && terms.some(t => fn.toLowerCase().includes(t)) ? ` · <code>${hiTerms(fn, terms)}()</code>` : ""}${st ? ` · <em class="${st === "done" ? "ok" : ""}">${st}</em>` : ""}${note ? ` · ${note}` : ""}</span></span></button>`;
 }
 // Where a word is taught: lessons whose Learn text uses it, in path order.
-const taughtIn = term => { const t = term.toLowerCase(); return SEARCH_INDEX.filter(x => x.body.includes(t) || x.title.includes(t)).map(x => x.id); };
+const taughtIn = term => { const t = term.toLowerCase(); return searchIndex().filter(x => x.body.includes(t) || x.title.includes(t)).map(x => x.id); };
 function renderSearch() {
   const q = $("searchIn").value.trim(), terms = searchTerms(q), out = $("searchOut");
   if (!terms.length) {
@@ -2579,7 +2607,7 @@ function renderSearch() {
   const has = (str) => terms.every(t => str.includes(t));
   const words = GLOSS.filter(g => has((g.term + " " + g.def).toLowerCase()))
     .sort((a, b) => (has(b.term.toLowerCase()) ? 1 : 0) - (has(a.term.toLowerCase()) ? 1 : 0)).slice(0, 4);
-  const scored = SEARCH_INDEX.map(x => ({ id: x.id, s: has(x.title) ? 3 : has(x.fn) ? 2 : has(x.title + " " + x.fn + " " + x.body) ? 1 : 0 }))
+  const scored = searchIndex().map(x => ({ id: x.id, s: has(x.title) ? 3 : has(x.fn) ? 2 : has(x.title + " " + x.fn + " " + x.body) ? 1 : 0 }))
     .filter(x => x.s).sort((a, b) => b.s - a.s || ALL_LESSONS.indexOf(a.id) - ALL_LESSONS.indexOf(b.id));
   const notes = studyItems.filter(it => has([it.text, it.note, it.explanation].join(" ").toLowerCase())).slice(0, 5);
   const wordHtml = words.map(g => {
@@ -2706,14 +2734,16 @@ function setStep(i, keep) {  // keep: stay where you are on the page (answering 
     coach.hidden = cur.kind !== "lesson";
     coach.dataset.lesson = coach.hidden ? "" : cur.id;
   }
-  if (cur.kind === "lesson") { const s = lp(cur.id); if (!s.done) s.step = Math.max(s.step, i); saveProgress(); }
+  // Redrawing the same step after an answer (keep) follows a save its caller just made, so it saves again
+  // only if the furthest step moved; every other call saves, which is what records an opened lesson.
+  if (cur.kind === "lesson") { const s = lp(cur.id), moved = !s.done && s.step < i; if (moved) s.step = i; if (!keep || moved) saveProgress(); }
   const pk = cur.kind === "lesson" && packOf(cur.id), names = cur.kind === "lesson" ? stepNames(cur.id) : STEPS;
   $("stepper").classList.toggle("entering", !keep && was !== i);
   const viaSteps = $("stepper").contains(document.activeElement);  // a step button was pressed: it is about to be rebuilt
   $("stepper").innerHTML = names.map((name, k) => `<button class="stepbtn${stepDone(k) ? " done" : ""}" data-step="${k}"${k === i ? ' aria-current="step"' : ""}><i></i><span>${ic(STEP_ICON[k])}${name}</span></button>`).join("");
   $("paneBuild").hidden = i !== 2 || !!pk;
   if (viaSteps) $("stepper").querySelector('[aria-current="step"]')?.focus({ preventScroll: true });
-  if (i === 2 && !pk) { renderMine(); renderReal(); }
+  if (i === 2 && !pk) { renderMine(); renderReal(); loadPython(); }  // fetch Python now, quietly, so the first Run does not wait for it
   $("paneText").hidden = i === 2 && !pk;
   if (i !== 2 || pk) $("paneText").innerHTML = i === 0 ? deckPointerHtml(cur.id) + learnPane() : i === 1 ? checkPane() : i === 2 ? practicePane() : anglePane();
   renderFoot();
@@ -3134,12 +3164,15 @@ function loadProblem(p) {
 function setResult(kind, head, body) { $("result").className = "result codeonly " + kind; $("result").innerHTML = `<div class="score">${esc(head)}</div><div>${esc(body)}</div>`; }
 async function runTests() {
   if (busy) return;
-  if (typeof Sk === "undefined") { setResult("fail", "The Python engine could not be loaded on this network", "Reload to try again."); return; }
   if (taskFolds) { $("taskBox").open = false; taskFolds = false; }  // read once; it folds so the code and results sit together
-  busy = true; for (const b of runBtns()) { b.disabled = true; b.dataset.was = b.textContent.trim(); setLabel(b, "Running…"); }
-  const code = $("code").value, p = cur.p;
-  const { out, error } = await runPython(harness(p, code));
+  busy = true; for (const b of runBtns()) { b.disabled = true; b.dataset.was = b.textContent.trim(); setLabel(b, pythonReady() ? "Running…" : "Loading Python…"); }
+  const code = $("code").value, p = cur.p, here = cur;
+  const ready = await loadPython();  // the first run fetches Python; the button says so and always comes back
+  const left = cur !== here;         // they opened something else while Python was loading: run nothing
+  const { out, error } = ready && !left ? await runPython(harness(p, code)) : {};
   busy = false; for (const b of runBtns()) { b.disabled = false; setLabel(b, b.dataset.was); }
+  if (left) return;
+  if (!ready) { setResult("fail", "Python did not load", PY_MISSING); $("result").scrollIntoView({ block: "nearest" }); return; }
   const results = [], prints = [];
   let gotJson;
   for (const line of out.split("\n")) {
@@ -3188,7 +3221,9 @@ async function runTests() {
         <div class="meta">Most mistakes show up with unusual inputs, like an empty list or a single item. Try this example by hand before asking for a hint.</div>${habitLine(r.status === "err" ? "error" : "fail")}`;
     }
   }
-  await saveProgress(); renderTop();
+  // Saved on this device at once (the first lines of saveProgress run before it waits for anything); the
+  // account copy follows on its own, and says so if it fails. The result never waits for the network.
+  saveProgress(); renderTop();
   const smooth = motionOn() ? "smooth" : "auto";
   if (M.p && gotJson) { $("machine").scrollIntoView({ block: "start", behavior: smooth }); machineRun(gotJson.v); }
   else if (LIVE[p.id] && gotJson) { livePic(p, gotJson.v, !failedRun); $("livepic").scrollIntoView({ block: "start", behavior: smooth }); }
@@ -3467,7 +3502,17 @@ function hlInfra(src) {
 // plain text (textContent drops the colour spans) is coloured again, even when the new text is as long as the old.
 const CODE_BOXES = "pre.code, .ai pre, .aa pre, .note pre, .quote.code";
 const coloured = new WeakMap();
+// The fade on the right edge of a box that scrolls sideways needs the box measured. That happens when a box
+// first appears, when its size changes (its pane opens, the window turns) and when its text changes: never
+// on every change to the page.
+const wideNow = w => w.scrollWidth > w.clientWidth + 2 && w.scrollLeft + w.clientWidth < w.scrollWidth - 4;
+const wideWatch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(list => {
+  const marks = list.map(e => [e.target, wideNow(e.target)]);  // measure them all, then mark them all
+  for (const [w, on] of marks) w.classList.toggle("more", on);
+});
+const wideSeen = new WeakSet();
 function colourCode() {
+  const redrawn = [];
   document.querySelectorAll(CODE_BOXES).forEach(pre => {
     const t = pre.textContent;
     const was = coloured.get(pre);
@@ -3482,10 +3527,30 @@ function colourCode() {
     // wrapped, so they scroll sideways instead (YAML evidence in Practice is the one case that wraps, above).
     // Natural-language prompts still wrap.
     pre.classList.toggle("aligned", !hang && !pre.matches(".qf-prompt") && (t.split("\n").filter(l => /\S {2,}\S/.test(l)).length >= 2 || looksInfra(t) || looksYaml(t)));
+    redrawn.push(pre);
   });
-  document.querySelectorAll(".dtwrap, pre.code.aligned").forEach(w => w.classList.toggle("more", w.scrollWidth > w.clientWidth + 2 && w.scrollLeft + w.clientWidth < w.scrollWidth - 4));
+  const fresh = [];
+  document.querySelectorAll(".dtwrap, pre.code.aligned").forEach(w => {
+    if (!wideWatch) fresh.push(w);  // no size watcher in this browser: measure every time, as before
+    else if (!wideSeen.has(w)) { wideSeen.add(w); wideWatch.observe(w); }  // watching reports the first size too
+  });
+  // A box given new text can be the same size outside and still have longer lines, so it is measured here.
+  const marks = [...new Set([...fresh, ...redrawn.filter(pre => wideSeen.has(pre))])].map(w => [w, wideNow(w)]);
+  for (const [w, on] of marks) w.classList.toggle("more", on);
 }
-{ let queued = false; new MutationObserver(() => { if (queued) return; queued = true; setTimeout(() => { queued = false; colourCode(); }, 0); }).observe(document.body, { childList: true, subtree: true, characterData: true }); colourCode(); }
+// The watcher skips changes that can never add or change a code box: the editor's own colouring (every
+// keystroke), a motion effect being added or removed, and the banner's drawing (every frame while it changes).
+const NO_CODE_INSIDE = "#codeHl, .fx, .fx-layer, .horizon";
+const noCodeChange = r => {
+  const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+  if (el && el.closest(NO_CODE_INSIDE)) return true;
+  const nodes = [...r.addedNodes, ...r.removedNodes];
+  return r.type === "childList" && nodes.length > 0 && nodes.every(n => n.nodeType === 1 && n.matches(".fx, .fx-layer"));
+};
+{ let queued = false; const watcher = new MutationObserver(records => {
+    if (queued || records.every(noCodeChange)) return;
+    queued = true; setTimeout(() => { queued = false; colourCode(); watcher.takeRecords(); }, 0);  // its own colouring is not news
+  }); watcher.observe(document.body, { childList: true, subtree: true, characterData: true }); colourCode(); }
 document.addEventListener("scroll", e => { const w = e.target.closest && e.target.closest(".dtwrap, pre.code.aligned"); if (w) w.classList.toggle("more", w.scrollLeft + w.clientWidth < w.scrollWidth - 4); }, true);
 function syncCodeScroll() { const hl = $("codeHl"); hl.scrollLeft = ed.scrollLeft; hl.style.setProperty("--sl", ed.scrollLeft + "px"); }
 function drawCode() {
@@ -3744,7 +3809,7 @@ document.addEventListener("touchend", e => {
 const measureTop = () => document.documentElement.style.setProperty("--toph", document.querySelector(".top").offsetHeight + "px");
 measureTop(); addEventListener("resize", measureTop);
 loadLocal(); loadStudyLocal();
-renderGrowth(); renderGlossary(); renderStudy();
+renderStudy();  // the Notebook's glossary and growth chart are drawn when it first opens (openNotebook)
 document.body.classList.add("no-ai");
 // Only the initial visit opens practice automatically. Explicit navigation wins during sync.
 show("home"); renderHome();
@@ -3758,15 +3823,14 @@ show("home"); renderHome();
   if (backend.local) setInterval(() => { if (cur && !document.hidden) fetch("/api/me", { cache: "no-store" }).catch(() => {}); }, 600000);
   const { s, db, user } = backend;
   sample = s; sampleOff = !sample; document.body.classList.toggle("no-ai", !sample); updateHintBtn(); renderStudy();
-  aiOff = !!(backend.local && !s); aiOffApp = !!backend.app; feedbackTo = backend.feedback || null; servedTo = backend.served || null; if (aiOff && !cur) renderHome();
-  if (backend.team) { teamOn = true; $("teamNote").textContent = TEAM_LINE; $("teamSetting").hidden = false; if (!cur) renderHome(); }
-  if (backend.decks && backend.decks.length) { moreDecks = backend.decks; if (!cur) renderHome(); }
-  if (backend.deck) {
-    deckOn = true; $("deckNav").hidden = false;
-    if (!cur) renderHome();
-    // A direct return from a ticket can open the tour before the server has replied.
-    $("cityTour").dispatchEvent(new Event("deckready"));
-  }
+  aiOff = !!(backend.local && !s); aiOffApp = !!backend.app; feedbackTo = backend.feedback || null; servedTo = backend.served || null;
+  let redraw = aiOff;  // everything the backend says about Home is set first, then Home is drawn once for all of it
+  if (backend.team) { teamOn = true; $("teamNote").textContent = TEAM_LINE; $("teamSetting").hidden = false; redraw = true; }
+  if (backend.decks && backend.decks.length) { moreDecks = backend.decks; redraw = true; }
+  if (backend.deck) { deckOn = true; $("deckNav").hidden = false; redraw = true; }
+  if (redraw && !cur) renderHome();
+  // A direct return from a ticket can open the tour before the server has replied.
+  if (backend.deck) $("cityTour").dispatchEvent(new Event("deckready"));
   if (db && user) {
     try {
       const id = await user.id();
@@ -3782,4 +3846,8 @@ show("home"); renderHome();
   }
 })();
 openHashLesson(); addEventListener("hashchange", openHashLesson);
+// The tutor's prepared answers arrive after this script (the block below, read by prepAnswers in page/ask.js).
+// A lesson opened before then has drawn its step without Ask, so Ask alone is added when they are in (askArrives).
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", askArrives);
 </script>
+<script type="application/json" id="prepData">/*PREPARED*/{}</script>
