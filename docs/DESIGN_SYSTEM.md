@@ -96,7 +96,7 @@ up to date when a deliberate change revises this direction.
 |---|---|---|
 | **Tokens**: every colour, font, timing and the column width | `src/drill/content/tokens.css` | The one source of truth. `build.py` inlines it into the page at `/*TOKENS*/` |
 | **Components and looks**: buttons, cards, the stepper, the machine, Dusk's glass and glow | `src/drill/content/page.html`, in `<style>` | Every rule uses `var(--token)`, never a raw colour (a test checks the names exist) |
-| **Motion**: the thirteen effects | `page.html`, between `/* fx: start */` and `/* fx: end */`, plus the `fxScreen` / `fxOn` / `fxMove` engine | Catalogue and rules: [PAGE.md](PAGE.md), "Motion" |
+| **Motion**: the sixteen effects | `page.html`, between `/* fx: start */` and `/* fx: end */`, plus the `fxScreen` / `fxOn` / `fxMove` engine | Catalogue and rules: [PAGE.md](PAGE.md), "Motion" |
 | **Design System artifact** (reference, for designing new screens) | https://claude.ai/artifact/Pfq6TaX5tHMs1iUbZCqZ9U | Colour tokens (Light, Dark and Dusk), type, spacing, radii, component cards, the brand book README |
 | **Design canvas** (why things look the way they do) | https://claude.ai/artifact/DA8WMYSJh7jTSwnsyDgQVa | A snapshot from 11 Oct 2026: the reasoning and the proposals that were built. Its values predate Dusk, the path and track colours; the Design System artifact has the current ones |
 | **Explorations** (palettes, the Dusk look, animation drafts) | https://claude.ai/artifact/SSb5sYRyKLtgnY1owsTY2o | Playable drafts; nothing here ships until it's built into the page |
@@ -246,10 +246,28 @@ anything draws, from `drill-theme` in the browser's storage: **Dusk** unless Lig
 (the Look switch in the Notebook). `tokens.css` defines the light values on `:root`, then
 overrides them for `data-theme="dark"` (and the system's dark mode) and `data-theme="dusk"`.
 Dusk uses ink-blue glass, fine grain and an ice-blue glow on the current control. The four
-lesson steps each start with a hexagon. A single sweep of light marks a change of step.
+lesson steps each start with a hexagon. A single sweep of light marks a change of step, and the
+step's bar fills from the left.
 The welcome and reply portraits stay still. Movement belongs to the map, including
 snow, blue fire, the station mask’s eye and the harbor fox’s flames. The main Dusk overrides sit in `page.html`
 under `:root[data-theme="dusk"]`, with a fallback for reduced transparency.
+
+**Glows that never stop.** Dusk's primary button holds a still glow. Light's primary button keeps
+its ink flame on purpose: it is part of the Light look, not something left behind. The flame is
+drawn so that only opacity moves (the button holds the low flame, a layer over it holds the high
+one and fades in and out), and that is the rule for any loop: change opacity or transform only,
+never a shadow or a filter on every frame. Three older Dusk glows still animate a shadow or a
+filter: the current mini sticker and practice dot (`dd-ember`), the study tray with something due
+(`pk-aura`) and a new sticker callback (`cb-glow`). Their colour or shape changes as they move, so
+a fade between two still pictures would not look the same; they are small, and they wait for a
+look by eye before anyone changes them. Open question for the designer: should Light keep its
+flame now that Dusk's button is still?
+
+**Feedback in a lesson.** The coach's replies (right, not quite, a clue) sit on the card surface
+(`--card-bg`, `--aside-shadow`) with their meaning as a tint mixed from `--pass`, `--fail` or
+`--hint`, so in Dusk they are glass like the options above them. A picked option has a 1.5px line;
+the right one glows in `--pass`. In the bottom bar there is one primary button; Back is a 44px
+outline and Skip is plain muted text, so neither competes with it.
 
 ## How to make common changes
 

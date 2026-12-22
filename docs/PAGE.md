@@ -757,18 +757,28 @@ They decorate what already happened and never change a lesson's order, wording o
 | 1 | Ink bloom | You finish a lesson: "Lesson done." rises in, one ink drop blooms under it, then the result marks appear one by one | about 1.6 s | `goNext` → `doneBloom()` → `fxOn(donehead, "bloom")`. (The dark "space" still opens when you start a review.) |
 | 2 | Merge | You finish a whole phase (six times on the path) | about 1.7 s | `goNext` → `fxScreen("merge")` |
 | 3 | Spark | Every test passes on your first run, with no hints, the first time you solve it | under 1 s | `runTests` → `fxScreen("spark")` |
-| 4 | Step rise | You move between Learn, Check, Build and Explain: the step rises in 6px, softly | 0.26 s | `setStep` → `fxMove` |
+| 4 | Step slide | You move between Learn, Check, Build and Explain: the step slides in from the side you are heading to (from the right going on, from the left on Back), and the bar of the step you opened fills from the left. The new step is already there and takes taps while it moves; on a phone it slides only as far as the room beside it, so nothing scrolls sideways | 0.26 s (the bar 0.4 s) | `setStep` → `stepSlide` → `fxMove`; `.stepper.entering` (`step-fill`, `rail-light`) |
 | 5 | Curtain | Your first keystroke in an exercise | 0.6 s | editor input → `fxScreen("curtain", …, cover)` |
 | 6 | Heal | Tests pass after a run that failed | about 1 s | `runTests` → `fxOn(result, "heal")` |
 | 7 | Smoke | You spot a gotcha | about 1 s | `answerGotcha` → `fxScreen("smoke")` |
 | 8 | Charge | Your first practice of the day lights today's dot; day 7 of a streak bursts | 0.5 s | `renderTop` (`.week i.lit`, `.burst`) |
 | 9 | Grade | Every few lessons the done screen promotes you (Grade 4, 3 at 10, 2 at 25, 1 at 50, Special at 90) | 1.2 s | `showDone` (`.promo`), `GRADES` |
-| 10 | Seal | A right answer in Check | 0.5 s | the Check click → `fxOn(option, "seal")` |
+| 10 | Seal | A right answer in Check: the seal stamps its letter, the option lifts a little and glows green, and the other options step back. A wrong answer shakes the option you pressed. Both play once, on the press; a later redraw is still | 0.5 s (the shake 0.3 s) | the Check click → `checkPick` → `checkFeel` (`fxOn(option, "seal")`, `fxMove`) |
 | 11 | Energy flow | A row travels into the machine's function box | with each row | `machineRender` (`.mtok.fly`) |
 | 12 | Unveil | A hint opens | about 1 s | `hint` → `fxOn(note, "unveil")` |
 | 13 | Room | You change phase on Home: the tab slides over, the page's words follow it, rings ripple from the title shape and a red-black spark runs along the top edge. Once per visit, the path's line first fills to where you are | 0.3 s (about 1 s the first time) | phase tab click → `phaseFx` → `fxMove` + `fxOn(book, "room", …, shape)` |
 
+| 14 | Done tick | The done screen opens: the tick writes itself, a ring draws round it, then one ring pulses out. The score's pills arrive one after another, and the sticker lands | about 1.1 s | `showDone` (`.donecheck`, `.dring`), `resultPills` (`.respills`), `.newstk svg` |
+| 15 | Placed word | You pick the right word in Explain: it settles into its gap with a small bounce (the spark still plays on it) | 0.16 s | `clozePick` → `fxMove` |
+| 16 | Clue | You ask for a clue in Check, Practice or Explain: it slides down into place under the verdict | 0.26 s | `revealFeedback(pane, true)` → `clueIn` → `fxMove` |
+
 Grades are worked out from lessons done, so nothing new is saved and they can't disagree with progress.
+
+Two things loop while their screen is open, outside the effects above: the soft ring round the gap you are
+filling in Explain (`gap-pulse`), and Light's ink flame on the primary button (`ink-flame`). A loop may only
+change opacity and transform, which the browser draws without repainting; `tests/test_page_feel.py` checks
+these two. The older glows that still animate a shadow or a filter are listed in
+[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "The looks".
 
 **How it's built.** Timings (`--dur-*`), curves (`--ease-*`) and effect colours (`--fx-*`) are
 tokens in `tokens.css`, set for every look. The looks are the rules between `/* fx: start */`
@@ -778,7 +788,9 @@ and `/* fx: end */` in `page.html`. Every effect is played by one of three funct
   `cover`, only over the part of `at` you can see). One at a time: a new one replaces the last.
 - `fxOn(el, name, html, at)`: inside one element, clipped to its box; with `at`, centred on that
   element (`--x`, `--y` in the effect's own box).
-- `fxMove(el, frames)`: the element itself moves, with the Web Animations API, and is left as it was.
+- `fxMove(el, frames, dur, ease)`: the element itself moves, with the Web Animations API, and is left as it
+  was. `dur` and `ease` name tokens (`--dur-step` and `--ease-out` if left out); `dur` may be a number of
+  milliseconds where no token is close.
 
 **The promises,** checked by `tests/test_content.py`:
 

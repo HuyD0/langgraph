@@ -461,9 +461,11 @@ numbers and steps don't match. A new kind of screen needs a renderer in `SL_VIEW
 |---|---|
 | ![The done screen](done-screen-phone-dusk.webp) | ![Earned sticker](sticker-phone-light.webp) |
 
-**What the learner sees.** A dawn scene, progress in the phase or track, how many
-questions they answered on their own, the next lesson, a sticker and a recap. “Done for
-today” stays primary. “See each step and share” opens the marks, key and sharing controls.
+**What the learner sees.** The reward first: a dawn scene with a tick that draws its own ring
+and the progress in the phase or track, then the sticker just earned over its city painting
+(a new grade, when there is one, sits between them). After that come how many questions they
+answered on their own (in words, and as a row of pills, green for each one), the next lesson
+and a recap. “Done for today” stays primary. “See each step and share” opens the marks, key and sharing controls.
 
 **What draws it.** `showDone()` in `views`, reached from `goNext()` on the last step; the result
 card is `resultHtml()` in `page/share.js`.

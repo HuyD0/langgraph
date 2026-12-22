@@ -5,6 +5,11 @@
 .result > .eyebrow { color: var(--finish, var(--pass)); }
 .result[data-result] { scroll-margin-top: calc(var(--toph, 61px) + 12px); gap: 6px; }
 .resscore { font: 800 21px/1.2 var(--display); text-wrap: balance; }
+/* the score again as a row of pills, green for each one done on your own; they arrive one after another */
+.respills { display: flex; flex-wrap: wrap; gap: 6px; }
+.respills i { flex: 0 1 28px; min-width: 10px; height: 8px; border-radius: 99px; background: var(--line); animation: res-pill var(--dur-slide) calc(var(--k, 0) * 55ms + 240ms) var(--ease-pop) both; }
+.respills i.own { background: var(--pass); }
+@keyframes res-pill { from { transform: scale(.3); opacity: 0; } }
 .resbadges:not(:empty) ~ :is(.eyebrow, .resscore) { margin-right: 52px; }
 .resbadges:has(> :nth-child(2)) ~ :is(.eyebrow, .resscore) { margin-right: 104px; }
 .result details.quiet > summary { min-height: 44px; }

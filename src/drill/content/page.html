@@ -167,6 +167,11 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   .donehead::before { height: clamp(128px, 38vw, 180px); background-position: 72% center; mask-image: linear-gradient(var(--sky) 65%, transparent); }
   .donehead h1 { font-size: clamp(24px, 7.2vw, 34px); max-width: 58%; min-height: clamp(44px, 14vw, 84px); }
 }
+/* The head is the done screen's hero: the dawn painting, the tick and the line. It keeps its height on a
+   phone, and the tick leaves room for the ring that draws round it (motion: "fx", effect 14). */
+.donehead { border-radius: 20px; }
+.donecheck { position: relative; margin: 6px; }
+@media (max-width: 560px) { .donehead { min-height: 180px; } }
 .recap { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .recap li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
 .recap li > .ic { margin-top: 3px; color: var(--pass); }
@@ -343,6 +348,11 @@ pre.code.aligned.more, .dtwrap.more { -webkit-mask-image: linear-gradient(90deg,
 .opt.right { border-color: var(--pass); background: var(--pass-bg); }
 .opt.wrong { border-color: var(--fail); background: var(--fail-bg); }
 .opt[disabled] { cursor: default; }
+/* A picked option is drawn a little heavier than a plain one (the padding gives the half pixel back). The right
+   one glows in its own colour, and once it is found the other options in Check step back. */
+.opt.right, .opt.wrong { border-width: 1.5px; padding: 11.5px; }
+.opt.right { box-shadow: var(--aside-shadow), 0 0 20px color-mix(in srgb, var(--pass) 28%, transparent); }
+#paneText > .opts:has(.opt.right) .opt:not(.right) { opacity: .45; }
 .verdict { border-radius: 10px; padding: 12px 14px; }
 .verdict.ok { background: var(--pass-bg); }
 .verdict.no { background: var(--fail-bg); }
@@ -444,6 +454,10 @@ details.task .taskbody > * { min-width: 0; }
 .foot .btn[hidden] { display: none; }
 .foot .grow { flex: 1 1 auto; }
 .foot .primary { min-width: 46%; }
+/* One primary per bar. Back is a plain 44px outline and Skip is quieter still, so neither competes with it. */
+.foot .btn.primary { border-radius: 12px; }
+.foot .btn:not(.primary) { min-height: 44px; background: none; }
+.foot .btn.quiet { font-size: 14px; font-weight: 500; }
 @media (max-width: 560px) {
   .foot .btn.quiet { padding-inline: 8px; }
   .foot .wrap:has(#midBtn:not([hidden])) { gap: 6px; }
@@ -524,6 +538,10 @@ details.quiet > div { display: grid; gap: 14px; padding-top: 8px; }
   30% { opacity: .9; }
   100% { transform: scaleX(1); opacity: 0; }
 }
+/* The bar of the step you just opened fills from the left as the light runs along it. The clip is wider than
+   the bar, so its marker and its glow are never cut; when it ends the bar is exactly as it was. */
+.stepper.entering .stepbtn[aria-current="step"] i { animation: step-fill var(--dur-step) var(--ease-out); }
+@keyframes step-fill { from { clip-path: inset(-30px 100% -30px -30px); } to { clip-path: inset(-30px); } }
 .next .btn.primary { min-height: 48px; }
 @media (max-width: 560px) { .next .btn { justify-self: stretch; } }
 .intro { font-size: 19px; line-height: 1.5; margin: 0; max-width: 60ch; color: var(--fg); }
@@ -680,14 +698,28 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .portrait.answer { background-position: right bottom; box-shadow: var(--glow-current); }
 .withclue > :first-child { margin: 0; border-radius: 10px 10px 0 0; }
 .withclue > .clzclue { border-radius: 0 0 10px 10px; border-left: 3px solid var(--hint); }
+/* The coach's replies sit on the card surface with their meaning (right, not quite, a clue) as a tint and a
+   thin line over it, so in Dusk they are glass like the options above them. The verdict tokens stay solid. */
+:is(.hcoach, .qfbox .hcoach) :is(.verdict, .snote, .clzclue) { --tone: var(--hint); background: linear-gradient(color-mix(in srgb, var(--tone) 13%, transparent), color-mix(in srgb, var(--tone) 13%, transparent)), var(--card-bg); border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent); box-shadow: var(--aside-shadow); }
+.hcoach :is(.verdict, .snote).ok { --tone: var(--pass); }
+.hcoach :is(.verdict, .snote).no { --tone: var(--fail); }
+:is(.hcoach, .qfbox .hcoach) .clzclue { border-left: 3px solid var(--hint); }
+.hcoach .withclue > .clzclue { border-top: 0; }
 .cloze { display: grid; gap: 10px; }
 .cloze .clz { margin: 4px 0 0; font-size: 18px; line-height: 1.75; }
 .gap { display: inline-block; min-width: 3.2em; padding: 0 8px; border-radius: 8px; text-align: center; line-height: 1.5; }
 .gap.now { border: 2px dashed var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .gap.later { border: 1.5px dashed var(--line); color: var(--muted); }
 .gap.filled { background: var(--pass-bg); color: var(--pass); font-weight: 600; }
+/* Explain: the gap to fill is a slot the size of a word chip, and a soft ring breathes round it (a loop, so
+   it only changes opacity and scale). A placed word keeps a solid green line. */
+.cloze .gap.now { position: relative; min-width: 96px; min-height: 44px; line-height: 41px; vertical-align: middle; border: 1.5px dashed var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.cloze .gap.now::after { content: ""; position: absolute; inset: -4px; border-radius: 13px; border: 1.5px solid var(--accent); opacity: 0; pointer-events: none; animation: gap-pulse 2.4s ease-in-out infinite; }
+@keyframes gap-pulse { 50% { opacity: .45; transform: scale(1.04); } }
+.cloze .gap.filled { border: 1.5px solid var(--pass); border-radius: 10px; }
 .clzchips { display: flex; flex-wrap: wrap; gap: 8px; }
-.clzchip { min-height: 44px; padding: 8px 16px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); font: 600 15px var(--body); cursor: pointer; }
+.clzchip { min-height: 44px; padding: 8px 16px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); font: 600 15px var(--body); cursor: pointer; transition: transform var(--dur-tap) var(--ease-out); }
+.clzchip:not(.no):active { transform: scale(.95); }
 @media (hover: hover) { .clzchip:not(.no):hover { border-color: var(--accent); } }
 .clzchip.no { opacity: .45; text-decoration: line-through; cursor: default; }
 .clzchip.shown { border-color: var(--pass); background: var(--pass-bg); color: var(--pass); }
@@ -719,15 +751,13 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 /* the light look burns too, in deep blue ink instead of light */
 :root[data-theme="light"] .bdg.now, :root[data-theme="light"] .stk.next .stg { filter: url(#aura-ink); }
 :root[data-theme="light"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 3px rgba(35,70,209,.35)); }
-:root[data-theme="light"] .btn.primary:not([disabled]) { animation: ink-flame 3.2s ease-in-out infinite; }
+/* The primary button's ink flame. The button holds the flame at its lowest and a layer over it holds it at its
+   highest; only that layer's opacity moves, so the browser never redraws a shadow while it flickers. */
+:root[data-theme="light"] .btn.primary:not([disabled]) { position: relative; box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 18%, transparent), 0 -4px 14px -8px color-mix(in srgb, var(--accent) 24%, transparent); }
+:root[data-theme="light"] .btn.primary:not([disabled])::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 34%, transparent), 0 -12px 24px -8px color-mix(in srgb, var(--accent) 44%, transparent); animation: ink-flame 3.2s ease-in-out infinite; }
 :root[data-theme="light"] .stepbtn[aria-current="step"] i { box-shadow: 0 0 6px rgba(35,70,209,.45); }
 :root[data-theme="light"] .ministk svg.now { filter: drop-shadow(0 0 2px rgba(35,70,209,.55)); }
-@keyframes ink-flame {
-  0%, 100% { box-shadow: 0 0 12px rgba(35,70,209,.22), 0 -5px 16px -8px rgba(35,70,209,.30); }
-  17% { box-shadow: 0 0 18px rgba(35,70,209,.32), 0 -10px 22px -8px rgba(35,70,209,.40); }
-  29% { box-shadow: 0 0 10px rgba(35,70,209,.18), 0 -4px 14px -8px rgba(35,70,209,.24); }
-  58% { box-shadow: 0 0 20px rgba(35,70,209,.34), 0 -12px 24px -8px rgba(35,70,209,.44); }
-}
+@keyframes ink-flame { 0%, 100% { opacity: .3; } 17% { opacity: .85; } 29% { opacity: 0; } 58% { opacity: 1; } }
 :root[data-theme="dusk"] .callout.ahead { background: rgba(93,85,103,.18); border: 1px solid rgba(232,196,122,.30); }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-theme="dusk"] .top, :root[data-theme="dusk"] .foot, :root[data-theme="dusk"] .keyidea { backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -1073,6 +1103,16 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 .week i.lit { animation: fx-ignite 500ms var(--ease-pop) both; }
 .week i.burst { position: relative; }
 .week i.burst::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--fx-core); animation: fx-wave var(--dur-moment) 300ms ease-out both; }
+
+/* 14. the done screen's tick, another entrance: the tick writes itself, a ring draws round it, then one ring
+   pulses out and is gone. Without motion the tick and its ring simply show. */
+.donecheck .ic { stroke-dasharray: 22; animation: fx-tick-draw var(--dur-slide) 160ms var(--ease-out) both; }
+@keyframes fx-tick-draw { from { stroke-dashoffset: 22; } }
+.donecheck .dring { position: absolute; inset: -6px; width: 48px; height: 48px; overflow: visible; transform: rotate(-90deg); }
+.donecheck .dring circle { fill: none; stroke: var(--pass); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; animation: fx-ring-draw 480ms var(--ease-out) both; }
+@keyframes fx-ring-draw { from { stroke-dashoffset: 1; } }
+.donecheck::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--pass); opacity: 0; pointer-events: none; animation: fx-ring-pulse 650ms 480ms ease-out both; }
+@keyframes fx-ring-pulse { from { transform: scale(1); opacity: .55; } to { transform: scale(1.35); opacity: 0; } }
 /* fx: end */
 [data-city="0"], [data-city="1"], [data-city="2"] { --painting:
 /*INCLUDE page/districts.webp*/
@@ -1380,11 +1420,11 @@ function fxOn(el, name, html, at) {  // an effect inside one element, clipped to
     el.classList.add("fx-host"); el.append(root);
   } catch {}
 }
-function fxMove(el, frames, dur = "--dur-step") {  // the element itself moves, then is left exactly as it was
+function fxMove(el, frames, dur = "--dur-step", ease = "--ease-out") {  // the element itself moves, then is left exactly as it was; dur and ease name tokens (dur may be milliseconds where no token is close)
   try {
     if (!el || !el.animate || !motionOn()) return;
     const css = getComputedStyle(document.documentElement);
-    el.animate(frames, { duration: parseFloat(css.getPropertyValue(dur)) || 300, easing: css.getPropertyValue("--ease-out").trim() || "ease-out" });
+    el.animate(frames, { duration: typeof dur === "number" ? dur : parseFloat(css.getPropertyValue(dur)) || 300, easing: css.getPropertyValue(ease).trim() || "ease-out" });
   } catch {}
 }
 // The effects' insides. Positions are in the effect's own box; nothing here reads the lesson.
@@ -2748,8 +2788,17 @@ function setStep(i, keep) {  // keep: stay where you are on the page (answering 
   if (i !== 2 || pk) $("paneText").innerHTML = i === 0 ? deckPointerHtml(cur.id) + learnPane() : i === 1 ? checkPane() : i === 2 ? practicePane() : anglePane();
   renderFoot();
   if (!keep) window.scrollTo(0, 0);
-  if (was != null && was !== i)  // quiet ink: the next step rises in softly
-    fxMove(i === 2 && !pk ? $("paneBuild") : $("paneText"), [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], "--dur-slide");
+  if (was != null && was !== i) {  // the step slides in from the side you are heading to: from the right going on, from the left on Back
+    const pane = i === 2 && !pk ? $("paneBuild") : $("paneText");
+    fxMove(pane, [{ opacity: 0, transform: `translateX(${stepSlide(pane, i > was)}px)` }, { opacity: 1, transform: "none" }], "--dur-slide");
+  }
+}
+// How far a step slides in: 28px, from the right going forward. Never further than the room beside the pane,
+// so a phone gets no sideways scroll while it moves. The pane is already the new step and takes taps at once.
+function stepSlide(pane, forward) {
+  if (!forward) return -28;
+  const room = document.documentElement.clientWidth - pane.getBoundingClientRect().right;
+  return Math.max(0, Math.min(28, room));
 }
 // One primary action per step. On Build it is Run tests, in this bar; Skip is quiet, beside it.
 const building = () => cur.kind === "practice" || (cur.step === 2 && !packOf(cur.id));
@@ -2858,12 +2907,15 @@ function showDone(id, after, fresh) {
   const city = trackOf[id] ? "t" : PHASES.indexOf(ph);
   const next = after ? `<section class="next"><span class="eyebrow">Next time · about 20 min</span><h2>${esc(LESSONS[after].title)}</h2><span class="meta">${esc(phaseOf[modOf[after].id].name)}, ${esc(modOf[after].title)}.</span></section>`
     : "";
-  $("done").innerHTML = `<div class="donehead"><span class="donecheck">${ic("check")}</span><h1>${head}</h1><p>${sub}</p></div>
+  // The reward comes first: the hero, then the sticker just earned and its painting (a new grade, when there is
+  // one, goes between them). The result, what is next and the recap follow.
+  const stk = `<section class="newstk"><div class="panorama" aria-hidden="true" data-city="${doneN === ids.length ? "dawn" : city}"></div><span class="eyebrow">${PLACES[city]} · New sticker · ${doneN} of ${ids.length} in ${esc(inPh)}</span><span class="stk done">${stickerSvg(id, "done", 24)}</span><h2>${esc(L.title)}</h2><p>${esc(modOf[id].title)}, in the ${esc(ph.name)}${trackOf[id] ? "" : " phase"}. Every sticker in ${esc(ph.name)} has this shape.</p><p>${doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson."}</p></section>`;
+  $("done").innerHTML = `<div class="donehead"><span class="donecheck">${ic("check")}<svg class="dring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1"/></svg></span><h1>${head}</h1><p>${sub}</p></div>
     ${promo}
+    ${stk}
     ${res ? resultHtml(res) : ""}
     ${next}
     ${boardDoneLine(id)}
-    <section class="newstk"><div class="panorama" aria-hidden="true" data-city="${doneN === ids.length ? "dawn" : city}"></div><span class="eyebrow">${PLACES[city]} · New sticker · ${doneN} of ${ids.length} in ${esc(inPh)}</span><span class="stk done">${stickerSvg(id, "done", 24)}</span><h2>${esc(L.title)}</h2><p>${esc(modOf[id].title)}, in the ${esc(ph.name)}${trackOf[id] ? "" : " phase"}. Every sticker in ${esc(ph.name)} has this shape.</p><p>${doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson."}</p></section>
     <section class="card"><span class="eyebrow">In this lesson</span><ul class="recap">${recap}</ul></section>
     <div class="keyidea">${ic("quote")}<div>${(s.said || "").trim() ? `<b>You said</b><p>${esc(s.said.trim())}</p><b class="ours">Ours</b>` : "<b>Say it like this</b>"}<p>${md(L.angle[2])}</p></div></div>`;
   renderTop(); show("done"); renderFoot();
@@ -3010,20 +3062,33 @@ function checkPick(k) {
   else (st.tried[i] = st.tried[i] || []).push(k);
   saveProgress(); setStep(1, true);
   revealFeedback($("paneText"));
-  if (k === ans) fxOn($("paneText").querySelector(".opt.right"), "seal", FX.seal());
+  checkFeel(k, k === ans);
 }
+// What an answer feels like, once, on the press itself (a later redraw is still). Right: the seal stamps, the
+// option lifts a little and the others step back. Not quite: the option you pressed shakes its head.
+function checkFeel(k, right) {
+  const opts = [...$("paneText").querySelectorAll(".opts > .opt")], picked = opts.find(o => +o.dataset.opt === k);
+  if (!right) { fxMove(picked, [0, -6, 6, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 320); return; }
+  fxOn(picked, "seal", FX.seal());
+  fxMove(picked, [{ transform: "none" }, { transform: "scale(1.02)" }, { transform: "none" }], "--dur-slide", "--ease-pop");
+  opts.filter(o => o !== picked).forEach(o => fxMove(o, [{ opacity: 1 }, { opacity: .45 }], "--dur-tap"));
+}
+// A clue that was just asked for slides down into place; it is still on every later redraw.
+const clueIn = box => fxMove(box && box.querySelector(".clzclue"), [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], "--dur-slide");
 function checkHelp() {
   const id = cur.id, st = checkState(id), i = st.at;
   st.help[i] = (st.help[i] || 0) + 1;
   if (st.help[i] >= 2) { st.help[i] = 2; checkSolve(id, i, "curtain"); askGaveUp(); }
   saveProgress(); setStep(1, true);
-  revealFeedback($("paneText"));
+  revealFeedback($("paneText"), st.help[i] === 1);
 }
-// Keep a newly revealed clue or verdict above the fixed navigation bar.
-function revealFeedback(pane) {
+// Keep a newly revealed clue or verdict above the fixed navigation bar. With newClue, the press asked for the
+// clue, so it slides down into place this once.
+function revealFeedback(pane, newClue) {
   const reply = pane.querySelector(".qf-probs, .hcoach");
   if (reply) reply.scrollIntoView({ block: "nearest", behavior: motionOn() ? "smooth" : "auto" });
   keepFocus(reply);
+  if (newClue) clueIn(pane);
 }
 // Answering redraws the pane, which removes the button that was just pressed and leaves the keyboard nowhere.
 // Put focus on what the press revealed (the verdict, the clue, the next question): a screen reader reads just
@@ -3083,8 +3148,9 @@ function clozePick(w) {
   firstGap(id, CLZ.help === 2 ? "curtain" : CLZ.help || CLZ.wrong.length ? "knot" : "sign");
   s.filled = n + 1; if (clozeDone(id)) ex.done = true; saveProgress();
   clozeRender();
-  const box = $("paneText").querySelector(".cloze");
-  if (clozeDone(id)) fxOn(box, "seal", FX.seal()); else fxScreen("spark", FX.spark, box.querySelector(".gap.filled:last-of-type"));
+  const box = $("paneText").querySelector(".cloze"), placed = [...box.querySelectorAll(".gap.filled")].pop();  // the word just placed
+  if (clozeDone(id)) fxOn(box, "seal", FX.seal()); else fxScreen("spark", FX.spark, placed);
+  fxMove(placed, [{ transform: "scale(.92)" }, { transform: "none" }], "--dur-tap", "--ease-pop");
   renderFoot();
 }
 function clozeRender() { const box = $("paneText").querySelector(".cloze"); if (box) box.outerHTML = clozeHtml(cur.id); }
@@ -3734,7 +3800,7 @@ document.addEventListener("click", async e => {
     CLZ.help = Math.min(2, CLZ.help + 1); CLZ.note = "";
     const ex = lp(cur.id).explain || (lp(cur.id).explain = { wrong: 0, clues: 0, answers: 0, done: false });
     if (CLZ.help === 1) ex.clues++; else { ex.answers++; askGaveUp(); }
-    saveProgress(); clozeRender(); revealFeedback($("paneText")); return;
+    saveProgress(); clozeRender(); revealFeedback($("paneText"), CLZ.help === 1); return;
   }
   const op = t.closest("[data-opt]"); if (op && !op.disabled) { checkPick(+op.dataset.opt); return; }
   if (t.closest("[data-chk-help]")) { checkHelp(); return; }
