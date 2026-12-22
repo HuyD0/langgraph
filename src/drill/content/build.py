@@ -6,8 +6,6 @@
 The parts, and where each one lives:
 
 - the learning path: one file per module in :mod:`drill.content.modules`
-- the classic interview problems: :mod:`drill.problems`, the same bank the CLI drills,
-  plus their page-only Learn text in :mod:`drill.content.classics`
 - the glossary, habits and gotchas: :mod:`drill.content.extras`
 - the trust marks (responsible AI, privacy and NIST notes): :mod:`drill.content.trust`
 - the sticker callbacks and Look again questions: :mod:`drill.content.callbacks`
@@ -29,7 +27,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from drill.content import callbacks, classics, diagrams, extras, modules, real, review, trust
+from drill.content import callbacks, diagrams, extras, modules, real, review, trust
 from drill.content.checks import more_checks
 from drill.content.model import TRAITS, Module
 
@@ -169,7 +167,8 @@ def _page_lesson(entry: dict, note: dict | None = None) -> dict:
         "learn": list(entry["learn"]),
         "example": [ex["caption"], ex["code"]],
         "check": [q["question"], list(q["options"]), q["answer"], q["why"]] + ([q["clue"]] if q.get("clue") else []),
-        "angle": [a["pattern"], a["text"], a["say"], a["classic"], a.get("cloze") or []],
+        # Keep the retired link slot so older readers still find the cloze at index 4.
+        "angle": [a["pattern"], a["text"], a["say"], None, a.get("cloze") or []],
     }
     more = more_checks().get(entry["id"])
     if more:  # the Check step's questions 2 and 3, each with a clue (content/checks/)
@@ -199,18 +198,6 @@ def _page_lesson(entry: dict, note: dict | None = None) -> dict:
     return out
 
 
-def _classic_problem(problem) -> dict:
-    return {
-        "id": problem.id, "title": problem.title, "topic": problem.topic,
-        "difficulty": problem.difficulty, "fn": problem.function_name,
-        "prompt": problem.prompt, "pattern": problem.pattern, "target": problem.target_complexity,
-        "starter": problem.starter_code, "solution": problem.reference_solution,
-        "cases": [{"args": list(tc.args), "expected": tc.expected, "sample": tc.is_sample}
-                  for tc in problem.test_cases],
-        "unordered": problem.unordered,
-    }
-
-
 def _track_setting(loaded: list[Module], track_modules: list[str]) -> str:
     """The world a track's modules are set in, so a pack joining the track tells the tutor the same."""
     return next((m.setting for m in loaded if m.id in track_modules and m.setting), "")
@@ -224,8 +211,6 @@ def build_data(loaded: list[Module] | None = None, packs: list | None = None, as
     pack pass one, so the public build never contains one. ``assets`` is ``"url"`` (the server
     serves pack files at ``pack-assets/<pack>/<path>``) or ``"inline"`` (a static page carries them).
     """
-    from drill.problems import ALL_PROBLEMS
-
     loaded = loaded if loaded is not None else modules.load()
     packs = packs or []
     lifecycle = [[n, t, list(ms)] for n, t, ms in modules.LIFECYCLE]
@@ -245,10 +230,6 @@ def build_data(loaded: list[Module] | None = None, packs: list | None = None, as
     bank: dict[str, dict] = {}
     learn: dict[str, dict] = {}
 
-    for problem in ALL_PROBLEMS:
-        bank[problem.id] = _classic_problem(problem)
-        learn[problem.id] = dict(classics.LEARN[problem.id])
-
     lessons: dict[str, dict] = {}
     for mod in loaded:
         for entry in mod.lessons:
@@ -266,10 +247,6 @@ def build_data(loaded: list[Module] | None = None, packs: list | None = None, as
             learn[entry["id"]] = _without_none({k: ex[k] for k in _LEARN_FIELDS})
             lessons[entry["id"]] = _page_lesson(entry, trust.NOTES.get(entry["id"]))
 
-    for lesson_id, entry in lessons.items():
-        classic = entry["angle"][3]
-        assert classic is None or classic in bank, f"{lesson_id}: unknown classic {classic!r}"
-
     data = json.loads(json.dumps({
         "modules": [{"id": m.id, "title": m.title, "blurb": m.blurb, "lessons": m.lesson_ids, "planned": m.planned, "setting": m.setting} for m in loaded],
         "lifecycle": [{"name": n, "text": t, "modules": ms} for n, t, ms in lifecycle],
@@ -283,7 +260,6 @@ def build_data(loaded: list[Module] | None = None, packs: list | None = None, as
         "rules": extras.RULES,
         "aiGotchas": extras.AI_GOTCHAS,
         "iacGotchas": extras.IAC_GOTCHAS,
-        "classics": [p.id for p in ALL_PROBLEMS],
         "review": review.data(),
         "real": real.data(),
         "skill": skill_files(),

@@ -187,7 +187,7 @@ final class LessonJourney: XCTestCase {
     private func openTour() {
         // WebKit exposes the dialog opener as Other on iOS 27. Look it up by its label.
         let tour = app.webViews.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS[c] %@", "3D tour")).firstMatch
+            NSPredicate(format: "label == %@", "Explore Sapporo in 3D")).firstMatch
         XCTAssertTrue(tour.waitForExistence(timeout: 6))
         tour.tap()
     }

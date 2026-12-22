@@ -96,16 +96,17 @@ related lessons. Keep only one question visible. The city illustration and stati
 lesson, its four steps and the time to allow. One button starts the lesson. On later visits the
 button names the saved step. Selecting the path above the title opens the same three choices,
 with a check on the current one. The skyline changes to dawn when the day's lesson is finished.
-When resuming a lesson, **Browse lessons** opens the map. The map sits beside the lesson on
-desktop. Switching the map leaves the daily choice alone. A preview appears before path selection. Where available,
+On phones, **Map** replaces the daily card with the lesson map. **Home** returns to the daily card.
+On desktop they sit side by side. During a saved lesson, **Browse lessons** opens the map.
+Switching maps leaves the daily choice alone. A preview appears before path selection. Where available,
 the Platform deck stays in the desktop header or on a card beneath the lesson on mobile.
 
 **What draws it.** `renderHome()` in `home: the learning path` calls `todayLesson()` and
 `lessonSteps()`. The greeting is `.hello`, the card is `.next` and `railHtml(null, viewing, preview)`
 draws the phase tabs. The artwork uses the same `--sky*` tokens in both looks.
 
-**Change it safely.** Keep one primary button. New home sections go between `${upnext}` and
-"Practice sets" in `renderHome()`. Text comes from the content (`D.lifecycle`), not the page.
+**Change it safely.** Keep one primary button. Put daily actions in `.daily` and lesson browsing
+in `.atlas` inside `renderHome()`. Phase text comes from `D.lifecycle`.
 
 ## A phase room
 
@@ -160,8 +161,8 @@ The six-phase count is tested. The banner is decorative: keep it `aria-hidden`, 
 | ![Kyoto](tour-desktop-light.webp) | ![Akihabara](tour-phone-light.webp) |
 
 Turn the landmark on the left of the lesson map by dragging it. Swipe the painting
-on the right to change phase. Tap the model or **3D tour** to explore all the cities.
-Quick practice and the resume screen open the tour at the matching stop too.
+on the right to change phase. Tap the landmark or the Quick practice artwork to explore
+the cities. When resuming a lesson, choose **Browse lessons** to reach the landmark.
 Inside the tour, drag the miniature or use its two rotation buttons.
 The spirit emblems and arrow keys change cities. **View lessons** shows the selected
 part of the map. In Akihabara, **Platform basics** opens the introductory story.
@@ -264,7 +265,7 @@ owns the simulation. See the [training review](../PLATFORM_TRAINING_REVIEW.md).
 | ![The Platform track on a phone](track-phone-dusk.webp) | ![The Platform track on a desktop](track-desktop-light.webp) |
 
 **What the learner sees.** The Platform tab opens an underground server room in Akihabara.
-Use **Platform basics** for a short introduction or **3D walkthrough** to enter the platform deck.
+Use **Platform basics** for a short introduction or **Follow a change** to enter the platform deck.
 The map groups the lessons into four stages. Choose a stage for its topics, or **All topics**
 for the complete index. Expand a topic to see lesson titles and octagons numbered P1.1 and
 onward. Only upcoming lessons say “Soon”. Browsing keeps the daily path and progress intact.

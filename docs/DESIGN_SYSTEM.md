@@ -22,8 +22,8 @@ without the captions. The spirits are fictional. Give each one a single clear fo
 | Platform | Akihabara, underground server room | Cable spirit | Octagon | [Map](screens/track-phone-dusk.webp) and [tour](screens/deck-desktop-dusk.webp) |
 
 - [Desktop](screens/home-desktop-dusk.webp) puts the daily action first and the map beside it.
-  [Mobile](screens/home-phone-light.webp) uses a taller scene, Map and Home shortcuts, side
-  swipes on the painting and normal vertical scrolling. Every gesture has a button alternative.
+  [Mobile](screens/home-phone-light.webp) keeps Home and Map one tap apart. Show one at a time.
+  Keep the next Platform lesson and four stages in view at 375 × 812. Every gesture has a button alternative.
 - Keep recognizable artwork at decision points and milestones. Use one small expression for
   [feedback](screens/lesson-check-phone-dusk.webp). Give the [lesson heading](screens/lesson-platform-phone-light.webp)
   a quiet view of the same district. Keep it beside the title, clear of the text.
@@ -66,7 +66,8 @@ without the captions. The spirits are fictional. Give each one a single clear fo
 - The [3D city tour](screens/tour-phone-dusk.webp) gives each city a distinct landmark.
   Keep the rotating geometry clear of the painted spirit. Drag the landmark on
   the left to turn it. Leave the painting on the right available for phase swipes.
-  Keep the full tour available from Quick practice and the resume screen.
+  Tap the landmark or Quick practice artwork to explore, with a city-specific accessible name.
+  From a saved lesson, **Browse lessons** returns to the map.
   In Akihabara use the same **Platform basics** label and teal treatment on the map and
   the tour. Keep this optional story separate from the learner's daily path.
 - Start with a team's problem. Show where the learner is, whose turn it is and what

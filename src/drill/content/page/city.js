@@ -14,15 +14,7 @@ function frameCity() {
   cityFrame = requestAnimationFrame(() => {
     cityFrame = 0;
     if ($("home").hidden || !$("lessonMap") || $("lessonMap").hidden) return;
-    const map = $("lessonMap"), jump = $("mapJump");
-    if (jump.offsetWidth) {
-      const browsing = map.getBoundingClientRect().top < innerHeight * .36;
-      if (jump.classList.contains("at-map") !== browsing) {
-        jump.classList.toggle("at-map", browsing);
-        jump.setAttribute("aria-label", browsing ? "Back to Home" : "Browse lesson map");
-        jump.querySelector("span").textContent = browsing ? "Home" : "Map";
-      }
-    }
+    const map = $("lessonMap");
     const view = map.querySelector(".hzwrap .panorama:not([data-city=dawn])");
     if (!view) return;
     const rect = view.getBoundingClientRect();
@@ -47,18 +39,16 @@ $("home").addEventListener("pointerleave", resetCityView);
 window.addEventListener("scroll", resetCityView, { passive: true });
 window.addEventListener("resize", resetCityView);
 
-function resetMapJump() {
+function setMapJump(browsing) {
   const jump = $("mapJump");
-  jump.classList.remove("at-map");
-  jump.querySelector("span").textContent = "Map";
-  jump.setAttribute("aria-label", "Browse lesson map");
+  jump.classList.toggle("at-map", browsing);
+  jump.querySelector("span").textContent = browsing ? "Home" : "Map";
+  jump.setAttribute("aria-label", browsing ? "Back to Home" : "Browse lesson map");
 }
 $("mapJump").onclick = () => {
-  if ($("quickPractice") || $("lessonMap").hidden) goHome(trackOf[todayLesson()] ? "platform" : "ai");
   const home = $("mapJump").classList.contains("at-map");
-  if (home) window.scrollTo({ top: 0, behavior: "smooth" });
-  else $("lessonMap").scrollIntoView({ behavior: "smooth", block: "start" });
-  const target = home ? "#home .next button, #home .deckstart" : "#lessonMap .map-switch [aria-pressed=true], #lessonMap [aria-selected=true]";
+  goHome(home ? null : trackOf[todayLesson()] ? "platform" : "ai");
+  const target = home ? "#home .next .primary, #home .fcard, #home .deckstart" : "#lessonMap .map-switch [aria-pressed=true], #lessonMap [aria-selected=true]";
   document.querySelector(target)?.focus({ preventScroll: true });
 };
 

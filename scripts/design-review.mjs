@@ -41,6 +41,7 @@ async function inspect(name, cities, before, after) {
   const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
   const visible = selector => rect(selector)?.height > 0;
   const wide = innerWidth >= 1000;
+  if (document.querySelector("#home")?.innerText.includes("3D tour")) errors.push("Redundant tour button");
   // Inspect the live actor after capture. Light and camera movement alone
   // cannot pass this check. The timer, buttons and step must survive a tap.
   const checkGuide = (actor, tap) => {
@@ -96,7 +97,7 @@ async function inspect(name, cities, before, after) {
     }
     if (visible("#jobPanel") && !visible(".job-link")) errors.push("Missing full lesson");
     if (/^quick-(phone|desktop)-/.test(name)) {
-      document.querySelector(".quick-tour")?.click();
+      document.querySelector(".quick-art")?.click();
       if (!visible("#cityTour[open] canvas")) errors.push("Missing tour from practice");
       document.querySelector('#cityTour [data-stop="6"]')?.click();
       document.querySelector("#cityTour [data-browse]")?.click();
@@ -109,9 +110,9 @@ async function inspect(name, cities, before, after) {
     if (!visible("#lessonMap") || !visible(".map-head")) errors.push("Cannot browse after resuming");
   } else if (visible("#home")) {
     const daily = rect(".daily"), atlas = rect(".atlas");
-    if (wide ? atlas.left < daily.right : atlas.top < daily.bottom) errors.push("Home layout");
+    if (wide ? atlas.left < daily.right : !!atlas.height === !!daily.height) errors.push("Home layout");
     if (visible("#mapJump") === wide) errors.push("Map shortcut");
-    if (visible("#deckNav") !== wide || visible(".deckstart") === wide) errors.push("Deck access");
+    if (visible("#deckNav") !== wide || visible(".deckstart") !== (!wide && !!daily.height)) errors.push("Deck access");
     if (name.startsWith("home-") && (document.querySelectorAll(".fcard").length !== 3 || visible(".stk.next"))) errors.push("First visit");
     if (name.startsWith("home-") || name.startsWith("switch-path-")) {
       const choices = [...document.querySelectorAll(".fcard .arrival")];
@@ -126,15 +127,22 @@ async function inspect(name, cities, before, after) {
     }
     const index = document.querySelector(".phasebox")?.dataset.showing ?? "t";
     const city = index === "t" ? "Akihabara" : cities[index];
-    if (index === "t" && (!visible('.map-ticket[href*="basics=map"]') || rect(".map-ticket").height < 44))
+    if (atlas.height && index === "t" && (!visible('.map-ticket[href*="basics=map"]') || rect(".map-ticket").height < 44))
       errors.push("Missing practice ticket");
-    if (!document.querySelector(".titlecard .eyebrow")?.textContent.includes(city) ||
-        !visible(`.emblem[data-place="${index}"]`) || !visible(`[data-city="${index}"] .scenery`)) errors.push("City or emblem");
+    if (atlas.height && (!document.querySelector(".titlecard .eyebrow")?.textContent.includes(city) ||
+        !visible(`.emblem[data-place="${index}"]`) || !visible(`[data-city="${index}"] .scenery`))) errors.push("City or emblem");
     if (wide && index !== "t" && [...document.querySelectorAll(".city-label")].map(e => e.innerText).join() !== cities.join()) errors.push("Route");
     if ([...document.querySelectorAll("button.stk .sh")].some(s => getComputedStyle(s).strokeDasharray !== "none")) errors.push("Available lessons look unavailable");
     for (const b of document.querySelectorAll(".map-switch button,.rail button,button.stk,.fcard,.path-edit,.pick-head button,.drawing,#mapJump,.tour-open,.outline button,.map-stories a")) {
       const r = b.getBoundingClientRect();
       if (r.height && Math.min(r.width, r.height) < 44) errors.push("Small target: " + (b.getAttribute("aria-label") || b.textContent));
+    }
+    if (!wide && name.startsWith("home-")) {
+      const jump = document.querySelector("#mapJump");
+      jump.click();
+      if (!visible(".atlas") || visible(".daily") || jump.innerText !== "Home") errors.push("Open map");
+      jump.click();
+      if (visible(".atlas") || !visible(".daily") || jump.innerText !== "Map") errors.push("Return home");
     }
     if (name.startsWith("track-") || name.startsWith("phase-room-")) {
       const canvas = document.querySelector(".tour-open canvas");
@@ -143,6 +151,7 @@ async function inspect(name, cities, before, after) {
       if (rect(".hzwrap").right > atlas.right + 1) errors.push("City wider than its map");
     }
     if (name.startsWith("track-")) {
+      if (!wide && rect(".stage-row:last-child").bottom > innerHeight) errors.push("Stage list exceeds phone");
       const topics = () => [...document.querySelectorAll("#track-platform [data-scene]")].map(b => b.dataset.scene);
       const choose = key => document.querySelector(`#track-platform [data-outline="${key}"]`)?.click();
       if (topics().length || document.querySelectorAll(".stage-row").length !== 4 ||

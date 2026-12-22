@@ -215,7 +215,9 @@ as one page.
   changes the image URLs to private, cacheable `art/<digest>.webp` paths on the same host.
   Rebuild and restart to change them. `page/city.css` controls the crops, the light effects
   and the wide layout. `page/city.js` uses scroll position or a pointer to move the planes
-  independently. The mobile Map shortcut and swipe use the existing tab controls.
+  independently. Below 1000 px, `setMapJump()` switches the header between Map and Home.
+  A non-null `mapView` gives the atlas its `browsing` class and hides the daily column.
+  Swiping the painting uses the existing phase tabs.
   `visibleMap()` keeps map browsing separate from `todayLesson()`.
   `changePath()` opens a native dialog on Home. Choosing a path calls the same
   `setFocus()` as the Notebook. Closing without a choice leaves the saved step intact.
@@ -384,8 +386,9 @@ question grades, replay checks and ownership assumptions. Run `tests/test_deck_i
 Add a new core Platform topic to a stage in course order. **All topics** reads the
 whole track, including extra modules from content packs. Opening a stage only
 filters what is visible. Lesson numbering, links and saved progress use the full track.
-The interactive landmark on the map shares `tourCamera` with the full tour.
-Keep the left side draggable and leave room for phase swipes on the right.
+Tap the landmark or the artwork in Quick practice to explore the cities. The map shares
+`tourCamera` with the full tour. Keep the left side draggable and leave room for phase
+swipes on the right. **Follow a change** opens the separate Platform deck.
 
 **Add a module or a track.** A module file plus its place in `PATH` or `TRACKS` in
 `modules/__init__.py`; a sprite symbol `s-<lesson id>` in `page/sprite.svg` for each lesson's sticker; `MOD_ICON` for the

@@ -134,7 +134,7 @@ not a pipeline.
 | `tracking.py` | MLflow traces and per-session runs. |
 | `evaluation.py` | Scores the tutor — mainly, does it leak answers. |
 | `cli.py` | The terminal. |
-| `content/` | The Daily Drill page: one file per module, the classics' Learn text, the page template, the build. |
+| `content/` | The Daily Drill modules, page template and build. |
 | `server/` | The page and the MCP tools as a local service: model routing, SQLite store, tracing. |
 
 ### On the sandbox
@@ -183,8 +183,8 @@ config, which is the entire reason the dependencies are passed around instead of
 being module globals.
 
 The page's content is tested too (`tests/test_content.py`): every exercise's solution and
-its fill-in-the-blanks scaffold run against the exercise's own cases, the classics on the page
-must be the CLI's bank word for word, and no learner-facing text may contain Big-O notation.
+its fill-in-the-blanks scaffold run against the exercise's own cases. The app includes only the
+lesson exercises. Learner-facing text avoids Big-O notation.
 
 The notebooks are tested too, which matters if you teach from them.
 `tests/test_notebooks.py` substitutes the answer key in `notebooks/solutions/`

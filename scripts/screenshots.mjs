@@ -247,7 +247,7 @@ const SHOTS = [
       throw Error("Resume must display the literal title and open the saved lesson");
     lesson.title = original; goHome();`],
   ["resume-desktop-light", DESKTOP, "light", `aiOff = false; progress.focus = "ai"; progress.current = "use_case_score"; lp(progress.current).step = 1; goHome();`],
-  ["phase-room-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome(); at(".map-head");`],
+  ["phase-room-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("ai"); at(".map-head");`],
   ["track-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("platform"); at(".map-head");`],
   ["track-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome("platform");`],
   // Sample the same instant of the opening animation, then test the live controls.
@@ -310,10 +310,10 @@ const SHOTS = [
   ["tour-phone-light", PHONE, "light", `goHome("platform"); document.querySelector("[data-tour]").click();`],
   ["platform-desktop-dusk", DESKTOP, "dusk", `progress.focus = "platform"; goHome();`],
   ["evaluate-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="3"]').click();`],
-  ["design-phone-light", PHONE, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="1"]').click(); at(".map-head");`],
+  ["design-phone-light", PHONE, "light", `progress.focus = "ai"; goHome("ai"); document.querySelector('[data-phase="1"]').click(); at(".map-head");`],
   ["build-map-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="2"]').click();`],
   ["ship-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="4"]').click();`],
-  ["monitor-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="5"]').click(); at(".map-head");`],
+  ["monitor-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("ai"); document.querySelector('[data-phase="5"]').click(); at(".map-head");`],
   ["lesson-learn-phone-dusk", PHONE, "dusk", `openLesson("use_case_score", 0);`],
   ["lesson-learn-desktop-light", DESKTOP, "light", `openLesson("use_case_score", 0);`],
   ["lesson-platform-desktop-dusk", DESKTOP, "dusk", `openLesson("field_status", 0);`],

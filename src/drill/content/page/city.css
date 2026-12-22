@@ -173,7 +173,13 @@ html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
   .deck-pic { width: 84px; height: 56px; }
   .atlas .titlecard { gap: 8px; }
   .atlas .titlecard .emblem { width: 44px; }
-  .stage-row { gap: 8px; padding: 9px 0; }
+  .atlas { gap: 10px; }
+  .atlas #track-platform { gap: 8px; padding-block: 10px; }
+  #track-platform .titlecard .mt > span:not(.row1) { display: none; }
+  #track-platform .titlecard .mt > b { font-size: 19px; }
+  .stage-next { gap: 8px; padding: 8px; margin-bottom: 0; }
+  .stage-row { gap: 8px; padding: 7px 0; }
+  .stage-row small { display: block; }
   .map-stories .map-ticket { padding: 8px; gap: 6px; font-size: 13px; }
   .map-stories .ic { width: 16px; }
   .stage-row .ic:last-child { width: 16px; }
@@ -189,9 +195,11 @@ html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
   .atlas .stickers .stk.next { background: var(--accent-soft); }
 }
 @media (max-width: 999px) {
+  /* A phone shows today's action or the map, never a single long page of both. */
+  .atlas:not(.browsing), .daily:has(+ .atlas.browsing) { display: none; }
   #mapJump:not([hidden]) { display: inline-flex; color: var(--path-ink); background: var(--path-bg); border-color: var(--path-line); }
   #mapJump.at-map svg { display: none; }
-  #mapJump.at-map::before { content: "↑"; }
+  #mapJump.at-map::before { content: "←"; }
 }
 @media (max-width: 720px) {
   .top:has(#mapJump:not([hidden])) .week { display: none; }

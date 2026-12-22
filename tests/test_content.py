@@ -3,7 +3,7 @@
 Every lesson's exercise is checked twice: its reference solution, and its fill-in-the-blanks
 scaffold with the intended answers filled in, both against the exercise's own cases. The
 page is then built in memory, which also fails if Big-O notation appears in anything the
-learner reads, or if a lesson points at a classic problem that does not exist.
+learner reads, or if the app includes exercises outside the lesson paths.
 """
 
 from __future__ import annotations
@@ -93,23 +93,19 @@ def test_every_lesson_picture_belongs_to_a_real_lesson():
     assert not missing, f"lessons without a sticker picture (add a s-<id> symbol line to page/sprite.svg): {missing}"
 
 
-def test_every_lesson_has_an_exercise_and_every_classic_is_real(data):
-    bank = {p["id"] for p in data["bank"]}
-    assert set(data["lessons"]) <= bank
-    for lesson_id, lesson in data["lessons"].items():
-        assert lesson_id in data["learn"], f"{lesson_id} has no Learn panel"
-        classic = lesson["angle"][3]
-        assert classic is None or classic in data["classics"], f"{lesson_id} points at {classic!r}"
+def test_every_lesson_has_its_own_exercise_and_learn_panel(data):
+    lessons = set(data["lessons"])
+    assert {p["id"] for p in data["bank"]} == set(data["learn"]) == lessons
 
 
-def test_classic_problems_on_the_page_are_the_cli_bank(data):
-    """One text for each classic: the page shows exactly what `drill start` drills."""
-    page = {p["id"]: p for p in data["bank"]}
-    assert data["classics"] == [p.id for p in ALL_PROBLEMS]
-    for problem in ALL_PROBLEMS:
-        shown = page[problem.id]
-        assert shown["prompt"] == problem.prompt and shown["solution"] == problem.reference_solution
-        assert [c["expected"] for c in shown["cases"]] == [tc.expected for tc in problem.test_cases]
+def test_interview_bank_stays_out_of_the_app(data):
+    assert "classics" not in data
+    assert not {p.id for p in ALL_PROBLEMS}.intersection(p["id"] for p in data["bank"])
+    assert all(lesson["angle"][3] is None for lesson in data["lessons"].values())
+    html = build_page(data)
+    for retired in ("Practice sets", "Classic interview problems", "data-practice=", "data-classic=", "openPractice("):
+        assert retired not in html
+    assert "data-quick-open" in html
 
 
 def test_no_big_o_in_learner_facing_text(data):

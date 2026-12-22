@@ -1,33 +1,19 @@
 /* The left side turns the model. The other half of the painting still changes phase. */
 .hzwrap { min-width: 0; }
 @media (max-width: 560px) {
-  .hzwrap .panorama, .hzwrap .horizon { aspect-ratio: auto; width: 100%; height: clamp(164px, 44vw, 210px); }
+  .hzwrap .panorama, .hzwrap .horizon { aspect-ratio: auto; width: 100%; height: clamp(132px, 36vw, 188px); }
 }
 .tour-open {
-  display: grid; position: absolute; inset: 0 auto 0 0; width: 48%; padding: 0;
-  grid-template-rows: minmax(0,1fr) auto; justify-items: center; border: 0; cursor: pointer;
+  display: block; position: absolute; inset: 0 auto 0 0; width: 48%; padding: 0;
+  border: 0; cursor: pointer;
   border-radius: 10px 0 0 10px; color: var(--sky-title);
   background: radial-gradient(ellipse 74% 74% at 42% 50%, color-mix(in srgb, var(--sky) 78%, transparent), transparent);
 }
-.tour-open canvas { width: 100%; height: 100%; min-height: 0; cursor: grab; touch-action: pan-y pinch-zoom; }
+.tour-open canvas { display: block; width: 100%; height: 100%; min-height: 0; cursor: grab; touch-action: pan-y pinch-zoom; }
 .tour-open canvas:active { cursor: grabbing; }
-.tour-open span, .quick-tour {
-  display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
-  border-radius: 24px; cursor: pointer; font: 600 14px var(--body); white-space: nowrap;
-  color: var(--sky-title); border: 1px solid var(--pop-line); background: color-mix(in srgb,var(--sky) 86%,transparent);
-}
-.tour-open span { margin-bottom: 6px; }
-.quick-tour { position: absolute; top: 10px; right: 12px; }
-:is(.tour-open,.quick-tour) .ic { width: 17px; height: 17px; color: var(--sky-rim); }
-.tour-open:hover span, .quick-tour:hover { border-color: var(--sky-rim); }
 .tour-open:focus-visible { outline: 2px solid var(--sky-rim); outline-offset: -3px; }
 .hzwrap:has(.drawing[aria-pressed="true"],.finale) .tour-open { display: none; }
 .hzwrap .drawing { left: auto; right: 8px; }
-@media (max-width: 460px) {
-  .tour-open span { padding: 0 8px; gap: 4px; font-size: 13px; }
-  .tour-open span .ic:last-child { display: none; }
-  .quick-tour { top: 6px; right: 8px; }
-}
 html:has(#cityTour[open]) { overflow: hidden; }
 #cityTour {
   padding: 0; width: min(970px,calc(100vw - 24px)); max-width: none; border-radius: 22px; border: 1px solid var(--card-line);
