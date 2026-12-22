@@ -217,3 +217,11 @@ def test_one_port_in_the_web_server_the_image_and_the_steps():
     assert re.search(r"^EXPOSE 8080$", DOCKERFILE.read_text(encoding="utf-8"), re.M)
     assert "--target-port 8080" in (DEPLOY / "README.md").read_text(encoding="utf-8")
     assert "8080" in (DEPLOY / "check.sh").read_text(encoding="utf-8")
+
+
+def test_deck_runtime_is_non_root_and_checks_the_served_page():
+    runtime = DOCKERFILE.read_text(encoding="utf-8").rsplit("\nFROM ", 1)[1]
+    assert re.findall(r"^USER (\S+)$", runtime, re.M)[-1] == "101"
+    assert runtime.index("apk --no-cache upgrade") < runtime.index("USER 101")
+    assert "HEALTHCHECK " in runtime
+    assert "wget -q --spider http://127.0.0.1:8080/deck.html || exit 1" in runtime

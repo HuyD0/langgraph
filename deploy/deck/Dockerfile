@@ -5,16 +5,14 @@
 #
 # Only the files named here are sent to the build (Dockerfile.dockerignore, beside this file).
 #
-# Both images below are named by their exact contents (the sha256 part), so the image that is
-# checked is the image that is published, and nothing new arrives unseen. When a newer one exists,
-# Dependabot opens a pull request (.github/dependabot.yml, each month): that is how the web
-# server's security fixes get here.
+# Pin both base images and apply signed Alpine security updates when building.
+# Use a fresh build for a release and promote the exact image that passed the checks.
 
 # Step 1: make the page. src/drill/content/deck.html has no doctype or phone viewport line of its
 # own: claude.ai and drill-server add them. wrapper.py adds the same ones, so the page here is the
-# page the app serves at /deck.html. It needs Python's standard library only: nothing is installed.
+# page the app serves at /deck.html. Only this build stage needs Python and gzip.
 # A second copy is squeezed with gzip now, so the web server never spends time doing it.
-FROM python:3.12-alpine@sha256:c5ba3deef00c7758561a0f03c26f44f10589263d40e732b8748e0d1f38f6dd89 AS page
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS page
 WORKDIR /work
 COPY src/drill/server/wrapper.py src/drill/server/deck-shell.html server/
 COPY src/drill/server/scenes/rooms.webp src/drill/server/scenes/shifts.webp src/drill/server/scenes/shift.bin server/scenes/
@@ -23,11 +21,17 @@ COPY src/drill/server/scenes/signal.webp src/drill/server/scenes/rail.webp src/d
 COPY src/drill/content/tokens.css content/tokens.css
 COPY src/drill/content/page/platform.webp src/drill/content/page/emblems.webp content/page/
 COPY src/drill/content/deck.html deck.html
-RUN python server/wrapper.py deck.html > index.html && gzip -9 -k index.html
+RUN apk --no-cache upgrade && apk --no-cache add python3 gzip \
+    && python3 server/wrapper.py deck.html > index.html && gzip -9 -k index.html
 
 # Step 2: serve it. nginx's own "unprivileged" image, on its stable line: it runs as a user that is
 # not root and listens on port 8080.
-FROM nginx/nginx-unprivileged:stable-alpine-slim@sha256:bb9e3d088ffe714630d4b7bc8f76dd27dd905b24c4436819069555db5fd81e00
+FROM nginx/nginx-unprivileged:stable-alpine-slim@sha256:68069c02fe0c6c463c156022a2f082488504adef547c2423e94e01e1d92646fd
+USER root
+RUN apk --no-cache upgrade
+USER 101
 COPY deploy/deck/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=page /work/index.html /work/index.html.gz /usr/share/nginx/html/
 EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD wget -q --spider http://127.0.0.1:8080/deck.html || exit 1
