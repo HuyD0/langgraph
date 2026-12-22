@@ -285,7 +285,7 @@ body.ask-on .askbtn { display: inline-flex; }
  },
  {
   "file": "src/drill/content/page.html",
-  "find": "function show(view) {",
+  "find": "$(\"project\").hidden = view !== \"project\";",
   "lesson": "dom"
  },
  {
@@ -415,6 +415,7 @@ body.ask-on .askbtn { display: inline-flex; }
 </style>
 
 <main id="home" class="wrap"></main>
+<main id="project" class="wrap" hidden> ... </main>
 <main id="lesson" class="wrap" hidden> ... </main>
 <main id="done" class="wrap" hidden aria-live="polite"></main>
 <main id="search" class="wrap" hidden> ... </main>
@@ -485,6 +486,7 @@ const $ = id => document.getElementById(id);
 
 function show(view) {
   $("home").hidden = view !== "home";
+  $("project").hidden = view !== "project";
   $("lesson").hidden = view !== "lesson";
   $("done").hidden = view !== "done";
   $("search").hidden = view !== "search";

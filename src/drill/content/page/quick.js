@@ -57,6 +57,7 @@ function openQuick(task, withCode = false) {
 function renderQuick() {
   // Account, artwork and deck availability can arrive while a learner is answering.
   if ($("quickPractice")) {
+    $("quickPractice").querySelector("footer [data-projects]").outerHTML = projectLink();
     const ticket = $("quickTicket");
     if (ticket) ticket.hidden = !deckOn;
     return;
@@ -71,7 +72,7 @@ function renderQuick() {
       `<button data-topic="${i}">${ic(task.icon)}${task.name}</button>`).join("")}</nav>
     <div id="quickActivity"></div>
     <div id="jobPanel" hidden></div>
-    <footer><button class="linkbtn" data-quick="path">${ic("compass")} ${progress.focus || progress.current ? "Back to lessons" : "Choose a daily path"} ${ic("arrowr")}</button></footer>
+    <footer>${projectLink()}<button class="linkbtn" data-quick="path">${ic("compass")} ${progress.focus || progress.current ? "Back to lessons" : "Choose a daily path"} ${ic("arrowr")}</button></footer>
   </section>`;
   $("quickPractice").addEventListener("click", quickClick);
   $("quickPractice").addEventListener("input", event => {

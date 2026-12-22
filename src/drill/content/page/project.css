@@ -1,0 +1,98 @@
+/* The same city rail on desktop and mobile, with one active task at a time. */
+#project { max-width: 1056px; padding-block: 8px 64px; gap: 6px; }
+#project[hidden], #project [hidden] { display: none; }
+#project :is(h1,h2,h3,p,pre) { margin: 0; overflow-wrap: anywhere; }
+#project :is(button,summary) { min-height: 44px; min-width: 44px; cursor: pointer; }
+#project :is(button,summary,textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#project :is(h1,h2,strong) { font-family: var(--display); letter-spacing: -.025em; line-height: 1.13; }
+.project-bar, .project-shelf, .project-tools { display: flex; align-items: center; gap: 4px 20px; flex-wrap: wrap; }
+.project-bar, .project-shelf { justify-content: space-between; }
+#project .linkbtn { text-align: left; white-space: normal; line-height: 1.35; }
+#project .linkbtn .ic { flex: none; }
+#quickPractice footer { justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+#quickPractice footer [data-projects] { color: var(--path-ink); width: auto; }
+#quickPractice footer .linkbtn { white-space: normal; }
+#projectTitle:focus { outline: none; }
+#projectContent { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+.project-intro { display: grid; gap: 8px; margin-block: 8px 12px; }
+.project-intro h1 { font-size: clamp(30px,4vw,46px); }
+.project-intro p, .project-body p { color: var(--muted); }
+.project-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 36px; }
+.project-pick {
+  display: grid; align-items: center; grid-template-columns: 108px minmax(0,1fr) auto; gap: 16px;
+  padding: 18px 0; background: none; border: none; border-top: 1px solid var(--line); text-align: left;
+}
+.project-pick .panorama {
+  width: 100%; aspect-ratio: 1.28;
+  background: var(--sky) var(--painting) 63% var(--strip,.5%) / var(--crop, auto 306%) no-repeat;
+  transition: transform .25s var(--ease-out);
+}
+.project-pick strong { display: block; font-size: 21px; margin: 4px 0; }
+.project-pick .meta { display: block; line-height: 1.35; }
+.project-pick .ic, .project-pick .eyebrow { color: var(--path-ink); }
+.project-pick[data-projects="platform"] :is(.ic,.eyebrow) { color: var(--track); }
+.project-pick:hover .panorama { transform: translateY(-3px); }
+.project-pick:hover strong, .project-answer:hover:not(:disabled) { color: var(--accent); }
+.project-sheet { border-radius: 18px; border: 1px solid var(--card-line); background: var(--card-bg); box-shadow: var(--card-shadow); overflow: hidden; }
+.project-sheet .quick-view { min-height: clamp(142px,14vw,190px); padding: 26px 32px; }
+.project-sheet .quick-view::after { background: linear-gradient(25deg, var(--sky), color-mix(in srgb, var(--sky) 75%, transparent) 23%, transparent 72%); }
+.project-sheet .quick-view:is([data-city="1"],[data-city="4"])::before { background-size: max(100%,600px) auto; background-position: center 50%; }
+.project-sheet .quick-view[data-city="3"]::before { background-size: max(100%,600px) auto; background-position: center 9%; }
+.project-sheet .quick-view[data-city="5"]::before { background-size: max(100%,600px) auto; background-position: center 99%; }
+.project-route { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); padding: 0 20px; border-bottom: 1px solid var(--line); }
+.project-route button { background: none; border: 0; border-bottom: 3px solid transparent; display: flex; gap: 7px; padding: 14px 0 11px; align-items: center; justify-content: center; color: var(--pass); font-weight: 600; }
+#project .project-route button:disabled { color: var(--muted); cursor: default; }
+.project-route button[aria-current] { border-color: var(--accent); color: var(--accent); background: linear-gradient(transparent,var(--accent-soft)); }
+.project-route svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; }
+.project-body { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0,1.05fr); gap: 48px; padding: 28px 32px 32px; }
+.project-body section, #projectResult:not(:empty) { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.project-body h2 { font-size: clamp(24px,2.5vw,32px); }
+.project-body h3 { font: 600 19px/1.38 var(--body); }
+.project-body :is(pre,textarea), .project-evidence {
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.6 var(--mono); color: var(--fg);
+  padding: 14px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; min-width: 0; width: 100%;
+}
+.project-body textarea { font-size: 16px; resize: vertical; }
+.project-evidence { border-left: 3px solid var(--path); line-height: 1.75; }
+.project-answer {
+  display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 16px; border: 1px solid var(--line);
+  text-align: left; background: var(--card-bg); color: var(--fg); border-radius: 11px; line-height: 1.4;
+}
+.project-answer .ic { flex: none; color: var(--muted); }
+.project-answer[aria-invalid] { border-color: var(--hint); }
+.project-answer:disabled { color: var(--muted); }
+#project .project-correct, #projectResult strong { color: var(--pass); border-color: var(--pass); }
+#projectResult strong { font-size: 20px; }
+#projectResult { overflow-wrap: anywhere; scroll-margin-bottom: 40px; }
+.project-body .btn { justify-self: start; }
+#project summary { padding-block: 10px; color: var(--accent); font-weight: 600; }
+#projectHint { color: var(--hint); }
+#projectHint pre { margin-top: 8px; }
+.project-lessons { border-top: 1px solid var(--line); }
+.project-lessons details { margin-left: 14px; }
+.project-lessons .linkbtn { display: flex; }
+@media (max-width: 780px) {
+  .project-list, .project-body { grid-template-columns: minmax(0,1fr); }
+  .project-body { padding: 20px; gap: 20px; }
+  .project-body section { gap: 10px; }
+  .project-route { padding: 0 5px; }
+  .project-route button { font-size: 13px; flex-direction: column; padding-block: 10px 7px; gap: 4px; }
+  .project-sheet .quick-view { min-height: 124px; padding: 18px; }
+  .project-pick { grid-template-columns: 80px minmax(0,1fr) auto; gap: 12px; }
+  .project-pick .panorama { aspect-ratio: .9; }
+  .project-pick strong { font-size: 19px; }
+  .project-body h3 { font-size: 17px; }
+  .project-shelf { gap: 2px; }
+  .project-shelf .linkbtn { font-size: 15px; }
+}
+@media (max-width: 520px) {
+  #project { padding-inline: 12px; }
+  #quickPractice footer { justify-content: center; }
+  .project-intro { margin: 0; }
+  .project-body { padding: 16px; gap: 16px; }
+  .project-body p { font-size: 15px; }
+  .project-evidence { font-size: 13px; padding: 10px; }
+  .project-route button { font-size: 12px; }
+  .project-pick .eyebrow { font-size: 11px; letter-spacing: .07em; }
+  .project-pick .meta { font-size: 13px; }
+}

@@ -41,6 +41,18 @@ final class LessonJourney: XCTestCase {
         add(attachment)
     }
 
+    func testProjectAndReturn() {
+        tap("Explore projects", scroll: true)
+        tap("Check an AI answer")
+        tap("The time", scroll: true)
+        tap("Next · Design", scroll: true)
+        XCTAssertTrue(button("This week’s notice").waitForExistence(timeout: 5))
+        tap("All projects", scroll: true)
+        tap("Check an AI answer")
+        XCTAssertTrue(button("This week’s notice").waitForExistence(timeout: 5))
+        capture("A project resumes at the next decision")
+    }
+
     func testQuickPracticeAndPython() {
         tap("11 am")
         tap("Use 10 am", scroll: true)

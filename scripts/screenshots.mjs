@@ -48,7 +48,59 @@ const BOARD = `lp("use_case_score").first = { check: ["sign", "sign", "knot"], b
   $("boardSetting").hidden = false; await boardRefresh();`;
 
 // name, size, look, then the page script that reaches the screen (it may be async).
+const PROJECT_START = `
+  const prior = structuredClone(progress);
+  const choose = selector => { const b = document.querySelector(selector); if (!b) throw Error(selector); b.click(); };
+  choose("[data-projects]");
+  if ($("project").hidden || document.querySelectorAll(".project-pick").length !== 7) throw Error("Project list");
+  const startModel = () => {
+    choose('[data-projects="model"]');
+    choose('[data-answer="0"]');
+    if (projectBook.model.count) throw Error("Wrong choice accepted");
+    choose('[data-answer="1"]'); choose('[data-pact="next"]');
+    choose('[data-answer="2"]'); choose('[data-pact="next"]');
+    if (projectIndex !== 2 || readProjects().model.count !== 2) throw Error("Resume position");
+  };
+`;
 const SHOTS = [
+  ["project-list-desktop-dusk", DESKTOP, "dusk", PROJECT_START],
+  ["project-list-phone-light", PHONE, "light", PROJECT_START],
+  ["project-train-desktop-light", DESKTOP, "light", PROJECT_START + `
+    startModel(); await runProjectTests(document.querySelector('[data-pact="run"]'),activeProject.stages[2]);
+    if (!$("projectResult").textContent.includes("1 of 3")) throw Error("Starter should fail");
+  `],
+  ["project-search-desktop-dusk", DESKTOP, "dusk", PROJECT_START + `
+    choose('[data-projects="rag"]'); choose('[data-answer="1"]'); choose('[data-pact="next"]');
+    choose('.project-shelf [data-open]'); if ($("lesson").hidden || cur.id !== "pick_search_service") throw Error("Related lesson");
+    $("backPath").click(); if ($("project").hidden || projectIndex !== 1) throw Error("Back to project");
+  `],
+  ["project-goal-phone-dusk", PHONE, "dusk", PROJECT_START + `
+    choose('[data-projects="facts"]');
+  `],
+  ["project-code-phone-light", PHONE, "light", PROJECT_START + `
+    startModel();
+    for (const i of [2,3]) {
+      $("projectEditor").value = activeProject.stages[i].solution;
+      $("projectEditor").dispatchEvent(new Event("input"));
+      await runProjectTests(document.querySelector('[data-pact="run"]'),activeProject.stages[i]);
+      if (readProjects().model.count !== i+1) throw Error("Test result");
+      if (i === 2) choose('[data-pact="next"]');
+    }
+    if (!$("projectResult").textContent.includes("6 tests passed")) throw Error("Regression checks");
+    at("#projectEditor");
+  `],
+  ["project-finish-desktop-dusk", DESKTOP, "dusk", PROJECT_START + `
+    startModel();
+    for (let i = 2; i < 6; i++) {
+      const step = activeProject.stages[i];
+      if (step.fn) {
+        $("projectEditor").value = step.solution;
+        await runProjectTests(document.querySelector('[data-pact="run"]'),step);
+      } else choose('[data-answer="' + step.answer + '"]');
+      choose('[data-pact="next"]');
+    }
+    if (!$("projectExport").value.includes("mlflow.log_metric") || JSON.stringify(progress) !== JSON.stringify(prior)) throw Error("Project handoff or lesson drift");
+  `],
   ...[["desktop", DESKTOP], ["phone", PHONE]].flatMap(([device, size]) => ["dusk", "light"].map(look => ["quick-" + device + "-" + look, size, look, `
       if (!$("quickPractice")) throw Error("The first visit should offer a short task.");
     `])),
@@ -300,8 +352,9 @@ async function main() {
       for (let i = 0; i < 100 && !events.some(e => e.method === "Page.loadEventFired"); i++) await sleep(100);
       await sleep(900);  // boot: progress and data
       const page = `(async () => { const at = sel => { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ block: "start" }); if (sel !== ".map-head") scrollBy(0, -70); } };
-        ${name.startsWith("quick-") ? "progressDoc = null;" : ""}
+        ${name.startsWith("quick-") || name.startsWith("project-") ? "progressDoc = null;" : ""}
         ${script}
+        ${name.startsWith("project-") ? "store.remove(projectKey); progress = prior; saveLocal();" : ""}
         ${name.startsWith("quick-") ? "delete progress.examples; saveLocal();" : ""} })()`;
       const r = await send("Runtime.evaluate", { expression: page, awaitPromise: true });
       if (r.exceptionDetails) throw new Error(`${name}: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);

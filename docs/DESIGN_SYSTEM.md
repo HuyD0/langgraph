@@ -155,6 +155,7 @@ them before making a new one; a new one gets a row here.
 | Component | Classes | Where it's used | Notes |
 |---|---|---|---|
 | Button | `.btn`, `.btn.primary`, `.btn.quiet`, `.btn.soft`, `.linkbtn` | Everywhere | One `primary` per screen. `soft` = looks waiting but still answers a tap with a nudge. Share result is a default `.btn` |
+| Projects | `#project`, `.project-route`, `.project-body` | Explore projects and resume | One illustrated place above the work. The six phase names stay visible. Desktop pairs evidence with an action. Phones stack them in reading order. |
 | Quick practice | `#quickPractice`, `.quick-view`, `.quick-stamp` | First visit or Quick practice | A single question below an illustrated place. Motion quiets while working. The stamp accompanies an explanation in the Notebook |
 | Independent decisions | `#jobPanel`, `#jobPicker` | On the job | Keep the evidence beside the decision on desktop and above it on a phone. Put other tasks in Browse tasks. Expand related lessons on request |
 | Home and finish | `.hello`, `.hello.returning`, `.hello.dawn`, `.donehead` | Home, done screen | Keep type on the dark side. On a first visit the supporting line sits below the portrait on phones. Use the short banner for return visits and dawn after finishing |

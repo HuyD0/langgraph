@@ -1099,6 +1099,7 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 /*INCLUDE page/station-seals.webp*/
 ; }
 /*INCLUDE page/quick.css*/
+/*INCLUDE page/project.css*/
 </style>
 <script>/* the look, applied before the page draws: Dusk unless Light was chosen on this device */
 let t = null; try { t = localStorage.getItem("drill-theme"); } catch {}
@@ -1123,6 +1124,12 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
 </header>
 
 <main id="home" class="wrap"></main>
+<main id="project" class="wrap" hidden>
+  <div class="project-bar"><button class="linkbtn" data-project-back><svg class="ic" aria-hidden="true"><use href="#i-arrowl"/></svg> Daily Drill</button>
+    <button class="btn quiet" type="button" id="projectCoach" hidden><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>AI coach</button>
+  </div>
+  <div id="projectContent"></div>
+</main>
 
 <dialog id="cityTour" aria-labelledby="tour-title"></dialog>
 <dialog id="jobPicker" aria-labelledby="jobPickerTitle"></dialog>
@@ -2055,6 +2062,9 @@ function changePath(trigger) {
 /*INCLUDE page/jobs.js*/
 /*INCLUDE page/quick-code.js*/
 /*INCLUDE page/quick.js*/
+/*INCLUDE page/projects.js*/
+/*INCLUDE page/project-lab.js*/
+/*INCLUDE page/project.js*/
 function renderHome() {
   renderTop();
   $("deckNav").hidden = !deckOn;
@@ -2131,6 +2141,7 @@ function renderHome() {
     <div class="quick-links">
       <button class="quick-return" data-quick-open>${ic("sparkle")} Quick practice</button>
       ${jobShortcut()}
+      ${projectLink()}
     </div>
     ${deckStartHtml()}
     ${aiOffNote()}
@@ -2599,6 +2610,9 @@ let cur = null;   // { kind: "lesson" | "practice", id, p, step, from }
 function show(view) {
   hideTip();
   $("home").hidden = view !== "home";
+  $("project").hidden = view !== "project";
+  if (view === "home") projectReturn = false;
+  $("backPath").setAttribute("aria-label",projectReturn ? "Back to project" : "Back to the path");
   $("mapJump").hidden = view !== "home";
   $("lesson").hidden = view !== "lesson";
   $("done").hidden = view !== "done";
@@ -2706,7 +2720,7 @@ function renderFoot() {
   if (cur.kind === "done") {  // stopping is the primary; a daily habit should end on purpose
     mid.hidden = true; next.hidden = false; next.disabled = false; next.removeAttribute("aria-disabled"); delete next.dataset.run;
     prev.hidden = !cur.after; prev.className = "btn quiet"; prev.innerHTML = "Keep going";
-    next.className = "btn primary"; next.innerHTML = `<span>${cur.after ? "Done for today" : "Back to the path"}</span>` + ic("check");
+    next.className = "btn primary"; next.innerHTML = `<span>${projectReturn ? "Back to project" : cur.after ? "Done for today" : "Back to the path"}</span>` + ic("check");
     return;
   }
   prev.hidden = false; prev.className = "btn"; next.disabled = false;
@@ -2744,10 +2758,10 @@ function renderFoot() {
 function goPrev() {
   if (cur.kind === "done") { if (cur.after) openLesson(cur.after); return; }
   if (cur.kind === "practice") { if (cur.from) openLesson(cur.from, 3); else goHome(); return; }
-  if (cur.step === 0) goHome(); else setStep(cur.step - 1);
+  if (cur.step === 0) backFromLesson(); else setStep(cur.step - 1);
 }
 function goNext() {
-  if (cur.kind === "done") { goHome(); return; }
+  if (cur.kind === "done") { backFromLesson(); return; }
   if (building() && flowing()) { if (cur.kind !== "lesson") { goPrev(); return; } setStep(3); return; }  // Next (or Skip) past the practice questions
   if (building() && !solvedNow()) { runTests(); return; }
   if (cur.kind !== "lesson") { goPrev(); return; }
@@ -3488,7 +3502,7 @@ ed.addEventListener("blur", () => setTimeout(() => { if (document.activeElement 
 
 // ---------- events ----------
 $("homeBtn").onclick = () => goHome();
-$("backPath").onclick = () => { if (cur && cur.kind === "practice" && cur.from) openLesson(cur.from, 3); else goHome(); };
+$("backPath").onclick = () => { if (cur && cur.kind === "practice" && cur.from) openLesson(cur.from, 3); else backFromLesson(); };
 $("prevBtn").onclick = goPrev;
 $("nextBtn").onclick = goNext;
 $("midBtn").onclick = () => { const a = $("midBtn").dataset.act; if (a === "run") runTests(); else if (a === "repractice") qfReset(); else setStep(3); };
@@ -3507,6 +3521,14 @@ $("glossSearch").oninput = renderGlossary;
 $("studySearch").oninput = e => { studyQuery = e.target.value; renderStudy(); };
 document.addEventListener("click", async e => {
   const t = e.target;
+  const projectButton = t.closest("[data-projects],#project [data-stage],#project [data-answer],#project [data-pact]");
+  if (projectButton) { await projectAction(projectButton); return; }
+  if (t.closest("[data-project-back]")) {
+    if (quickMode !== false && $("quickPractice")) { show("home"); renderHome(); }
+    else goHome();
+    return;
+  }
+  if (t.closest("#project [data-open]")) projectReturn = true;
   if (t.closest("[data-share-pic]")) { sharePicture(t.closest("[data-share-pic]")); return; }
   if (t.closest("[data-share-text]")) { shareTextNow(t.closest("[data-share-text]")); return; }
   if (t.closest("[data-res-save]")) { savePicture(t.closest("[data-res-save]")); return; }

@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const reference = new Set([
+  "project-list-desktop-dusk", "project-list-phone-light", "project-goal-phone-dusk",
+  "project-train-desktop-light", "project-search-desktop-dusk", "project-code-phone-light", "project-finish-desktop-dusk",
   "quick-desktop-dusk", "quick-desktop-light", "quick-phone-dusk", "quick-phone-light",
   "quick-reply-phone-dusk", "quick-invite-desktop-dusk", "quick-timer-phone-light",
   "quick-code-desktop-light", "quick-code-phone-dusk", "quick-release-desktop-dusk",
@@ -73,6 +75,14 @@ async function inspect(name, cities, before, after) {
     for (const b of document.querySelectorAll("#cityTour button,#cityTour a")) {
       const r = b.getBoundingClientRect();
       if (Math.min(r.width, r.height)<44) errors.push("Small tour control");
+    }
+  } else if (visible("#project")) {
+    const area = document.querySelector("#project");
+    if (area.scrollWidth > area.clientWidth) errors.push("Project overflow");
+    if ([...area.querySelectorAll(".primary")].filter(b => b.offsetHeight).length > 1) errors.push("Extra primary action");
+    for (const control of area.querySelectorAll("button,summary")) {
+      const box = control.getBoundingClientRect();
+      if (box.height && Math.min(box.width,box.height) < 44) errors.push("Small project control " + control.innerText);
     }
   } else if (visible("#quickPractice")) {
     const area = document.querySelector("#jobPicker[open]") || document.querySelector("#quickPractice");

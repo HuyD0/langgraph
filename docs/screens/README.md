@@ -28,6 +28,20 @@ add a screen, add a line to `SHOTS` in `scripts/screenshots.mjs` and a section h
 
 ---
 
+## Projects
+
+Choose a goal, solve one problem per phase and take the tested Python into a notebook.
+`page/project.js` owns the view and device-local drafts. `page/projects.js` supplies the tasks,
+`page/project-lab.js` builds the notebook text and `page/project.css` lays out the workspace.
+
+| Phone | Desktop |
+|---|---|
+| ![Pick a project in Light](project-list-phone-light.webp) | ![Project goals in Dusk](project-list-desktop-dusk.webp) |
+| ![First step in Dusk](project-goal-phone-dusk.webp) | ![Choose a search source in Dusk](project-search-desktop-dusk.webp) |
+| ![Combined tests in Light](project-code-phone-light.webp) | ![Train a classifier in Light](project-train-desktop-light.webp) |
+
+![Notebook handoff in Dusk](project-finish-desktop-dusk.webp)
+
 ## First visit and quick practice
 
 A new learner can fix one fact before picking a path. **Theory & code** opens the same

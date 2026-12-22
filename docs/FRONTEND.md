@@ -38,7 +38,7 @@ page.html (template) ────────────────┘    /*DA
 |---|---|---|
 | Tokens | `tokens.css` | Every colour, font and timing. Change values here, not in rules |
 | Components | `<style>` in `page.html` | Use `var(--token)` only; a test checks every name exists |
-| Markup skeleton | the `<main>` views: `home`, `lesson`, `done`, `search`, plus the Notebook drawer, the pocket sheet and toasts | Mostly empty containers that JavaScript fills |
+| Markup skeleton | the `<main>` views: `home`, `project`, `lesson`, `done`, `search`, `board`, plus the Notebook drawer, the pocket sheet and toasts | Mostly empty containers that JavaScript fills |
 | Behaviour | the big `<script>` | Sections marked `// ---------- name ----------` (map below) |
 
 ## How the script works
@@ -150,6 +150,20 @@ gets a single resume card until the learner opens the map. `goHome()` returns to
   example. The draft stays in memory and carries no credit. **Resume task** returns to
   the last draft after studying a lesson in this tab. `data-open` uses the ordinary
   lesson route. Keep one link per lifecycle phase for AI tasks, or relevant modules for Platform.
+
+### Projects
+
+`page/projects.js` defines six ordered steps per goal. `page/project.js` switches the
+`project` view with `show()` and uses `data-open` for full lessons. Project progress lives
+under `drill-projects-v1` in browser storage. Keep drafts out of account sync, the coach
+and the activity board. A learner starts execution with **Run tests**. Each run checks
+the earlier functions against their original test cases too. A restored draft is plain text.
+
+`page/project-lab.js` assembles notebook text. It must stay usable without a workspace,
+with optional network calls disabled. `page/project.css` uses the same city strips, shapes,
+tokens and button sizes as practice. `tests/test_projects.py` checks lesson coverage,
+storage recovery, notebook syntax and opt-in defaults. Run the Skulpt checker for actual
+browser Python and `make design` for the route through a project and back from a lesson.
 
 ## Parts: sections in their own files
 

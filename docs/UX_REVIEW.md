@@ -1,5 +1,19 @@
 # Daily Drill journey review
 
+## From quick practice to a working project
+
+[Explore projects](screens/project-list-desktop-dusk.webp) is optional. Seven tasks
+cover different goals without assigning a permanent level. A [first decision](screens/project-goal-phone-dusk.webp)
+has a source, one question and a clue. Developers can use the [editor](screens/project-train-desktop-light.webp)
+to test their own functions and carry them forward. Returning from a related lesson
+restores the same project step. The [handoff](screens/project-finish-desktop-dusk.webp)
+distinguishes local checks from evidence a learner must gather in their workspace.
+
+In a usability session, ask a new learner to explain why a reply is wrong, switch to
+a second project and return. Ask a developer to change the training batch, find a failed
+case and explain the difference between passing tests and meeting a rollout requirement.
+Check whether they can identify which services a notebook will actually call.
+
 ## Start with one task
 
 The [first screen](screens/quick-phone-dusk.webp) asks the learner to compare a sample reply

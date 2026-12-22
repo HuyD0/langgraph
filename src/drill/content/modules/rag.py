@@ -2357,11 +2357,12 @@ n > 1 and n == 5   # True""",
 
 lesson(MODULE, 'rrf',
     title='Hybrid search and rank fusion',
-    checked='2026-11-01',
-    sources=[source('Databricks AI Search: how hybrid search is combined (RRF)', 'https://learn.microsoft.com/azure/databricks/ai-search/ai-search#how-does-ai-search-work')],
+    checked='2026-12-22',
+    sources=[source('Query Databricks AI Search', 'https://learn.microsoft.com/azure/databricks/ai-search/query-ai-search'), source('Hybrid search in Azure AI Search', 'https://learn.microsoft.com/azure/search/hybrid-search-how-to-query')],
     learn=[
         'Keyword search is great at exact terms like error codes and product names; vector search (matching by embeddings) is great at meaning. Keyword search is scored with **BM25**, the formula search engines have used for decades: a word counts for more when it is rare across the documents and sits in a short chunk. **TF-IDF** is BM25\'s older, simpler cousin: it also counts rare words more, but every repeat of a word keeps adding to the score, where BM25 stops after a few, and it evens out chunk length more crudely. It makes a free baseline: an embedding model that cannot beat it is not earning its cost. **Hybrid search** runs both.',
         "Their scores aren't comparable, so merge by **rank** (place in each list) instead. **Reciprocal rank fusion** gives each document points from every list, more for a higher place, and adds them up, so documents that do well in both lists rise to the top, and a document found by only one search still gets some points.",
+        "Azure AI Search uses this method to combine keyword and vector results. Databricks AI Search also supports hybrid queries. Check its quality mode before assuming the same ranking rule. Some new indexes can use a ranking model instead.",
     ],
     example=example('Fusing two rankings', """keyword: d3, d1, d7
 vector:  d1, d9, d3
@@ -2742,14 +2743,14 @@ else:
 
 lesson(MODULE, 'pick_search_service',
     title='Databricks AI Search or Azure AI Search?',
-    checked='2026-10-12',
-    sources=[source('Azure AI Search agentic retrieval', 'https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview'), source('Azure AI Search pricing', 'https://azure.microsoft.com/en-us/pricing/details/search/'), source('Create AI Search endpoints and indexes', 'https://docs.databricks.com/aws/en/ai-search/create-ai-search')],
+    checked='2026-12-22',
+    sources=[source('Azure AI Search agentic retrieval', 'https://learn.microsoft.com/en-us/azure/search/agentic-retrieval-overview'), source('Azure AI Search pricing', 'https://azure.microsoft.com/en-us/pricing/details/search/'), source('Azure AI Search hybrid queries', 'https://learn.microsoft.com/azure/search/hybrid-search-how-to-query'), source('Integrated vectorization', 'https://learn.microsoft.com/azure/search/vector-search-integrated-vectorization'), source('Databricks AI Search queries', 'https://learn.microsoft.com/azure/databricks/ai-search/query-ai-search')],
     learn=[
         'Many companies have both **Databricks AI Search** (formerly Databricks Vector Search) and **Azure AI Search**, Microsoft\'s search service (once called Azure Cognitive Search, and now the engine under Foundry IQ, Microsoft\'s knowledge layer for agents). Both can do vector, keyword and hybrid search. Neither is "the right one". The choice is mostly about **where the data lives and where the app runs**.',
         'Databricks AI Search fits when the documents are already in Delta tables in Unity Catalog. You get Unity Catalog grants and **lineage** (a record of which table fed which index) on the index, and the index can sync straight from a table. It also fits when the agent runs on Databricks: an agent built with Agent Bricks can search the index with a ready-made retriever tool, or through the ready-made MCP server for it. MCP (Model Context Protocol) is a standard way for an agent to call tools.',
-        'Azure AI Search fits when the content sits in Azure Blob Storage, SharePoint or other Azure sources. Its **indexers** pull the files in on a schedule, cut them into chunks and make the embeddings for you (Microsoft calls this integrated vectorization). It also fits when the app runs outside Databricks, such as a Microsoft Foundry (formerly Azure AI Foundry) or Azure OpenAI app or a Copilot-style app, or when access must go through Microsoft Entra ID (Microsoft\'s sign-in service) and its role-based access control (RBAC: roles that say who may do what), or through private endpoints (a private network address, so traffic never crosses the public internet).',
-        'Azure AI Search adds two extras. The **semantic ranker** is a reranker that re-scores the top results by meaning. **Agentic retrieval** splits a hard question into smaller searches and merges the results, using **knowledge bases**: these are generally available in REST API version 2026-04-01, while query planning is still in preview. Pricing is by tier, paid in **search units** (blocks of capacity), with a newer serverless option in preview. The semantic ranker and agentic retrieval are billed on top.',
-        'Running both is common: curated tables in Databricks AI Search, SharePoint documents in Azure AI Search. Keep **one evaluation set** (see "Measuring retrieval") so you compare them on the same questions.',
+        'Azure AI Search fits when the content sits in Azure Blob Storage, SharePoint or other Azure sources. An **indexer** can pull files on a schedule. Configure a skillset to split text and make embeddings, and a matching vectorizer to turn questions into vectors. Microsoft calls this integrated vectorization. It also fits when the app runs outside Databricks, such as a Microsoft Foundry (formerly Azure AI Foundry) or Azure OpenAI app or a Copilot-style app, or when access must go through Microsoft Entra ID (Microsoft\'s sign-in service) and its role-based access control (RBAC: roles that say who may do what), or through private endpoints (a private network address, so traffic never crosses the public internet).',
+        'In Azure AI Search, the optional **semantic ranker** scores top results again by meaning. **Agentic retrieval** can use a model to plan smaller searches across knowledge sources. The stable 2026-10-01 REST API supports model-based planning and answer generation. The older 2026-04-01 contract only extracts results. Check what your SDK supports. Compare dedicated capacity with serverless compute and storage costs. Include any extra charges for ranking, retrieval and model calls.',
+        'Running both is common: curated tables in Databricks AI Search, SharePoint documents in Azure AI Search. To compare engines fairly, use the same permitted documents, questions and expected sources. Compare how often the right result appears in the first five, along with cost and response time. If the collections differ, measure each against its own expected sources.',
     ],
     example=example('Two common setups side by side', """curated tables in Unity Catalog
   -> Databricks AI Search -> agent on Databricks
@@ -2779,6 +2780,7 @@ results = index.similarity_search(
 )
 
 # Azure AI Search (azure-search-documents)
+# Requires a vectorizer on text_vector and a semantic configuration called default.
 from azure.search.documents.models import VectorizableTextQuery
 results = search_client.search(
     search_text="how many days of annual leave?",
@@ -2947,7 +2949,7 @@ else:
             ],
             [
                 'Check what is in preview',
-                'Some features, such as query planning, the serverless tier and some indexers, have been in preview (not yet fully supported). Check the docs before you build on one.',
+                'The REST API, Python SDK and portal can gain features at different times. Check support for your specific client and version before relying on a feature.',
             ],
             [
                 'Copies drift',

@@ -24,6 +24,16 @@ async function run(src) {
   const labs = html.slice(html.indexOf("const quickLabs = ["), html.indexOf("const quickDrafts = "));
   const examples = vm.runInContext(labs + "\nquickLabs", ctx);
   if (examples.length !== 3) throw new Error("Missing practice examples");
+  const projects = vm.runInContext(html.slice(html.indexOf("function projectChoice("),
+    html.indexOf("const projectExperiments = ")) + "\nPROJECTS", ctx);
+  if (projects.length !== 7) throw new Error("Missing project");
+  for (const project of projects) {
+    let prior = "";
+    for (const step of project.stages.filter(s => s.fn)) {
+      examples.push({ ...step, starter: prior + step.starter, solution: prior + step.solution });
+      prior += step.solution + "\n\n";
+    }
+  }
   for (const p of examples) {
     const first = await run(ctx.harness(p, p.starter));
     if (first.error || !first.out.includes("|fail|") || !first.out.includes("|ok|")) {
