@@ -549,7 +549,8 @@ details.quiet > div { display: grid; gap: 14px; padding-top: 8px; }
 .stepper.entering .stepbtn[aria-current="step"] i { animation: step-fill var(--dur-step) var(--ease-out); }
 @keyframes step-fill { from { clip-path: inset(-30px 100% -30px -30px); } to { clip-path: inset(-30px); } }
 .next .btn.primary { min-height: 48px; }
-@media (max-width: 560px) { .next .btn { justify-self: stretch; } }
+@media (max-width: 768px) { .next .btn { justify-self: stretch; } }  /* phones and narrow windows: the action fills its card */
+@media (min-width: 769px) { .next .btn.primary { min-width: 240px; } }  /* wider: never a small button alone on the left of a wide card */
 .intro { font-size: 19px; line-height: 1.5; margin: 0; max-width: 60ch; color: var(--fg); }
 figure.ex { margin: 0; display: grid; gap: 6px; }
 figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }

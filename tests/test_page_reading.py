@@ -189,3 +189,12 @@ def test_sentences_in_a_lesson_are_not_set_under_13px_where_there_was_room():
     assert ".qf-ev figcaption { font: 600 13px var(--mono);" in page and ".qf-chain small { display: block; font: 13px var(--mono);" in page
     assert "@media (max-width: 480px) { .pc-cols { gap: 4px; padding-inline: 4px; } .pc-chip { padding-inline: 3px; } }" in page, \
         "five pillars on a phone leave each tag room inside its pillar"
+
+
+def test_homes_main_button_fills_its_card_on_narrow_windows_and_is_never_small_on_wide_ones():
+    page = page_source()
+    assert "@media (max-width: 768px) { .next .btn { justify-self: stretch; } }" in page, \
+        "up to 768px the action is as wide as its card, not a short button with empty card beside it"
+    assert "@media (min-width: 769px) { .next .btn.primary { min-width: 240px; } }" in page
+    assert "@media (max-width: 560px) { .next .btn { justify-self: stretch; } }" not in page, "the old phone-only cut-off left 561 to 999px short"
+
