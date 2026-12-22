@@ -51,7 +51,8 @@ D.entry = (() => {
     if (!m) return e;
     e.from = "drill";
     e.basics = e.ticket = null;
-    if (m[1]) e[m[1]] = m[2];
+    if (m[1] === "basics") e.basics = m[2];
+    else if (m[1] === "ticket") e.ticket = m[2];
   } catch (err) {}
   return e;
 })();

@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from drill.content import build
+from drill.content import build, deck_file
 from drill.content.build import PAGE_PARTS, page_source
 from drill.server import bank as bank_module
 from drill.server.wrapper import whole_page
@@ -58,7 +58,7 @@ def test_the_build_writes_the_deck_beside_the_page_as_the_whole_document_the_ser
 
 def test_the_build_writes_no_deck_when_there_is_none_and_takes_an_old_one_away(tmp_path, monkeypatch):
     monkeypatch.delenv("DRILL_CONTENT_PACKS", raising=False)
-    monkeypatch.setattr(bank_module, "DECK_FILE", tmp_path / "no-deck.html")
+    monkeypatch.setattr(deck_file, "DECK_FILE", tmp_path / "no-deck.html")
     out = tmp_path / "out"
     out.mkdir()
     (out / "deck.html").write_text("left by an earlier build", encoding="utf-8")
@@ -98,7 +98,8 @@ def test_a_pack_build_writes_that_packs_own_deck_by_the_servers_rule(tmp_path, m
     build.write(out, packs=[pack])
     assert "our words" in (out / "deck.html").read_text(encoding="utf-8")
     source = (ROOT / "src" / "drill" / "content" / "build.py").read_text(encoding="utf-8")
-    assert "from drill.server.bank import read_deck" in source, "one rule for which deck wins: the server's"
+    assert "deck_file.read_deck(list(packs))" in source, "one rule for which deck wins, shared with the server"
+    assert "drill.server.bank" not in source.replace(":func:`drill.server.bank", ""), "the build must not import the bank: the bank imports the build"
     assert "page, _ = write(out, data, args.pack)" in source, "the build's own --pack folders, nothing from the environment"
 
 

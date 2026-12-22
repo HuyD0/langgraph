@@ -10,47 +10,29 @@ import copy
 import html
 import logging
 import re
-from collections.abc import Iterable
 from pathlib import Path
 
-from drill.content import build_data, render_page
+from drill.content import build_data, deck_file, render_page
 from drill.content.build import blueprint_source, story_sources
 
 log = logging.getLogger("drill.server")
 
-# The platform deck, built by deck/build.mjs (deck/README.md) and committed. A work copy's overlay
-# may hold its own, with its own words, at <pack folder>/deck/deck.html (docs/PORTING.md).
-DECK_FILE = Path(__file__).resolve().parents[1] / "content" / "deck.html"
+# The platform deck: the committed file and the rule for which deck wins live in
+# drill.content.deck_file, which the page's build uses too. DECK_FILE is named here as well, so the
+# server has one place to point it somewhere else.
+DECK_FILE = deck_file.DECK_FILE
 
 
-def read_deck(folders: Iterable[Path] | None = None) -> str | None:
-    """The first usable deck file, overlay first (see :attr:`Bank.deck`), or ``None``.
-
-    ``folders`` are the content pack folders to look in first. Left out, they are the server's own
-    (``DRILL_CONTENT_PACKS``). The page's build (:func:`drill.content.build.deck_page`) names its own
-    instead, the ``--pack`` folders and nothing from the environment, so a public build writes the
-    committed deck only; the rule for which file wins stays this one."""
+def read_deck() -> str | None:
+    """The deck the server sends: a pack's own first (``DRILL_CONTENT_PACKS``), else the committed one."""
     from drill.content.packs import pack_dirs
 
     try:
-        paths = [Path(d) / "deck" / "deck.html" for d in (pack_dirs() if folders is None else folders)]
+        folders = pack_dirs()
     except OSError as e:  # a pack folder that can't be looked at: the public deck still can
         log.warning("the content pack folders can't be looked at for a deck (%s)", e)
-        paths = []
-    for path in paths + [DECK_FILE]:
-        try:
-            if not path.is_file():
-                continue
-            text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError) as e:  # is_file() raises too when a parent can't be searched
-            log.warning("the platform deck at %s can't be read (%s); skipping it", path, e)
-            continue
-        if not text.strip():
-            log.warning("the platform deck at %s is empty; skipping it", path)
-            continue
-        return text
-    log.info("no usable platform deck (looked for %s); serving none", DECK_FILE)
-    return None
+        folders = []
+    return deck_file.read_deck(folders, DECK_FILE)
 
 
 # More decks beside the platform deck (deck/README.md, "More decks"): each is built by

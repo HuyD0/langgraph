@@ -80,15 +80,14 @@ def deck_page(packs: Iterable[Path] = ()) -> str | None:
     environment, so ``DRILL_CONTENT_PACKS`` can't put a pack's own deck into the public output. With
     some, a pack's ``deck/deck.html`` wins, as it does on the server.
 
-    Both halves are the server's own: which file wins is :func:`drill.server.bank.read_deck`, and the
+    Both halves are the server's own: which file wins is :func:`drill.content.deck_file.read_deck`, and the
     wrapper (doctype, viewport, the course's styles, art and return link) is
     :func:`drill.server.wrapper.whole_page`. So the file to publish can't drift from the served one.
     """
-    # Here, not at the top: drill.server.bank imports this module.
-    from drill.server.bank import read_deck
-    from drill.server.wrapper import whole_page
+    from drill.content import deck_file
+    from drill.server.wrapper import whole_page  # imports nothing of ours, so no import loop
 
-    deck = read_deck(list(packs))
+    deck = deck_file.read_deck(list(packs))
     return None if deck is None else whole_page(deck)
 
 
