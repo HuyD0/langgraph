@@ -42,9 +42,9 @@ console.log(JSON.stringify({
 
 
 def merge_function() -> str:
-    """mergeProgress, and mergeBoard (page/board.js), which it calls for the leaderboard's counts."""
-    found = [re.search(rf"^function {name}\(.*?^}}\n", page_source(), re.S | re.M) for name in ("mergeProgress", "mergeBoard")]
-    assert all(found), "page.html no longer has mergeProgress() or mergeBoard()"
+    """The progress merger and its helpers for board counts and practice examples."""
+    found = [re.search(rf"^function {name}\(.*?^}}\n", page_source(), re.S | re.M) for name in ("mergeProgress", "mergeBoard", "practiceIds")]
+    assert all(found), "page.html is missing a progress merge function"
     return "".join(m.group(0) for m in found)
 
 

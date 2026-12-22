@@ -4,6 +4,11 @@ The iPhone app runs the [public course](../docs/PAGE.md) inside a SwiftUI app us
 The lessons, Check and Practice questions, Python exercises, 3D platform deck, blueprint and films live in the
 app bundle. The reading and exercise screens come from the same source as the web app.
 
+The project workspace runs the same Python checks offline. It stores drafts on this
+device. The optional project coach receives the linked lesson ID through the same
+trusted-tap bridge as a lesson. Copying the final notebook text leaves execution
+to the learner in a separate environment.
+
 ## Run it on a Mac
 
 Install Xcode, XcodeGen, uv, Node and npm. The offline app supports iOS 17 and later. The optional coach build requires Xcode 27 and iOS 27. A virtual iPhone needs an
@@ -126,7 +131,8 @@ install command again when the profile expires.
 ## Verify the build
 
 Run Product → Test in Xcode on an iPhone simulator. The UI tests use a fresh, separate
-WebKit store on each run. They exercise the first lesson, the clue, a relaunch, alternating
+WebKit store on each run. They cover practice through Notebook and Python, a release or cutoff decision into a full
+lesson, the first lesson, the clue, a relaunch, alternating
 paths, Search, Light, the map swipe, the Japan tour, the guided practice ticket and a
 round trip through the bundled platform deck. The path picker test checks cancellation,
 switching tracks and resuming the saved Check step. The optional coach test verifies that the

@@ -1,8 +1,38 @@
 # Daily Drill journey review
 
-The first task for a new learner is to pick a path and finish one short lesson. For someone
-returning, it is to find the lesson they were working on. This review follows both journeys,
-including mistakes, interruptions and a switch between paths.
+## From quick practice to a working project
+
+[Explore projects](screens/project-list-desktop-dusk.webp) is optional. Seven tasks
+cover different goals without assigning a permanent level. A [first decision](screens/project-goal-phone-dusk.webp)
+has a source, one question and a clue. Developers can use the [editor](screens/project-train-desktop-light.webp)
+to test their own functions and carry them forward. Returning from a related lesson
+restores the same project step. The [handoff](screens/project-finish-desktop-dusk.webp)
+distinguishes local checks from evidence a learner must gather in their workspace.
+
+In a usability session, ask a new learner to explain why a reply is wrong, switch to
+a second project and return. Ask a developer to change the training batch, find a failed
+case and explain the difference between passing tests and meeting a rollout requirement.
+Check whether they can identify which services a notebook will actually call.
+
+## Start with one task
+
+The [first screen](screens/quick-phone-dusk.webp) asks the learner to compare a sample reply
+with a note. They can also try a template or compare idle timers. Developers can open
+[Theory & code](screens/quick-code-desktop-light.webp) immediately. Every example leads to
+an [independent decision](screens/quick-release-desktop-dusk.webp) and an existing lesson.
+When a lesson is underway, [Resume](screens/resume-phone-dusk.webp) takes priority.
+
+The design review with Gemini used the curriculum inventory and a walkthrough of the
+interactions. It raised two risks. A correct click can hide weak reasoning, and a list of
+specialties can overwhelm someone who came to try one thing. Ask for a decision with
+evidence before showing the worked answer. Keep classical ML, MLOps, LLMOps, AI apps
+and platform work behind [Browse tasks](screens/quick-pick-phone-dusk.webp).
+The six phases remain available as context. Full lessons retain their original order.
+
+A useful learner test is to give a developer a different release report after the exercise.
+Can they identify a regression, cite the failing row and propose the next check without
+a hint? A sample decision is self-review. Independent engineering ability also requires
+building, deploying and monitoring a project with unfamiliar data.
 
 I inspected the existing screen gallery and walked the app with fresh and saved progress.
 These are findings from the interface and implementation. There are no measured retention
@@ -200,17 +230,17 @@ always identify the next step and the outcome from words, without interpreting t
 
 ## How to check the changes
 
-The [gallery](screens/README.md) covers 84 views. The capture script checks page width
+The [gallery](screens/README.md) includes practice, the full course and the platform deck. The capture script checks page width
 on each capture. Home has all four combinations of 375 × 812 and 1366 × 860 in Dusk and
 Light. The remaining pictures sample individual steps, controls and long lists.
 `tests/test_journey.py` exercises routing, clues and Search with the page's own functions.
 `tests/test_ios.py` checks the bundle and `ios/DailyDrillUITests` exercises the iPhone journey.
 
-Seven UI tests passed on a simulated iPhone 18 Pro with iOS 27.3. The first started on Both,
-requested a clue, relaunched the app, resumed at Check and finished the first lesson. Keep
-going opened the platform lesson. The second switched to Light and opened and closed Search
-from Learn. The third opened the bundled platform deck, completed the four decisions, entered the walkthrough and returned to the lesson preview. The fourth opened Map, swiped to Tokyo and returned to the path chooser. The fifth turned the shrine gates and visited Akihabara. The sixth checked the optional coach, the warning about possible credentials and the simulator fallback. The seventh cancelled a path change, switched to Platform, changed back and resumed at Check. The status bar and home indicator now follow the selected look. These checks
-used separate local storage and left the physical phones alone.
+The local iOS 27.3 Simulator run covered eight journeys with separate WebKit stores.
+They include Quick practice through Notebook and Python, an independent decision through
+a full lesson, finishing and resuming a lesson, switching paths, the map swipe, the Japan
+tour, the platform deck round trip and Search in Light. The optional native coach test
+needs a coach-enabled build and was outside this run.
 
 The remaining questions need people using the app. Watch a new learner discover text selection,
 find a saved sentence and decide when to stop. Test the long code editor with a physical

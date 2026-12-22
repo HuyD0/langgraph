@@ -28,6 +28,47 @@ add a screen, add a line to `SHOTS` in `scripts/screenshots.mjs` and a section h
 
 ---
 
+## Projects
+
+Choose a goal, solve one problem per phase and take the tested Python into a notebook.
+`page/project.js` owns the view and device-local drafts. `page/projects.js` supplies the tasks,
+`page/project-lab.js` builds the notebook text and `page/project.css` lays out the workspace.
+
+| Phone | Desktop |
+|---|---|
+| ![Pick a project in Light](project-list-phone-light.webp) | ![Project goals in Dusk](project-list-desktop-dusk.webp) |
+| ![First step in Dusk](project-goal-phone-dusk.webp) | ![Choose a search source in Dusk](project-search-desktop-dusk.webp) |
+| ![Combined tests in Light](project-code-phone-light.webp) | ![Train a classifier in Light](project-train-desktop-light.webp) |
+
+![Notebook handoff in Dusk](project-finish-desktop-dusk.webp)
+
+## First visit and quick practice
+
+A new learner can fix one fact before picking a path. **Theory & code** opens the same
+problem in Python. **On the job** gives one decision with evidence. **Browse tasks** opens
+the other examples on demand. The map and the daily path stay available throughout.
+
+| Phone, Dusk | Phone, Light |
+|---|---|
+| ![First practice in Dusk](quick-phone-dusk.webp) | ![First practice in Light](quick-phone-light.webp) |
+| ![A corrected fact](quick-reply-phone-dusk.webp) | ![The shorter timer](quick-timer-phone-light.webp) |
+| ![Passed Python tests](quick-code-phone-dusk.webp) | ![A spam filter cutoff](quick-cutoff-phone-light.webp) |
+
+![Browse work tasks on a phone](quick-pick-phone-dusk.webp)
+![Practice notes in Dusk](quick-notes-phone-dusk.webp)
+
+| Desktop, Dusk | Desktop, Light |
+|---|---|
+| ![First practice in Dusk](quick-desktop-dusk.webp) | ![First practice in Light](quick-desktop-light.webp) |
+| ![Build an invitation](quick-invite-desktop-dusk.webp) | ![A failing Python test](quick-code-desktop-light.webp) |
+
+![Review the release evidence on desktop in Dusk](quick-release-desktop-dusk.webp)
+
+**What draws it.** `renderQuick()` in `page/quick.js` owns the examples and Notebook entries.
+`page/quick-code.js` holds the Python exercises. `page/jobs.js` renders each decision and its
+related lessons. Keep only one question visible. The city illustration and station seals use
+`page/quick.css`. Check the content at phone width with the clue open.
+
 ## Home: today and the path
 
 | Phone, Dusk | Phone, Light |
@@ -50,8 +91,8 @@ add a screen, add a line to `SHOTS` in `scripts/screenshots.mjs` and a section h
 lesson, its four steps and the time to allow. One button starts the lesson. On later visits the
 button names the saved step. Selecting the path above the title opens the same three choices,
 with a check on the current one. The skyline changes to dawn when the day's lesson is finished.
-On desktop the lesson sits beside **Browse lessons**. Switching the map leaves the daily
-choice alone. A first visit shows a preview until the learner chooses a path. Where available,
+When resuming a lesson, **Browse lessons** opens the map. The map sits beside the lesson on
+desktop. Switching the map leaves the daily choice alone. A preview appears before path selection. Where available,
 the Platform deck stays in the desktop header or on a card beneath the lesson on mobile.
 
 **What draws it.** `renderHome()` in `home: the learning path` calls `todayLesson()` and

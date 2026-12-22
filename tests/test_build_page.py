@@ -49,7 +49,7 @@ def test_the_real_content_round_trips_through_the_page(data):
 
 def test_single_file_page_embeds_the_art_once_without_requiring_an_image_route(data):
     html = build_page(data)
-    for name in ("skyline", "dawn", "portraits", "book", "emblems", "districts", "crossings", "platform", "atlas", "station", "arrivals"):
+    for name in ("skyline", "dawn", "portraits", "book", "emblems", "districts", "crossings", "platform", "atlas", "station", "arrivals", "sapporo-window", "station-seals"):
         image = (PAGE_PARTS / f"{name}.webp").read_bytes()
         assert image.startswith(b"RIFF") and image[8:12] == b"WEBP"
         assert html.count("data:image/webp;base64," + base64.b64encode(image).decode("ascii")) == 1

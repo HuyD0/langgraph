@@ -172,7 +172,7 @@ NOTES = {
         view='The graduation pack is a governance record: an owner, evidence and monitoring, agreed before it goes live.',
         tip='Keep each pack with the version it approved, so you can always show why it shipped.'),
     'promote_model': trust(
-        'accountable', phrase='stores every trained version with its metrics', rmf='Govern 1.6', tevv=True,
+        'accountable', phrase='keeps the versions you register', rmf='Govern 1.6', tevv=True,
         view='NIST asks for an inventory of your AI systems. A registry, with each version and its evidence, is that inventory.',
         tip='Register agents and prompts too, not just models, with the evaluation run that approved each version.'),
     'route_request': trust(

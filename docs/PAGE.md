@@ -12,6 +12,32 @@ artifact's `sample` and `db` capabilities, and saving the shared result's pictur
 plain download link instead.
 The switch is `claudeBackend()` / `localBackend()` at the bottom of `page.html`.
 
+## Projects
+
+**Explore projects** is available from quick practice and the daily path. Choose a task
+and move through Frame, Design, Build, Evaluate, Ship and Monitor. Each step has one
+decision or a Python test. **Clue** comes before the answer. A project can link to
+a full lesson and back. Related lessons group the existing modules by goal.
+
+| Goal | What the learner tests |
+|---|---|
+| Check an AI answer | Compare claims with a source and read an MLflow run |
+| Build a Q&A app | Retrieve a policy, handle a missing source and compare two search services |
+| Train a spam filter | Learn a cutoff, predict on held-out data and compare the two errors |
+| Release a trained model | Check eligibility and plan a reversible traffic split |
+| Improve a live AI app | Find the first failure in a trace and write a custom time scorer |
+| Build a support agent | Restrict tool access and check refusals |
+| Change a SQL warehouse | Test an environment rule, inspect a plan and verify the target |
+
+Practice uses sample data. The notebook at the end includes the learner’s tested functions
+and assertions. Review it before running it in a development workspace. The six AI projects
+use MLflow 3. The platform exercise stays local. [Integration notes and sources](research/PROJECT_LABS.md)
+cover the optional services, permissions and costs. No live calls are required for credit.
+
+Projects save completed steps and Python drafts in local storage on this device only.
+Use sample data on a shared device and clear a project with **Start this project over**.
+The daily path, streak, lesson scores and account sync are independent.
+
 ## Where things are
 
 Everything is in the package, under `src/drill/content/`:
@@ -278,7 +304,11 @@ build refuses both).
 
 ## What you practise: AI, the platform, or both
 
-On a first visit, **Choose your daily path** offers AI engineering, The platform and Both.
+On a first visit, **Quick practice** opens one short example. **Theory & code** adds a
+Python exercise. **On the job** offers a decision based on sample evidence. The answers
+stay in memory. Only the ids of completed examples and passed Python exercises appear
+in saved progress. They are separate from lessons and daily counts.
+**Choose a daily path** opens the course with AI engineering, The platform and Both.
 The choice is saved with progress as `progress.focus`. On Home, select the path name
 above the lesson title to switch or use the Notebook. The current choice has a check.
 Closing the picker keeps that choice. Browsing the underlined map tabs changes only the view.

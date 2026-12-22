@@ -67,17 +67,17 @@
 .track .path-edit { color: var(--track-ink); }
 .path-edit:hover { text-decoration: underline; }
 .path-edit:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
-html:has(#pathPicker[open]) { overflow: hidden; }
-#pathPicker {
+html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
+:is(#pathPicker, #jobPicker) {
   width: min(510px,calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 64px);
   border: 1px solid var(--card-line); border-radius: 18px; padding: 18px; margin: auto;
   background: var(--surface); color: var(--fg); box-shadow: var(--pop-shadow); overscroll-behavior: contain;
 }
-#pathPicker[open] { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
-#pathPicker::backdrop { background: color-mix(in srgb,var(--sky) 77%,transparent); backdrop-filter: blur(10px); }
+:is(#pathPicker, #jobPicker)[open] { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+:is(#pathPicker, #jobPicker)::backdrop { background: color-mix(in srgb,var(--sky) 77%,transparent); backdrop-filter: blur(10px); }
 .pick-head .btn { min-width: 44px; min-height: 44px; justify-content: center; }
 .pick-head h2 { margin: 0; font: 800 22px/1.2 var(--display); }
-#pathPicker .meta { margin: 0; }
+:is(#pathPicker, #jobPicker) .meta { margin: 0; }
 .fcard[aria-current=true] { border-color: var(--route); }
 .fcard { position: relative; overflow: hidden; isolation: isolate; }
 .fcard .arrival {
