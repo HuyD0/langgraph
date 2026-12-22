@@ -358,7 +358,7 @@ pre.code.aligned.more, .dtwrap.more { -webkit-mask-image: linear-gradient(90deg,
 /* A picked option is drawn a little heavier than a plain one (the padding gives the half pixel back). The right
    one glows in its own colour, and once it is found the other options in Check step back. */
 .opt.right, .opt.wrong { border-width: 1.5px; padding: 11.5px; }
-.opt.right { box-shadow: var(--aside-shadow), 0 0 20px color-mix(in srgb, var(--pass) 28%, transparent); }
+.opt.right { box-shadow: 0 0 20px color-mix(in srgb, var(--pass) 28%, transparent); }  /* alone: a list with --aside-shadow is dropped where that token is none (Light) */
 #paneText > .opts:has(.opt.right) .opt:not(.right) { opacity: .45; }
 .verdict { border-radius: 10px; padding: 12px 14px; }
 .verdict.ok { background: var(--pass-bg); }
@@ -2680,7 +2680,7 @@ function show(view) {
   $("backPath").setAttribute("aria-label",projectReturn ? "Back to project" : "Back to the path");
   $("mapJump").hidden = view !== "home";
   $("lesson").hidden = view !== "lesson";
-  if (view !== "lesson") $("lessonLine").hidden = true;  // the line under the top bar belongs to an open lesson; setStep shows it
+  $("lessonLine").hidden = view !== "lesson" || !cur || cur.kind !== "lesson";  // the line under the top bar belongs to an open lesson, and comes back when search or the notebook closes
   if (view !== "lesson") machineStop();  // the machine's replay belongs to the open lesson; stop its timer with it
   if (view !== "lesson" && M.mode === "demo") machineDemoEnd("Watch what should happen");  // a stopped demo never reaches its end, so end it here
   $("done").hidden = view !== "done";

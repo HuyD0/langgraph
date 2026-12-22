@@ -32,8 +32,9 @@ server starts it does the work once for each page: it works out the page's ETag 
 names this exact text) and makes one gzip copy (gzip is the usual way to shrink text before
 sending it). A browser that already holds the page sends the tag back and gets a 304, which means
 "nothing changed, keep your copy", with no page attached. A browser that accepts gzip gets the
-small copy, and any other gets the page as it is. Every one of these answers carries
-`Vary: Accept-Encoding`, which tells any cache between the server and the browser that the answer
+small copy, and any other gets the page as it is. Each of these answers carries
+`Vary: Accept-Encoding` (on the page sent as it is, the server's gzip layer adds it, which it does
+for any page of 1,000 bytes or more, and every real page is far larger), which tells any cache between the server and the browser that the answer
 depends on what the browser said it accepts. A stronger way to shrink the page (zstd or Brotli)
 is not offered: it would make the first download about a quarter smaller (measured: 1.86 MB with
 gzip, 1.40 MB with zstd), but it needs a package this project does not list as its own, so it

@@ -145,7 +145,7 @@ Inside a lesson, a 3px line on the lower edge of the top bar shows how much of t
 |---|---|---|
 | Ground | `bg`, `surface`, `sunk`, `code-bg`, `line`, `scrim` | The page, cards, recessed fills, code, borders, and the dim behind a drawer or sheet |
 | Text | `fg`, `muted` | Reading text, secondary text |
-| Accent | `accent`, `accent-ink`, `accent-soft` | The next action, focus rings, the current step |
+| Accent | `accent`, `accent-ink`, `accent-soft` | The next action, focus rings, the current step, and a faint line under key terms in Learn |
 | Verdicts | `pass`/`pass-bg`, `fail`/`fail-bg`, `hint`/`hint-bg` | Strong colour for text and icons, `-bg` twin for the fill behind |
 | Art backdrop | `sky`, `sky-title`, `sky-text`, `sky-rim`, `sky-dawn` | The dark area under live text and the cool night and warm dawn edges in both looks |
 | Map scenes | `tour-ink`, `tour-shadow`, `tour-stone`, `tour-slate`, `tour-roof`, `tour-steel`, `tour-gold`, `tour-lamp`, `tour-lacquer`, `tour-scarlet`, `tour-flare`, `tour-water`, `tour-teal`, `tour-violet`, `city-orchid` | The small landmarks drawn in the night scenes on the map, and (`city-orchid`) the pink core of the light that drifts over the shrine and harbour scenes. The same in every look, because the scenes are always night |
@@ -307,8 +307,8 @@ follows the token in every look. One thing to check first: a box can give a toke
 the box. Mix from a token the box leaves alone when the colour must stay the same; a test lists
 the tokens a box may change. `tests/test_page_upkeep.py` fails on a new written-out colour. It
 keeps a short list of the ones that stay, each with its reason: plain black shadows, the pale tip
-of the Dusk ember, and the review field's glow, which is dark in every look and has no theme of
-its own. The list can only get shorter. Black and white as `#000` and `#fff` are allowed for masks
+of the Dusk ember, the machine's function box in Dusk, and the review field's glow and unlit dots;
+the review field is dark in every look and has no theme of its own. The list can only get shorter. Black and white as `#000` and `#fff` are allowed for masks
 and inside the motion effects.
 
 **A timing that matches a motion token uses the token.** If a transition or animation lasts exactly

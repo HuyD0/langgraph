@@ -770,7 +770,6 @@ They decorate what already happened and never change a lesson's order, wording o
 | 11 | Energy flow | A row travels into the machine's function box | with each row | `machineRender` (`.mtok.fly`) |
 | 12 | Unveil | A hint opens | about 1 s | `hint` → `fxOn(note, "unveil")` |
 | 13 | Room | You change phase on Home: the tab slides over, the page's words follow it, rings ripple from the title shape and a red-black spark runs along the top edge. Once per visit, the path's line first fills to where you are | 0.3 s (about 1 s the first time) | phase tab click → `phaseFx` → `fxMove` + `fxOn(book, "room", …, shape)` |
-
 | 14 | Done tick | The done screen opens: the tick writes itself, a ring draws round it, then one ring pulses out. The score's pills arrive one after another, and the sticker lands | about 1.1 s | `showDone` (`.donecheck`, `.dring`), `resultPills` (`.respills`), `.newstk svg` |
 | 15 | Placed word | You pick the right word in Explain: it settles into its gap with a small bounce (the spark still plays on it) | 0.16 s | `clozePick` → `fxMove` |
 | 16 | Clue | You ask for a clue in Check, Practice or Explain: it slides down into place under the verdict | 0.26 s | `revealFeedback(pane, true)` → `clueIn` → `fxMove` |

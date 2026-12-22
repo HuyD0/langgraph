@@ -73,7 +73,7 @@ def test_a_line_under_the_top_bar_shows_how_far_through_the_lesson_you_are():
     assert 'line.hidden = cur.kind !== "lesson";' in step, "a classic practice problem has no four steps, so no line"
     assert 'line.classList.toggle("track", !!trackOf[cur.id]); line.style.setProperty("--at", lessonLine(Math.max(i, s.step), s.done));' in step, \
         "going Back does not shorten the line"
-    assert 'if (view !== "lesson") $("lessonLine").hidden = true;' in cut(page, "function show(view) {", "function goHome(")
+    assert '$("lessonLine").hidden = view !== "lesson" || !cur || cur.kind !== "lesson";' in cut(page, "function show(view) {", "function goHome(")
     css = [l for l in page.splitlines() if l.startswith(".lessonline")]
     assert len(css) == 4 and not any(LITERAL_COLOUR.search(l) for l in css)
     assert "height: 3px" in css[0] and "top: 100%" in css[0], "3px, on the bar's lower edge: nothing in the bar moves or shrinks"
