@@ -112,6 +112,16 @@ def test_requirements_check_names_a_package_that_came_in_through_another_and_a_c
     assert cloud.REQUIREMENTS_FIX in output
 
 
+def test_requirements_check_reports_a_line_that_starts_with_two_dashes(monkeypatch, tmp_path):
+    """An option line added by hand (it starts with `--`) is a difference too; with a `-` in front it looks
+    like the header of a diff, so a check that drops header lines would pass while the file differs."""
+    result = _run_requirements_check(monkeypatch, tmp_path, "--index-url https://example.test/simple\na==1\n-e .\n", "a==1\n-e .\n")
+    assert result.exit_code == 1, result.output
+    assert "---index-url https://example.test/simple" in " ".join(result.output.split())
+    monkeypatch.setattr(cloud, "requirements_text", lambda *, frozen=False: "++odd\na==1\n-e .\n")
+    assert cloud.requirements_drift() == ["---index-url https://example.test/simple", "+++odd"]
+
+
 def test_requirements_check_reads_the_lock_file_frozen(monkeypatch):
     """--frozen is what stops the check from rewriting uv.lock or going online; plain writing leaves it out."""
     import subprocess

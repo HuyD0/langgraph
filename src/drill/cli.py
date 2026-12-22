@@ -1709,7 +1709,7 @@ def cloud_requirements_cmd(
             return
         console.print("requirements.txt does not match uv.lock (- is in the file, + is what uv.lock says):")
         for line in drift:
-            console.print(f"  {line}", markup=False, highlight=False)
+            console.print(f"  {line}", markup=False, highlight=False, soft_wrap=True)
         console.print(f"Fix it with: {cloud.REQUIREMENTS_FIX}", markup=False)
         raise typer.Exit(1)
     path = _cloud(cloud.requirements)

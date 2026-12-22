@@ -233,8 +233,14 @@ def requirements_drift() -> list[str]:
     path = PROJECT_ROOT / "requirements.txt"
     have = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
     want = requirements_text(frozen=True).splitlines()
-    return [line for line in difflib.unified_diff(have, want, "requirements.txt", "uv.lock", lineterm="", n=0)
-            if not line.startswith(("---", "+++", "@@"))]
+    # Not difflib.unified_diff with its "---"/"+++" header lines filtered out: a line of the file that itself
+    # starts with "--" (an option such as --index-url, added by hand) would then look like a header and be
+    # dropped, and the check would pass while the file differs.
+    drift: list[str] = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, have, want, autojunk=False).get_opcodes():
+        if tag != "equal":
+            drift += [f"-{line}" for line in have[i1:i2]] + [f"+{line}" for line in want[j1:j2]]
+    return drift
 
 
 def stamp_version() -> str:
