@@ -393,6 +393,7 @@ def test_the_observer_takes_only_the_servers_own_retrieval_record():
     assert (record["started_ns"], record["ended_ns"]) == (12, 0), "times are whole numbers or nothing"
 
 
+@pytest.mark.mlflow
 def test_a_forged_retrieval_record_neither_stops_tracing_nor_adds_a_span(store, bank, tmp_path, monkeypatch):
     import mlflow
 
@@ -484,6 +485,7 @@ def test_drill_mcp_starts_the_retriever_when_it_launches(monkeypatch):
     assert order == ["retriever", "stdio"], "the vectors are read before the first ask_tutor, not during it"
 
 
+@pytest.mark.mlflow
 def test_the_trace_has_a_retriever_span(store, bank, tmp_path, monkeypatch):
     import mlflow
 

@@ -534,6 +534,7 @@ UI.init = function () {
     $("look").onclick = () => UI.toggleLook();
   }
   $("b-help").onclick = () => UI.toggleHelp();
+  if ($("shiftGuide")) D.desk.tools($("controls"));
   $("choice").addEventListener("click", (e) => {
     const p = e.target.closest("button[data-pick]");
     // (D112) a double tap never answers twice: the card scrolls when the clue comes (a short phone has
@@ -2015,7 +2016,7 @@ UI.openTermAt = function (word, from) {
   rowEl.classList.remove("lit");
   void rowEl.offsetWidth;
   rowEl.classList.add("lit");
-  if (typeof fillJump === "function") fillJump();
+  fillJump();
 };
 
 UI.toggleTerms = function () {
@@ -3340,9 +3341,11 @@ UI.show = function (sc, b, o) {
     // a move: the chip's room is there from the step's start, empty until the hold (nothing moves)
     choice.hidden = false;
     choice.dataset.kind = "doit";
+    const instruction=beat.doit.say || "Your move";
+    const action=$("shiftGuide") ? instruction.replace(/^Your move: /,"").replace(/^tap the line with /,"Check ").replace(/^tap the line that drifted/,"Find the changed line") : instruction;
     choice.innerHTML =
       '<div class="doit" data-state="wait">' +
-      '<button type="button" class="dz-say" data-doit="you">' + ICON.hand + "<span>" + rich(beat.doit.say || "Your move") + "</span></button>" +
+      '<button type="button" class="dz-say" data-doit="you">' + ICON.hand + "<span>" + rich(action) + "</span></button>" +
       '<button type="button" class="dz-skip" data-doit="auto">Play it for me</button>' +
       '<p class="dz-done" aria-live="polite"></p></div>';
     UI._chipState = "";
@@ -3471,6 +3474,7 @@ UI.showClue = function (sc, b, i, o) {
   // an encounter can also see the moment again, choices open; any question can be told the answer
   why.innerHTML = '<b>Not quite. A clue:</b> ' + rich(beat.predict.clue) + (beat.encounter ? ' <button type="button" class="retry" data-retry="1">See it again</button>' : "") + ' <button type="button" class="retry" data-show="1">Show the answer</button>';
   why.className = "why clue";
+  D.mentor.show(why,"clue");
   why.hidden = false;
   // (D111) the clue stands in the narration's place, never under it (a short phone showed the clue
   // behind the narration: it was passed unread, and the second tap gave the whole answer)
@@ -3502,6 +3506,14 @@ function settleWhy(choice, was, back) {
   const toEnd = () => { if (res && why && ol) (why.compareDocumentPosition(ol) & Node.DOCUMENT_POSITION_FOLLOWING ? ol : why).after(res); };
   toEnd();
   UI.fitChoice();
+  // In the station on phones the whole lesson scrolls together. Keep the
+  // choices anchored at the bottom and let the clue take space from the art.
+  if (ol && why && innerWidth <= 760 && document.body.classList.contains("station-lesson")) {
+    ol.before(why);
+    const mid=$("mid"), view=mid.getBoundingClientRect(), top=why.getBoundingClientRect().top;
+    mid.scrollTop += Math.min(top-view.top, Math.max(0,ol.getBoundingClientRect().bottom-view.bottom));
+    return;
+  }
   if (back || !ol || !why) return void bringChoice(why);
   if (!was.shown && why.previousElementSibling === ol && choice.scrollHeight > choice.clientHeight + 1) {
     ol.before(why);
@@ -3531,7 +3543,7 @@ function settleWhy(choice, was, back) {
 // is brought into view, moved no further than needed
 UI.fitChoice = function () {
   const choice = $("choice");
-  if (!choice || choice.hidden || choice.dataset.kind !== "predict") {
+  if (!choice || choice.hidden || choice.dataset.kind !== "predict" || (innerWidth <= 760 && document.body.classList.contains("station-lesson"))) {
     if (choice && choice.style.maxHeight) choice.style.maxHeight = "";
     if (choice && choice.dataset.more) choice.dataset.more = "";
     return;
@@ -3642,6 +3654,7 @@ UI.showPick = function (sc, b, i, o) {
   UI.setFace(i === beat.predict.answer ? "right" : "answer");
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
   why.className = "why " + (told ? "told" : i === beat.predict.answer ? "pass" : "fail");
+  D.mentor.show(why,!told && i === beat.predict.answer ? "pass":"clue");
   settleWhy(choice, was, !!(o && o.back));
 };
 
@@ -3773,7 +3786,9 @@ function buildCard() {
     const act = b.dataset.act;
     if (act === "practice") return void UI.openPracticeHome(b); // (D141) the return card's Keep practising
     // (D133) Start on the mission card begins the deck: a look-up that came here is over, its place saved again
-    if (act === "start") return void (D.lookup && D.lookup.end(), D.nav.next());
+    if (act === "basics") return void UI.openBasics();
+    if (act === "ticket") return void UI.openTicket();
+    if (act === "start") return void (D.lookup && D.lookup.end(), D.shift.open());
     if (act === "resume") return void D.nav.resume();
     // (D134) a chapter card's or the final card's way back, on a look-up
     if (act === "lookback") return void (D.lookup && D.lookup.back());
@@ -3839,6 +3854,17 @@ function cardHtml(c, sc, b) {
   };
   if (c.kind === "mission") {
     const resume = UI.resumeAt > 1;
+    // In the illustrated build, introduce the short simulation the Start button actually opens.
+    // A returning learner continues with the chapter and saved ticket from the course.
+    if (!resume && $("shiftRooms")) c = {
+      ...c, title: "After the last train",
+      rows: [
+        "The rail team finished its report 15 minutes ago. **Why are we still paying for the computer?**",
+        "Meet Azure Databricks. Test a timer, spot a risky change and verify the result.",
+      ],
+      lead: "**Later in the 3D walkthrough**", after: "",
+      how: "6 stops     ·     Simulated shift     ·     No coding needed",
+    };
     // (D124) the warm-up is one tap away, never under the card's fold: a quiet link under "Pick up"
     // opens it in the card's whole space, with Pick up still the one button and a way back
     const warm = resume && UI.checkForCard ? UI.checkForCard(c, sc, b).html : "";
@@ -3873,7 +3899,9 @@ function cardHtml(c, sc, b) {
       "</div>" +
       '<div class="cd-btns">' +
       // (D141) a learner who finished: Keep practising, next to Start from the beginning (one tap to Practice)
-      (resume ? pick + (warm ? '<button type="button" data-act="warm" class="cd-link">Try a warm-up question (optional)</button>' : "") + (finishedReturn() ? '<button type="button" data-act="practice" class="cd-keep">Keep practising</button>' : "") + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : btn("start", esc(plain(c.button || "Start")), true)) +
+      (resume ? pick + (warm ? '<button type="button" data-act="warm" class="cd-link">Try a warm-up question (optional)</button>' : "") + (finishedReturn() ? '<button type="button" data-act="practice" class="cd-keep">Keep practising</button>' : "") + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : $("shiftRooms")
+        ? btn("start", "3D walkthrough", true) + btn("basics", UI.basicsLabel(), false) + btn("ticket", UI.ticketLabel(), false)
+        : btn("start", esc(plain(c.button || "Start")), true)) +
       "</div>"
     );
   }
@@ -3918,9 +3946,9 @@ function cardHtml(c, sc, b) {
   if (c.kind === "chapter" && c.goal > 1 && UI.lookBackOpen && UI.lookBackOpen(sc, b)) {
     const was = c.goal - 1;
     return (
-      '<div class="cd-scroll is-look" data-moment="1">' +
-      '<p class="cd-head">' + ringGlyph(was) + '<i class="cd-tick">' + CHECK + "</i><span>CHAPTER " + was + " · LOOKING BACK</span></p>" +
-      (c.lookIntro ? '<p class="cd-youll cd-lookin">' + cardRich(c.lookIntro) + "</p>" : "") +
+      '<div class="cd-scroll is-look cd-review" data-moment="1">' +
+      '<p class="cd-head">' + ringGlyph(was) + '<i class="cd-tick">' + CHECK + "</i><span>Chapter " + was + " review</span></p>" +
+      (c.lookIntro && !$("shiftRooms") ? '<p class="cd-lookin">' + cardRich(c.lookIntro) + "</p>" : "") +
       (UI.checkForCard ? UI.checkForCard(c, sc, b).html : "") +
       "</div>" +
       // (on a look-up, the way back to the learner's place, as every chapter card has; no Go on: the question is the task)
@@ -3966,16 +3994,18 @@ function cardHtml(c, sc, b) {
   // the final card: (Version 8, D47) chapter 3's Check yourself and the final check first, in the
   // goals' rows' place; the rows, and the score under them, once the block is done or skipped
   const ck = UI.checkForCard ? UI.checkForCard(c, sc, b) : { html: "", gate: false, score: "", after: "" };
+  if (ck.gate) {
+    return '<div class="cd-scroll cd-review"><h2 class="cd-head"><span>Final review</span></h2>' + ck.html + "</div>";
+  }
   const deeper = gl && gl.optional && gl.optional.length ? gl.optional[0] : null;
   return (
     '<div class="cd-scroll">' +
     // (no header line by default: the title says it, and the top line names the stop)
     (c.header ? '<p class="cd-head">' + esc(plain(c.header)) + "</p>" : "") +
     '<h2 class="cd-title">' + cardRich(plain(c.title || "Mission complete.")) + "</h2>" +
-    (ck.gate ? ck.html : "") +
     // (Version 12 review) the score first, so a phone shows it without scrolling
-    (!ck.gate ? ck.score || "" : "") +
-    (!ck.gate && goals.length
+    (ck.score || "") +
+    (goals.length
       ? '<ol class="cd-goals done">' +
         // a phone shows each goal by its short name (its row opens the chapter); the lesson on a wide screen
         goals.map((g) => '<li><button type="button" data-act="goal" data-goal="' + g.n + '" aria-label="Review chapter ' + g.n + '"><i class="cd-tick">' + CHECK + "</i><span><b>" + rich(g.short) + '</b><span class="cd-learned"> · ' + rich(g.learned) + "</span></span></button></li>").join("") +
@@ -3984,23 +4014,23 @@ function cardHtml(c, sc, b) {
     // (D140) the last line says what comes next, your team's reference. (D141) Daily Drill's link, and the
     // quiet link into Training that ended this line, are rows of "Keep practising" now (Daily Drill's only
     // where its app answers beside the deck)
-    (!ck.gate && c.last ? '<p class="cd-last">' + cardRich(c.last) + ' <span class="cd-next">Next: ask your teammate for your team\'s reference, its own notes on these three repos.</span></p>' : "") +
+    (c.last ? '<p class="cd-last">' + cardRich(c.last) + ' <span class="cd-next">Next: ask your teammate for your team\'s reference, its own notes on these three repos.</span></p>' : "") +
     // (D130) Trace the change's line, past the final check: after the summary, which keeps its place
-    (!ck.gate ? ck.after || "" : "") +
+    (ck.after || "") +
     // (D141) Keep practising: Practice's items, each a 44px row with what it is for and its state
-    (!ck.gate ? keepPractisingHtml() : "") +
+    keepPractisingHtml() +
     "</div>" +
     // (D142) Keep practising, named where the card always shows it: under its scrolling part, a quiet line
     // that brings the block up (it was only reached by scrolling past the summary, so a phone never showed
     // it). Not a button that competes with the one primary; once the block's heading is in sight it gives
     // way, keeping its room, so the card never moves (keepJumpSync)
-    (!ck.gate && homeItems().length ? '<p class="cd-jump"><button type="button" data-act="keepjump" class="cd-jumpbtn"><span aria-hidden="true">↓</span> Keep practising: ways to try it yourself</button></p>' : "") +
+    (homeItems().length ? '<p class="cd-jump"><button type="button" data-act="keepjump" class="cd-jumpbtn"><span aria-hidden="true">↓</span> Keep practising: ways to try it yourself</button></p>' : "") +
     // (Version 12, D51 point 3) the way into Go deeper, optional: its line stands with the buttons,
     // never below the fold, and Go deeper › is Next
-    (!ck.gate && deeper ? '<p class="cd-deeper">' + cardRich(deeperLine(c, deeper)) + "</p>" : "") +
+    (deeper ? '<p class="cd-deeper">' + cardRich(deeperLine(c, deeper)) + "</p>" : "") +
     savePoint() +
     // (D141) Review a chapter is a row of Keep practising now: its list opens each stop as a look-up
-    '<div class="cd-btns">' + (ck.gate ? btn("skipcheck", "Skip to the summary", true) : deeper ? btn("next", "Go deeper ›", true) + btn("again", "Start again", false) : btn("again", "Start again", true)) + "</div>"
+    '<div class="cd-btns">' + (deeper ? btn("next", "Go deeper ›", true) + btn("again", "Start again", false) : btn("again", "Start again", true)) + "</div>"
   );
 }
 // (Version 8) draw the step's card again (a check was answered or skipped)
@@ -4025,7 +4055,8 @@ UI.refreshCard = function (sc, b) {
 };
 // (D182) a card's name for a screen reader: job.0's moment 1 is the last chapter's look-back
 function cardLabel(c, sc, b) {
-  if (c.kind === "chapter" && c.goal > 1 && UI.lookBackOpen && UI.lookBackOpen(sc, b)) return "Chapter " + (c.goal - 1) + ", looking back";
+  if (c.kind === "chapter" && c.goal > 1 && UI.lookBackOpen && UI.lookBackOpen(sc, b)) return "Chapter " + (c.goal - 1) + " review";
+  if (c.kind === "final" && UI.checkForCard && UI.checkForCard(c, sc, b).gate) return "Final review";
   return c.kind === "mission" ? "Your mission" : c.kind === "final" ? "Mission complete" : c.kind === "ticket" ? "A ticket of your own" : c.optional ? plain(c.title || "Optional") : "Chapter " + c.goal;
 }
 // showCard(card, scene, step): put the step's card up, or take the last one down. Leaving the
@@ -4064,7 +4095,7 @@ function showCard(c, sc, b, o) {
   }
   if (fly && fly.length) requestAnimationFrame(() => flyGoals(fly));
   if (!D.state.still) {
-    const first = el.querySelector(".cd-btns button.primary");
+    const first = el.querySelector(".cd-review .ck-q, .cd-btns button.primary");
     // (D104) never taken back from something in the card that got the keyboard meanwhile (a key
     // pressed before this frame: the check's first question)
     // (D130) nor from the Training panel, back over the card (Back to the check from a replay it asked for)
@@ -4305,6 +4336,7 @@ UI.frame = function () {
       done.innerHTML = st === "done-you" ? '<i class="dz-tick">' + CHECK + "</i><span>" + rich(String(b.doit.done || "").replace(/^✓\s*/, "")) + "</span>" : st === "done-auto" ? "<span>" + (sc.practice ? "Shown for you. " : "Played for you. ") + rich(String(b.doit.done || "").replace(/^✓\s*/, "")) + "</span>" : "";
       // (deck 7 round 2: a viewer who let it play is told what it found too: job.4 rests on job.3's "defaults to 1")
       done.classList.toggle("auto", st === "done-auto");
+      if(st==="done-you" && keyOf()!=="path.4") D.mentor.show(done,"pass");
     }
   }
   // (D155) the move's done line gives way to the narration opened over it: on a short phone the

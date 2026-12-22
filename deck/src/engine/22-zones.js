@@ -222,9 +222,9 @@ function unitUV(g, w, d) {
 
 // strengths (ROUND8-ZONES.md section 1), f = focus
 const patA = (f) => 0.1 + 0.2 * f;
-const edgeA = (f) => 0.45 + 0.55 * f;
+const edgeA = (f) => 0.13 + 0.28 * f;
 const markA = (f) => 0.55 + 0.45 * f;
-const poolA = (f) => 0.16 * f * U.clamp01((f - 0.5) / 0.2);
+const poolA = (f) => 0.046 * f * U.clamp01((f - 0.5) / 0.2);
 // heights of the line work above the surface it lies on (with polygonOffset as well)
 const E = { pattern: 0.006, edge: 0.009, pool: 0.012, mark: 0.015, motion: 0.018 };
 const turnTo = (a, b, k) => a + (((b - a + PI) % TAU + TAU) % TAU - PI) * k; // the short way round
@@ -309,7 +309,7 @@ D.parts.zone = function (kit, id, opts) {
     mesh.renderOrder = RO;
     inner.add(mesh);
     // c2: the same ground by daylight (the mood's lift), towards the zone's own edge colour
-    bodies.push({ m, c0: kit.color(c0), c1: kit.color(c1), c2: kit.color(mixHex(c1, def.edge, 0.62)) });
+    bodies.push({ m, c0: kit.color(c0), c1: kit.color(c1), c2: kit.color(mixHex(c1, def.edge, board ? 0.14 : 0.62)) });
     return mesh;
   };
   // an unlit, see-through layer in a zone colour; fn(f) is its strength
@@ -763,6 +763,7 @@ D.parts.zone = function (kit, id, opts) {
     label.zone = id;
   }
 
+  const buildings = board && D.stationBuildings(inner, id, w, d, top);
   const st = { p: 0, f: 0, s: null, phone: null, ea: 0, subOk: true };
   const setFlat = (m, a) => {
     m.opacity = a;
@@ -809,6 +810,10 @@ D.parts.zone = function (kit, id, opts) {
         hatchTex().repeat.setScalar(1 / ((isPhone ? 1.1 : 0.7) * SQ2));
         hatchFaceTex().repeat.setScalar(isPhone ? 0.62 : 1);
       } else if (id === "databricks") plusTex().repeat.setScalar(1 / (isPhone ? 2.4 : 1.5));
+      if (buildings) {
+        kit.fade(buildings, p);
+        buildings.material.color.setScalar(0.41 + 0.59 * f);
+      }
       // the ground
       const see = p < 0.995, lift = W.lift || 0;
       for (const b of bodies) {
@@ -822,7 +827,7 @@ D.parts.zone = function (kit, id, opts) {
         b.m.userData.baseDepthWrite = !see;
       }
       st.ea = edgeA(f);
-      for (const q of flats) setFlat(q.m, q.fn(f) * p);
+      for (const q of flats) setFlat(q.m, q.fn(f) * p * (board ? 0.55 : 1));
       for (const bay of bayList) {
         bay.k = 0;
         paintBay(bay);

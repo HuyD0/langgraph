@@ -23,6 +23,7 @@ sync:
     - notebooks/**
     - tests/**
     - docs/**
+    - ios/**
     - scripts/**
     - ai-starter/**
     - design-review/**

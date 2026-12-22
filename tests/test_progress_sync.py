@@ -183,6 +183,18 @@ def test_an_older_tab_never_takes_back_what_the_other_one_did():
     assert got["L"]["checks"]["at"] == 2 and got["L"]["step"] == 3 and got["M"]["step"] == 1
 
 
+def test_viewing_learn_survives_another_tab_saving_the_preview():
+    got = run("""
+      const doc = account(), a = tab(), b = tab();
+      await a.connectProgress(doc); await b.connectProgress(doc);
+      a.lp("L").opened = true; await a.saveProgress();
+      b.lp("L"); await b.saveProgress();
+      const c = tab(); c.lp("L"); await c.connectProgress(doc);
+      return [doc.now().lessons.L.opened, c.lp("L").opened, c.lp("L").step];
+    """)
+    assert got == [True, True, 0]
+
+
 def test_both_tabs_change_the_same_lesson():
     got = run("""
       const doc = account();

@@ -570,8 +570,8 @@ D.parts.unit = function (kit, o) {
   const UB = (o.look && o.look.body) || BODY, UP = (o.look && o.look.plinth) || PLINTH;
 
   const C = {
-    edge: mix(UB, "bone", 0.66), edgeP: mix(UP, "bone", 0.5),
-    slitOff: mix(UB, "bone", 0.16), slitOn: mix(UB, "bone", 0.7), slitHot: col("boneLight"),
+    edge: mix(UB, "bone", 0.24), edgeP: mix(UP, "bone", 0.18),
+    slitOff: mix(UB, "bone", 0.16), slitOn: col("#88d8df"), slitHot: col("boneLight"),
     ring: mix(UB, "bone", 0.72), ringOn: mix(UB, "bone", 0.9), dot: col("boneLight"),
     track: col("track"), write: col("write"), stem: mix(UB, "bone", 0.38), fail: col("fail"), warn: col("hint"),
   };
@@ -589,6 +589,7 @@ D.parts.unit = function (kit, o) {
     b.castShadow = b.receiveShadow = true;
     bodies.add(b);
   }
+  if (o.look) D.coolingPlant(bodies, N, units);
   g.add(bodies);
 
   // ---- its line work: one instanced mesh ----

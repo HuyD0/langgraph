@@ -1,15 +1,21 @@
 # Shortcuts for working on Daily Drill. Every line is one `uv run drill ...` command, so it behaves the
 # same from PowerShell, Windows Terminal, a Mac or Linux. No make? Type the command after the tab.
 
-.PHONY: help check test page map preview server setup deploy
+.PHONY: help check ui design test page map preview server setup deploy
 
 help:    ## list these shortcuts
 	@uv run python -c "import re; [print(f'  make {t:<8} {h}') for t, h in re.findall(r'^([a-z]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
 
-check:   ## build the page and run the fast tests: before every commit
+check:   ## build and check locally without MLflow or notebooks
 	uv run drill dev check
 
-test:    ## every test, the slow notebook ones too
+ui:      ## just the page, journey and iPhone bundle checks
+	uv run drill dev check --ui
+
+design:  ## compare the current UI against the reference screens locally
+	uv run python scripts/design_review.py
+
+test:    ## every test, including MLflow and notebooks
 	uv run drill dev check --all
 
 page:    ## build the page only, into dist/
@@ -18,6 +24,8 @@ page:    ## build the page only, into dist/
 map:     ## write docs/tutor/CURRICULUM_MAP.md for the tutor project
 	uv run drill tutor map
 
+preview: export DRILL_TRACING = 0
+preview: export DRILL_RETRIEVAL = off
 preview: export DRILL_PORT = 8788
 preview: export DRILL_DATABASE_URL = sqlite:///.drill/preview.db
 preview: ## the page at http://localhost:8788, with a throwaway database (restart after `make page`)

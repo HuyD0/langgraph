@@ -1,39 +1,10 @@
 // People and the creature (Round 8: design/ROUND8.md D12, D13 and D20; design/ROUND8-GROUNDED.md
 // sections 6, 7 and 9.4). The API for scene writers, with examples and rules: design/api/people.md.
 //
-// THE DEVELOPER is "you": a developer on the platform team, at a standing desk, at a screen. He
-// is drawn as THE SORCERER from the user's Daily Drill app, by the app's own code
-// (vendor/daily-drill/horizon.js, window.__DD.hzSorcerer, unchanged), as Round 7 drew him: the
-// white spiky hair, the blindfold, the dark robe with the blue outline, his blue glow, and behind
-// him the calm aura of Round 7 (the three rings round his head, the dashed halo, a few sparks).
-// What made him a fighter in action is left out: no orb, no beam, no strike, no swirl or dome of
-// the stronger stages, no unveiling. He faces the camera from behind his desk and does three
-// things, each one of the app's own arm drawings:
-//   typing    the app's third stage's arms: both hands down on the desk at the keyboard
-//   reading   the app's second stage's arms: his hands together under his chin, considering
-//   still     the app's first stage (Round 7's "calm"): a hand at the blindfold, the other at his
-//             side; one eye glows under the lifted band. The look the user knows
-//
-// Deck.parts.developer(kit, { height, label }) -> {
-//   group,               add to your scene; origin on the floor between his feet. A flat picture that
-//                        faces +Z: the camera stands on that side. Put him at a desk: desk.sit(dev)
-//                        (he stands behind it, facing the camera)
-//   pose(name, k, from), "typing" | "reading" | "still". k 0..1 (default 1) moves to it from
-//                        `from` (default: the pose last shown in full): only the arms change, the
-//                        aura stays. Call it every frame
-//   tap(s),              while the typing pose shows, a hand moves on the keys. s is the scene
-//                        state (s.t, s.reduced); under reduced motion, or with no s, it holds still
-//   fade(a),             0..1, the whole figure, his aura and his label (every frame, like kit.fade)
-//   label(a),            0..1, the page label over the aura ("you"); hidden until you call it
-//   setFacing(dir),      1 (default) or -1: the drawing mirrored. desk.sit(dev) sets it
-//   tag,                 that page label (kit.label2d); null with label: false
-//   H, top, standing,    the height asked for (2.6), the top of his hair (0.86 H: 2.24), true
-// }
-// height: the height asked for (default 2.6, the teammate's); he stands with his hair's top at
-// 0.86 of it, so at the desk his eyes are level with the top of the monitor and his hands come
-// down to the back of the desk. His aura reaches 1.05 H above the floor (2.73) and 0.36 H to
-// either side of him. label: the words of the page label (default "you"); false for none. The
-// label sits just over his hair, inside the top of his aura.
+// The developer is a 3D figure with a head pivot, articulated arms and three poses.
+// Deck.parts.developer(kit, {height, label}) returns a standing figure for desk.sit().
+// Call pose("still" | "reading" | "typing", blend, from), tap(state), fade(a) and
+// label(a) on each update. The portrait for inline hints remains an SVG.
 //
 // Deck.parts.developerMark(px) -> an inline picture (an <img>, as a string): the Sorcerer's portrait
 //   (the app's hzFace, blindfolded), for a person chip on a screen ("you"). px: its height (default 18).
@@ -181,148 +152,196 @@ Deck.parts.personSvg.MATE = MATE_INK;
 // ---------------------------------------------------------------------------
 // The developer: the Sorcerer (D20)
 // ---------------------------------------------------------------------------
-// Every line of him is the app's: hzSorcerer(x, ground, tx, ty, power, pose, unveiled) at the
-// origin. Its `power` picks the stage, and the stage picks the arms (horizon.js: under 1/3 the
-// first, under 2/3 the second, else the third); pose 5 is the app's quiet halo. Two pictures are
-// cut from its output, along the groups it draws:
-//   the aura    Round 7's: power 0.2, pose 5 (the rings round his head, the halo, the sparks),
-//               without its orb (h-orb) and its beam (h-beam)
-//   the body    the h-body group of the stage the pose names, in the hero group that gives it the
-//               app's blue glow: legs, robe, arms, collar, face, blindfold, hair, hands
-// Drawing units: y up from the floor between his feet (SVG y is down), his hair's top at 54.45.
-const SO_HAIR = 66.4 * 0.82; // the app draws him 66.4 tall at a scale of 0.82
-// x, y, w, h (SVG units): the aura (its outer ring is 20.3 round the head, its halo reaches 2.5
-// below the floor) with a little room for its glow; the floor at y = 0. Kept tight: the picture's
-// box is what the audit measures as the figure
-const SO_VB = [-22.5, -67.2, 45, 70.4];
-const SO_AURA = 0.2; // Round 7's calm: the aura as the user knows it
-const SO_POSE = { typing: 0.9, reading: 0.5, still: 0.2 }; // the power whose stage has the pose's arms
-const SO_TOP = 0.86; // his hair's top, as a share of the height asked for
-function soDraw(power) {
-  return window.__DD.hzSorcerer(0, 0, 40, -30, power, 5, false);
-}
-const SO_BODY_RE = /<g class="h-body">[\s\S]*?<\/g>/;
-// the aura: everything the app draws round him, minus his body, the orb and the beam
-function soAuraSvg() {
-  if (!window.__DD) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SO_VB.join(" ")}"></svg>`;
-  const s = soDraw(SO_AURA).replace(SO_BODY_RE, "").replace(/<circle class="h-orb[^>]*\/>/g, "").replace(/<path class="h-beam[^>]*\/>/g, "");
-  return ddSvg(s, SO_VB.join(" "));
-}
-// the body in one pose. lift: a hand raised a little off the keys (typing's second picture)
-function soBodySvg(pose, lift) {
-  if (!window.__DD) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${SO_VB.join(" ")}"></svg>`;
-  const s = soDraw(SO_POSE[pose]);
-  const hero = /^<g class="hero[^>]*>/.exec(s)[0];
-  let body = SO_BODY_RE.exec(s)[0];
-  if (lift) {
-    // the app's hands are the last two pictures in the body: lift the first (his left, on the
-    // viewer's right) off the keys by a unit
-    const hands = body.match(/<path class="skin"[^>]*\/>/g) || [];
-    if (hands.length >= 2) {
-      const h = hands[hands.length - 2];
-      body = body.replace(h, `<g transform="translate(0 -1.1)">${h}</g>`);
+// The guide stands at the origin facing +Z. Components use desk coordinates:
+// the key tops are at 1.15, the collar at 1.85. Each joint has its own pivot.
+Deck.parts.developer = function (kit, opts = {}) {
+  const V = THREE.Vector3, H = opts.height || 2.6, top = H * 1.06;
+  const g = new THREE.Group(), figure = new THREE.Group(), head = new THREE.Group();
+  g.userData.person = "you";
+  g.add(figure);
+  figure.scale.setScalar(H / 2.6);
+  const ink = 0x091024, navy = 0x222949, fold = 0x353c65, rim = 0x687eb0;
+  const skin = 0xffdcc5, shadow = 0xd18b84, silver = 0xdcedff, white = 0xffffff;
+  const body = Deck.miniature();
+  for (const side of [-1,1]) {
+    const x = side * 0.17;
+    body.loft([[0.08,0.095,0.105,x],[0.19,0.117,0.123,x],[0.26,0.105,0.115,x],
+      [0.5,0.123,0.129,x,0.025],[0.56,0.118,0.125,x,0.03],[0.61,0.14,0.148,x],
+      [1.13,0.15,0.155,x*0.75]],navy);
+    body.ball(x,0.095,0.05,0.123,0.092,0.207,ink);
+    body.ball(x,0.042,0.053,0.128,0.039,0.21,fold);
+    body.rod([x,0.14,0],[x,0.29,0],0.119,ink,0.112);
+    body.rod([x,0.28,0],[x,0.292,0],0.118,rim);
+  }
+  body.loft([[0.94,0.28,0.19],[1.04,0.305,0.196],[1.22,0.243,0.177],[1.29,0.265,0.19],
+    [1.38,0.25,0.183],[1.655,0.329,0.207],[1.718,0.308,0.179],[1.78,0.165,0.13]],navy,18);
+  body.rod([0,1.71,0],[0,2.06,0],0.126,shadow,0.115);
+  body.loft([[1.63,0.22,0.194],[1.75,0.255,0.217],[1.942,0.245,0.226]],fold,20,
+    (p,j,t) => { p.y -= j * Math.pow(Math.max(0,Math.cos(t)),4) * 0.068; });
+  body.loft([[1.912,0.247,0.226],[1.94,0.249,0.23],[1.94,0.208,0.19]],ink,20,
+    (p,j,t) => { p.y -= Math.pow(Math.max(0,Math.cos(t)),4) * 0.136; });
+  body.rod([-0.07,1.59,0.207],[0.16,1.81,0.18],0.015,ink);
+  body.rod([-0.07,1.59,0.207],[-0.07,1.19,0.18],0.008,rim);
+  body.ball(0.091,1.733,0.224,0.037,0.037,0.016,0xe6ba78);
+  body.ball(0.087,1.745,0.238,0.016,0.014,0.009,0xfff0c4);
+  body.mesh(figure,"High collar and uniform");
+  figure.add(head);
+
+  // Facial planes narrow at the jaw. The blindfold is a wrapped band lifted
+  // above one eye. Hair has three overlapping rows of individually swept locks.
+  const face = Deck.miniature();
+  face.loft([[-0.264,0.024,0.043,0,0.128],[-0.232,0.104,0.132,0,0.058],
+    [-0.148,0.207,0.194,0,0.035],[-0.035,0.252,0.231,0,0.01],
+    [0.087,0.248,0.223],[0.18,0.225,0.22],[0.25,0.12,0.12]],skin,24);
+  for (const sign of [-1,1]) {
+    face.ball(sign*0.233,-0.066,-0.017,0.048,0.081,0.042,skin);
+    face.ball(sign*0.257,-0.067,0.013,0.019,0.046,0.013,shadow);
+  }
+  face.rod([0,-0.05,0.23],[0,-0.108,0.259],0.013,skin,0.021);
+  face.rod([0.003,-0.115,0.254],[0.028,-0.116,0.241],0.006,shadow,0.002);
+  const smile = [[-0.076,-0.149,0.22],[-0.043,-0.169,0.224],[0.023,-0.169,0.228],[0.074,-0.15,0.22]];
+  smile.slice(1).forEach((point,i) => face.rod(smile[i],point,0.007,0x692e49,0.006));
+  face.ball(-0.008,-0.161,0.227,0.046,0.007,0.005,white,true);
+  const lift = (p,j,t) => { p.y += 0.115 * Math.sin(t) + 0.036 * Math.cos(t); };
+  face.loft([[-0.053,0.26,0.248],[-0.021,0.269,0.252],[0.05,0.271,0.253],[0.115,0.265,0.242]],ink,32,lift);
+  for (const y of [-0.049,0.024,0.078]) {
+    face.loft([[y,0.271,0.254],[y+0.009,0.269,0.256]],y<0?rim:fold,32,lift);
+  }
+  face.ball(0.117,-0.035,0.216,0.073,0.034,0.023,ink);
+  face.ball(0.118,-0.037,0.22,0.063,0.023,0.025,0xe9feff,true);
+  face.ball(0.111,-0.034,0.242,0.028,0.028,0.011,0x007dff,true);
+  face.ball(0.111,-0.034,0.249,0.018,0.019,0.008,0x34fcff,true);
+  face.ball(0.107,-0.03,0.256,0.008,0.009,0.005,white,true);
+  face.rod([0.05,-0.017,0.238],[0.19,0.012,0.195],0.007,ink,0.012);
+  face.mesh(head,"Face and lifted blindfold");
+  const hair = Deck.miniature();
+  hair.ball(0,0.183,-0.021,0.289,0.224,0.274,silver,false,18);
+  for (let j = 0; j < 3; j++) {
+    const count = [15,13,9][j];
+    for (let i = 0; i < count; i++) {
+      const t = (i+0.37*j)*2*Math.PI/count, x = Math.sin(t), z = Math.cos(t);
+      const r = [0.19,0.136,0.068][j], spread = [0.4,0.33,0.22][j] + 0.04*Math.sin(i*39);
+      const y = [0.059,0.17,0.26][j] + 0.06*z + 0.04*x;
+      const tip = y + [0.195,0.271,0.283][j] + 0.071*Math.cos(11*i+j);
+      hair.loft([[y,0.078,0.078,x*r,z*r],[y+0.115,0.103,0.092,x*(r+0.05),z*(r+0.055)],
+        [tip-0.075,0.045,0.042,x*spread*0.87+0.03,z*spread*0.91-0.026],
+        [tip,0,0,x*spread+0.046,z*spread-0.047]],j===0 ? 0xbed6fa : i%3===1 ? silver : white,6);
     }
   }
-  return ddSvg(hero + body + "</g>", SO_VB.join(" "));
-}
-
-Deck.parts.developer = function (kit, opts) {
-  opts = opts || {};
-  // He stands with his hair's top at 0.86 H: at the desk built for a person of H (its top 1.1, the
-  // monitor's face 1.26 to 2.21), his eyes are level with the top of the screen and his hands
-  // come down to the back of the desk, where the keyboard is. (0.86, not 1: a taller figure and
-  // aura went under a phone's screen in the builders' pictures)
-  const H = opts.height || 2.6, top = SO_TOP * H, u = top / SO_HAIR;
-  const g = new THREE.Group();
-  g.userData.person = "you";
-  // The page keeps its words off a figure, and the audit measures it (kit.figure). Both read how
-  // far a figure is faded in from its FIRST material, so that is a material of its own here: it
-  // carries fade()'s value and draws nothing (the pictures come and go with the pose).
-  const carrier = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ transparent: true }));
-  carrier.visible = false;
-  carrier.material.userData.baseOpacity = 1;
-  g.add(carrier);
-  if (kit.figure) kit.figure(g, "developer");
-  const fig = new THREE.Group(); // mirrored by setFacing
-  g.add(fig);
-  const place = (pl, z) => {
-    // the drawing's floor (y = 0, x = 0) sits on the group's origin
-    pl.position.set((SO_VB[0] + SO_VB[2] / 2) * u, -(SO_VB[1] + SO_VB[3]) * u, z);
-    fig.add(pl);
-    return pl;
-  };
-  const px = 640;
-  const aura = place(kit.svgPlane(soAuraSvg(), { height: SO_VB[3] * u, px }), -0.02);
-  aura.renderOrder = 2;
-  const planes = {};
-  for (const name of Object.keys(SO_POSE)) planes[name] = place(kit.svgPlane(soBodySvg(name), { height: SO_VB[3] * u, px }), 0);
-  planes.typing2 = place(kit.svgPlane(soBodySvg("typing", true), { height: SO_VB[3] * u, px }), 0);
-  let tag = null;
-  // over his hair, inside the top of his aura (above it, a phone's screen is often just there)
-  const tagAt = [0, top + 0.1, 0.02];
-  if (opts.label !== false) tag = kit.label2d(opts.label || "you", { parent: g, at: tagAt, size: 14, font: "body", color: "fg", bg: "plate", valign: "bottom" });
-  let alpha = 1, labelA = 0, settled = "still", to = "still", from = "still", mix = 1, tapping = false, tapT = 0;
-  const w = {};
-  const apply = () => {
-    for (const n in planes) w[n] = 0;
-    if (from === to || mix >= 1) w[to] = 1;
-    else {
-      // only the arms differ between two poses: the new one comes in over the old, the old goes
-      w[from] = Math.min(1, (1 - mix) * 2);
-      w[to] = Math.min(1, mix * 2);
+  for (const s of [-1,1]) {
+    for (let i=0;i<3;i++) {
+      const x=s*(0.186+0.039*i);
+      hair.loft([[0.01+0.041*i+0.069*s,0,0,x-0.03,0.214-0.05*i],[0.18,0.061,0.075,x,0.18-0.052*i],
+        [0.287,0.035,0.045,x+0.03,0.16-0.055*i]],silver,7);
     }
-    // a hand on the keys: two pictures, changed a few times a second, unevenly
-    if (tapping && w.typing >= 1 && Math.sin(tapT * 23) + Math.sin(tapT * 8.7) > 0.25) {
-      w.typing2 = 1;
-      w.typing = 0;
+  }
+  hair.mesh(head,"Layered hair");
+  const glow = document.createElement("canvas");
+  glow.width = glow.height = 96;
+  const context = glow.getContext("2d"), halo = context.createRadialGradient(48,48,0,48,48,48);
+  halo.addColorStop(0,"#edfeff"); halo.addColorStop(0.16,"#35dcff"); halo.addColorStop(0.43,"#0781ff77");
+  halo.addColorStop(1,"#0055ff00");
+  context.fillStyle = halo;
+  context.fillRect(0,0,96,96);
+  const eyeMat = new THREE.SpriteMaterial({map:new THREE.CanvasTexture(glow), transparent:true,
+    blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false});
+  const eye = new THREE.Sprite(eyeMat);
+  eye.position.set(0.111,-0.034,0.267);
+  head.add(eye);
+  const shoulderY = 1.62, up = new V(0,1,0);
+  const arms = [-1,1].map(side => {
+    const sleeve = Deck.miniature(), cuff = Deck.miniature(), hand = Deck.miniature();
+    sleeve.loft([[-0.17,0.032,0.035],[-0.04,0.118,0.128],[0.16,0.123,0.127],
+      [0.61,0.104,0.118],[0.72,0.12,0.122],[0.96,0.103,0.112],[1.12,0.05,0.06]],navy);
+    sleeve.rod([0,0.45,0],[0,0.5,0],0.113,fold,0.122);
+    cuff.loft([[-0.17,0.023,0.023],[0,0.106,0.111],[0.3,0.118,0.12],
+      [0.52,0.095,0.09],[0.64,0.108,0.108],[0.92,0.081,0.085],[1,0.079,0.08]],navy);
+    cuff.rod([0,0.89,0],[0,0.98,0],0.087,fold,0.085);
+    cuff.rod([0,0.956,0],[0,0.971,0],0.086,rim);
+    hand.ball(0,0.054,0,0.061,0.083,0.039,skin);
+    for (let i = 0; i < 4; i++) {
+      const x = side*(i-1.5)*0.027;
+      const h = [0.2,0.208,0.177,0.163][i];
+      hand.rod([x,0.09,0],[x,h-0.04,0.004],0.016,skin,0.014);
+      hand.rod([x,h-0.04,0.004],[x*0.94,h,-0.018],0.014,skin,0.01);
     }
-    for (const n in planes) kit.fade(planes[n], alpha * w[n]);
-    kit.fade(aura, alpha);
-    carrier.material.opacity = alpha;
-    g.visible = alpha > 0.004;
-    if (tag) tag.set(alpha * labelA);
-  };
+    hand.rod([-side*0.041,0.033,0],[-side*0.081,0.105,-0.028],0.021,skin,0.015);
+    const poses = side === 1 ? {
+      still:[ [0.547,1.72,0.17],[0.296,2.086,0.228],[-0.11,0.17,-0.034] ],
+      reading:[ [0.392,1.32,0.17],[0.126,1.742,0.31],[-0.12,0.15,-0.09] ],
+      typing:[ [0.434,1.264,0.049],[0.29,1.209,0.306],[-0.12,-0.045,0.142] ]
+    } : {
+      still:[ [-0.432,1.344,0.023],[-0.417,1.174,0.336],[0.096,-0.014,0.163] ],
+      reading:[ [-0.387,1.283,0.115],[-0.008,1.347,0.329],[0.182,0.023,-0.01] ],
+      typing:[ [-0.374,1.277,0.041],[-0.219,1.214,0.29],[0.072,-0.06,0.179] ]
+    };
+    const upper = sleeve.mesh(figure,"Upper sleeve"), lower = cuff.mesh(figure,"Cuff");
+    const palm = hand.mesh(figure,"Hand"), shoulder = new V(side*0.296,shoulderY,0);
+    const elbow = new V(), wrist = new V(), direction = new V(), temp = new V();
+    function align(part, start, end) {
+      direction.subVectors(end,start);
+      part.position.copy(start);
+      part.scale.y = direction.length();
+      part.quaternion.setFromUnitVectors(up,direction.normalize());
+    }
+    return (from, to, mix, breath, key) => {
+      const joint = (p,i) => p.fromArray(poses[from][i]).lerp(temp.fromArray(poses[to][i]),mix);
+      shoulder.y = shoulderY + breath;
+      joint(elbow,0).y += breath * 0.7;
+      joint(wrist,1).y += key + breath * (to === "typing" ? 0 : 1);
+      align(upper,shoulder,elbow);
+      align(lower,elbow,wrist);
+      palm.position.copy(wrist);
+      palm.quaternion.setFromUnitVectors(up,joint(direction,2).normalize());
+    };
+  });
+  const tag = opts.label === false ? null : kit.label2d(opts.label || "you", {
+    parent:g, at:[0,top + 0.04,0], size:14, font:"body", color:"fg", bg:"plate", valign:"bottom"
+  });
+  if (kit.figure) kit.figure(g,"developer");
+  let alpha = 1, labelA = 0, settled = "still", to = "still", from = "still", mix = 1;
+  const posePitch = { still:-0.075, reading:0.08, typing:0.26 };
+  const poseYaw = { still:-0.28, reading:0.51, typing:0.19 };
+  function poseAt(s) {
+    if (alpha < 0.004) return;
+    const state = Deck.state;
+    const t = state && !state.still && !state.reduced ? state.t : 0;
+    const breath = Math.sin(t*1.83)*0.012;
+    const interpolate = angles => THREE.MathUtils.lerp(angles[from],angles[to],mix);
+    head.position.set(0,2.081+breath,0.018);
+    head.rotation.set(interpolate(posePitch)+0.026*Math.sin(t*1.8),interpolate(poseYaw)+0.095*Math.sin(t*0.84),0.068);
+    const glow = Math.sin(t*3.1);
+    eye.scale.set(0.29+0.048*glow,0.146+0.023*glow,1);
+    arms.forEach((arm,i) => arm(from,to,mix,breath,s && to==="typing" ? Math.sin(t*17+i*3)*0.024 : 0));
+  }
   const api = {
-    group: g,
-    tag,
-    H,
-    top,
-    standing: true,
-    pose(name, k, fromName) {
-      if (name === "typing2" || !SO_POSE[name]) throw new Error('Deck.parts.developer: pose("' + name + '") is not a pose. Use "typing", "reading" or "still"');
-      k = k == null ? 1 : k < 0 ? 0 : k > 1 ? 1 : k;
+    group:g, tag, H, top, standing:true,
+    pose(name,k=1,previous) {
+      if (!Object.hasOwn(posePitch,name)) throw new Error("Unknown developer pose " + name);
       to = name;
-      from = fromName && SO_POSE[fromName] ? fromName : settled;
-      mix = k;
-      if (k >= 1) settled = name;
-      apply();
+      from = Object.hasOwn(posePitch,previous) ? previous : settled;
+      mix = Math.min(1,Math.max(0,k));
+      if (mix === 1) settled = to;
+      poseAt(null);
       return api;
     },
-    tap(s) {
-      tapping = !!(s && !s.reduced && s.t != null);
-      tapT = tapping ? s.t : 0;
-      apply();
-      return api;
-    },
+    tap(s) { if (s) poseAt(s); return api; },
     fade(a) {
-      alpha = a < 0 ? 0 : a > 1 ? 1 : a;
-      apply();
+      if (a !== alpha) {
+        alpha = a;
+        kit.fade(figure,a);
+        g.visible = a > 0.004;
+        if (tag) tag.set(a*labelA);
+      }
       return api;
     },
-    label(a) {
-      labelA = a < 0 ? 0 : a > 1 ? 1 : a;
-      apply();
-      return api;
-    },
-    setFacing(dir) {
-      fig.scale.x = dir < 0 ? -1 : 1;
-      return api;
-    },
+    label(a) { labelA = a; if (tag) tag.set(alpha*a); return api; },
+    setFacing(dir) { figure.scale.x = (dir < 0 ? -1 : 1)*H/2.6; return api; }
   };
-  apply();
+  poseAt(null);
   return api;
 };
-Deck.parts.developer.HAIR = SO_HAIR;
+Deck.parts.developer.HAIR = 2.76;
 
 // The Sorcerer's portrait (the app's hzFace) as one standalone picture. mood: "clue" or "right";
 // his eyes are never shown (D20: no unveiling), so any other mood is drawn as "clue".

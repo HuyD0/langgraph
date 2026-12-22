@@ -1,0 +1,301 @@
+/* One 2 by 4 sheet. The crop stays at 2:1, even when a title wraps across several lines. */
+.arrival {
+  position: absolute; pointer-events: none; z-index: -1; right: 0; top: 50%;
+  width: 224px; aspect-ratio: 2; transform: translateY(-50%);
+  background-size: 207% 416%; background-repeat: no-repeat;
+  background-position: var(--view-x,1.6%) var(--view-y,.62%);
+  mask-image: linear-gradient(to right, transparent, var(--sky) 56%);
+}
+[data-arrival="1"], [data-arrival="3"], [data-arrival="5"], [data-arrival="both"] { --view-x: 98.4%; }
+[data-arrival="2"], [data-arrival="3"] { --view-y: 33.55%; }
+[data-arrival="4"], [data-arrival="5"] { --view-y: 66.45%; }
+[data-arrival="t"], [data-arrival="both"] { --view-y: 99.38%; }
+.lessonhead[data-arrival] {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; align-content: center; gap: 6px; min-height: 100px;
+  padding: 14px min(31%, 166px) 14px 20px; border-radius: 14px;
+  background: linear-gradient(110deg, var(--path-bg), transparent 62%), var(--card-bg);
+  border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
+}
+.lessonhead[data-arrival="t"] { background: linear-gradient(110deg, var(--track-soft), transparent 62%), var(--card-bg); }
+.lessonhead .eyebrow { color: var(--path-ink); display: flex; gap: 6px; align-items: center; }
+.lessonhead[data-arrival="t"] .eyebrow { color: var(--track-ink); }
+.lessonhead .lesson-title {
+  font: 800 clamp(23px, 4.6vw, 30px)/1.1 var(--display); letter-spacing: -.025em; overflow-wrap: anywhere;
+}
+.lessonhead[data-arrival] .arrival { width: auto; height: 100%; mask-image: linear-gradient(to left, var(--sky) 88px, transparent 180px); }
+#lesson:has(.lessonhead[data-arrival]) .terms li > b:first-child { color: var(--path-ink); }
+#lesson:has(.lessonhead[data-arrival="t"]) .terms li > b:first-child { color: var(--track-ink); }
+#lesson .lessonbar { margin-bottom: -4px; }
+@media (max-width: 560px) {
+  .lessonhead[data-arrival] { padding: 12px min(31%, 112px) 12px 13px; min-height: 88px; }
+  .lessonhead[data-arrival] .arrival { right: -18px; mask-image: linear-gradient(to left, var(--sky) 72px, transparent 137px); }
+  .lessonhead .eyebrow { font-size: 11px; }
+  .lessonbar { gap: 5px; }
+  .lb-t b { margin-right: 5px; }
+  .lb-t { white-space: normal; line-height: 1.3; font-size: 13px; overflow-wrap: anywhere; }
+  #paneText > .intro { font-size: 17px; line-height: 1.55; }
+}
+
+@media (max-width: 359px) {
+  .lessonhead[data-arrival] { padding: 10px 78px 10px 11px; }
+  .lessonhead[data-arrival] .arrival { right: -28px; mask-image: linear-gradient(to left, var(--sky) 63px, transparent 111px); }
+  .lessonhead .lesson-title { font-size: 20px; }
+}
+
+/* Keep a readable column for the lessons. Home uses the extra width for the map. */
+.daily, .atlas { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.daily > *, .atlas > *, .briefing > *, .workbench > * { min-width: 0; }
+.top a, .deckstart, .track-links a { text-decoration: none; }
+#deckNav, #mapJump, .search-label, .week-label, .city-label { display: none; }
+.week-label { color: var(--muted); font-size: 13px; margin-right: 4px; }
+#deckNav .ic { color: var(--track); }
+.search-label kbd { font: 12px var(--mono); color: var(--muted); padding: 2px 5px; border: 1px solid var(--line); border-radius: 4px; }
+.map-head, .track-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.map-head { justify-content: space-between; }
+.map-head, .atlas { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--toph, 61px) + 10px); }
+.map-head h2 { margin: 0; font: 800 22px/1.15 var(--display); letter-spacing: -.02em; }
+/* Path choices save a preference. The map has lighter, underlined navigation. */
+.daily-line, .pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: -8px; }
+.path-edit {
+  flex: none; min-height: 44px; gap: 5px; padding-inline: 5px;
+  font-size: 14px; color: var(--path-ink);
+}
+.path-edit span { font-weight: 400; color: var(--muted); margin-right: 3px; }
+.daily-line .eyebrow { font-size: 11px; text-align: right; }
+@media (max-width: 369px) { .path-edit span { display: none; } }
+.track .path-edit { color: var(--track-ink); }
+.path-edit:hover { text-decoration: underline; }
+.path-edit:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
+html:has(#pathPicker[open]) { overflow: hidden; }
+#pathPicker {
+  width: min(510px,calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 64px);
+  border: 1px solid var(--card-line); border-radius: 18px; padding: 18px; margin: auto;
+  background: var(--surface); color: var(--fg); box-shadow: var(--pop-shadow); overscroll-behavior: contain;
+}
+#pathPicker[open] { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+#pathPicker::backdrop { background: color-mix(in srgb,var(--sky) 77%,transparent); backdrop-filter: blur(10px); }
+.pick-head .btn { min-width: 44px; min-height: 44px; justify-content: center; }
+.pick-head h2 { margin: 0; font: 800 22px/1.2 var(--display); }
+#pathPicker .meta { margin: 0; }
+.fcard[aria-current=true] { border-color: var(--route); }
+.fcard { position: relative; overflow: hidden; isolation: isolate; }
+.fcard .arrival {
+  width: auto; min-height: 108px; height: 100%; opacity: .9;
+  mask-image: linear-gradient(to left, var(--sky) 44px, transparent 108px);
+  transition: transform .35s ease-out;
+}
+.fcard .ic {
+  grid-area: 1 / 3 / 3; width: 30px; height: 30px; padding: 6px; border-radius: 50%;
+  color: var(--sky-title); background: color-mix(in srgb, var(--sky) 84%, transparent);
+}
+.fcard span { padding-right: 38px; text-wrap: pretty; }
+.fcard:is(:hover,:focus-visible) .arrival { transform: translateY(-50%) scale(1.07); }
+@media (max-width: 560px) {
+  .fcard .arrival { min-height: 96px; right: -12px; mask-image: linear-gradient(to left, var(--sky) 52px, transparent 87px); }
+  .fcard .ic { width: 26px; height: 26px; padding: 5px; }
+  .fcard span { padding-right: 0; }
+  .daily-line { margin-block: -6px; }
+}
+.map-heading .meta { display: block; margin-top: 3px; font-size: 13px; }
+.map-heading .back-today { min-height: 44px; }
+.map-heading .back-today + .meta { display: none; }
+.map-switch { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.map-switch button {
+  font-size: 14px; font-weight: 600; padding: 0 12px; min-height: 44px; cursor: pointer;
+  color: var(--muted); background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.map-switch button[aria-pressed="true"] { color: var(--path-ink); border-color: var(--path); }
+.map-switch [data-map="platform"][aria-pressed="true"] { color: var(--track-ink); border-color: var(--track); }
+@media (max-width: 560px) {
+  .map-heading .meta { font-size: 12px; text-wrap: balance; }
+  .map-heading { flex: 1; min-width: 112px; }
+  .map-switch { gap: 1px; }
+}
+.map-switch button:hover { color: var(--fg); }
+.back-today { justify-self: start; }
+#home .atlas .book::before { opacity: .16; }
+.atlas .book.room { box-shadow: var(--card-shadow); background: var(--card-bg); }
+.atlas .book.room.track { margin-top: 0; border-radius: 14px; }
+.atlas .titlecard .mt > b { font-family: var(--display); font-size: 22px; }
+.atlas .titlecard .mt > span:not(.row1), .scenehead b { font-size: 14px; line-height: 1.45; }
+.atlas .scenehead { min-height: 48px; padding-block: 10px; }
+.atlas .stk .lbl { hyphens: manual; text-wrap: pretty; }
+.track-links .track-start { min-height: 46px; color: var(--track-ink); background: var(--track-soft); border: 1px solid var(--track); font-weight: 600; }
+.deckstart { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 10px 16px 10px 10px; border-radius: 14px; background: var(--card-bg); box-shadow: var(--card-shadow); border: 1px solid var(--card-line); color: var(--fg); }
+.map-ticket {
+  color: var(--track-ink); text-decoration: none; display: flex; gap: 12px; align-items: center;
+  padding: 12px 14px; margin: 0 0 12px; min-height: 48px; border: 1px solid var(--track-line);
+  border-radius: 12px; background: var(--track-soft);
+}
+.map-ticket span { flex: 1; }
+.map-ticket .ic { flex: none; }
+.map-ticket small { display: block; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.map-ticket:hover { border-color: var(--track); }
+.map-ticket:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.deckstart:hover { border-color: var(--track); }
+.deckstart b { font: 800 18px/1.25 var(--display); }
+.deckstart small { display: block; font-size: 14px; color: var(--muted); }
+.deckstart > .ic { color: var(--track); }
+.deck-pic { display: grid; align-items: center; width: 112px; height: 66px; background: var(--sky) var(--painting) 68% center / cover; color: var(--sky-title); border-radius: 9px; }
+.deck-pic .ic { margin-left: 8px; width: 30px; height: 30px; padding: 6px; background: color-mix(in srgb, var(--sky) 80%, transparent); border: 1px solid var(--sky-rim); border-radius: 50%; }
+@media (max-width: 560px) {
+  .map-head h2 { font-size: 18px; }
+  .map-switch button { padding-inline: 9px; font-size: 13px; }
+  .deckstart { gap: 10px; padding-right: 10px; }
+  .deckstart small { font-size: 13px; }
+  .deck-pic { width: 84px; height: 56px; }
+  .atlas .titlecard { gap: 8px; }
+  .atlas .titlecard .emblem { width: 44px; }
+  .atlas .stickers { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 999px) {
+  #mapJump:not([hidden]) { display: inline-flex; color: var(--path-ink); background: var(--path-bg); border-color: var(--path-line); }
+  #mapJump.at-map svg { display: none; }
+  #mapJump.at-map::before { content: "↑"; }
+}
+@media (max-width: 720px) {
+  .top:has(#mapJump:not([hidden])) .week { display: none; }
+}
+@media (max-width: 370px) {
+  #mapJump .ic, #mapJump.at-map::before { display: none; }
+}
+/* Both sheets contain three strips. Leave a couple of pixels outside each crop. */
+.hzwrap { isolation: isolate; }
+.hzwrap .horizon, .panorama { aspect-ratio: 3.08; max-height: none; margin: 0; }
+.panorama { position: relative; overflow: hidden; border-radius: 10px; background-color: var(--sky); }
+.panorama:is([data-city="1"], [data-city="4"], [data-city="t"]) { --strip: 50%; }
+.panorama:is([data-city="2"], [data-city="5"]) { --strip: 99.5%; }
+.panorama[data-city="t"] { --crop: cover; }
+.panorama[data-city="dawn"] { background-size: cover; background-position: center; }
+.scenery, .newstk .panorama:not([data-city="dawn"]) {
+  background: var(--sky) var(--painting) center var(--strip, .5%) / var(--crop, 100% 306%) no-repeat;
+}
+.hzwrap .panorama { position: absolute; inset: 0; perspective: 740px; --pan-x: 0; --pan-y: 0; }
+/* Three planes. The lights travel with the painting so they stay on the eye and tails.
+   Moving these layers never changes the bounds of the map or the hit targets. */
+.scenery, .fireflies, .charms {
+  position: absolute; inset: 0; pointer-events: none; transition: transform .32s ease-out;
+}
+.scenery { transform: translate3d(calc(var(--pan-x) * -.9%), calc(var(--pan-y) * -1.8%), 0) scale(1.044); }
+.fireflies {
+  transform: translate3d(calc(var(--pan-x) * 1.3%), calc(var(--pan-y) * 4%), 52px);
+  background: radial-gradient(circle at 21% 75%, var(--sky-title) .6px, var(--sky-rim) 1px, transparent 2.5px) 0 0 / 27% 68%,
+              radial-gradient(circle at 64% 23%, var(--sky-dawn) 1px, transparent 2px) 0 0 / 43% 71%;
+  filter: drop-shadow(0 0 3px var(--sky-rim));
+}
+.charms {
+  transform-style: preserve-3d;
+  transform: translate3d(calc(var(--pan-x) * 3.6%), calc(var(--pan-y) * 8%), 95px);
+}
+.charms i {
+  position: absolute; width: 2%; aspect-ratio: 1 / 2.35; left: 16%; top: 21%;
+  background: linear-gradient(115deg, var(--sky-title), var(--sky-dawn) 55%, var(--sky-title) 56%);
+  box-shadow: 0 0 6px color-mix(in srgb,var(--sky-dawn) 65%,transparent);
+  animation: drift-charm 6s ease-in-out infinite;
+}
+.charms i::before {
+  content: ""; position: absolute; inset: 12% 23%; border: 1px solid var(--fx-red);
+  background: linear-gradient(var(--fx-red),var(--fx-red)) center / 1px 70% no-repeat;
+}
+.charms i:nth-child(2) { left: 88%; top: 69%; width: 2.6%; animation-duration: 7.3s; animation-delay: -3s; }
+.charms i:last-child { left: 43%; top: 78%; width: 1.4%; animation-duration: 5.7s; animation-delay: -2s; }
+@keyframes drift-charm {
+  0%,100% { transform: translate3d(0,10%,0) rotate(-34deg) rotateY(43deg) rotateX(22deg); }
+  43% { transform: translate3d(67%,-44%,28px) rotate(26deg) rotateY(164deg) rotateX(42deg); }
+  72% { transform: translate3d(-50%,-23%,12px) rotate(-6deg) rotateY(87deg) rotateX(9deg); }
+}
+@media (max-width: 620px) {
+  .hzwrap .horizon, .hzwrap .panorama { aspect-ratio: 2.52; }
+  .scenery { inset-inline: -11%; }
+  .phasebox .panorama { touch-action: pan-y pinch-zoom; }
+}
+.hzwrap:not(:has(.drawing[aria-pressed="true"])) .horizon:not(.finale) { visibility: hidden; }
+.hzwrap:has(.drawing[aria-pressed="true"],.finale) .panorama { display: none; }
+.drawing { position: absolute; bottom: 6px; left: 8px; width: 44px; height: 44px; border: 1px solid var(--pop-line); border-radius: 50%; display: grid; place-items: center; color: var(--sky-rim); background: color-mix(in srgb, var(--sky) 82%, transparent); cursor: pointer; }
+.drawing[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
+.drawing:focus-visible, .deckstart:focus-visible, .map-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.newstk .panorama { width: 100%; }
+.newstk .panorama + .eyebrow { margin-top: 8px; }
+/* Separate wisps of blue fire rise along the edge of the map. The light in the
+   station mask and the fire in the harbor are original to these two paintings. */
+.wisps { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
+.wisps i { position: absolute; left: var(--x); bottom: -3%; width: 2.2%; height: 22%; border-radius: 95% 0 75% 50%; background: radial-gradient(ellipse at 40% 75%, var(--sky-title), var(--sky-rim) 26%, var(--fx-glow) 57%, transparent 73%); filter: drop-shadow(0 0 6px var(--sky-rim)); animation: city-ember 3.8s ease-out infinite; }
+.wisps i:first-child { --x: 20%; }
+.wisps i:nth-child(2) { --x: 24%; animation-delay: -1.4s; height: 12%; }
+.wisps i:nth-child(3) { --x: 17%; animation-delay: -2.8s; height: 14%; }
+.wisps i:nth-child(4) { --x: 87%; animation-delay: -.8s; height: 18%; }
+.wisps i:last-child { --x: 92%; animation-delay: -2.4s; }
+@keyframes city-ember {
+  0% { transform: translate(0,40%) scale(.5); opacity: 0; }
+  20% { transform: translate(35%,-25%) skew(-8deg); opacity: .92; }
+  45% { transform: translate(-25%,-85%) skew(14deg) scale(.65); }
+  85%,100% { transform: translate(140%,-250%) scale(.14); opacity: 0; }
+}
+[data-city="0"] .wisps::after {
+  content: ""; position: absolute; inset: -55% -8% 0;
+  background: radial-gradient(circle at 25% 25%, var(--sky-title) 1px, transparent 2px) 0 0 / 53px 57px,
+              radial-gradient(circle at 70% 70%, var(--sky-rim) 1px, transparent 2px) 0 0 / 95px 73px;
+  animation: city-snow 5s linear infinite;
+}
+@keyframes city-snow {
+  from { opacity: 0; }
+  22%, 76% { opacity: .7; }
+  to { transform: translate(5%,35%); opacity: 0; }
+}
+[data-city="3"] .wisps::before, [data-city="4"] .wisps::before {
+  content: ""; position: absolute; inset: 0; animation: city-light 3.4s ease-in-out infinite;
+  background: radial-gradient(circle at 70.7% 49%, var(--sky-title), var(--city-orchid) 2%, transparent 9%);
+}
+[data-city="4"] .wisps::before {
+  background: radial-gradient(ellipse 8% 22% at 78% 23%, var(--sky-dawn), transparent),
+              radial-gradient(ellipse 9% 18% at 85% 35%, var(--sky-dawn), transparent),
+              radial-gradient(ellipse 8% 16% at 85% 66%, var(--sky-dawn), transparent);
+  animation-duration: 1.3s;
+}
+/* Separate tongues of flame follow the three tails above the pier. */
+[data-city="4"] .wisps i:nth-child(n+3) {
+  bottom: auto; width: 4%; height: 20%; transform-origin: 50% 95%; animation-name: harbor-flame;
+  background: linear-gradient(15deg, transparent, var(--sky-title), var(--sky-dawn) 70%, transparent);
+  clip-path: polygon(35% 100%, 4% 66%, 20% 18%, 33% 49%, 83% 0, 65% 40%, 96% 24%, 80% 73%);
+}
+[data-city="4"] .wisps i:nth-child(3) { --x: 68%; top: 15%; animation-duration: 1.6s; }
+[data-city="4"] .wisps i:nth-child(4) { --x: 76%; top: 6%; animation-duration: 1.1s; }
+[data-city="4"] .wisps i:last-child { --x: 83%; top: 22%; animation-duration: 1.9s; }
+@keyframes harbor-flame {
+  0%,100% { transform: scale(.7,.72) skewX(-5deg); opacity: .15; }
+  33% { transform: scale(.9,1.1) skewX(9deg); opacity: .85; }
+  67% { transform: scale(.64,.9) skewX(-14deg); opacity: .56; }
+}
+@keyframes city-light { 0%,100% { opacity: .12; } 45% { opacity: .96; } 68% { opacity: .52; } 76% { opacity: .72; } }
+.briefing, .workbench { display: contents; }
+.qf-ev, .qfbox { grid-template-columns: minmax(0,1fr); }
+.qf-ev pre { min-width: 0; }
+@media (min-width: 1000px) {
+  #home, .top .wrap { max-width: var(--workspace); }
+  #home { grid-template-columns: minmax(0, .84fr) minmax(0, 1fr); align-items: start; gap: 28px; padding-block-start: 28px; }
+  .deckstart, .callout.deckpoint, .rail.phtabs .cnt { display: none; }
+  .rail.phtabs .city-label { display: block; color: var(--path-ink); font: 12px/1.3 var(--body); }
+  .rail.phtabs .nm { font-size: 14px; font-weight: 600; }
+  #deckNav:not([hidden]), .week-label, .search-label { display: inline-flex; align-items: center; gap: 10px; }
+  .top .wrap { padding-block: 14px; }
+  .daily .hello { min-height: 216px; padding-left: 22px; padding-right: 51%; }
+  .daily .hello h1 { font-size: clamp(30px, 2.8vw, 36px); }
+  .daily .hello.returning { min-height: 154px; padding-right: 46%; }
+  .daily .hello.returning h1 { font-size: 28px; }
+  .daily .hello.returning::before { background-size: 100% 100%, auto 100%; mask-image: linear-gradient(to left, var(--sky) 22%, transparent 52%); }
+  .daily .next .btn.primary { justify-self: stretch; }
+  .daily .fcard { padding: 12px 14px; }
+  .daily .fcard::before { width: 46px; }
+  .atlas .stickers { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .atlas .stk .lbl { font-size: 14px; }
+  .atlas .book { padding: 16px; }
+  .atlas .titlecard { gap: 16px; }
+  .atlas .titlecard .mt { gap: 5px; }
+  #lesson:has(#paneBuild:not([hidden],.flowing)), body:has(#lesson:not([hidden]) #paneBuild:not([hidden],.flowing)) .foot .wrap { max-width: var(--workspace); }
+  #paneBuild:not(.flowing) { grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); align-items: start; gap: 24px; }
+  #paneBuild > :not(.briefing,.workbench) { grid-column: 1 / -1; }
+  .briefing, .workbench { display: grid; align-content: start; grid-template-columns: minmax(0,1fr); gap: 16px; }
+  .callout.ahead { grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 2px 18px; margin: 0; }
+  .callout.ahead .row { grid-area: 1 / 2 / 3; padding: 0; border: 0; }
+}

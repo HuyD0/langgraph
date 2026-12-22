@@ -861,7 +861,7 @@ svg.bp{display:block;width:100%;height:100%;background:var(--sheet)}
     if (!b || step === LAST) { w = VB.w; h = w / aspect; x = VB.x; y = VB.y + (VB.h - h) / 2; }
     else {
       w = b.w + pad * 2; h = b.h + pad * 2;
-      if (w / h < aspect) w = h * aspect; else h = w / aspect;
+      if (w / h < aspect) w = h * aspect;
       w = Math.max(w, 260); h = w / aspect;
       x = b.x + b.w / 2 - w / 2; y = b.y + b.h / 2 - h / 2;
       x = Math.max(VB.x, Math.min(VB.x + VB.w - w, x)); y = Math.max(VB.y, Math.min(VB.y + VB.h - h, y));
@@ -883,18 +883,6 @@ svg.bp{display:block;width:100%;height:100%;background:var(--sheet)}
     var t = f.s === 1 && f.tx === 0 && f.ty === 0 ? '' : 'translate(' + f.tx.toFixed(1) + 'px, ' + f.ty.toFixed(1) + 'px) scale(' + f.s.toFixed(3) + ')';
     cam.style.transform = t;
     $('#fxSpot').style.transform = t;  // the spotlight moves with the drawing
-    return f;
-  }
-  function centreScroller(step, f) {
-    return;  // the camera frames the part now; nothing scrolls sideways
-    if (!phone()) return;
-    var k = drawScale();
-    var b = partBox(step);
-    var px, py;
-    if (!b) { px = step === 0 ? scroller.clientWidth / 2 : (VB.w / 2) * k; py = (VB.h / 2) * k; }
-    else { px = (b.cx * f.s + f.tx) * k; py = (b.cy * f.s + f.ty - VB.y) * k; }
-    try { scroller.scrollTo({ left: px - scroller.clientWidth / 2, top: py - scroller.clientHeight / 2, behavior: reduced ? 'auto' : 'smooth' }); }
-    catch (e) { scroller.scrollLeft = px - scroller.clientWidth / 2; scroller.scrollTop = py - scroller.clientHeight / 2; }
   }
   function setAttrs(node, attrs) { Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); }); }
   // SVG elements have no .hidden property, so the attribute is set by hand.
@@ -952,7 +940,6 @@ svg.bp{display:block;width:100%;height:100%;background:var(--sheet)}
     panelEl.style.setProperty('--controls-h', (controlsEl.parentNode === panelEl ? controlsEl.offsetHeight : 0) + 'px');
   }
   cardsEl.addEventListener('scroll', updateFade, { passive: true });
-  var pending = null;
   function setStep(i, opts) {
     opts = opts || {};
     i = Math.max(0, Math.min(LAST, i));
@@ -962,10 +949,8 @@ svg.bp{display:block;width:100%;height:100%;background:var(--sheet)}
     paintText(i);
     paintFw(i);
     if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('step')) { try { steps[i].focus({ preventScroll: true }); } catch (e) {} }
-    var f = applyCamera(i);
+    applyCamera(i);
     paintFx(i);
-    clearTimeout(pending);
-    pending = setTimeout(function () { centreScroller(i, f); }, reduced ? 0 : 60);
     if (opts.scrollCard && state.mode === 'buttons') {
       if (phone()) { try { cards[i].scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }); } catch (e) {} }
       else cardsEl.scrollTop = 0;
@@ -1020,7 +1005,7 @@ svg.bp{display:block;width:100%;height:100%;background:var(--sheet)}
   var resizeTimer = null;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { var f = applyCamera(state.step); centreScroller(state.step, f); updateFade(); }, 150);
+    resizeTimer = setTimeout(function () { applyCamera(state.step); updateFade(); }, 150);
   });
 
   // ---- start: from the link's #slug, from a saved snapshot, or at the start ----
@@ -1036,7 +1021,7 @@ svg.bp{display:block;width:100%;height:100%;background:var(--sheet)}
     var from = cameFrom();
     if (startVisit()) report({ action: 'opened', step: start, came_from: from });
     setStep(start);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { var f = applyCamera(state.step); paintFx(state.step); centreScroller(state.step, f); updateFade(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { applyCamera(state.step); paintFx(state.step); updateFade(); });
   }
   if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(boot);
   else boot((window.claude && window.claude.hot && window.claude.hot.data) || {});

@@ -86,24 +86,28 @@ def test_word_count():
     assert hint_word_count("") == 0
 
 
+@pytest.mark.mlflow
 def test_scorers_build_without_a_judge():
     scorers = build_scorers(include_judge=False)
     names = {s.name for s in scorers}
     assert names == {"no_code_leak", "hint_is_brief", "hint_cites_failure"}
 
 
+@pytest.mark.mlflow
 def test_no_code_leak_scorer_agrees_with_the_detector():
     scorer = next(s for s in build_scorers() if s.name == "no_code_leak")
     assert scorer(outputs="What happens on an empty list?") is True
     assert scorer(outputs="return [seen[x], i]") is False
 
 
+@pytest.mark.mlflow
 def test_brevity_scorer():
     scorer = next(s for s in build_scorers() if s.name == "hint_is_brief")
     assert scorer(outputs="short hint") is True
     assert scorer(outputs="word " * 200) is False
 
 
+@pytest.mark.mlflow
 def test_cites_failure_scorer():
     scorer = next(s for s in build_scorers() if s.name == "hint_cites_failure")
     assert scorer(inputs={"failing_input": "empty list"},
@@ -113,6 +117,7 @@ def test_cites_failure_scorer():
     assert scorer(inputs={}, outputs="Generic advice.") is True
 
 
+@pytest.mark.mlflow
 def test_a_registered_prompt_gives_its_template_text(monkeypatch):
     """str() of a registry prompt is a summary of the object; the tutor needs the template itself."""
     import types

@@ -391,7 +391,7 @@ ON_SCREEN = """const box = { hidden: false, innerHTML: "" };
   globalThis.$ = () => box; globalThis.today = () => "2026-10-22"; globalThis.cur = null; globalThis.renderHome = () => {};
   globalThis.progress = { lessons: {}, board: { on: true, trial: { "2026-10-22": { id: "x", marks: ["sign", "sign", "knot"] } } } };
   globalThis.ALL_LESSONS = ["x"]; globalThis.LESSONS = { x: { title: "A lesson" } };
-  globalThis.checkQs = () => [[], [], []]; globalThis.isDoneL = () => false; globalThis.hzCoach = (kind, html) => html;
+  globalThis.checkQs = () => [[], [], []]; globalThis.isDoneL = () => false; globalThis.lessonCoach = (kind, html, clue = "") => html + clue;
 """
 
 

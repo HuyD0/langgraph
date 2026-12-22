@@ -7,6 +7,9 @@ import pytest
 from drill import rag_lab as R
 
 
+pytestmark = pytest.mark.mlflow
+
+
 @pytest.fixture
 def offline_mlflow(monkeypatch):
     import mlflow

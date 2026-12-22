@@ -1,0 +1,149 @@
+# Daily Drill for iPhone
+
+The iPhone app runs the [public course](../docs/PAGE.md) inside a SwiftUI app using WebKit.
+The lessons, Check and Practice questions, Python exercises, 3D platform deck, blueprint and films live in the
+app bundle. The reading and exercise screens come from the same source as the web app.
+
+## Run it on a Mac
+
+Install Xcode, XcodeGen, uv, Node and npm. The offline app supports iOS 17 and later. The optional coach build requires Xcode 27 and iOS 27. A virtual iPhone needs an
+iOS Simulator runtime. Direct installs on physical phones work independently.
+Run these commands from the repository root.
+
+```sh
+# Set this for the current shell if it normally uses Command Line Tools.
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+ios/prepare.sh
+open ios/DailyDrill.xcodeproj
+```
+
+In Xcode choose the DailyDrill scheme, choose an iPhone simulator and press Run. Run
+`ios/prepare.sh` again after changing the page, lessons or project settings. The first run needs
+a connection for the build tools and dependencies.
+
+- `prepare.py` builds from the public lesson modules into `dist/ios/Course/`. It packages
+  the pinned Skulpt scripts and licence from `scripts/skulpt-check`, removes hosted font
+  requests and makes return links work inside the bundle. No running server is needed.
+- `project.yml` defines the project. XcodeGen regenerates the local Xcode project and
+  references the Course folder as resources. Keep edits in the spec and Swift sources.
+- The app uses the system font fallbacks, supports portrait orientation and keeps progress,
+  drafts, the Study list and the chosen look in WebKit storage on this device. Deleting
+  the app removes local data. A swipe from the left goes back through page history.
+  External reading links open in the default browser and need a connection.
+
+## Optional AI coach
+
+The iPhone coach uses [Claude for Foundation Models](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/apple-foundation-models)
+with Haiku 5.5 and [Apple App Attest](https://platform.claude.com/docs/en/manage-claude/app-attest).
+It charges the integration's workspace. Production signing and a supported physical
+iPhone are required for a live response. No API key is required anywhere.
+
+1. Register this app's exact Apple team and bundle ID under App integrations in Claude
+   Console. Choose the intended billing workspace. Review its spending limits before
+   distributing the app to additional testers.
+2. Put just the public client ID (beginning with `clid_`) in the ignored file
+   `ios/CoachClient.txt`. Leave credentials, tokens and private keys out of the checkout.
+3. Run `ios/prepare.sh`. With that file present it uses `coach.yml` and the pinned
+   Swift package. Sign the app with a profile that includes App Attest for that bundle.
+   Run `DRILL_IOS_OFFLINE=1 ios/prepare.sh` to build the original offline-only project.
+4. Before release run `python3 ios/verify_bundle.py /path/to/DailyDrill.app` against the
+   archived app. Direct installs run this check automatically. It checks common credential
+   formats, key files and the absence of client registration in the course pages. It cannot
+   recognize every possible secret.
+
+The **AI coach** button opens a native sheet from a lesson. WebKit passes only a known
+lesson ID through its isolated content world. The app reads the public title and Learn
+paragraphs from the bundle. **Give an example** and **Quiz me** fill the draft. Only
+**Send to Haiku** initiates a request. The request includes the question (up to 500
+characters), the public lesson, fixed tutor instructions and at most the visible previous
+exchange. Clear the conversation or close the sheet to drop that exchange. Draft code,
+answers, progress, notes and account data are never attached automatically. The app
+does not log the question, answer, access token or raw errors. Offline clues and prepared
+answers stay available. The simulator exercises the unsupported-device path without
+requesting a token or using the network.
+
+## Internal TestFlight from this Mac
+
+Run `ios/testflight.sh --check` to prepare the current deck and course, create an
+unsigned release archive, scan the bundle and compare both pages to the build inputs.
+This cannot verify the Apple account, signing profile or live coach.
+
+For an explicitly requested internal release, run `ios/testflight.sh --upload` from
+the project root with the Mac unlocked. It makes a fresh signed archive, checks the
+bundle, then uploads directly to App Store Connect. Xcode manages the build number.
+This uses the local Xcode account and does not start GitHub Actions. The internal
+testing option limits distribution to internal TestFlight testing.
+
+If Xcode cannot access the account, open **Xcode → Settings → Apple Accounts** and
+finish any sign-in. Check the team under **DailyDrill → Signing & Capabilities** and
+leave automatic signing on. For the coach build, check App Attest for this app's
+explicit identifier. Keep the registration and bundle ID matched. Respond to prompts
+on the Mac. Check the upload status in App Store Connect before repeating an upload
+that returned an error. Local archives and logs stay in the ignored `.drill/testflight/`
+folder and may contain signing metadata.
+
+## Everyday testing
+
+All the commands below run on the Mac. They do not push a commit, start a GitHub Actions
+job or upload anything to TestFlight. Each app command prepares the current checkout.
+
+```sh
+make ui                  # check the web UI and offline package, without MLflow
+ios/sim.sh               # open the local virtual iPhone and run the app
+ios/sim.sh --test        # run the UI tests with a separate local store
+ios/install.sh --list    # show paired devices
+```
+
+The simulator command opens Daily Drill QA in Device Hub on Xcode 27 or in Simulator
+on older Xcode releases. Apple's [Device Hub guide](https://developer.apple.com/documentation/xcode/managing-your-simulated-and-physical-devices-in-device-hub)
+describes the physical and simulated destinations. The first run creates
+an iPhone 18 Pro by default. To use an older installed model, set `DRILL_SIMULATOR_MODEL`
+before the first run or set `DRILL_SIMULATOR_ID` to an existing simulator's identifier.
+
+## Install from this Mac on one or more iPhones
+
+1. Sign into Xcode with the Apple account used for development. Pair each phone in Xcode,
+   unlock it and complete the on-device prompts, including Developer Mode if required.
+2. If this checkout has no `ios/Local.xcconfig`, copy `ios/Local.xcconfig.example` there.
+   Fill in your team and a unique bundle identifier. The local file stays out of Git.
+   The same identifier on future installs lets the app keep its data.
+3. Check the exact device names from `--list`. Replace the sample names below.
+   The first command only resolves local build settings and destinations. The second
+   command lets Xcode register devices and update signing profiles with Apple if needed,
+   then installs and opens Daily Drill on each named phone.
+
+```sh
+ios/install.sh --check "My phone" "Second phone"
+ios/install.sh "My phone" "Second phone"
+```
+
+For a single phone, supply just its name. For paired devices, use a cable or an available
+wireless Xcode connection. Signing and provisioning may need a connection to Apple.
+Apple's [Personal Team limits](https://developer.apple.com/help/account/basics/about-your-developer-account/)
+include three devices and seven-day provisioning profiles. With a free team, run the
+install command again when the profile expires.
+
+## Verify the build
+
+Run Product → Test in Xcode on an iPhone simulator. The UI tests use a fresh, separate
+WebKit store on each run. They exercise the first lesson, the clue, a relaunch, alternating
+paths, Search, Light, the map swipe, the Japan tour, the guided practice ticket and a
+round trip through the bundled platform deck. The path picker test checks cancellation,
+switching tracks and resuming the saved Check step. The optional coach test verifies that the
+learner chooses when to send, checks the possible-credential warning and exercises
+the offline fallback. The test report includes screenshots.
+
+An unsigned build for the iPhone hardware checks compilation and packaging.
+
+```sh
+xcodebuild -project ios/DailyDrill.xcodeproj -scheme DailyDrill \
+  -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+```
+
+## Scope
+
+The course, platform deck and progress work offline in both editions. The optional native
+coach uses the network only when asked. The web server's tutor, account synchronization,
+shared board and private content packs are outside this build.
+For a public release, configure distribution signing, confirm rights to the artwork and
+review the app on a physical device. This project contains no automated distribution workflow.

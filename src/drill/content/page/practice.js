@@ -130,6 +130,9 @@ function qfFixHtml(a, solved) {
     ${solved ? "" : `<div class="qf-keys" aria-label="Typing keys">${keys.map(k => `<button type="button" data-qf-key="${esc(k)}">${k === "  " ? "⇥ indent" : esc(k.trim() || k)}</button>`).join("")}</div>`}
     ${list}`;
 }
+function showPracticeSkip(state) {
+  return state.solved !== state.i && !!(state.tried.length || state.help || state.fails);
+}
 function qfRender() {
   const pr = QF.p.practice, asks = pr.asks, n = asks.length, box = $("flowBox");
   const dots = k => `<span class="qf-dots" aria-hidden="true">${asks.map((_, j) => `<i class="${j < k ? "d" : j === k ? "n" : ""}"></i>`).join("")}</span>`;
@@ -150,22 +153,22 @@ function qfRender() {
   const a = asks[QF.i], solved = QF.solved === QF.i, lastWrong = QF.tried.length ? QF.tried[QF.tried.length - 1] : null;
   if (a.kind === "fix") {
     const fixHelp = solved ? `<button class="btn primary qf-next" data-qf-next>${QF.i + 1 < n ? "Next question" : "See how you did"}${ic("arrowr")}</button>`
-      : `<button class="btn primary qf-next" data-qf-check>Check YAML</button>${QF.help === 0 ? `<button class="linkbtn" data-qf-help>Give me a clue</button>` : hzCoach("clue", `<p class="clzclue">${ic("bulb")}<span>${md(a.clue)}</span></p>`) + `<button class="linkbtn" data-qf-help>Show a fixed version</button>`}`;
+      : `<button class="btn primary qf-next" data-qf-check>Check YAML</button>${QF.help === 0 ? `<button class="linkbtn" data-qf-help>Give me a clue</button>` : lessonCoach("clue", "", a.clue) + `<button class="linkbtn" data-qf-help>Show a fixed version</button>`}`;
     box.innerHTML = `<div class="shead"><h2>Practice</h2><span class="scount">Question ${QF.i + 1} of ${n}</span>${dots(QF.i)}</div>
       ${QF.i === 0 ? `<p class="meta">${md(pr.intro)}</p>` : ""}
       <p class="q">${md(a.question)}</p>${qfFixHtml(a, solved)}
-      <div aria-live="polite">${solved ? hzCoach(QF.help === 2 ? "answer" : "right", `<div class="snote ok"><b>${ic("check")} ${QF.help === 2 ? "A fixed version." : "The check passes."}</b> ${md(a.why)}</div>`) : ""}</div>
+      <div aria-live="polite">${solved ? lessonCoach(QF.help === 2 ? "answer" : "right", `<div class="snote ok"><b>${ic("check")} ${QF.help === 2 ? "A fixed version." : "The check passes."}</b> ${md(a.why)}</div>`) : ""}</div>
       <div class="clzhelp">${fixHelp}</div>
       <div class="sfoot"><button class="linkbtn" data-qf-mode="code">${ic("code")}Rather write it in Python?</button></div>`;
     return;
   }
   const order = checkOrder(QF.p.id + ":" + QF.i, a.options.length);  // shuffled like the Check step, so the right one isn't always in the same place
   const opts = a.pick ? "" : `<div class="opts">${order.map((k, at) => { const o = a.options[k]; return `<button class="opt${solved && k === a.answer ? " right" : QF.tried.includes(k) ? " wrong" : ""}" data-qf="${k}"${solved || QF.tried.includes(k) ? " disabled" : ""}><span class="k">${"ABCDEF"[at]}</span><span>${md(o)}</span></button>`; }).join("")}</div>`;
-  const note = solved ? hzCoach(QF.help === 2 ? "answer" : "right", `<div class="snote ok"><b>${ic("check")} ${QF.help === 2 ? "The answer." : "Right."}</b> ${md(a.why)}</div>`)
-    : lastWrong != null ? hzCoach("wrong", `<div class="snote no"><b>Not quite.</b> ${md((a.wrong && a.wrong[lastWrong]) || "Look at the evidence again.")}</div>`) : "";
+  const note = solved ? lessonCoach(QF.help === 2 ? "answer" : "right", `<div class="snote ok"><b>${ic("check")} ${QF.help === 2 ? "The answer." : "Right."}</b> ${md(a.why)}</div>`)
+    : lessonCoach("wrong", lastWrong != null ? `<div class="snote no"><b>Not quite.</b> ${md((a.wrong && a.wrong[lastWrong]) || "Look at the evidence again.")}</div>` : "", QF.help ? a.clue : "");
   const help = solved ? `<button class="btn primary qf-next" data-qf-next>${QF.i + 1 < n ? "Next question" : "See how you did"}${ic("arrowr")}</button>`
     : QF.help === 0 ? `<button class="linkbtn" data-qf-help>Give me a clue</button>`
-    : hzCoach("clue", `<p class="clzclue">${ic("bulb")}<span>${md(a.clue)}</span></p>`) + `<button class="linkbtn" data-qf-help>Tell me the answer</button>`;
+    : `<button class="linkbtn" data-qf-help>Tell me the answer</button>`;
   box.innerHTML = `<div class="shead"><h2>Practice</h2><span class="scount">Question ${QF.i + 1} of ${n}</span>${dots(QF.i)}</div>
     ${QF.i === 0 ? `<p class="meta">${md(pr.intro)}</p>` : ""}
     ${qfEvidence(a.evidence, a, solved)}
@@ -179,14 +182,14 @@ function qfPick(k) {
   if (!QF.tried.length && !QF.help) askNextTry(k === a.answer);
   if (k === a.answer) { if (!(QF.i in QF.first)) QF.first[QF.i] = !QF.tried.length && QF.help < 2; QF.solved = QF.i; qfNote(x => { x.first = !!QF.first[QF.i]; }); fxOn($("flowBox"), "seal", FX.seal()); }
   else { QF.tried.push(k); QF.first[QF.i] = false; qfNote((x, a) => { x.first = false; x.wrong.push(a.pick ? a.evidence.changes[k].address : String(a.options[k]).replace(/[`*]/g, "")); }); }
-  qfRender();
+  qfRender(); renderFoot(); revealFeedback($("flowBox"));
 }
 function qfHelp() {
   const a = QF.p.practice.asks[QF.i];
   QF.help = Math.min(2, QF.help + 1);
   qfNote(x => { x.first = false; if (QF.help === 1) x.clue = true; else x.answer = true; });
   if (QF.help === 2) { askGaveUp(); QF.first[QF.i] = false; QF.solved = QF.i; if (a.kind === "fix") { QF.text = a.answer; QF.probs = null; } }
-  qfRender();
+  qfRender(); renderFoot(); revealFeedback($("flowBox"));
 }
 function qfCheck() {
   const a = QF.p.practice.asks[QF.i], text = QF.text != null ? QF.text : a.start;
@@ -194,7 +197,7 @@ function qfCheck() {
   qfNote(x => { x.checks = (x.checks || 0) + 1; if (QF.probs.length) { x.first = false; x.problems = [...new Set([...(x.problems || []), ...QF.probs.map(p => p.msg)])].slice(0, 6); } });
   if (!QF.probs.length) { if (!(QF.i in QF.first)) QF.first[QF.i] = !QF.fails && QF.help < 2; QF.solved = QF.i; fxOn($("flowBox"), "seal", FX.seal()); }
   else { QF.fails = (QF.fails || 0) + 1; QF.first[QF.i] = false; }
-  qfRender();
+  qfRender(); renderFoot(); revealFeedback($("flowBox"));
 }
 function qfNext() {
   QF.i++; QF.tried = []; QF.help = 0; QF.solved = null; QF.text = null; QF.probs = null; QF.fails = 0;

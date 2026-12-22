@@ -1659,7 +1659,8 @@ app.add_typer(dev_app, name="dev")
 
 @dev_app.command("check")
 def dev_check_cmd(
-    all_tests: bool = typer.Option(False, "--all", help="Run the slow tests too (they run the notebooks)."),
+    all_tests: bool = typer.Option(False, "--all", help="Include MLflow and notebook tests."),
+    ui: bool = typer.Option(False, "--ui", help="Only run the page, journey and iPhone bundle checks."),
 ) -> None:
     """Build the page, write the curriculum map, and run the fast tests: run before every commit.
 
@@ -1668,13 +1669,22 @@ def dev_check_cmd(
     from drill import tutor
     from drill.content.build import main as build_main
 
+    if ui and all_tests:
+        raise typer.BadParameter("Choose either --ui or --all.")
     if build_main(["--out", str(PROJECT_ROOT / "dist")]):
         raise typer.Exit(1)
     tutor.write_map()  # docs/tutor/CURRICULUM_MAP.md, generated and git-ignored: fresh for the tutor project
     # The fast tests include tests/test_scrub.py: with a denylist at ~/.config/daily-drill/denylist.txt
     # (or DRILL_DENYLIST_FILE) it fails on any real name in a tracked file. scripts/hooks/pre-push runs
     # that one test alone before every push (install once: git config core.hooksPath scripts/hooks).
-    tests = [sys.executable, "-m", "pytest", "-q", *([] if all_tests else ["-m", "not slow"])]
+    tests = [sys.executable, "-m", "pytest", "-q"]
+    if ui:
+        tests.extend(f"tests/test_{name}.py" for name in (
+            "build_page", "content", "course", "page_safety", "journey", "ios",
+            "progress_merge", "progress_sync", "saved_lesson_ids", "scrub",
+        ))
+    elif not all_tests:
+        tests.extend(["-m", "not slow and not mlflow"])
     raise typer.Exit(subprocess.run(tests, cwd=PROJECT_ROOT, check=False).returncode)
 
 

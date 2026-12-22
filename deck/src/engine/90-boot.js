@@ -1300,6 +1300,11 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
   last = now;
+  if (D.shift.active) {
+    D.shift.frame(dt);
+    requestAnimationFrame(frame);
+    return;
+  }
   if (!S.still) S.t += dt;
   step(dt);
   requestAnimationFrame(frame);
@@ -1416,6 +1421,10 @@ async function boot() {
   // (D141) "#practice", "#practice/<item>"
   if (S.openPractice && UI.practiceLink) UI.practiceLink(S.openPractice.item);
   S.openPractice = null;
+  if (!still && q.get("from") === "drill") {
+    if (["map", "tour"].includes(q.get("basics"))) UI.openBasics();
+    else if (["map", "tour"].includes(q.get("ticket"))) UI.openTicket();
+  }
   requestAnimationFrame(frame);
 
   let wasNarrow = W.narrow;

@@ -1,7 +1,7 @@
 """Spacelift: stacks, runs and the policies that guard every change."""
 
 from drill.content.modules.platform_world import PLATFORM_SETTING
-from drill.content.model import angle, ask, case, evidence, example, exercise, lesson, module, planned, practice, question, screen, stack, source
+from drill.content.model import angle, ask, case, evidence, example, exercise, lesson, module, practice, question, screen, stack, source
 
 MODULE = module('spacelift', 'Spacelift', 'Stacks, runs and the policies that guard every change.', setting=PLATFORM_SETTING)
 

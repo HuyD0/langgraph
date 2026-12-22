@@ -298,7 +298,7 @@ function renderBoard() {
   const others = Object.entries(L.others).filter(([g]) => boardGrade(+g)).sort((a, b) => b[0] - a[0]).map(([g, c]) => `<span class="chip">${esc(gradeName(+g))} · ${c}</span>`).join("");
   const seals = n.seals.length ? `<section class="lb-sec"><span class="eyebrow">Last week's seals · stamped Monday</span><div class="seal-grid">${n.seals.map(s => `<div class="seal-cell${s.id === boardMe ? " mine" : ""}">${sealHtml(s.seal)}<b>${esc(s.seal.name)}</b><span class="meta">${esc(s.seal.says)}</span><span class="seal-who">${esc(boardName(boardRows.find(r => r.id === s.id) || { id: s.id }))}</span></div>`).join("")}</div></section>` : "";
   box.innerHTML = `${back}<div class="lb-head"><span class="eyebrow">This week · ${esc(leagueName(L))}</span><h1 class="lb-title">${title}</h1><p class="meta">Starts fresh on Monday. ${daysLeft() === 1 ? "Last day." : daysLeft() + " days left."}</p></div>
-    ${coach ? hzCoach("clue", `<p class="lb-coach">${coach}</p>`) : ""}
+    ${coach ? lessonCoach("clue", `<p class="lb-coach">${coach}</p>`) : ""}
     <ol class="lb-rows">${rows}</ol>
     ${others ? `<div class="lb-leagues"><span class="eyebrow">Other leagues</span>${others}</div>` : ""}
     <section class="card lb-trial" id="trialBox">${trialHtml()}</section>
@@ -331,16 +331,16 @@ function trialHtml() {
       ${veil ? `<ol class="trial-rows veiled">${veil}</ol><p class="meta">${played.length} ${played.length === 1 ? "has" : "have"} played. Their marks show once you've answered.</p>` : ""}
       <button class="btn primary lb-cta" data-trial-start>Start today's trial</button>`;
   }
-  const qs = checkQs(id), i = Math.min(TRIAL.solved ? marks.length - 1 : marks.length, TRIAL_QS - 1), [q, opts, ans, why, clue] = qs[i];
+  const qs = checkQs(id), i = Math.min(TRIAL.solved ? marks.length - 1 : marks.length, TRIAL_QS - 1), [q, opts, ans, why] = qs[i];
   const solved = TRIAL.solved, tried = TRIAL.tried, help = TRIAL.help;
   const order = checkOrder(id + ":trial:" + i, opts.length), letter = k => "ABCDEF"[order.indexOf(k)];
+  const clue = checkClue(qs[i], order, tried);
   const buttons = order.map(k => { const off = solved || tried.includes(k);
     return `<button class="opt${solved && k === ans ? " right" : tried.includes(k) ? " wrong" : ""}" data-trial-opt="${k}"${off ? " disabled" : ""}><span class="k">${letter(k)}</span><span>${md(opts[k])}</span></button>`; }).join("");
-  const verdict = solved ? hzCoach(help === 2 ? "answer" : "right", `<div class="verdict ok">${ic("check")}<div><b>${help === 2 ? `The answer is ${letter(ans)}.` : "Right."}</b> ${md(why)}</div></div>`)
-    : tried.length ? hzCoach("wrong", `<div class="verdict no">${ic("x")}<div><b>Not quite.</b> Try another one${help || !clue ? "" : ", or ask for a clue"}.</div></div>`) : "";
-  const helpHtml = solved ? "" : help === 0 && clue ? `<button class="linkbtn" data-trial-help>Give me a clue</button>`
-    : help === 0 ? `<button class="linkbtn" data-trial-help>Tell me the answer</button>`
-    : hzCoach("clue", `<p class="clzclue">${ic("bulb")}<span>${md(clue)}</span></p>`) + `<button class="linkbtn" data-trial-help>Tell me the answer</button>`;
+  const verdict = solved ? lessonCoach(help === 2 ? "answer" : "right", `<div class="verdict ok">${ic("check")}<div><b>${help === 2 ? `The answer is ${letter(ans)}.` : "Right."}</b> ${md(why)}</div></div>`)
+    : lessonCoach("wrong", tried.length ? `<div class="verdict no">${ic("x")}<div><b>Not quite.</b> Try another one${help ? "" : ", or ask for a clue"}.</div></div>` : "", help ? clue : "");
+  const helpHtml = solved ? "" : help === 0 ? `<button class="linkbtn" data-trial-help>Give me a clue</button>`
+    : `<button class="linkbtn" data-trial-help>Tell me the answer</button>`;
   const next = solved ? `<button class="btn primary chknext" data-trial-next>${marks.length >= TRIAL_QS ? "See everyone's marks" : "Next question"}${ic("arrowr")}</button>` : "";
   return `${head}<div class="shead chkhead"><span class="scount">Question ${i + 1} of ${TRIAL_QS}</span><span class="qf-dots" aria-hidden="true">${Array.from({ length: TRIAL_QS }, (_, j) => `<i class="${j < marks.length ? "d" : j === i ? "n" : ""}"></i>`).join("")}</span></div>
     <p class="q">${md(q)}</p><div class="opts">${buttons}</div><div aria-live="polite">${verdict}</div><div class="clzhelp">${helpHtml}${next}</div>`;
@@ -364,8 +364,7 @@ function trialClick(e) {
     if (k === ans) { trialMark(TRIAL.tried.length || TRIAL.help ? "knot" : "sign"); fxOn(t, "seal", FX.seal()); }
     else TRIAL.tried.push(k);
   } else if (t.dataset.trialHelp !== undefined) {
-    const clue = checkQs(id)[((myTrial(day) || {}).marks || []).length][4];
-    TRIAL.help = Math.max(TRIAL.help, clue ? 0 : 1) + 1;
+    TRIAL.help++;
     if (TRIAL.help >= 2) { TRIAL.help = 2; trialMark("curtain"); }
   } else if (t.dataset.trialNext !== undefined) Object.assign(TRIAL, { tried: [], help: 0, solved: false });
   else if (t.dataset.trialCopy !== undefined) {

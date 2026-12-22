@@ -35,6 +35,14 @@ over stops the build. With `--words` the denylist is not used: an overlay is whe
 default words; a scene whose steps change loses its picture until they are made again (a note,
 not an error).
 
+## Rebuilding the renderer
+
+The authoring checkout uses Three.js 0.187.0 and esbuild 0.28.2. The generator
+in `tools/vendor-three.mjs` applies source checks before bundling and preserves
+the license. Only a renderer update needs those packages. Regular builds read
+the pinned file offline. The guide embeds the marked drawing sections from
+`horizon.js` and leaves course interactions and saved progress in the app.
+
 ## CodeQL
 
 `vendor/` (three.js, pinned in `vendor/three.version`), `example/` and `content/` (files the

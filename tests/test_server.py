@@ -8,6 +8,7 @@ local first, fallback, cache, budget, the page's document protocol - not the pro
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import os
 import re
 import time
@@ -281,6 +282,7 @@ def traces_in(experiment: str) -> list:
     return [mlflow.get_trace(t.info.trace_id) for t in mlflow.search_traces(locations=[experiment_id], return_type="list")]
 
 
+@pytest.mark.mlflow
 def test_traces_are_named_tagged_versioned_and_checked(store, mlflow_store):
     from mlflow.entities import SpanType
 
@@ -317,6 +319,7 @@ def test_traces_are_named_tagged_versioned_and_checked(store, mlflow_store):
     assert feedback == {"solution_leak": False, "big_o": False, "over_word_limit": True}
 
 
+@pytest.mark.mlflow
 def test_a_leaked_solution_and_a_failed_model_show_on_the_trace(store, mlflow_store):
     from mlflow.entities import SpanStatusCode
 
@@ -339,6 +342,7 @@ def test_a_leaked_solution_and_a_failed_model_show_on_the_trace(store, mlflow_st
     assert trace.info.tags["solution_leak"] == "true"
 
 
+@pytest.mark.mlflow
 def test_tracing_waits_for_mlflow_without_holding_up_answers(store, tmp_path, monkeypatch):
     import socket
 
@@ -372,6 +376,7 @@ def test_tracing_waits_for_mlflow_without_holding_up_answers(store, tmp_path, mo
         mlflow.set_tracking_uri(None)
 
 
+@pytest.mark.mlflow
 def test_a_slow_mlflow_reconnect_never_holds_up_a_request(store, monkeypatch):
     from drill.server.observe import MlflowObserver
 
@@ -395,6 +400,7 @@ def test_a_slow_mlflow_reconnect_never_holds_up_a_request(store, monkeypatch):
     assert not observer.enabled and observer._next_try > time.monotonic()  # and it waits before the next
 
 
+@pytest.mark.mlflow
 def test_tracing_to_databricks_uses_a_workspace_path_and_fails_fast(monkeypatch):
     import mlflow
 
@@ -473,8 +479,22 @@ def test_page_and_health(store, bank):
     hosts = [urlsplit(href).hostname for href in re.findall(r'href="([^"]+)"', head)]
     assert "<title>Daily Drill</title>" in head and any(h == "fonts.googleapis.com" for h in hosts)  # moved out of the body
     assert not body.lstrip().startswith(("<title>", "<link ")) and body.rstrip().endswith("</body></html>")
-    assert page.headers["content-encoding"] == "gzip"  # 2.4 MB of text, sent small
+    assert page.headers["content-encoding"] == "gzip"
     assert int(page.headers.get("content-length", 0)) < len(page.content) // 3  # at least three times smaller
+
+
+def test_web_art_is_addressed_by_content_and_cached_separately(store, bank):
+    client = client_with(store, bank, "unused")
+    page = client.get("/").text
+    assert "data:image/webp;base64," not in page
+    keys = re.findall(r'url\("art/([0-9a-f]{64})\.webp"\)', page)
+    assert len(keys) == len(set(keys)) == bank.page.count("data:image/webp;base64,") > 0
+    for key in keys:
+        image = client.get(f"/art/{key}.webp")
+        assert image.headers["content-type"] == "image/webp"
+        assert "immutable" in image.headers["cache-control"]
+        assert hashlib.sha256(image.content).hexdigest() == key
+    assert client.get("/art/unknown.webp").status_code == 404
 
 
 def test_health_says_where_work_is_saved_and_who_signs_in(store, bank, monkeypatch):
@@ -934,6 +954,7 @@ def test_a_slow_hint_run_does_not_freeze_the_server(store, bank, monkeypatch):
     assert run(both()) >= 5  # the other task kept running while the code ran
 
 
+@pytest.mark.mlflow
 def test_mcp_tool_calls_are_traced_with_the_model_call_inside(store, bank, mlflow_store):
     from mlflow.entities import SpanType, TraceState
 
@@ -1382,6 +1403,7 @@ def test_idle_stop_only_runs_inside_an_app(monkeypatch):
     assert IdleStop.from_env().seconds == 1800
 
 
+@pytest.mark.mlflow
 def test_an_apps_traces_carry_where_they_ran_who_asked_and_the_pages_request_id(store, bank, mlflow_store, monkeypatch):
     """Context a portable deployment needs: environment, workspace, app, user email and the request id."""
     import mlflow
@@ -1411,6 +1433,7 @@ def test_an_apps_traces_carry_where_they_ran_who_asked_and_the_pages_request_id(
     assert assessment.source.source_type == "HUMAN" and assessment.source.source_id == "sam@example.com"
 
 
+@pytest.mark.mlflow
 def test_still_stuck_marks_the_answer_unresolved_and_links_the_simpler_one(store, bank, mlflow_store, monkeypatch):
     """The tutor's Got it / Still stuck: feedback lands on the answer's own trace, and the re-explanation's
     trace names the answer it follows, so the pair can become an eval case."""
@@ -1451,6 +1474,7 @@ def test_still_stuck_marks_the_answer_unresolved_and_links_the_simpler_one(store
         "failed_answer": "Because it says what it does.", "better_answer": "Spanish in, Spanish out: yes."}
 
 
+@pytest.mark.mlflow
 def test_the_apps_quiet_signals_wait_for_one_burst_but_got_it_does_not(store, bank, mlflow_store, monkeypatch):
     """In the app each feedback write wakes the warehouse: signals are held, Got it / Still stuck is not."""
     import mlflow
@@ -1474,6 +1498,7 @@ def test_the_apps_quiet_signals_wait_for_one_burst_but_got_it_does_not(store, ba
     assert "saved" in names()
 
 
+@pytest.mark.mlflow
 def test_a_prepared_answer_gets_a_trace_its_feedback_can_land_on(store, bank, mlflow_store, monkeypatch):
     """With no model running, the page shows a prepared answer and says so: the server records it as
     an ask_lesson trace (route = prepared), so Got it / Still stuck count for it like any answer."""
@@ -1515,6 +1540,7 @@ def test_names_come_from_settings(monkeypatch):
     assert mlflow_names.context_metadata("0.1.0") == {}
 
 
+@pytest.mark.mlflow
 def test_the_answer_rules_scorer_reads_checks_as_a_dict_or_as_json_text():
     from types import SimpleNamespace
 

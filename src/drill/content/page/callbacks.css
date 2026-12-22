@@ -12,7 +12,7 @@
 .cbmark .sh, .cbbig .sh, .againstk .sh { fill: var(--cb-soft); stroke: var(--cb); stroke-width: 2.4; }
 .cbmark .ico, .cbbig .ico, .againstk .ico { fill: none; stroke: var(--cb-ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 :root[data-theme="dusk"] .cbmark .ico, :root[data-theme="dusk"] .cbbig .ico, :root[data-theme="dusk"] .againstk .ico { stroke: var(--fg); }
-.cbmark.ahead .sh, .cbpop.ahead .cbbig .sh, .againstk.ahead .sh { fill: none; stroke: var(--muted); stroke-dasharray: 3 4; }
+.cbmark.ahead .sh, .cbpop.ahead .cbbig .sh, .againstk.ahead .sh { fill: var(--cb-soft); stroke: var(--cb-ink); }
 .cbmark.ahead .ico, .cbpop.ahead .cbbig .ico, .againstk.ahead .ico { stroke: var(--muted); }
 /* a sticker you haven't opened here glows softly until you do */
 .cbmark.fresh svg { animation: cb-glow 2.6s ease-in-out infinite; }

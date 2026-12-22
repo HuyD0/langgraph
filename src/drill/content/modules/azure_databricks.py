@@ -1,7 +1,7 @@
 """Azure Databricks: the workspace, Unity Catalog and who can see what, before any of it goes into Terraform."""
 
 from drill.content.modules.platform_world import PLATFORM_SETTING
-from drill.content.model import angle, ask, case, evidence, example, exercise, lesson, module, planned, practice, question, stack, source
+from drill.content.model import angle, ask, case, evidence, example, exercise, lesson, module, practice, question, stack, source
 
 MODULE = module('azure-databricks', 'Azure Databricks', 'The workspace, Unity Catalog and who can see what, before any of it goes into code.', setting=PLATFORM_SETTING)
 

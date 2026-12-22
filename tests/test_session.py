@@ -104,6 +104,7 @@ def test_an_error_during_a_session_reaches_you_as_itself(deps):
         run_session(build_drill_graph(), deps, broken, problem_id="two_sum")
 
 
+@pytest.mark.mlflow
 def test_tracking_failing_at_the_end_does_not_cost_the_session(deps, monkeypatch):
     import mlflow
 
@@ -116,6 +117,8 @@ def test_tracking_failing_at_the_end_does_not_cost_the_session(deps, monkeypatch
     # A stand-in for MLflow: the run starts fine, then ending it fails.
     monkeypatch.setattr(mlflow, "start_run", lambda **k: object())
     monkeypatch.setattr(mlflow, "log_params", lambda *a, **k: None)
+    # The real metrics call would start a separate run that the fake end_run can't close.
+    monkeypatch.setattr(mlflow, "log_metrics", lambda *a, **k: None)
     monkeypatch.setattr(mlflow, "set_tags", lambda *a, **k: None)
     monkeypatch.setattr(mlflow, "active_run", object)
     monkeypatch.setattr(mlflow, "end_run", end_run_fails)

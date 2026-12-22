@@ -1,7 +1,7 @@
 // Retake the screen gallery in docs/screens/ from a running drill-server, with the Google Chrome
 // already on this computer (headless, through its DevTools protocol). No packages to install.
 //
-//   DRILL_PORT=8791 DRILL_DATABASE_URL=sqlite:///.drill/screens.db uv run drill-server   # a fresh, throwaway database
+//   DRILL_TRACING=0 DRILL_RETRIEVAL=off DRILL_PORT=8791 DRILL_DATABASE_URL=sqlite:///.drill/screens.db uv run drill-server   # a fresh, throwaway database
 //   node scripts/screenshots.mjs http://127.0.0.1:8791          # every shot
 //   node scripts/screenshots.mjs http://127.0.0.1:8791 board    # only the shots named *board*
 //
@@ -13,15 +13,17 @@ import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { checkChapterReview, compare, reference, report } from "./design-review.mjs";
 
 const BASE = process.argv[2] || "http://127.0.0.1:8791";
 const ONLY = process.argv[3] || "";  // retake only the shots whose names contain this, e.g. "board"
-const OUT = new URL("../docs/screens/", import.meta.url).pathname;
+const REVIEW = ONLY === "--review";
+const OUT = fileURLToPath(new URL("../docs/screens/", import.meta.url));
 const CHROME = process.env.CHROME || {
   darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   win32: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
 }[process.platform] || "google-chrome";
-const PORT = 9333;
 const PHONE = { width: 375, height: 812, mobile: true };
 const DESKTOP = { width: 1366, height: 860, mobile: false };
 
@@ -50,10 +52,82 @@ const SHOTS = [
   ["home-phone-dusk", PHONE, "dusk", `goHome();`],
   ["home-desktop-dusk", DESKTOP, "dusk", `goHome();`],
   ["home-phone-light", PHONE, "light", `goHome();`],
-  ["phase-room-phone-dusk", PHONE, "dusk", `goHome(); at(".phasebox");`],
-  ["track-phone-dusk", PHONE, "dusk", `goHome(); at("#track-platform");`],
-  ["track-desktop-light", DESKTOP, "light", `goHome(); at("#track-platform");`],
+  ["home-desktop-light", DESKTOP, "light", `goHome();`],
+  ["switch-path-phone-light", PHONE, "light", `progress.focus = "both"; goHome(); document.querySelector("[data-change-path]").click();`],
+  ["first-lesson-phone-dusk", PHONE, "dusk", `progress.focus = "both"; goHome();`],
+  ["resume-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; progress.current = "use_case_score"; lp(progress.current).step = 1; goHome();`],
+  ["resume-desktop-light", DESKTOP, "light", `progress.focus = "ai"; progress.current = "use_case_score"; lp(progress.current).step = 1; goHome();`],
+  ["phase-room-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome(); at(".map-head");`],
+  ["track-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("platform"); at(".map-head");`],
+  ["track-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome("platform");`],
+  ["deck-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill"],
+  ["deck-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill"],
+  ...[["desktop", DESKTOP], ["phone", PHONE]].flatMap(([device, size]) => ["idle","plan"].map(stage => [
+    "basics-" + stage + "-" + device + "-dusk", size, "dusk", `
+      const box = document.querySelector("#first-ticket");
+      const pick = act => box.querySelector('[data-ticket="' + act + '"]').click();
+      const has = words => { if (!box.innerText.includes(words)) throw Error("Expected " + words); };
+      has("How many trains ran late?");
+      pick("forward"); has("Still running"); has("15 minutes of idle time");
+      pick("10"); has("Stopped"); has("You saved 5");
+      pick("20"); has("Still running"); pick("10");
+      if ("${stage}" === "plan") {
+        pick("forward"); has("infrastructure as code");
+        pick("forward"); has("Has the live timer changed yet?");
+      }
+      sessionStorage.removeItem("deck.platformBasics.v1");`, "deck.html?from=drill&basics=map"
+  ])),
+  ...["guide","hall","file","signal","verify","dawn"].flatMap((stop,n) => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
+    "night-" + stop + "-" + device + "-dusk", size, "dusk", `
+      sessionStorage.removeItem("deck.shift.v1");
+      document.querySelector('#card [data-act="start"]').click();
+      const shift = document.querySelector("#night[open]");
+      const pick = act => shift.querySelector('[data-shift="' + act + '"]').click();
+      const path = [["next"],["short","next"],["propose","next"],["pause","apply","verify"],["next"]];
+      for (const action of path.slice(0,${n}).flat()) pick(action);
+      if (shift.dataset.stop !== "${n}") throw Error("Shift stopped at " + shift.dataset.stop);
+      sessionStorage.removeItem("deck.shift.v1");`, "deck.html?from=drill"
+  ])),
+  ["walk-dispatch-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=path.1"],
+  ["walk-dispatch-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=path.1"],
+  ["walk-dispatch-file-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=path.4&doit=wait"],
+  ["walk-dispatch-file-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=path.4&doit=wait"],
+  ["walk-dispatch-engine-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=path.14"],
+  ["walk-dispatch-engine-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=path.14"],
+  ["walk-junction-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=trouble.0"],
+  ["walk-junction-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=trouble.0"],
+  ["walk-sunrise-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=end.0"],
+  ["walk-sunrise-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=end.0"],
+  ["review-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=job.0&check=open"],
+  ["review-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=job.0&check=open"],
+  ["review-plan-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&mode=hard&still=job.0&check=open"],
+  ["review-plan-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&mode=hard&still=job.0&check=open"],
+  ...[["desktop", DESKTOP], ["phone", PHONE]].map(([device, size]) => [
+    "ticket-" + device + "-dusk", size, "dusk", `
+      sessionStorage.removeItem("deck.firstTicket.v1");
+      document.querySelector('[data-act="ticket"]').click();
+      const ticket = document.querySelector("#first-ticket");
+      const pick = action => ticket.querySelector('[data-ticket="' + action + '"]').click();
+      pick("1"); pick("next"); pick("0"); pick("next");
+      if (!ticket.open || !ticket.innerText.includes("Read the whole plan")) throw Error("First ticket did not reach plan review");
+      if (ticket.scrollWidth > ticket.clientWidth) throw Error("Ticket is too wide");
+      sessionStorage.removeItem("deck.firstTicket.v1");`, "deck.html?from=drill"
+  ]),
+  ["tour-desktop-dusk", DESKTOP, "dusk", `goHome(); document.querySelector("[data-tour]").click();`],
+  ["tour-phone-dusk", PHONE, "dusk", `goHome(); openCityTour(2);`],
+  ["tour-desktop-light", DESKTOP, "light", `goHome(); openCityTour(5);`],
+  ["tour-phone-light", PHONE, "light", `goHome("platform"); document.querySelector("[data-tour]").click();`],
+  ["platform-desktop-dusk", DESKTOP, "dusk", `progress.focus = "platform"; goHome();`],
+  ["evaluate-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="3"]').click();`],
+  ["design-phone-light", PHONE, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="1"]').click(); at(".map-head");`],
+  ["build-map-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="2"]').click();`],
+  ["ship-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="4"]').click();`],
+  ["monitor-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="5"]').click(); at(".map-head");`],
   ["lesson-learn-phone-dusk", PHONE, "dusk", `openLesson("use_case_score", 0);`],
+  ["lesson-learn-desktop-light", DESKTOP, "light", `openLesson("use_case_score", 0);`],
+  ["lesson-platform-desktop-dusk", DESKTOP, "dusk", `openLesson("field_status", 0);`],
+  ["lesson-platform-phone-light", PHONE, "light", `openLesson("field_status", 0);`],
+  ["learn-stops-phone-dusk", PHONE, "dusk", `openLesson("field_status", 0); at(".terms");`],
   ["learn-cards-phone-dusk", PHONE, "dusk", `openLesson("well_architected", 0); at(".pcard:nth-of-type(3)");`],
   ["learn-cards-phone-light", PHONE, "light", `openLesson("split_requirements", 0); at(".pcard:nth-of-type(2)");`],
   ["learn-terms-phone-dusk", PHONE, "dusk", `openLesson("team_roles", 0); at(".pcard:nth-of-type(3)");`],
@@ -63,7 +137,7 @@ const SHOTS = [
   ["callback-phone-dusk", PHONE, "dusk", `lp("well_architected").done = true; openLesson("backoff_delays", 0); document.querySelector(".cbmark").click(); at(".cbmark");`],
   ["look-again-phone-light", PHONE, "light", `lp("well_architected").done = true; openLesson("backoff_delays", 0); [...document.querySelectorAll("[data-again]")].find(b => !/Reliability/.test(b.textContent)).click(); at("#againCard");`],
   ["lesson-check-phone-dusk", PHONE, "dusk", `delete lp("split_requirements").checks; lp("split_requirements").checked = null; openLesson("split_requirements", 1);
-     checkPick(LESSONS.split_requirements.check[2]); checkNext(); checkPick(2); checkHelp(); at(".chkhead");`],
+     document.querySelector("#aheadNote [data-aheadok]")?.click(); checkPick(LESSONS.split_requirements.check[2]); checkNext(); checkPick(2); checkHelp(); at("#paneText .q");`],
   ["build-code-desktop-dusk", DESKTOP, "dusk", `openLesson("chunk_text", 2);`],
   ["explain-gaps-phone-dusk", PHONE, "dusk", `lp("runs_after").filled = 0; openLesson("runs_after", 3);
      [...document.querySelectorAll(".clzchip")].find(b => b.textContent === "it uses").click();
@@ -72,8 +146,11 @@ const SHOTS = [
   ["done-screen-phone-dusk", PHONE, "dusk", `progress.solved.field_status = true; lp("field_status").filled = 3;
      lp("field_status").first = { check: ["sign"], build: ["sign", "knot", "sign"], explain: ["sign", "sign", "curtain"] };
      openLesson("field_status", 3); goNext();`],
+  ["sticker-phone-light", PHONE, "light", `progress.solved.field_status = true; lp("field_status").filled = 3;
+     openLesson("field_status", 3); goNext(); at(".newstk");`],
   ["walkthrough-phone-dusk", PHONE, "dusk", `openLesson("read_a_run", 0); at(".walk figure:nth-of-type(2)");`],
   ["practice-phone-dusk", PHONE, "dusk", `openLesson("folder_access", 2); at(".shead");`],
+  ["practice-clue-phone-light", PHONE, "light", `openLesson("folder_access", 2); qfHelp(); at(".qfbox .q");`],
   ["study-row-phone-dusk", PHONE, "dusk", `${STUDY} goHome(); at(".next");`],
   ["study-list-phone-dusk", PHONE, "dusk", `${STUDY} goHome(); openPocket();`],
   ["search-landing-phone-dusk", PHONE, "dusk", `goHome(); openSearch();`],
@@ -96,45 +173,125 @@ const SHOTS = [
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function main() {
+  if (REVIEW && !["127.0.0.1", "localhost", "[::1]"].includes(new URL(BASE).hostname))
+    throw new Error("Compare reference images only against a local preview.");
   mkdirSync(OUT, { recursive: true });
   const profile = mkdtempSync(join(tmpdir(), "drill-shots-"));
-  const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`,
-    "--hide-scrollbars", "--force-color-profile=srgb", "about:blank"], { stdio: "ignore" });
+  // Use Chrome's private DevTools pipe. Reference images stay in this process and its child.
+  const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-pipe", `--user-data-dir=${profile}`,
+    "--hide-scrollbars", "--force-color-profile=srgb", "about:blank"],
+    { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+  const gone = new Promise(resolve => chrome.once("close", resolve));
   try {
-    let target;
-    for (let i = 0; i < 50 && !target; i++) {
-      try { target = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find(t => t.type === "page"); } catch { await sleep(200); }
-    }
-    if (!target) throw new Error("Chrome did not start: set CHROME to its path");
-    const ws = new WebSocket(target.webSocketDebuggerUrl);
-    await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = bad; });
-    let id = 0; const waiting = new Map(), events = [];
-    ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id && waiting.has(d.id)) { waiting.get(d.id)(d); waiting.delete(d.id); } else events.push(d); };
-    const send = (method, params = {}) => new Promise((ok, bad) => {
-      const n = ++id; waiting.set(n, d => d.error ? bad(new Error(`${method}: ${d.error.message}`)) : ok(d.result));
-      ws.send(JSON.stringify({ id: n, method, params }));
+    const [, , , input, output] = chrome.stdio, waiting = new Map(), events = [];
+    let id = 0, sessionId, buffer = "", failure;
+    const fail = error => {
+      failure = error;
+      for (const request of waiting.values()) request.reject(error);
+      waiting.clear();
+    };
+    chrome.once("error", fail);
+    input.on("error", fail);
+    output.on("error", fail);
+    output.once("end", () => fail(new Error("Chrome closed its debug pipe. Check CHROME.")));
+    // A chunk may contain several NUL-delimited messages or part of a screenshot.
+    output.setEncoding("utf8").on("data", chunk => {
+      const messages = (buffer + chunk).split("\0");
+      buffer = messages.pop();
+      for (const message of messages) {
+        const d = JSON.parse(message);
+        const request = waiting.get(d.id);
+        if (!request) {
+          if (d.sessionId === sessionId && d.method === "Page.loadEventFired") events.push(d);
+          continue;
+        }
+        waiting.delete(d.id);
+        if (d.error) request.reject(new Error(`${request.method}: ${d.error.message}`));
+        else request.resolve(d.result);
+      }
     });
+    const send = (method, params = {}) => new Promise((ok, bad) => {
+      if (failure) return bad(failure);
+      waiting.set(++id, { method, resolve: ok, reject: bad });
+      input.write(JSON.stringify({ id, method, params, sessionId }) + "\0");
+    });
+    const { targetId } = await send("Target.createTarget", { url: "about:blank" });
+    ({ sessionId } = await send("Target.attachToTarget", { targetId, flatten: true }));
     await send("Page.enable");
-    for (const [name, size, look, script] of SHOTS.filter(([n]) => n.includes(ONLY))) {
+    for (const [name, size, look, script, path] of SHOTS.filter(([n]) => REVIEW ? reference.has(n) : n.includes(ONLY))) {
       await send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 2 });
       // The look is read from storage before the page draws. Motion always plays, so shots wait it out.
       await send("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorage.setItem("drill-theme", "${look}"); } catch {}` });
       events.length = 0;
-      await send("Page.navigate", { url: BASE });
+      await send("Page.navigate", { url: path ? new URL(path, BASE).href : BASE });
       for (let i = 0; i < 100 && !events.some(e => e.method === "Page.loadEventFired"); i++) await sleep(100);
       await sleep(900);  // boot: progress and data
-      const page = `(async () => { const at = sel => { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ block: "start" }); scrollBy(0, -70); } };
+      const page = `(async () => { const at = sel => { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ block: "start" }); if (sel !== ".map-head") scrollBy(0, -70); } };
         ${script} })()`;
       const r = await send("Runtime.evaluate", { expression: page, awaitPromise: true });
       if (r.exceptionDetails) throw new Error(`${name}: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
       await sleep(1800);  // the longest effect (finishing a lesson) is 1.6 s
+      if (path) {
+        let ready = '!!document.querySelector("#card.k-mission .cd-btns .primary")';
+        if (name.startsWith("night-")) {
+          ready = '!!document.querySelector("#night[open] .view:not([hidden])") && Deck.shift.active && Deck.world.ok';
+        } else if (name.startsWith("walk-")) {
+          const scene = new URL(path, BASE).searchParams.get("still").split(".")[0];
+          ready = 'window.Deck?.test.state().webgl && Deck.current().id === ' + JSON.stringify(scene);
+        } else if (name.startsWith("basics-")) {
+          ready = '!!document.querySelector("#first-ticket.basics[open]")';
+        } else if (name.startsWith("review-")) {
+          ready = '!!document.querySelector("#card.k-chapter .cd-review .ck-q") && !document.querySelector("#card .cd-youll, #card .cd-done")';
+        }
+        if (!(await send("Runtime.evaluate", { expression: ready })).result.value)
+          throw new Error(name + " did not open the platform tour");
+      }
+      const width = await send("Runtime.evaluate", { expression: "document.documentElement.scrollWidth" });
+      if (width.result.value > size.width) throw new Error(`${name} needs ${width.result.value}px at ${size.width}px`);
       const { data } = await send("Page.captureScreenshot", { format: "webp", quality: 82 });
+      if (REVIEW) {
+        await compare(send, OUT, name, data);
+        if (name.startsWith("review-")) {
+          // Exercise the hit target in the rendered review, including any overlays.
+          const point = await send("Runtime.evaluate", {
+            expression: `(() => {
+              const b = document.querySelector("#returnCourse").getBoundingClientRect();
+              return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+            })()`, returnByValue: true
+          });
+          for (const type of ["mousePressed", "mouseReleased"])
+            await send("Input.dispatchMouseEvent", { type, ...point.result.value, button: "left", clickCount: 1 });
+          const home = '!!document.querySelector("#homeBtn") && !document.querySelector("#returnCourse")';
+          for (let i = 0; i < 100; i++) {
+            if ((await send("Runtime.evaluate", { expression: home })).result.value) break;
+            if (i === 99) throw Error(name + " could not return to Daily Drill");
+            await sleep(100);
+          }
+        }
+        continue;
+      }
       writeFileSync(join(OUT, `${name}.webp`), Buffer.from(data, "base64"));
       console.log(`saved docs/screens/${name}.webp`);
     }
-    ws.close();
+    if (REVIEW) {
+      report();
+      await send("Page.addScriptToEvaluateOnNewDocument", { source: 'localStorage.removeItem("deck.check");' });
+      for (const size of [DESKTOP, PHONE]) for (const mode of ["normal", "hard"]) {
+        const label = "Chapter review · " + size.width + "px · " + mode;
+        await send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 2 });
+        const url = new URL("deck.html?from=drill&mode=" + mode + "#job", BASE);
+        await send("Page.navigate", { url: url.href });
+        const ready = 'location.href === ' + JSON.stringify(url.href) + ' && !!document.querySelector(".cd-review .ck-q")';
+        for (let i = 0; i < 150; i++) {
+          if ((await send("Runtime.evaluate", { expression: ready })).result.value) break;
+          await sleep(100);
+        }
+        const r = await send("Runtime.evaluate", { expression: "(" + checkChapterReview + ")()", awaitPromise: true });
+        if (r.exceptionDetails) throw new Error(label + " " + r.exceptionDetails.exception?.description);
+        console.log(label + " passed");
+      }
+    }
   } finally {
-    const gone = new Promise(r => chrome.once("exit", r));
     chrome.kill();
     await gone;  // Chrome writes to its profile until it exits
     try { rmSync(profile, { recursive: true, force: true }); } catch {}

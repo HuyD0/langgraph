@@ -4,6 +4,92 @@ Daily Drill's look is a small design system: named values (tokens), a handful of
 two looks (Dusk and Light), a motion layer, and a few rules. This page says where each part
 lives, the rules, and how to make the common changes safely.
 
+## Daily Drill art direction
+
+The learner enters a supernatural anime story set in Japan. Use hand-painted city scenes,
+inky shadows, local light sources and bold spirit silhouettes. Keep each place recognizable
+when the image is small. A snowy railway and a harbor at sunset should feel different even
+without the captions. The spirits are fictional. Give each one a single clear focal point.
+
+| Phase | Place and detail | Spirit | Shape | Reference |
+|---|---|---|---|---|
+| Frame | Sapporo, snow and the TV tower | Paper crane | Circle | [Map](screens/phase-room-phone-dusk.webp) |
+| Design | Tokyo, lanterns and neon in a wet alley | Tanuki | Rounded square | [Map](screens/design-phone-light.webp) |
+| Build and trace | Nara, mossy stone lanterns | River serpent | Hexagon | [Map](screens/build-map-desktop-light.webp) |
+| Evaluate | Osaka, subway platform | Floating mask | Diamond | [Map](screens/evaluate-desktop-dusk.webp) |
+| Ship | Kobe, port tower at sunset | Fire fox | Shield | [Map](screens/ship-desktop-dusk.webp) |
+| Monitor | Kyoto, pagoda at night | Moon moth | Pentagon | [Map](screens/monitor-phone-dusk.webp) |
+| Platform | Akihabara, underground server room | Cable spirit | Octagon | [Map](screens/track-phone-dusk.webp) and [tour](screens/deck-desktop-dusk.webp) |
+
+- [Desktop](screens/home-desktop-dusk.webp) puts the daily action first and the map beside it.
+  [Mobile](screens/home-phone-light.webp) uses a taller scene, Map and Home shortcuts, side
+  swipes on the painting and normal vertical scrolling. Every gesture has a button alternative.
+- Keep recognizable artwork at decision points and milestones. Use one small expression for
+  [feedback](screens/lesson-check-phone-dusk.webp). Give the [lesson heading](screens/lesson-platform-phone-light.webp)
+  a quiet view of the same district. Keep it beside the title, clear of the text.
+  Reuse that view in the [path choices](screens/switch-path-phone-light.webp).
+  Put a check on the saved path. Use an underline for the map being browsed.
+  Leave examples, the editor and 3D
+  objects unobstructed. Keep the deck in Dusk and use the same art, type and controls as Home.
+- Open with a single problem. Keep the ticket and the guide’s face clear of text.
+  Give the story and practice the whole screen. On desktop, put the example beside
+  the question. On phones, stack those in reading order and keep the timer with
+  its result. Use a fill to distinguish the selected timer and a check for its state.
+  Show the application of a proposed change separately from its preview.
+- Each stop in the [guided shift](screens/README.md#the-3d-walkthrough) has one headline,
+  a short explanation, evidence and a single area for the decision. Keep the request next
+  to the plan and give competing choices equal visual weight. Use monospace for real settings.
+  State the result in words even when the signal or lighting also changes.
+- Use the opening illustration as the art reference for every new shift scene. Match the
+  character, perspective, material detail and lighting across the full environment.
+  Keep camera motion shallow enough to preserve the painted silhouettes. Test each image
+  on a phone and desktop, including before and after a choice. Review a working step
+  as well as the chapter opening. Keep the station for the request, the dispatch
+  room for GitHub, the train cab for Spacelift and the engine hall for Databricks.
+  Show one place at a time. A light crosses the scene when the location changes.
+  Keep the file and plan in live text on a quiet ground with one vertical rule.
+  Use the same materials from request to review. Keep the action with the evidence.
+  Put secondary commands in Tools and keep the Map shortcut available.
+- The deck stays in Akihabara. Each new location marks a change in the task. Keep scenery
+  in the sky and floor, behind the 3D models. Reserve a quiet area for the words on the
+  left of a wide screen and below the scene on a phone. Check the [junction](screens/walk-junction-phone-dusk.webp)
+  for a clear signal above the warehouse and a readable chapter heading below it.
+- The path choices use the violet eye, stacked servers and paired flames. Use crisp vector
+  pictograms for small lesson icons. Solid double outlines mean available. Reserve a broken
+  outline for Soon. A check marks completion. Keep Next in words as well as a glow. Use a
+  fine line with one diamond between neighbors in a row.
+- Keep the sky, lights and paper charms on separate planes. Move the foreground farther than
+  the panorama. Keep the light on the spirit, and keep controls, portraits and text stationary.
+  No camera or motion sensor permission is needed.
+- The [3D city tour](screens/tour-phone-dusk.webp) gives each city a distinct landmark.
+  Keep the rotating geometry clear of the painted spirit. The small map shows the location.
+  In Akihabara use the same **Platform basics** label and teal treatment on the map and
+  the tour. Keep this optional story separate from the learner's daily path.
+- Start with a team's problem. Show where the learner is, whose turn it is and what
+  has changed. Keep one example visible beside the explanation or above it on a phone.
+  Define terms on first use. Save files and commands for practice.
+- In [ticket review](screens/ticket-desktop-dusk.webp), show the team request alongside
+  the evidence. At phone widths stack them before the question. Only one decision is
+  active. Give a useful clue on the first miss and explain the correct action before
+  offering the next decision.
+
+### Review a visible change
+
+Before replacing any reference, run `make design` (or `uv run python scripts/design_review.py`)
+with Chrome and Node installed. This runs a local preview with disposable progress. Open
+`.drill/design-review/index.html` for the 51 side-by-side comparisons. It leaves the gallery
+alone. It checks layout, tap sizes, deck links, city labels, emblems and lesson outlines.
+It also renders all public lesson titles against the seven city illustrations at both widths.
+The live deck check skips and reopens the review, follows a clue, answers all six
+questions and enters the next chapter in both modes on desktop and phone.
+A view is flagged if more than 2% of its pixels change by over 48 levels in any RGB channel.
+This allows for sparks, week dots and small rendering differences. A flag calls for review.
+Only refresh the reference gallery after inspecting the design in both looks and sizes.
+
+Also try the full journey from choosing a path to coming back to a saved step. Check an
+actual swipe and deck round trip with `ios/sim.sh --test`. Keep the [journey review](UX_REVIEW.md)
+up to date when a deliberate change revises this direction.
+
 ## Where it lives
 
 | What | Where | Notes |
@@ -23,7 +109,10 @@ artifact gets updated.
 
 ## The rules
 
-1. **One reading column**, at most `--col` (760px) wide. Side things slide in as a drawer.
+1. **Design for desktop first.** At 1000px and up, Home and the code editor use
+   `--workspace` (1192px). Put the daily action beside the map, and the brief beside the editor.
+   Reading, Check, Practice and Explain keep one column at most `--col` (760px) wide. At phone
+   sizes, put the daily action first. Verify both sizes and both looks on each change.
 2. **Colour means one thing.** `pass` only means passed or done, `fail` only failed or wrong,
    `hint` only a hint or a warning, `accent` the one thing to do next. `--path` (violet) marks
    the route through the phases; `--track` (teal) marks only the Platform track; `--mark` (a pale
@@ -43,6 +132,7 @@ artifact gets updated.
 | Text | `fg`, `muted` | Reading text, secondary text |
 | Accent | `accent`, `accent-ink`, `accent-soft` | The next action, focus rings, the current step |
 | Verdicts | `pass`/`pass-bg`, `fail`/`fail-bg`, `hint`/`hint-bg` | Strong colour for text and icons, `-bg` twin for the fill behind |
+| Art backdrop | `sky`, `sky-title`, `sky-text`, `sky-rim`, `sky-dawn` | The dark area under live text and the cool night and warm dawn edges in both looks |
 | Path | `path`, `path-bg`, `path-line`, `path-ink` | The phase tabs on Home |
 | Track | `track`, `track-on`, `track-soft`, `track-line`, `track-ink` | The Platform track only: its room, caption and glow |
 | Trust mark | `mark`, `mark-glow` | The trust mark only: the ember, its halo and its tooltip's trait name |
@@ -65,17 +155,21 @@ them before making a new one; a new one gets a row here.
 | Component | Classes | Where it's used | Notes |
 |---|---|---|---|
 | Button | `.btn`, `.btn.primary`, `.btn.quiet`, `.btn.soft`, `.linkbtn` | Everywhere | One `primary` per screen. `soft` = looks waiting but still answers a tap with a nudge. Share result is a default `.btn` |
+| Home and finish | `.hello`, `.hello.returning`, `.hello.dawn`, `.donehead` | Home, done screen | Keep type on the dark side. On a first visit the supporting line sits below the portrait on phones. Use the short banner for return visits and dawn after finishing |
+| Path choices | `.focuspick`, `.fcard` | First visit | The violet eye, mint servers and paired flames distinguish the three choices. Each has a plain text label |
+| Lesson replies | `.hcoach .portrait`, `.withclue` | Check, Practice, Explain, Ask, daily trial | One decorative still per reply. Use text and an icon for the verdict. Keep a clue with the preceding wrong try |
 | Film entry | `.filmplay` (in `.hzwrap`), `.filmposter` | Home: a play button on every phase room's banner; the first visit's poster for the whole path | Opens a film (`the-watch*.html`). The play button floats on the banner as a small pop (`--pop-*`), top right, clear of the hero and the spirit: round on a phone, with "1 min" beside it on wider screens. Until that film is watched on this device (`.new`, `drill-films-seen`) a dashed ring of the banner's blue energy sweeps round it once and stays as a soft glow; never red, which means danger; the poster is a card with the six phase shapes and a round play button. Never primary; 44px or more |
-| Segmented control | `.seg` | Settings (Look, What to practise), the first-visit pick | A row of joined buttons, one pressed (`aria-pressed`); never the screen's primary |
+| Segmented control | `.seg` | Settings (Look, What to practise), the returning learner’s focus prompt | A row of joined buttons, one pressed (`aria-pressed`); never the screen's primary |
 | Card | `.card`, `.callout`, `.keyidea` | Lesson panes, notes | `surface` background, `line` border, 12–14px corners |
-| Lesson line | `.lessonbar`, `.lb-shape` (`.track`), `.lb-t` | Top of every lesson | A back button, the phase's shape (the teal octagon on the track), the lesson's number and its module; hovering names the phase |
+| Lesson line | `.lessonbar`, `.lb-shape` (`.track`), `.lb-t` | Top of every lesson | Back, the lesson sticker in its phase shape, the lesson number and module. The heading pairs the city and phase with a landscape. |
 | Stepper | `.stepbtn` | Top of a lesson | Learn, Check, Build, Explain; a lesson whose Build step is practice questions says Practice (`stepNames`); the current one carries `accent` |
 | Bottom bar | `#foot` (rendered by `renderFoot`) | Lessons | One primary on the right, a quiet Back on the left |
 | Phase tabs and room | `.phasebox`, `.rail.phtabs`, `.book.room`, `.titlecard`, `.paper0`–`.paper5` | Home | Violet `--path*`; the room's paper matches its phase shape |
-| Phase banner | `.horizon` (`page/horizon.css`) | Home, top of the phase room | Line art in `--path`; energy in `--fx-glow`/`--fx-core`; the spirit in `--fx-red` on `--fx-veil`; the current phase's landmark in `--accent`; the sorcerer in `--fx-veil` mixed with `--fx-glow`, his technique per phase in `--fx-glow`/`--fx-mix`/`--fx-core` (and `--fx-red` in the Build spiral). Line colour is `--hz-ink` (`--path`, or `--track` in the track's room). Original line art, decorative (`aria-hidden`). The track's spirit is the drift stack. The hero's portrait (`.hcoach`, `.hface`) sits beside the clue, verdict and answer boxes and never says words of his own; his energy is `--fx-cyan` (rings, galaxies, the rings at his feet) with `--fx-mix` and one `--fx-red` ring, and his eyes when unveiled are `--fx-cyan` ringed in `--fx-core`. The portrait is drawn in the same outline: a crown of upward spikes, a narrow face, a blindfold that wraps the head, a tall collar to the chin |
+| Painted scene | `.panorama`, `.emblem`, `.wisps` in `page/city.css` and `page.html` | Home and earned stickers | Use supernatural urban Japanese anime art. Each city has a distinct silhouette, palette and spirit. Match the emblem to the scene. Put the city beside the phase number. Keep all learning and progress information in live text. |
+| Interactive drawing | `.horizon` in `page/horizon.css` | Sparkle button on each map | Keep the line drawing and its progress effects available. Finishing a phase plays its finale before dawn. |
 | Track room | `.book.room.track`, `.paper6`, `.lb-shape.track` | Home, track lessons | Teal `--track*`; inside it teal stands in for `accent` |
-| Sticker | `.stk` (`.done`, `.now`, `.next`, `.ahead`, `.soon`), `.stickers`, `.ministk` | Home, done screen | Shape from `phShape`; `soon` is a faded, unopenable placeholder |
-| Phase badge | `.bdg` (`.now`, `.done`), `badgeSvg()` | Tabs, title cards | The glow (`#aura`, `#aura-track`) is only on what's current |
+| Sticker | `.stk` (`.done`, `.now`, `.next`, `.ahead`, `.soon`), `.stickers`, `.ministk` | Home, done screen | Shape from `phShape`. Let the full title wrap under each sticker. `soon` is a faded, unopenable placeholder |
+| Phase badge | `.bdg` (`.now`, `.done`), `badgeSvg()` | Tabs and Search | The glow (`#aura`, `#aura-track`) is only on what's current |
 | Check options | `.opts`, `.opt`, `.verdict` | Check step | The verdict scrolls into view after an answer |
 | Test results | `.result` (`.pass`, `.fail`, `.idle`) | Build step, after Run | `pass-bg` or `fail-bg` behind the count and the first failing case; `idle` before the first run |
 | Notes | `.note` (`.hint`, `.review`) | Build step | A hint in the `hint` colours (it unveils as it opens); a review from the tutor as an aside |
@@ -145,7 +239,10 @@ in their lesson line (`.lessonbar`: the octagon and the P-number).
 anything draws, from `drill-theme` in the browser's storage: **Dusk** unless Light was chosen
 (the Look switch in the Notebook). `tokens.css` defines the light values on `:root`, then
 overrides them for `data-theme="dark"` (and the system's dark mode) and `data-theme="dusk"`.
-Dusk adds glass, grain and the burning glow on what's current; those rules sit in `page.html`
+Dusk uses ink-blue glass, fine grain and an ice-blue glow on the current control. The four
+lesson steps each start with a hexagon. A single sweep of light marks a change of step.
+The welcome and reply portraits stay still. Movement belongs to the map, including
+snow, blue fire, the station mask’s eye and the harbor fox’s flames. The main Dusk overrides sit in `page.html`
 under `:root[data-theme="dusk"]`, with a fallback for reduced transparency.
 
 ## How to make common changes

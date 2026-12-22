@@ -3,6 +3,12 @@
 .result { position: relative; gap: 12px; overflow: hidden; isolation: isolate; }
 .result::before { content: ""; position: absolute; left: 16px; right: 16px; top: 0; height: 2px; border-radius: 2px; background: var(--finish, var(--pass)); }
 .result > .eyebrow { color: var(--finish, var(--pass)); }
+.result[data-result] { scroll-margin-top: calc(var(--toph, 61px) + 12px); gap: 6px; }
+.resscore { font: 800 21px/1.2 var(--display); text-wrap: balance; }
+.resbadges:not(:empty) ~ :is(.eyebrow, .resscore) { margin-right: 52px; }
+.resbadges:has(> :nth-child(2)) ~ :is(.eyebrow, .resscore) { margin-right: 104px; }
+.result details.quiet > summary { min-height: 44px; }
+.result details.quiet[open] > div { padding-top: 6px; }
 .resrows { display: grid; gap: 8px; }
 .resrow { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 8px; }
 .resrow > span:first-child, .resskip { color: var(--muted); font-size: 14px; }

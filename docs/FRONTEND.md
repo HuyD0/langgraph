@@ -19,10 +19,10 @@ Read with: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) (tokens, rules, looks), [PAGE.md
 ```
 modules/*.py ──build_data()──▶ JSON ─┐
 tokens.css ──────────────────────────┼─▶ page.html ──render_page()──▶ dist/daily-drill.html
-page.html (template) ────────────────┘    /*DATA*/  and  /*TOKENS*/  are replaced
+page.html (template) ────────────────┘    /*DATA*/{}  and  /*TOKENS*/  are replaced
 ```
 
-- `build.py` turns every lesson into plain data and inlines it at `/*DATA*/`; `tokens.css` goes
+- `build.py` turns every lesson into plain data and inlines it at `/*DATA*/{}`; `tokens.css` goes
   in at `/*TOKENS*/`; each part in `page/` goes in at its `/*INCLUDE page/<file>*/` line. Nothing
   else is generated.
 - The page reads its content from that data (`D`, then `LESSONS`, `MOD`, `ORDER`, `TRACKS` ...).
@@ -86,7 +86,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `motion: short effects for real moments` | The `FX` markup and the `fxScreen` / `fxOn` / `fxMove` engine |
 | `Python literals and test harness` | Running the learner's code with Skulpt and checking the cases |
 | `progress (account when signed in, this browser otherwise)` | `progress`, `lp`, saving, streak days |
-| `home: the learning path` | Phases, stickers, the hover card, the Platform track, `renderHome` |
+| `home: the learning path` | `renderHome`, `todayLesson`, `lessonSteps`, phases, stickers, hover card and the platform track |
 | `build it for real` | The "with the real libraries" notebook panel |
 | `your own use case: the thread through Frame` | The own-idea panels (`MINE_PANELS`, `renderMine`), and the note under each form on who can read it (`privateLine`, from the backend's `shared` and `signIn`; set right by `whereKnown` when the backend answers) |
 | `feedback on drafted reviews and challenges` | Thumbs and reasons on AI drafts |
@@ -95,11 +95,11 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `walkthrough: a tool's screens, redrawn with numbered callouts` | `walkHtml`, `SL_VIEW`: Spacelift run screens drawn from lesson data (`screen(...)`) **In `page/walkthrough.js`** (styles: `page/walkthrough.css`) |
 | `picture cards: a lesson's Learn step as short cards` | `cardsLearnPane`, `PC_PIC` (one function per kind of picture), drawn from lesson data (`card(...)`); `learnPane` hands over when a lesson has `cards` **In `page/cards.js`** (styles: `page/cards.css`) |
 | `your result` | The result card on the done screen: the marks each step leaves the first time through (`firstMarks`, `finishMarks`, `resultOf`), the picture Share result copies (`resultPng`, `sharePicture`) and Copy as text (`shareText`). The Notebook's Results tab (`renderResults`). **In `page/share.js`** (styles: `page/share.css`) |
-| `the phase banner` | The strip of line art at the top of Home's phase room: a horizon per phase (`HZ`, `HZ_MARKS`, `hzScene`), the energy layer (`HZ_ENERGY`) and the cursed spirit that weakens as the phase's lessons get done (`hzSpirit`, `hzCurse`; finishing the phase breaks it up), and a white-haired, blindfolded hero in glowing outline with three stages that follow progress (`hzStage`: calm with one eye glowing under the lifted blindfold, the sign at his lips with cyan rings and a red one, arms open in a field of stars with cyan circles and galaxies) and a small touch per phase from his hand (scan, thread, blue and red orbs, measuring arcs, beam, halo) (`hzSorcerer(..., pose, unveiled)`, `hzHero`). Tapping the hero lifts his blindfold (cyan eyes, a flared aura) until tapped again (`hzAwake`, the banner's `data-awakened`). The platform track has its own teal banner (`hzTrackScene`, `hzTrackCurse`: an octagon ward drawn a little more with each lesson) and its own spirit, the drift stack (`hzDriftStack`). Outside the banner the hero sits beside the help: `hzCoach(mood, html)` puts his round portrait (`hzFace`) by a clue, a verdict or an answer in Check, Explain and Practice (blindfolded for a clue, blindfold off with his eyes glowing cyan for the answer), and `hzFigure` draws him on the done screen. `horizonHtml` in the room, `horizonDraw` after each Home render and, with the phase you came from, to morph the hills; tapping it strikes the spirit, or toggles the blindfold when the tap is on the hero (`horizonStrike(band, event)`). Decorative only (`aria-hidden`). The tutor's replies in Ask (`page/ask.js`) use the same portrait. **In `page/horizon.js`** (styles: `page/horizon.css`) |
+| `the phase banner` | The strip of line art at the top of Home's phase room: a horizon per phase (`HZ`, `HZ_MARKS`, `hzScene`), the energy layer (`HZ_ENERGY`) and the cursed spirit that weakens as the phase's lessons get done (`hzSpirit`, `hzCurse`; finishing the phase breaks it up), and a white-haired, blindfolded hero in glowing outline with three stages that follow progress (`hzStage`: calm with one eye glowing under the lifted blindfold, the sign at his lips with cyan rings and a red one, arms open in a field of stars with cyan circles and galaxies) and a small touch per phase from his hand (scan, thread, blue and red orbs, measuring arcs, beam, halo) (`hzSorcerer(..., pose, unveiled)`, `hzHero`). Tapping the hero lifts his blindfold (cyan eyes, a flared aura) until tapped again (`hzAwake`, the banner's `data-awakened`). The platform track has its own teal banner (`hzTrackScene`, `hzTrackCurse`: an octagon ward drawn a little more with each lesson) and its own spirit, the drift stack (`hzDriftStack`). `hzCoach` draws the board's line portrait and `hzFigure` draws the phase stance on the done screen. `horizonHtml` in the room, `horizonDraw` after each Home render and, with the phase you came from, to morph the hills; tapping it strikes the spirit, or toggles the blindfold when the tap is on the hero (`horizonStrike(band, event)`). Decorative only (`aria-hidden`). **In `page/horizon.js`** (styles: `page/horizon.css`) |
 | `trust marks` | The ember after trust phrases in Learn and its tooltip (`withTrust`, `openTrust`, `growPop`); notes in `content/trust.py` **In `page/trust.js`** (styles: `page/trust.css`) |
 | `lesson diagrams` | One picture in Learn, drawn from lesson data: `diagramHtml` and one `dg<Kind>` function per kind (flow, tree, graph, table, chart, pair); step-throughs, one-shot play, and the live picture in Build (`LIVE`, `livePic`). Data in `content/diagrams.py` **In `page/diagrams.js`** (styles: `page/diagrams.css`) |
 | `sticker callbacks` | An earlier lesson's sticker after the phrase that uses its idea, and its card (`cbMarkHtml`, `cbPopHtml`, `openCb`); `withTrust` places both. The Look again card after Learn (`againHtml`, `againStep`, saved as `lp(id).again`). Data in `content/callbacks.py` **In `page/callbacks.js`** (styles: `page/callbacks.css`) |
-| `step panes` | `learnPane`, `checkPane` (the Check questions one at a time: `checkQs`, `checkState`, `checkPick`, `checkHelp`), the Explain gaps (`clozeHtml`), `anglePane` |
+| `step panes` | `learnPane`, `checkPane` (the Check questions one at a time: `checkQs`, `checkState`, `checkPick`, `checkHelp`), the Explain gaps (`clozeHtml`), `anglePane`. `lessonCoach` places a single still portrait beside the reply in Check, Explain and Practice. Ask uses the same sheet. `checkClue` supplies help for older questions |
 | `spot the gotcha` | The gotcha challenge in Explain **In `page/gotcha.js`** (styles: `page/gotcha.css`) |
 | `ask about this lesson` | The tutor chips and answers: the hero's portrait beside each answer, Got it / Still stuck (`askGot`, `askStuck`), the quiet signals (`askSignal`), and prepared answers served with no model (`PREP`, `prepFor`; keys from `askChips`, matched by `drill.tutor_prepared.chips`). **In `page/ask.js`** (styles: `page/ask.css`) |
 | `build step` | `loadProblem`, the editor area, running tests |
@@ -121,6 +121,17 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 The CSS follows the same order, with its own markers (`/* ---------- the pocket ... */`,
 `/* fx: start */ ... /* fx: end */`).
 
+### Starting and resuming
+
+The first pick saves `progress.focus` and previews the actual four step names. Opening Learn
+sets `lp(id).opened` after the check for a jump ahead. Reading a sticker or merely drawing a card
+leaves it unset. Both progress merges retain it. `todayLesson()` honours an unfinished lesson in
+the chosen path before using the next lesson in order. With Both selected, finishing sets
+`lastKind` and offers the opposite path where possible. Search keeps the underlying screen and
+its scroll position so closing it restores the open phase or lesson.
+
+The [iPhone build](../ios/README.md) packages the same standalone page for local WebKit.
+
 ## Parts: sections in their own files
 
 `page.html` grew to over 5,000 lines, and every session edited it, so merges kept colliding and
@@ -132,6 +143,29 @@ as one page.
 - A part sits in `page.html` as a line of its own: `/*INCLUDE page/study-list.js*/`. The same
   comment works inside `<style>` and `<script>`. It goes **at the exact spot** the section was:
   CSS order decides which rule wins, and script order decides what's defined first.
+- A WebP part becomes a CSS `url(...)` containing the image bytes. Keep each include on its
+  own line between the property name and the semicolon. The build embeds each sheet once.
+  `emblems.webp` is a three by three sheet. The first row is the paths, then six phase
+  spirits in order. The reply portraits use a separate two by two sheet. `districts.webp`
+  and `crossings.webp` each hold three wide scenes. `platform.webp` is shared with the deck.
+  `arrivals.webp` holds eight quiet landscapes. Read the two columns left to right,
+  starting with Sapporo and Tokyo. Nara and Osaka follow, then Kobe and Kyoto, with
+  Akihabara and the combined path on the last row. `lessonBar()` sets `data-arrival`
+  on the lesson heading. `pathChoices()` reuses the same sheet for the three options.
+  The single file and the iPhone package embed these images. At startup `drill-server`
+  changes the image URLs to private, cacheable `art/<digest>.webp` paths on the same host.
+  Rebuild and restart to change them. `page/city.css` controls the crops, the light effects
+  and the wide layout. `page/city.js` uses scroll position or a pointer to move the planes
+  independently. The mobile Map shortcut and swipe use the existing tab controls.
+  `visibleMap()` keeps map browsing separate from `todayLesson()`.
+  `changePath()` opens a native dialog on Home. Choosing a path calls the same
+  `setFocus()` as the Notebook. Closing without a choice leaves the saved step intact.
+  `page/tour.js` opens the Japan tour and stops the camera when closed.
+  `page/landmarks.js` supplies the seven meshes and perspective projection.
+  `page/tour.css` frames them over the paintings. `atlas.webp` locates each stop
+  and `station.webp` is the station panorama. The platform ticket can return to
+  `#tour-platform` before the health check finishes, so the tour listens for
+  `deckready` and restores the link when available.
 - Read the page through `build.page_source()` (page.html with its parts filled in), never
   `page.html` alone. The build and the tests do.
 - `test_every_page_part_is_included_exactly_once` fails if a part isn't included, or is included
@@ -193,15 +227,99 @@ its own terms, because it may be watched alone. A new module on the path needs i
 `PLAIN`, and a new phase its own stop, action and night (`STOPS`, `ACTS`, `N` and `NIGHT`; tests say which). Check a change by playing it from
 `drill-server` at 375×812 and 1366×860 (`/the-watch.html`); `tests/test_story.py` covers the build.
 
+**Change the iPhone coach.** The [optional coach](../ios/README.md#optional-ai-coach)
+adds a native sheet. The lesson bar's `openCoach` button stays hidden outside the configured
+app. Only the bundled page's main frame can ask to open a sheet for a public lesson ID.
+Model calls, draft text and replies stay outside the web view. Keep the web and offline
+prepared answers in `page/ask.js` independent of the native coach.
+
 **Change the platform deck.** The 3D deck ("The platform, one ticket at a time") is built from
 `deck/` by `node deck/build.mjs` (Node 18 or newer, no packages) into `src/drill/content/deck.html`,
 which is committed. `deck/` is a copy of a deck authored elsewhere, so change it there and copy it
-again ([deck/README.md](../deck/README.md)). The deck embeds `page/horizon.js` and
-`page/horizon.css` for its guide, so a change to either needs the deck built again:
+again ([deck/README.md](../deck/README.md)). Check the exporter's dry run
+against the current copy before replacing it. If an older checkout would remove
+the practice ticket or revert the reviewed questions, bring those sources into the
+authoring checkout first. The guide uses the sections between `// BEGIN deck drawing`
+and `// END deck drawing` in `page/horizon.js` and the shared `page/horizon.css`.
+Keep all drawing dependencies inside those sections. Rebuild after changes.
 `tests/test_deck.py` runs `node deck/build.mjs --verify` and fails on a stale page. Once a new
 `deck.html` is on `main`, the `deck image` workflow publishes the deck's own container image again
 ([deploy/deck/README.md](../deploy/deck/README.md)); a container app made the way that page says
 shows the new deck by itself, after its next sleep.
+
+The wrapper in `server/wrapper.py` adds `server/deck-shell.html` to the exported 3D deck.
+It reads the shared tokens and embeds the server room painting, emblem sheet and
+the WebP art from `server/scenes/`. The story and practice share six of these
+paintings. Five also map station names to a texture using `data-stations`. The shell also supplies the horizontal focal point
+for a phone and the rain intensity for outdoor shots. The 3D engine in
+`deck/src/engine/20-world.js` samples the same image in the sky and floor shaders.
+The camera moves the horizon slightly and the previous view fades out over 1.2 seconds.
+A plain export or a missing texture keeps the original procedural sky and grid.
+The short story uses CSS to show the same images, including without WebGL.
+
+The opening pairs `handoff.webp` with `handoff.bin`. The latter is a 129 × 129
+grid of unsigned depth samples, row-major from the top left, near = 255. A local
+Depth Anything V2 Small pass supplied the values. No inference runs in the app.
+`deck/src/engine/21-miniatures.js` projects the texture onto a relief, moves the
+camera and lights the eye and ticket. This angle is deliberately narrow. If
+replacing the portrait, regenerate the grid and check the eye and hit coordinates
+against the new art. Keep markers and keyboard actions in the document.
+
+The default walkthrough uses `deck/src/engine/39-shift.js` for six simulated stops.
+The unscored choices live in `deck.shift.v1` in session storage, separate from practice
+and chapter progress. The deck pauses its regular animation loop while the dialog is
+open. `37-set.js` uses the same renderer and releases each set of buffers on exit.
+The same locations continue through the chapter introductions, working steps,
+optional chapter and final review. In the Daily Drill shell, `40-journey.js` selects
+one room per task and keeps its camera between steps in the same room.
+`41-desk.js` introduces a request and provides the first edit using lines 3–9
+from `Deck.screens.editor`. Previewing the example leaves the progress record alone.
+The insert button calls the course's existing `Deck.doit("you")`. The same lesson
+clock drives later edits, the plan, live cost and decisions. `42-mentor.js` borrows
+a small area of the existing renderer before the main pass to draw a brief
+reaction beside the written feedback. The head tilts for a clue and nods after
+success. The feedback remains usable without the portrait. The unwrapped export without the
+art still uses the original diagram renderer. Verify the actual training steps after
+each change, including `path.1`, `path.4` and `path.14`.
+
+`shifts.webp` holds the night and morning portraits side by side. `rooms.webp` has the
+generator, unused archive, signal and cab in reading order. The GitHub scene uses
+`dispatch.webp` on curved windows with the console closer to the camera. `shift.bin` holds six 129 × 129
+unsigned depth grids in walkthrough order, starting with the night portrait. Each grid
+uses the same row order and depth convention as the opening, sampling the inner 98.6%
+of its tile to avoid seams. Regenerate the matching grid and check the lighting coordinates
+if a painting changes. The camera travel is limited to the painted view.
+
+`38-guide.js` binds a small Three.js skeleton to each of the three portrait reliefs.
+The spine carries the head and wrist. Hair follows the head. The floating ticket
+has its own joint and stays planar. The eyelid covers the eye and its glow during
+a blink. When changing a portrait, match its outline, pivots and eye coordinates
+to the new tile. Keep the illustrated face separate from the ticket shortcut.
+Tapping the face gives a nod without advancing the lesson. This is a fixed-angle
+character, with no back or side views. Dispose the skeleton with its shot.
+
+The shader also lights the generator, seal, signal and cab. Rain and sparks use
+separate geometry. The decision, evidence and results also work without WebGL.
+
+Keep the images out of the main course page. Add a new image to the wrapper, shell,
+Dockerfile and Dockerfile.dockerignore together. Only a visit with
+`?from=drill` gets the return link. Keep the same inputs in the standalone container and in
+the offline bundle. On phones the opening card folds its tasks and goals behind one
+button so the mentor and ticket remain visible above it. Desktop shows all three goals. `deck/src/engine/36-basics.js` introduces the platform through a rail report.
+It shares the dialog with `deck/src/engine/35-ticket.js` but keeps its own position.
+The map and tour use `?from=drill&basics=map` or `?from=drill&basics=tour`.
+The first-ticket interaction remains available from the opening card or the story.
+Its four simulated decisions use their own session storage key. Direct links use
+`?from=drill&ticket=map` or `?from=drill&ticket=tour` and return to that stop.
+The regular link opens the mission or resume card. Keep the resume and chapter
+cards independent. The first chapter review shares a story step with the next
+chapter. While the check is open, `33-check.js` tells `30-ui.js` to show only the
+review. Finishing or skipping reveals the new request. Plan lines wrap inside
+numbered buttons. The course link stays above the scroll area on phones. It
+opens the course root on the server and the neighboring index file on iOS.
+`make design` checks this transition and the exit at both sizes and difficulties.
+See the [training review](PLATFORM_TRAINING_REVIEW.md) for the
+question grades, replay checks and ownership assumptions. Run `tests/test_deck_image.py` to check that the image assembles in isolation.
 
 **Add a module or a track.** A module file plus its place in `PATH` or `TRACKS` in
 `modules/__init__.py`; a sprite symbol `s-<lesson id>` in `page/sprite.svg` for each lesson's sticker; `MOD_ICON` for the
@@ -209,7 +327,9 @@ module's icon. [PAGE.md](PAGE.md), "Tracks".
 
 ## Before you call it done
 
-- `make check` passes (build + fast tests).
+- Use `make ui` for the edit loop. Before committing run `make check` for the wider
+  local suite. MLflow integrations and notebook executions run with `make test` and in CI.
+  `make preview` disables tracing and retrieval for local design work.
 - Restart the preview server (it caches the page), then check **375×812 and 1366×860**, in
   **Dusk and Light**. No sideways scroll; taps at least 44px; keyboard focus
   visible; text readable.

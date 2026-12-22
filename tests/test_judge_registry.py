@@ -10,6 +10,9 @@ from drill import tutor_prepared as tp  # noqa: E402
 from drill import tutor_prepared_eval as tpe  # noqa: E402
 
 
+pytestmark = pytest.mark.mlflow
+
+
 @pytest.fixture()
 def store(tmp_path, monkeypatch):
     monkeypatch.delenv("MLFLOW_EXPERIMENT_NAME", raising=False)

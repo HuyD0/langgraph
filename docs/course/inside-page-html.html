@@ -220,7 +220,7 @@ body.ask-on .askbtn { display: inline-flex; }
  },
  {
   "file": "src/drill/content/page.html",
-  "find": "const D = /*DATA*/;",
+  "find": "const D = /*DATA*/{};",
   "lesson": "one-file"
  },
  {
@@ -325,7 +325,7 @@ body.ask-on .askbtn { display: inline-flex; }
  },
  {
   "file": "src/drill/content/build.py",
-  "find": ".replace(\"/*DATA*/\", json.dumps(data, ensure_ascii=False).replace(\"<\", \"\\\\u003c\")))",
+  "find": ".replace(\"/*DATA*/{}\", json.dumps(data, ensure_ascii=False).replace(\"<\", \"\\\\u003c\")))",
   "lesson": "together"
  },
  {
@@ -420,7 +420,7 @@ body.ask-on .askbtn { display: inline-flex; }
 <main id="search" class="wrap" hidden> ... </main>
 
 <script>
-  const D = /*DATA*/;   ← build.py pastes every lesson here, as data
+  const D = /*DATA*/{};   ← build.py pastes every lesson here, as data
   ... about 5,000 lines: what happens when you tap ...
 <\/script>
 </script>
@@ -563,10 +563,10 @@ def render_page(data: dict) -> str:
     return (template
             .replace("/*TOKENS*/", tokens, 1)
             # "<" is escaped so no lesson text can end the <script> block: </script> and <!-- are the two sequences a browser acts on.
-            .replace("/*DATA*/", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")))
+            .replace("/*DATA*/{}", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")))
 
 // page.html: after the build, D holds every lesson
-const D = /*DATA*/;
+const D = /*DATA*/{};
 </script>
 
 <!-- ===== Starter code for the exercises ===== -->
@@ -1346,7 +1346,7 @@ const L = [
 },
 { id: "together", part: 3, title: "How it all comes together",
   idea: [
-    "You never edit the finished page. The lessons are written in Python, in `src/drill/content/modules/*.py`. Running `uv run drill build-page` turns them into data and pastes it into `page.html` at `/*DATA*/`, pastes `tokens.css` at `/*TOKENS*/`, and pastes each section kept in `page/` back in at its `/*INCLUDE ...*/` line. Out comes one file, `dist/daily-drill.html`. Splitting the source this way changed nothing you see: the finished file came out identical, checked with a fingerprint (`shasum`).",
+    "You never edit the finished page. The lessons are written in Python, in `src/drill/content/modules/*.py`. Running `uv run drill build-page` turns them into data and pastes it into `page.html` at `/*DATA*/{}`, pastes `tokens.css` at `/*TOKENS*/`, and pastes each section kept in `page/` back in at its `/*INCLUDE ...*/` line. Out comes one file, `dist/daily-drill.html`. Splitting the source this way changed nothing you see: the finished file came out identical, checked with a fingerprint (`shasum`).",
     "That one file runs in two places: on claude.ai as an artifact, and on your own computer from `drill-server`. Saving and asking the AI go through a **backend** with the same functions in both places, so features don't care where they run.",
     "To change something: find its section in `page.html` by its marker (like `// ---------- events ----------`), change it, run `scripts/check.sh` (build plus tests), and look at it at phone width in Dusk and Light. The map of every section is in `docs/FRONTEND.md`.",
   ],
@@ -1516,7 +1516,7 @@ function renderOutline() {
 // ---------- a lesson ----------
 let pg = null;  // the playground for the open lesson
 function renderLesson() {
-  const x = L[S.at], i = S.at;
+  const i = pickIndex(String(S.at), L.length), x = L[i];
   if (x.kind === "judge") return renderJudge(x, i);
   const q = x.quiz, qa = S.quiz[x.id];
   $("lesson").innerHTML = `
@@ -1594,6 +1594,7 @@ function whereNext() {
 function renderJudge(x, i) {
   const J = S.judge[x.id] || (S.judge[x.id] = { at: 0, picks: {}, clue: {} });
   const n = x.cases.length, finished = Object.keys(J.picks).length === n;
+  J.at = pickIndex(String(J.at), finished ? n + 1 : n);
   const c = x.cases[J.at], pick = J.picks[J.at];
   const right = Object.keys(J.picks).filter(k => J.picks[k] === x.cases[k].a).length;
   const dots = x.cases.map((cs, k) => `<i class="${J.picks[k] == null ? (k === J.at ? "now" : "") : J.picks[k] === cs.a ? "ok" : "no"}"></i>`).join("");

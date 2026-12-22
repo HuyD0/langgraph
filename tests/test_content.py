@@ -299,7 +299,7 @@ console.log(JSON.stringify({
   hero: [hzHero(0, 1).match(/r="([\\d.]+)" opacity/)[1], hzHero(0, .2).match(/r="([\\d.]+)" opacity/)[1]].map(Number),
   track: [hzTrackCurse(1).includes('class="eye"'), hzTrackCurse(0).includes('class="stain"'), hzTrackCurse(.5).includes('class="band"')],
   awake: [hzHero(0, .5, true).includes('class="h-eye-blue"'), hzHero(0, .5, true).includes('class="band"'), n(hzCurse(0, 1) + hzHero(0, 1, true)), hzHero(0, .5).includes('class="h-eye-blue"'), horizonHtml(0, 0, 4).includes('data-awakened="false"')],
-  stages: [0, .5, .9].map(p => hzSorcerer(30, 90, 200, 60, p, 0).match(/data-stage="(\d)"/)[1]),
+  stages: [0, .5, .9].map(p => hzSorcerer(30, 90, 200, 60, p, 0).match(/data-stage="(\\d)"/)[1]),
   face: [hzFace("answer").includes('class="h-eye-blue"'), hzFace("clue").includes('class="h-eye-blue"'), (hzCoach("answer", "x").match(/class="eye"/g) || []).length, hzTrackCurse(1).includes('class="body" d="M')],
 }));"""
     (tmp_path / "hz.js").write_text(probe, encoding="utf-8")
