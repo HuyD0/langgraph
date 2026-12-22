@@ -159,6 +159,9 @@ def test_the_page_only_looks_up_elements_that_exist():
 
     page = page_source()
     static = set(re.findall(r'id="([A-Za-z0-9_-]+)"', page))
+    # Home also builds elements directly. Count literal IDs assigned to those nodes only.
+    created = set(re.findall(r"const (\w+) = uiNode\(", page))
+    static.update(value for var, value in re.findall(r'(\w+)\.id = "([A-Za-z0-9_-]+)";', page) if var in created)
     looked_up = set(re.findall(r'\$\("([A-Za-z0-9_-]+)"\)', page))
     assert looked_up <= static, f"looked up but not on the page: {sorted(looked_up - static)}"
     tabs = re.findall(r'data-nb="([a-z]+)"', page)

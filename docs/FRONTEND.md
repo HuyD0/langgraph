@@ -81,11 +81,12 @@ It's deliberately simple, and every feature follows the same three steps:
    `cur` is what's open now (`{ kind, id, p, step }`). Short-lived state for one feature lives in
    one small object next to its code: `CLZ` (Explain gaps), `M` (the
    machine), `rv` (review).
-2. **Rendering is functions that return HTML strings**, set with `innerHTML`: `renderHome()`,
-   `learnPane()`, `checkPane()`, `anglePane()`, `renderFoot()`, `renderPocket()`. After changing
-   state, call the render function for the part that changed. Wrap anything from content or
-   the user in `esc()` (plain text) or `md()` (lesson text with **bold** and `code`); never put
-   raw strings into HTML.
+2. **Render the part that changed.** Home and lesson completion use `replaceChildren`.
+   `uiNode` appends strings as text, so a learner's own words cannot become markup.
+   Assign button IDs with `dataset`. For existing HTML helpers such as `learnPane()`,
+   `checkPane()` and `renderPocket()`, encode every text or attribute value with `esc()`
+   or use `md()` for lesson text that allows **bold** and `code`. Only pass rendered
+   markup from these helpers to `innerHTML`. Never insert raw strings.
 3. **Events are delegated.** One `document` click handler, in the `events` section, routes on
    `data-*` attributes: `data-open="<lesson id>"`, `data-step`, `data-opt`, `data-clz` and so on.
    To add a button, render it with a new `data-` attribute and add one line to that handler.

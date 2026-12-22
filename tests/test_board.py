@@ -202,7 +202,8 @@ def test_tutor_errors_show_the_servers_words_and_never_a_partial_answer():
 
 def test_the_page_has_what_the_board_needs():
     page = page_source()
-    for needed in ['<main id="board"', 'id="boardSetting"', "data-board-pick", "${boardCardHtml()}", "${boardDoneLine(id)}",
+    for needed in ['<main id="board"', 'id="boardSetting"', "data-board-pick", "${boardCardHtml()}",
+                   "board.innerHTML = boardDoneLine(id);", "screen.append(board.content,",
                    'if (backend.board) connectBoard(backend.board, ', '<symbol id="i-chat"', '<symbol id="i-clock"', "data-board-snooze"]:
         assert needed in page, needed
 

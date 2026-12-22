@@ -139,7 +139,8 @@ def test_learners_at_work_are_told_their_manager_sees_their_progress():
     the page then shows the line on the first-visit card and in Settings, and nowhere else."""
     page = page_source()
     assert "team: !!health.team" in page and 'TEAM_LINE = "At work, your manager can see your progress' in page
-    assert "${teamOn ? `<li><b>Who sees it:</b>" in page and 'id="teamSetting" hidden' in page
+    assert 'if (teamOn) notes.append(uiNode("li", "", uiNode("b", "", "Who sees it:"), " " + TEAM_LINE));' in page
+    assert 'id="teamSetting" hidden' in page
     boot = page.split("const backend = window.claude ?")[1].split("if (db && user)")[0]
     assert "if (backend.team) { teamOn = true;" in boot
 
@@ -504,6 +505,18 @@ def test_review_labels_accept_only_schedule_positions_from_saved_items():
 
 def test_lesson_navigation_encodes_attributes_after_resolving_ids():
     page = page_source()
-    for key in ("open", "tip", "practice", "build", "result-open", "result-share"):
+    for key in ("open", "tip", "practice", "result-open", "result-share"):
         ids = re.findall(rf'data-{key}="\$\{{([^}}]+)\}}"', page)
         assert ids and all(expr.startswith("esc(") for expr in ids), (key, ids)
+    assert 'data-build="${' not in page and "retry.dataset.build = id;" in page
+    assert "start.dataset.open = tid;" in page
+
+
+def test_home_and_completion_keep_saved_text_out_of_screen_markup():
+    page = page_source()
+    for screen in ("home", "done"):
+        assert f'$("{screen}").innerHTML' not in page
+        assert f'$("{screen}").replaceChildren(' in page
+    done = page.split("function showDone(", 1)[1].split("\n}\n", 1)[0]
+    assert 'uiNode("p", "", said)' in done and '${s.said' not in done
+    assert 'node.append(...children)' in page

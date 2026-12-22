@@ -2066,6 +2066,22 @@ function changePath(trigger) {
 /*INCLUDE page/experiment.js*/
 /*INCLUDE page/project-lab.js*/
 /*INCLUDE page/project.js*/
+// append treats strings as text, including saved answers and labels that contain markup.
+function uiNode(tag, cls, ...children) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  node.append(...children);
+  return node;
+}
+function uiIcon(name) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const use = document.createElementNS(icon.namespaceURI, "use");
+  icon.setAttribute("class", "ic");
+  icon.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", "#i-" + name);
+  icon.append(use);
+  return icon;
+}
 function renderHome() {
   renderTop();
   $("deckNav").hidden = !deckOn;
@@ -2074,52 +2090,95 @@ function renderHome() {
   if (!openMods) openMods = new Set([nid ? phaseOf[modOf[nid].id].key : PHASES[0].key]);
   const doneToday = progress.days.includes(today()), wd = WEEKDAYS[new Date().getDay()];
   const fresh = !progress.days.length && !Object.keys(progress.solved).length && !ALL_LESSONS.some(started);
-  let hello, card;
   const preview = fresh && !progress.focus;
   if (quickMode ?? (preview && !mapView)) {
     renderQuick();
     return;
   }
-  const selected = PATH_NAMES[progress.focus];
-  const showRoute = !selected || progress.focus === "both" || progress.focus !== (plat ? "platform" : "ai");
-  const pathButton = TRACKS.length
-    ? `<button class="linkbtn path-edit" data-change-path aria-controls="pathPicker"
-         aria-label="${selected ? "Change daily path. Current path: " + selected : "Choose your daily path"}">${selected ? `<span>Daily path</span> ${selected}` : "Choose daily path"} ${ic("chevron")}</button>` : "";
-  const dailyLine = status => `<div class="daily-line">${pathButton}<span class="eyebrow">${showRoute ? (plat ? "Platform" : "AI") + " · " : ""}${status}</span></div>`;
-  if (tid && preview) {
-    hello = `<h1><span class="welcome">Welcome to</span> Daily Drill.</h1><p class="meta">Learn by doing on Databricks. One short lesson a day, about 20 minutes.</p>`;
-    card = `<section class="next focuspick"><h2>Choose your daily path</h2>
-      <span class="meta">You can switch anytime and keep your progress.</span>${pathChoices(null)}</section>`;
-  } else if (tid && fresh) {
-    hello = `<h1>Let’s begin.</h1><p class="meta">${progress.focus === "both" ? "You’ll take turns between AI and the platform." : "Everything runs right here."} You can ask for a clue before seeing the answer.</p>`;
-    card = `<section class="next${plat ? " track" : ""}">${dailyLine("About 20 min")}
-      <h2>${esc(LESSONS[tid].title)}</h2>
-      ${lessonSteps(tid, 0)}
-      <p class="howto">Learn the idea, answer a few questions, ${stepNames(tid)[2] === "Practice" ? "try it on an example" : "write a little Python"}, then explain it in one sentence.</p>
-      <ul class="meta first-notes">
-        <li>Select a sentence to save it to your Study list.</li>
-        ${location.protocol === "file:" ? "<li>Progress stays on this device.</li>" : ""}
-        ${teamOn ? `<li><b>Who sees it:</b> ${esc(TEAM_LINE)}</li>` : ""}
-      </ul>
-      <button class="btn primary" data-open="${esc(tid)}">Start the first lesson${ic("arrowr")}</button></section>${plat ? "" : filmPoster()}`;
-  } else if (tid) {
-    const m = modOf[tid], go = started(tid), step = go ? savedCount(lp(tid).step, 3) : 0;
-    const label = go ? "Continue at " + stepNames(tid)[step] : doneToday ? "Start the next lesson" : "Start today’s lesson";
-    hello = doneToday && !go
-      ? `<h1>Done for today.</h1><p class="meta">Come back tomorrow, or keep going if you have time.</p>`
-      : `<h1>${go ? "Welcome back." : wd + "’s lesson."}</h1><p class="meta">${esc(m.title)} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}</p>`;
-    card = `<section class="next${plat ? " track" : ""}">${dailyLine(go ? "Step " + (step + 1) + " of 4" : "About 20 min")}
-      <h2>${esc(LESSONS[tid].title)}</h2>
-      ${go ? lessonSteps(tid, step) : ""}
-      <button class="btn primary" data-open="${esc(tid)}">${label}${ic("arrowr")}</button>
-      ${dueList().length ? `<button class="linkbtn reviewline" data-review-start>${ic("clock")}${dueList().length} quick review${dueList().length === 1 ? "" : "s"} · about ${Math.max(1, Math.round(dueList().length * .7))} min</button>` : ""}</section>`;
+  const go = tid && started(tid), resume = go && !mapView;
+  const step = go ? savedCount(lp(tid).step, 3) : 0;
+  const daily = uiNode("div", resume ? "daily resume-only" : "daily");
+  const hello = uiNode("div", "hello" + (fresh ? "" : " returning") + (!tid || (doneToday && !go) ? " dawn" : ""));
+  daily.append(hello);
+  const greet = (title, line) => hello.append(uiNode("h1", "", title), uiNode("p", "meta", line));
+  if (!tid) {
+    greet("Path complete.", "You’ve finished every lesson. Revisit any of them below.");
+  } else if (preview) {
+    hello.innerHTML = `<h1><span class="welcome">Welcome to</span> Daily Drill.</h1><p class="meta">Learn by doing on Databricks. One short lesson a day, about 20 minutes.</p>`;
+    const picker = uiNode("section", "next focuspick");
+    picker.innerHTML = `<h2>Choose your daily path</h2>
+      <span class="meta">You can switch anytime and keep your progress.</span>${pathChoices(null)}`;
+    daily.append(picker);
   } else {
-    hello = `<h1>Path complete.</h1><p class="meta">You’ve finished every lesson. Revisit any of them below.</p>`;
-    card = "";
+    const m = modOf[tid], names = stepNames(tid);
+    if (fresh) greet("Let’s begin.", (progress.focus === "both" ? "You’ll take turns between AI and the platform." : "Everything runs right here.") + " You can ask for a clue before seeing the answer.");
+    else if (doneToday && !go) greet("Done for today.", "Come back tomorrow, or keep going if you have time.");
+    else greet(go ? "Welcome back." : wd + "’s lesson.", `${m.title} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}`);
+    const line = uiNode("div", "daily-line");
+    const selected = Object.hasOwn(PATH_NAMES, progress.focus) ? PATH_NAMES[progress.focus] : "";
+    if (TRACKS.length) {
+      const path = uiNode("button", "linkbtn path-edit");
+      path.dataset.changePath = "";
+      path.setAttribute("aria-controls", "pathPicker");
+      path.setAttribute("aria-label", selected ? "Change daily path. Current path: " + selected : "Choose your daily path");
+      if (selected) path.append(uiNode("span", "", "Daily path"), " " + selected);
+      else path.append("Choose daily path");
+      path.append(" ", uiIcon("chevron"));
+      line.append(path);
+    }
+    const route = plat ? "platform" : "ai";
+    const prefix = progress.focus === route ? "" : (plat ? "Platform · " : "AI · ");
+    line.append(uiNode("span", "eyebrow", prefix + (go ? "Step " + (step + 1) + " of 4" : "About 20 min")));
+    const card = uiNode("section", plat ? "next track" : "next", line, uiNode("h2", "", LESSONS[tid].title));
+    if (fresh || go) {
+      const steps = document.createElement("template");
+      steps.innerHTML = lessonSteps(tid, step);
+      card.append(steps.content);
+    }
+    if (fresh) {
+      const activity = names[2] === "Practice" ? "try it on an example" : "write a little Python";
+      const notes = uiNode("ul", "meta first-notes", uiNode("li", "", "Select a sentence to save it to your Study list."));
+      if (location.protocol === "file:") notes.append(uiNode("li", "", "Progress stays on this device."));
+      if (teamOn) notes.append(uiNode("li", "", uiNode("b", "", "Who sees it:"), " " + TEAM_LINE));
+      card.append(uiNode("p", "howto", `Learn the idea, answer a few questions, ${activity}, then explain it in one sentence.`), notes);
+    }
+    const label = fresh ? "Start the first lesson" : go ? "Continue at " + names[step] : doneToday ? "Start the next lesson" : "Start today’s lesson";
+    const start = uiNode("button", "btn primary", label, uiIcon("arrowr"));
+    start.dataset.open = tid;
+    card.append(start);
+    const due = fresh ? 0 : dueList().length;
+    if (due) {
+      const review = uiNode("button", "linkbtn reviewline", uiIcon("clock"),
+        `${due} quick review${due === 1 ? "" : "s"} · about ${Math.max(1, Math.round(due * .7))} min`);
+      review.dataset.reviewStart = "";
+      card.append(review);
+    }
+    daily.append(card);
+    if (resume) {
+      const nav = uiNode("div", "resume-nav");
+      if (names[step + 1]) nav.append(uiNode("span", "", "Up next · " + names[step + 1]));
+      const browse = uiNode("button", "linkbtn", "Browse lessons ", uiIcon("arrowr"));
+      browse.dataset.browseLessons = "";
+      nav.append(browse);
+      daily.append(nav);
+    }
   }
+  const extras = document.createElement("template");
+  extras.innerHTML = `${tid && fresh && !preview && !plat ? filmPoster() : ""}
+    <div class="quick-links">
+      <button class="quick-return" data-quick-open>${ic("sparkle")} Quick practice</button>
+      ${jobShortcut()}
+      ${projectLink()}
+    </div>
+    ${deckStartHtml()}
+    ${aiOffNote()}
+    ${studyRowHtml()}
+    ${boardCardHtml()}`;
+  daily.append(extras.content);
   const map = visibleMap(mapView, plat, TRACKS.length);
   const today_ = nid ? phaseIdx(nid) : PHASES.length - 1;
-  const nidx = viewPh != null ? viewPh : today_, nph = PHASES[nidx], st_ = phState(nidx);
+  const chosen = PHASES.findIndex((_, i) => i === viewPh);
+  const nidx = chosen < 0 ? today_ : chosen, nph = PHASES[nidx], st_ = phState(nidx);
   const pg = phasePage(nidx, "h", preview);
   const where = preview ? "Preview" : nidx === today_ && nid ? "You are here" : st_ === "done" ? "Done" : nidx < today_ ? "Earlier" : "Coming up";
   const chip = `<span class="chip${!preview && nidx === today_ && nid ? " here" : ""}">${where}</span>`;
@@ -2133,23 +2192,10 @@ function renderHome() {
   };
   const set = (id, title, ids) => block(id, MOD_ICON[id], title, ids.filter(x => progress.solved[x]).length, ids.length,
     ids.map(x => `<button class="row" data-practice="${esc(x)}">${markFor(x, false)}<span class="t">${esc(byId[x].title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join(""));
-  const resume = tid && started(tid) && !mapView;
-  const nextStep = resume && stepNames(tid)[savedCount(lp(tid).step, 3) + 1];
-  $("home").innerHTML = `<div class="daily${resume ? " resume-only" : ""}"><div class="hello${fresh ? "" : " returning"}${!tid || (doneToday && !started(tid)) ? " dawn" : ""}">${hello}</div>
-    ${card}
-    ${resume ? `<div class="resume-nav">${nextStep ? `<span>Up next · ${nextStep}</span>` : ""}
-      <button class="linkbtn" data-browse-lessons>Browse lessons ${ic("arrowr")}</button></div>` : ""}
-    <div class="quick-links">
-      <button class="quick-return" data-quick-open>${ic("sparkle")} Quick practice</button>
-      ${jobShortcut()}
-      ${projectLink()}
-    </div>
-    ${deckStartHtml()}
-    ${aiOffNote()}
-    ${studyRowHtml()}
-    ${boardCardHtml()}
-    </div>
-    <div class="atlas" id="lessonMap"${resume ? " hidden" : ""}>
+  const atlas = uiNode("div", "atlas");
+  atlas.id = "lessonMap";
+  atlas.hidden = !!resume;
+  atlas.innerHTML = `
     <div class="map-head">
       <div class="map-heading">
       ${map === "ai" && nidx !== today_ ? `<button class="linkbtn back-today" data-phase="${today_}">${ic("arrowl")}${preview || plat ? "Back to " + esc(PHASES[today_].name) : "Back to today"}</button>` : "<h2>Browse lessons</h2>"}
@@ -2163,7 +2209,8 @@ function renderHome() {
     <div class="phasebox${!preview && nidx === today_ && nid ? " here" : ""}" data-showing="${nidx}">${railHtml(null, nidx, preview)}${book}</div>
     ${upnext}`}
     <div class="sets"><h3>Practice sets</h3></div>
-    <div class="list">${set("classics", "Classic interview problems", D.classics)}</div></div>`;
+    <div class="list">${set("classics", "Classic interview problems", D.classics)}</div>`;
+  $("home").replaceChildren(daily, atlas);
   hideTip();
   if (resume) { resetMapJump(); return; }
   requestAnimationFrame(markTrails); setTimeout(markTrails, 60);
@@ -2805,27 +2852,55 @@ function showDone(id, after, fresh) {
   const sol = progress.solved[p.id], [, , ans] = L.check, first = (s.first || {}).check;
   const fc = Array.isArray(first) ? first : null;
   const hints = savedCount(sol?.hints, sol?.mode === "practice" && p.practice ? p.practice.asks.length : 3);
-  const item = (ok, html) => `<li class="${ok ? "" : "skip"}">${ic(ok ? "check" : "arrowr")}<span>${html}</span></li>`;
-  const recap = [
-    s.checked === null && !fc ? item(false, "You skipped the check.")
-    : fc && fc.length > 1 ? item(true, `Answered the check: ${fc.filter(m => m === "sign").length} of ${fc.length} right first time.`)
-    : item(true, (fc ? fc[0] === "sign" : s.checked === ans) ? "Got the check right first time." : "Worked through the check."),
-    sol && sol.mode === "practice" && p.practice ? item(true, `Answered the practice questions: ${p.practice.asks.length - hints} of ${p.practice.asks.length} right first time.`)
-    : sol ? item(true, `Solved <b>${esc(p.title)}</b>${hints ? ` with ${hints} ${hints === 1 ? "hint" : "hints"}` : " with no hints"}.`)
-        : item(false, `Skipped <b>${esc(p.title)}</b>.<button class="linkbtn" data-build="${esc(id)}">Try it now</button>`),
-    item(true, `Learned the pattern: <b>${esc(L.angle[0])}</b>.`),
-  ].join("");
+  const recap = uiNode("ul", "recap");
+  const item = (ok, ...parts) => recap.append(uiNode("li", ok ? "" : "skip",
+    uiIcon(ok ? "check" : "arrowr"), uiNode("span", "", ...parts)));
+  if (s.checked === null && !fc) item(false, "You skipped the check.");
+  else if (fc && fc.length > 1) item(true, `Answered the check: ${fc.filter(m => m === "sign").length} of ${fc.length} right first time.`);
+  else item(true, (fc ? fc[0] === "sign" : s.checked === ans) ? "Got the check right first time." : "Worked through the check.");
+  if (sol?.mode === "practice" && p.practice) {
+    item(true, `Answered the practice questions: ${p.practice.asks.length - hints} of ${p.practice.asks.length} right first time.`);
+  } else if (sol) {
+    item(true, "Solved ", uiNode("b", "", p.title), hints ? ` with ${hints} ${hints === 1 ? "hint" : "hints"}.` : " with no hints.");
+  } else {
+    const retry = uiNode("button", "linkbtn", "Try it now");
+    retry.dataset.build = id;
+    item(false, "Skipped ", uiNode("b", "", p.title), ".", retry);
+  }
+  item(true, "Learned the pattern: ", uiNode("b", "", L.angle[0]), ".");
+  const check = uiNode("span", "donecheck", uiIcon("check"));
+  const header = uiNode("div", "donehead", check, uiNode("h1", "", head), uiNode("p", "", sub));
+  const badges = document.createElement("template");
+  badges.innerHTML = promo + (res ? resultHtml(res) : "");
+  const screen = document.createDocumentFragment();
+  screen.append(header, badges.content);
+  if (after) {
+    screen.append(uiNode("section", "next", uiNode("span", "eyebrow", "Next time · about 20 min"),
+      uiNode("h2", "", LESSONS[after].title), uiNode("span", "meta", `${phaseOf[modOf[after].id].name}, ${modOf[after].title}.`)));
+  }
+  const board = document.createElement("template");
+  board.innerHTML = boardDoneLine(id);
   const city = trackOf[id] ? "t" : PHASES.indexOf(ph);
-  const next = after ? `<section class="next"><span class="eyebrow">Next time · about 20 min</span><h2>${esc(LESSONS[after].title)}</h2><span class="meta">${esc(phaseOf[modOf[after].id].name)}, ${esc(modOf[after].title)}.</span></section>`
-    : "";
-  $("done").innerHTML = `<div class="donehead"><span class="donecheck">${ic("check")}</span><h1>${head}</h1><p>${sub}</p></div>
-    ${promo}
-    ${res ? resultHtml(res) : ""}
-    ${next}
-    ${boardDoneLine(id)}
-    <section class="newstk"><div class="panorama" aria-hidden="true" data-city="${doneN === ids.length ? "dawn" : city}"></div><span class="eyebrow">${PLACES[city]} · New sticker · ${doneN} of ${ids.length} in ${esc(inPh)}</span><span class="stk done">${stickerSvg(id, "done", 24)}</span><h2>${esc(L.title)}</h2><p>${esc(modOf[id].title)}, in the ${esc(ph.name)}${trackOf[id] ? "" : " phase"}. Every sticker in ${esc(ph.name)} has this shape.</p><p>${doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson."}</p></section>
-    <section class="card"><span class="eyebrow">In this lesson</span><ul class="recap">${recap}</ul></section>
-    <div class="keyidea">${ic("quote")}<div>${(s.said || "").trim() ? `<b>You said</b><p>${esc(s.said.trim())}</p><b class="ours">Ours</b>` : "<b>Say it like this</b>"}<p>${md(L.angle[2])}</p></div></div>`;
+  const panorama = uiNode("div", "panorama");
+  panorama.setAttribute("aria-hidden", "true");
+  panorama.dataset.city = doneN === ids.length ? "dawn" : city;
+  const sticker = uiNode("span", "stk done");
+  sticker.innerHTML = stickerSvg(id, "done", 24);
+  screen.append(board.content, uiNode("section", "newstk", panorama,
+    uiNode("span", "eyebrow", `${PLACES[city]} · New sticker · ${doneN} of ${ids.length} in ${inPh}`),
+    sticker, uiNode("h2", "", L.title),
+    uiNode("p", "", `${modOf[id].title}, in the ${ph.name}${trackOf[id] ? "" : " phase"}. Every sticker in ${ph.name} has this shape.`),
+    uiNode("p", "", doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson.")));
+  const quote = uiNode("div");
+  const said = typeof s.said === "string" ? s.said.trim() : "";
+  if (said) quote.append(uiNode("b", "", "You said"), uiNode("p", "", said), uiNode("b", "ours", "Ours"));
+  else quote.append(uiNode("b", "", "Say it like this"));
+  const example = uiNode("p");
+  example.innerHTML = md(L.angle[2]);
+  quote.append(example);
+  screen.append(uiNode("section", "card", uiNode("span", "eyebrow", "In this lesson"), recap),
+    uiNode("div", "keyidea", uiIcon("quote"), quote));
+  $("done").replaceChildren(screen);
   renderTop(); show("done"); renderFoot();
   if (res) prepareResult(res);
   if (fresh) boardSave();

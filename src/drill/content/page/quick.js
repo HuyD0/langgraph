@@ -63,7 +63,10 @@ function renderQuick() {
     return;
   }
   resetMapJump();
-  $("home").innerHTML = `<section id="quickPractice" aria-labelledby="quickTitle">
+  const practice = uiNode("section");
+  practice.id = "quickPractice";
+  practice.setAttribute("aria-labelledby", "quickTitle");
+  practice.innerHTML = `
     <div class="quick-bar">
       <span class="eyebrow">${ic("clock")}2 min practice</span>
       <button class="linkbtn" data-quick="lessons">All lessons ${ic("arrowr")}</button>
@@ -73,9 +76,10 @@ function renderQuick() {
     <div id="quickActivity"></div>
     <div id="jobPanel" hidden></div>
     <footer>${projectLink()}<button class="linkbtn" data-quick="path">${ic("compass")} ${progress.focus || progress.current ? "Back to lessons" : "Choose a daily path"} ${ic("arrowr")}</button></footer>
-  </section>`;
-  $("quickPractice").addEventListener("click", quickClick);
-  $("quickPractice").addEventListener("input", event => {
+  `;
+  $("home").replaceChildren(practice);
+  practice.addEventListener("click", quickClick);
+  practice.addEventListener("input", event => {
     if (event.target.id === "quickRange") updateQuickTimer(+event.target.value);
   });
   drawQuickTask();
