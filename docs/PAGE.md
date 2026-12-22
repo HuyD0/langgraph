@@ -660,6 +660,10 @@ Select any text in a lesson, or a line of your code, to save it to the study lis
 of the way: on Home it's one quiet row under the Today card ("Study list · 4 learning · 2 to
 review"); on other pages a small chip in the header opens it, with a still dot when something is
 due. When reviews are due, the Today card also offers them as an optional line ("Also: 2 quick
+When nothing matches, one card says so: the paper crane, "No results for" and the words typed, a
+line suggesting fewer words or a function name, and a **Clear the search** button that empties the
+box and brings back the phases and the lessons to pick up.
+
 reviews · about 1 min"). Nothing floats over the page and nothing pulses. Tap the row or chip and
 the list opens as a sheet; close it and it's gone. Three tabs:
 
@@ -688,6 +692,11 @@ Both keep items by id with a last-changed time, so they merge safely, as often a
 
 ```bash
 uv run drill study export study.json     # this computer's list
+With nothing saved, the tray shows the same card as an empty search: the paper crane, "Nothing is
+saved yet.", how to save something, and a **Go to today's lesson** button (**Back to Home** when
+every lesson is done). This shows only after the last saved item is removed with the tray open,
+because the Home row and the header chip are hidden while the list is empty.
+
 uv run drill study import study.json     # merge a list in: new items added, the newer copy of an item wins
 ```
 

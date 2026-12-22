@@ -556,7 +556,9 @@ spaced review. A saved sentence shows two lines and says its review count in wor
 items come from the backend (`study` docs).
 
 **Change it safely.** Keep it out of the lesson screens: it appears when asked for. The row is
-hidden when nothing is saved.
+hidden when nothing is saved. A sheet left open with nothing saved shows the shared empty card
+(`emptyState()` in `page/empty.js`), whose button opens today's lesson. There is no picture of
+it in the gallery yet.
 
 ## The Notebook
 
@@ -611,4 +613,6 @@ with "Where it's taught", then the lessons that use it.
 
 **What draws it.** `renderSearch()` in `search: lessons, glossary words and the study list`; the
 index is `SEARCH_INDEX`, rows are `lessonHit()`, matches are marked by `hiTerms()`. Styles `.sgrp`,
-`.slist`, `.shit`, `.sword`.
+`.slist`, `.shit`, `.sword`. A search that finds nothing draws the shared empty card
+(`emptyState()` in `page/empty.js`, styles `.emptycard`): the paper crane, the words typed, and a
+Clear the search button. There is no picture of it in the gallery yet.
