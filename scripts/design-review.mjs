@@ -390,6 +390,22 @@ async function inspect(name, cities, before, after) {
       if (!visible("#peek") || Deck.test.state().beat !== 1) errors.push("Location help changed step");
       button.click();
     }
+    // On a phone the label used to wrap under the arrow while the pull request played.
+    let nextWidth;
+    for (const progress of [0.5, 1]) {
+      await Deck.test.still("path", 9, progress, 2.4);
+      const button = rect("#b-next"), label = rect("#b-next .nx-say"), arrow = rect("#b-next svg");
+      if (!button || button.height < 44 || !label || !arrow || label.right > arrow.left ||
+          [".nx-say", "svg"].some(part => {
+            const child = document.querySelector("#b-next " + part);
+            const box = child.getBoundingClientRect();
+            return !box.width || getComputedStyle(child).visibility !== "visible" ||
+              box.left < button.left || box.right > button.right ||
+              box.top < button.top || box.bottom > button.bottom ||
+              Math.abs(box.y + box.height / 2 - button.y - button.height / 2) > 1;
+          }) || (nextWidth && button.width !== nextWidth)) errors.push("Next label or arrow at " + progress);
+      nextWidth = button?.width;
+    }
     // Check every actual lesson behind the chapter cards, including the optional section.
     for (const scene of Deck.order) {
       for (const [index, beat] of scene.beats.entries()) {

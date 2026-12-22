@@ -215,6 +215,8 @@ choose **Check the file**. The glossary, step list and help are under **Tools**.
 The engine hall also appears in the [chapter review](#chapter-review).
 `deck/src/engine/40-journey.js` selects the art on each working step.
 Check each location, the editor, the live cost and the return from Look around.
+On the pull request step, **Next** and its arrow stay side by side as the
+scene finishes. On phones under 360px, Previous uses just the back arrow.
 The questions and controls remain ordinary HTML.
 
 ### Platform basics
