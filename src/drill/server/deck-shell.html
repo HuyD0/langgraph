@@ -556,7 +556,6 @@ body.station-lesson #station-tools button[aria-label]::after {
 body.station-lesson #station-tools #b-terms::after { content:"Glossary"; transform:none; animation:none; opacity:1; }
 body.station-lesson #station-tools #b-terms.has-new::after { height:auto; width:auto; margin:0; position:static; background:none; }
 body.station-lesson #station-tools #b-help::after { content:"Help"; }
-body.station-lesson #station-tools #b-over::after { content:"All steps"; }
 #station-tools .demonstrate,body.station-lesson #station-tools .demonstrate,
 body.at-desk #station-tools #b-notes,body.looking #station-tools { display:none; }
 body.station-lesson.choosing.has-doit:not(.at-desk) #station-tools .demonstrate { display:flex; }
@@ -813,12 +812,11 @@ body:has(#card:not([hidden]) .cd-review) #hud::before {
 }
 body:has(#card:not([hidden]) .cd-review) #controls { gap:12px; }
 body:has(#card:not([hidden]) .cd-review) #controls .sep { display:none; }
-body:has(#card:not([hidden]) .cd-review) #controls :is(#b-prev,#b-terms,#b-over) {
+body:has(#card:not([hidden]) .cd-review) #controls :is(#b-prev,#b-terms) {
   display:flex; align-items:center; gap:6px; width:auto; padding:0 7px; min-height:44px; font:600 14px var(--body);
 }
 body:has(#card:not([hidden]) .cd-review) #b-prev::after { content:"Previous"; }
 body:has(#card:not([hidden]) .cd-review) #b-terms::after { content:"Terms"; }
-body:has(#card:not([hidden]) .cd-review) #b-over::after { content:"Slides"; }
 #card:has(.cd-review) {
   grid-template-columns:minmax(0,1fr); place-items:center start;
   padding:68px 5vw 76px; background:none;

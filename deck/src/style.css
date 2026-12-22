@@ -1934,7 +1934,7 @@ body.mode-detail #b-again, body.has-card #b-again, body.bare #b-again { display:
 .dr-l code { color: var(--track-ink); }
 .dr-left { margin: 0; font: 500 14px/1.4 var(--body); color: var(--muted); }
 body.drawer-open #card { visibility: hidden; }
-/* with goals, the drawer's list of stops gives way to "Your goals" (All slides, grouped by chapter, lists them) */
+/* with goals, the drawer's list of stops gives way to "Your goals" (Review a chapter, grouped by chapter, lists them) */
 body.has-rings #drawer .dr-stops { display: none; }
 #drawer.wide .dr-in { top: calc(96px + env(safe-area-inset-top, 0px)); right: 24px; left: auto; width: 460px; }
 /* (deck 7 round 2) the final card has its own "Start again": the bar's twin would stand 60px under it */
