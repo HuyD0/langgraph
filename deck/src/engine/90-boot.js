@@ -1408,7 +1408,7 @@ async function boot() {
   {
     const dn0 = still ? null : load("done");
     const kept = dn0 && typeof dn0 === "object" && Object.keys(dn0).length > 0;
-    if (UI.tour) UI.tour.fresh = !still && UI.tour.auto() && !S.tips.tour && !kept && !UI.resumeAt && !(location.hash.length > 1);
+    if (UI.tour) UI.tour.fresh = !still && UI.tour.auto() && !S.tips.tour && !kept && !UI.resumeAt && !(location.hash.length > 1 && !(D.entry.hash && /^#drill(-|$)/.test(location.hash)));
   }
   goto(idx, beat, { instant: true, p });
   step(0);
@@ -1421,9 +1421,9 @@ async function boot() {
   // (D141) "#practice", "#practice/<item>"
   if (S.openPractice && UI.practiceLink) UI.practiceLink(S.openPractice.item);
   S.openPractice = null;
-  if (!still && q.get("from") === "drill") {
-    if (["map", "tour"].includes(q.get("basics"))) UI.openBasics();
-    else if (["map", "tour"].includes(q.get("ticket"))) UI.openTicket();
+  if (!still && D.entry.from === "drill") {
+    if (["map", "tour"].includes(D.entry.basics)) UI.openBasics();
+    else if (["map", "tour"].includes(D.entry.ticket)) UI.openTicket();
   }
   requestAnimationFrame(frame);
 

@@ -272,8 +272,8 @@ as one page.
   `page/landmarks.js` supplies the seven meshes and perspective projection.
   `page/tour.css` frames them over the paintings. `atlas.webp` locates each stop
   and `station.webp` is the station panorama. The platform ticket can return to
-  `#tour-platform` before the health check finishes, so the tour listens for
-  `deckready` and restores the link when available.
+  `#tour-platform` before the health check finishes (or, on claude.ai, before the page has found
+  `deck.html` beside it), so the tour listens for `deckready` and restores the link when available.
 - Read the page through `build.page_source()` (page.html with its parts filled in), never
   `page.html` alone. The build and the tests do.
 - `test_every_page_part_is_included_exactly_once` fails if a part isn't included, or is included
@@ -356,7 +356,13 @@ the practice ticket or revert the reviewed questions, bring those sources into t
 authoring checkout first. The guide uses the sections between `// BEGIN deck drawing`
 and `// END deck drawing` in `page/horizon.js` and the shared `page/horizon.css`.
 Keep all drawing dependencies inside those sections. Rebuild after changes.
-`tests/test_deck.py` runs `node deck/build.mjs --verify` and fails on a stale page. Once a new
+`tests/test_deck.py` runs `node deck/build.mjs --verify` and fails on a stale page.
+The deck is offered in three places: by drill-server (`/deck.html`), in the phone bundle, and on
+claude.ai when `deck.html` is published beside the page. For the last, `uv run drill build-page`
+writes `dist/deck.html` (`build.deck_page()`: the server's choice of deck inside the server's
+wrapper) and the page looks for that file before it shows the links
+([PAGE.md](PAGE.md), "Where the platform deck is offered"; `tests/test_artifact_deck.py`). So after a
+deck change, publish the new `dist/deck.html` with the page. Once a new
 `deck.html` is on `main`, the `deck image` workflow publishes the deck's own container image again
 ([deploy/deck/README.md](../deploy/deck/README.md)); a container app made the way that page says
 shows the new deck by itself, after its next sleep.

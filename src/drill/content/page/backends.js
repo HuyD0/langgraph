@@ -12,6 +12,28 @@ function tutorSays(e, fallback) {
   if (e && e.server && e.text) return e.text;
   return e && e.code === "rate_limited" ? "Too many requests right now. Wait a minute, then try again." : fallback;
 }
+// Is a file published beside the page? (claude.ai: the platform deck, deck.html.) One small request:
+// HEAD asks for the file's headers only. A host that refuses HEAD is asked with GET instead, and that
+// request is stopped as soon as the headers arrive, so the file itself is never downloaded. No extra
+// headers are sent, so the browser never has to ask the host's permission first. Any failure, a slow
+// host (8 seconds) or a browser without fetch means "not there". Never throws, never rejects.
+async function fileBeside(name) {
+  let ctl = null, timer = 0;
+  try {
+    if (typeof fetch !== "function") return false;
+    ctl = typeof AbortController === "function" ? new AbortController() : null;
+    const signal = ctl ? ctl.signal : undefined;
+    timer = setTimeout(() => { if (ctl) ctl.abort(); }, 8000);
+    let res = null;
+    try { res = await fetch(name, { method: "HEAD", signal }); } catch {}
+    if (res && res.ok) return true;
+    if (res && (res.status === 404 || res.status === 410)) return false;
+    if (!ctl || signal.aborted) return false;  // without a way to stop it, a GET would download the whole file
+    res = await fetch(name, { signal });
+    return !!res.ok;
+  } catch { return false; }
+  finally { clearTimeout(timer); try { if (ctl) ctl.abort(); } catch {} }
+}
 async function claudeBackend() {
   // Each one on its own: if one fails (not granted, or a hiccup), the others still work, so a
   // tutor problem can't also switch off saving, and the other way round.

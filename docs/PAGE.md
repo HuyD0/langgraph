@@ -374,10 +374,22 @@ scrolled to that room (the platform deck's last card links to `./#track-platform
 
 **Where the platform deck is offered.** The web server advertises `/deck.html` via
 `/api/health`. The offline iPhone build includes the deck and sets `data-bundled-deck`.
+On claude.ai there is no server to ask, so the page asks for the file itself: once it has its
+backend it sends one small request for `deck.html` beside it (`fileBeside` in `page/backends.js`:
+a `HEAD` request, which fetches no content; if the host refuses `HEAD`, a `GET` that is stopped as
+soon as the headers arrive). If the file is there, `deckFound()` turns the deck on the way the
+server's answer does, with one redraw. Nothing waits for that request, and any failure leaves the
+deck hidden, so a publish without `deck.html` simply has no deck.
 Other builds leave the links hidden. On desktop the header always offers the deck when
 available. Phones show the illustrated card on Home and a link in the first platform lesson.
 They stay available after a visit. The entry link sets `?from=drill` so the deck can offer
 a way home. The last slide still opens the platform map.
+On claude.ai the links carry a plain `#name` instead of the query, the way the blueprint's link
+does, because a query may not reach a file there: `deck.html#drill`, `deck.html#drill-basics-map`
+and `deck.html#drill-basics-tour` (`deckLink` in page.html). The deck reads either form
+(`Deck.entry` in `deck/src/engine/00-core.js`) and takes the `#name` off its address at once. It keeps
+the `#name` for the tab (sessionStorage `deck.entry`), so a reload of the deck alone still has its way back. Its
+ways back are the films' way: a relative `./` with `#track-platform` or `#tour-platform`.
 The platform track also lists any additional decks returned by the server in
 `decks` with their own titles and links.
 
@@ -712,10 +724,18 @@ To also check the exercises in Skulpt, which supports less Python than CPython:
 cd scripts/skulpt-check && npm install && node check_in_browser_python.js
 ```
 
-Then ask Claude Code to publish `dist/daily-drill.html` to the URL above, with `blueprint.html`
-and the films (`the-watch*.html`) from `dist/` as files of the same names beside it: Home links to
-them, so a publish without them leaves those links with nowhere to go. The build writes those files as
-whole documents (doctype, charset, viewport), because claude.ai serves a file beside the page exactly as given. Publishing to the
+Then ask Claude Code to publish `dist/daily-drill.html` to the URL above, with `blueprint.html`,
+the films (`the-watch*.html`) and the platform deck (`deck.html`) from `dist/` as files of the same
+names beside it: Home links to the blueprint and the films, so a publish without them leaves those
+links with nowhere to go. The deck is different: the page looks for `deck.html` before it offers it,
+so a publish without it only hides the deck (the top bar's button, the card on Home, the story row
+above the Platform lessons and the **Platform basics** links). The build writes those files as
+whole documents (doctype, charset, viewport), because claude.ai serves a file beside the page exactly as given.
+`dist/deck.html` is the page `/deck.html` serves, deck and course shell together (about 7 MB; a file of
+an artifact may be 32 MiB), and a plain build always writes the committed deck: like the lessons, the deck in `dist/` never
+comes from `DRILL_CONTENT_PACKS`. Only a `--pack` build writes that pack's own `deck/deck.html`, into
+`dist/private/` with the pack's page, and that one holds a work copy's words, so never
+publish it to a public place. Publishing to the
 same URL keeps learners' progress, which lives in the artifact's database, not in the HTML.
 The artifact declares `{"db": {"rules": [{"path": "study", "read": "owner", "write": "owner"},
 {"path": "board", "read": "view", "write": "owner"}, {"path": "board/{self}", "write": "interact"}]},

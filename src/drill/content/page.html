@@ -1882,8 +1882,8 @@ function trackPage(tr, preview) {
   const st = d === ids.length ? "done" : ids.some(id => started(id) && !isDoneL(id)) ? "now" : "";
   return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}"><div class="hzwrap">${horizonHtml("t", d, ids.length)}${cityPanel("t", d, ids.length)}</div><div class="titlecard">${emblem("t", st)}<span class="mt"><span class="row1"><span class="eyebrow">${preview ? "Preview" : progress.focus === "platform" || progress.focus === "both" ? "Daily path" : "Side track"} · ${PLACES.t}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span></span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>
     ${tr.id === "platform" && deckOn && platformView === null ? `<div class="map-stories">
-      <a class="map-ticket" href="deck.html?from=drill&amp;basics=map">${ic("book")}<span>Platform basics<small>3 min story</small></span></a>
-      <a class="map-ticket" href="deck.html?from=drill">${ic("layers")}<span>Follow a change<small>Walkthrough</small></span></a>
+      <a class="map-ticket" href="${deckLink("deck.html?from=drill&amp;basics=map")}">${ic("book")}<span>Platform basics<small>3 min story</small></span></a>
+      <a class="map-ticket" href="${deckLink("deck.html?from=drill")}">${ic("layers")}<span>Follow a change<small>Walkthrough</small></span></a>
     </div>` : ""}
     ${tr.id === "platform" ? moreDecks.map(k => `<a class="map-ticket" href="decks/${encodeURIComponent(k.name)}.html">${ic("play")}<span><b>${esc(k.title)}</b></span>${ic("arrowr")}</a>`).join("") : ""}
     ${scenes}</section>`;
@@ -2047,13 +2047,25 @@ let teamOn = false;  // at work (drill-server in team mode): the learner is told
 // A public course bundle advertises its own deck. The web server confirms availability at boot.
 let moreDecks = [];
 let deckOn = document.documentElement.hasAttribute("data-bundled-deck");
+// On claude.ai the deck is a file beside the page, opened the way the blueprint is: by its name and a
+// plain #name, because a "?" in the address may not reach a file there. The deck reads either.
+let deckPlain = false;
+const deckLink = href => deckPlain ? href.replace(/\?from=drill(?:&(?:amp;)?basics=(\w+))?$/, (all, basics) => "#drill" + (basics ? "-basics-" + basics : "")) : href;
+// The file was found beside the page (claude.ai): offer the deck as the server's answer does, with one redraw.
+function deckFound() {
+  if (deckOn) return;
+  deckOn = deckPlain = true; $("deckNav").hidden = false;
+  document.querySelectorAll('a[href^="deck.html?from=drill"]').forEach(a => a.setAttribute("href", deckLink(a.getAttribute("href"))));
+  if (!cur) renderHome();
+  $("cityTour").dispatchEvent(new Event("deckready"));
+}
 const firstPlatformLesson = () => { const tr = TRACKS.find(t => t.id === "platform"); return tr ? (MOD[tr.modules[0]] || { lessons: [] }).lessons[0] : null; };
 const deckStartHtml = () => deckOn
-  ? `<a class="deckstart" href="deck.html?from=drill">
+  ? `<a class="deckstart" href="${deckLink("deck.html?from=drill")}">
       <span class="deck-pic" aria-hidden="true">${ic("play")}</span>
       <span><b>Platform deck</b><small>Start with a 3-minute story</small></span>${ic("arrowr")}</a>` : "";
 const deckPointerHtml = id => deckOn && id === firstPlatformLesson()
-  ? `<a class="callout deckpoint" href="deck.html?from=drill">${ic("play")}Platform deck introduction<span class="meta">3 min</span>${ic("arrowr")}</a>` : "";
+  ? `<a class="callout deckpoint" href="${deckLink("deck.html?from=drill")}">${ic("play")}Platform deck introduction<span class="meta">3 min</span>${ic("arrowr")}</a>` : "";
 const TEAM_LINE = "At work, your manager can see your progress, your study list and the questions you ask the tutor.";
 function aiOffNote() {
   let hidden = false; try { hidden = sessionStorage.getItem("drill-aihide") === "1"; } catch {}
@@ -3952,6 +3964,9 @@ show("home"); renderHome();
   if (redraw && !cur) renderHome();
   // A direct return from a ticket can open the tour before the server has replied.
   if (backend.deck) $("cityTour").dispatchEvent(new Event("deckready"));
+  // On claude.ai no server answers for the deck: the page asks for the file published beside it, and
+  // nothing here waits for the answer. A bundle that already carries the deck does not ask.
+  if (window.claude && !deckOn) fileBeside("deck.html").then(there => { if (there) deckFound(); });
   if (db && user) {
     try {
       const id = await user.id();

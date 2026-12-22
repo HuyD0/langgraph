@@ -238,7 +238,7 @@ function drawQuickTimer() {
     <section class="quick-draft"><h2>${ic("power")} Stop automatically after</h2>${[30,10].map(stop =>
       `<div class="quick-timer" data-stop="${stop}"><span>${stop} min</span><i><b></b></i><strong></strong></div>`).join("")}
       <small>Practice only. No live settings change.</small></section>`;
-  $("quickActions").innerHTML = `<a class="btn" id="quickTicket" href="deck.html?from=drill&amp;basics=map"${deckOn ? "" : " hidden"}>Platform basics ${ic("arrowr")}</a>`;
+  $("quickActions").innerHTML = `<a class="btn" id="quickTicket" href="${deckLink("deck.html?from=drill&amp;basics=map")}"${deckOn ? "" : " hidden"}>Platform basics ${ic("arrowr")}</a>`;
   updateQuickTimer(quickState.minutes);
 }
 function timerComparison(minutes) {

@@ -41,8 +41,7 @@ const steps = [
   },
 ];
 const key = "deck.firstTicket.v1";
-const params = new URLSearchParams(location.search);
-const origin = params.get("from") === "drill" ? params.get("basics") || params.get("ticket") : null;
+const origin = Deck.entry.from === "drill" ? Deck.entry.basics || Deck.entry.ticket : null;
 const fromMap = origin === "tour" || origin === "map";
 function returnToMap() {
   location.href = (location.protocol === "file:" ? "index.html" : "./") + (origin === "tour" ? "#tour-platform" : "#track-platform");

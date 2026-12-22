@@ -10,6 +10,7 @@ import copy
 import html
 import logging
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 from drill.content import build_data, render_page
@@ -22,12 +23,17 @@ log = logging.getLogger("drill.server")
 DECK_FILE = Path(__file__).resolve().parents[1] / "content" / "deck.html"
 
 
-def _read_deck() -> str | None:
-    """The first usable deck file, overlay first (see :attr:`Bank.deck`), or ``None``."""
+def read_deck(folders: Iterable[Path] | None = None) -> str | None:
+    """The first usable deck file, overlay first (see :attr:`Bank.deck`), or ``None``.
+
+    ``folders`` are the content pack folders to look in first. Left out, they are the server's own
+    (``DRILL_CONTENT_PACKS``). The page's build (:func:`drill.content.build.deck_page`) names its own
+    instead, the ``--pack`` folders and nothing from the environment, so a public build writes the
+    committed deck only; the rule for which file wins stays this one."""
     from drill.content.packs import pack_dirs
 
     try:
-        paths = [d / "deck" / "deck.html" for d in pack_dirs()]
+        paths = [Path(d) / "deck" / "deck.html" for d in (pack_dirs() if folders is None else folders)]
     except OSError as e:  # a pack folder that can't be looked at: the public deck still can
         log.warning("the content pack folders can't be looked at for a deck (%s)", e)
         paths = []
@@ -176,7 +182,7 @@ class Bank:
         no file is usable: the server starts without the deck rather than not at all. Never raises."""
         if not self._deck_read:
             self._deck_read = True
-            self._deck = _read_deck()
+            self._deck = read_deck()
         return self._deck
 
     @property
