@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # One Python, the one used day to day. Testing the floor and ceiling of
-      # requires-python (3.10 and 3.13) doubled every run for little gain.
+      # requires-python (3.11 and 3.13) doubled every run for little gain.
       PYTHON: "3.12"
 
     steps:

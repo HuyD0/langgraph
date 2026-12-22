@@ -45,6 +45,9 @@ attempt 1 of 3
 
 ## Quick start
 
+Use Python 3.11–3.13. The test workflow uses 3.12. The development group includes the full
+MLflow UI and notebook dependencies. The deployed app uses the MLflow client.
+
 ```bash
 uv sync --dev          # install
 uv run pytest          # 143 tests, no credentials needed

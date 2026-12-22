@@ -13,7 +13,7 @@ dependencies = [
     "datasets>=3.0",          # the trainer reads training pairs from a Dataset
     "accelerate>=1.1",        # the trainer needs it to drive the GPU
     "torch>=2.6",
-    "mlflow==3.17.0",            # the same version as the local server, so runs and datasets log cleanly
+    "mlflow==3.18.0",            # the same version as the local server, so runs and datasets log cleanly
     "pandas>=2.2",
     "numpy>=2.0",
     "matplotlib>=3.9",
