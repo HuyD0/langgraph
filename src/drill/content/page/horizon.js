@@ -230,18 +230,33 @@ let hzRaf = 0;
 // power), charges at his hand, and fires a blast that fills the banner; a flash where the spirit stood, the
 // spirit breaks apart, then the room settles to its finished look. Once per room, remembered on this device
 // (drill-hz-won). `hero` is his finishing-stance drawing for this room.
+// The room is remembered only when the three seconds end with the banner still on screen. Until then every
+// redraw of Home (a phase tab, progress arriving from the account, the leaderboard) starts the finale again
+// instead of cutting it, and leaving part-way keeps it for the next visit.
 const hzWon = () => { try { return JSON.parse(store.get("drill-hz-won") || "[]"); } catch { return []; } };
+const hzPlaying = {};   // finales on screen now: room key -> { band, timer }
 function horizonFinale(band, key, [tx, ty], hero) {
-  const won = hzWon(); if (won.includes(key)) return;
-  store.set("drill-hz-won", JSON.stringify([...won, key]));
-  const cu = band.querySelector("svg.cu"), old = cu.querySelector && cu.querySelector(".hero");
-  if (old) old.remove();
+  const playing = hzPlaying[key];
+  if (!playing && hzWon().includes(key)) return;
+  if (playing) clearTimeout(playing.timer);
+  const cu = band.querySelector("svg.cu");
+  for (const part of [".fin", ".hero"]) { const old = cu.querySelector && cu.querySelector(part); if (old) old.remove(); }
   const [, hx, hy] = hero.match(/class="h-beam" d="M([\d.]+),([\d.]+)/) || [0, 30, 60];
   cu.insertAdjacentHTML("beforeend", `<g class="fin">${hero}<circle class="charge" cx="${hx}" cy="${hy}" r="9"/>`
     + `<path class="blast" d="M${hx},${hy} L${tx},${ty}"/><path class="blast hi" d="M${hx},${hy} L${tx},${ty}"/>`
     + `<circle class="burst" cx="${tx}" cy="${ty}" r="34"/><g class="shards">${hzShards(tx, ty)}</g></g>`);
   band.classList.add("finale");
-  if (typeof document !== "undefined") setTimeout(() => { band.classList.remove("finale"); horizonDraw(); }, 3000);
+  hzPlaying[key] = { band, timer: typeof document !== "undefined" ? setTimeout(() => horizonFinaleEnd(key), 3000) : 0 };
+}
+function horizonFinaleEnd(key) {
+  const playing = hzPlaying[key]; if (!playing) return;
+  delete hzPlaying[key];
+  const band = playing.band;
+  band.classList.remove("finale");
+  // Home was redrawn without this room, or another screen is open: nothing was seen to the end, so it plays next time.
+  if (!band.isConnected || !band.getClientRects().length) return;
+  const won = hzWon(); if (!won.includes(key)) store.set("drill-hz-won", JSON.stringify([...won, key]));
+  horizonDraw();
 }
 function horizonDraw(from) {
   for (const t of document.querySelectorAll('.horizon[data-hz="t"]')) {

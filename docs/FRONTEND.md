@@ -120,7 +120,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `build step` | `loadProblem`, the editor area, running tests |
 | `practice questions` | Build as a decision or reading real evidence: YAML, plans, runs, traces (`QF`, `qfRender`). Options are shuffled in a fixed order per question with the Check step's `checkOrder`; a lesson with practice questions calls the step Practice (`stepNames`). **In `page/practice.js`** (styles: `page/practice.css`) |
 | `tables of rows` | `isRows`, `rowsTable`: an example's list of rows shown as a table, and after a run your result beside the expected rows |
-| `the machine` | Rows travelling through the learner's function. **In `page/machine.js`** (styles: `page/machine.css`; its Dusk glow stays with the motion rules in `page.html`) |
+| `the machine` | Rows travelling through the learner's function. Leaving the lesson stops its replay; a demo that was still playing is ended there too (`machineDemoEnd`), so its button works when the learner comes back. **In `page/machine.js`** (styles: `page/machine.css`; its Dusk glow stays with the motion rules in `page.html`) |
 | `hints, review, solution` | Hint levels, code review, showing the answer |
 | `typing shortcuts for touch screens` | `PY_WORDS`, `SNIPPETS`, `SYMBOLS`: the word and symbol keys that replace the bottom bar while typing code on a phone |
 | `the leaderboard` | The weekly board: points from the marks (`boardWeek`, `boardRow`), your grade league (`boardLeague`), last week's seals (`boardSeals`), the daily trial (`trialLesson`, `trialHtml`), the Home card (`boardCardHtml`), the done screen's line (`boardDoneLine`) and the board screen (`renderBoard`, `main#board`). The backend's `board` lists, saves and leaves (`page/backends.js`). Rows come from other people, so each one goes through `boardSafe` as it arrives (in `boardRefresh`) and a badly shaped one is left out. **In `page/board.js`** (styles: `page/board.css`) |
@@ -144,6 +144,15 @@ leaves it unset. Both progress merges retain it. `todayLesson()` honours an unfi
 the chosen path before using the next lesson in order. With Both selected, finishing sets
 `lastKind` and offers the opposite path where possible. Search keeps the underlying screen and
 its scroll position so closing it restores the open phase or lesson.
+
+### Keyboard focus and what a screen reader hears
+
+Answering redraws the step, which removes the button that was pressed. `revealFeedback()` scrolls to
+the verdict or clue and `keepFocus()` then puts focus on it (only when nothing else has focus, and
+without scrolling), so a screen reader reads just that and Tab carries on from there. Check, Practice
+and the gaps in Explain all go through it; Next question and Try the check again focus the question.
+A step button pressed with the keyboard keeps focus on the step it opened (`setStep`). The step itself
+(`#paneText`) is not a live region: only the small notes inside it are (`aria-live` or `role="status"`).
 
 The [iPhone build](../ios/README.md) packages the same standalone page for local WebKit.
 

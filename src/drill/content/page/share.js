@@ -189,7 +189,8 @@ function sharePicture(btn, id = cur.id) {
 }
 async function savePicture(btn) {
   const r = resultOf(cur.id); if (!r || !RES.blob) return;
-  const downloads = window.claude ? await claude.use("downloads") : null;
+  // Asking for the save capability can fail (not granted, or a hiccup): then say so, like any other place without it.
+  const downloads = window.claude ? await claude.use("downloads").catch(() => null) : null;
   if (!downloads) { btn.hidden = true; toast("Saving isn't available here. Press and hold the picture instead."); return; }
   try { await downloads.save({ filename: `daily-drill-${r.no}.png`, data: RES.blob }); toast("Picture saved."); }
   catch (e) { if (!e || e.code !== "declined") { if (e && e.code === "rate_limited") toast("One moment, then try again."); else { btn.hidden = true; toast("Saving isn't available here. Press and hold the picture instead."); } } }

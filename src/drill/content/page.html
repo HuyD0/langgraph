@@ -323,6 +323,9 @@ details.more > summary .label { color: var(--fg); font-weight: 600; font-size: 1
 pre.code { margin: 0; font: 14px/1.55 var(--mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
 /* long lines wrap rather than run off the edge on a phone; wide tables scroll, with a fade saying there's more */
 pre.code.aligned { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+/* YAML evidence in Practice wraps instead: each line is a block, and what wraps hangs deeper than the line began (colourCode sets --in) */
+pre.code.hang { white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.code.hang .wl { display: block; padding-left: calc(var(--in, 2) * 1ch); text-indent: calc(var(--in, 2) * -1ch); }
 pre.code.aligned.more, .dtwrap.more { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
 /* Terraform, plan output, state JSON and lock errors: the plan's marks, attribute names, and what forces a replacement */
 .syn .pm { font-weight: 700; } .syn .pm.a { color: var(--pass); } .syn .pm.d { color: var(--fail); } .syn .pm.u { color: var(--accent); } .syn .pm.r { color: var(--hint); }
@@ -938,6 +941,7 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 @media (pointer: coarse) {
   .stepbtn, .seg button, .pk-tab, .duechip, .mini, .tour-dot, .chipbtn, details.task > summary, .checked summary { min-height: 44px; }
   .linkbtn, .qf-keys button, .asklesson .aafoot .chipbtn { min-height: 44px; }
+  details.quiet > summary, .mprompt summary, .mcheck, .sl-more > summary, .dg-steps .btn, .pk-head .btn { min-height: 44px; }
   .tour-dot { min-width: 44px; }
   .keys button { min-width: 44px; height: 44px; }
 }
@@ -1145,7 +1149,7 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
   </div>
   <div class="callout ahead" id="aheadNote" hidden></div>
   <nav class="stepper" id="stepper" aria-label="Lesson steps"></nav>
-  <section class="pane" id="paneText" aria-live="polite"></section>
+  <section class="pane" id="paneText"></section>
   <section class="pane" id="paneBuild" hidden>
     <div class="buildbar codeonly"><div class="keys" id="keys" role="toolbar" aria-label="Typing shortcuts"></div></div>
     <section class="card qfbox" id="flowBox" hidden aria-label="Practice questions"></section>
@@ -2616,6 +2620,8 @@ function show(view) {
   $("backPath").setAttribute("aria-label",projectReturn ? "Back to project" : "Back to the path");
   $("mapJump").hidden = view !== "home";
   $("lesson").hidden = view !== "lesson";
+  if (view !== "lesson") machineStop();  // the machine's replay belongs to the open lesson; stop its timer with it
+  if (view !== "lesson" && M.mode === "demo") machineDemoEnd("Watch what should happen");  // a stopped demo never reaches its end, so end it here
   $("done").hidden = view !== "done";
   $("search").hidden = view !== "search";
   $("board").hidden = view !== "board";
@@ -2646,7 +2652,7 @@ function openLesson(id, step) {
   progress.current = id; s.opened = true;
   $("aheadNote").hidden = !ahead && !(needs.length && !isDoneL(id));
   if (!ahead && needs.length && !isDoneL(id)) $("aheadNote").innerHTML = `<b>Do ${needs.length === 1 ? "this one" : "these"} first</b><p>${needs.map(x => `<b>${lessonNo(x)} ${esc(LESSONS[x].title)}</b>`).join(", ")}: this lesson builds on ${needs.length === 1 ? "it" : "them"}.</p><div class="row"><button class="btn" data-open="${esc(needs[0])}">Go there</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
-  if (ahead) $("aheadNote").innerHTML = `<b>This lesson builds on ${before} ${inMod ? "earlier in this module" : "you haven’t done yet"}</b><p>Next in order is <b>${lessonNo(nid)} ${esc(LESSONS[nid].title)}</b>.</p><div class="row"><button class="btn" data-open="${esc(nid)}">Go to the next one</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
+  if (ahead) $("aheadNote").innerHTML = `<b>${before} earlier lesson${before === 1 ? "" : "s"}${inMod ? " in this module" : ""} ${before === 1 ? "is" : "are"} not done yet</b><p>Next in order is <b>${lessonNo(nid)} ${esc(LESSONS[nid].title)}</b>.</p><div class="row"><button class="btn" data-open="${esc(nid)}">Go to the next one</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
   $("stepper").hidden = false;
   if (!packOf(id)) loadProblem(cur.p);
   if (packOf(id) && packOf(id).status === "draft") $("lessonWhere").insertAdjacentText("beforeend", " · Draft");
@@ -2703,8 +2709,10 @@ function setStep(i, keep) {  // keep: stay where you are on the page (answering 
   if (cur.kind === "lesson") { const s = lp(cur.id); if (!s.done) s.step = Math.max(s.step, i); saveProgress(); }
   const pk = cur.kind === "lesson" && packOf(cur.id), names = cur.kind === "lesson" ? stepNames(cur.id) : STEPS;
   $("stepper").classList.toggle("entering", !keep && was !== i);
+  const viaSteps = $("stepper").contains(document.activeElement);  // a step button was pressed: it is about to be rebuilt
   $("stepper").innerHTML = names.map((name, k) => `<button class="stepbtn${stepDone(k) ? " done" : ""}" data-step="${k}"${k === i ? ' aria-current="step"' : ""}><i></i><span>${ic(STEP_ICON[k])}${name}</span></button>`).join("");
   $("paneBuild").hidden = i !== 2 || !!pk;
+  if (viaSteps) $("stepper").querySelector('[aria-current="step"]')?.focus({ preventScroll: true });
   if (i === 2 && !pk) { renderMine(); renderReal(); }
   $("paneText").hidden = i === 2 && !pk;
   if (i !== 2 || pk) $("paneText").innerHTML = i === 0 ? deckPointerHtml(cur.id) + learnPane() : i === 1 ? checkPane() : i === 2 ? practicePane() : anglePane();
@@ -2772,7 +2780,9 @@ function goNext() {
   progress.lastKind = trackOf[cur.id] ? "platform" : "ai";
   const s = lp(cur.id), id = cur.id, fresh = !s.done; s.done = true; s.step = 3; markDay(); finishMarks(id);
   const o = orderFor(id);
-  const after = progress.focus === "both" ? todayLesson() : o[o.indexOf(id) + 1];
+  // What comes next is the first lesson after this one that is not done yet (redoing an early lesson must not
+  // offer a finished one). Nothing left after it means the end of the path or the track, so there is no "Next time".
+  const after = progress.focus === "both" ? todayLesson() : o.slice(o.indexOf(id) + 1).find(x => !isDoneL(x));
   progress.current = after || null;
   saveProgress();
   showDone(id, after || null, fresh);
@@ -2983,11 +2993,21 @@ function checkHelp() {
 function revealFeedback(pane) {
   const reply = pane.querySelector(".qf-probs, .hcoach");
   if (reply) reply.scrollIntoView({ block: "nearest", behavior: motionOn() ? "smooth" : "auto" });
+  keepFocus(reply);
+}
+// Answering redraws the pane, which removes the button that was just pressed and leaves the keyboard nowhere.
+// Put focus on what the press revealed (the verdict, the clue, the next question): a screen reader reads just
+// that, and Tab carries on from there. Never scrolls, and does nothing while something still has focus.
+function keepFocus(el) {
+  const at = document.activeElement;
+  if (!el || (at && at !== document.body && at.isConnected)) return;
+  el.tabIndex = -1; el.focus({ preventScroll: true });
 }
 function checkNext() {
   const st = checkState(cur.id); st.at = Math.min(st.at + 1, checkQs(cur.id).length - 1);
   saveProgress(); setStep(1, true);
   const q = $("paneText").querySelector(".q"); if (q) q.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" });
+  keepFocus(q);
 }
 const SAY_WORDS = 4;  // "one sentence": enough words to be a thought, not a box ticked
 const words = t => (t || "").trim().split(/\s+/).filter(Boolean).length;
@@ -3060,10 +3080,10 @@ function anglePane() {
     ${(x.explain_evidence || []).length ? `<section class="sec"><h3>Evidence</h3>${evidenceHtml(x.explain_evidence, x.evidence)}</section>` : ""}`;
   return `<section class="sec"><h3>${practised ? "How you worked it out" : x ? "Why it works" : "How your code did it"}</h3><h2 class="pattern-name">${esc(P.pattern || pattern)}</h2><p>${md(practised ? P.explain : text)}</p></section>
     ${gapsOf(cur.id).length ? clozeHtml(cur.id) + `<details class="card sayback sayown"${said ? " open" : ""}><summary><b>Want to say it your way?</b><span class="meta">Optional. Writing it in your own words helps it stick.</span></summary>
-      <textarea id="sayIn" rows="3" maxlength="600" aria-label="Your own sentence" placeholder="${practised ? "I check … first, then …" : "I used … because …"}">${esc(said)}</textarea><div class="saynote" id="sayNote"></div><div id="sayOurs" hidden></div></details>` : `
+      <textarea id="sayIn" rows="3" maxlength="600" aria-label="Your own sentence" placeholder="${practised ? "I check … first, then …" : "I used … because …"}">${esc(said)}</textarea><div class="saynote" id="sayNote" role="status"></div><div id="sayOurs" hidden></div></details>` : `
     <section class="card sayback"><label for="sayIn"><b>Now say it in your own words</b><span class="meta">One sentence: what you did and why it works. Saying it is what makes it stick.</span></label>
       <textarea id="sayIn" rows="3" maxlength="600" placeholder="${practised ? "I check … first, then …" : "I used … because …"}">${esc(said)}</textarea>
-      <div class="saynote" id="sayNote">${ready ? "" : "Write one sentence to finish the lesson."}</div>
+      <div class="saynote" id="sayNote" role="status">${ready ? "" : "Write one sentence to finish the lesson."}</div>
       <details class="quiet" id="sayOurs"${ready ? "" : " hidden"}><summary>Compare with ours</summary><div><p class="say">${md(say)}</p></div></details></section>`}
     ${realworld ? `<section class="sec"><h3>Where you'll use this</h3><p>${md(realworld)}</p></section>` : ""}
     ${packMore}
@@ -3443,15 +3463,25 @@ function hlInfra(src) {
 }
 // Colour every read-only code box (Learn, In your stack, Python you'll need, the example, hints, tutor
 // answers) as it appears or changes. A box is redrawn only when its text changes, so this never loops.
+// `coloured` remembers each box's last text and whether colouring added any markup. A box refilled with
+// plain text (textContent drops the colour spans) is coloured again, even when the new text is as long as the old.
 const CODE_BOXES = "pre.code, .ai pre, .aa pre, .note pre, .quote.code";
+const coloured = new WeakMap();
 function colourCode() {
   document.querySelectorAll(CODE_BOXES).forEach(pre => {
     const t = pre.textContent;
-    if (pre.dataset.hl === String(t.length)) return;
-    pre.innerHTML = looksInfra(t) ? hlInfra(t) : hlPython(t); pre.classList.add("syn"); pre.dataset.hl = String(t.length);
+    const was = coloured.get(pre);
+    if (was && was.text === t && (was.plain || pre.firstElementChild)) return;
+    // YAML shown as practice evidence wraps on a narrow screen instead of scrolling out of sight: each line is
+    // its own block, and what wraps hangs two spaces deeper than the line began, so the indenting still reads.
+    const hang = looksYaml(t) && !pre.matches(".qf-prompt") && !!pre.closest(".qf-ev");
+    const lines = t.split("\n"), hl = looksInfra(t) ? hlInfra : hlPython;
+    const html = hang ? lines.map((l, k) => `<span class="wl" style="--in:${l.match(/^ */)[0].length + 2}">${hl(l)}${k < lines.length - 1 ? "\n" : ""}</span>`).join("") : hl(t);
+    pre.innerHTML = html; pre.classList.add("syn"); pre.classList.toggle("hang", hang); coloured.set(pre, { text: t, plain: !html.includes("<") });
     // columns lined up with spaces, and YAML or Terraform (where indenting is meaning), lose it when
-    // wrapped. Keep indentation intact in practice evidence too. Natural-language prompts still wrap.
-    pre.classList.toggle("aligned", !pre.matches(".qf-prompt") && (t.split("\n").filter(l => /\S {2,}\S/.test(l)).length >= 2 || looksInfra(t) || looksYaml(t)));
+    // wrapped, so they scroll sideways instead (YAML evidence in Practice is the one case that wraps, above).
+    // Natural-language prompts still wrap.
+    pre.classList.toggle("aligned", !hang && !pre.matches(".qf-prompt") && (t.split("\n").filter(l => /\S {2,}\S/.test(l)).length >= 2 || looksInfra(t) || looksYaml(t)));
   });
   document.querySelectorAll(".dtwrap, pre.code.aligned").forEach(w => w.classList.toggle("more", w.scrollWidth > w.clientWidth + 2 && w.scrollLeft + w.clientWidth < w.scrollWidth - 4));
 }
@@ -3644,7 +3674,7 @@ document.addEventListener("click", async e => {
   const op = t.closest("[data-opt]"); if (op && !op.disabled) { checkPick(+op.dataset.opt); return; }
   if (t.closest("[data-chk-help]")) { checkHelp(); return; }
   if (t.closest("[data-chk-next]")) { checkNext(); return; }
-  if (t.closest("[data-retry]")) { lp(cur.id).checks = { at: 0, solved: [], tried: [], help: [], marks: [] }; saveProgress(); setStep(1, true); const q = $("paneText").querySelector(".q"); if (q) q.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" }); return; }
+  if (t.closest("[data-retry]")) { lp(cur.id).checks = { at: 0, solved: [], tried: [], help: [], marks: [] }; saveProgress(); setStep(1, true); const q = $("paneText").querySelector(".q"); if (q) q.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" }); keepFocus(q); return; }
   const tag = t.closest("[data-explain]");
   if (tag) { const it = await addItem(tag.dataset.text, tag.dataset.src, "text"); openPocket(it.id); if (!it.explanation) explainItem(it.id); }
 });

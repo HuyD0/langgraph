@@ -119,6 +119,9 @@ artifact gets updated.
    light) is only the trust mark. Effects use only the `--fx-*` colours.
 3. **One primary button per screen**, for the next step.
 4. **Thumb first.** Controls are at least 44px tall on touch; check every change at phone width.
+   A control that is smaller with a mouse is added to the one touch rule at the end of the page's styles
+   (`@media (pointer: coarse)`, "On touch, every control is at least 44px tall"). The machine's row pills are
+   the known exception: they sit in rows 32px apart, so their tap area is 50 by 32.
 5. **Readable in every look.** Text 4.5:1 against its background, icons and borders 3:1
    (`scripts/contrast.py` checks the main pairs).
 6. **Motion marks real moments** and never blocks a tap. Motion is for everyone: there's no Motion switch, and the device's reduced-motion setting isn't followed. That was the owner's choice (2026-10-15), knowing it fails WCAG 2.2.2 for the looping glows and embers; opening a trust mark still rests its embers.
@@ -136,7 +139,7 @@ artifact gets updated.
 | Path | `path`, `path-bg`, `path-line`, `path-ink` | The phase tabs on Home |
 | Track | `track`, `track-on`, `track-soft`, `track-line`, `track-ink` | The Platform track only: its room, caption and glow |
 | Trust mark | `mark`, `mark-glow` | The trust mark only: the ember, its halo and its tooltip's trait name |
-| Finish | `finish` (Dusk only) | Reviews passed and finishing in Dusk; Light and Dark fall back to `pass` |
+| Finish | `finish` (Dusk only) | Reviews passed and finishing in Dusk; Light and Dark fall back to `pass`. Two places fall back to `path` instead: the Unbroken seal, so it never shares a green with the Sure hand seal, and the review card's heading and close button, which sit on the always-dark veil where Light's `pass` is too dark to read |
 | Code | `syn-kw`, `syn-str`, `syn-num`, `syn-com`, `syn-fn`, `syn-bi` | Code colours; never green or red |
 | Machine | `tok-a` to `tok-d`, `tok-on` | The row pills, and the text on them |
 | Surfaces | `card-bg`, `card-line`, `card-shadow`, `aside-bg`, `aside-line`, `aside-shadow`, `aside-blur`, `glow-current`, `glow-look`, `pop-bg`, `pop-line`, `pop-shadow`, `pop-blur` | What a box *is*: a card you read, an aside beside it (key idea, tips, what an AI said), a pop floating over the page (the trust note), the one thing you're on, "look here". Light and Dark fill them plainly; Dusk makes them glass and glow |

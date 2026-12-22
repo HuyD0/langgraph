@@ -129,13 +129,19 @@ function machineRun(got) {
   if (!M.p) return;
   const lists = Array.isArray(got) ? got : [];
   M.got = matchBins(M.rows, M.p.machine.bins.map((_, b) => lists[b]));
-  M.mode = "run"; $("mReplay").hidden = false;
+  M.mode = "run"; $("mReplay").hidden = false; $("mDemo").disabled = false;  // a run that interrupts the demo takes its place
   machinePlay(0);
 }
 $("mPlay").onclick = () => { if (M.timer) machineStop(); else machinePlay(M.k >= M.rows.length ? 0 : M.k); };
 $("mScrub").oninput = e => { machineStop(); M.picked = null; machineSet(+e.target.value, false); };
 $("mDemo").onclick = () => {
   M.mode = "demo"; $("mReplay").hidden = true; $("mDemo").disabled = true;
-  machinePlay(0, () => setTimeout(() => { $("mDemo").disabled = false; setLabel($("mDemo"), "Watch it again"); if (M.mode === "demo") { M.mode = M.got ? "run" : "idle"; machineSet(M.got ? M.rows.length : 0, false); } }, 1600));
+  machinePlay(0, () => { M.wait = setTimeout(() => machineDemoEnd("Watch it again"), 1600); });
 };
+// The demo is over, or was cut short by leaving the lesson: the button works again and the stage goes back to the learner's own result.
+function machineDemoEnd(label) {
+  clearTimeout(M.wait); M.wait = null;
+  $("mDemo").disabled = false; setLabel($("mDemo"), label);
+  if (M.mode === "demo") { M.mode = M.got ? "run" : "idle"; $("mReplay").hidden = !M.got; machineSet(M.got ? M.rows.length : 0, false); }
+}
 { let w = 0; new ResizeObserver(() => { const nw = $("mStage").clientWidth; if (nw && nw !== w) { w = nw; machineLayout(); machineRender(false); } }).observe($("mStage")); }

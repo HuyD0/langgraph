@@ -324,6 +324,8 @@ Closing the picker keeps that choice. Browsing the underlined map tabs changes o
 
 - **Today follows it** (`todayLesson()`): the AI path's next lesson, the platform track's, or with
   Both, taking turns. The next lesson on the done screen follows the same rule.
+  On one path alone it is the first lesson after this one that is not done yet, so redoing an early
+  lesson never offers a finished one; after the last one there is no "Next time".
 - **The first lesson** shows its title, the time to allow and the four steps. The third step
   says Practice for a decision exercise and Build for code. The platform track comes first
   on the map when selected.

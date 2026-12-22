@@ -136,7 +136,9 @@ the phase (a scanning ring, a line of energy, a blue and a red orb, measuring ar
 leaves from his hand. Tapping him lifts his blindfold: his eyes ignite blue and his aura flares, until
 you tap him again (for this visit, `hzAwake`); tapping anywhere else fires at the spirit. The first time you see a finished phase (or the finished track), the hero takes his finishing
 stance, charges and fires a blast across the banner, and the spirit breaks apart; after that the
-room shows only the stain (`horizonFinale`, remembered on the device as `drill-hz-won`). Changing phase reshapes the hills; tapping the banner strikes the
+room shows only the stain (`horizonFinale`, remembered on the device as `drill-hz-won`). The room is remembered only when the
+three seconds end with the banner still on screen (`horizonFinaleEnd`): if Home is drawn again while it plays, the finale starts again,
+and if you leave before the end it plays on your next visit. Changing phase reshapes the hills; tapping the banner strikes the
 spirit. The current phase's landmark is lit in blue. Then its emblem in the title card, what
 you come out with, then one scene per module. A small play button on the banner's top right, ringed in blue energy until watched, opens the phase's film (`the-watch-<phase>.html`). The scene with the next lesson is open; the
 others fold to a row of small shapes.
@@ -387,6 +389,8 @@ and a plain `why`.
 in the bottom bar, hints that go step by step, and a Learn panel with the ideas it needs.
 On desktop the brief sits beside the editor. They stack on narrow screens. Practice keeps
 one question per screen, with a clue before the answer. Long code lines scroll inside the example.
+YAML shown as evidence under a practice question is the exception: on a narrow screen it wraps, and what
+wraps hangs two spaces deeper than its line began, so the name the question asks about is never off screen.
 
 **What draws it.** `loadProblem()` and the `build step`, `hints, review, solution` and `editor`
 sections; the code runs in the browser with Skulpt (`Python literals and test harness`).
