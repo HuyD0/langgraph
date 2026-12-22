@@ -32,6 +32,21 @@ page.html (template) ────────────────┘    /*DA
   capabilities) and `localBackend()` (`drill-server`: `/api/*`) give it one interface, chosen at
   boot. A feature that saves or asks a model goes through that interface, never `fetch` directly.
 
+### Check the assembled page
+
+CodeQL scans the JavaScript parts and a temporary `codeql-page.html` built with
+`page_source()`. This lets it follow a saved selection from the editor through local storage
+to the Notebook, even when those steps live in separate files. It needs no account or live data.
+To check a reported line, compare the same commit and file. The template, the assembled
+scripts and the published page have different line numbers. For a
+[DOM text warning](https://codeql.github.com/codeql-query-help/javascript/js-xss-through-dom/),
+keep the first and last steps from **Show paths** as well as the commit.
+
+Treat synced progress as input. Use `savedCount` to bound review positions and hint counts,
+pick marks from `MARKS`, and use `esc` on text and quoted HTML attributes. Resolve a clicked
+lesson or practice ID against the course before using it. The checks in `test_page_safety.py`
+and `test_share.py` cover malformed saved progress and valid results.
+
 ## The four layers, top to bottom
 
 | Layer | Where | Rule |

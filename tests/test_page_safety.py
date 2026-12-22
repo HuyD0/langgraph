@@ -487,3 +487,23 @@ def test_a_visitor_from_another_device_is_not_told_nobody_else_can_see_it(tmp_pa
         assert note == NO_SIGN_IN and "Nobody else" not in note and KEPT_APART not in note, address
     assert notes_for({"sam": sams})["sam"] == ONLY_YOU, "at the computer itself the sentence stays"
 
+
+
+def test_review_labels_accept_only_schedule_positions_from_saved_items():
+    page = page_source()
+    helpers = [_line(page, name) for name in ("const savedCount = ", "const REVIEW_DAYS = ", "const reviewStage = ")]
+    helpers.append(page[page.index("function pkSeals("):page.index("function pkRow(")])
+    labels = run_js("""
+      const label = it => pkSeals(it).match(/aria-label="([^"]+)"/)[1];
+      return [label({status: "open"}), ...[0, 2, 3, -1, 12, 1.5, "2", '"<b>', {}, null].map(
+        stage => label({status: "got", stage}))];
+    """, extra="\n".join(helpers))
+    assert labels == ["Not reviewed yet", "Review 1 of 4", "Review 3 of 4", "Review 4 of 4",
+                      "Review 1 of 4", "Review 4 of 4"] + ["Review 1 of 4"] * 5
+
+
+def test_lesson_navigation_encodes_attributes_after_resolving_ids():
+    page = page_source()
+    for key in ("open", "tip", "practice", "build", "result-open", "result-share"):
+        ids = re.findall(rf'data-{key}="\$\{{([^}}]+)\}}"', page)
+        assert ids and all(expr.startswith("esc(") for expr in ids), (key, ids)

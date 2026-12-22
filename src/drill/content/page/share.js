@@ -27,11 +27,13 @@ function finishMarks(id) {
 // A row's marks: a list, null (skipped), or "earlier": done before results began, so unknown.
 function resultOf(id) {
   const f = (progress.lessons[id] || {}).first;
-  if (!f || !f.day) return null;
+  if (!f || !Number.isSafeInteger(f.day) || f.day < 1) return null;
   const names = ["Check", stepNames(id)[2], "Explain"];
-  const rows = [f.check, f.build, f.explain].map((m, i) => [names[i], m === undefined ? "earlier" : m]);
+  // A saved mark selects an icon and a CSS class. Accept only marks the lesson can award.
+  const marks = m => m === null || (Array.isArray(m) && m.every(x => MARKS.includes(x))) ? m : "earlier";
+  const rows = [f.check, f.build, f.explain].map((m, i) => [names[i], marks(m)]);
   const spark = rows.every(([, m]) => Array.isArray(m) && m.length && m.every(x => x === "sign"));
-  return { id, no: lessonNo(id), day: f.day, date: f.date || null, rows, spark, gate: !!f.gate, streak: f.streak || 0 };
+  return { id, no: lessonNo(id), day: f.day, date: typeof f.date === "string" ? f.date : null, rows, spark, gate: !!f.gate, streak: Number.isSafeInteger(f.streak) && f.streak > 0 ? f.streak : 0 };
 }
 function shareText(r) {
   return [`Daily Drill ${r.no} · Day ${r.day}${r.spark ? " " + SHARE_MARKS.spark : ""}${r.gate ? " " + SHARE_MARKS.gate : ""}`,
@@ -226,14 +228,14 @@ function renderResults() {
       <span><b>${now}</b>day streak</span></div>
     <p class="reskey" aria-hidden="true">${MARKS.map(m => `<span>${markTile(m)}${MARK_WORDS[m]}</span>`).join("")}<span>${markTile("spark")}every step on your own</span></p>
     ${done.map(([id, r]) => `<div class="resitem">
-      <button class="resitem-open" data-result-open="${id}">
+      <button class="resitem-open" data-result-open="${esc(id)}">
         <span class="resitem-pic">${stickerSvg(id, "done", 14)}</span>
         <span class="resitem-t"><b>${esc(r.no)} ${esc(LESSONS[id].title)}</b>
           <span>${whenFinished(r)} · ${resultScore(r)}${r.gate ? " · module done" : ""}</span>
           <span class="resitem-m" aria-hidden="true">${r.rows.map(([, m]) => tiles(m)).filter(Boolean).map(t => `<span class="marks">${t}</span>`).join("")}${r.spark ? `<span class="marks">${markTile("spark")}</span>` : ""}</span>
           <span class="sr">${esc(resultWords(r))}</span></span>
       </button>
-      <button class="iconbtn resitem-share" data-result-share="${id}" aria-label="Share the result of lesson ${esc(r.no)}">${ic("share")}</button>
+      <button class="iconbtn resitem-share" data-result-share="${esc(id)}" aria-label="Share the result of lesson ${esc(r.no)}">${ic("share")}</button>
     </div>`).join("")}`;
 }
 function openResult(id) {

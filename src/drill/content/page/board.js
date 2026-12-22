@@ -327,7 +327,7 @@ function trialHtml() {
   }
   if (!marks.length && !(TRIAL.started && TRIAL.day === day)) {
     const veil = played.slice(0, 5).map(r => `<li><span>${esc(boardName(r))}</span><span class="trial-marks">${"<span class=\"vtile\"></span>".repeat(TRIAL_QS)}</span></li>`).join("");
-    return `${head}<p class="meta">${TRIAL_QS} Check questions from this lesson, the same for everyone today. Only your first try counts.${isDoneL(id) ? "" : ` New to it? <button class="linkbtn inline" data-open="${id}">Read the lesson first</button>`}</p>
+    return `${head}<p class="meta">${TRIAL_QS} Check questions from this lesson, the same for everyone today. Only your first try counts.${isDoneL(id) ? "" : ` New to it? <button class="linkbtn inline" data-open="${esc(id)}">Read the lesson first</button>`}</p>
       ${veil ? `<ol class="trial-rows veiled">${veil}</ol><p class="meta">${played.length} ${played.length === 1 ? "has" : "have"} played. Their marks show once you've answered.</p>` : ""}
       <button class="btn primary lb-cta" data-trial-start>Start today's trial</button>`;
   }
