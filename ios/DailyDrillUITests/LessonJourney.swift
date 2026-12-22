@@ -17,21 +17,23 @@ final class LessonJourney: XCTestCase {
     private func tap(_ text: String, scroll: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
         let item = button(text)
         XCTAssertTrue(item.waitForExistence(timeout: 10), "Missing button \(text)", file: file, line: line)
-        if scroll {
-            // WebKit can report an offscreen hit point while its automatic scroll is in flight.
-            // Scroll first and locate the choice again between the two fixed bars.
-            let web = app.webViews.firstMatch
-            let visible = web.frame.insetBy(dx: 0, dy: 76)
-            for _ in 0..<5 {
-                let y = item.frame.midY
-                if visible.minY...visible.maxY ~= y { break }
-                let down = y > visible.maxY
-                let from = web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.72 : 0.28))
-                let to = web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.28 : 0.72))
-                from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.15)
-            }
-        }
+        if scroll { scrollIntoView(item) }
         item.tap()
+    }
+
+    private func scrollIntoView(_ item: XCUIElement) {
+        // WebKit can report an offscreen hit point while its automatic scroll is in flight.
+        // Scroll first and locate the choice again between the two fixed bars.
+        let web = app.webViews.firstMatch
+        let visible = web.frame.insetBy(dx: 0, dy: 76)
+        for _ in 0..<5 {
+            let y = item.frame.midY
+            if visible.minY...visible.maxY ~= y { break }
+            let down = y > visible.maxY
+            let from = web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.72 : 0.28))
+            let to = web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: down ? 0.28 : 0.72))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.15)
+        }
     }
 
     private func capture(_ name: String) {
@@ -215,6 +217,8 @@ final class LessonJourney: XCTestCase {
         tap("Set up Databricks")
         let deck = app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Platform deck")).firstMatch
         XCTAssertTrue(deck.waitForExistence(timeout: 10))
+        scrollIntoView(deck)
+        XCTAssertTrue(deck.isHittable)
         deck.tap()
         let start = app.webViews.buttons["3D walkthrough"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 20))
