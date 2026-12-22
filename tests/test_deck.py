@@ -146,6 +146,8 @@ def test_the_deck_has_no_list_of_all_slides_and_still_reviews_a_chapter():
     for gone in ("All slides", "b-over", "toggleOverview", "Tap the grid", "O or Esc"):
         assert gone not in page, gone
     assert "b-over" not in shell
+    # No key opens a list: O is not read anywhere, and Esc only closes what is open.
+    assert 'k === "o"' not in page and 'k === "O"' not in page and 'get("overview")' not in page
     # Review a chapter is a row of Practice and of the final card, and draws the same list of stops.
     assert '<div id="overview" role="dialog" aria-label="Review a chapter" hidden></div>' in page
     assert 'opens: "review"' in page and "UI.openReview = function" in page
