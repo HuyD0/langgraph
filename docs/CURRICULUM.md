@@ -138,6 +138,9 @@ teaching constructs that do not exist in `src/drill/` at all.
    template it follows.
 8. Milestones 9a to 9d, in order, to see every stage of the lifecycle in one
    project. [END_TO_END.md](END_TO_END.md) is the map that ties them together.
+   For a short practice run first, choose **Explore projects → Run an AI experiment**.
+   Then use milestone 8 to compare prompts and 9a through 9d to collect examples,
+   evaluate, inspect traces and feed a failure back into the next dataset version.
 
 ---
 

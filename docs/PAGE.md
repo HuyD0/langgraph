@@ -22,6 +22,7 @@ a full lesson and back. Related lessons group the existing modules by goal.
 | Goal | What the learner tests |
 |---|---|
 | Check an AI answer | Compare claims with a source and read an MLflow run |
+| Run an AI experiment | Catch data leakage, compare prompts and models, then audit the decisions behind a correct answer |
 | Build a Q&A app | Retrieve a policy, handle a missing source and compare two search services |
 | Train a spam filter | Learn a cutoff, predict on held-out data and compare the two errors |
 | Release a trained model | Check eligibility and plan a reversible traffic split |
@@ -30,12 +31,20 @@ a full lesson and back. Related lessons group the existing modules by goal.
 | Change a SQL warehouse | Test an environment rule, inspect a plan and verify the target |
 
 Practice uses sample data. The notebook at the end includes the learner’s tested functions
-and assertions. Review it before running it in a development workspace. The six AI projects
+and assertions. Review it before running it in a development workspace. The seven AI projects
 use MLflow 3. The platform exercise stays local. [Integration notes and sources](research/PROJECT_LABS.md)
 cover the optional services, permissions and costs. No live calls are required for credit.
 
+In **Run an AI experiment**, start with a response that passes a format check and answers
+the wrong question. Lock the plan. Keep related tickets together, isolate one change and
+test the scorer. Find the case that got worse before selecting a model. Compare answers
+on eight unseen cases, then test the sequence, scope and arguments of attempted tools.
+The small example teaches the method and cannot establish that a model is ready to ship.
+Opening a NIST mark explains the risk and an action to take.
+
 Projects save completed steps and Python drafts in local storage on this device only.
 Use sample data on a shared device and clear a project with **Start this project over**.
+Restarting the experiment keeps a local reminder that the final cases have been seen.
 The daily path, streak, lesson scores and account sync are independent.
 
 ## Where things are

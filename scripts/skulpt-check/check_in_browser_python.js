@@ -26,7 +26,7 @@ async function run(src) {
   if (examples.length !== 3) throw new Error("Missing practice examples");
   const projects = vm.runInContext(html.slice(html.indexOf("function projectChoice("),
     html.indexOf("const projectExperiments = ")) + "\nPROJECTS", ctx);
-  if (projects.length !== 7) throw new Error("Missing project");
+  if (projects.length !== 8) throw new Error("Missing project");
   for (const project of projects) {
     let prior = "";
     for (const step of project.stages.filter(s => s.fn)) {
