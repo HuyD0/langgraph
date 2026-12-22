@@ -557,8 +557,9 @@ items come from the backend (`study` docs).
 
 **Change it safely.** Keep it out of the lesson screens: it appears when asked for. The row is
 hidden when nothing is saved. A sheet left open with nothing saved shows the shared empty card
-(`emptyState()` in `page/empty.js`), whose button opens today's lesson. There is no picture of
-it in the gallery yet.
+(`emptyState()` in `page/empty.js`), whose button opens today's lesson:
+
+![The study list with nothing saved, in Light](study-empty-desktop-light.webp)
 
 ## The Notebook
 
@@ -615,4 +616,6 @@ with "Where it's taught", then the lessons that use it.
 index is `SEARCH_INDEX`, rows are `lessonHit()`, matches are marked by `hiTerms()`. Styles `.sgrp`,
 `.slist`, `.shit`, `.sword`. A search that finds nothing draws the shared empty card
 (`emptyState()` in `page/empty.js`, styles `.emptycard`): the paper crane, the words typed, and a
-Clear the search button. There is no picture of it in the gallery yet.
+Clear the search button:
+
+![A search that finds nothing](search-empty-phone-dusk.webp)
