@@ -53,11 +53,30 @@ const ownAddress = host => host === "localhost" || host === "127.0.0.1" || host 
 // helper's token and sends it as "Authorization: Bearer ..."; on a 401 the helper signs in again,
 // once, and the request is sent once more. The token is only ever put in that header: never in an
 // address, in storage or in the console. The page never learns which identity provider is behind it.
+// Because it carries the token, apiFetch only takes a path under api/ beside the page (API_PATH): never
+// a whole address, a path from the top of the site, or one that climbs out of api/ with "..".
+// A sign-in that did not help is not started again straight away (SIGN_IN_REST). A helper may sign in
+// by sending the browser to the identity provider and back, which loads the page again: if the server
+// still refuses the token, signing in on every load would go round for ever. So the time a sign-in was
+// last started is kept, in memory and in this tab (a number, nothing else), until a request succeeds.
 let auth = null;       // the sign-in helper, once api/health has asked for a token and the page carries one
 let signingIn = null;  // one sign-in at a time, shared by every request that was refused meanwhile
+let signInAt = 0;      // when the last sign-in was started, or 0 once a request has succeeded since
+const API_PATH = /^api\/[^\\?#]*$/, SIGN_IN_REST = 15000, SIGN_IN_KEY = "drill-signin";
+const lastSignIn = () => { try { return Math.max(signInAt, Number(sessionStorage.getItem(SIGN_IN_KEY)) || 0); } catch { return signInAt; } };
+const noteSignIn = at => { signInAt = at; try { if (at) sessionStorage.setItem(SIGN_IN_KEY, String(at)); else sessionStorage.removeItem(SIGN_IN_KEY); } catch {} };
 const authToken = async () => { try { const t = await auth.token(); return typeof t === "string" && t ? t : null; } catch { return null; } };
-const signInOnce = () => signingIn || (signingIn = Promise.resolve().then(() => auth.signIn()).catch(() => {}).finally(() => { signingIn = null; }));
+// Answers true once a sign-in has run (the one already under way, or a new one), false when none was started.
+const signInOnce = () => {
+  if (signingIn) return signingIn;
+  const since = Date.now() - lastSignIn();
+  if (since >= 0 && since < SIGN_IN_REST) return Promise.resolve(false);
+  noteSignIn(Date.now());
+  return signingIn = Promise.resolve().then(() => auth.signIn()).catch(() => {}).then(() => true).finally(() => { signingIn = null; });
+};
 async function apiFetch(path, init) {
+  if (typeof path !== "string" || !API_PATH.test(path) || path.split("/").includes(".."))
+    throw new TypeError("apiFetch takes a path under api/, beside the page");
   if (!auth) return fetch(path, init);
   const send = async () => {
     const token = await authToken();
@@ -65,8 +84,10 @@ async function apiFetch(path, init) {
   };
   const res = await send();
   if (res.status !== 401) return res;
-  await signInOnce();
-  return send();  // once more and no further: a second 401 goes back to the caller, which says "not signed in"
+  if (!await signInOnce()) return res;  // a sign-in just failed to help: the caller says "not signed in"
+  const again = await send();  // once more and no further: a second 401 goes back to the caller too
+  if (again.status !== 401 && signInAt) noteSignIn(0);
+  return again;
 }
 async function localBackend() {
   if (!/^https?:$/.test(location.protocol)) return null;
@@ -82,7 +103,8 @@ async function localBackend() {
         if (typeof helper.start === "function") await helper.start(health.auth.settings || {});
         auth = helper;
         health = await readHealth();
-        if (health && health.ok && health.owner == null) { await signInOnce(); health = await readHealth(); }
+        if (health && health.ok && health.owner == null && await signInOnce()) health = await readHealth();
+        if (health && health.ok && health.owner != null && lastSignIn()) noteSignIn(0);
       } else console.warn("This server asks for a sign-in token, but this page carries no sign-in helper.");
     }
   } catch { return null; }

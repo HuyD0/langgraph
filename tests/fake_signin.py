@@ -45,3 +45,8 @@ def bad_note(request):
 
 
 bad_note.auth = {"when": object()}  # not plain data
+
+
+async def slow(request):
+    """An async function: the server calls a provider plainly, so this would hand back a promise, never a person."""
+    return "sam@example.com"

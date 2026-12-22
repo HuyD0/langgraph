@@ -521,6 +521,7 @@ def create_app(
 
     app = FastAPI(title="Daily Drill", lifespan=lifespan)
     app.state.store, app.state.router, app.state.bank, app.state.retriever = store, router, bank, retriever
+    identity.pin(app, store.owner)  # this app answers by the setting it started with, and nobody becomes its own account
     app.add_middleware(BodyLimit, limits=BODY_LIMITS)
     # Text responses benefit from gzip. Large HTML responses are compressed once at startup.
     app.add_middleware(GZipMiddleware, minimum_size=1000)

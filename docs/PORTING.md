@@ -355,14 +355,25 @@ who.auth = {"audience": "your-app-id", "authority": "https://login.example"}  # 
 - Return **the same email the header gave before** (any case; the server trims and lowercases it).
   Progress, the study list, the leaderboard row and the managers' reports are all saved under that
   text, so a different one (a user id, another address) starts everyone from empty.
+- Take the key from a part of the token **the identity provider vouches for** (a verified email),
+  never from a name people choose for themselves: whoever can choose that text can choose to be
+  someone else.
 - `None`, empty text or `SignedOut` means nobody. Any other error also counts as nobody, never as a
   pass, and only the error's type is logged.
+- Three answers count as nobody whatever the function meant: the name of the app's own account
+  (`local`, or the value of `DRILL_OWNER`), which holds the shared answer cache and the team's daily
+  count; a key longer than 320 characters; and one with a line break or another control character.
+  So do not set `DRILL_OWNER` to a learner's email on a server with a provider.
+- Write it as a plain `def`. An `async def` stops the server when it starts: the server would never
+  wait for its answer.
 - It runs once per request, sometimes on the server's event loop: keep it quick, and fetch signing
   keys in the background or at start, not while a request waits.
 - With `DRILL_IDENTITY` set the server counts as behind a login: the identity header is not read
   at all, per-person tutor limits are on, and the MCP door at `/mcp` is left out. A value that is
   not `package.module:function`, cannot be imported or is not a function **stops the server when it
-  starts**; it never falls back to the header or to "everyone is the owner".
+  starts**; it never falls back to the header or to "everyone is the owner". The server keeps to
+  the setting it started with: if `DRILL_IDENTITY` changes or disappears while it runs, every
+  request counts as nobody until the setting is put back or the server restarts.
 - `/api/health` and the pages themselves answer without a token (the page must load and read
   `/api/health` before anyone can sign in). Health shows nothing personal to a request that names
   nobody: `owner` is null and `user` is `local`.
@@ -377,7 +388,17 @@ settings go to your helper untouched, so the page never knows which provider is 
 in `src/drill/content/page/backends.js`. When health has `auth` and the page carries a helper at
 `globalThis.drillAuth`, `apiFetch` waits for the helper's token, sends it as
 `Authorization: Bearer <token>`, and on a 401 asks the helper to sign in once and sends the request
-once more. The helper is three functions:
+once more. Two limits protect the token and the identity provider:
+
+- `apiFetch` only takes a path under `api/` beside the page. A whole address, a path from the top of
+  the site or one with `..` in it is refused, so the token never goes anywhere but this server's API.
+- A sign-in that did not help is not started again for 15 seconds. A helper that signs in by sending
+  the browser to the identity provider and back loads the page again; if the server still refuses
+  the token it returns with, signing in on every load would go round for ever. The page keeps the
+  time it last started a sign-in (a number, in the tab's `sessionStorage`, key `drill-signin`) and
+  forgets it once a request succeeds. Until then the learner reads "You're not signed in".
+
+The helper is three functions:
 
 ```js
 // content-packs/internal/signin/helper.js

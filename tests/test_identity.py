@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from starlette.applications import Starlette
+from starlette.requests import Request
 from starlette.routing import Mount
 
 from drill.content.build import BLUEPRINT, PAGE_PARTS, page_source
@@ -210,6 +211,7 @@ def test_an_answer_that_is_not_a_person_counts_as_nobody(serve):
     "fake_signin:nobody_here",        # no such name
     "fake_signin:not_a_function",
     "fake_signin:bad_note",           # its auth note is not plain data
+    "fake_signin:slow",               # an async function: it would never be waited for
 ], ids=lambda s: s)
 def test_a_provider_that_cannot_be_used_stops_the_server_when_it_starts(serve, spec):
     with pytest.raises(identity.IdentityError) as stopped:
@@ -222,6 +224,82 @@ def test_a_setting_that_changes_after_the_start_refuses_everyone(serve, monkeypa
     monkeypatch.setenv("DRILL_IDENTITY", "fake_signin:never_loaded")
     assert client.get("/api/docs/progress", headers=token("sam")).status_code == 401, "nothing is imported on a request"
     assert client.get("/api/health", headers=token("sam")).json()["owner"] is None
+
+
+def test_a_setting_that_is_taken_away_after_the_start_does_not_open_the_server(serve, store, monkeypatch):
+    """The server started with a provider. If the setting then disappears, the header rule must not come
+    back, and nobody may become the app's own account by sending no token at all."""
+    client = serve(**FAKE)
+    monkeypatch.delenv("DRILL_IDENTITY")
+    assert client.put("/api/docs/progress", json={"a": 1}).status_code == 401
+    assert client.put("/api/docs/progress", json={"a": 1}, headers=token("sam")).status_code == 401
+    assert store.for_owner(store.owner).get("progress") is None, "nothing was saved as the app's own account"
+    assert client.get("/api/health").json()["owner"] is None
+    monkeypatch.setenv("DRILL_TRUST_USER_HEADER", "1")
+    spoofed = client.get("/api/docs/progress", headers={"x-forwarded-email": "sam@example.com"})
+    assert spoofed.status_code == 401, "the old header is never believed by a server that started with a provider"
+    monkeypatch.setenv("DRILL_IDENTITY", "fake_signin:who")
+    assert client.get("/api/docs/progress", headers=token("sam")).status_code == 200, "the setting it started with works again"
+
+
+def test_a_setting_that_appears_after_the_start_is_not_loaded(serve, store):
+    """Another test (or an earlier start in the same process) loaded the fake provider. A server that
+    started without one must not pick it up from the environment on a request."""
+    serve(**FAKE)
+    client = serve()
+    import os
+    os.environ["DRILL_IDENTITY"] = "fake_signin:who"  # serve()'s monkeypatch puts it back
+    try:
+        assert client.get("/api/docs/progress", headers=token("sam")).status_code == 401
+    finally:
+        os.environ.pop("DRILL_IDENTITY", None)
+
+
+def raw_request(app, shared: dict, name: str) -> Request:
+    return Request({"type": "http", "method": "GET", "path": "/api/me", "query_string": b"", "scheme": "http",
+                    "server": ("testserver", 80), "app": app, "state": shared,
+                    "headers": [(b"authorization", f"Bearer tok-{name}".encode())]})
+
+
+def test_one_request_never_answers_for_another_when_a_server_shares_its_state(serve):
+    """The answer is kept for the rest of the request. It is kept on the request itself, never in the
+    state a web server may hand to every request alike, where the first person would answer for everyone."""
+    app, shared = serve(**FAKE).app, {}
+    assert identity.who_is_asking(raw_request(app, shared, "sam")) == "sam@example.com"
+    assert identity.who_is_asking(raw_request(app, shared, "kim")) == "kim@example.com"
+    assert identity.who_is_asking(raw_request(app, shared, "nobody")) == ""
+
+
+@pytest.mark.parametrize("owner, claimed", [("", "local"), ("", " LOCAL "), ("App@Example.com", "app@example.com")],
+                         ids=["local", "local_any_case", "the_owner_setting"])
+def test_no_provider_answer_makes_someone_the_apps_own_account(serve, bank, tmp_path, monkeypatch, owner, claimed):
+    """The app's own account holds the shared answer cache and the team's daily count. A provider that
+    answers with that account's name (say, from a name people choose themselves) names nobody."""
+    for name in SETTINGS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("DRILL_IDENTITY", "fake_signin:quiet")
+    monkeypatch.syspath_prepend(str(Path(__file__).parent))
+    own = DocStore(f"sqlite:///{tmp_path / 'own.db'}", owner=owner or None)
+    client = TestClient(create_app(store=own, router=ModelRouter(None, None, own), bank=bank, with_mcp=False))
+    person = {"x-test-person": claimed}
+    assert client.put("/api/docs/progress", json={"a": 1}, headers=person).status_code == 401
+    assert own.get("progress") is None
+    health = client.get("/api/health", headers=person).json()
+    assert (health["owner"], health["user"]) == (None, "local")
+    assert client.put("/api/docs/progress", json={"a": 1}, headers={"x-test-person": "sam@example.com"}).status_code == 200
+
+
+def test_a_key_too_long_to_save_counts_as_nobody(serve):
+    client = serve(DRILL_IDENTITY="fake_signin:quiet")
+    assert client.get("/api/docs/progress", headers={"x-test-person": "a" * 310 + "@example.com"}).status_code == 401
+    assert client.get("/api/docs/progress", headers={"x-test-person": "a" * 300 + "@example.com"}).status_code == 200
+
+
+def test_the_setting_is_one_line_and_nothing_after_it(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parent))
+    assert identity.load("fake_signin:who").__name__ == "who"
+    with pytest.raises(identity.IdentityError):
+        identity.load("fake_signin:who\n")
 
 
 def test_with_a_provider_there_is_no_mcp_door(serve):
@@ -343,21 +421,96 @@ def test_a_refused_request_signs_in_once_and_is_sent_once_more_never_in_a_loop()
         return reply(200, {{ exists: false, data: null }});
       }};
       const b = await localBackend();
+      // Two requests refused at the same moment share one sign-in; each is sent once more, with the new token.
       const before = sent.length;
-      await b.db.doc("progress").get();             // refused with the old token, then fine with the new one
-      const retried = sent.slice(before);
+      await Promise.all([b.db.doc("a").get(), b.db.doc("b").get()]);
+      const retried = sent.slice(before), shared = log.length;
+      // Now the server refuses whatever comes: one more sign-in, one more try, and the refusal goes back to the page.
       always401 = true;
-      const mark = sent.length, signIns = log.length;
+      const mark = sent.length;
       let failure = null;
       try {{ await b.db.doc("progress").get(); }} catch (e) {{ failure = {{ code: e.code, server: e.server }}; }}
-      // Two requests refused at the same moment share one sign-in.
-      const mark2 = log.length;
-      await Promise.allSettled([b.db.doc("a").get(), b.db.doc("b").get()]);
-      return {{ retried, again: sent.slice(mark, mark + 2).length, total: sent.length - mark, signIns: log.length - signIns, failure, shared: log.length - mark2 }};""")
-    assert got["retried"] == [["api/docs/progress", "Bearer first"], ["api/docs/progress", "Bearer second"]]
-    assert got["failure"] == {"code": "signed_out", "server": True}, "a second refusal goes back to the page as 'not signed in'"
-    assert got["total"] == 2 + 4, "each request is sent twice at most"
+      const second = {{ sends: sent.length - mark, signIns: log.length - shared }};
+      // That sign-in did not help, so the next refusals are not answered with another one: no loop, no stream of pop-ups.
+      const mark3 = sent.length, signIns3 = log.length;
+      await Promise.allSettled([b.db.doc("a").get(), b.db.doc("b").get(), b.db.doc("c").get()]);
+      return {{ retried, shared, second, failure, later: {{ sends: sent.length - mark3, signIns: log.length - signIns3 }} }};""")
+    assert sorted(got["retried"]) == sorted([["api/docs/a", "Bearer first"], ["api/docs/b", "Bearer first"],
+                                             ["api/docs/a", "Bearer second"], ["api/docs/b", "Bearer second"]])
     assert got["shared"] == 1
+    assert got["second"] == {"sends": 2, "signIns": 1}, "each request is sent twice at most"
+    assert got["failure"] == {"code": "signed_out", "server": True}, "a second refusal goes back to the page as 'not signed in'"
+    assert got["later"] == {"sends": 3, "signIns": 0}, "a sign-in that did not help is not tried again straight away"
+
+
+STORAGE = """
+const kept = {};
+globalThis.sessionStorage = { getItem: k => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = String(v); }, removeItem: k => { delete kept[k]; } };
+"""
+
+
+def test_a_sign_in_that_leaves_the_page_and_comes_back_refused_does_not_go_round_again():
+    """A helper may sign in by sending the browser to the identity provider and back, which loads the page
+    again. If the server still refuses the token it comes back with, a page that signed in on every load
+    would go round for ever. The page remembers when it last started a sign-in (a time, in this tab) and
+    does not start another one straight away. Later it may."""
+    got = run_backends(RECORD + STORAGE + f"""
+      let now = 1000000; Date.now = () => now;
+      globalThis.drillAuth = {{ token: async () => "refused", signIn: async () => {{ log.push("signIn"); }} }};
+      answer = async (path, init) => {{
+        sent.push([path, bearer(init)]);
+        if (path === "api/health") return reply(200, {{ ...{HEALTH}, auth: {{ kind: "token" }} }});   // owner: null, the token is refused
+        return reply(401, {{ detail: {{ code: "signed_out", text: "You're not signed in." }} }});
+      }};
+      const loads = [];
+      for (let i = 0; i < 4; i++) {{           // the page loads four times in a row, as a redirect loop would
+        auth = null; signingIn = null; now += 1500;
+        const b = await localBackend();
+        await b.db.doc("progress").get().catch(() => {{}});
+        loads.push(log.length);
+      }}
+      now += 60000;                             // a minute later, a refused request may start a sign-in again
+      await (await localBackend()).db.doc("progress").get().catch(() => {{}});
+      return {{ loads, later: log.length, kept: Object.values(kept) }};""")
+    assert got["loads"] == [1, 1, 1, 1], "one sign-in, not one for every load"
+    assert got["later"] == 2
+    assert all(re.fullmatch(r"\d+", value) for value in got["kept"]), "only a time is kept in the tab, never a token"
+
+
+def test_a_sign_in_that_worked_is_forgotten_so_the_next_one_is_not_held_back():
+    got = run_backends(RECORD + STORAGE + f"""
+      let docs = 0;
+      globalThis.drillAuth = {{ token: async () => "first", signIn: async () => {{ log.push("signIn"); }} }};
+      answer = async (path, init) => {{
+        if (path === "api/health") return reply(200, {{ ...{HEALTH}, auth: {{ kind: "token" }}, owner: "sam@example.com", user: "u" }});
+        docs += 1;                                  // the first and the third request find the token run out
+        return docs === 1 || docs === 3 ? reply(401, {{ detail: {{ code: "signed_out", text: "no" }} }}) : reply(200, {{ exists: false, data: null }});
+      }};
+      const b = await localBackend();
+      await b.db.doc("progress").get();             // refused, signed in, fine
+      const after = Object.keys(kept).length;
+      await b.db.doc("progress").get();             // refused again a moment later: this signs in again at once
+      return {{ signIns: log.length, after, docs }};""")
+    assert got == {"signIns": 2, "after": 0, "docs": 4}
+
+
+@pytest.mark.parametrize("path", ["https://elsewhere.example/api/docs/x", "//elsewhere.example/api/docs/x", "/api/docs/x",
+                                  "api/docs/../../other/x", "api\\\\docs", "apiary/x", ""])
+def test_a_request_and_its_token_only_ever_go_to_this_servers_own_api(path):
+    """apiFetch adds the person's token, so it only takes a path under api/ beside the page: never a whole
+    address, a path from the top of the site, or one that climbs out with '..' into another app on the same site."""
+    got = run_backends(RECORD + f"""
+      globalThis.drillAuth = {{ token: async () => "first", signIn: async () => {{}} }};
+      answer = async (path, init) => {{ sent.push([path, bearer(init)]); return reply(200, {{ ...{HEALTH}, auth: {{ kind: "token" }}, owner: "sam@example.com" }}); }};
+      await localBackend();
+      const before = sent.length;
+      let refused = false;
+      try {{ await apiFetch({path!r}, {{}}); }} catch (e) {{ refused = e instanceof TypeError; }}
+      auth = null;
+      let plain = false;
+      try {{ await apiFetch({path!r}, {{}}); }} catch (e) {{ plain = e instanceof TypeError; }}
+      return {{ refused, plain, sent: sent.length - before }};""")
+    assert got == {"refused": True, "plain": True, "sent": 0}
 
 
 def test_a_helper_that_fails_never_breaks_the_page():
@@ -373,5 +526,9 @@ def test_the_token_is_kept_out_of_addresses_storage_and_the_console():
     code = (PAGE_PARTS / "backends.js").read_text(encoding="utf-8")
     wrapper = code.split("let auth = null;", 1)[1].split("async function localBackend()", 1)[0]
     assert "Authorization" in wrapper
-    for word in ("localStorage", "sessionStorage", "console.", "location", "document.cookie", "URL"):
+    for word in ("localStorage", "console.", "location", "document.cookie", "URL"):
         assert word not in wrapper, word
+    # The tab's storage holds one thing: the time a sign-in was last started (a number), so a sign-in that
+    # leaves the page and comes back refused is not started again at once.
+    assert re.findall(r"sessionStorage\.(\w+)\(([^,)]*)", wrapper) == [("getItem", "SIGN_IN_KEY"), ("setItem", "SIGN_IN_KEY"), ("removeItem", "SIGN_IN_KEY")]
+    assert "setItem(SIGN_IN_KEY, String(at))" in wrapper
