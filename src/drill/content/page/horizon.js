@@ -45,6 +45,7 @@ const HZ_ENERGY = [
 // the cursed spirit: an original grotesque in the genre's style (lopsided body, scattered mismatched eyes,
 // a wide toothed grin, long thin clawed arms, ink hatching). `hp` from 1 (whole) to 0 (exorcised) shrinks it,
 // closes eyes and cracks it: in the app, hp would be the share of the phase's lessons still to do.
+// BEGIN deck drawing
 const hzSpirit = (cx, base, sc, hp) => {
   const S = v => (v * sc).toFixed(1), X = v => (cx + v * sc).toFixed(1), Y = v => (base + v * sc).toFixed(1);
   const body = `<path class="body" d="M${X(-30)},${Y(0)} C${X(-38)},${Y(-22)} ${X(-30)},${Y(-50)} ${X(-12)},${Y(-58)} C${X(0)},${Y(-66)} ${X(18)},${Y(-62)} ${X(26)},${Y(-48)} C${X(36)},${Y(-34)} ${X(34)},${Y(-12)} ${X(28)},${Y(0)} C${X(18)},${Y(-6)} ${X(8)},${Y(3)} ${X(-2)},${Y(-3)} C${X(-12)},${Y(3)} ${X(-22)},${Y(-6)} ${X(-30)},${Y(0)}Z"/>`;
@@ -60,6 +61,7 @@ const hzSpirit = (cx, base, sc, hp) => {
   const cracks2 = hp < .45 ? `<path class="crack" d="M${X(22)},${Y(-52)} l${S(-6)},${S(9)} ${S(5)},${S(6)} ${S(-7)},${S(12)}"/><path class="crack" d="M${X(-28)},${Y(-20)} l${S(8)},${S(-4)} ${S(4)},${S(6)}"/>` : "";
   return `<g class="wob">${arms}${body}${hatch}${mouth}${eyes}${cracks}${cracks2}</g><circle class="hit" cx="${cx}" cy="${Y(-30)}" r="${S(34)}" style="fill:var(--fx-core)"/>`;
 };
+// END deck drawing
 const hzShards = (cx, cy) => Array.from({ length: 10 }, (_, i) => `<path class="bit" d="M${cx - 12 + (i % 5) * 6},${cy + Math.floor(i / 5) * 12} l5,-4 4,6 -7,3z" style="--d:${(i * .18).toFixed(2)}s;--x:${(i % 3 - 1) * 16}px"/>`).join("");
 const HZ_STARS = [[40, 20], [96, 34], [150, 16], [210, 30], [262, 14], [390, 24], [120, 52]];
 function hzScene(svg, from, to, t) {
@@ -94,6 +96,7 @@ function hzCurse(i, hp) {
 //   0 Frame a scanning ring, a thread to the spirit · 1 Design energy along a line · 2 Build a blue and a red
 //   orb at the hand · 3 Evaluate measuring arcs · 4 Ship a beam · 5 Monitor a quiet halo.
 // Everything he gives off grows with `power`; tapping the banner fires the flame.
+// BEGIN deck drawing
 const hzStage = power => power < 1 / 3 ? 0 : power < 2 / 3 ? 1 : 2;
 // a few fixed points in a disc (the stars of the open stage), spread by the golden angle
 const HZ_SKY = Array.from({ length: 28 }, (_, k) => { const r = Math.sqrt((k + .5) / 28), a = k * 2.39996; return [r * Math.cos(a), r * Math.sin(a), k % 4 ? .35 : .6]; });
@@ -166,6 +169,7 @@ function hzSorcerer(x, g, tx, ty, power, pose = 2, unveiled = false) {
   return `<g class="hero${unveiled ? " awake" : ""}" data-pose="${pose}" data-stage="${stage}"><g ${au(.4)}>${field}</g>${orb}<g ${au(.4)}>${tech}</g>`
     + `<g class="h-body">${leg(-1)}${leg(1)}${coat}${STAGE[0]}${collar}${head}${unveiled ? eyesOpen : band}${hair}${unveiled ? bandUp : ""}${STAGE[1]}</g><g ${au(.5)}>${sparks}${stage === 2 ? HZ_SKY.slice(0, 14).map(([a, b]) => `<circle class="h-dot" cx="${X(a * 6)}" cy="${Y(b * 11 - 38)}" r="${Z(.32)}"/>`).join("") : ""}</g>${beam}</g>`;
 }
+// END deck drawing
 const HZ_HERO_X = 30;
 const hzGround = (i, x) => { const a = HZ[i].a, k = Math.min(7, Math.floor(x / 50)), f = (x - k * 50) / 50; return a[k] + (a[k + 1] - a[k]) * f; };
 const hzTarget = i => [HZ_AT[i][0], HZ_AT[i][1] - 30 * HZ_AT[i][2]];
@@ -191,6 +195,7 @@ const HZ_TRACK_AT = [320, 96, .5];
 // The track's own spirit, the drift stack: three crooked boxes piled up, like workspaces that no longer match
 // their config, with loose cables for arms. Same contract as hzSpirit: nine eyes that close as `hp` falls,
 // cracks below 80% and 45%.
+// BEGIN deck drawing
 function hzDriftStack(cx, base, sc, hp) {
   const S = v => (v * sc).toFixed(1), X = v => (cx + v * sc).toFixed(1), Y = v => (base + v * sc).toFixed(1);
   const box = (x, y, w, h) => `<path class="body" d="M${X(x + 5)},${Y(y)} H${X(x + w - 5)} Q${X(x + w)},${Y(y)} ${X(x + w)},${Y(y + 5)} V${Y(y + h)} H${X(x)} V${Y(y + 5)} Q${X(x)},${Y(y)} ${X(x + 5)},${Y(y)}Z"/>`;
@@ -207,6 +212,7 @@ function hzDriftStack(cx, base, sc, hp) {
     + (hp < .45 ? `<path class="crack" d="M${X(20)},${Y(-44)} l${S(-6)},${S(8)} ${S(5)},${S(6)} ${S(-6)},${S(10)}"/><path class="crack" d="M${X(-28)},${Y(-20)} l${S(8)},${S(-4)} ${S(4)},${S(6)}"/>` : "");
   return `<g class="wob">${arms}${body}${hatch}${mouth}${eyes}${cracks}</g><circle class="hit" cx="${cx}" cy="${Y(-32)}" r="${S(36)}" style="fill:var(--fx-core)"/>`;
 }
+// END deck drawing
 function hzTrackCurse(hp, awake = hzAwake) {
   const [x, y, sc] = HZ_TRACK_AT;
   const foe = hp <= 0 ? `<ellipse cx="${x}" cy="${y + 2}" rx="18" ry="2.5" class="stain"/>` : hzDriftStack(x, y, sc * (.75 + .25 * hp), hp);
@@ -277,6 +283,7 @@ function horizonStrike(band, ev) {
 // The portrait is drawn on its own, close up, in the banner hero's glowing outline: dark shoulders with a blue
 // rim, a tall collar over the chin with a round button, an oval face, glowing spiky white hair. A blindfold for
 // a clue or a verdict; for the answer it's gone and his eyes glow blue (the banner's h-eye-blue, never "eye").
+// BEGIN deck drawing
 function hzFace(mood) {
   const P = pts => "M" + pts.map(([x, y]) => `${x},${y}`).join(" L") + "Z";
   const coat = `<path class="ol" d="M1,61 L3.5,51 Q7,44.5 16,42.5 L36,42.5 Q45,44.5 48.5,51 L51,61Z"/><path class="seam" d="M12,61 Q12.5,52 16,47 M40,61 Q39.5,52 36,47"/>`;
@@ -291,6 +298,7 @@ function hzFace(mood) {
   const sparks = mood === "right" ? [[45, 24], [7, 30]].map(([x, y], k) => `<path class="spark" d="M${x},${y - 3} l1,3 l-1,3 l-1,-3Z" style="--d:${k * .4}s"/>`).join("") : "";
   return `<span class="horizon hface ${mood}" aria-hidden="true"><svg class="cu" viewBox="0 0 52 60">${coat}${face}${eyes}${collar}${hair}${sparks}</svg></span>`;
 }
+// END deck drawing
 const hzCoach = (mood, html) => `<div class="hcoach">${hzFace(mood)}${html}</div>`;
 // On the done screen: the whole figure, in the phase's stance (the Build sign on the track), as strong as the phase is done.
 const hzFigure = (pose, power) => `<span class="horizon hfig" aria-hidden="true"><svg class="cu" viewBox="4 40 54 64">${hzSorcerer(30, 100, 140, 70, power, pose)}</svg></span>`;

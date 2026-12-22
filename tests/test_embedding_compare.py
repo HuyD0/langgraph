@@ -1,6 +1,6 @@
 """The embedding comparison, with a fake embedder: the right numbers, and a run anyone can find again."""
 
-import mlflow
+import pytest
 
 from drill import embedding_compare as ec
 
@@ -25,7 +25,10 @@ def test_corpus_and_questions_cover_every_paragraph_and_check():
     assert [q["id"] for q in ec.questions(DATA)] == ["a?0", "b?0", "b?1", "c?0"]
 
 
+@pytest.mark.mlflow
 def test_a_cut_vector_can_lose_what_its_last_numbers_carried(tmp_path, monkeypatch):
+    import mlflow
+
     monkeypatch.setenv("DRILL_MLFLOW_EXPERIMENT", "embeddings-test")
     mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'm.db'}")
     setups = [ec.Setup("full", "m", "", "", None), ec.Setup("cut", "m", "", "", 2)]

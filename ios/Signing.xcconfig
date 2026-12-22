@@ -1,0 +1,3 @@
+// A local override can sign physical builds. The simulator works without it.
+PRODUCT_BUNDLE_IDENTIFIER = org.example.DailyDrill
+#include? "Local.xcconfig"

@@ -76,6 +76,7 @@ packages = ["src/drill"]
 testpaths = ["tests"]
 markers = [
     "needs_llm: requires live Azure AI Foundry credentials",
+    "mlflow: exercises tracking, trace storage, registry or scorers",
     "slow: executes a notebook in a real kernel (seconds, not milliseconds)",
 ]
 

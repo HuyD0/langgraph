@@ -344,7 +344,7 @@
     const picked = pick != null;
     // (D93) a clue first, then the answer: after a first wrong pick (kept this visit only), that choice
     // is struck, the clue shows, and the others stay open; "Show the answer" keeps the first pick
-    // (D98) Hard mode holds the clue back once: the first miss says only "look again"
+    // In Hard mode the first miss prompts another look before the clue.
     const miss = !picked && CK.miss && CK.miss[id] ? CK.miss[id] : [];
     const clued = miss.length ? miss[0] : null;
     const opts = orderOf(c)
@@ -360,7 +360,7 @@
         // (D118) a spot question whose lines come from several places says each line's place over it
         // (c.from, one for each line: "the entry", "runbook code · main.tf"), as the deck's screens do
         const from = c.spot && Array.isArray(c.from) && c.from[j] ? '<span class="ck-from">' + esc(c.from[j]) + "</span>" : "";
-        const words = c.spot ? (from ? '<span class="ck-ln">' + from + codeLine(t, "code") + "</span>" : codeLine(t, "code")) : c.sub ? '<span class="ck-o">' + rich(t) + '</span><span class="ck-sub">' + rich(c.sub[j] || "") + "</span>" : rich(t);
+        const words = c.spot ? '<span class="ck-number" aria-hidden="true">' + (j + 1) + "</span>" + (from ? '<span class="ck-ln">' + from + codeLine(t, "code") + "</span>" : codeLine(t, "code")) : c.sub ? '<span class="ck-o">' + rich(t) + '</span><span class="ck-sub">' + rich(c.sub[j] || "") + "</span>" : rich(t);
         return '<li><button type="button" data-ck="pick" data-i="' + j + '"' + (cls ? ' class="' + cls + '"' : "") + (off ? " disabled" : "") + ">" + words + "</button></li>";
       })
       .join("");
@@ -384,7 +384,7 @@
       // primary button says where it goes, "Go on to chapter 2", and shows the chapter's start (moment 2)
       const onward = last && every && bt.card && bt.card.kind === "chapter" ? "Go on to chapter " + bt.card.goal : "";
       after =
-        '<p class="ck-why ' + (pick === c.answer ? "pass" : "fail") + '"><b>' + (pick === c.answer ? "Right." : "The answer: " + rich(c.options[c.answer]) + ".") + "</b> " + rich(c.why) + "</p>" +
+        '<p class="ck-why ' + (pick === c.answer ? "pass" : "fail") + '"><b>' + (pick === c.answer ? "Right." : c.spot ? "Line " + (c.answer + 1) + "." : "The answer: " + rich(c.options[c.answer]) + ".") + "</b> " + rich(c.why) + "</p>" +
         // (D77) Next comes straight after the why, before the replay links: under them it fell below
         // the card's fold on a phone and had to be scrolled to
         '<p class="ck-go"><button type="button" class="ck-next' + (onward ? " primary" : "") + '" data-ck="next">' + (onward || (last ? "Done" : "Next question ›")) + "</button></p>" +
@@ -392,7 +392,7 @@
     }
     return (
       '<div class="ck' + (c.hard && c.spot ? " ck-enc" + (picked ? " ck-enc-done" : "") : "") + '" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
-      '<p class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">Skip</button></p>' +
+      '<div class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">' + (bt && bt.card && (bt.card.kind === "chapter" || final) ? "Skip review" : "Skip") + '</button></div>' +
       ticket + encounterRow(c, picked) +
       // (D111) every question stands on its own, always in this order: the situation (lead), what
       // you are looking at (the lines, under what they are), the ask, then the choices. A tap-the-line
@@ -410,7 +410,7 @@
       // the choices the clue pushed them up by its own height (keepPlace, below, holds them when the
       // card scrolls instead of growing)
       (after ? '<div class="ck-fb">' + after + "</div>" : "") +
-      (c.src && c.spot && !c.ctx ? '<p class="ck-src">' + esc(c.src) + "</p>" : "") +
+      (c.src && c.spot && !c.ctx ? '<p class="ck-src ck-select">' + esc(c.src) + (picked ? "" : "<span>Select one line</span>") + "</p>" : "") +
       (c.spot ? '<div class="ck-code"><ol class="ck-opts ck-spot">' + opts + "</ol></div>" : '<ol class="ck-opts' + (stacked(c) ? " ck-stack" : "") + (c.sub ? " ck-subs" : "") + '">' + opts + "</ol>") +
       // (D179, the opening plan's E7) the questions' mode under the first question's choices, at every size, on a card
       // whose step says so (modeSwitch: "check"): where the choice first matters, never between the learner and the
@@ -462,7 +462,7 @@
   }
 
   // ---- the card's part (30-ui.js cardHtml asks): the block, or for the final card the rows' gate ----
-  // checkFor(card, sc, b) -> { html, gate }: gate true on the final card while its block waits
+  // An open review comes before the new chapter or the final summary.
   // (D94) a block outside a card (Training's Test yourself): its html, or "" once done
   UI.checkBlock = function (key) {
     // (D129) Training's Trace the change opens the whole exercise, asked again and never kept
@@ -596,6 +596,8 @@
     return l ? l.getBoundingClientRect().top : null;
   };
   function keepPlace(key, y) {
+    const reply = blockEl(key)?.querySelector(".ck-why");
+    if (reply) D.mentor.show(reply, reply.classList.contains("pass") ? "pass" : "clue");
     const list = optsOf(key), pane = list && paneOf(list);
     if (!pane) return;
     if (y != null) pane.scrollTop += list.getBoundingClientRect().top - y;
@@ -637,7 +639,7 @@
     // scrolled 155px at 400x860, 182px at 390x690). The final card, whose check is its first content, keeps it
     if (beat.card.kind === "chapter") return;
     // (D112) an untouched block whose choices are out of sight: none of them, or, for a tap-the-line
-    // question, any of its lines (Hard's first question on chapter 2's card, "Tap the plan line...",
+    // question, any of its lines (Hard's first question on chapter 2's card, "Which line shows the target environment?",
     // stood with every line under the card's fold). The card is scrolled no further than the block's
     // end needs, and never past its head, so the ask and its lines show together; a pick-one block
     // whose first choice shows stays under the chapter's title, as before. Measured
@@ -851,7 +853,7 @@
       const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id), j = parseInt(t.dataset.i, 10) || 0;
       CK.miss = CK.miss || {};
       // (D93) a first wrong pick on a question with a clue: the clue, not the answer (this visit only);
-      // (D98) a Hard question takes two misses before the clue's last chance
+      // Hard questions keep a second retry.
       const ms = CK.miss[id] || [], room = c && c.hard ? 2 : 1;
       if (CK.picks[id] == null && c && c.clue && j !== c.answer && ms.length < room && !ms.includes(j) && !still()) {
         const y = placeOf(key);
@@ -1058,7 +1060,7 @@
       if (br.top < pr.top || br.bottom > pr.bottom) pane.scrollTop += br.top - pr.top - 8;
     }
     qn.focus({ preventScroll: true });
-    if (UI.say) UI.say("Check yourself: " + ids.length + (ids.length === 1 ? " question" : " questions") + " on this card. Press again to go on without answering.");
+    if (UI.say) UI.say("Chapter review. Tab to the answers. Use Skip review to continue.");
     return true;
   };
   // (D108) the deck's keys while the keyboard is inside an open block (30-ui.js onKey asks first).
@@ -1076,7 +1078,7 @@
     if (onButton && (k === " " || k === "Enter")) return false;
     if (t.classList.contains("ck-next") && (k === "ArrowRight" || k === "PageDown")) return t.click(), true;
     const inCode = !!t.closest(".ck-code");
-    if (!onButton && !inCode && untouched(idsOfKey(box.dataset.block || ""))) return false;
+    if (!onButton && !inCode && !box.closest(".cd-review") && untouched(idsOfKey(box.dataset.block || ""))) return false;
     // the buttons the arrows move between: the answers, then what follows them (Skip is a Tab away)
     // (D112) in that order whatever the page's: what came back after a tap stands above the answers
     const live = [...box.querySelectorAll("button:not([disabled]):not(.ck-skip)")].filter((x) => x.getClientRects().length);

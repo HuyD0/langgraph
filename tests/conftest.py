@@ -10,6 +10,7 @@ Every test in this project runs offline, with no credentials.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -86,7 +87,7 @@ def graph():
 
 
 @pytest.fixture(autouse=True)
-def _isolate_env(monkeypatch: pytest.MonkeyPatch):
+def _isolate_env(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest):
     """Stop a developer's real Azure variables from leaking into tests.
 
     Without this, running the suite on a machine that has AZURE_OPENAI_API_KEY set
@@ -104,6 +105,12 @@ def _isolate_env(monkeypatch: pytest.MonkeyPatch):
         "MLFLOW_CLAUDE_TRACING_ENABLED",  # set by `mlflow autolog claude` for Claude Code sessions
     ):
         monkeypatch.delenv(var, raising=False)
+    # Scripted CLI and graph tests only need the inline prompts and a fake learner.
+    # Keep them out of the local registry and tracking store, even with MLflow installed.
+    if request.node.get_closest_marker("mlflow") is None:
+        monkeypatch.setattr("drill.prompts.load_prompt", lambda registry_name, default: default)
+        monkeypatch.setattr("drill.session.drill_run", lambda *args: nullcontext())
+        monkeypatch.setattr("drill.session.log_session_metrics", lambda state: None)
     # Tracing stays off unless a test turns it on with a throwaway store; otherwise the
     # MCP tools would write their traces into the developer's real .drill/mlflow.db.
     from drill.server import observe

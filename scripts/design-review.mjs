@@ -1,0 +1,472 @@
+// Use the same scenarios as the gallery. Review never updates its reference images.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const reference = new Set([
+  "home-desktop-dusk", "home-desktop-light", "home-phone-dusk", "home-phone-light",
+  "phase-room-phone-dusk", "design-phone-light", "build-map-desktop-light",
+  "evaluate-desktop-dusk", "ship-desktop-dusk", "monitor-phone-dusk", "platform-desktop-dusk",
+  "deck-desktop-dusk", "deck-phone-dusk", "ticket-desktop-dusk", "ticket-phone-dusk",
+  ...["guide","hall","file","signal","verify","dawn"].flatMap(stop =>
+    ["desktop","phone"].map(size => "night-" + stop + "-" + size + "-dusk")),
+  "walk-dispatch-desktop-dusk", "walk-dispatch-phone-dusk",
+  "walk-dispatch-file-desktop-dusk", "walk-dispatch-file-phone-dusk",
+  "walk-dispatch-engine-desktop-dusk", "walk-dispatch-engine-phone-dusk",
+  "walk-junction-desktop-dusk", "walk-junction-phone-dusk",
+  "walk-sunrise-desktop-dusk", "walk-sunrise-phone-dusk",
+  "review-desktop-dusk", "review-phone-dusk", "review-plan-desktop-dusk", "review-plan-phone-dusk",
+  "basics-idle-desktop-dusk", "basics-idle-phone-dusk", "basics-plan-desktop-dusk", "basics-plan-phone-dusk",
+  "tour-desktop-dusk", "tour-phone-dusk", "tour-desktop-light", "tour-phone-light",
+  "switch-path-phone-light", "lesson-learn-phone-dusk", "lesson-learn-desktop-light",
+  "lesson-platform-desktop-dusk", "lesson-platform-phone-light",
+  "lesson-check-phone-dusk", "build-code-desktop-dusk", "done-screen-phone-dusk"
+]);
+const output = fileURLToPath(new URL("../.drill/design-review/", import.meta.url));
+const rows = [];
+const places = ["Sapporo", "Tokyo", "Nara", "Osaka", "Kobe", "Kyoto"];
+
+// Run in the local preview. Check what a learner can see, including button sizes, before
+// comparing pixels. The drawings, sparks and clock-dependent week dots can move a little.
+async function inspect(name, cities, before, after) {
+  const errors = [];
+  const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
+  const visible = selector => rect(selector)?.height > 0;
+  const wide = innerWidth >= 1000;
+  // Inspect the live actor after capture. Light and camera movement alone
+  // cannot pass this check. The timer, buttons and step must survive a tap.
+  const checkGuide = (actor, tap) => {
+    const head = actor?.skeleton?.getBoneByName("Head");
+    const wrist = actor?.skeleton?.getBoneByName("Wrist");
+    const skin = actor?.geometry.attributes.skinWeight;
+    if (!actor?.isSkinnedMesh || !head || !wrist || !skin) {
+      errors.push("Guide is missing joints");
+      return;
+    }
+    for (let i = 0; i < skin.count; ++i) {
+      const sum = skin.getX(i) + skin.getY(i) + skin.getZ(i) + skin.getW(i);
+      if (!(Math.abs(sum - 1) < 1e-5)) { errors.push("Invalid guide weights"); break; }
+    }
+    const {time, lid} = actor.material.uniforms;
+    // Choose a point in the idle cycle with the eye open.
+    time.value = 3;
+    actor.poseGuide(3);
+    const beforeHead = head.quaternion.clone(), beforeHand = wrist.quaternion.clone();
+    if (lid.value !== 0) errors.push("Guide never opens eye");
+    tap();
+    actor.poseGuide(3.23);
+    if (lid.value < .9 || beforeHead.angleTo(head.quaternion) < .01 ||
+        beforeHand.angleTo(wrist.quaternion) < .002) errors.push("No gesture on tap");
+  };
+  if (name.startsWith("tour-")) {
+    const tour = document.querySelector("#cityTour[open]");
+    if (!tour || !visible(".tour-scene canvas") || !visible(".tour-map") ||
+        tour.scrollWidth > tour.clientWidth || tour.scrollHeight > tour.clientHeight + 1 ||
+        tour.querySelectorAll("[data-stop]").length !== 7 ||
+        tour.querySelectorAll("[aria-pressed=true]").length !== 1) errors.push("City tour");
+    const gateway = visible(".tour-text.platform");
+    if (visible('.tour-ticket[href*="basics=tour"]') !== gateway || !visible("[data-browse]")) errors.push("Tour destinations");
+    for (const b of document.querySelectorAll("#cityTour button,#cityTour a")) {
+      const r = b.getBoundingClientRect();
+      if (Math.min(r.width, r.height)<44) errors.push("Small tour control");
+    }
+  } else if (visible("#home")) {
+    const daily = rect(".daily"), atlas = rect(".atlas");
+    if (wide ? atlas.left < daily.right : atlas.top < daily.bottom) errors.push("Home layout");
+    if (visible("#mapJump") === wide) errors.push("Map shortcut");
+    if (visible("#deckNav") !== wide || visible(".deckstart") === wide) errors.push("Deck access");
+    if (name.startsWith("home-") && (document.querySelectorAll(".fcard").length !== 3 || visible(".stk.next"))) errors.push("First visit");
+    if (name.startsWith("home-") || name.startsWith("switch-path-")) {
+      const choices = [...document.querySelectorAll(".fcard .arrival")];
+      if (choices.length !== 3 || choices.some(el => !getComputedStyle(el).backgroundImage.includes("webp")) ||
+          new Set(choices.map(el => getComputedStyle(el).backgroundPosition)).size !== 3) errors.push("Path artwork");
+    }
+    if (name.startsWith("switch-path-")) {
+      const picker = document.querySelector("#pathPicker");
+      if (!picker.open || picker.scrollWidth > picker.clientWidth ||
+          picker.querySelector('[aria-current=true]')?.dataset.focusPick !== "both" ||
+          !picker.contains(document.activeElement)) errors.push("Path dialog");
+    }
+    const index = document.querySelector(".phasebox")?.dataset.showing ?? "t";
+    const city = index === "t" ? "Akihabara" : cities[index];
+    if (index === "t" && (!visible('.map-ticket[href*="basics=map"]') || rect(".map-ticket").height < 44))
+      errors.push("Missing practice ticket");
+    if (!document.querySelector(".titlecard .eyebrow")?.textContent.includes(city) ||
+        !visible(`.emblem[data-place="${index}"]`) || !visible(`[data-city="${index}"] .scenery`)) errors.push("City or emblem");
+    if (wide && index !== "t" && [...document.querySelectorAll(".city-label")].map(e => e.innerText).join() !== cities.join()) errors.push("Route");
+    if ([...document.querySelectorAll("button.stk .sh")].some(s => getComputedStyle(s).strokeDasharray !== "none")) errors.push("Available lessons look unavailable");
+    for (const b of document.querySelectorAll(".map-switch button,.rail button,button.stk,.fcard,.path-edit,.pick-head button,.drawing,#mapJump")) {
+      const r = b.getBoundingClientRect();
+      if (r.height && Math.min(r.width, r.height) < 44) errors.push("Small target: " + (b.getAttribute("aria-label") || b.textContent));
+    }
+  }
+  if (name.startsWith("lesson-learn-") || name.startsWith("lesson-platform-")) {
+    const platform = name.startsWith("lesson-platform-");
+    const heading = document.querySelector("#lessonHead");
+    if (!visible("#lessonHead .arrival") || !getComputedStyle(heading.querySelector(".arrival")).backgroundImage.includes("webp") ||
+        !heading.innerText.toLowerCase().includes(platform ? "akihabara" : "sapporo") ||
+        rect("#lessonTitle").right > rect("#lessonHead").right ||
+        rect("#paneText .intro").top > innerHeight * .5) errors.push("Lesson header or first paragraph");
+    if (visible(".deckpoint") !== (platform && !wide) || rect(".deckpoint")?.height > 0 && rect(".deckpoint").height < 44)
+      errors.push("Platform introduction");
+  }
+  if (/^(deck|walk|review)-/.test(name)) {
+    const uniforms = window.Deck?.world?.sky?.material.uniforms;
+    const expected = name.startsWith("deck-") ? "signal" : name.startsWith("review-") ? "vault" : name.split("-")[1];
+    const view = uniforms?.uViewB?.value?.image;
+    if (!view?.naturalWidth || view.dataset.view !== expected || uniforms.uBlend.value !== 1 ||
+        !view.dataset.stations.split(" ").includes(Deck.current().station) || Deck.test.state().errors.length)
+      errors.push("Missing 3D view " + expected);
+    const back = rect("#returnCourse");
+    if (!back || back.height < 44 || (!name.startsWith("deck-") && !visible("#controls"))) errors.push("Missing tour controls");
+  }
+  if (name.startsWith("walk-dispatch-")) {
+    if (!visible("#journey") || getComputedStyle(document.querySelector("#labels")).visibility !== "hidden")
+      errors.push("Old diagram still visible");
+    if (name.includes("-file-")) {
+      const write = document.querySelector(".ledger .write"), preview = document.querySelector(".ledger .example");
+      if (!write || !preview || visible("#b-next") || visible(".ledger .forward") || visible("#boards .pp, #dock .pp"))
+        errors.push("File must have one action");
+      if (rect(".ledger .write")?.height < 44 || rect(".ledger .example")?.height < 44) errors.push("Small file control");
+      preview?.click();
+      const lines = Array.from(document.querySelectorAll(".ledger .proof code"), item => item.textContent);
+      if (!visible(".proof") || !lines[0]?.startsWith("  data-science:") || !lines[1]?.startsWith("    cluster_size:") ||
+          !lines[2]?.startsWith("    auto_stop_mins:") || Deck.didIt() !== null || visible(".ledger .forward"))
+        errors.push("Example changes progress or loses YAML indentation");
+      preview?.click();
+      if (!visible(".ledger .write") || visible(".proof")) errors.push("Example won't close");
+    }
+    if (name.includes("-engine-") && !visible("#journey .warehouse-state")) errors.push("Missing warehouse state");
+  }
+  if (name.startsWith("walk-sunrise-")) {
+    const card = document.querySelector("#card");
+    const options = [...card.querySelectorAll(".cd-review .ck-opts button")];
+    if (card.ariaLabel !== "Final review" || options.length !== 3 ||
+        card.querySelector(".cd-title, .cd-save, .cd-btns") || visible("#controls #b-next"))
+      errors.push("Final review shares the screen with the summary");
+    if (options.some(b => b.getBoundingClientRect().height < 44)) errors.push("Small final choice");
+  }
+  if (name.startsWith("review-")) {
+    const card = document.querySelector("#card");
+    const answers = [...card.querySelectorAll(".cd-review .ck-opts button")];
+    const plan = name.startsWith("review-plan-");
+    if (!visible("#returnCourse span") || !visible("#b-prev") || !visible("#b-terms") || !visible("#b-over"))
+      errors.push("Missing review navigation");
+    if (plan && (card.querySelectorAll(".ck-spot button code").length !== 5 ||
+        [...card.querySelectorAll(".cd-review,.ck-code,.ck-spot,button code")].some(el => el.scrollWidth > el.clientWidth)))
+      errors.push("Plan line hidden or clipped");
+    if (card.getAttribute("aria-label") !== "Chapter 1 review" || answers.length !== (plan ? 5 : 3) ||
+        visible("#card .cd-title") || visible("#card .cd-done")) errors.push("Overlapping assignments");
+    for (const b of [...answers, card.querySelector(".ck-skip")]) {
+      const r = b.getBoundingClientRect();
+      if (r.height < 44 || r.bottom > innerHeight || r.right > innerWidth) errors.push("Review target");
+    }
+    if (!wide && answers[1].getBoundingClientRect().top < answers[0].getBoundingClientRect().bottom)
+      errors.push("Phone answers need their own rows");
+  }
+  if (name.startsWith("basics-")) {
+    const art = rect(".bs-visual"), copy = rect(".bs-copy"), scroller = document.querySelector(".bs-scroll");
+    if (!art || !copy || scroller.scrollWidth > scroller.clientWidth ||
+        (wide ? art.right > copy.left : art.bottom > copy.top)) errors.push("Story layout");
+    if (!getComputedStyle(document.querySelector("#first-ticket"), "::before").backgroundImage.includes("webp"))
+      errors.push("Missing Akihabara art");
+    const expected = name.startsWith("basics-plan-") ? "junction" : "vault";
+    const artSource = document.querySelector('img[data-view="' + expected + '"]').src;
+    if (!getComputedStyle(document.querySelector("#first-ticket"), "::before").backgroundImage.includes(artSource))
+      errors.push("Wrong scene in the rail story");
+    for (const b of document.querySelectorAll("#first-ticket button")) {
+      const r = b.getBoundingClientRect();
+      if (r.height < 44 || r.bottom > innerHeight || r.right > innerWidth) errors.push("Story control");
+    }
+  }
+  if (name.startsWith("ticket-")) {
+    const task = rect(".ft-task"), ask = rect("#ft-title"), box = document.querySelector("#first-ticket");
+    if (!box?.open || box.scrollWidth > box.clientWidth || !task || !ask ||
+        (wide ? task.right > ask.left : task.bottom > ask.top) ||
+        !box.textContent.includes("Read the whole plan")) errors.push("First ticket review");
+    if (!box.querySelector("mark")?.textContent.includes("will be destroyed") ||
+        ![...box.querySelectorAll(".ft-options button")].every(b => b.getBoundingClientRect().bottom <= innerHeight))
+      errors.push("Practice evidence and decisions");
+    for (const b of document.querySelectorAll("#first-ticket button")) {
+      if (b.getBoundingClientRect().height < 44) errors.push("Small ticket control");
+    }
+  }
+  if (name.startsWith("deck-")) {
+    if (getComputedStyle(document.querySelector("#labels")).visibility !== "hidden")
+      errors.push("Diagram labels cover the opening artwork");
+    const start = rect("#card .cd-btns .primary");
+    if (!visible("#returnCourse") || !start || start.bottom > innerHeight || start.height < 44) errors.push("Deck navigation");
+    for (const part of ["Layered hair", "Signal console", "Monitor housing"]) {
+      const mesh = Deck.world.scene.getObjectByName(part);
+      if (!mesh?.isMesh || mesh.geometry.attributes.position.count < 100) errors.push("Missing 3D model " + part);
+    }
+    const scene = Deck.world.scene.getObjectByName("First dispatch");
+    if (!scene?.visible || scene.geometry.attributes.position.count !== 129**2 ||
+        !scene.material.uniforms.ink.value.image.naturalWidth) errors.push("Missing dispatch portrait");
+    checkGuide(scene, () => {
+      const f = scene.material.uniforms.frame.value;
+      const x = innerWidth * (1 + f.z + .12*f.x) / 2, y = innerHeight * (1 - f.w - .2*f.y) / 2;
+      document.elementFromPoint(x, y).dispatchEvent(new MouseEvent("click", {bubbles:true, clientX:x, clientY:y}));
+      if (Deck.shift.active) errors.push("Portrait tap opened the shift");
+    });
+    const sheet = rect("#card .cd-in");
+    if (!wide && (!visible("#missionToggle") || rect("#missionToggle").height < 44 ||
+        visible(".cd-goals") || !sheet || sheet.top < innerHeight * 0.38 || sheet.bottom > innerHeight + 1)) errors.push("Phone mission covers the model");
+    if (wide && !visible(".cd-goals")) errors.push("Desktop mission goals");
+  }
+  if (name.startsWith("build-code") && !(rect(".workbench")?.left >= rect(".briefing")?.right)) errors.push("Split editor");
+  const pixels = async source => {
+    const img = new Image();
+    img.src = "data:image/webp;base64," + source;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, innerWidth, innerHeight);
+    return ctx.getImageData(0, 0, innerWidth, innerHeight).data;
+  };
+  const a = await pixels(before), b = await pixels(after);
+  let changed = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if (Math.max(Math.abs(a[i]-b[i]), Math.abs(a[i+1]-b[i+1]), Math.abs(a[i+2]-b[i+2])) > 48) changed++;
+  }
+  // Use the disposable page after the screenshot. Exercise every public title without
+  // marking any lessons as visited or running exercises.
+  if (name.startsWith("lesson-learn-")) {
+    const title = document.querySelector("#lessonTitle");
+    const places = new Set();
+    for (const id of ALL_LESSONS) {
+      lessonBar(id);
+      title.textContent = LESSONS[id].title;
+      const art = document.querySelector("#lessonHead .arrival");
+      const city = document.querySelector("#lessonCity").textContent.split(" · ")[0];
+      places.add(getComputedStyle(art).backgroundPosition);
+      if (![...cities, "Akihabara"].includes(city) || title.scrollWidth > title.clientWidth + 1 ||
+          title.getBoundingClientRect().bottom > rect("#lessonHead").bottom ||
+          rect("#stepper").top < rect("#lessonHead").bottom ||
+          document.documentElement.scrollWidth > innerWidth) {
+        errors.push("Lesson title or place: " + id);
+        break;
+      }
+    }
+    if (places.size !== 7) errors.push("Missing city illustration");
+    lessonBar(cur.id);
+    title.textContent = LESSONS[cur.id].title;
+  }
+  if (name.startsWith("night-")) {
+    const dialog = document.querySelector("#night[open]");
+    if (!dialog || !Deck.shift.active || !Deck.world.ok || Deck.test.state().errors.length ||
+        !visible("#night .view") || !document.getElementById("shiftGuide").naturalWidth ||
+        !document.getElementById("shiftRooms").naturalWidth) errors.push("Missing station art");
+    if (/^night-(guide|dawn)-/.test(name)) {
+      const view = dialog.querySelector(".view"), stop = dialog.dataset.stop;
+      // The shift owns a temporary scene. Observe one render, then restore
+      // the renderer before exercising the actual pointer handlers.
+      const renderer = Deck.world.renderer, render = renderer.render;
+      let actor;
+      try {
+        renderer.render = scene => { actor = scene.getObjectByName("Station relief"); };
+        Deck.shift.frame(0);
+      } finally { renderer.render = render; }
+      checkGuide(actor, () => {
+        const r = view.getBoundingClientRect();
+        const point = {clientX: r.x + .6*r.width, clientY: r.y + .34*r.height};
+        // Synthetic events have no active pointer to capture.
+        view.setPointerCapture = () => {};
+        try {
+          for (const type of ["pointerdown","pointerup"]) view.dispatchEvent(new PointerEvent(type,point));
+        } finally { delete view.setPointerCapture; }
+        if (dialog.dataset.stop !== stop || !Deck.shift.active) errors.push("Portrait tap changed the lesson");
+      });
+    }
+    const copy = dialog.querySelector("article");
+    if (copy.scrollWidth > copy.clientWidth || copy.scrollHeight > copy.clientHeight + 1 ||
+        dialog.scrollWidth > innerWidth || dialog.scrollHeight > innerHeight + 1) errors.push("Shift overflow");
+    for (const control of dialog.querySelectorAll("button")) {
+      const r = control.getBoundingClientRect();
+      if (r.height && (Math.min(r.width,r.height) < 44 || r.x < 0 || r.right > innerWidth ||
+          r.bottom > innerHeight || r.top < 0)) errors.push("Shift control " + control.innerText);
+    }
+    const pick = action => dialog.querySelector('[data-shift="' + action + '"]').click();
+    const has = words => { if (!dialog.textContent.includes(words)) errors.push("Missing " + words); };
+    if (name.startsWith("night-hall-")) {
+      has("Still running"); pick("short"); has("Stopped 5 minutes ago"); pick("long"); has("Still running");
+    }
+    if (name.startsWith("night-file-")) {
+      has("auto_stop_mins"); pick("propose"); has("20 → 10"); has("still uses 20");
+    }
+    if (name.startsWith("night-signal-")) {
+      has("1 deletion"); has("− Delete"); pick("run"); has("What else");
+      if (!visible("#night .clue canvas.reaction.clue")) errors.push("Missing guide clue");
+      pick("answer"); has("Pause for review.");
+      pick("pause"); has("0 deletions"); has("Keep");
+      if (!visible("#night canvas.reaction.pass")) errors.push("Missing guide nod");
+      pick("exit");
+      document.querySelector('#card [data-act="start"]').click();
+      has("Deletion removed"); pick("apply"); has("Check the result"); pick("verify"); has("Timer confirmed");
+      pick("next"); has("Shift complete");
+    }
+    pick("exit");
+    if (Deck.shift.active || document.body.classList.contains("in-shift")) errors.push("Could not leave shift");
+    sessionStorage.removeItem("deck.shift.v1");
+  }
+  if (name.startsWith("deck-")) {
+    const hit = document.querySelector(".dispatch-hit");
+    const r = hit?.getBoundingClientRect();
+    if (!r || document.elementFromPoint(r.x + r.width/2, r.y + r.height/2) !== hit ||
+        visible("#controls")) errors.push("Mission interaction");
+    hit?.click();
+    const shift = document.querySelector("#night[open]");
+    if (!shift || !shift.innerText.includes("Take the ticket")) errors.push("Ticket shortcut");
+    shift?.querySelector('[data-shift="exit"]').click();
+  }
+  if (name.startsWith("basics-idle-")) {
+    const meter = document.querySelector(".bs-visual");
+    for (const [minutes, result] of [[20,"15 minutes of idle time"],[10,"You saved 5 minutes"]]) {
+      const btn = meter.querySelector('[data-ticket="' + minutes + '"]');
+      btn?.click();
+      if (btn?.getAttribute("aria-pressed") !== "true" ||
+          !meter.querySelector(".bs-state").innerText.includes(result)) errors.push("Idle feedback");
+    }
+  }
+  // Having captured the visual, finish the story and check that the first edit only
+  // appears after the learner chooses to practise. Use this tab's disposable storage.
+  if (name.startsWith("basics-plan-")) {
+    const box = document.querySelector("#first-ticket");
+    const pick = act => box.querySelector('[data-ticket="' + act + '"]').click();
+    pick("yes");
+    if (!box.innerText.includes("Clue") || !visible('[data-ticket="answer"]')) errors.push("Missing plan clue");
+    pick(wide ? "no" : "answer");
+    if (!box.innerText.includes("still uses 20")) errors.push("Missing plan explanation");
+    pick("forward");
+    if (!box.innerText.includes("applies") || box.innerText.includes("auto_stop_mins")) errors.push("Early code");
+    pick("practice");
+    if (!box.innerText.includes("auto_stop_mins") || !visible('[data-ticket="map"]')) errors.push("Practice link");
+  }
+  if (/^walk-dispatch-(desktop|phone)-/.test(name)) {
+    const stations = [...document.querySelectorAll("#journey li button")];
+    if (!visible(".ledger .forward") || visible("#b-next") || !visible("#b-tools") ||
+        visible("#b-help") || !visible("#map")) errors.push("Request navigation");
+    document.querySelector("#b-tools")?.click();
+    if (!visible("#b-help") || !visible("#b-terms")) errors.push("Inaccessible tools");
+    document.querySelector("#b-tools")?.click();
+    if (stations.map(b => b.innerText.replace("⊕","").trim()).join("/") !== "GitHub/Spacelift/Databricks")
+      errors.push("Missing illustrated route on step 3");
+    for (const button of stations) {
+      const r = button.getBoundingClientRect();
+      const target = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2);
+      if (!button.contains(target) || r.height < 44) errors.push("Cannot tap " + button.innerText);
+      button.click();
+      if (!visible("#peek") || Deck.test.state().beat !== 1) errors.push("Location help changed step");
+      button.click();
+    }
+    // Check every actual lesson behind the chapter cards, including the optional section.
+    for (const scene of Deck.order) {
+      for (const [index, beat] of scene.beats.entries()) {
+        if (beat.card || scene.id === "mission") continue;
+        const state = await Deck.test.still(scene.id,index,1,2.4,{doit:"wait"});
+        const mid = document.querySelector("#mid");
+        if (scene.id === "job" && index === 10) {
+          const fallback = () => document.querySelector(".default-example b")?.textContent;
+          if (fallback() !== "?" || visible("#b-next")) errors.push("Unanswered default");
+          await Deck.test.still("job",10,1,2.4,{pick:beat.predict.answer});
+          if (fallback() !== "1" || !visible("#choice .why.pass") || !visible("#choice .reaction.pass"))
+            errors.push("Missing source value or feedback");
+          const why = rect("#choice .why"), options = rect("#choice ol");
+          if (why && options && why.bottom > options.top && options.bottom > why.top)
+            errors.push("Feedback covers an answer");
+        }
+        if (state.errors.length || !document.querySelector(".station-lesson #journey") ||
+            getComputedStyle(document.querySelector("#labels")).visibility !== "hidden" ||
+            mid.scrollWidth > mid.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth ||
+            Deck.world.renderer.getContext().getError()) errors.push("Training view " + scene.id + "." + index);
+      }
+    }
+  }
+  const percent = 100 * changed / (a.length / 4);
+  if (percent > 2) errors.push("Review visual change");
+  return { percent: percent.toFixed(2), errors };
+}
+
+// Exercise the live deck after capturing the gallery. A still alone cannot verify keyboard
+// navigation, the first clue or what happens when a learner comes back to a skipped check.
+export async function checkChapterReview() {
+  const card = document.querySelector("#card");
+  const find = selector => card.querySelector(selector);
+  const expect = (ok, reason) => { if (!ok) throw Error(reason); };
+  const review = () => expect(card.ariaLabel === "Chapter 1 review" && find(".cd-review") &&
+    !find(".cd-title, .cd-youll, .cd-done"), "Review mixes the two requests");
+  const intro = () => expect(card.ariaLabel === "Chapter 2" && find(".cd-youll") &&
+    !find(".cd-review"), "Missing next chapter");
+  const take = () => find('[data-ck="take"]').click();
+  review();
+  find('[data-ck="skip"]').click();
+  intro();
+  take();
+  review();
+  Deck.nav.next();
+  intro();
+  take();
+  review();
+  const question = find(".ck-q");
+  question.focus();
+  question.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+  expect(document.activeElement.closest(".ck-opts"), "Arrow missed the first answer");
+  const ids = Deck.ui.checkState().ids;
+  const step = Deck.current().beats[0];
+  const expected = ids[0] === step.checkHard[0] ? step.checkHard : step.check;
+  expect(ids.length === expected.length && expected.every(id => ids.includes(id)), "Missing review questions");
+  const pick = index => find('[data-ck="pick"][data-i="' + index + '"]').click();
+  for (const id of ids) {
+    review();
+    const item = Deck.checks.byId(id);
+    if (id === ids[0]) {
+      pick((item.answer + 1) % item.options.length);
+      expect(find(".ck-fb .reaction.clue") && !find(".ck-next"), "Expected a clue before the answer");
+    }
+    pick(item.answer);
+    expect(find(".right") && find(".ck-next"), "Missing feedback after " + id);
+    await Promise.resolve(); // allow the course shell to group replay links
+    if (find(".ck-links")) {
+      const toggle = find(".ck-expand");
+      expect(toggle && find(".ck-links").hidden, "Replay links obscure the answer");
+      toggle.click();
+      expect(!find(".ck-links").hidden && toggle.ariaExpanded === "true", "Replay links did not open");
+      toggle.click();
+      expect(find(".ck-links").hidden, "Replay links did not close");
+    }
+    find(".ck-next").click();
+  }
+  intro();
+  expect(find(".cd-btns .primary") === document.activeElement, "Lost focus after the review");
+  expect(!find('[data-ck="take"]'), "Review forgot an answer");
+  find(".cd-btns .primary").click();
+  const state = Deck.test.state();
+  expect(state.id === "job" && state.beat === 1 && !state.errors.length, "Chapter 2 did not start");
+}
+
+export async function compare(send, gallery, name, data) {
+  mkdirSync(output, { recursive: true });
+  const before = readFileSync(join(gallery, name + ".webp"));
+  const args = JSON.stringify([name, places, before.toString("base64"), data]);
+  const r = await send("Runtime.evaluate", { expression: `(${inspect})(...${args})`, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(name + ": " + r.exceptionDetails.exception?.description);
+  const { percent, errors } = r.result.value;
+  for (const [side, bytes] of [["reference", before], ["candidate", Buffer.from(data, "base64")]]) {
+    writeFileSync(join(output, name + "-" + side + ".webp"), bytes);
+  }
+  const summary = [name, percent + "% changed", ...errors].join(" · ");
+  console.log(summary);
+  if (errors.length) process.exitCode = 1;
+  rows.push(`<section><h2>${summary.replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</h2>
+    <img alt="Reference" src="${name}-reference.webp"> <img alt="Candidate" src="${name}-candidate.webp"></section>`);
+}
+
+export function report() {
+  if (rows.length !== reference.size) throw new Error("A reference screen is missing");
+  writeFileSync(join(output, "index.html"), `<!doctype html><meta charset="UTF-8"><title>Daily Drill design review</title>
+    <style>body{font:16px system-ui;margin:2rem}section{margin:3rem auto}img{width:49%;max-height:90vh;object-fit:contain}</style>
+    <h1>Daily Drill design review</h1><p>Reference on the left, current build on the right.</p>${rows.join("")}`);
+  console.log("Review the pairs in .drill/design-review/index.html");
+}

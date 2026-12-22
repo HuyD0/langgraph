@@ -3,7 +3,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Kaisei+Tokumin:wght@700;800&family=Yuji+Boku&display=swap">
 <style>
-/* Layout: one reading column for everything (path, then a lesson in four steps); the Notebook slides in from the side. */
+/* Home and the code workspace have two columns on large screens. Reading stays in one. */
 /* Tokens: src/drill/content/tokens.css, inlined by build.py. Edit that file, not this block. */
 /*TOKENS*/
 
@@ -24,7 +24,22 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 /* top bar */
 .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; align-items: center; gap: 12px; padding-block: 10px; }
-.brand { font: 800 20px/1 var(--display); letter-spacing: -0.01em; background: none; border: 0; padding: 6px 0; cursor: pointer; margin-right: auto; }
+.brand { display: flex; align-items: center; gap: 8px; min-height: 44px; font: 800 20px/1 var(--display); letter-spacing: -0.01em; background: none; border: 0; padding: 0; cursor: pointer; margin-right: auto; }
+.brand::before { content: ""; width: 34px; aspect-ratio: 1; border-radius: 10px; background-size: cover; background-image:
+/*INCLUDE page/book.webp*/
+; }
+.top .btn { min-height: 44px; min-width: 44px; }
+@media (max-width: 620px) {
+  .top .wrap { gap: 8px; padding-block: 8px; }
+  .top .btn { padding-inline: 10px; }
+  .brand::before { width: 30px; }
+}
+@media (max-width: 410px) { body.chip-on .brand::before { display: none; } }
+@media (max-width: 359px) {
+  .top .wrap { gap: 6px; padding-inline: 10px; }
+  .brand { font-size: 17px; }
+  .brand::before { display: none; }
+}
 .week { display: inline-flex; align-items: center; gap: 5px; padding: 0 4px; }
 .week i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
 .week i.on { background: var(--pass); }
@@ -44,12 +59,58 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 @media (max-width: 560px) { .nblabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } #nbBtn { padding-inline: 10px; } }
 
 /* home */
-#home { padding-block: 24px 48px; }
-.hello h1 { font: 800 clamp(26px, 5vw, 34px)/1.1 var(--head); margin: 0 0 6px; letter-spacing: -0.015em; text-wrap: balance; }
-.hello p { margin: 0; color: var(--muted); max-width: 60ch; }
+#home { padding-block: 16px 48px; }
+/* The left half of the skyline carries the greeting. On phones the description
+   goes under the portrait, so long track names never push the face out of view. */
+.hello, .donehead {
+  --rim: var(--sky-rim);
+  border: 1px solid color-mix(in srgb, var(--rim) 42%, var(--sky));
+}
+.hello.dawn, .donehead { --rim: var(--sky-dawn); }
+.hello {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: 14px;
+  background: var(--sky); color: var(--sky-title); box-shadow: var(--card-shadow), 0 0 26px color-mix(in srgb, var(--rim) 9%, transparent);
+  display: grid; align-content: center; gap: 12px; min-height: clamp(200px, 33vw, 248px);
+  padding: 24px 54% 24px 28px;
+}
+.hello::before, .donehead::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background-size: cover; background-position: center 37%; background-repeat: no-repeat;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--sky) 90%, transparent), color-mix(in srgb, var(--sky) 68%, transparent) 38%, transparent 59%),
+/*INCLUDE page/skyline.webp*/
+  ;
+}
+.hello.dawn::before, .donehead::before, [data-city="dawn"] {
+  background-image: linear-gradient(90deg, var(--sky), color-mix(in srgb, var(--sky) 82%, transparent) 40%, transparent 67%),
+/*INCLUDE page/dawn.webp*/
+  ;
+}
+.hello.returning { min-height: 126px; padding: 20px 45% 20px 24px; gap: 6px; }
+.hello.returning::before {
+  background-size: 100% 100%, 54% auto; background-position: right 36%;
+  mask-image: linear-gradient(to left, var(--sky) 25%, transparent 53%);
+}
+.hello h1 { font: 800 clamp(28px, 5.3vw, 40px)/1.06 var(--display); margin: 0; letter-spacing: -0.035em; text-wrap: balance; text-shadow: 0 2px 10px var(--sky); }
+.hello.returning h1 { font-size: 28px; }
+.hello .welcome { display: block; color: var(--rim); font: 600 14px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 4px; }
+.hello p { color: var(--sky-text); line-height: 1.5; text-wrap: pretty; }
+@media (max-width: 560px) {
+  .hello, .hello.returning { min-height: 0; padding: 16px; gap: 8px; align-content: start; }
+  .hello::before { height: clamp(136px, 40vw, 205px); mask-image: linear-gradient(to bottom, var(--sky) 60%, transparent); }
+  .hello h1 { max-width: 55%; min-height: clamp(90px, 27vw, 138px); display: grid; align-content: center; font-size: clamp(22px, 7.6vw, 36px); }
+  .hello .welcome { font-size: 12px; }
+  .hello.returning { padding: 14px 42% 14px 16px; min-height: 102px; gap: 4px; align-content: center; }
+  .hello.returning::before { height: auto; background-size: 100% 100%, clamp(240px, 72%, 316px) auto; }
+  .hello.returning h1 { max-width: none; min-height: 0; font-size: clamp(20px, 5.8vw, 26px); }
+  .hello.returning p { font-size: 13px; line-height: 1.35; }
+}
 .next { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 10px; }
+.hello + .next {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 48%, color-mix(in srgb, var(--path) 5%, transparent)), var(--card-bg);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--card-line)); box-shadow: var(--card-shadow); backdrop-filter: var(--aside-blur);
+}
 .eyebrow { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
-.next h2 { font: 800 22px/1.2 var(--head); margin: 0; text-wrap: balance; }
+.next h2 { font: 800 22px/1.2 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.02em; }
 .next .btn { justify-self: start; }
 .module { display: grid; gap: 8px; scroll-margin-top: calc(var(--toph, 61px) + 12px); }
 .module > p { margin: -4px 0 4px; color: var(--muted); font-size: 15px; }
@@ -93,14 +154,19 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .keyidea .ic { color: var(--accent); width: 24px; height: 24px; margin-top: 2px; }
 .keyidea p { margin: 0; }
 /* the screen after Finish lesson */
-#done { padding-block: 28px calc(96px + env(safe-area-inset-bottom, 0px)); }
-.donehead { display: grid; gap: 10px; justify-items: start; }
-.donecheck { width: 48px; height: 48px; border-radius: 50%; background: var(--pass); color: var(--surface); display: grid; place-items: center; }
+#done { padding-block: 16px calc(96px + env(safe-area-inset-bottom, 0px)); }
+.donehead { display: grid; gap: 8px; justify-items: start; align-content: center; min-height: 210px; padding: 20px 48% 20px 20px; position: relative; isolation: isolate; overflow: hidden; border-radius: 14px; background: var(--sky); color: var(--sky-title); }
+.donecheck { width: 36px; height: 36px; border-radius: 50%; background: var(--pass); color: var(--surface); display: grid; place-items: center; }
 .donecheck .ic { width: 26px; height: 26px; stroke-width: 2.4; }
-.donehead h1 { font: 400 clamp(38px, 10vw, 48px)/1.1 var(--moment); margin: 0; text-wrap: balance; }
+.donehead h1 { font: 800 clamp(32px, 5vw, 40px)/1.1 var(--display); margin: 0; text-wrap: balance; }
 /* the ink drop blooms behind the done line, not over it */
 .donehead > * { position: relative; z-index: 1; } .donehead > .fx-bloom { position: absolute; z-index: 0; }
-.donehead p { margin: 0; color: var(--muted); }
+.donehead p { margin: 0; color: var(--sky-text); font-size: 15px; }
+@media (max-width: 560px) {
+  .donehead { min-height: 0; padding: 16px; }
+  .donehead::before { height: clamp(128px, 38vw, 180px); background-position: 72% center; mask-image: linear-gradient(var(--sky) 65%, transparent); }
+  .donehead h1 { font-size: clamp(24px, 7.2vw, 34px); max-width: 58%; min-height: clamp(44px, 14vw, 84px); }
+}
 .recap { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .recap li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
 .recap li > .ic { margin-top: 3px; color: var(--pass); }
@@ -158,16 +224,58 @@ table.dt tr.empty td { color: var(--muted); font: 13px var(--body); white-space:
 /*INCLUDE page/pocket.css*/
 /* first visit */
 .focuspick { gap: 10px; }
-.focusask { border: 1px solid color-mix(in srgb, var(--track) 45%, var(--line)); } .focusask b { color: var(--track); } .focusask .seg { justify-self: start; margin-top: 4px; }
-.fcard { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; text-align: left; width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--card-line); background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--fg); font: inherit; cursor: pointer; min-height: 64px; }
-.fcard svg { grid-row: span 2; width: 36px; height: 36px; overflow: visible; }
-.fcard b { font: 800 17px var(--head); } .fcard span { color: var(--muted); font-size: 14px; }
-.fcard .sh { stroke-width: 2; fill: none; } .fcard .sh.ai { stroke: var(--path); } .fcard .sh.pl, .strack .sh.pl { stroke: var(--track); fill: var(--track-soft); stroke-width: 2; }
-@media (hover: hover) { .fcard:hover { border-color: var(--accent); } }
+.focuspick .meta { margin: -4px 0 4px; }
+.fcard {
+  --route: var(--path);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center;
+  text-align: left; width: 100%; padding: 14px 18px; border-radius: 12px; min-height: 64px;
+  border: 1px solid color-mix(in srgb, var(--route) 39%, var(--card-line));
+  background: radial-gradient(ellipse 112px 88px at 0 50%, color-mix(in srgb, var(--route) 23%, transparent), transparent),
+    linear-gradient(115deg, color-mix(in srgb, var(--route) 7%, transparent), transparent 70%), var(--card-bg);
+  box-shadow: var(--aside-shadow), inset 2px 0 0 color-mix(in srgb, var(--route) 85%, transparent);
+  color: var(--fg); font: inherit; cursor: pointer;
+  transition: box-shadow .2s, border-color .2s;
+}
+.fcard[data-focus-pick="platform"] { --route: var(--track); }
+.fcard[data-focus-pick="both"] { --route: color-mix(in srgb, var(--path), var(--track)); }
+.fcard::before, .emblem {
+  display: block; width: 56px; aspect-ratio: 1; border-radius: 50%;
+  background: var(--sky) center / 306% 306% no-repeat;
+  background-image:
+/*INCLUDE page/emblems.webp*/
+  ;
+  box-shadow: 0 0 0 1px var(--card-line);
+}
+.fcard::before { content: ""; grid-area: 1 / 1 / 3; background-position: 3% 3%; }
+.fcard[data-focus-pick="platform"]::before, .emblem[data-place="t"] { background-position: 50% 3%; }
+.fcard[data-focus-pick="both"]::before { background-position: 97% 3%; }
+.emblem[data-place="0"] { background-position: 3% 50%; }
+.emblem[data-place="2"] { background-position: 97% 50%; }
+.emblem[data-place="3"] { background-position: 3% 98%; }
+.emblem[data-place="4"] { background-position: 50% 98%; }
+.emblem[data-place="5"] { background-position: 97% 98%; }
+.emblem.now { box-shadow: 0 0 0 1px var(--accent), var(--glow-current); }
+.emblem.done { box-shadow: 0 0 0 2px var(--pass); }
+.fcard b { font: 800 18px/1.25 var(--display); } .fcard span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.fcard::before { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--route) 45%, transparent)); }
+.fcard:active, .fcard:focus-visible { box-shadow: var(--glow-current); }
+.fcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 560px) {
+  .hello + .next { padding: 16px; }
+  .focuspick h2 { font-size: 20px; }
+  .fcard { padding: 12px; gap: 3px 10px; }
+  .fcard::before { width: 42px; }
+}
+.strack .sh.pl { stroke: var(--track); fill: var(--track-soft); stroke-width: 2; }
+@media (hover: hover) { .fcard:hover { border-color: var(--accent); box-shadow: var(--glow-current); } }
 .next.track { border-color: color-mix(in srgb, var(--track) 55%, var(--line)); }
 .next.track .eyebrow { color: var(--track); }
-.howto { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
-.howto li::marker { font: 600 13px var(--mono); color: var(--accent); }
+.next p { margin: 0; }
+.next .howto { font-size: 15px; }
+.next .first-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.next .steps { margin: 4px 0; padding: 0; list-style: none; font: 600 13px var(--body); color: var(--muted); }
+.next .steps i { display: block; margin-bottom: 6px; }
+.next .steps [aria-current] { color: var(--fg); }
 /* no model running */
 .aioff p { color: var(--muted); }
 .aioff .linkbtn { justify-self: start; padding: 0; }
@@ -194,19 +302,23 @@ details.more > summary .label { color: var(--fg); font-weight: 600; font-size: 1
 .sets h3 { font: 800 18px/1.2 var(--head); margin: 8px 0 0; }
 
 /* lesson */
-#lesson { padding-block: 12px calc(96px + env(safe-area-inset-bottom, 0px)); }
-.lesson-title { font: 800 clamp(26px, 5vw, 34px)/1.12 var(--head); margin: 0; letter-spacing: -0.015em; text-wrap: balance; }
+#lesson { padding-block: 8px calc(100px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
+.lesson-title { margin: 0; text-wrap: balance; }
 .stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.stepbtn { display: grid; gap: 6px; text-align: left; background: none; border: 0; padding: 0 0 2px; cursor: pointer; color: var(--muted); font: 600 13px var(--body); }
+.stepbtn { display: grid; align-content: center; gap: 8px; min-height: 44px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: var(--muted); font: 600 13px var(--body); }
 .stepbtn i { display: block; height: 4px; border-radius: 2px; background: var(--line); }
 .stepbtn.done i { background: var(--pass); }
 .stepbtn[aria-current="step"] { color: var(--fg); }
-.stepbtn[aria-current="step"] i { background: var(--accent); box-shadow: var(--glow-current); }  /* a still glow in Dusk, nothing in Light and Dark */
+.stepbtn[aria-current="step"] i { background: var(--accent); box-shadow: var(--glow-current); }
 .stepbtn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pane { display: grid; gap: 16px; min-width: 0; }
 .pane > * { min-width: 0; }
 .prose p { margin: 0 0 12px; max-width: 65ch; }
 .prose p:last-child { margin-bottom: 0; }
+.terms { margin: 0; padding: 0; list-style: none; border-radius: 12px; border: 1px solid var(--card-line); background: var(--card-bg); box-shadow: var(--card-shadow); }
+.terms li { padding: 10px 14px; }
+.terms li + li { border-top: 1px solid var(--line); }
+.terms li > b:first-child { color: var(--fg); }
 .example { display: grid; gap: 6px; }
 pre.code { margin: 0; font: 14px/1.55 var(--mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
 /* long lines wrap rather than run off the edge on a phone; wide tables scroll, with a fade saying there's more */
@@ -220,9 +332,11 @@ pre.code.aligned.more, .dtwrap.more { -webkit-mask-image: linear-gradient(90deg,
 .card > * { min-width: 0; }
 .card h2 { font: 800 20px/1.2 var(--head); margin: 0; }
 .q { font-weight: 600; font-size: 17px; margin: 0; }
-.opts { display: grid; gap: 8px; }
-.opt { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; min-height: 52px; display: flex; gap: 10px; align-items: center; }
-.opt .k { font: 600 13px var(--mono); color: var(--muted); }
+.opts { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.opt { text-align: left; background: var(--card-bg); border: 1px solid var(--card-line); box-shadow: var(--aside-shadow); border-radius: 10px; padding: 12px; cursor: pointer; min-height: 52px; display: flex; gap: 10px; align-items: center; overflow-wrap: anywhere; }
+.opt .k { display: grid; place-content: center; flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--sunk); font: 600 13px var(--mono); color: var(--muted); }
+.opt.right .k { background: var(--pass); color: var(--surface); }
+.opt.wrong .k { background: var(--fail); color: var(--surface); }
 .opt.right { border-color: var(--pass); background: var(--pass-bg); }
 .opt.wrong { border-color: var(--fail); background: var(--fail-bg); }
 .opt[disabled] { cursor: default; }
@@ -244,9 +358,13 @@ details.more > div { padding: 0 14px 14px; display: grid; gap: 12px; }
 .callout { background: var(--sunk); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; }
 .callout p { margin: 0; }
 /* the platform deck's pointer at the top of the platform track's first lesson (deckPointerHtml) */
-.callout.deckpoint { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 10px; margin: 0 0 14px; border: 1px solid var(--track-line); }
-.callout.deckpoint .ic { color: var(--track); margin-top: 3px; }
-.callout.deckpoint a { color: var(--track-ink); font-weight: 600; }
+.callout.deckpoint {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; text-decoration: none;
+  border: 1px solid var(--track-line); background: var(--track-soft); color: var(--track-ink);
+  font-size: 14px; font-weight: 600; padding: 10px 12px;
+}
+.callout.deckpoint .ic { flex: none; }
+.callout.deckpoint .meta { margin-left: auto; white-space: nowrap; }
 .say { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; font-size: 17px; margin: 0; }
 .pattern-name { font: 800 24px/1.15 var(--head); margin: 0; }
 
@@ -320,9 +438,16 @@ details.task .taskbody > * { min-width: 0; }
 .foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .foot .wrap { display: flex; gap: 10px; padding-block: 10px; align-items: center; }
 .foot .btn { min-height: 48px; white-space: nowrap; }
+.foot .btn[hidden] { display: none; }
 .foot .grow { flex: 1 1 auto; }
 .foot .primary { min-width: 46%; }
-@media (max-width: 560px) { .foot .btn.quiet { padding-inline: 8px; } }  /* "Practise again" fits beside the other two on a phone */
+@media (max-width: 560px) {
+  .foot .btn.quiet { padding-inline: 8px; }
+  .foot .wrap:has(#midBtn:not([hidden])) { gap: 6px; }
+  .foot .wrap:has(#midBtn:not([hidden])) .btn { min-width: 44px; padding-inline: 8px; font-size: 14px; white-space: normal; line-height: 1.2; }
+  .foot .wrap:has(#midBtn:not([hidden])) .grow { display: none; }
+  .foot .wrap:has(#midBtn:not([hidden])) #nextBtn { margin-left: auto; }
+}
 
 /*INCLUDE page/notebook.css*/
 body.no-ai [data-explain] { display: none; }
@@ -377,12 +502,27 @@ details.quiet > div { display: grid; gap: 14px; padding-top: 8px; }
 .next .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .next .steps i { height: 4px; border-radius: 2px; background: var(--line); }
 .next .steps i.done { background: var(--pass); }
-.next .steps i.now { background: var(--accent); }
+.next .steps i.now { background: var(--accent); box-shadow: var(--glow-current); }
+/* The four segments are also the tap targets' progress indicators. A single
+   light runs to the current stop when the next step opens. */
+.stepbtn i, .next .steps i { position: relative; margin: 0 4px; }
+.next .steps i { margin-bottom: 9px; }
+.stepbtn i::before, .next .steps i::before {
+  content: ""; position: absolute; left: -3px; top: -4px; width: 13px; height: 12px;
+  background: inherit; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+.stepper.entering .stepbtn[aria-current="step"] i::after, .next .steps i.now::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--sky-title); box-shadow: var(--glow-current);
+  transform-origin: left; animation: rail-light .72s ease-out both;
+}
+@keyframes rail-light {
+  0% { transform: scaleX(.04); opacity: 0; }
+  30% { opacity: .9; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
 .next .btn.primary { min-height: 48px; }
 @media (max-width: 560px) { .next .btn { justify-self: stretch; } }
-.pathhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 8px; }
-.pathhead h2 { font: 800 18px/1.2 var(--head); margin: 0; }
-.pathhead span { font: 13px var(--mono); color: var(--muted); white-space: nowrap; }
 .intro { font-size: 19px; line-height: 1.5; margin: 0; max-width: 60ch; color: var(--fg); }
 figure.ex { margin: 0; display: grid; gap: 6px; }
 figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
@@ -459,7 +599,7 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .book.paper6::before { background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(color-mix(in srgb, var(--line) 45%, transparent) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, color-mix(in srgb, var(--line) 45%, transparent) 1px, transparent 1px) 0 0 / 12px 12px; opacity: .3; }
 .book.track > .btn { justify-self: start; }
 .stk.soon { cursor: default; opacity: .55; }
-.stk.soon .sh { stroke-dasharray: 2 4; }
+.stk.soon .sh { fill: none; stroke: var(--muted); stroke-dasharray: 2 4; }
 .soonn { font-size: 12px; color: var(--muted); white-space: nowrap; }
 /* Home's phase tabs and the room under them: one piece. The strip is the path, in violet; the
    chosen tab is cut from the room's own paper and runs into it with no gap. The room is rimmed in
@@ -469,7 +609,7 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .rail.phtabs { background: var(--path-bg); border: 1px solid var(--path-line); border-bottom: 0; border-radius: 14px 14px 0 0; padding: 4px 4px 0; }
 .rail.phtabs::before { display: none; }
 .rail.phtabs .fill { left: 4px; top: 0; height: 2px; border-radius: 0; background: var(--path); transform-origin: left; }
-.rail.phtabs .sleeve { position: absolute; left: 4px; top: 4px; bottom: 0; width: calc((100% - 8px) / 6); transform: translateX(calc(var(--i) * 100%)); background: var(--surface); border-radius: 10px 10px 0 0; box-shadow: inset 0 2px 0 var(--room); }
+.rail.phtabs .sleeve { position: absolute; left: 4px; top: 4px; bottom: 0; width: calc((100% - 8px) / 6); transform: translateX(calc(var(--i) * 100%)); background: linear-gradient(color-mix(in srgb, var(--room) 18%, var(--surface)), var(--surface)); border-radius: 10px 10px 0 0; box-shadow: inset 0 2px 0 var(--room), var(--card-shadow); }
 .rail.phtabs .ph { grid-template-rows: 34px auto auto; padding: 6px 0 6px; color: var(--path-ink); }
 .rail.phtabs .nm { border-bottom: 0; color: var(--path-ink); font-weight: 400; }
 .rail.phtabs .cnt { color: var(--path-ink); }
@@ -503,15 +643,15 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .book.paper5::before { background: repeating-linear-gradient(90deg, var(--surface) 0 6px, transparent 6px 14px), linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 12px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .book[class*="paper"]::before { opacity: 1; } }
 :root[data-theme="dark"] .book[class*="paper"]::before { opacity: 1; }
-/* The dusk theme's surfaces: a mauve sheen behind everything, frosted bars, a glowing next step.
+/* The dusk theme's surfaces: ink-blue glass, frosted bars, a glowing next step.
    Glass stays on bars and the key-idea box; reading cards stay nearly solid. */
 :root[data-theme="dusk"] .book[class*="paper"]::before { opacity: 1; }
 :root[data-theme="dusk"] body { background: var(--bg); }  /* plain: the screentone (body::before) is the only texture */
 :root[data-theme="dusk"] body::after { content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .05; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
-:root[data-theme="dusk"] .top { background: rgba(7,7,15,.55); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
-:root[data-theme="dusk"] .foot { background: rgba(19,18,28,.68); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
+:root[data-theme="dusk"] .top { background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
+:root[data-theme="dusk"] .foot { background: color-mix(in srgb, var(--surface) 83%, transparent); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
 :root[data-theme="dusk"] .keyidea { background: rgba(93,85,103,.22); border: 1px solid rgba(220,221,235,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-:root[data-theme="dusk"] .btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 81%, white), var(--accent)); border-color: var(--accent); box-shadow: 0 0 22px rgba(91,140,255,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+:root[data-theme="dusk"] .btn.primary { background: linear-gradient(120deg, var(--sky-rim), var(--accent) 50%, color-mix(in srgb, var(--accent) 72%, var(--fx-glow))); border-color: var(--sky-rim); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 27%, transparent), inset 0 1px 0 var(--sky-rim); }
 :root[data-theme="dusk"] .drawer { background: var(--surface); }
 :root[data-theme="dusk"] .btn.primary.soft { opacity: .55; box-shadow: none; }
 /* the platform pieces use the surface tokens, so every look (Dusk's glass and glow included)
@@ -524,6 +664,19 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 /*INCLUDE page/walkthrough.css*/
 /*INCLUDE page/cards.css*/
 /*INCLUDE page/horizon.css*/
+/* One set of feedback portraits for lessons and the board. */
+.portrait {
+  width: 52px; aspect-ratio: 1; border-radius: 12px; box-shadow: var(--aside-shadow);
+  background-color: var(--sky); background-size: 200% 200%;
+  background-image:
+/*INCLUDE page/portraits.webp*/
+  ;
+}
+.portrait.clue { background-position: right top; box-shadow: var(--glow-look); }
+.portrait.right { background-position: left bottom; }
+.portrait.answer { background-position: right bottom; box-shadow: var(--glow-current); }
+.withclue > :first-child { margin: 0; border-radius: 10px 10px 0 0; }
+.withclue > .clzclue { border-radius: 0 0 10px 10px; border-left: 3px solid var(--hint); }
 .cloze { display: grid; gap: 10px; }
 .cloze .clz { margin: 4px 0 0; font-size: 18px; line-height: 1.75; }
 .gap { display: inline-block; min-width: 3.2em; padding: 0 8px; border-radius: 8px; text-align: center; line-height: 1.5; }
@@ -580,7 +733,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
   :root[data-theme="dusk"] body::after { display: none; }
 }
 .titlecard { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 0 2px; }
-.titlecard > svg { overflow: visible; }
 .titlecard .mt { display: grid; gap: 2px; min-width: 0; }
 .titlecard .row1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .titlecard .mt > b { font: 800 20px/1.2 var(--head); }
@@ -618,29 +770,38 @@ p.checked .ic { width: 15px; height: 15px; }
 .scenehead .ic { width: 16px; height: 16px; color: var(--muted); }
 .scenehead .chev { transition: transform .15s; }
 .scenehead[aria-expanded="true"] .chev { transform: rotate(180deg); }
-.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px 4px; }
+.stickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 100px), 1fr)); gap: 14px 6px; }
 .stk { display: grid; justify-items: center; align-content: start; gap: 4px; background: none; border: 0; border-radius: 10px; padding: 4px 2px 6px; cursor: pointer; color: var(--fg); min-height: 44px; }
 .stk svg { width: 56px; height: 56px; overflow: visible; }
-.stk .lbl { font-size: 11.5px; line-height: 1.25; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); }
-.stk .sh { stroke-width: 1.6; fill: none; stroke: var(--muted); stroke-dasharray: 4 4; opacity: .7; }
-.stk.done .sh, .stk.now .sh { opacity: 1; }
+.stk .lbl { font-size: 13px; line-height: 1.3; text-align: center; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; color: var(--muted); }
+/* The lesson seals keep their phase shapes. Only upcoming lessons have a broken outline. */
+.stk, .ministk, .smini { --seal: var(--path-ink); --enamel: var(--path-bg); }
+.track .stk, .track .ministk, .smini.track { --seal: var(--track-ink); --enamel: var(--track-soft); }
+.stk .sh { stroke-width: 1.5; fill: var(--enamel); stroke: var(--seal); }
+.stk .rim { fill: none; stroke: var(--seal); stroke-width: .8; opacity: .52; }
 .stk .ico { fill: none; stroke: var(--fg); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.stk.done .sh { fill: var(--surface); stroke: var(--fg); stroke-dasharray: none; }
+.stk.done { --seal: var(--pass); --enamel: var(--pass-bg); }
+.stk.done .ico { stroke: var(--pass); }
 .stk.done .lbl { color: var(--fg); }
-.stk.now .sh { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 5 4; }
+.stk.now { --seal: var(--accent); --enamel: var(--accent-soft); }
 .stk.now .ico { stroke: var(--accent); }
 .stk.now .lbl { color: var(--accent); font-weight: 600; }
-.stk.ahead .ico { stroke: var(--muted); opacity: .5; }
+.stk.ahead .ico { stroke: var(--seal); }
+.stickers button.stk svg { transition: transform .18s ease-out; }
+@media (hover: hover) {
+  .stickers button.stk:hover svg { transform: translateY(-3px); }
+  .stickers button.stk:hover .lbl { color: var(--fg); text-decoration: underline; }
+}
+.stickers button.stk:active svg { transform: scale(.92); }
 .stk.done:nth-child(3n+1) svg { transform: rotate(-3deg); }
 .stk.done:nth-child(3n+2) svg { transform: rotate(2deg); }
 .stk { position: relative; -webkit-touch-callout: none; user-select: none; }
-.stk .no { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); z-index: 2; font: 600 10px/1 var(--mono); padding: 2px 5px; border-radius: 999px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
-.stk.done .no { color: var(--fg); }
+.stk .no { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); z-index: 2; font: 600 11px/1 var(--mono); padding: 2px 5px; border-radius: 999px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.stk.done .no { color: var(--pass); background: var(--pass-bg); }
+.stk.done .no::before { content: "✓ "; }
 .stk.next .no { background: var(--accent); color: var(--accent-ink); font-family: var(--body); letter-spacing: .02em; }
-.stk.link::after { content: ""; position: absolute; top: 33px; left: calc(50% + 31px); width: calc(100% - 58px); border-top: 2px dotted var(--line); }
-.stk.done.link::after { border-top-color: var(--muted); }
-.stk.turn::after { content: ""; position: absolute; top: 24px; right: -3px; width: 8px; height: 22px; border: 2px dotted var(--line); border-left: 0; border-radius: 0 10px 10px 0; }
-.stk.done.turn::after { border-color: var(--muted); }
+.stk.link::after { content: ""; position: absolute; top: 32px; left: calc(50% + 30px); width: calc(100% - 54px); height: 1px; background: linear-gradient(90deg, transparent, var(--seal) 30%, var(--seal) 70%, transparent); opacity: .52; pointer-events: none; }
+.stk.link::before { content: ""; position: absolute; top: 30px; right: -6px; width: 5px; height: 5px; transform: rotate(45deg); background: var(--seal); box-shadow: 0 0 0 3px var(--surface); pointer-events: none; }
 .stktip { position: fixed; z-index: 40; width: min(280px, calc(100vw - 16px)); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; pointer-events: none; font-size: 14px; }
 .stktip b { font-weight: 600; line-height: 1.3; }
 .stktip p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
@@ -733,7 +894,7 @@ p.checked .ic { width: 15px; height: 15px; }
 .shit:focus-visible, .swordhead:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (hover: hover) { .shit:hover, .swordhead:hover { background: var(--sunk); } }
 .smini { width: 22px; height: 22px; overflow: visible; margin-top: 1px; }
-.smini .sh { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-dasharray: 2 2; }
+.smini .sh { fill: var(--enamel); stroke: var(--seal); stroke-width: 1.6; }
 .smini.done .sh { fill: var(--fg); stroke: var(--fg); stroke-dasharray: none; }
 .smini.now .sh { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: none; }
 .sword { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -748,7 +909,7 @@ p.checked .ic { width: 15px; height: 15px; }
 mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 0 1px; }
 .ministk { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 4px; }
 .ministk svg { width: 16px; height: 16px; overflow: visible; }
-.ministk .sh { stroke-width: 1.6; fill: none; stroke: var(--muted); stroke-dasharray: 2 2; }
+.ministk .sh { stroke-width: 1.6; fill: var(--enamel); stroke: var(--seal); }
 .ministk .done .sh { fill: var(--fg); stroke: var(--fg); stroke-dasharray: none; }
 .ministk .now .sh { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: none; }
 .upnext { background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
@@ -758,17 +919,14 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 /* the lesson's one line of wayfinding: back, the phase's (or the track's) shape, the number and module */
 .lessonbar { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 2px; min-width: 0; }
 .lessonbar .btn { min-height: 44px; min-width: 44px; padding-inline: 10px; justify-content: center; }
-.lb-shape svg { display: block; width: 22px; height: 22px; }
-.lb-shape .sh { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
-.lb-shape.track .sh { fill: var(--track-soft); stroke: var(--track); }
+.lb-shape .stk { min-height: 0; padding: 0; cursor: default; }
+.lb-shape .stk svg { display: block; width: 36px; height: 36px; }
 .lb-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--muted); }
 .lb-t b { font: 600 14px var(--mono); color: var(--fg); margin-right: 8px; }
 .lb-shape.track + .lb-t b { color: var(--track-ink); }
-.lessonhead { display: flex; align-items: flex-start; gap: 12px; }
-.lessonhead .lesson-title { flex: 1; min-width: 0; }
-.earn { flex: none; display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--accent); }
-.earn svg { width: 44px; height: 44px; overflow: visible; }
-.earn.done { color: var(--pass); }
+#openCoach { flex: none; margin-left: auto; }
+#openCoach[hidden] { display: none; }
+.lessonhead:not([data-arrival]) :is(.arrival,.eyebrow) { display: none; }
 .newstk { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; justify-items: center; gap: 8px; text-align: center; }
 .newstk svg { width: 112px; height: 112px; overflow: visible; }
 .newstk .stk { pointer-events: none; }
@@ -779,7 +937,7 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 /* On touch, every control is at least 44px tall (DESIGN_SYSTEM.md rule 4), whatever its size with a mouse. Last, so it wins. */
 @media (pointer: coarse) {
   .stepbtn, .seg button, .pk-tab, .duechip, .mini, .tour-dot, .chipbtn, details.task > summary, .checked summary { min-height: 44px; }
-  .stepbtn { align-content: start; }
+  .linkbtn, .qf-keys button, .asklesson .aafoot .chipbtn { min-height: 44px; }
   .tour-dot { min-width: 44px; }
   .keys button { min-width: 44px; height: 44px; }
 }
@@ -912,6 +1070,28 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 .week i.burst { position: relative; }
 .week i.burst::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--fx-core); animation: fx-wave var(--dur-moment) 300ms ease-out both; }
 /* fx: end */
+[data-city="0"], [data-city="1"], [data-city="2"] { --painting:
+/*INCLUDE page/districts.webp*/
+; }
+[data-city="3"], [data-city="4"], [data-city="5"] { --painting:
+/*INCLUDE page/crossings.webp*/
+; }
+[data-city="t"], .deckstart { --painting:
+/*INCLUDE page/platform.webp*/
+; }
+.tour-map { background-image:
+/*INCLUDE page/atlas.webp*/
+; }
+.tour-scene[data-city="t"] { --painting:
+/*INCLUDE page/station.webp*/
+; }
+.arrival {
+  background-image:
+/*INCLUDE page/arrivals.webp*/
+  ;
+}
+/*INCLUDE page/city.css*/
+/*INCLUDE page/tour.css*/
 </style>
 <script>/* the look, applied before the page draws: Dusk unless Light was chosen on this device */
 let t = null; try { t = localStorage.getItem("drill-theme"); } catch {}
@@ -924,17 +1104,30 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
   <div class="wrap">
     <button class="brand" id="homeBtn" aria-label="Daily Drill: go to your learning path">Daily Drill</button>
     <div class="week" id="week" role="img" aria-label="This week"></div>
+    <button class="btn" id="mapJump" aria-label="Browse lesson map" hidden>
+      <svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>
+      <span>Map</span>
+    </button>
     <button class="duechip" id="dueChip" hidden aria-controls="pocket"></button>
-    <button class="btn" id="searchBtn" aria-label="Search lessons, words and your study list" title="Search ( / )"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button>
+    <a class="btn" id="deckNav" href="deck.html?from=drill" hidden><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Platform deck</a>
+    <button class="btn" id="searchBtn" aria-label="Search lessons, words and your study list" title="Search ( / )"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="search-label">Search <kbd>/</kbd></span></button>
     <button class="btn" id="nbBtn" aria-controls="drawer"><svg class="ic" aria-hidden="true"><use href="#i-dict"/></svg><span class="nblabel">Notebook</span></button>
   </div>
 </header>
 
 <main id="home" class="wrap"></main>
 
+<dialog id="cityTour" aria-labelledby="tour-title"></dialog>
+<dialog id="pathPicker" aria-labelledby="pickerTitle"></dialog>
 <main id="lesson" class="wrap" hidden>
-  <div class="lessonbar"><button class="btn quiet" id="backPath" aria-label="Back to the path"><svg class="ic" aria-hidden="true"><use href="#i-arrowl"/></svg></button><span class="lb-shape" id="lessonRail" aria-hidden="true"></span><span class="lb-t" id="lessonWhere"></span></div>
-  <div class="lessonhead"><h1 class="lesson-title" id="lessonTitle"></h1><span class="earn" id="lessonEarn"></span></div>
+  <div class="lessonbar"><button class="btn quiet" id="backPath" aria-label="Back to the path"><svg class="ic" aria-hidden="true"><use href="#i-arrowl"/></svg></button><span class="lb-shape" id="lessonRail"></span><span class="lb-t" id="lessonWhere"></span>
+    <button class="btn quiet" type="button" hidden id="openCoach"><svg class="ic" aria-hidden="true"><use href="#i-sparkle"/></svg>AI coach</button>
+  </div>
+  <div class="lessonhead" id="lessonHead">
+    <span class="arrival" aria-hidden="true"></span>
+    <span class="eyebrow" id="lessonCity"></span>
+    <h1 class="lesson-title" id="lessonTitle"></h1>
+  </div>
   <div class="callout ahead" id="aheadNote" hidden></div>
   <nav class="stepper" id="stepper" aria-label="Lesson steps"></nav>
   <section class="pane" id="paneText" aria-live="polite"></section>
@@ -942,6 +1135,7 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
     <div class="buildbar codeonly"><div class="keys" id="keys" role="toolbar" aria-label="Typing shortcuts"></div></div>
     <section class="card qfbox" id="flowBox" hidden aria-label="Practice questions"></section>
     <div class="modeswap" id="modeSwap" hidden></div>
+    <div class="briefing codeonly">
     <details class="card task codeonly" id="taskBox" open>
       <summary><h2 id="taskTitle"></h2></summary>
       <div class="taskbody">
@@ -977,6 +1171,8 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
       <button class="btn" id="mDemo"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span>Watch what should happen</span></button>
     </section>
     <details class="quiet codeonly" id="help"><summary>Python you'll need</summary><div><div id="blocksBody" class="pane"></div></div></details>
+    </div>
+    <div class="workbench codeonly">
     <div class="editor codeonly" id="editor"><div class="codebar" id="codeBar" hidden></div><pre class="hl" id="codeHl" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Your code"></textarea></div>
     <div class="result idle codeonly" id="result">Write your code, then run the tests. Python runs right here in the page.</div>
     <pre class="out codeonly" id="stdout" hidden></pre>
@@ -993,6 +1189,7 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
     <div class="confirm codeonly" id="guideConfirm" hidden><span id="guideMsg">This replaces your code.</span><button class="btn" id="guideYes">Replace my code</button><button class="btn quiet" id="guideNo">Keep my code</button></div>
     <div class="confirm codeonly" id="solConfirm" hidden><span>Try a hint first? Seeing the answer too early teaches less.</span><button class="btn" id="solYes">Show it anyway</button><button class="btn quiet" id="solNo">Keep trying</button></div>
     <div class="feed codeonly" id="feed"></div>
+    </div>
     <section class="card real" id="realBox" hidden aria-label="Build it for real, with the libraries"></section>
     <section class="card mine" id="mineBox" hidden aria-label="Your own use case"></section>
   </section>
@@ -1062,7 +1259,7 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
 <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
 <script>
-const D = /*DATA*/;
+const D = /*DATA*/{};
 const BANK = D.bank, LEARN = D.learn, LESSONS = D.lessons;
 const byId = Object.fromEntries(BANK.map(p => [p.id, p]));
 // ORDER is the AI path, phase by phase: "next lesson" and the grades follow it. A track (the
@@ -1087,7 +1284,7 @@ const orderFor = id => trackOf[id] ? trackOf[id].tr.lessons : ORDER;
 const trackNext = tr => tr.lessons.find(id => !(progress.lessons[id] && progress.lessons[id].done)) || null;
 const STEPS = ["Learn", "Check", "Build", "Explain"];
 // A lesson whose Build step opens on practice questions calls it Practice: nothing gets built.
-const stepNames = id => byId[id] && byId[id].practice ? ["Learn", "Check", "Practice", "Explain"] : STEPS;
+const stepNames = id => packOf(id) || (byId[id] && byId[id].practice) ? ["Learn", "Check", "Practice", "Explain"] : STEPS;
 const STEP_ICON = ["book", "help", "code", "quote"];
 const MOD_ICON = { "use-case": "bulb", "coding-agents": "compass", foundations: "chart", experiments: "flask", "llm-apps": "chat", rag: "search", agents: "bot", "agent-teams": "puzzle", pricing: "briefcase", evals: "listcheck", models: "scale", tracing: "waterfall", llmops: "gauge", shipping: "rocket", production: "wrench", security: "alert", reliability: "activity", "platform-repos": "listcheck", "azure-databricks": "cloud", terraform: "code", changes: "pencil", platform: "wrench", spacelift: "clipcheck", troubleshooting: "bug", workspace: "layers", access: "key", "ai-gateway": "gate", "guardrails-records": "eye", "gateway-operations": "power", "databricks-ai": "sparkle", classics: "trophy" };
 const ic =(n, cls) => `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -1300,7 +1497,7 @@ function mergeProgress(local, remote) {
   const lessons = Object.assign({}, r.lessons || {});
   for (const [k, v] of Object.entries(local.lessons)) {
     const o = lessons[k];
-    lessons[k] = !o ? v : { step: Math.max(o.step || 0, v.step || 0), checked: v.checked !== null ? v.checked : o.checked, done: !!(o.done || v.done), said: v.said || o.said, filled: Math.max(o.filled || 0, v.filled || 0), practice: v.practice || o.practice, explain: v.explain || o.explain, checks: v.checks || o.checks, first: o.first || v.first, again: v.again || o.again };
+    lessons[k] = !o ? v : { opened: !!(o.opened || v.opened), step: Math.max(o.step || 0, v.step || 0), checked: v.checked !== null ? v.checked : o.checked, done: !!(o.done || v.done), said: v.said || o.said, filled: Math.max(o.filled || 0, v.filled || 0), practice: v.practice || o.practice, explain: v.explain || o.explain, checks: v.checks || o.checks, first: o.first || v.first, again: v.again || o.again };
   }
   return {
     solved: Object.assign({}, r.solved || {}, local.solved),
@@ -1358,6 +1555,7 @@ function mergeSince(mine, theirs) {
     const t = (theirs.lessons || {})[id];
     if (!t || same(m, t)) continue;
     const rec = Object.assign({}, mineWins("L:" + id) ? m : t, { done: !!(m.done || t.done), step: Math.max(m.step || 0, t.step || 0) });
+    if (m.opened || t.opened) rec.opened = true;
     if (m.filled !== undefined || t.filled !== undefined) rec.filled = Math.max(m.filled || 0, t.filled || 0);
     lessons[id] = rec;
   }
@@ -1447,7 +1645,9 @@ function streak() {
   return n;
 }
 const lp = id => progress.lessons[id] || (progress.lessons[id] = { step: 0, checked: null, done: false });
-const started = id => { const s = progress.lessons[id]; return !!(s && (s.step > 0 || s.checked !== null || s.done)); };
+// Progress can come from an older browser or a synced copy. Only render whole counts.
+const savedCount = (value, max) => Number.isSafeInteger(value) ? Math.max(0, Math.min(max, value)) : 0;
+const started = id => { const s = progress.lessons[id]; return !!(s && (s.opened || s.step > 0 || s.checked !== null || s.done)); };
 // The first lesson not yet done, in path order: what "Next" means on the stickers.
 // nextLesson() is different: the lesson you are working on, which may be one you jumped to.
 const nextInOrder = () => ORDER.find(id => !isDoneL(id)) || null;
@@ -1467,7 +1667,7 @@ function renderTop() {
   // The top bar counts this week, never the whole path: "0 of 95" is true for weeks, seven dots are true today.
   const days = new Set(progress.days), t = today(), week = weekDays(), n = week.filter(k => days.has(k)).length;
   const lit = fxNewDay ? (streak() % 7 === 0 ? " lit burst" : " lit") : ""; fxNewDay = false;
-  $("week").innerHTML = week.map(k => `<i class="${days.has(k) ? "on" + (k === t ? lit : "") : k === t ? "now" : k > t ? "later" : ""}"></i>`).join("");
+  $("week").innerHTML = '<span class="week-label">This week</span>' + week.map(k => `<i class="${days.has(k) ? "on" + (k === t ? lit : "") : k === t ? "now" : k > t ? "later" : ""}"></i>`).join("");
   const label = `This week: ${n} of 7 days`;
   $("week").setAttribute("aria-label", label); $("week").title = label;
 }
@@ -1482,7 +1682,7 @@ function markFor(id, isLesson) {
   }
   return progress.solved[id] ? '<span class="mark done" aria-label="Solved">✓</span>' : '<span class="mark" aria-label="Not solved"></span>';
 }
-let openMods = null, viewPh = null;
+let openMods = null, viewPh = null, mapView = null;
 // The six phases of the path, in order; every module belongs to exactly one (test_content checks it).
 const PHASES = D.lifecycle.map((st, i) => Object.assign({ key: "p" + i }, st));
 // Each phase's film (story/, built and served beside this page): the first word of its name, as build.film_key does.
@@ -1534,16 +1734,16 @@ function badge(i, r, st) {
 const badgeSvg = (i, r, st, cls) => `<svg${cls ? ` class="${cls}"` : ""} width="${2 * r + 16}" height="${2 * r + 16}" viewBox="${-r - 8} ${-r - 8} ${2 * r + 16} ${2 * r + 16}" aria-hidden="true">${badge(i, r, st)}</svg>`;
 // The rail: the six phases in order. On Home each phase is a button that shows its page of stickers;
 // above a lesson it is a reminder only, so a stray tap never leaves the lesson.
-function railHtml(focus, viewing) {
-  const sts = PHASES.map((_, i) => phState(i));
+function railHtml(focus, viewing, preview = false) {
+  const sts = PHASES.map((_, i) => preview ? "" : phState(i));
   const lastDone = sts.lastIndexOf("done");
   const items = PHASES.map((ph, i) => {
     const st = focus != null ? (sts[i] === "done" ? "done" : focus === i ? "now" : "") : sts[i];
     const ids = phLessons(ph), d = ids.filter(isDoneL).length;
-    const say = `${ph.name}, ${st === "done" ? "done" : d + " of " + ids.length}${st === "now" ? ", you are here" : ""}`;
-    // On Home the tabs never glow: the glow belongs to the room's title shape below.
+    const say = `${ph.name}, ${PLACES[i]}, ${st === "done" ? "done" : d + " of " + ids.length}${st === "now" ? ", you are here" : ""}`;
+    // On Home the tabs never glow: the glow belongs to the room's emblem below.
     const on = viewing === i, pic = badgeSvg(i, 11, st === "done" ? "done" : "");
-    return `<button class="ph ${st}" role="tab" id="phtab${i}" data-phase="${i}" aria-selected="${on}" aria-controls="phasePanel" tabindex="${on ? 0 : -1}" aria-label="${esc(say)}">${pic}<span class="nm">${esc(ph.name.split(" ")[0])}</span><span class="cnt">${st === "now" || on ? d + "/" + ids.length : ""}</span></button>`;
+    return `<button class="ph ${st}" role="tab" id="phtab${i}" data-phase="${i}" aria-selected="${on}" aria-controls="phasePanel" tabindex="${on ? 0 : -1}" aria-label="${esc(say)}">${pic}<span class="nm">${esc(ph.name.split(" ")[0])}</span><span class="cnt">${st === "now" || on ? d + "/" + ids.length : ""}</span><span class="city-label">${PLACES[i]}</span></button>`;
   }).join("");
   const fill = lastDone >= 0 ? `<i class="fill" style="width: calc((100% - 8px) / 6 * ${lastDone + 1})"></i>` : "";
   return `<div class="rail phtabs" role="tablist" aria-label="The six phases">${fill}<i class="sleeve" style="--i: ${viewing}" aria-hidden="true"></i>${items}</div>`;
@@ -1552,14 +1752,42 @@ function railHtml(focus, viewing) {
 function lessonBar(id) {
   const m = modOf[id], k = m.lessons.indexOf(id) + 1, tk = trackOf[id], i = phaseIdx(id);
   $("lessonRail").className = "lb-shape" + (tk ? " track" : "");
-  $("lessonRail").innerHTML = packOf(id) ? "" : `<svg viewBox="-12 -12 24 24">${phShape(shapeOf(id), 9)}</svg>`;
+  const earned = isDoneL(id);
+  $("lessonRail").innerHTML = packOf(id) ? "" : `<span class="stk ${earned ? "done" : "now"}" role="img" aria-label="${earned ? "Sticker earned" : "Sticker in progress"}">${stickerSvg(id, earned ? "done" : "now", 18)}</span>`;
+  const city = tk?.tr.id === "platform" ? "t" : i;
+  if (PLACES[city] && !packOf(id)) {
+    $("lessonHead").dataset.arrival = city;
+    $("lessonCity").textContent = PLACES[city] + " · " + (tk ? "Platform" : PHASES[i].name);
+  } else {
+    delete $("lessonHead").dataset.arrival;
+    $("lessonCity").textContent = "";
+  }
   const where = tk ? `${tk.tr.name}, module ${tk.k + 1} of ${tk.tr.modules.length}` : i != null ? `${PHASES[i].name}, phase ${i + 1} of ${PHASES.length}` : "";
   $("lessonWhere").innerHTML = `${packOf(id) ? "" : `<b>${lessonNo(id)}</b>`}${esc(m.title)}`;
   $("lessonWhere").title = (where ? where + " · " : "") + `lesson ${k} of ${m.lessons.length} in this module`;
 }
-// A track on Home: its own box under the path, one scene per module. After each module's lessons
+// Each phase has a panorama. The original interactive drawing and its finale remain available.
+const PLACES = { 0: "Sapporo", 1: "Tokyo", 2: "Nara", 3: "Osaka", 4: "Kobe", 5: "Kyoto", t: "Akihabara" };
+function emblem(city, state) {
+  return `<span class="emblem ${state}" data-place="${city}" aria-hidden="true"></span>`;
+}
+function cityPanel(city, done, total) {
+  const complete = total > 0 && done === total;
+  return `<div class="panorama" aria-hidden="true" data-city="${complete ? "dawn" : city}">${complete ? "" : cityFire()}</div>
+    <button type="button" class="tour-open" data-tour="${city}">${ic("compass")}3D tour</button>
+    <button type="button" class="drawing" data-drawing aria-label="Interactive drawing" title="Toggle interactive drawing" aria-pressed="false">${ic("sparkle")}</button>`;
+}
+function cityFire() {
+  return `<span class="scenery"><span class="wisps"><i></i><i></i><i></i><i></i><i></i></span></span>
+    <span class="fireflies"></span>
+    <span class="charms"><i></i><i></i><i></i></span>`;
+}
+/*INCLUDE page/city.js*/
+/*INCLUDE page/landmarks.js*/
+/*INCLUDE page/tour.js*/
+// A track on Home: its own box with one scene per module. After each module's lessons
 // come its planned ones, faded, so you can see what is coming without being able to open it.
-function trackPage(tr) {
+function trackPage(tr, preview) {
   const ids = tr.lessons, d = ids.filter(isDoneL).length, nid = trackNext(tr);
   const sceneList = tr.modules.map((mid, k) => {
     const m = MOD[mid], md_ = m.lessons.filter(isDoneL).length, key = "t" + mid;
@@ -1567,14 +1795,17 @@ function trackPage(tr) {
     const soon = (m.planned || []).map(p => `<span class="stk soon" role="img" aria-label="Coming soon: ${esc(p.title)}" title="${esc(p.blurb)}"><span class="no">Soon</span><svg viewBox="-28 -28 56 56" aria-hidden="true">${phShape(TRACK_SHAPE, 24)}</svg><span class="lbl">${esc(p.title)}</span></span>`).join("");
     const more = m.planned && m.planned.length ? `<span class="soonn">+${m.planned.length} soon</span>` : "";
     return `<div class="scene"><button class="scenehead" data-scene="${key}" aria-expanded="${open}">${ic(MOD_ICON[mid] || "book")}<b>P${k + 1} · ${esc(m.title)}</b>${more}<span class="n${md_ === m.lessons.length ? " full" : ""}">${md_}/${m.lessons.length}</span>${ic("chevron", "chev")}</button>
-      ${open ? `<div class="stickers">${m.lessons.map(sticker).join("")}${soon}</div>` : minis(m.lessons)}</div>`;
+      ${open ? `<div class="stickers">${m.lessons.map(id => sticker(id, preview)).join("")}${soon}</div>` : minis(m.lessons)}</div>`;
   });
   const scenes = gatewaySection(tr, sceneList);
   // One button per destination: when the Today card already opens this lesson, the Next sticker is enough.
-  const go = nid && nid === todayLesson() ? "" : nid ? `<button class="btn" data-open="${nid}">${d || started(nid) ? "Continue: " + lessonNo(nid) + " " + esc(LESSONS[nid].title) : "Start the track"}</button>` : `<span class="meta">You've finished every lesson in this track so far.</span>`;
-  // The same room as a phase: its own paper (blueprint), the inner rim, and a title shape that glows while you're in it.
+  const go = preview || (nid && nid === todayLesson()) ? "" : nid ? `<button class="btn track-start" data-open="${nid}">${d || started(nid) ? "Continue: " + lessonNo(nid) + " " + esc(LESSONS[nid].title) : "Start the track"}</button>` : `<span class="meta">You've finished every lesson in this track so far.</span>`;
+  // The same room as a phase: its own paper (blueprint), the inner rim, and an emblem that glows while you're in it.
   const st = d === ids.length ? "done" : ids.some(id => started(id) && !isDoneL(id)) ? "now" : "";
-  return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}">${horizonHtml("t", d, ids.length)}<div class="titlecard">${badgeSvg(TRACK_SHAPE, 22, st)}<span class="mt"><span class="row1"><span class="eyebrow">${progress.focus === "platform" ? "Your track" : "Side track · any time"}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span>${deckOn && tr.id === "platform" ? `<a class="filmlink" href="deck.html" data-deck>${ic("play")}Open the platform deck</a>` : ""}${tr.id === "platform" ? moreDecks.map(k => `<a class="filmlink" href="decks/${encodeURIComponent(k.name)}.html">${ic("play")}${esc(k.title)}</a>`).join("") : ""}</span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>${go}${scenes}</section>`;
+  return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}"><div class="hzwrap">${horizonHtml("t", d, ids.length)}${cityPanel("t", d, ids.length)}</div><div class="titlecard">${emblem("t", st)}<span class="mt"><span class="row1"><span class="eyebrow">${preview ? "Preview" : progress.focus === "platform" || progress.focus === "both" ? "Daily path" : "Side track"} · ${PLACES.t}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span></span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>
+    ${tr.id === "platform" && deckOn ? `<a class="map-ticket" href="deck.html?from=drill&amp;basics=map">${ic("layers")}<span><b>Platform basics</b><small>Meet Azure Databricks in a 3-minute story. No coding needed.</small></span>${ic("arrowr")}</a>` : ""}
+    ${tr.id === "platform" ? moreDecks.map(k => `<a class="map-ticket" href="decks/${encodeURIComponent(k.name)}.html">${ic("play")}<span><b>${esc(k.title)}</b></span>${ic("arrowr")}</a>`).join("") : ""}
+    ${go ? `<div class="track-links">${go}</div>` : ""}${scenes}</section>`;
 }
 // The AI gateway modules sit together in the track under one header that says what the gateway is and
 // opens the blueprint (blueprint.html, a page of its own built and served beside this one; no progress).
@@ -1608,7 +1839,7 @@ function trackFx() {
     const io = new IntersectionObserver(es => {
       if (!es.some(e => e.isIntersecting) || trackOpened.has(book.id)) return;
       trackOpened.add(book.id); io.disconnect();
-      fxOn(book, "room", FX.room, book.querySelector(".titlecard > svg"));
+      fxOn(book, "room", FX.room, book.querySelector(".titlecard .emblem"));
     }, { threshold: .35 });
     io.observe(book);
   }
@@ -1629,7 +1860,7 @@ function phaseFx(from) {
     [...book.children].forEach(c => fxMove(c, [{ opacity: 0, transform: `translateX(${dir * 16}px)` }, { opacity: 1, transform: "none" }], "--dur-slide"));
   } else return;
   horizonDraw(from);
-  const open = () => fxOn(book, "room", FX.room, book.querySelector(".titlecard > svg"));
+  const open = () => fxOn(book, "room", FX.room, book.querySelector(".titlecard .emblem"));
   if (from == null) setTimeout(open, 450); else open();
 }
 const nextFor = id => trackOf[id] ? trackNext(trackOf[id].tr) : nextInOrder();
@@ -1643,7 +1874,7 @@ const LESSON_PIC = new Set([...document.querySelectorAll('symbol[id^="s-"]')].ma
 function stickerSvg(id, st, r) {
   const k = shapeOf(id), own = LESSON_PIC.has(id), size = r * (own ? 1.15 : .95);
   const pic = own ? `<use class="ico" href="#s-${id}" x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}"/>` : shIcon(MOD_ICON[modOf[id].id] || "book", size);
-  return `<svg viewBox="${-r - 4} ${-r - 4} ${2 * r + 8} ${2 * r + 8}" aria-hidden="true"><g class="stg">${phShape(k, r)}${pic}</g></svg>`;
+  return `<svg viewBox="${-r - 4} ${-r - 4} ${2 * r + 8} ${2 * r + 8}" aria-hidden="true"><g class="stg">${phShape(k, r)}${phShape(k, r - 3).replace('class="sh"', 'class="rim"')}${pic}</g></svg>`;
 }
 // A lesson's place on the path: phase number, then its position in the phase, like 2.11.
 const lessonNo = id => {
@@ -1651,20 +1882,18 @@ const lessonNo = id => {
   const i = phaseIdx(id); return `${i + 1}.${phLessons(PHASES[i]).indexOf(id) + 1}`;
 };
 const undoneBefore = id => { const o = orderFor(id); return o.slice(0, o.indexOf(id)).filter(x => !isDoneL(x)).length; };
-function sticker(id) {
-  const st = stickerState(id), t = LESSONS[id].title, isNext = id === nextFor(id), no = lessonNo(id);
+function sticker(id, preview = false) {
+  const st = preview ? "ahead" : stickerState(id), t = LESSONS[id].title, isNext = !preview && id === nextFor(id), no = lessonNo(id);
   const say = st === "done" ? "done" : started(id) ? "in progress" : isNext ? "next" : "not started";
   return `<button class="stk ${st}${isNext ? " next" : ""}" data-open="${id}" data-tip="${id}" aria-label="Lesson ${no}, ${esc(t)}, ${say}"><span class="no">${isNext ? "Next" : no}</span>${stickerSvg(id, st, 24)}<span class="lbl">${esc(t)}</span></button>`;
 }
-// The trail: a dotted link between stickers in the same row, and a turn at the end of a row,
-// so the order reads like a line of text. Rows depend on the screen width, so it is measured.
+// Only join neighbors in the same row. Each link ends before the next sticker.
 function markTrails() {
   for (const box of document.querySelectorAll(".stickers")) {
     const kids = [...box.children];
     kids.forEach((k, i) => {
       const n = kids[i + 1];
-      k.classList.toggle("link", !!n && n.offsetTop === k.offsetTop);
-      k.classList.toggle("turn", !!n && n.offsetTop !== k.offsetTop);
+      k.classList.toggle("link", !!n && n.matches("button") && n.offsetTop === k.offsetTop);
     });
   }
 }
@@ -1724,7 +1953,7 @@ function minis(ids) {
 }
 // One phase as a page of stickers, one scene per module. The scene holding the next lesson is open;
 // the others fold to a row of small shapes, so a 55-lesson phase stays short.
-function phasePage(i, prefix) {
+function phasePage(i, prefix, preview) {
   const ph = PHASES[i], ids = phLessons(ph), d = ids.filter(isDoneL).length, nid = nextLesson();
   const scenes = ph.modules.map(mid => {
     const m = MOD[mid], md_ = m.lessons.filter(isDoneL).length, key = prefix + mid;
@@ -1732,26 +1961,23 @@ function phasePage(i, prefix) {
     const here = ph.modules.find(x => MOD[x].lessons.includes(nid)) || ph.modules[0];
     const open = openMods.has(key) || (!openMods.has("x" + key) && (ids.length <= 16 || mid === here));
     return `<div class="scene"><button class="scenehead" data-scene="${key}" aria-expanded="${open}">${ic(MOD_ICON[mid] || "book")}<b>${esc(m.title)}</b><span class="n${md_ === m.lessons.length ? " full" : ""}">${md_}/${m.lessons.length}</span>${ic("chevron", "chev")}</button>
-      ${open ? `<div class="stickers">${m.lessons.map(sticker).join("")}</div>` : minis(m.lessons)}</div>`;
+      ${open ? `<div class="stickers">${m.lessons.map(id => sticker(id, preview)).join("")}</div>` : minis(m.lessons)}</div>`;
   }).join("");
   return { d, n: ids.length, scenes };
 }
 // Set when the local server says no model is running: everything works except the tutor's replies.
 let aiOff = false, aiOffApp = false, feedbackTo = null, servedTo = null;  // feedbackTo/servedTo: the server's, when there is one  // aiOffApp: the hosted app, where the learner can't start a model
 let teamOn = false;  // at work (drill-server in team mode): the learner is told their manager sees their progress
-let deckOn = false;  // the server serves the platform deck (/deck.html): the platform track links to it, same tab
-let moreDecks = [];  // the server's other decks ({name, title}, /decks/<name>.html): the platform track links to each, by its title
-// The deck, opened on this device: until then a platform learner's Home shows "Start here", and the
-// platform track's first lesson points to it (both only where the server serves the deck).
-const deckSeen = () => { try { return store.get("drill-deck-seen") === "1"; } catch { return false; } };
+// A public course bundle advertises its own deck. The web server confirms availability at boot.
+let moreDecks = [];
+let deckOn = document.documentElement.hasAttribute("data-bundled-deck");
 const firstPlatformLesson = () => { const tr = TRACKS.find(t => t.id === "platform"); return tr ? (MOD[tr.modules[0]] || { lessons: [] }).lessons[0] : null; };
-const deckStartHtml = () => deckOn && !deckSeen() && (progress.focus === "platform" || progress.focus === "both")
-  ? `<section class="next track deckstart"><span class="eyebrow">Start here · Platform · about 20 min</span>
-      <h2>See the whole platform first</h2>
-      <span class="meta">A 3D walk-through: how a change gets from a file to Databricks, how an option is added, and three mistakes to spot. Then the lessons go one piece at a time.</span>
-      <a class="btn" href="deck.html" data-deck>${ic("play")}Open the platform deck</a></section>` : "";
+const deckStartHtml = () => deckOn
+  ? `<a class="deckstart" href="deck.html?from=drill">
+      <span class="deck-pic" aria-hidden="true">${ic("play")}</span>
+      <span><b>Platform deck</b><small>Start with a 3-minute story</small></span>${ic("arrowr")}</a>` : "";
 const deckPointerHtml = id => deckOn && id === firstPlatformLesson()
-  ? `<p class="callout deckpoint">${ic("play")}<span>New to the platform? <a href="deck.html" data-deck>The platform deck</a> shows the whole road in about 20 minutes, before this lesson takes it one piece at a time.</span></p>` : "";
+  ? `<a class="callout deckpoint" href="deck.html?from=drill">${ic("play")}Platform deck introduction<span class="meta">3 min</span>${ic("arrowr")}</a>` : "";
 const TEAM_LINE = "At work, your manager can see your progress, your study list and the questions you ask the tutor.";
 function aiOffNote() {
   let hidden = false; try { hidden = sessionStorage.getItem("drill-aihide") === "1"; } catch {}
@@ -1762,60 +1988,107 @@ function aiOffNote() {
 // visit, changeable in the Notebook; saved with progress so every device agrees. Today follows it.
 function todayLesson() {
   const ai = nextLesson(), pl = TRACKS.length ? trackNext(TRACKS[0]) : null, f = progress.focus;
+  const current = knownLesson(progress.current);
+  if (current && started(current) && !isDoneL(current) &&
+      (!f || f === "both" || f === (trackOf[current] ? "platform" : "ai"))) return current;
   if (f === "platform") return pl || ai;
   if (f === "both") return progress.lastKind === "ai" ? (pl || ai) : (ai || pl);
   return ai || pl;
 }
 function setFocus(f) {
+  mapView = null; viewPh = null;
   progress.focus = f; saveProgress();
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === f)));
   if (!$("home").hidden) renderHome();
 }
+// The preview names the actual four steps, including lessons with practice questions.
+function lessonSteps(id, step) {
+  return `<ol class="steps" aria-label="Lesson steps">${stepNames(id).map((name, k) =>
+    `<li${k === step ? ' aria-current="step"' : ""}><i class="${k === step ? "now" : k < step && stepDone(k, id) ? "done" : ""}"></i>${name}</li>`).join("")}</ol>`;
+}
+// Browsing a map never changes the daily path or the saved step.
+function visibleMap(view, platformLesson, hasTracks) {
+  return hasTracks && (view === "platform" || (!view && platformLesson)) ? "platform" : "ai";
+}
+const PATH_NAMES = { ai: "AI engineering", platform: "Platform", both: "Both" };
+function pathChoices(current) {
+  const choice = (value, title, description, view) => {
+    const selected = value === current;
+    return `<button class="fcard" data-focus-pick="${value}" data-arrival="${view}"${selected ? ' aria-current="true"' : ""}>
+      <i class="arrival" aria-hidden="true"></i><b>${title}</b><span>${description}</span>
+      ${selected ? ic("check") : ic("arrowr")}</button>`;
+  };
+  return choice("ai", "AI engineering", "Decide when AI helps, then build and test an assistant.", 0)
+    + choice("platform", "The platform", "Set up Databricks and check changes before they go live.", "t")
+    + choice("both", "Both", "Alternate lessons, starting with AI.", "both");
+}
+function changePath(trigger) {
+  const picker = $("pathPicker");
+  picker.innerHTML = `<div class="pick-head"><h2 id="pickerTitle">Change daily path</h2>
+    <button class="btn quiet" type="button" aria-label="Close without changing path">${ic("x")}</button></div>
+    <p class="meta">Your progress stays saved on both paths.</p>${pathChoices(progress.focus)}`;
+  picker.querySelector(".quiet").onclick = () => picker.close();
+  picker.onclose = () => { if (!picker.open) picker.replaceChildren(); };
+  // Pointer activation on a phone may leave focus on the previous control.
+  // The native dialog restores this target on Cancel or Escape.
+  trigger.focus({ preventScroll: true });
+  picker.showModal();
+  picker.querySelector('[aria-current="true"]')?.focus();
+}
 function renderHome() {
   renderTop();
+  $("deckNav").hidden = !deckOn;
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === (progress.focus || "ai"))));
   const nid = nextLesson(), tid = todayLesson(), plat = !!(tid && trackOf[tid]);
   if (!openMods) openMods = new Set([nid ? phaseOf[modOf[nid].id].key : PHASES[0].key]);
   const doneToday = progress.days.includes(today()), wd = WEEKDAYS[new Date().getDay()];
   const fresh = !progress.days.length && !Object.keys(progress.solved).length && !ALL_LESSONS.some(started);
   let hello, card;
-  const about = progress.focus === "platform" ? "Azure Databricks as code: YAML, the runbook, Terraform and Spacelift" : progress.focus === "both" ? "AI engineering and the platform behind it, on Databricks" : "AI engineering on Databricks";
-  if (tid && fresh && !progress.focus) {  // first visit: what do you want to practise? One question, three big answers
-    hello = `<h1>Welcome to Daily Drill.</h1><p class="meta">One short lesson a day. Nothing to install: everything runs right in this page.</p>`;
-    card = `<section class="next focuspick"><h2>What do you want to practise?</h2><span class="meta">You can change this any time in the Notebook.</span>
-      <button class="fcard" data-focus-pick="ai"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle class="sh ai" r="9.5"/></svg><b>AI engineering</b><span>Use cases, RAG, agents, evals and shipping them on Databricks.</span></button>
-      <button class="fcard" data-focus-pick="platform"><svg viewBox="-12 -12 24 24" aria-hidden="true">${phShape(TRACK_SHAPE, 9).replace('class="sh"', 'class="sh pl"')}</svg><b>The platform</b><span>Azure Databricks as code: YAML, the runbook, Terraform and Spacelift.</span></button>
-      <button class="fcard" data-focus-pick="both"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle class="sh ai" r="6" cx="-3"/><g transform="translate(4 0) scale(.62)">${phShape(TRACK_SHAPE, 9).replace('class="sh"', 'class="sh pl"')}</g></svg><b>Both</b><span>One of each, taking turns.</span></button></section>`;
-  } else if (tid && fresh) {  // first visit, choice made: say how it works, once; it goes away as soon as a lesson starts
-    hello = `<h1>Welcome to Daily Drill.</h1><p class="meta">${esc(about)}, one short lesson a day. Nothing to install: everything runs right in this page.</p>`;
-    card = `<section class="next"><span class="eyebrow">How it works</span>
-      <ol class="howto"><li><b>One lesson a day</b>, about 20 minutes.</li><li><b>Four steps:</b> learn the idea, check it with a few questions, ${progress.focus === "platform" ? "practise it on real YAML and plans" : progress.focus === "both" ? "build it in Python or practise it on real YAML and plans" : "build it in Python"}, then explain it in a sentence.</li><li><b>Stuck?</b> A clue comes before the answer. Select any sentence to save it to your Study list, which brings it back for review.</li>${teamOn ? `<li><b>Who sees it:</b> ${esc(TEAM_LINE)}</li>` : ""}</ol>
-      <button class="btn primary" data-open="${tid}">Start the first lesson</button></section>${progress.focus === "platform" ? "" : filmPoster()}`;
-  } else if (tid) {
-    const m = modOf[tid], ph = phaseOf[m.id], i = m.lessons.indexOf(tid), s = lp(tid), go = started(tid);
-    const leftInPhase = ph.modules.flatMap(mid => MOD[mid].lessons).filter(id => !isDoneL(id)).length;
-    const why = [leftInPhase === 1 ? `Last one left in ${ph.name}.` : `${ph.name}, ${m.title}.`,
-      go ? `You stopped at the ${stepNames(tid)[s.step]} step.` : `Lesson ${i + 1} of ${m.lessons.length}.`].join(" ");
-    const label = doneToday ? (go ? "Continue" : "Start the next one") : (go ? "Finish today’s lesson" : "Start today’s lesson");
-    hello = doneToday
-      ? `<h1>${wd}. Done for today.</h1><p class="meta">Come back tomorrow, or keep going if you have time.</p>`
-      : `<h1>${wd}. One lesson.</h1><p class="meta">${esc(about)}, a little every day.</p>`;
-    card = `<section class="next${plat ? " track" : ""}"><span class="eyebrow">${doneToday ? "Up next" : "Today"}${plat ? " · Platform" : ""} · ${go ? "step " + (s.step + 1) + " of 4" : "about 20 min"}</span>
+  const preview = fresh && !progress.focus;
+  const selected = PATH_NAMES[progress.focus];
+  const showRoute = !selected || progress.focus === "both" || progress.focus !== (plat ? "platform" : "ai");
+  const pathButton = TRACKS.length
+    ? `<button class="linkbtn path-edit" data-change-path aria-controls="pathPicker"
+         aria-label="${selected ? "Change daily path. Current path: " + selected : "Choose your daily path"}">${selected ? `<span>Daily path</span> ${selected}` : "Choose daily path"} ${ic("chevron")}</button>` : "";
+  const dailyLine = status => `<div class="daily-line">${pathButton}<span class="eyebrow">${showRoute ? (plat ? "Platform" : "AI") + " · " : ""}${status}</span></div>`;
+  if (tid && preview) {
+    hello = `<h1><span class="welcome">Welcome to</span> Daily Drill.</h1><p class="meta">Learn by doing on Databricks. One short lesson a day, about 20 minutes.</p>`;
+    card = `<section class="next focuspick"><h2>Choose your daily path</h2>
+      <span class="meta">You can switch anytime and keep your progress.</span>${pathChoices(null)}</section>`;
+  } else if (tid && fresh) {
+    hello = `<h1>Let’s begin.</h1><p class="meta">${progress.focus === "both" ? "You’ll take turns between AI and the platform." : "Everything runs right here."} You can ask for a clue before seeing the answer.</p>`;
+    card = `<section class="next${plat ? " track" : ""}">${dailyLine("About 20 min")}
       <h2>${esc(LESSONS[tid].title)}</h2>
-      <span class="meta">${esc(why)}</span>
-      ${go ? `<div class="steps" aria-hidden="true">${STEPS.map((_, k) => `<i class="${k < s.step ? "done" : k === s.step ? "now" : ""}"></i>`).join("")}</div>` : ""}
-      <button class="btn primary" data-open="${tid}">${label}</button>
-      ${dueList().length ? `<button class="linkbtn reviewline" data-review-start>${ic("clock")}Also: ${dueList().length} quick review${dueList().length === 1 ? "" : "s"} · about ${Math.max(1, Math.round(dueList().length * .7))} min</button>` : ""}</section>`;
+      ${lessonSteps(tid, 0)}
+      <p class="howto">Learn the idea, answer a few questions, ${stepNames(tid)[2] === "Practice" ? "try it on an example" : "write a little Python"}, then explain it in one sentence.</p>
+      <ul class="meta first-notes">
+        <li>Select a sentence to save it to your Study list.</li>
+        ${location.protocol === "file:" ? "<li>Progress stays on this device.</li>" : ""}
+        ${teamOn ? `<li><b>Who sees it:</b> ${esc(TEAM_LINE)}</li>` : ""}
+      </ul>
+      <button class="btn primary" data-open="${tid}">Start the first lesson${ic("arrowr")}</button></section>${plat ? "" : filmPoster()}`;
+  } else if (tid) {
+    const m = modOf[tid], go = started(tid), step = go ? savedCount(lp(tid).step, 3) : 0;
+    const label = go ? "Continue at " + stepNames(tid)[step] : doneToday ? "Start the next lesson" : "Start today’s lesson";
+    hello = doneToday && !go
+      ? `<h1>Done for today.</h1><p class="meta">Come back tomorrow, or keep going if you have time.</p>`
+      : `<h1>${go ? "Welcome back." : wd + "’s lesson."}</h1><p class="meta">${esc(m.title)} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}</p>`;
+    card = `<section class="next${plat ? " track" : ""}">${dailyLine(go ? "Step " + (step + 1) + " of 4" : "About 20 min")}
+      <h2>${esc(LESSONS[tid].title)}</h2>
+      ${go ? lessonSteps(tid, step) : ""}
+      <button class="btn primary" data-open="${tid}">${label}${ic("arrowr")}</button>
+      ${dueList().length ? `<button class="linkbtn reviewline" data-review-start>${ic("clock")}${dueList().length} quick review${dueList().length === 1 ? "" : "s"} · about ${Math.max(1, Math.round(dueList().length * .7))} min</button>` : ""}</section>`;
   } else {
-    hello = `<h1>${wd}.</h1><p class="meta">AI engineering on Databricks.</p>`;
-    card = `<section class="next"><span class="eyebrow">Path complete</span><h2>You've finished every lesson.</h2></section>`;
+    hello = `<h1>Path complete.</h1><p class="meta">You’ve finished every lesson. Revisit any of them below.</p>`;
+    card = "";
   }
+  const map = visibleMap(mapView, plat, TRACKS.length);
   const today_ = nid ? phaseIdx(nid) : PHASES.length - 1;
   const nidx = viewPh != null ? viewPh : today_, nph = PHASES[nidx], st_ = phState(nidx);
-  const pg = phasePage(nidx, "h");
-  const where = nidx === today_ && nid ? "You are here" : st_ === "done" ? "Done" : nidx < today_ ? "Earlier" : "Coming up";
-  const chip = `<span class="chip${nidx === today_ && nid ? " here" : ""}">${where}</span>`;
-  const book = `<section class="book room paper${nidx}" id="phasePanel" role="tabpanel" aria-labelledby="phtab${nidx}" aria-label="Phase ${nidx + 1} of 6: ${esc(nph.name)}, ${where}"><div class="hzwrap">${horizonHtml(nidx, pg.d, pg.n)}<a class="filmplay${filmSeen(nph) ? "" : " new"}" href="${filmOf(nph)}" data-film="${filmOf(nph)}" aria-label="Watch the ${esc(nph.name)} film, about a minute">${ic("play")}<small>1 min</small></a></div><div class="titlecard">${badgeSvg(nidx, 22, st_)}<span class="mt"><span class="row1"><span class="eyebrow">Phase ${nidx + 1} of ${PHASES.length}</span>${chip}</span><b>${esc(nph.name)}</b><span>${esc(nph.text)}</span><span class="makes">You come out with <b>${esc(PH_MAKES[nidx] || "")}</b></span></span><span class="n${pg.d === pg.n ? " full" : ""}">${pg.d}/${pg.n}</span></div>${pg.scenes}</section>`;
+  const pg = phasePage(nidx, "h", preview);
+  const where = preview ? "Preview" : nidx === today_ && nid ? "You are here" : st_ === "done" ? "Done" : nidx < today_ ? "Earlier" : "Coming up";
+  const chip = `<span class="chip${!preview && nidx === today_ && nid ? " here" : ""}">${where}</span>`;
+  const book = `<section class="book room paper${nidx}" id="phasePanel" role="tabpanel" aria-labelledby="phtab${nidx}" aria-label="Phase ${nidx + 1} of 6: ${esc(nph.name)}, ${where}"><div class="hzwrap">${horizonHtml(nidx, pg.d, pg.n)}${cityPanel(nidx, pg.d, pg.n)}<a class="filmplay${filmSeen(nph) ? "" : " new"}" href="${filmOf(nph)}" data-film="${filmOf(nph)}" aria-label="Watch the ${esc(nph.name)} film, about a minute">${ic("play")}<small>1 min</small></a></div><div class="titlecard">${emblem(nidx, preview ? "" : st_)}<span class="mt"><span class="row1"><span class="eyebrow">Phase ${nidx + 1} of ${PHASES.length} · ${PLACES[nidx]}</span>${chip}</span><b>${esc(nph.name)}</b><span>${esc(nph.text)}</span><span class="makes">You come out with <b>${esc(PH_MAKES[nidx] || "")}</b></span></span><span class="n${pg.d === pg.n ? " full" : ""}">${pg.d}/${pg.n}</span></div>${pg.scenes}</section>`;
   const after = nidx === today_ ? PHASES[nidx + 1] : null;
   const upnext = after ? `<section class="upnext"><div class="top-row">${badgeSvg(nidx + 1, 10, "")}<span class="eyebrow">Next · ${esc(after.name)}</span></div><p>${esc(after.modules.map(mid => MOD[mid].title).join(" · "))}</p>${minis(phLessons(after))}</section>` : "";
   const block = (id, icon, title, done, total, rows) => {
@@ -1825,24 +2098,31 @@ function renderHome() {
   };
   const set = (id, title, ids) => block(id, MOD_ICON[id], title, ids.filter(x => progress.solved[x]).length, ids.length,
     ids.map(x => `<button class="row" data-practice="${x}">${markFor(x, false)}<span class="t">${esc(byId[x].title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join(""));
-  $("home").innerHTML = `<div class="hello">${hello}</div>
+  $("home").innerHTML = `<div class="daily"><div class="hello${fresh ? "" : " returning"}${!tid || (doneToday && !started(tid)) ? " dawn" : ""}">${hello}</div>
     ${card}
     ${deckStartHtml()}
     ${aiOffNote()}
     ${studyRowHtml()}
     ${boardCardHtml()}
-    ${!progress.focus && !fresh && TRACKS.length ? `<div class="callout focusask"><b>New: a platform track</b><p>Azure Databricks as code: YAML, the runbook, Terraform and Spacelift. What do you want to practise?</p><div class="seg" role="group" aria-label="What you practise"><button data-focus-pick="ai">AI</button><button data-focus-pick="platform">Platform</button><button data-focus-pick="both">Both</button></div></div>` : ""}
-    ${progress.focus === "platform" ? TRACKS.map(trackPage).join("") : ""}
-
-    <div class="pathhead"><h2>Your path</h2>${nidx !== today_ ? `<button class="linkbtn" data-phase="${today_}">Back to today</button>` : `<span>Tap a phase</span>`}</div>
-    <div class="phasebox${nidx === today_ && nid ? " here" : ""}" data-showing="${nidx}">${railHtml(null, nidx)}${book}</div>
-    ${upnext}
-    ${progress.focus === "platform" ? "" : TRACKS.map(trackPage).join("")}
+    </div>
+    <div class="atlas" id="lessonMap">
+    <div class="map-head">
+      <div class="map-heading">
+      ${map === "ai" && nidx !== today_ ? `<button class="linkbtn back-today" data-phase="${today_}">${ic("arrowl")}${preview || plat ? "Back to " + esc(PHASES[today_].name) : "Back to today"}</button>` : "<h2>Browse lessons</h2>"}
+      ${TRACKS.length ? `<span class="meta">${preview ? "Preview either path" : "Your path won’t change"}</span>` : ""}
+      </div>
+      ${TRACKS.length ? `<div class="map-switch" role="group" aria-label="Browse lesson maps">
+        <button data-map="ai" aria-pressed="${map === "ai"}">AI engineering</button>
+        <button data-map="platform" aria-pressed="${map === "platform"}">Platform</button></div>` : ""}
+    </div>
+    ${map === "platform" ? TRACKS.map(tr => trackPage(tr, preview)).join("") : `
+    <div class="phasebox${!preview && nidx === today_ && nid ? " here" : ""}" data-showing="${nidx}">${railHtml(null, nidx, preview)}${book}</div>
+    ${upnext}`}
     <div class="sets"><h3>Practice sets</h3></div>
-    <div class="list">${set("classics", "Classic interview problems", D.classics)}</div>`;
+    <div class="list">${set("classics", "Classic interview problems", D.classics)}</div></div>`;
   hideTip(); requestAnimationFrame(markTrails); setTimeout(markTrails, 60);
-  trackFx(); horizonDraw();
-  if (!pathOpened) { pathOpened = true; requestAnimationFrame(() => phaseFx(null)); }
+  trackFx(); horizonDraw(); frameCity();
+  if (map === "ai" && !pathOpened) { pathOpened = true; requestAnimationFrame(() => phaseFx(null)); }
 }
 
 // ---------- build it for real: the same idea with the real libraries, in a notebook ----------
@@ -2206,7 +2486,7 @@ async function draftReview() {
 // Every result shows where it sits on the path (its phase shape and number), so a search
 // also teaches the shape of the path. Matching is plain: every word typed must appear.
 const plainText = t => String(t).replace(/\*\*|`/g, "");
-let searchFrom = "home", wordOpen = null;
+let searchFrom = "home", searchY = 0, wordOpen = null;
 const SEARCH_INDEX = ALL_LESSONS.map(id => {
   const L = LESSONS[id], m = modOf[id], ph = phaseOf[m.id];
   return { id, title: L.title.toLowerCase(), fn: ((byId[id] || {}).fn || "").toLowerCase(),
@@ -2266,14 +2546,18 @@ function renderSearch() {
     : `<p class="empty">Nothing matches “${esc(q)}”. Try fewer words, or a function name like <code>retrieve</code>.</p>`;
 }
 function openSearch() {
-  if ($("search").hidden) searchFrom = !$("lesson").hidden ? "lesson" : !$("done").hidden ? "done" : "home";
+  if ($("search").hidden) {
+    searchFrom = document.querySelector("main:not([hidden])").id;
+    searchY = window.scrollY;
+  }
   closeNotebook(); show("search"); wordOpen = null; renderSearch();
   const inp = $("searchIn"); inp.focus(); inp.select();
 }
 function closeSearch() {
-  if (searchFrom === "lesson" && cur && (cur.kind === "lesson" || cur.kind === "practice")) show("lesson");
-  else if (searchFrom === "done" && cur && cur.kind === "done") show("done");
-  else goHome();
+  // The underlying view is still there, including open modules and the selected phase.
+  show(searchFrom);
+  $("searchBtn").focus({ preventScroll: true });
+  window.scrollTo(0, searchY);
 }
 
 // ---------- views ----------
@@ -2281,6 +2565,7 @@ let cur = null;   // { kind: "lesson" | "practice", id, p, step, from }
 function show(view) {
   hideTip();
   $("home").hidden = view !== "home";
+  $("mapJump").hidden = view !== "home";
   $("lesson").hidden = view !== "lesson";
   $("done").hidden = view !== "done";
   $("search").hidden = view !== "search";
@@ -2290,20 +2575,16 @@ function show(view) {
   if (pkOpen) { pkOpen = false; pkItem = null; }
   renderPocket();
 }
-function goHome() { cur = null; viewPh = null; show("home"); renderHome(); }
+function goHome(map = null) { cur = null; viewPh = null; mapView = map; show("home"); renderHome(); }
 function openLesson(id, step) {
   if (!id) return;
   for (const k in WALK) delete WALK[k];
   const s = lp(id);
   cur = { kind: "lesson", id, p: byId[id], from: null };
-  progress.current = id; saveProgress();
   const m = modOf[id];
   lessonBar(id);
   $("lessonTitle").textContent = LESSONS[id].title;
-  const est = isDoneL(id) ? "done" : "now";
-  $("lessonEarn").className = "earn" + (isDoneL(id) ? " done" : "");
-  $("lessonEarn").innerHTML = `<span class="stk ${est}">${stickerSvg(id, est, 18)}</span><span>${isDoneL(id) ? "earned" : "earning"}</span>`;
-  $("lessonEarn").hidden = false; $("lessonRail").hidden = false;
+  $("lessonRail").hidden = false;
   let nid = nextFor(id), before = undoneBefore(id);
   const pk = packOf(id), inMod = !!trackOf[id];
   // Each track module stands on its own: only the earlier lessons in the same module count.
@@ -2311,9 +2592,12 @@ function openLesson(id, step) {
   // A pack lesson is optional and names its own prerequisites; only those count here.
   const needs = pk ? (pk.prerequisites || []).filter(x => LESSONS[x] && !isDoneL(x)) : [];
   const ahead = !pk && !isDoneL(id) && !started(id) && nid && nid !== id && before > 0;
+  // Record even a first visit to Learn. Check for a jump ahead before marking
+  // it opened, and save once with setStep below.
+  progress.current = id; s.opened = true;
   $("aheadNote").hidden = !ahead && !(needs.length && !isDoneL(id));
   if (!ahead && needs.length && !isDoneL(id)) $("aheadNote").innerHTML = `<b>Do ${needs.length === 1 ? "this one" : "these"} first</b><p>${needs.map(x => `<b>${lessonNo(x)} ${esc(LESSONS[x].title)}</b>`).join(", ")}: this lesson builds on ${needs.length === 1 ? "it" : "them"}.</p><div class="row"><button class="btn" data-open="${needs[0]}">Go there</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
-  if (ahead) $("aheadNote").innerHTML = `<b>This lesson builds on ${before} ${inMod ? "earlier in this module" : "you haven’t done yet"}</b><p>The next one in order is <b>${lessonNo(nid)} ${esc(LESSONS[nid].title)}</b>. You can stay here; the earlier lessons may make this one easier.</p><div class="row"><button class="btn" data-open="${nid}">Go to the next one</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
+  if (ahead) $("aheadNote").innerHTML = `<b>This lesson builds on ${before} ${inMod ? "earlier in this module" : "you haven’t done yet"}</b><p>Next in order is <b>${lessonNo(nid)} ${esc(LESSONS[nid].title)}</b>.</p><div class="row"><button class="btn" data-open="${nid}">Go to the next one</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
   $("stepper").hidden = false;
   if (!packOf(id)) loadProblem(cur.p);
   if (packOf(id) && packOf(id).status === "draft") $("lessonWhere").insertAdjacentText("beforeend", " · Draft");
@@ -2327,8 +2611,12 @@ function openLesson(id, step) {
 // Home, scrolled to that room, when the track is one the page has.
 function openHashLesson() {
   const raw = location.hash.slice(1);
-  if (/^track-\w+$/.test(raw) && TRACKS.some(tr => tr.key === raw)) {
-    goHome(); requestAnimationFrame(() => { const el = $(raw); if (el) el.scrollIntoView({ block: "start" }); });
+  if (raw === "tour-platform" && TRACKS.some(tr => tr.id === "platform")) {
+    goHome("platform"); openCityTour("t"); return;
+  }
+  const track = TRACKS.find(tr => tr.key === raw);
+  if (track) {
+    goHome("platform"); requestAnimationFrame(() => document.getElementById(track.key)?.scrollIntoView({ block: "start" }));
     return;
   }
   const id = /^\w+$/.test(raw) ? knownLesson(raw) : null;
@@ -2339,24 +2627,33 @@ function openPractice(pid, from) {
   cur = { kind: "practice", id: pid, p: byId[pid], from };
   $("lessonWhere").textContent = "Practice · Classic interview problems"; $("lessonWhere").title = "";
   $("lessonTitle").textContent = byId[pid].title;
-  $("lessonRail").hidden = true; $("lessonEarn").hidden = true; $("aheadNote").hidden = true;
+  delete $("lessonHead").dataset.arrival;
+  $("lessonCity").textContent = "";
+  $("lessonRail").hidden = true; $("aheadNote").hidden = true;
   $("stepper").hidden = true;
   loadProblem(cur.p);
   show("lesson");
   setStep(2);
 }
-function stepDone(i) {
-  if (!cur || cur.kind !== "lesson") return false;
-  const s = lp(cur.id), L = LESSONS[cur.id];
+function stepDone(i, id = cur && cur.kind === "lesson" && cur.id) {
+  if (!id) return false;
+  const s = lp(id), L = LESSONS[id];
   if (i === 0) return s.step > 0 || s.done;
-  if (i === 1) return s.checks ? checkDone(cur.id) : s.checked === L.check[2];
-  if (i === 2) return !!progress.solved[cur.id];
+  if (i === 1) return s.checks ? checkDone(id) : s.checked === L.check[2];
+  if (i === 2) return !!progress.solved[id];
   return s.done;
 }
 function setStep(i, keep) {  // keep: stay where you are on the page (answering a check), instead of going to the top
   const was = cur.step; cur.step = i;
+  // A native client can offer a separate, optional coach. No drafts cross this boundary.
+  const coach = $("openCoach");
+  if (coach && coach.hasAttribute("data-native")) {
+    coach.hidden = cur.kind !== "lesson";
+    coach.dataset.lesson = coach.hidden ? "" : cur.id;
+  }
   if (cur.kind === "lesson") { const s = lp(cur.id); if (!s.done) s.step = Math.max(s.step, i); saveProgress(); }
   const pk = cur.kind === "lesson" && packOf(cur.id), names = cur.kind === "lesson" ? stepNames(cur.id) : STEPS;
+  $("stepper").classList.toggle("entering", !keep && was !== i);
   $("stepper").innerHTML = names.map((name, k) => `<button class="stepbtn${stepDone(k) ? " done" : ""}" data-step="${k}"${k === i ? ' aria-current="step"' : ""}><i></i><span>${ic(STEP_ICON[k])}${name}</span></button>`).join("");
   $("paneBuild").hidden = i !== 2 || !!pk;
   if (i === 2 && !pk) { renderMine(); renderReal(); }
@@ -2373,7 +2670,7 @@ const solvedNow = () => !!(cur.p && progress.solved[cur.p.id]);
 function renderFoot() {
   const prev = $("prevBtn"), next = $("nextBtn"), mid = $("midBtn"), i = cur.step;
   if (cur.kind === "done") {  // stopping is the primary; a daily habit should end on purpose
-    mid.hidden = true; next.hidden = false; delete next.dataset.run;
+    mid.hidden = true; next.hidden = false; next.disabled = false; next.removeAttribute("aria-disabled"); delete next.dataset.run;
     prev.hidden = !cur.after; prev.className = "btn quiet"; prev.innerHTML = "Keep going";
     next.className = "btn primary"; next.innerHTML = `<span>${cur.after ? "Done for today" : "Back to the path"}</span>` + ic("check");
     return;
@@ -2383,6 +2680,7 @@ function renderFoot() {
   mid.hidden = true; next.hidden = false; delete next.dataset.run;
   let label, icon = "arrowr", quiet = false;
   if (building() && flowing() && !qfFinished()) {
+    next.hidden = cur.kind === "lesson" && !showPracticeSkip(QF);
     label = cur.kind === "lesson" ? "Skip to Explain" : (cur.from ? "Back to lesson" : "Done"); quiet = true;
   } else if (building() && flowing()) {
     mid.hidden = false; mid.textContent = "Practise again"; mid.dataset.act = "repractice";
@@ -2394,7 +2692,13 @@ function renderFoot() {
     mid.hidden = false; mid.textContent = "Run again"; mid.dataset.act = "run";
     label = cur.kind === "lesson" ? "Next: Explain" : (cur.from ? "Back to lesson" : "Done");
   } else if (i === 0) label = "Next: Check";
-  else if (i === 1) { if (!checkDone(cur.id)) { label = "Skip to " + stepNames(cur.id)[2]; quiet = true; } else label = "Next: " + stepNames(cur.id)[2]; }
+  else if (i === 1) {
+    if (checkDone(cur.id)) label = "Next: " + stepNames(cur.id)[2];
+    else {
+      label = "Skip to " + stepNames(cur.id)[2]; quiet = true;
+      next.hidden = !showCheckSkip(checkState(cur.id));
+    }
+  }
   else if (i === 2) label = "Next: Explain";
   else { const o = orderFor(cur.id); label = o.indexOf(cur.id) < o.length - 1 ? "Finish lesson" : trackOf[cur.id] ? "Finish the track" : "Finish the path"; icon = "check"; }
   next.innerHTML = icon === "play" || icon === "bulb" ? ic(icon) + `<span>${label}</span>` : `<span>${label}</span>` + ic(icon);
@@ -2404,7 +2708,7 @@ function renderFoot() {
   next.classList.toggle("soft", waiting); next.setAttribute("aria-disabled", String(waiting));
 }
 function goPrev() {
-  if (cur.kind === "done") { if (cur.after) openLesson(cur.after, 0); return; }
+  if (cur.kind === "done") { if (cur.after) openLesson(cur.after); return; }
   if (cur.kind === "practice") { if (cur.from) openLesson(cur.from, 3); else goHome(); return; }
   if (cur.step === 0) goHome(); else setStep(cur.step - 1);
 }
@@ -2418,7 +2722,8 @@ function goNext() {
   if (!canFinish()) { const box = $("sayIn"); box.focus(); box.scrollIntoView({ block: "center", behavior: motionOn() ? "smooth" : "auto" }); $("sayNote").textContent = "Write one sentence here to finish: what you did and why."; $("sayNote").classList.add("nudge"); return; }
   progress.lastKind = trackOf[cur.id] ? "platform" : "ai";
   const s = lp(cur.id), id = cur.id, fresh = !s.done; s.done = true; s.step = 3; markDay(); finishMarks(id);
-  const o = orderFor(id), after = o[o.indexOf(id) + 1];
+  const o = orderFor(id);
+  const after = progress.focus === "both" ? todayLesson() : o[o.indexOf(id) + 1];
   progress.current = after || null;
   saveProgress();
   showDone(id, after || null, fresh);
@@ -2445,7 +2750,7 @@ function showDone(id, after, fresh) {
   const ids = ph.modules.flatMap(mid => MOD[mid].lessons), doneN = ids.filter(isDoneL).length;
   const inPh = (trackOf[id] ? "the " : "") + ph.name;  // "in the Platform track", "in Frame"
   const days = new Set(progress.days), weekN = weekDays().filter(k => days.has(k)).length;
-  const head = doneN === ids.length ? `${ph.name} is finished.` : "Lesson done.";  // short: it is set in the brush face
+  const head = doneN === ids.length ? `${ph.name} is finished.` : "Lesson done.";
   const left = ids.length - doneN, res = resultOf(id);
   const sub = (doneN === ids.length ? "" : `That’s ${doneN} of ${ids.length} in ${inPh}. `) + `${weekN === 1 ? "Your first day" : weekN + " days"} this week.` + (left === 1 ? ` One more and ${ph.name} is finished.` : "");
   const sol = progress.solved[p.id], [, , ans] = L.check, fc = (s.first || {}).check;  // the first pick, not the last
@@ -2459,17 +2764,17 @@ function showDone(id, after, fresh) {
         : item(false, `Skipped <b>${esc(p.title)}</b>.<button class="linkbtn" data-build="${id}">Try it now</button>`),
     item(true, `Learned the pattern: <b>${esc(L.angle[0])}</b>.`),
   ].join("");
+  const city = trackOf[id] ? "t" : PHASES.indexOf(ph);
   const next = after ? `<section class="next"><span class="eyebrow">Next time · about 20 min</span><h2>${esc(LESSONS[after].title)}</h2><span class="meta">${esc(phaseOf[modOf[after].id].name)}, ${esc(modOf[after].title)}.</span></section>`
-    : `<section class="next"><span class="eyebrow">Path complete</span><h2>That was the last lesson.</h2></section>`;
+    : "";
   $("done").innerHTML = `<div class="donehead"><span class="donecheck">${ic("check")}</span><h1>${head}</h1><p>${sub}</p></div>
     ${promo}
     ${res ? resultHtml(res) : ""}
+    ${next}
     ${boardDoneLine(id)}
-    <section class="newstk"><span class="eyebrow">New sticker · ${doneN} of ${ids.length} in ${esc(inPh)}</span><span class="stk done">${stickerSvg(id, "done", 24)}</span><h2>${esc(L.title)}</h2><p>${esc(modOf[id].title)}, in the ${esc(ph.name)}${trackOf[id] ? "" : " phase"}. Every sticker in ${esc(ph.name)} has this shape.</p></section>
-    <section class="card hdone">${hzFigure(trackOf[id] ? 2 : Math.max(0, PHASES.indexOf(ph)), doneN / ids.length)}<div><span class="eyebrow">${esc(ph.name)}</span><p>${doneN === ids.length ? "The spirit is gone." : "The spirit on the hill is a little weaker."}</p></div></section>
+    <section class="newstk"><div class="panorama" aria-hidden="true" data-city="${doneN === ids.length ? "dawn" : city}"></div><span class="eyebrow">${PLACES[city]} · New sticker · ${doneN} of ${ids.length} in ${esc(inPh)}</span><span class="stk done">${stickerSvg(id, "done", 24)}</span><h2>${esc(L.title)}</h2><p>${esc(modOf[id].title)}, in the ${esc(ph.name)}${trackOf[id] ? "" : " phase"}. Every sticker in ${esc(ph.name)} has this shape.</p><p>${doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson."}</p></section>
     <section class="card"><span class="eyebrow">In this lesson</span><ul class="recap">${recap}</ul></section>
-    <div class="keyidea">${ic("quote")}<div>${(s.said || "").trim() ? `<b>You said</b><p>${esc(s.said.trim())}</p><b class="ours">Ours</b>` : "<b>Say it like this</b>"}<p>${md(L.angle[2])}</p></div></div>
-    ${next}`;
+    <div class="keyidea">${ic("quote")}<div>${(s.said || "").trim() ? `<b>You said</b><p>${esc(s.said.trim())}</p><b class="ours">Ours</b>` : "<b>Say it like this</b>"}<p>${md(L.angle[2])}</p></div></div>`;
   renderTop(); show("done"); renderFoot();
   if (res) prepareResult(res);
   if (fresh) boardSave();
@@ -2490,6 +2795,25 @@ function toast(msg, ms) { const t = $("toast"); t.textContent = msg; t.hidden = 
 /*INCLUDE page/walkthrough.js*/
 /*INCLUDE page/cards.js*/
 /*INCLUDE page/horizon.js*/
+
+// One portrait per reply. Once a learner asks for a clue, keep their last
+// verdict with it and switch to the clue portrait, even on another wrong try.
+function lessonCoach(mood, html, clue = "") {
+  if (!html && !clue) return "";
+  if (clue) {
+    mood = "clue";
+    const tip = `<p class="clzclue">${ic("bulb")}<span>${md(clue)}</span></p>`;
+    html = html ? `<div class="withclue">${html}${tip}</div>` : tip;
+  }
+  return `<div class="hcoach"><span class="portrait ${mood}" aria-hidden="true"></span>${html}</div>`;
+}
+// Long lists of definitions have a lead-in and three or more sentences
+// starting with bold terms. Keep inline markup and the original reading order.
+function learnParagraph(html) {
+  const [lead, ...terms] = html.split(/\. (?=<b>[^<]+<\/b> )/);
+  if (terms.length < 3) return `<p>${html}</p>`;
+  return `<p>${lead}.</p><ul class="terms" role="list"><li>${terms.join(".</li><li>")}</li></ul>`;
+}
 function learnPane() {
   const L = LESSONS[cur.id];
   if (L.pack) return packLearnPane(L, L.pack);
@@ -2498,7 +2822,7 @@ function learnPane() {
   closeTrust(); closeCb();
   const fig = L.diagram ? diagramHtml(L.diagram) : "", at = L.diagram ? L.diagram.after : -1;  // the picture follows paragraph `after`
   return `${withTrust(cur.id, first, h => `<p class="intro">${h}</p>`)}${at === 0 ? fig : ""}
-    ${rest.map((p, i) => `<div class="prose">${withTrust(cur.id, p, h => `<p>${h}</p>`)}</div>${at === i + 1 ? fig : ""}`).join("")}
+    ${rest.map((p, i) => `<div class="prose">${withTrust(cur.id, p, learnParagraph)}</div>${at === i + 1 ? fig : ""}`).join("")}
     ${L.walk ? walkHtml(L.walk) : ""}
     <figure class="ex"><figcaption>${esc(cap)}</figcaption><pre class="code">${esc(code)}</pre></figure>
     ${L.stack ? `<section class="stack"><h3>In your stack</h3><span class="meta">${esc(L.stack[0])}</span><pre class="code">${esc(L.stack[1])}</pre></section>` : ""}
@@ -2532,9 +2856,21 @@ function checkOrder(id, n) {
   return order;
 }
 // The Check step's questions: the lesson's own, then any more. One at a time, like Practice: a wrong
-// pick is crossed out and you try again; help is a clue first (when the question has one), then
+// pick is crossed out and you try again; help is a clue first, then
 // the answer. lp(id).checked keeps question 1's first pick: what the dashboard and the tutor read.
 const checkQs = id => [LESSONS[id].check, ...(LESSONS[id].more || [])];
+// Older questions have no written clue. Rule out one distractor, using the
+// letters visible on this screen. Always leave two choices for the learner.
+function checkClue(question, order, tried) {
+  const [q, , answer, , clue] = question;
+  if (clue) return clue;
+  if (!tried.length && order.length >= 3) {
+    const wrong = checkOrder(q, order.length).find(k => k !== answer);
+    const letter = "ABCDEF"[order.indexOf(wrong)];
+    return `You can rule out ${letter}. Which detail in the question helps you choose between the others?`;
+  }
+  return "Compare what each choice assumes. Which of those things does the question actually tell you?";
+}
 function checkState(id) {
   const s = lp(id);
   if (!s.checks) {  // progress from before: question 1 was answered (right, or not) and nothing else
@@ -2544,24 +2880,29 @@ function checkState(id) {
   return s.checks;
 }
 const checkDone = id => { const n = checkQs(id).length, st = lp(id).checks; return !!st && Array.from({ length: n }, (_, i) => !!st.solved[i]).every(Boolean); };
+// Keep the first choice focused on trying or asking for a clue. The stepper
+// always allows a jump, including for someone deliberately skipping Check.
+function showCheckSkip(st) {
+  return st.solved.some(Boolean) || st.help.some(Boolean) || st.tried.some(picks => picks?.length);
+}
 function checkPane() {
   const id = cur.id, qs = checkQs(id), n = qs.length, st = checkState(id), i = Math.min(st.at, n - 1);
-  const [q, opts, ans, why, clue] = qs[i], solved = !!st.solved[i], tried = st.tried[i] || [], help = st.help[i] || 0;
+  const [q, opts, ans, why] = qs[i], solved = !!st.solved[i], tried = st.tried[i] || [], help = st.help[i] || 0;
   const order = checkOrder(i ? id + ":" + i : id, opts.length), letter = k => "ABCDEF"[order.indexOf(k)];
+  const clue = checkClue(qs[i], order, tried);
   const buttons = order.map(k => {
     const off = solved || tried.includes(k);
     const cls = "opt" + (solved && k === ans ? " right" : tried.includes(k) ? " wrong" : "");
     return `<button class="${cls}" data-opt="${k}"${off ? " disabled" : ""}><span class="k">${letter(k)}</span><span>${md(opts[k])}</span></button>`;
   }).join("");
-  const verdict = solved ? hzCoach(help === 2 ? "answer" : "right", `<div class="verdict ok">${ic("check")}<div><b>${help === 2 ? `The answer is ${letter(ans)}.` : "Right."}</b> ${md(why)}</div></div>`)
-    : tried.length ? hzCoach("wrong", `<div class="verdict no">${ic("x")}<div><b>Not quite.</b> Try another one${help || !clue ? "" : ", or ask for a clue"}.</div></div>`) : "";
-  const helpHtml = solved ? "" : help === 0 && clue ? `<button class="linkbtn" data-chk-help>Give me a clue</button>`
-    : help === 0 ? `<button class="linkbtn" data-chk-help>Tell me the answer</button>`
-    : hzCoach("clue", `<p class="clzclue">${ic("bulb")}<span>${md(clue)}</span></p>`) + `<button class="linkbtn" data-chk-help>Tell me the answer</button>`;
+  const verdict = solved ? lessonCoach(help === 2 ? "answer" : "right", `<div class="verdict ok">${ic("check")}<div><b>${help === 2 ? `The answer is ${letter(ans)}.` : "Right."}</b> ${md(why)}</div></div>`)
+    : lessonCoach("wrong", tried.length ? `<div class="verdict no">${ic("x")}<div><b>Not quite.</b> Try another one${help ? "" : ", or ask for a clue"}.</div></div>` : "", help ? clue : "");
+  const helpHtml = solved ? "" : help === 0 ? `<button class="linkbtn" data-chk-help>Give me a clue</button>`
+    : `<button class="linkbtn" data-chk-help>Tell me the answer</button>`;
   const head = n > 1 ? `<div class="shead chkhead"><span class="scount">Question ${i + 1} of ${n}</span><span class="qf-dots" aria-hidden="true">${qs.map((_, j) => `<i class="${st.solved[j] ? "d" : j === i ? "n" : ""}"></i>`).join("")}</span></div>` : "";
   const next = solved && i < n - 1 ? `<button class="btn primary chknext" data-chk-next>Next question${ic("arrowr")}</button>` : "";
   const again = checkDone(id) ? `<button class="linkbtn" data-retry>Try the check again</button>` : "";
-  return `${head}<p class="q">${md(q)}</p><div class="opts">${buttons}</div><div aria-live="polite">${verdict}</div><div class="clzhelp">${helpHtml}${next}</div>${again}${solved ? askPanel() : ""}`;  // asking "why not B?" before it's solved would give the answer away
+  return `${head}<p class="q">${md(q)}</p><div class="opts">${buttons}</div>${verdict}<div class="clzhelp">${helpHtml}${next}</div>${again}${solved ? askPanel() : ""}`;  // asking "why not B?" before it's solved would give the answer away
 }
 // A question's mark, once it's right: on your own, with a clue or another go, or the answer shown.
 function checkSolve(id, i, how) {
@@ -2577,15 +2918,20 @@ function checkPick(k) {
   if (k === ans) checkSolve(id, i, (st.tried[i] || []).length || st.help[i] ? "knot" : "sign");
   else (st.tried[i] = st.tried[i] || []).push(k);
   saveProgress(); setStep(1, true);
-  const verdict = $("paneText").querySelector(".verdict");
-  if (verdict) verdict.scrollIntoView({ block: "nearest", behavior: motionOn() ? "smooth" : "auto" });
+  revealFeedback($("paneText"));
   if (k === ans) fxOn($("paneText").querySelector(".opt.right"), "seal", FX.seal());
 }
 function checkHelp() {
-  const id = cur.id, st = checkState(id), i = st.at, clue = checkQs(id)[i][4];
-  st.help[i] = Math.max(st.help[i] || 0, clue ? 0 : 1) + 1;
+  const id = cur.id, st = checkState(id), i = st.at;
+  st.help[i] = (st.help[i] || 0) + 1;
   if (st.help[i] >= 2) { st.help[i] = 2; checkSolve(id, i, "curtain"); askGaveUp(); }
   saveProgress(); setStep(1, true);
+  revealFeedback($("paneText"));
+}
+// Keep a newly revealed clue or verdict above the fixed navigation bar.
+function revealFeedback(pane) {
+  const reply = pane.querySelector(".qf-probs, .hcoach");
+  if (reply) reply.scrollIntoView({ block: "nearest", behavior: motionOn() ? "smooth" : "auto" });
 }
 function checkNext() {
   const st = checkState(cur.id); st.at = Math.min(st.at + 1, checkQs(cur.id).length - 1);
@@ -2597,7 +2943,7 @@ const words = t => (t || "").trim().split(/\s+/).filter(Boolean).length;
 // The lesson's own sentence with two or three gaps: pick the word for each gap, one at a time.
 // Help is a clue first, then the answer. Writing it your own way is an optional extra.
 const gapsOf = id => (LESSONS[id].angle[4] || []).filter(x => typeof x !== "string");
-const clozeDone = id => { const g = gapsOf(id); return g.length > 0 && (lp(id).filled || 0) >= g.length; };
+const clozeDone = id => { const g = gapsOf(id); return g.length > 0 && savedCount(lp(id).filled, g.length) === g.length; };
 const CLZ = { id: null, help: 0, wrong: [], note: "" };  // this gap only: help 1 = clue shown, 2 = answer shown
 const canFinish = () => lp(cur.id).done || clozeDone(cur.id) || words(lp(cur.id).said) >= SAY_WORDS;
 function clozeChips(id, k, g) {  // the three words in a fixed order per gap, so a reload doesn't reshuffle them
@@ -2605,7 +2951,7 @@ function clozeChips(id, k, g) {  // the three words in a fixed order per gap, so
   return all.map((w, i) => ({ w, i, r: (h >> (i * 3)) % 7 + i / 10 })).sort((a, b) => a.r - b.r).map(x => x.w);
 }
 function clozeHtml(id) {
-  const pieces = LESSONS[id].angle[4], gaps = gapsOf(id), n = lp(id).filled || 0, done = n >= gaps.length;
+  const pieces = LESSONS[id].angle[4], gaps = gapsOf(id), n = savedCount(lp(id).filled, gaps.length), done = n >= gaps.length;
   if (CLZ.id !== id + n) { CLZ.id = id + n; CLZ.help = 0; CLZ.wrong = []; CLZ.note = ""; }
   let k = -1;
   const line = pieces.map(x => {
@@ -2620,7 +2966,7 @@ function clozeHtml(id) {
     return `<button class="clzchip${off ? " no" : ""}${right ? " shown" : ""}" data-clz="${esc(w)}"${off ? ' aria-disabled="true"' : ""}>${esc(w)}</button>`;
   }).join("");
   const help = CLZ.help === 0 ? `<button class="linkbtn" data-clz-help>Give me a clue</button>`
-    : hzCoach(CLZ.help === 2 ? "answer" : "clue", `<p class="clzclue">${ic("bulb")}<span>${esc(g.clue)}</span></p>`) + `${CLZ.help === 1 ? `<button class="linkbtn" data-clz-help>Tell me the answer</button>` : ""}`;
+    : lessonCoach(CLZ.help === 2 ? "answer" : "clue", `<p class="clzclue">${ic("bulb")}<span>${esc(g.clue)}</span></p>`) + `${CLZ.help === 1 ? `<button class="linkbtn" data-clz-help>Tell me the answer</button>` : ""}`;
   return `<section class="card cloze"><b>Finish the sentence</b><span class="meta">Gap ${n + 1} of ${gaps.length}: tap the word that fits. This is how you'd explain it at work.</span>
     <p class="clz">${line}</p>
     <div class="clzchips" role="group" aria-label="Words for gap ${n + 1}">${chips}</div>
@@ -2628,12 +2974,13 @@ function clozeHtml(id) {
     <div class="clzhelp">${help}</div></section>`;
 }
 function clozePick(w) {
-  const id = cur.id, s = lp(id), g = gapsOf(id)[s.filled || 0]; if (!g || CLZ.wrong.includes(w)) return;
+  const id = cur.id, s = lp(id), gaps = gapsOf(id), n = savedCount(s.filled, gaps.length), g = gaps[n];
+  if (!g || CLZ.wrong.includes(w)) return;
   const ex = s.explain || (s.explain = { wrong: 0, clues: 0, answers: 0, done: false });
   if (!CLZ.wrong.length && !CLZ.help) askNextTry(w === g.answer);
   if (w !== g.answer) { ex.wrong++; saveProgress(); CLZ.wrong.push(w); CLZ.note = `Not "${w}". Try another one${CLZ.help ? "" : ", or ask for a clue"}.`; clozeRender(); return; }
   firstGap(id, CLZ.help === 2 ? "curtain" : CLZ.help || CLZ.wrong.length ? "knot" : "sign");
-  s.filled = (s.filled || 0) + 1; if (clozeDone(id)) ex.done = true; saveProgress();
+  s.filled = n + 1; if (clozeDone(id)) ex.done = true; saveProgress();
   clozeRender();
   const box = $("paneText").querySelector(".cloze");
   if (clozeDone(id)) fxOn(box, "seal", FX.seal()); else fxScreen("spark", FX.spark, box.querySelector(".gap.filled:last-of-type"));
@@ -3052,8 +3399,8 @@ function colourCode() {
     if (pre.dataset.hl === String(t.length)) return;
     pre.innerHTML = looksInfra(t) ? hlInfra(t) : hlPython(t); pre.classList.add("syn"); pre.dataset.hl = String(t.length);
     // columns lined up with spaces, and YAML or Terraform (where indenting is meaning), lose it when
-    // wrapped: those boxes scroll sideways instead. Practice evidence (.qf-ev) always wraps: it is read, not copied.
-    pre.classList.toggle("aligned", !pre.closest(".qf-ev") && (t.split("\n").filter(l => /\S {2,}\S/.test(l)).length >= 2 || looksInfra(t) || looksYaml(t)));
+    // wrapped. Keep indentation intact in practice evidence too. Natural-language prompts still wrap.
+    pre.classList.toggle("aligned", !pre.matches(".qf-prompt") && (t.split("\n").filter(l => /\S {2,}\S/.test(l)).length >= 2 || looksInfra(t) || looksYaml(t)));
   });
   document.querySelectorAll(".dtwrap, pre.code.aligned").forEach(w => w.classList.toggle("more", w.scrollWidth > w.clientWidth + 2 && w.scrollLeft + w.clientWidth < w.scrollWidth - 4));
 }
@@ -3106,7 +3453,7 @@ ed.addEventListener("focus", () => { if (coarse.matches) document.body.classList
 ed.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== ed) document.body.classList.remove("editing"); }, 150));
 
 // ---------- events ----------
-$("homeBtn").onclick = goHome;
+$("homeBtn").onclick = () => goHome();
 $("backPath").onclick = () => { if (cur && cur.kind === "practice" && cur.from) openLesson(cur.from, 3); else goHome(); };
 $("prevBtn").onclick = goPrev;
 $("nextBtn").onclick = goNext;
@@ -3157,10 +3504,21 @@ document.addEventListener("click", async e => {
   const wd = t.closest("[data-word]"); if (wd) { wordOpen = wordOpen === wd.dataset.word ? null : wd.dataset.word; renderSearch(); return; }
   if (t.closest("[data-study-open]")) { openPocket(); return; }
   const rs = t.closest("[data-review-start]"); if (rs) { startReview(null, rs); return; }
-  const trk = t.closest("[data-track-go]"); if (trk) { goHome(); requestAnimationFrame(() => { const el = $("track-" + trk.dataset.trackGo); if (el) el.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" }); }); return; }
-  const pg = t.closest("[data-phase-go]"); if (pg) { const i = +pg.dataset.phaseGo, nid = nextLesson(); goHome(); viewPh = i === (nid ? phaseIdx(nid) : PHASES.length - 1) ? null : i; renderHome(); const b = document.querySelector(".pathhead"); if (b) b.scrollIntoView({ block: "start" }); return; }
+  const trk = t.closest("[data-track-go]"); if (trk) { goHome("platform"); requestAnimationFrame(() => { const el = $("track-" + trk.dataset.trackGo); if (el) el.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" }); }); return; }
+  const pg = t.closest("[data-phase-go]"); if (pg) { const i = +pg.dataset.phaseGo, nid = nextLesson(); goHome("ai"); viewPh = i === (nid ? phaseIdx(nid) : PHASES.length - 1) ? null : i; renderHome(); const b = document.querySelector(".map-head"); if (b) b.scrollIntoView({ block: "start" }); return; }
   const sn = t.closest("[data-snote]"); if (sn) { closeSearch(); openPocket(sn.dataset.snote); return; }
-  if (t.closest("[data-deck]")) store.set("drill-deck-seen", "1");  // the link still opens the deck; "Start here" goes once it has been opened
+  const mapButton = t.closest("[data-map]");
+  if (mapButton) {
+    mapView = mapButton.dataset.map;
+    renderHome();
+    document.querySelector(".map-switch [aria-pressed=true]")?.focus({ preventScroll: true });
+    return;
+  }
+  const art = t.closest("[data-drawing]");
+  if (art) {
+    art.setAttribute("aria-pressed", String(art.getAttribute("aria-pressed") !== "true"));
+    return;
+  }
   const film = t.closest("[data-film]");  // the link still opens the film; the button calms now, so it is calm when you come back
   if (film) { film.classList.remove("new"); if (!filmsSeen().includes(film.dataset.film)) store.set("drill-films-seen", JSON.stringify([...filmsSeen(), film.dataset.film])); }
   const hz = t.closest("[data-strike]"); if (hz) { horizonStrike(hz, e); return; }
@@ -3197,13 +3555,22 @@ document.addEventListener("click", async e => {
   const gv = t.closest("[data-gview]"); if (gv) { gotchaView = gv.dataset.gview; renderGotcha(); return; }
   if (t.closest("[data-gotcha-retry]")) { delete progress.gotchas[cur.id]; saveProgress(); renderGotcha(); return; }
   if (t.closest("[data-gotcha-save]")) { saveGotcha(); return; }
-  const fp = t.closest("[data-focus-pick]"); if (fp) { setFocus(fp.dataset.focusPick); return; }
+  const pathEdit = t.closest("[data-change-path]");
+  if (pathEdit) { changePath(pathEdit); return; }
+  const fp = t.closest("[data-focus-pick]");
+  if (fp) {
+    const picking = fp.classList.contains("fcard");
+    if ($("pathPicker").open) $("pathPicker").close();
+    setFocus(fp.dataset.focusPick);
+    if (picking) { window.scrollTo(0, 0); $("home").querySelector(".next .primary")?.focus({ preventScroll: true }); }
+    return;
+  }
   const cz = t.closest("[data-clz]"); if (cz) { clozePick(cz.dataset.clz); return; }
   if (t.closest("[data-clz-help]")) {
     CLZ.help = Math.min(2, CLZ.help + 1); CLZ.note = "";
     const ex = lp(cur.id).explain || (lp(cur.id).explain = { wrong: 0, clues: 0, answers: 0, done: false });
     if (CLZ.help === 1) ex.clues++; else { ex.answers++; askGaveUp(); }
-    saveProgress(); clozeRender(); return;
+    saveProgress(); clozeRender(); revealFeedback($("paneText")); return;
   }
   const op = t.closest("[data-opt]"); if (op && !op.disabled) { checkPick(+op.dataset.opt); return; }
   if (t.closest("[data-chk-help]")) { checkHelp(); return; }
@@ -3240,6 +3607,7 @@ $("items").addEventListener("change", e => { const id = e.target.dataset.note; i
 $("items").addEventListener("submit", e => { e.preventDefault(); const f = e.target.closest("[data-ask]"); if (!f) return; const input = f.querySelector("input"), q = input.value; input.value = ""; input.blur(); askItem(f.dataset.ask, q); });
 $("items").addEventListener("focusout", () => setTimeout(() => { if (renderPending) renderStudy(); }, 0));
 document.addEventListener("keydown", e => {
+  if (e.target.closest("dialog[open]")) return;
   // "/" opens search from anywhere except while typing
   if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); openSearch(); return; }
   if (e.key !== "Escape") return;
@@ -3292,8 +3660,13 @@ goHome();
   sample = s; sampleOff = !sample; document.body.classList.toggle("no-ai", !sample); updateHintBtn(); renderStudy();
   aiOff = !!(backend.local && !s); aiOffApp = !!backend.app; feedbackTo = backend.feedback || null; servedTo = backend.served || null; if (aiOff && !cur) renderHome();
   if (backend.team) { teamOn = true; $("teamNote").textContent = TEAM_LINE; $("teamSetting").hidden = false; if (!cur) renderHome(); }
-  if (backend.deck) { deckOn = true; if (!cur) renderHome(); }
   if (backend.decks && backend.decks.length) { moreDecks = backend.decks; if (!cur) renderHome(); }
+  if (backend.deck) {
+    deckOn = true; $("deckNav").hidden = false;
+    if (!cur) renderHome();
+    // A direct return from a ticket can open the tour before the server has replied.
+    $("cityTour").dispatchEvent(new Event("deckready"));
+  }
   if (db && user) {
     try {
       const id = await user.id();

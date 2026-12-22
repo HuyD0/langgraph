@@ -3055,7 +3055,15 @@ const ddDir = join(here, LAYOUT.ddDir);
 const hasDD = existsSync(join(ddDir, "horizon.js")) && existsSync(join(ddDir, "horizon.css"));
 if (!hasDD && LAYOUT.needDD) fatal(`${posix(relative(here, ddDir))}/horizon.js and horizon.css are missing: the guide is drawn with them`);
 const DD_NAMES = ["hzSorcerer", "hzFace", "hzDriftStack", "hzSpirit"];
-const ddWrapped = hasDD ? "(function(){var store={get:function(){return null},set:function(){}},fxMove=function(){};\n" + rawRead(join(ddDir, "horizon.js")) + "\nreturn {" + DD_NAMES.map((n) => n + ":" + n).join(",") + "};})()" : "";
+// The course also has banner interactions and saved state. The standalone
+// deck needs only the self-contained drawing functions and their constants.
+function guideSource() {
+  const source = rawRead(join(ddDir, "horizon.js"));
+  const sections = [...source.matchAll(/^\/\/ BEGIN deck drawing\r?\n([\s\S]*?)^\/\/ END deck drawing\r?$/gm)];
+  if (!sections.length) fatal("horizon.js is missing its deck drawing sections");
+  return sections.map(match => match[1]).join("\n");
+}
+const ddWrapped = hasDD ? "(function(){\n" + guideSource() + "\nreturn {" + DD_NAMES.map((n) => n + ":" + n).join(",") + "};})()" : "";
 if (hasDD) {
   let got = null, why = "";
   try {

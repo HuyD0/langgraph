@@ -6,7 +6,7 @@ change, and the house rules. Claude Code, Codex, Cursor, Copilot and Gemini all 
 
 ## What this is
 
-Daily Drill is a learning path for AI engineering on Databricks: about 190 short lessons, each going
+Daily Drill is a learning path for AI engineering on Databricks: over 250 short lessons, each going
 **Learn → Check → Build → Explain**. The learner is **new to coding**. Everything they see uses
 plain words and no maths notation (no Big-O).
 
@@ -39,11 +39,13 @@ src/drill/content/modules/*.py  ──build.py──▶  one page: dist/daily-dr
 
 ```bash
 uv sync                                  # install
-make check                               # build the page + run the fast tests: run before every commit
+make ui                                  # fast page, navigation, progress and offline bundle checks
+make design                              # local visual comparison before refreshing the gallery
+make check                               # build + fast tests without notebooks or MLflow integrations
                                          #   (no make? uv run drill dev check; `make check` does the same)
 make help                                # every shortcut; each is one `uv run drill ...` line, so it works on Windows too
 uv run drill build-page                  # page only -> dist/daily-drill.html
-uv run pytest -q -m "not slow"           # fast tests (the full suite also runs notebooks)
+uv run pytest -q -m "not slow and not mlflow"           # fast tests (the full suite also runs notebooks)
 uv run drill tutor map                   # write docs/tutor/CURRICULUM_MAP.md (generated, git-ignored) for the tutor project
 uv run python scripts/contrast.py        # colour contrast in every look, after colour changes
 node scripts/screenshots.mjs URL         # retake docs/screens/ from a running server (Chrome, no installs)
@@ -58,7 +60,7 @@ DRILL_PORT=8788 DRILL_DATABASE_URL=sqlite:///.drill/preview.db uv run drill-serv
 
 The server **caches the page when it starts**: restart it after every `build-page`.
 
-CI (`.github/workflows/`) runs on every pull request: `tests.yml` runs the **full** suite
+CI (`.github/workflows/`) runs on every pull request: `test.yml` runs the **full** suite
 (`uv run pytest -q`, including the slow notebook tests that `make check` skips) with no cloud
 credentials, and checks every `notebooks/m*.ipynb` still has its unsolved exercises; `codeql.yml`
 scans the Python and the JavaScript. `deck-image.yml` runs only when the deck's page, its wrapper
@@ -96,7 +98,14 @@ scanning and push protection are on.
 - A game layer or new UI keeps the lesson's own order, wording and scaffold, and never makes it
   harder.
 
-**For the design** (details in [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md))
+**For the design** (read [the art direction and reference screens](docs/DESIGN_SYSTEM.md#daily-drill-art-direction) before a visible change)
+- Keep the supernatural Japanese anime world, the six city and spirit pairings, and the platform
+  deck in Akihabara. Preserve the phase shapes and live text. Only unavailable lessons look unavailable.
+- Design desktop first and give phones their own interaction model. Keep the daily action beside
+  the map on desktop, and the Map shortcut and horizontal scene swipe on phones.
+- Run `make design` before regenerating screenshots. Inspect flagged pairs in
+  `.drill/design-review/index.html`. Resolve unintended changes before refreshing the gallery.
+  Keep visual checks local and separate from the fast suite.
 - Every colour is a token in `tokens.css`; colour means one thing (blue = what's next,
   violet = the AI path, teal = the platform track, green/red/amber = pass/fail/hint).
 - One primary button per screen; tap targets at least 44px. Motion plays for everyone (no Motion

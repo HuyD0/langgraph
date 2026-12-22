@@ -8,13 +8,17 @@ draws it, and how to change it safely. Use it to find your way around before you
 How the code is organised: [../FRONTEND.md](../FRONTEND.md). Tokens, rules and components:
 [../DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md).
 
+The [journey review](../UX_REVIEW.md) explains the changes. The screenshot script checks
+that each screen fits the requested width before saving it.
+
 ## Retake the pictures
 
-After any change you can see, retake them and look at the difference in the PR:
+Use `make design` first to compare the work with the current gallery in
+`.drill/design-review/index.html`. After reviewing the changes, retake the gallery:
 
 ```bash
 uv run drill build-page
-DRILL_PORT=8791 DRILL_DATABASE_URL=sqlite:///.drill/screens.db uv run drill-server   # fresh database, leave it running
+DRILL_TRACING=0 DRILL_RETRIEVAL=off DRILL_PORT=8791 DRILL_DATABASE_URL=sqlite:///.drill/screens.db uv run drill-server   # fresh database, leave it running
 node scripts/screenshots.mjs http://127.0.0.1:8791
 ```
 
@@ -30,27 +34,53 @@ add a screen, add a line to `SHOTS` in `scripts/screenshots.mjs` and a section h
 |---|---|
 | ![Home on a phone in Dusk](home-phone-dusk.webp) | ![Home on a phone in Light](home-phone-light.webp) |
 
-![Home on a desktop in Dusk](home-desktop-dusk.webp)
+| Desktop, Dusk | Desktop, Light |
+|---|---|
+| ![Home on a desktop in Dusk](home-desktop-dusk.webp) | ![Home on a desktop in Light](home-desktop-light.webp) |
 
-**What the learner sees.** The greeting, one card with the next lesson and one primary button,
-then the path: six phase tabs on a violet strip, joined to the phase's room below. A first visit
-shows "How it works" instead of the next lesson, and under it a poster, **Watch the whole path** (the
-overview film, `the-watch.html`; not when the learner chose The platform).
+| After choosing Both | Returning at Check on a phone |
+|---|---|
+| ![First lesson preview](first-lesson-phone-dusk.webp) | ![Returning in Dusk](resume-phone-dusk.webp) |
 
-**What draws it.** `renderHome()` in the `home: the learning path` section; the tabs are
-`railHtml(null, viewing)`; the card is `.next`. Colours: `--accent` for the button, `--path*` for the
-strip.
+![Switch daily paths and see which is selected](switch-path-phone-light.webp)
+
+![Resume a lesson at Check on desktop in Light](resume-desktop-light.webp)
+
+**What the learner sees.** Pick AI engineering, the platform or both. The next card names the
+lesson, its four steps and the time to allow. One button starts the lesson. On later visits the
+button names the saved step. Selecting the path above the title opens the same three choices,
+with a check on the current one. The skyline changes to dawn when the day's lesson is finished.
+On desktop the lesson sits beside **Browse lessons**. Switching the map leaves the daily
+choice alone. A first visit shows a preview until the learner chooses a path. Where available,
+the Platform deck stays in the desktop header or on a card beneath the lesson on mobile.
+
+**What draws it.** `renderHome()` in `home: the learning path` calls `todayLesson()` and
+`lessonSteps()`. The greeting is `.hello`, the card is `.next` and `railHtml(null, viewing, preview)`
+draws the phase tabs. The artwork uses the same `--sky*` tokens in both looks.
 
 **Change it safely.** Keep one primary button. New home sections go between `${upnext}` and
 "Practice sets" in `renderHome()`. Text comes from the content (`D.lifecycle`), not the page.
 
 ## A phase room
 
+| Design in Tokyo | Monitor in Kyoto |
+|---|---|
+| ![Tokyo on a phone](design-phone-light.webp) | ![Kyoto on a phone](monitor-phone-dusk.webp) |
+
+![Build in Nara](build-map-desktop-light.webp)
+
+![Evaluate in Osaka](evaluate-desktop-dusk.webp)
+
+![Ship in Kobe](ship-desktop-dusk.webp)
+
+![Platform introduction with the deck on desktop](platform-desktop-dusk.webp)
+
 ![A phase room on a phone](phase-room-phone-dusk.webp)
 
-**What the learner sees.** The chosen phase as a room. At the top, a banner of line art: a
-horizon for that phase (a gate, seals on a rope, a barrier being drawn, a closed curtain, the
-barrier opening, lanterns at night) with blue-flame energy moving through it, and a cursed spirit
+**What the learner sees.** The six phase tabs trace a trip through Sapporo, Tokyo, Nara,
+Osaka, Kobe and Kyoto. The city also appears next to the phase number. Each painting has a
+matching emblem. The sparkle button swaps the painting for the interactive line drawing.
+In the drawing, blue fire moves through the scene alongside a spirit
 that gets weaker as you finish the phase's lessons: eyes close, it shrinks and cracks, and the
 last lesson breaks it apart. On the left hill a white-haired, blindfolded hero drawn in glowing outline, in a long high-collared
 jacket, grows in three stages as you finish the phase: calm with a hand at his blindfold and faint rings
@@ -61,12 +91,13 @@ leaves from his hand. Tapping him lifts his blindfold: his eyes ignite blue and 
 you tap him again (for this visit, `hzAwake`); tapping anywhere else fires at the spirit. The first time you see a finished phase (or the finished track), the hero takes his finishing
 stance, charges and fires a blast across the banner, and the spirit breaks apart; after that the
 room shows only the stain (`horizonFinale`, remembered on the device as `drill-hz-won`). Changing phase reshapes the hills; tapping the banner strikes the
-spirit. The current phase's landmark is lit in blue. Then its shape glowing in the title card, what
+spirit. The current phase's landmark is lit in blue. Then its emblem in the title card, what
 you come out with, then one scene per module. A small play button on the banner's top right, ringed in blue energy until watched, opens the phase's film (`the-watch-<phase>.html`). The scene with the next lesson is open; the
 others fold to a row of small shapes.
 
 **What draws it.** `phasePage()` (scenes, `sticker()`, `minis()`), `.book.room`, `.paperN` (each
-phase has its own paper), `badgeSvg()` for the title shape. The banner is `horizonHtml()` /
+phase has its own paper), `emblem()` for the chapter icon and `cityPanel()` for the painting.
+`page/city.css` positions each crop and the lights. The alternate view is `horizonHtml()` /
 `horizonDraw()` in `page/horizon.js`, styles in `page/horizon.css`.
 
 **Change it safely.** A new phase is a content change (`LIFECYCLE` in `modules/__init__.py`) plus
@@ -75,17 +106,117 @@ part in the films (`STOPS` in `story/beats.js`, `ACTS` in `story/acts.js`, `N` a
 The six-phase count is tested. The banner is decorative: keep it `aria-hidden`, its colours tokens
 (`--path`, `--accent`, `--fx-*`), and its art original line art.
 
+## Tour Japan
+
+| Desktop | Phone |
+|---|---|
+| ![Sapporo](tour-desktop-dusk.webp) | ![Nara](tour-phone-dusk.webp) |
+| ![Kyoto](tour-desktop-light.webp) | ![Akihabara](tour-phone-light.webp) |
+
+Choose **3D tour** on any banner. Drag the miniature or use its two rotation buttons.
+The spirit emblems and arrow keys change cities. **View lessons** shows the selected
+part of the map. In Akihabara, **Platform basics** opens the introductory story.
+**Back to map** returns to that stop, even before the server confirms deck availability.
+Closing the tour keeps the same daily path and lesson. `page/landmarks.js` builds and
+projects the models. `page/tour.js` controls the camera, location and navigation.
+
+## The platform deck
+
+![Akihabara on desktop](deck-desktop-dusk.webp)
+
+![Akihabara on an iPhone-sized screen](deck-phone-dusk.webp)
+
+The opening shows the mentor offering a ticket on the platform. On a phone the
+briefing sits below the picture. Tap the ticket or choose **3D walkthrough** to start the shift.
+**Start the story** and **Try practice** open the two shorter routes.
+`server/deck-shell.html` supplies the course styles and the return control. Check both the
+first visit and a return visit. Resume and its warm-up question take priority over decoration.
+
+### The 3D walkthrough
+
+The same ticket follows a first-time learner through six stops. The guide blinks,
+offers the ticket and waves at sunrise. Tap the face for a nod. Only the ticket
+and the action button move the learner past the opening. The paintings have depth,
+with moving light and rain. Each decision remains available from a keyboard. The timer, file, plan and
+live result are ordinary text. Choose **Back** to revisit a decision or **Exit shift** to return
+to the briefing. The same tab remembers an unfinished shift.
+
+| Stop | Desktop | Phone |
+|---|---|---|
+| Take the request | ![guide on desktop](night-guide-desktop-dusk.webp) | ![guide on mobile](night-guide-phone-dusk.webp) |
+| Compare idle timers | ![hall on desktop](night-hall-desktop-dusk.webp) | ![hall on mobile](night-hall-phone-dusk.webp) |
+| Propose an edit | ![file on desktop](night-file-desktop-dusk.webp) | ![file on mobile](night-file-phone-dusk.webp) |
+| Review a deletion | ![signal on desktop](night-signal-desktop-dusk.webp) | ![signal on mobile](night-signal-phone-dusk.webp) |
+| Verify the live timer | ![verify on desktop](night-verify-desktop-dusk.webp) | ![verify on mobile](night-verify-phone-dusk.webp) |
+| Finish the shift | ![dawn on desktop](night-dawn-desktop-dusk.webp) | ![dawn on mobile](night-dawn-phone-dusk.webp) |
+
+### Full training
+
+Step 3 starts with a team request. Pick a location to explore it, then choose
+**Follow the change**. See the route and find the right environment before
+editing the warehouse file. **See an example** previews
+the indentation without completing the task. Add the entry on line 7, then
+choose **Check the file**. The glossary, step list and help are under **Tools**.
+
+| Desktop | Phone |
+|---|---|
+| ![The team request](walk-dispatch-desktop-dusk.webp) | ![Following the change on mobile](walk-dispatch-phone-dusk.webp) |
+| ![The warehouse file](walk-dispatch-file-desktop-dusk.webp) | ![Editor on mobile](walk-dispatch-file-phone-dusk.webp) |
+| ![The running warehouse](walk-dispatch-engine-desktop-dusk.webp) | ![Warehouse and example cost on mobile](walk-dispatch-engine-phone-dusk.webp) |
+| ![A signal at the junction](walk-junction-desktop-dusk.webp) | ![The junction on a phone](walk-junction-phone-dusk.webp) |
+| ![Daybreak above the final check](walk-sunrise-desktop-dusk.webp) | ![The final check on mobile](walk-sunrise-phone-dusk.webp) |
+
+The engine hall also appears in the [chapter review](#chapter-review).
+`deck/src/engine/40-journey.js` selects the art on each working step.
+Check each location, the editor, the live cost and the return from Look around.
+The questions and controls remain ordinary HTML.
+
+### Platform basics
+
+| Desktop | Phone |
+|---|---|
+| ![Compare idle timers](basics-idle-desktop-dusk.webp) | ![Choose an idle timer](basics-idle-phone-dusk.webp) |
+| ![Read the preview](basics-plan-desktop-dusk.webp) | ![Check the preview](basics-plan-phone-dusk.webp) |
+
+Compare 10 and 20 minutes. The white marker stays at 15 minutes. The teal marker follows the timer.
+Continue to the plan. A wrong answer offers a clue and an option to see the answer.
+The last scene shows how to verify the result. The daily path stays saved.
+
+### Chapter review
+
+| Desktop | Phone |
+|---|---|
+| ![Chapter review on desktop](review-desktop-dusk.webp) | ![Chapter review on a phone](review-phone-dusk.webp) |
+| ![Plan review on desktop](review-plan-desktop-dusk.webp) | ![Plan review on a phone](review-plan-phone-dusk.webp) |
+
+The chapter 1 check shows the relevant request and one decision. Finish or skip the
+review to see the chapter 2 assignment. **Take it** reopens any unanswered questions.
+Each numbered plan line is a single choice, even when it wraps. **Previous** stays
+in the walkthrough. **Daily Drill** at the top returns to the course.
+After an answer, **Review the steps** opens the related examples.
+
+### Practice ticket
+
+| Desktop | Phone |
+|---|---|
+| ![Review on desktop](ticket-desktop-dusk.webp) | ![Review on a phone](ticket-phone-dusk.webp) |
+
+Choose **Try practice** on the opening screen or **Try the practice ticket**
+at the end of the story. The first two answers lead to a plan with an unexpected deletion. Check the
+team request, the short plan and all three options together. `deck/src/engine/35-ticket.js`
+owns the simulation. See the [training review](../PLATFORM_TRAINING_REVIEW.md).
+
 ## The Platform track
 
 | Phone, Dusk | Desktop, Light |
 |---|---|
 | ![The Platform track on a phone](track-phone-dusk.webp) | ![The Platform track on a desktop](track-desktop-light.webp) |
 
-**What the learner sees.** A teal side track under the path: the same room design on blueprint
+**What the learner sees.** The Platform tab opens an underground server room in Akihabara with blueprint
 paper, octagon stickers numbered P1.1, and faded "Soon" stickers for lessons not written yet.
 It never moves the path's next lesson.
 
-**The banner.** The same battle in teal: a stack of workspaces, a pipeline, and an octagon ward
+**The interactive drawing.** The sparkle button reveals the scene in teal with a stack of workspaces, a pipeline, and an octagon ward
 (the track's shape) that closes a little more with every lesson until the spirit is sealed and
 broken. The track has its own spirit, the drift stack: three crooked boxes like workspaces that no
 longer match their config, with loose cables for arms (`hzDriftStack()`). `hzTrackScene()` in `page/horizon.js`; the teal comes from `--hz-ink: var(--track)`.
@@ -98,11 +229,19 @@ teal comes from the `--track*` tokens.
 
 ## A lesson: Learn
 
-![The Learn step on a phone](lesson-learn-phone-dusk.webp)
+| AI engineering in Sapporo | Platform in Akihabara |
+|---|---|
+| ![The Learn step on a phone](lesson-learn-phone-dusk.webp) | ![The first platform lesson on a phone](lesson-platform-phone-light.webp) |
 
-**What the learner sees.** One line saying where they are (back, the phase's shape, "1.1 Use case
-and fit"), the title and the sticker they'll earn, the four-step stepper, then the lesson text and
-its example.
+![AI lesson on desktop in Light](lesson-learn-desktop-light.webp)
+
+![Platform lesson on desktop in Dusk](lesson-platform-desktop-dusk.webp)
+
+![Five stops for a field in a settings file](learn-stops-phone-dusk.webp)
+
+**What the learner sees.** Back, the sticker and module, then the city, phase and lesson title
+beside a small landscape. The four steps stay in order above the lesson text and its example.
+On a phone the first platform lesson links to the three-minute introduction.
 
 **What draws it.** `openLesson()` → `lessonBar()` for the line, then `setStep(0)` → `learnPane()`;
 the stepper and bottom bar are `setStep()` and `renderFoot()`. Styles `.lessonbar`, `.lb-shape`,
@@ -151,7 +290,7 @@ appear in the lesson's words (a test checks). Colours are `accent` and `hint` on
 **What the learner sees.** Where a lesson uses an idea taught earlier, the sticker from that
 lesson sits right after the phrase, here the 1.4 sticker after "Good clients retry". Tapping it
 opens a card: the idea (Reliability), what it means here, and a way back to 1.4. A sticker not
-opened yet glows softly; one from a lesson not done yet is a dashed outline that offers the lesson.
+opened yet glows softly; one from an unfinished lesson shows a solid outline and offers the lesson.
 
 **What draws it.** `withTrust()` places `cbMarkHtml()` after each callback's phrase and adds
 `cbPopHtml()` under the paragraph; `openCb()` and `closeCb()` run from the `sticker callbacks`
@@ -178,10 +317,9 @@ written with `ask(...)`: three options and a clue.
 
 ![The Check step after answering](lesson-check-phone-dusk.webp)
 
-The hero's round portrait sits beside the clue and the verdict (`hzCoach()` in `page/horizon.js`):
-blindfolded for a clue, and with the blindfold pushed up and his eyes glowing cyan when he gives the answer.
-The words stay the lesson's own. The same portrait shows in Explain and Practice, and the done screen has
-him in full, in the phase's stance.
+One small portrait accompanies the reply. `lessonCoach()` groups a wrong try and a clue
+together, then swaps the expression for a correct answer or a reveal. Check, Explain, Practice
+and Ask share the same sheet. `revealFeedback()` keeps the new text above the footer.
 
 **What the learner sees.** Up to three multiple-choice questions, one at a time ("Question 1 of
 3"). A wrong pick is crossed out and they try again; help is a clue, then the answer. Once a
@@ -201,6 +339,8 @@ and a plain `why`.
 
 **What the learner sees.** The task, a fill-in-the-blanks scaffold (or a blank start), Run tests
 in the bottom bar, hints that go step by step, and a Learn panel with the ideas it needs.
+On desktop the brief sits beside the editor. They stack on narrow screens. Practice keeps
+one question per screen, with a clue before the answer. Long code lines scroll inside the example.
 
 **What draws it.** `loadProblem()` and the `build step`, `hints, review, solution` and `editor`
 sections; the code runs in the browser with Skulpt (`Python literals and test harness`).
@@ -267,11 +407,13 @@ numbers and steps don't match. A new kind of screen needs a renderer in `SL_VIEW
 
 ## Finishing a lesson
 
-![The done screen](done-screen-phone-dusk.webp)
+| Result | Sticker and city scene |
+|---|---|
+| ![The done screen](done-screen-phone-dusk.webp) | ![Earned sticker](sticker-phone-light.webp) |
 
-**What the learner sees.** A check, how far they are in the phase or track, their result to
-share (a mark for each step, the first time through), the new sticker, what they did in the
-lesson, and what's next. "Done for today" is the primary button; Share result is quiet.
+**What the learner sees.** A dawn scene, progress in the phase or track, how many
+questions they answered on their own, the next lesson, a sticker and a recap. “Done for
+today” stays primary. “See each step and share” opens the marks, key and sharing controls.
 
 **What draws it.** `showDone()` in `views`, reached from `goNext()` on the last step; the result
 card is `resultHtml()` in `page/share.js`.
@@ -284,7 +426,7 @@ card is `resultHtml()` in `page/share.js`.
 
 | Last week's seals (Light) | The daily trial |
 |---|---|
-| ![Last week's seals](board-seals-phone-light.webp) | ![A trial question with the answer shown](trial-phone-dusk.webp) |
+| ![Last week's seals](board-seals-phone-light.webp) | ![A trial question with help](trial-phone-dusk.webp) |
 
 ![The board on a desktop](board-desktop-dusk.webp)
 
@@ -315,7 +457,9 @@ text through `esc()`.
 
 ## A lesson: Practice questions
 
-![A practice question on a phone](practice-phone-dusk.webp)
+| A practice question | With a clue |
+|---|---|
+| ![A practice question on a phone](practice-phone-dusk.webp) | ![A practice clue on a phone](practice-clue-phone-light.webp) |
 
 **What the learner sees.** In lessons whose skill is a decision or reading evidence (which compute
 for this work, is the pilot fit for purpose, what a plan really does), the step is called Practice

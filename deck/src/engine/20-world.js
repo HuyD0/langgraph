@@ -338,6 +338,105 @@ function applyMood() {
   }
 }
 
+// Optional painted horizons supplied by the host. Keep the existing sky, grid and
+// lighting when running the plain deck or when an image cannot be decoded.
+const horizons = new Map();
+const vista = {
+  uViewA: { value: null }, uViewB: { value: null }, uBlend: { value: 1 },
+  uPan: { value: null }, uAspect: { value: null }, uFocusX: { value: null },
+  uWeather: { value: null }, uInterior: { value: null },
+};
+function initHorizons() {
+  for (const image of document.querySelectorAll("img[data-stations]")) {
+    const texture = new THREE.Texture(image);
+    for (const station of image.dataset.stations.split(" ")) horizons.set(station, texture);
+  }
+  if (horizons.size) {
+    vista.uPan.value = new THREE.Vector2();
+    vista.uAspect.value = new THREE.Vector2();
+    vista.uFocusX.value = new THREE.Vector2();
+    vista.uWeather.value = new THREE.Vector3();
+    vista.uInterior.value = new THREE.Vector2();
+  }
+}
+function updateHorizon(dt, quiet) {
+  const next = horizons.get(D.current().station);
+  if (!next || !next.image.complete || !next.image.naturalWidth) {
+    vista.uAspect.value.set(0, 0);
+    vista.uViewB.value = null;
+    vista.uBlend.value = 1;
+    return;
+  }
+  const { uViewA: a, uViewB: b, uAspect: aspect, uBlend: blend } = vista;
+  if (b.value !== next) {
+    // Rapid Back/Next keeps the nearer of the two views. Only two samplers,
+    // independent of the number of stops. Upload each texture on first use.
+    if (!next.version) next.needsUpdate = true;
+    a.value = blend.value < 0.5 ? a.value : b.value || next;
+    b.value = next;
+    aspect.value.set(a.value.image.naturalWidth / a.value.image.naturalHeight,
+      next.image.naturalWidth / next.image.naturalHeight);
+    vista.uFocusX.value.set(Number(a.value.image.dataset.focus || 0.5), Number(next.image.dataset.focus || 0.5));
+    vista.uInterior.value.set(Number(a.value.image.hasAttribute("data-room")), Number(next.image.hasAttribute("data-room")));
+    vista.uWeather.value.set(Number(a.value.image.dataset.rain || 0), Number(next.image.dataset.rain || 0), 0);
+    blend.value = a.value === next ? 1 : 0;
+  }
+  blend.value = quiet ? 1 : Math.min(1, blend.value + dt / 1.2);
+  vista.uWeather.value.z = quiet ? 0 : D.state.t;
+  // The distant buildings move a fraction as far as the foreground during a pan.
+  vista.uPan.value.set(0.046 * Math.tanh((camera.position.x - cur.look.x) / 14),
+    0.02 * Math.tanh((camera.position.y - cur.look.y - 7) / 12));
+}
+
+// The floor can fill the entire viewport on an overhead shot. Sample the same
+// painting on both sides of the skyline, after fog and output colour conversion.
+// No overlay pass: models and labels in front of either surface stay untouched.
+function horizonShader() {
+  if (!horizons.size) return "vec3 horizon(vec3 c) { return c; }";
+  return `
+uniform sampler2D uViewA, uViewB;
+uniform vec2 uPan, uAspect, uFocusX, uInterior;
+uniform vec3 uWeather;
+uniform float uBlend;
+vec2 viewUV(vec2 sp, float aspect, float focusX) {
+  float ratio = uRes.x / (uRes.y * aspect);
+  vec2 span = min(vec2(0.9, 1.95), vec2(1.95 * ratio, 0.9 / ratio));
+  // Pin the subject of an ultrawide shot to the phone's viewing window.
+  float center = mix(0.5, focusX, 1.0 - smoothstep(0.4, 0.9, span.x));
+  center = clamp(center, 0.05 + span.x * 0.5, 0.95 - span.x * 0.5);
+  return vec2(center, 0.62) + (sp - vec2(0.5, mix(0.79, 0.84, uTall))) * span + uPan;
+}
+vec3 horizon(vec3 base) {
+  if (uAspect.y == 0.0) return base;
+  vec2 sp = gl_FragCoord.xy / uRes;
+  float sky = smoothstep(0.53, 0.77, sp.y);
+  float header = 1.0 - 0.93 * smoothstep(0.89, 0.98, sp.y);
+  float words = mix(smoothstep(0.32, 0.62, sp.x), 1.0, uTall);
+  // A faint inverted reflection on the grid below the skyline.
+  float room = mix(uInterior.x, uInterior.y, smoothstep(0.0, 1.0, uBlend));
+  vec2 sampleAt = vec2(sp.x, max(sp.y, 0.95 - 0.53 * sp.y));
+  sampleAt.y = mix(sampleAt.y, mix(0.79 + (sp.y - 0.62) * 0.98, 0.84 + (sp.y - 0.73) * 0.91, uTall), room);
+  vec3 art = texture2D(uViewB, viewUV(sampleAt, uAspect.y, uFocusX.y)).rgb;
+  if (uBlend < 1.0) {
+    vec3 prev = texture2D(uViewA, viewUV(sampleAt, uAspect.x, uFocusX.x)).rgb;
+    art = mix(prev, art, smoothstep(0.0, 1.0, uBlend));
+  }
+  // Rain is part of the distant view only. Each sloping lane has its own
+  // phase and speed, with a thin bright head and a fading tail.
+  float rain = mix(uWeather.x, uWeather.y, uBlend);
+  if (rain > 0.0 && sky > 0.0) {
+    float x = (sp.x * uRes.x / uRes.y - sp.y * 0.14 + uPan.x) * 52.0;
+    float seed = fract(sin(floor(x) * 37.3) * 1984.17);
+    float drop = fract(sp.y * 3.0 + seed * 7.0 + uWeather.z * (1.45 + seed));
+    float lane = abs(fract(x) - 0.08 - 0.84 * seed);
+    art += 0.15 * rain * sky * (1.0 - smoothstep(0.0, 0.046, lane)) * (1.0 - smoothstep(0.0, 0.09, drop));
+  }
+  float weight = mix(0.13 * smoothstep(0.02, 0.4, sp.y), 0.96, sky);
+  weight = mix(weight, 0.96 * smoothstep(0.02, 0.36, sp.y), room);
+  return mix(base, art, weight * header * mix(0.13, 1.0, words));
+}`;
+}
+
 W.init = function (canvas) {
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
@@ -385,6 +484,7 @@ W.init = function (canvas) {
   W.below = new THREE.DirectionalLight(0x8fb4ff, 0.0);
   scene.add(W.below, W.below.target);
 
+  initHorizons();
   SKY.uRes.value = new THREE.Vector2(1600, 900);
   for (const u of [SKY.uTop, SKY.uMid, SKY.uHorizon, SKY.uBelow, GRID.uFloor, GRID.uMinor, GRID.uMajor, AIR.uColor, AIR.uFocus, AIR.uOff]) u.value = new THREE.Vector3();
   GRID.uCell.value = new THREE.Vector4(1, 4, 1, 4);
@@ -392,6 +492,7 @@ W.init = function (canvas) {
 
   W.renderer = renderer;
   W.scene = scene;
+  W.dispatch = D.createDispatch(scene);
   W.camera = camera;
   W.root = new THREE.Group(); // every station group goes in here
   scene.add(W.root);
@@ -411,7 +512,7 @@ W.init = function (canvas) {
 function floorMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, GRID);
+    Object.assign(sh.uniforms, GRID, vista);
     sh.uniforms.uRes = SKY.uRes;
     sh.uniforms.uTall = SKY.uTall;
     sh.vertexShader = sh.vertexShader
@@ -426,6 +527,7 @@ uniform vec3 uFloor, uMinor, uMajor;
 uniform float uMinorA, uMajorA, uGridMix, uShadeF, uTall;
 uniform vec4 uCell;
 uniform vec2 uRes;
+${horizonShader()}
 // how much of this pixel a line of the given width covers, for lines every "cell" units
 float gridLine(vec2 p, float cell, float width) {
   vec2 d = abs(fract(p / cell - 0.5) - 0.5) * cell;
@@ -461,7 +563,8 @@ if (uShadeF > 0.001) {
   outgoingLight *= 1.0 - uShadeF * words;
 }
 #include <opaque_fragment>`
-      );
+      )
+      .replace("#include <fog_fragment>", "#include <fog_fragment>\ngl_FragColor.rgb = horizon(gl_FragColor.rgb);");
   };
   m.customProgramCacheKey = () => "deck-floor-grid";
   return m;
@@ -510,7 +613,7 @@ function underTexture() {
 // "band" is how far up the glow reaches. Colours go to the screen as the sRGB values they are.
 function skyMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: SKY,
+    uniforms: { ...SKY, ...vista },
     side: THREE.BackSide,
     fog: false,
     depthWrite: false,
@@ -519,6 +622,7 @@ function skyMaterial() {
     fragmentShader: `uniform vec3 uTop, uMid, uHorizon, uBelow;
 uniform float uBand, uShade, uTall;
 uniform vec2 uRes;
+${horizonShader()}
 varying vec3 vDir;
 void main() {
   float e = asin(clamp(normalize(vDir).y, -1.0, 1.0)) / 1.5707963;
@@ -531,7 +635,7 @@ void main() {
   c *= 1.0 - uShade * words;
   // a little noise, under one step of colour, so the dark gradient does not band
   c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(horizon(c), 1.0);
 }`,
   });
 }
@@ -825,6 +929,7 @@ W.tick = function (dt, t, still) {
     cur.look.z + (cur.pos.z - cur.look.z) * dolly
   );
   camera.lookAt(cur.look);
+  if (horizons.size) updateHorizon(dt, quiet);
   camera.fov = fov;
   const w = window.innerWidth, h = window.innerHeight;
   if (Math.abs(shift.x) > 0.001 || Math.abs(shift.y) > 0.001) camera.setViewOffset(w, h, -shift.x * w, -shift.y * h, w, h);
@@ -887,5 +992,6 @@ W.tick = function (dt, t, still) {
     }
   }
 
-  renderer.render(scene, camera);
+  W.dispatch?.update(w, h, t, quiet);
+  if (!Deck.nightSet.titleCard(dt)) renderer.render(scene, camera);
 };

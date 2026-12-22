@@ -5,11 +5,12 @@ back as "<"."""
 
 from __future__ import annotations
 
+import base64
 import json
 
 import pytest
 
-from drill.content.build import build_data, build_page
+from drill.content.build import PAGE_PARTS, build_data, build_page
 
 
 @pytest.fixture(scope="module")
@@ -18,7 +19,7 @@ def data() -> dict:
 
 
 def _embedded_json(html: str) -> str:
-    """The text pasted at /*DATA*/: between `const D = ` and the line that reads it."""
+    """The text pasted at /*DATA*/{}: between `const D = ` and the line that reads it."""
     start = html.index("const D = ") + len("const D = ")
     return html[start:html.index(";\nconst BANK = D.bank", start)]
 
@@ -46,9 +47,16 @@ def test_the_real_content_round_trips_through_the_page(data):
     assert json.loads(_embedded_json(build_page(data))) == data
 
 
-def test_the_platform_deck_is_offered_only_where_the_server_serves_it(data):
-    """A platform learner's Home says "Start here" and the platform track's first lesson points to
-    the deck; both only when the server serves /deck.html (deckOn), never on claude.ai."""
+def test_single_file_page_embeds_the_art_once_without_requiring_an_image_route(data):
+    html = build_page(data)
+    for name in ("skyline", "dawn", "portraits", "book", "emblems", "districts", "crossings", "platform", "atlas", "station", "arrivals"):
+        image = (PAGE_PARTS / f"{name}.webp").read_bytes()
+        assert image.startswith(b"RIFF") and image[8:12] == b"WEBP"
+        assert html.count("data:image/webp;base64," + base64.b64encode(image).decode("ascii")) == 1
+
+
+def test_the_platform_deck_is_offered_only_when_available(data):
+    """Home and the first platform lesson link to the deck when served or bundled."""
     page = build_page(data)
     for name in ("deckStartHtml", "deckPointerHtml"):
         body = page[page.index(f"const {name} = "):]

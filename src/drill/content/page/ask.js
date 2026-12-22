@@ -67,7 +67,9 @@ function askPanel() {
     ${chips ? `<div class="minis" role="group" aria-label="Suggested questions">${chips}</div>` : ""}
     <div class="thread" id="askThread" aria-live="polite">${askThreadHtml()}</div>
     ${live ? `<form class="ask" id="askForm"><input class="field" id="askInput" placeholder="Ask your own question" aria-label="Ask a question about this lesson" autocomplete="off"${off}><button class="btn" type="submit"${off}>Ask</button></form>`
-      : `<p class="meta askoff">Typed questions need the live tutor, which isn't running right now. The questions above have answers ready.</p>`}</section>`;
+      : $("openCoach")?.hasAttribute("data-native")
+        ? `<p class="meta askoff">These answers work offline. To ask your own question, tap AI coach at the top of this lesson.</p>`
+        : `<p class="meta askoff">Typed questions need the live tutor, which isn't running right now. The questions above have answers ready.</p>`}</section>`;
 }
 // His face says what kind of reply it is: eyes open for an explanation, the blindfold for a hint or a
 // question back to you. The label says the words are generated. Each finished answer ends with
@@ -80,7 +82,7 @@ function askThreadHtml() {
     const verdict = !done ? "" : turn.resolved === true ? `<span class="askgot">${ic("check")}Got it</span>`
       : turn.resolved === false ? "" : last ? `<button class="chipbtn" data-askgot="${i}">Got it</button><button class="chipbtn" data-askstuck="${i}">Still stuck</button>` : "";
     const answer = `<div class="aa">${turn.failed ? "" : `<span class="ailab">${turn.prepared ? "AI tutor · written ahead and checked" : "AI tutor · can be wrong"}</span>`}<div class="aatext" id="aa-${i}">${turn.a ? fmt(turn.a) : `<p class="thinking">Thinking…</p>`}</div>${verdict || save ? `<div class="aafoot">${verdict}<span class="sep"></span>${save}</div>` : ""}</div>`;
-    return `<div class="turn"><p class="aq">${esc(turn.q)}</p>${turn.failed ? answer : hzCoach(turn.streaming && !turn.a ? "clue thinking" : turn.mood || "answer", answer)}</div>`;
+    return `<div class="turn"><p class="aq">${esc(turn.q)}</p>${turn.failed ? answer : lessonCoach(turn.streaming && !turn.a ? "clue" : turn.mood || "answer", answer)}</div>`;
   }).join("");
 }
 // Got it: this answer worked. Still stuck: it didn't, and he tries again, more simply. The new

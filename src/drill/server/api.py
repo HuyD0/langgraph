@@ -25,6 +25,7 @@ and writes that person's progress. The header is only believed behind such a log
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import datetime
 import gzip
@@ -513,7 +514,7 @@ def create_app(
     app = FastAPI(title="Daily Drill", lifespan=lifespan)
     app.state.store, app.state.router, app.state.bank, app.state.retriever = store, router, bank, retriever
     app.add_middleware(BodyLimit, limits=BODY_LIMITS)
-    # The page is 2.4 MB of very compressible text: gzip makes it 6-8 times smaller on the wire.
+    # Text responses benefit from gzip. Large HTML responses are compressed once at startup.
     app.add_middleware(GZipMiddleware, minimum_size=1000)
     app.add_middleware(SecurityHeaders)  # outermost, so even a 413 from BodyLimit carries the headers
 
@@ -531,7 +532,25 @@ def create_app(
 
     # Rendered once. The ETag names this exact text, so a reload only downloads the page again
     # when the content or the wrapper changed; ``no-cache`` means "ask first", not "never keep".
-    served = whole_page(bank.page)
+    # The single-file and offline builds carry their own illustrations. On the web, let CSS
+    # load just the pictures in use, and reuse unchanged ones across lesson updates.
+    paintings: dict[str, bytes] = {}
+
+    def art_url(match: re.Match[str]) -> str:
+        image = base64.b64decode(match[1], validate=True)
+        key = hashlib.sha256(image).hexdigest()
+        paintings[key] = image
+        return f'url("art/{key}.webp")'
+
+    served = re.sub(r'url\("data:image/webp;base64,([A-Za-z0-9+/=]+)"\)', art_url, whole_page(bank.page))
+
+    @app.get("/art/{key}.webp", include_in_schema=False)
+    def painting(key: str) -> Response:
+        if key not in paintings:
+            raise HTTPException(status_code=404)
+        return Response(paintings[key], media_type="image/webp",
+                        headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
     etag = '"' + hashlib.sha1(served.encode("utf-8"), usedforsecurity=False).hexdigest() + '"'  # a cache tag, not a secret
     # Compressed once, here: compressing 5 MB for every visitor was most of the server's work when a
     # whole team arrived at once (the load test). GZipMiddleware leaves an encoded answer alone.

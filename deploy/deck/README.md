@@ -8,7 +8,7 @@ running the whole Daily Drill server.
 | File | What it is |
 |---|---|
 | `Dockerfile` | Makes the page (the same one the app serves at `/deck.html`) and puts it behind nginx, a small web server |
-| `Dockerfile.dockerignore` | The only three files the build may read |
+| `Dockerfile.dockerignore` | Limits the build to the deck, its course styling, the wrapper and server settings |
 | `nginx.conf` | The web server's settings: the page at `/` and `/deck.html`, on port 8080 |
 | `check.sh` | Builds the image, starts it and reads the page back |
 
@@ -24,6 +24,29 @@ running the whole Daily Drill server.
   "Deploy on every merge" below). No password or key is stored in GitHub for that.
 - **The last card's "Practise in Daily Drill" link leads nowhere here.** In the app it opens the
   platform track. On its own, the deck has no Daily Drill beside it.
+
+## Private build from a work copy
+
+Keep a deck with internal words behind your organization's access controls. The web server
+in this image has no sign-in. Do not use the public hosting instructions below for it.
+
+First [build the internal deck](../../docs/PORTING.md#keeping-the-work-copy-in-step) from the same
+checkout as the full app. From the repository root, use a new directory for each build.
+
+```sh
+python3 deploy/deck/context.py .drill/deck-build
+(cd .drill/deck-build && sh ../../deploy/deck/check.sh daily-drill-deck:private-check)
+```
+
+The first command requires the work copy's `UPSTREAM`, pack, words and generated deck. It
+checks the deck against its sources, then copies the Dockerfile and its allowed inputs into
+the new folder with the internal page in place of the public page. No other pack files go
+to Docker. The second command builds and tests a local image on port 8089. Neither command
+publishes an image. Keep the build folder, image and cache private.
+
+For a private deployment, build from that folder and pin the resulting image by digest.
+Compare its page at `/` with the full app's `/deck.html` after decompression. The default
+Docker build from the repository root always uses the public deck.
 
 ## What it costs
 

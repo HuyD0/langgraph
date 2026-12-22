@@ -42,6 +42,7 @@ def two_answers():
     return data, answers, ids
 
 
+@pytest.mark.mlflow
 def test_send_then_read_on_a_local_store(store):
     data, answers, ids = two_answers()
     votes = {ids[0]: {"gpt-5.4": {"pass": False, "notes": "too long", "checks": {"plain": False, "correct": True},
@@ -83,6 +84,7 @@ def test_send_then_read_on_a_local_store(store):
     assert judged[0].metadata["prompt"] == "tutor_judge/1" and judged[0].metadata["rule.plain"] == "False"
 
 
+@pytest.mark.mlflow
 def test_a_full_queue_spills_into_a_numbered_one(store):
     class Small(tr.Local):
         cap = 1  # Databricks holds 150 a queue; one here, to see the spill
@@ -124,6 +126,7 @@ def test_a_verdict_never_lands_on_text_the_person_did_not_read():
     assert answers["a"]["k"]["status"] == "failed"
 
 
+@pytest.mark.mlflow
 def test_a_redraft_goes_back_to_the_queue_and_the_old_no_stays_with_the_old_text(store):
     data, answers, ids = two_answers()
     tr.send(data, answers, ids[:1], {}, store, [], queues=tr.Local())
@@ -147,6 +150,7 @@ def test_a_redraft_goes_back_to_the_queue_and_the_old_no_stays_with_the_old_text
     assert answers[lid][key]["status"] == "passed"  # the old "no" was about the old text
 
 
+@pytest.mark.mlflow
 def test_an_answer_sent_before_prints_is_not_sent_twice(store):
     data, answers, ids = two_answers()
     tr.send(data, answers, ids, {}, store, [], queues=tr.Local())
@@ -160,6 +164,7 @@ def test_an_answer_sent_before_prints_is_not_sent_twice(store):
     assert all(v["answer"] for v in tr.load_sent("local")["items"].values())  # filled in from each trace's own text
 
 
+@pytest.mark.mlflow
 def test_only_a_persons_answer_counts_as_the_review(store):
     """The judges' votes go on the same trace under the same question (log_votes): they must never count as the
     review, and a judge's later vote must never overrule the person."""
@@ -193,6 +198,7 @@ def test_as_pass_reads_buttons_and_booleans():
     assert tr.as_pass("maybe") is None
 
 
+@pytest.mark.mlflow
 def test_prepare_links_the_registered_prompts_and_refuses_a_mismatch(store):
     prompts = tpe.register_prompts(mlflow, 1)
     with mlflow.start_run() as run:
@@ -214,6 +220,7 @@ def test_the_text_a_trace_shows_is_read_from_json_text_too():
     assert tr.shown(NS(data=NS(spans=[NS(outputs="not json")]))) == "" and tr.shown(None) == ""
 
 
+@pytest.mark.mlflow
 def test_an_old_item_whose_text_cannot_be_read_is_neither_lost_nor_sent_twice(store, monkeypatch):
     data, answers, ids = two_answers()
     tr.send(data, answers, ids, {}, store, [], queues=tr.Local())
@@ -235,6 +242,7 @@ def test_an_old_item_whose_text_cannot_be_read_is_neither_lost_nor_sent_twice(st
     assert all(v["answer"] for v in tr.load_sent("local")["items"].values())
 
 
+@pytest.mark.mlflow
 def test_a_redraft_is_sent_without_being_named_and_without_the_old_votes(store):
     data, answers, ids = two_answers()
     votes = {ids[0]: {"g": {"pass": False, "notes": "too long", "checks": {}}}}
@@ -248,6 +256,7 @@ def test_a_redraft_is_sent_without_being_named_and_without_the_old_votes(store):
     assert redraft["votes"] == {}, "the judges voted on the old text, not this one"
 
 
+@pytest.mark.mlflow
 def test_an_answer_of_only_spaces_counts_as_no_answer(store):
     data, answers, ids = two_answers()
     lid, _, key = ids[0].partition(":")

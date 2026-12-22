@@ -12,7 +12,7 @@ The parts, and where each one lives:
 - the trust marks (responsible AI, privacy and NIST notes): :mod:`drill.content.trust`
 - the sticker callbacks and Look again questions: :mod:`drill.content.callbacks`
 - the Learn step's diagrams: :mod:`drill.content.diagrams`
-- the page itself: ``page.html`` next to this file, with ``/*DATA*/`` where the content goes
+- the page itself: ``page.html`` next to this file, with ``/*DATA*/{}`` where the content goes
 - the films ("The Watch", an overview and one per phase): ``story/``, built by :func:`story_sources`
 
 :func:`build_data` returns the content as one dict, which is what the page embeds and what
@@ -21,6 +21,7 @@ the local server and its MCP tools read, so they can never disagree about what a
 
 from __future__ import annotations
 
+import base64
 import copy
 import json
 import re
@@ -134,6 +135,7 @@ def page_source() -> str:
     Parts of the page live in ``page/`` (one file per section, like ``page/study-list.js``) and
     sit in page.html as a line of their own, ``/*INCLUDE page/study-list.js*/``, at the exact spot
     they belong: CSS order matters. The same comment form works inside <style> and <script>.
+    A WebP part becomes a CSS image URL, so the art travels with the single page too.
     Everything that reads the page (the build, the tests) reads it through here.
     """
     template = PAGE_TEMPLATE.read_text(encoding="utf-8")
@@ -141,6 +143,8 @@ def page_source() -> str:
     def part(m: re.Match) -> str:
         path = HERE / m.group(1)
         assert path.is_file(), f"page.html includes {m.group(1)}, which doesn't exist"
+        if path.suffix == ".webp":
+            return f'url("data:image/webp;base64,{base64.b64encode(path.read_bytes()).decode("ascii")}")'
         text = path.read_text(encoding="utf-8")
         assert not _INCLUDE.search(text), f"{m.group(1)} includes another part; keep parts one level deep"
         return text[:-1] if text.endswith("\n") else text
@@ -317,13 +321,13 @@ def skill_files() -> dict:
 def render_page(data: dict) -> str:
     """page.html with the design tokens and the content embedded: still one HTML file."""
     template = page_source()
-    assert "/*DATA*/" in template, "page.html has lost its /*DATA*/ marker"
+    assert "/*DATA*/{}" in template, "page.html has lost its /*DATA*/{} marker"
     assert "/*TOKENS*/" in template, "page.html has lost its /*TOKENS*/ marker"
     tokens = TOKENS.read_text(encoding="utf-8")
     return (template
             .replace("/*TOKENS*/", tokens, 1)
             # "<" is escaped so no lesson text can end the <script> block: </script> and <!-- are the two sequences a browser acts on.
-            .replace("/*DATA*/", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")))
+            .replace("/*DATA*/{}", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")))
 
 
 def build_page(data: dict | None = None) -> str:

@@ -13,7 +13,8 @@ GATE_OPEN = "fixed rule"
 
 # Exercise 3: low value for Daily Drill alone (the main flow has no retrieval problem; 0 typed questions recorded),
 # high doable (data ready, plain score, minutes on this computer, the owner can change the coach).
-VALUE, DOABLE = "low", "high"
+VALUE = "low"
+DOABLE = "high"
 
 # Exercise 4: a served model with scale-to-zero off runs every hour of the month: 24 x 365 / 12 is about 730.
 SERVING_HOURS = 730

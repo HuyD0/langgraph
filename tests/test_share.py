@@ -42,6 +42,15 @@ def test_a_flawless_finish_that_ends_a_module_says_so():
     assert run_share(f"return resultWords({json.dumps(r)});").endswith("Every step on your own. Module finished.")
 
 
+def test_finish_leads_with_the_same_score_as_the_notebook_and_keeps_sharing_in_details():
+    r = {"no": "1.1", "day": 1, "rows": [["Check", ["sign", "knot"]], ["Build", None], ["Explain", ["sign"]]]}
+    html = run_share(f"return resultHtml({json.dumps(r)});", _results_stubs({}))
+    before, details = html.split('<details class="quiet">')
+    assert "2 of 3 on your own" in before
+    assert "Skipped" in details and "with a clue or another go" in details
+    assert "data-share-pic" in details and "data-share-text" in details
+
+
 def test_every_mark_has_a_symbol_words_and_an_emoji_twin():
     page = page_source()
     marks = run_share("return { marks: MARKS, words: MARK_WORDS, emoji: SHARE_MARKS };")

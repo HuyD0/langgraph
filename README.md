@@ -74,6 +74,10 @@ uv run drill-server        # http://localhost:8787, plus MCP tools at /mcp for C
 uv run drill build-page    # the page as one HTML file, in dist/
 ```
 
+Run the same public lessons offline in the [iPhone app](ios/README.md). On iOS 27 the optional
+[AI coach](ios/README.md#optional-ai-coach) uses App Attest and requires no API key.
+See the [journey review](docs/UX_REVIEW.md) and [screen gallery](docs/screens/README.md).
+
 [docs/PAGE.md](docs/PAGE.md) is the content and how to add a lesson; [docs/SERVER.md](docs/SERVER.md)
 is the server, the phone, Claude Code and the cloud.
 [docs/DATABRICKS_APP.md](docs/DATABRICKS_APP.md) runs it as a Databricks App (`uv run drill cloud deploy`).
@@ -161,10 +165,18 @@ list:". Edit a prompt, re-run the eval, and a regression shows up as a number.
 ## Tests
 
 ```bash
-uv run pytest                      # 143 tests, ~35s, no credentials
-uv run pytest -m "not slow"        # skip the notebook executions, ~10s
+make ui                            # page, progress, navigation and offline iPhone package
+make design                        # compare 16 screens locally, without changing the gallery
+make check                         # local checks without MLflow integrations or notebooks
+make test                          # everything, including MLflow and notebook executions
 uv run jupyter lab notebooks/      # the milestone track (tests run inside each notebook)
 ```
+
+For the [visual comparison](docs/DESIGN_SYSTEM.md#daily-drill-art-direction), use `uv run python scripts/design_review.py`.
+For the test suites without Make use `uv run drill dev check --ui`, `uv run drill dev check` or
+`uv run drill dev check --all`. CI continues to run `uv run pytest -q`. To exercise
+just the MLflow integration tests use `uv run pytest -q -m mlflow`. For a design preview,
+`make preview` disables tracing and retrieval and uses a separate database on port 8788.
 
 Everything runs offline. The graph tests use a fake chat model injected through the
 config, which is the entire reason the dependencies are passed around instead of

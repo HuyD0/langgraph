@@ -16,6 +16,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -61,6 +62,24 @@ def test_the_guides_drawing_functions_are_still_in_horizon_js():
         assert re.search(rf"^(?:function|const) {name}\b", horizon, re.M), f"horizon.js has no function {name}; the deck's guide calls it"
 
 
+def test_standalone_guide_has_the_same_drawings_without_course_state():
+    horizon = (PAGE.parent / "page/horizon.js").read_text(encoding="utf-8")
+    guide = PAGE.read_text(encoding="utf-8").split("window.__DD=", 1)[1].split(";window.__DD_CSS=", 1)[0]
+    for unused in ("horizonHtml", "horizonStrike", "hzCoach", "hzFigure", "drill-hz-won"):
+        assert unused not in guide
+    # Run the isolated guide first. A dependency on a course-only global must fail.
+    draw = """
+      function draw(g) {
+        return [g.hzFace("answer"), g.hzDriftStack(320, 96, .5, .4), g.hzSpirit(20, 30, 1, .5),
+                ...[0, .5, 1].map(power => g.hzSorcerer(30, 90, 200, 60, power, 2))];
+      }
+    """
+    probe = (draw + "const actual = draw(" + guide + ");\n{\n" + horizon +
+             "\nconst expected = draw({hzFace, hzDriftStack, hzSpirit, hzSorcerer});\n"
+             "require('node:assert/strict').deepEqual(actual, expected);\n}")
+    subprocess.run([node()], input=probe, text=True, check=True, timeout=20)
+
+
 def test_every_word_has_a_token_and_every_token_a_word():
     seen = set()
     for folder in ("src", "example", "content"):
@@ -75,6 +94,49 @@ def test_the_committed_page_is_what_the_build_makes():
     """A change to deck/ or to horizon.js needs the page built again (node deck/build.mjs)."""
     r = build("--verify")
     assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+
+
+def test_warehouse_key_check_and_plan_have_different_jobs(tmp_path):
+    """Run the checker learners see. A valid key can still have an invalid value."""
+    example = DECK / "example"
+    config = tmp_path / "config"
+    shutil.copytree(example / "config-repo", config)
+    path = config / "environments/dev/platform-team/warehouses.yml"
+    before = path.read_text(encoding="utf-8")
+
+    def check(edit):
+        path.write_text(before.replace("auto_stop_mins: 10", edit, 1), encoding="utf-8")
+        return subprocess.run(
+            [sys.executable, str(config / "scripts/check_config.py"), "--runbook", str(example / "runbook-repo")],
+            capture_output=True, text=True, timeout=15,
+        )
+
+    assert check("auto_stop_mins: 20").returncode == 0
+    assert check("auto_stop_mins: 0").returncode == 0
+    typo = check("auto_stop_min: 10")
+    assert typo.returncode == 1 and "auto_stop_min" in typo.stdout
+    module = example / "module-repo/variables.tf"
+    assert "w.auto_stop_mins >= 1" in module.read_text(encoding="utf-8")
+
+
+def test_the_training_review_covers_the_questions_and_every_practice_step():
+    """A change to the bank or the practice checklist needs a corresponding review."""
+    review = (ROOT / "docs/PLATFORM_TRAINING_REVIEW.md").read_text(encoding="utf-8")
+    source = (DECK / "src/scenes/05-place.js").read_text(encoding="utf-8")
+    questions = source.split("const CHECKS = [", 1)[1].split("\n  ];", 1)[0]
+    checks = re.findall(r'^\s*\{ id: "([^"]+)"', questions, re.M)
+    prompts = sum(p.read_text(encoding="utf-8").count("predict: {") for p in (DECK / "src/scenes").glob("*.js"))
+    items, practice = review.split("## Practice checklist")
+    grades = r"^\| ([^|]+) \| [ABC] \| [ABC] \|"
+    reviewed = re.findall(grades, items, re.M)
+    assert sorted(checks) == sorted(x for x in reviewed if not x.startswith("P-"))
+    assert prompts == sum(x.startswith("P-") for x in reviewed)
+    rows = source.split("Deck.training = [", 1)[1].split("\n  ];", 1)[0]
+    assert len(re.findall(grades, practice, re.M)) == rows.count("{ id: ")
+    # Every practice task has a lesson. Only tasks with a matching question offer a quiz.
+    assert rows.count(" at: ") == rows.count("{ id: ")
+    links = re.findall(r'test: "([^"]+)"', rows)
+    assert len(links) == 10 and set(links) <= set(checks)
 
 
 def test_a_canary_set_of_words_replaces_every_word_a_viewer_reads(tmp_path):

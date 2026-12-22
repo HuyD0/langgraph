@@ -325,7 +325,6 @@ def build_training_rows(pairs: list[dict], corpus: list[dict], splits: dict[str,
     t_pick = time.monotonic()
     sims = q.vectors @ d.vectors.T
     sims_others = q.vectors @ o.vectors.T if o is not None else None
-    lesson_of_others = np.array([c["lesson"] for c in others])
 
     def own_order(i: int, lesson: str) -> np.ndarray:
         own = np.flatnonzero(lesson_of == lesson)
@@ -485,8 +484,7 @@ def _no_same_lesson_sampler(lessons: list[str]):
                     else:
                         rest.append(i)
                 if self.drop_last and len(batch) < self.batch_size:
-                    rest = batch + rest
-                    break
+                    break  # pending still contains the entire incomplete batch
                 batches.append(batch)
                 pending = rest
             self.left_out.append(len(pending))

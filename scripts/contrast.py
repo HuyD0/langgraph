@@ -21,6 +21,8 @@ PAIRS = [
     ("fg", "surface", 4.5, "reading text on a card"),
     ("muted", "bg", 4.5, "secondary text on the page"),
     ("muted", "surface", 4.5, "secondary text on a card"),
+    ("sky-title", "sky", 4.5, "greeting over the night sky"),
+    ("sky-text", "sky", 4.5, "description over the night sky"),
     ("accent", "surface", 3.0, "the accent as a link, icon or focus ring"),
     ("accent-ink", "accent", 4.5, "text on the primary button"),
     ("pass", "pass-bg", 4.5, "a passing result"),

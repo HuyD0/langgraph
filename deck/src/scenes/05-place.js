@@ -145,7 +145,7 @@
       // old "What do you change?", and "Add it" put the warehouse in a folder. The why says prod's sign-off without the
       // word "change request", which job.13 teaches. The meanings and places are as they were, so the id stays
       lead: "The data science team has a SQL warehouse in __DECK_ENV_DEV__, made from the `data-science` entry. Now the team needs a warehouse like it in prod.",
-      q: "What needs to happen?", options: ["Write an entry for prod", "Write runbook code for prod", "Nothing: __DECK_ENV_DEV__'s entry does it"], answer: 0,
+      q: "How do you request the same warehouse in prod?", options: ["Write an entry for prod", "Write runbook code for prod", "Nothing: __DECK_ENV_DEV__'s entry does it"], answer: 0,
       why: "Each environment has its own folder, so prod needs its own entry, then prod's process: a pull request, its plan, prod's sign-off and a Confirm.", clue: "Does prod read __DECK_ENV_DEV__'s folder?", term: "environment", replay: ["path.3", "path.11"] },
     // (D109) the owner's question, in C1.7's place (YAML's indentation: its skill, which check catches a
     // slip in an entry, is asked again by C2.9): where an entry's keys and their rules are written. The
@@ -263,11 +263,11 @@
     // edge), so the type in its middle gives way to "…": the start, which the why explains in one
     // clause, and the name both stand on a phone's screen. That every check passed is in the situation
     // (it was the why's second sentence). The line is still the first, so a stored pick means the same
-    { id: "H16", level: 3, hard: true, spot: true, cat: "How it connects", src: "plan · the run your merge started (an illustration)",
+    { id: "H16", level: 3, hard: true, spot: true, cat: "How it connects", src: "Plan after merge · example",
       key: ["uat-data-science", "+ resource", "+ auto_stop_mins", "+ cluster_size", "2 to add"], // (D146) the words each line turns on, in sight at 390x690
       // (D171) who asked for prod, said as a what-if: on chapter 2's card "You meant to add the warehouse in prod" came from nowhere
-      lead: "Say the data scientist asks for the warehouse in prod. You copy the `data-science` entry into another warehouses file; every check passes, and your merge starts a run.",
-      q: "Tap the plan line that shows where the entry really went.",
+      lead: "You need a warehouse in prod. You copied the `data-science` entry and merged the change.",
+      q: "Which line shows the target environment?",
       options: ["  # module.workspace.…team[\"uat-data-science\"] will be created", "  + resource \"databricks_sql_endpoint\" \"team\" {", "      + auto_stop_mins            = 10", "      + cluster_size              = \"2X-Small\"", "Plan: 2 to add, 0 to change, 0 to destroy."], answer: 0,
       clue: "A # line names the warehouse. Which environment starts its name?", term: "environment",
       // (D145) "this plan", "the # line": a # line names whatever the plan would add, change or destroy

@@ -1,0 +1,25 @@
+# The optional Claude SDK requires iOS 27. The offline project still supports iOS 17.
+include:
+  - project.yml
+options:
+  deploymentTarget:
+    iOS: "27.0"
+packages:
+  ClaudeForFoundationModels:
+    url: https://github.com/anthropics/ClaudeForFoundationModels
+    revision: 0262e1a766c461a4268dcec656eca95dd74cebf8
+targets:
+  DailyDrill:
+    sources:
+      - path: ../dist/ios/Coach.json
+        buildPhase: resources
+    dependencies:
+      - package: ClaudeForFoundationModels
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: Coach.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LESSON_COACH"
+  DailyDrillUITests:
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) LESSON_COACH"

@@ -17,7 +17,9 @@ package (``tests/test_deck_image.py`` checks).
 
 from __future__ import annotations
 
+import base64
 import sys
+from pathlib import Path
 
 # claude.ai wraps the page in a skeleton like this when it publishes it; serving the same
 # wrapper here keeps the page identical (phone viewport, safe areas, hidden elements).
@@ -32,6 +34,25 @@ PAGE_HEAD = (
 PAGE_TAIL = "</body></html>"
 
 
+def _deck_shell() -> str:
+    """Keep the exported deck intact. The hosted and offline shells share the course art."""
+    content = Path(__file__).resolve().parents[1] / "content"
+    parts = content / "page"
+    shell = Path(__file__).with_name("deck-shell.html").read_text(encoding="utf-8")
+    for name in ("platform", "emblems"):
+        art = base64.b64encode((parts / f"{name}.webp").read_bytes()).decode("ascii")
+        shell = shell.replace(name.upper() + "_ART", art)
+    for scene in ("rooms", "shifts", "handoff", "signal", "rail", "dispatch", "vault", "junction", "sunrise"):
+        source = Path(__file__).with_name("scenes") / f"{scene}.webp"
+        shell = shell.replace(scene.upper() + "_SCENE", base64.b64encode(source.read_bytes()).decode("ascii"))
+    shift_depth = Path(__file__).with_name("scenes") / "shift.bin"
+    shell = shell.replace("SHIFT_DEPTH", base64.b64encode(shift_depth.read_bytes()).decode("ascii"))
+    depths = Path(__file__).with_name("scenes") / "handoff.bin"
+    shell = shell.replace("HANDOFF_DEPTH", base64.b64encode(depths.read_bytes()).decode("ascii"))
+    tokens = (content / "tokens.css").read_text(encoding="utf-8")
+    return shell.replace("/*COURSE_TOKENS*/", tokens)
+
+
 def whole_page(page: str) -> str:
     """The page inside its wrapper, with the ``<title>`` and font ``<link>`` lines at the top of
     ``page.html`` moved into the ``<head>`` half, where a browser and a validator expect them.
@@ -43,6 +64,8 @@ def whole_page(page: str) -> str:
     while rest.startswith(("<title>", "<link ", "<meta ")):
         line, _, rest = rest.partition("\n")
         head_lines.append(line)
+    if '<canvas id="stage"' in rest and "window.__DECK_SOURCES=" in rest:
+        rest = rest.replace("</style>", "</style>" + _deck_shell(), 1)
     return PAGE_HEAD.replace("</head>", "".join(head_lines) + "</head>") + rest + PAGE_TAIL
 
 

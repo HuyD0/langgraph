@@ -7,11 +7,15 @@ built, started and read back by ``deploy/deck/check.sh``, which the "deck image"
 """
 from __future__ import annotations
 
+import base64
+import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 from drill.server import api, wrapper
@@ -60,6 +64,32 @@ def test_the_wrapper_says_how_to_run_it_when_given_no_file():
     assert done.returncode == 2 and b"usage:" in done.stderr and done.stdout == b""
 
 
+def test_docker_build_stage_has_the_course_shell_and_painting(tmp_path):
+    """Mirror the first stage's file layout in isolation, including the wrapper's relative paths."""
+    stage = DOCKERFILE.read_text(encoding="utf-8").split(" AS page\n", 1)[1].split("RUN ", 1)[0]
+    for sources, target in re.findall(r"^COPY (.+) (\S+)$", stage, re.M):
+        for source in sources.split():
+            output = tmp_path / target
+            if target.endswith("/"):
+                output /= Path(source).name
+            output.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(ROOT / source, output)
+    result = subprocess.run([sys.executable, "-IS", "server/wrapper.py", "deck.html"], cwd=tmp_path,
+                            capture_output=True, check=True, timeout=60)
+    assert result.stdout == wrapper.whole_page(PAGE.read_text(encoding="utf-8")).encode("utf-8")
+    for sheet in ("platform", "emblems"):
+        assert base64.b64encode((PAGE.parent / f"page/{sheet}.webp").read_bytes()) in result.stdout
+    for scene in ("rooms", "shifts", "handoff", "signal", "rail", "dispatch", "vault", "junction", "sunrise"):
+        data = (WRAPPER.parent / "scenes" / f"{scene}.webp").read_bytes()
+        assert result.stdout.count(b"data:image/webp;base64," + base64.b64encode(data)) == 1
+    shift = (WRAPPER.parent / "scenes" / "shift.bin").read_bytes()
+    assert len(shift) == 6 * 129**2 and result.stdout.count(base64.b64encode(shift)) == 1
+    depths = (WRAPPER.parent / "scenes" / "handoff.bin").read_bytes()
+    assert len(depths) == 129**2 and result.stdout.count(base64.b64encode(depths)) == 1
+    assert b'get("from") === "drill"' in result.stdout and b"Back to Daily Drill" in result.stdout
+    assert "returnCourse" not in wrapper.whole_page("<title>Another page</title>")
+
+
 def test_the_build_reads_exactly_the_files_the_dockerfile_copies():
     lines = (DEPLOY / "Dockerfile.dockerignore").read_text(encoding="utf-8").splitlines()
     rules = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
@@ -71,6 +101,47 @@ def test_the_build_reads_exactly_the_files_the_dockerfile_copies():
     for path in copied:
         assert (ROOT / path).is_file(), f"deploy/deck/Dockerfile copies {path}, which is not there"
     assert sorted(allowed) == sorted(copied), "Dockerfile.dockerignore lets through the files the Dockerfile copies, and no others"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="the private deck build needs Node")
+def test_private_context_only_includes_a_fresh_overlay_and_the_image_inputs(tmp_path):
+    root = tmp_path / "copy"
+    for path in copied_from_the_repository() + ["deploy/deck/" + name for name in
+                                                ("Dockerfile", "Dockerfile.dockerignore", "context.py")]:
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / path, root / path)
+    shutil.copytree(ROOT / "deck", root / "deck")
+    for name in ("horizon.js", "horizon.css"):
+        shutil.copyfile(PAGE.parent / "page" / name, root / "src/drill/content/page" / name)
+    out = tmp_path / "image"
+
+    def stage():
+        return subprocess.run([sys.executable, "deploy/deck/context.py", str(out)], cwd=root,
+                              capture_output=True, text=True, timeout=60)
+
+    assert stage().returncode != 0 and not out.exists()
+    (root / "UPSTREAM").write_text("sample", encoding="utf-8")
+    pack = root / "content-packs/internal"
+    folder = pack / "deck"
+    folder.mkdir(parents=True)
+    (pack / "pack.yaml").write_text("id: example", encoding="utf-8")
+    (root / ".env").write_text("NEVER_COPY=example", encoding="utf-8")
+    words = json.loads((root / "deck/words.json").read_text(encoding="utf-8"))
+    words["branch"] = "demo"
+    (folder / "words.json").write_text(json.dumps(words), encoding="utf-8")
+    source = folder / "deck.html"
+    source.write_text("outdated", encoding="utf-8")
+    assert stage().returncode != 0 and not out.exists()
+    subprocess.run(["node", "deck/build.mjs", "--words", str(folder / "words.json"), "--out", str(source)],
+                   cwd=root, check=True, timeout=60)
+    result = stage()
+    assert result.returncode == 0, result.stderr
+    assert {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()} == {
+        *copied_from_the_repository(), "deploy/deck/Dockerfile", "deploy/deck/Dockerfile.dockerignore",
+    }
+    assert (out / PAGE.relative_to(ROOT)).read_bytes() == source.read_bytes() != PAGE.read_bytes()
+    assert (root / PAGE.relative_to(ROOT)).read_bytes() == PAGE.read_bytes()
+    assert stage().returncode != 0, "never overwrite an earlier build"
 
 
 def test_a_change_to_anything_in_the_image_builds_it_again():

@@ -1,6 +1,21 @@
-# What Docker may read when it builds deploy/deck/Dockerfile: these three files and nothing else.
+# What Docker may read when it builds deploy/deck/Dockerfile: these files and nothing else.
 # Everything else in the repository stays out of the build, a .env file with keys in it included.
 *
 !src/drill/server/wrapper.py
 !src/drill/content/deck.html
+!src/drill/content/tokens.css
+!src/drill/server/deck-shell.html
+!src/drill/content/page/platform.webp
+!src/drill/content/page/emblems.webp
+!src/drill/server/scenes/rooms.webp
+!src/drill/server/scenes/shifts.webp
+!src/drill/server/scenes/shift.bin
+!src/drill/server/scenes/handoff.bin
+!src/drill/server/scenes/handoff.webp
+!src/drill/server/scenes/signal.webp
+!src/drill/server/scenes/rail.webp
+!src/drill/server/scenes/dispatch.webp
+!src/drill/server/scenes/vault.webp
+!src/drill/server/scenes/junction.webp
+!src/drill/server/scenes/sunrise.webp
 !deploy/deck/nginx.conf

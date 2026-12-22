@@ -17,7 +17,11 @@ from pathlib import Path
 
 import mlflow
 
-from drill.tutor_prepared_eval import mcnemar, wilson  # noqa: F401  (the course's own: "Margins near 0% and 100%", "Comparing on the same examples")
+from drill import tutor_prepared_eval
+
+# Re-export the course calculations for the lesson cells and the retrieval scorer.
+mcnemar = tutor_prepared_eval.mcnemar
+wilson = tutor_prepared_eval.wilson
 
 TRACKING_URI = os.environ.get("MLFLOW_TRACKING_URI", "http://localhost:5050")
 EXPERIMENT = os.environ.get("DRILL_LAB_EXPERIMENT", "coach-retrieval-lab")
@@ -75,7 +79,7 @@ def this_computer() -> dict:
         out = subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, check=True).stdout.strip()
         memory_gb = round(int(out) / 1024**3)
     except (OSError, subprocess.CalledProcessError, ValueError):
-        pass
+        pass  # sysctl is optional. Keep memory unknown on hosts without it.
     return {
         "chip": platform.processor() or platform.machine(),
         "device": device,

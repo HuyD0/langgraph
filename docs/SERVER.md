@@ -166,6 +166,20 @@ without the server: [deploy/deck/README.md](../deploy/deck/README.md) builds it 
 image (the page behind nginx) and gives the steps for Azure Container Apps. No sign-in, no database,
 none of the settings above.
 
+**Serving the two together on AKS.** Include `src/drill/content/page/`, `tokens.css` and
+`src/drill/server/deck-shell.html` in the app image. The server turns the embedded WebPs
+into same-origin `/art/<digest>.webp` URLs at startup. Route these requests to the course,
+preserve the deck query string (`?from=drill`) and allow same-origin and `data:` images.
+The server serves only the images in the assembled page. The browser can keep a private
+copy for a year. Changes give the image a new URL. Restart after a new build.
+
+For the public course and its matching standalone deck, one hostname can route exactly
+`/deck.html` to the deck service and the other course paths to the app. Keep the app's
+own deck file in place so `/api/health` advertises the feature. The final card uses
+`./#track-platform` to return to the course on the same host. A standalone deck on a
+separate hostname would return to that host's root. For a course with a pack-specific
+deck, use the app's own deck route so learners receive the correct version.
+
 ## The leaderboard
 
 A friendly weekly race (`page/board.js`). It is off until a learner joins: from the invitation on

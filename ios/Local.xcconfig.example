@@ -1,0 +1,4 @@
+// Copy to Local.xcconfig, then set your Apple team ID and a unique bundle ID.
+// Keep the bundle ID the same for later installs to keep this app's local data.
+DEVELOPMENT_TEAM[sdk=iphoneos*] = YOURTEAMID
+PRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*] = com.example.replace-me.DailyDrill

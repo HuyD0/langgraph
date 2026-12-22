@@ -73,6 +73,98 @@ Deck.parts = Deck.parts || {};
     return out;
   }
 
+  // The original monitor's transform still anchors the enlarged code window.
+  // The opening console has its own display because the map is out of shot.
+  function consoleDetails(g, monitor, sx, mh) {
+    const b = Deck.miniature(), metal = 0x445670, dark = 0x152338, glass = 0x0a152a;
+    const edge = 0x7796af, light = 0x77eee6, warm = 0xf9bd6c;
+    const x = -0.325*sx;
+    b.box(x,1.045,0,3.16,0.11,1.32,metal);
+    b.box(x,1.102,0,3.09,0.023,1.265,0x304061);
+    b.box(x,0.97,0.475,3.06,0.142,0.296,dark);
+    b.box(x,1.052,0.666,3.14,0.024,0.021,edge);
+    b.box(x,0.537,0.313,2.96,0.93,0.44,glass);
+    for (let i = 0; i < 3; i++) {
+      const xx = x + (i-1)*0.969;
+      b.box(xx,0.535,0.553,0.941,0.809,0.072,metal);
+      b.box(xx,0.525,0.595,0.898,0.747,0.032,dark);
+      for (let k = 0; k < 6; k++) b.box(xx,0.282+0.058*k,0.617,0.7,0.026,0.025,glass);
+      b.box(xx,0.763,0.622,0.614,0.11,0.051,glass);
+      for (let k=0;k<7;k++) b.box(xx-0.23+k*0.078,0.765,0.654,0.049,0.036,0.01,k===i ? warm : k%2 ? edge : light,0,true);
+    }
+    for (let i = 0; i < 2; i++) {
+      const xx = x+(i-0.5)*3.01;
+      b.box(xx,0.51,0,0.116,1,1.19,metal);
+      b.box(xx,0.5,0.617,0.069,0.98,0.06,edge);
+      b.box(xx,0.965,0.663,0.082,0.039,0.026,warm,0,true);
+    }
+    // Keycaps, channel faders, three rotary knobs and a steel travel mug.
+    b.box(-0.964*sx,1.13,-0.337,1.25,0.042,0.415,glass);
+    for (let i=0;i<14;i++) for (let j=0;j<4;j++) {
+      b.box(-0.964*sx + (i-6.5)*0.084,1.169,-0.48+j*0.091,0.072,0.033,0.074,i===13?light:i<2?metal:edge);
+    }
+    b.box(-0.791*sx,1.13,0.257,1.787,0.041,0.449,dark);
+    for (let i=0;i<10;i++) {
+      const xx = sx*(-1.59 + i*0.117);
+      b.box(xx,1.155,0.254,0.018,0.012,0.36,glass);
+      b.box(xx,1.178,0.16+0.042*(i%5),0.084,0.044,0.07,i===4?warm:edge);
+    }
+    for (let i=0;i<3;i++) {
+      const xx=sx*(-0.323+0.144*i);
+      b.rod([xx,1.142,0.28],[xx,1.231,0.28],0.061,metal,0.059);
+      b.rod([xx,1.228,0.28],[xx,1.24,0.28],0.049,light,0.049,true);
+    }
+    const mug = sx*0.964;
+    b.rod([mug,1.112,0.362],[mug,1.405,0.362],0.085,0xb2674d,0.107, false,16);
+    b.rod([mug,1.39,0.362],[mug,1.436,0.362],0.113,glass,0.107,false,16);
+    b.rod([mug,1.212,0.362],[mug,1.29,0.362],0.097,0xffddb3,0.102,false,16);
+    b.mesh(g,"Signal console");
+    const frame = Deck.miniature();
+    frame.box(0,0.1,-0.045,0.124,0.204,0.096,metal);
+    frame.box(0,0.046,-0.02,0.53,0.058,0.32,metal);
+    frame.box(0,mh,0,1.57,1.021,0.101,metal);
+    frame.box(0,mh,0.038,1.53,0.98,0.052,glass);
+    frame.box(0,mh+0.507,0,1.54,0.025,0.108,edge);
+    frame.box(0,mh-0.477,0.068,0.33,0.009,0.005,edge);
+    frame.box(0.668,mh-0.474,0.067,0.05,0.014,0.01,light,0,true);
+    frame.mesh(monitor,"Monitor housing");
+    const canvas = document.createElement("canvas");
+    canvas.width=640; canvas.height=384;
+    const ctx = canvas.getContext("2d"), tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace=THREE.SRGBColorSpace;
+    const material = new THREE.MeshBasicMaterial({map:tex,toneMapped:false});
+    const display = new THREE.Mesh(new THREE.PlaneGeometry(1.447,0.868),material);
+    display.position.set(0,mh,0.069);
+    monitor.add(display);
+    let last="";
+    return st => {
+      const intro = Deck.current()?.id === "mission";
+      const key = [intro,st.lit,Math.round(st.bars*3),Math.round(st.typed*4)].join("-");
+      if (key===last) return;
+      last=key;
+      ctx.fillStyle="#071629"; ctx.fillRect(0,0,640,384);
+      ctx.fillStyle="#16354a"; ctx.fillRect(0,0,640,76);
+      ctx.font="bold 36px system-ui"; ctx.fillStyle="#c2dbe8"; ctx.fillText(intro?"SQL warehouse":"Platform",30,52);
+      if (intro) {
+        ctx.font="600 48px monospace"; ctx.fillStyle="white"; ctx.fillText("dev-shared",32,156);
+        ctx.fillStyle="#5de9cb"; ctx.beginPath(); ctx.arc(51,219,13,0,Math.PI*2);ctx.fill();
+        ctx.font="bold 42px system-ui";ctx.fillText("Running",84,234);
+        for (let i=0;i<27;i++) {
+          ctx.fillStyle=i<11 ? "#7ec8e9" : "#2a6980";
+          ctx.fillRect(35+21*i,347,16,i<11?-40-40*Math.abs(Math.sin(i*1.71)):-10);
+        }
+      } else {
+        for (let i=0;i<3;i++) {
+          if (st.bars<=i) continue;
+          ctx.fillStyle=i===2&&st.typed>0 ? "#9de2fc" : "#98b7d4";
+          ctx.fillRect(i===0?44:84,124+i*76,[363,471,384][i]*Math.min(1,st.bars-i),24);
+        }
+      }
+      material.color.setScalar(0.08+0.92*st.lit);
+      tex.needsUpdate=true;
+    };
+  }
+
   Deck.parts.desk = function (kit_, o) {
     const k = kit_ || kit;
     o = o || {};
@@ -90,30 +182,14 @@ Deck.parts = Deck.parts || {};
     g.add(monitor);
     const mh = N.monUp + N.monH / 2; // the face's middle, above the table
 
-    // every dark part, merged: the table, the keyboard, the chair (seated only), the monitor's
-    // body and stand. Two forms: seated (the teammate's) and standing (the developer's, chosen when
-    // desk.sit() is given a person with `standing`). Only what is under the monitor's face differs:
-    // the monitor, its face, its edge and the table's top height are the same in both.
+    // Seated desk. Standing operators get the full console when seated by sit().
     const T = N.top;
-    const darkParts = (standing) => {
+    const darkParts = () => {
       const monitorParts = [
         { w: N.monW, h: N.monH, d: 0.06, at: [0, mh, 0], parent: monitor.matrix }, // the monitor: body, neck, foot
         { w: 0.1, h: N.monUp + 0.1, d: 0.05, at: [0, (N.monUp + 0.1) / 2, -0.05], parent: monitor.matrix },
         { w: 0.5, h: 0.03, d: 0.3, at: [0, 0.015, -0.03], parent: monitor.matrix },
       ];
-      if (standing) {
-        // the standing desk: the same top, longer at the chair's end so both his hands are over
-        // it; no chair; the keyboard at the back, in front of him (he stands behind the desk)
-        const L0 = N.standL, mid = (L0 + N.W / 2) / 2, w = N.W / 2 - L0;
-        return [
-          { w, h: 0.07, d: N.D, at: [sx * mid, T - 0.035, 0] },
-          { w: 0.07, h: T - 0.07, d: 0.07, at: [sx * (L0 + 0.25), (T - 0.07) / 2, 0] },
-          { w: 0.07, h: T - 0.07, d: 0.07, at: [sx * 0.86, (T - 0.07) / 2, 0] },
-          { w: 0.09, h: 0.05, d: 0.92, at: [sx * (L0 + 0.25), 0.025, 0] },
-          { w: 0.09, h: 0.05, d: 0.92, at: [sx * 0.86, 0.025, 0] },
-          { w: N.standKeysW, h: 0.035, d: 0.3, at: [sx * (N.standX + N.standKeysDX), T + 0.0175, N.standKeysZ] }, // the keyboard
-        ].concat(monitorParts);
-      }
       return [
         { w: N.W, h: 0.07, d: N.D, at: [0, T - 0.035, 0] }, // the top
         { w: 0.07, h: T - 0.07, d: 0.07, at: [sx * -0.42, (T - 0.07) / 2, 0] }, // two legs, each on a foot
@@ -127,26 +203,22 @@ Deck.parts = Deck.parts || {};
         { w: 0.52, h: 0.04, d: 0.52, at: [sx * N.seatX, 0.02, 0] },
       ].concat(monitorParts);
     };
-    const body = new THREE.Mesh(boxes(darkParts(false)), k.mat(N.BODY, { roughness: 0.78 }));
+    const body = new THREE.Mesh(boxes(darkParts()), k.mat(N.BODY, { roughness: 0.78 }));
     body.castShadow = true;
     body.receiveShadow = true;
     const edgeOpts = { color: "boneLight", thickness: 0.016, dash: 0, opacity: 0.55, angle: 40 };
-    let edges = k.outline(body.geometry, edgeOpts);
+    const edges = k.outline(body.geometry, edgeOpts);
     g.add(body, edges);
-    let standing = false, personTop = 0;
+    let standing = false, personTop = 0, consolePaint = null;
     // the standing form: built once, the first time a standing person is put at the desk
     const toStanding = () => {
       if (standing) return;
       standing = true;
-      const old = body.geometry;
-      body.geometry = boxes(darkParts(true));
-      old.dispose();
-      const e2 = k.outline(body.geometry, edgeOpts);
-      e2.visible = edges.visible;
-      g.remove(edges);
-      if (edges.geometry) edges.geometry.dispose();
-      g.add(e2);
-      edges = e2;
+      g.remove(body, edges);
+      monitor.remove(face, bars);
+      body.geometry.dispose();
+      edges.geometry?.dispose();
+      consolePaint = consoleDetails(g,monitor,sx,mh);
     };
 
     // the monitor's face (unlit: a screen that is on stays on at night), and the three bars
@@ -172,6 +244,7 @@ Deck.parts = Deck.parts || {};
     const cOff = k.color(N.FACE_OFF), cOn = k.color(N.FACE_ON), cBar = k.color(N.BAR), cTyped = k.color(k.C.typed), c = new THREE.Color(), cf = new THREE.Color();
     const st = { lit: 1, bars: 3, typed: 0 };
     const paint = () => {
+      if (consolePaint) return consolePaint(st);
       const lit = st.lit < 0 ? 0 : st.lit > 1 ? 1 : st.lit;
       cf.copy(cOff).lerp(cOn, lit);
       faceMat.color.copy(cf);

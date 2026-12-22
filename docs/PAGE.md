@@ -32,42 +32,41 @@ Everything is in the package, under `src/drill/content/`:
 | `yaml_rules.py` | The "Fix the YAML" checks in Python, the same rules the page runs, so tests can prove every question starts broken and its model answer passes |
 | `real.py` | "Build it for real": which notebook section builds each lesson's idea with the real libraries |
 | `packs.py` | Content packs: optional YAML lessons, loaded only when asked ([CONTENT_PACKS.md](CONTENT_PACKS.md)) |
-| `page.html` | The spine of the page: layout, styles and the script, with sections kept in `page/`. `/*DATA*/` is replaced with the content at build time |
+| `page.html` | The spine of the page: layout, styles and the script, with sections kept in `page/`. `/*DATA*/{}` is replaced with the content at build time |
 | `page/*.js`, `page/*.css` | Sections of the page in their own files, pasted back in at their `/*INCLUDE page/<file>*/` line ([FRONTEND.md](FRONTEND.md), "Parts") |
+| `page/*.webp` | Artwork embedded by the same include step as CSS, so the standalone page needs no image server |
 | `tokens.css` | Every colour, font and timing as a token, inlined at `/*TOKENS*/` ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)) |
 | `build.py` | Puts it together: `build_data()` is the content as one dict, `render_page()` embeds it |
 
 ## The path: a sticker book
 
-Home shows the path as a sticker book, with the six phases always in view:
+The AI engineering map has six phase tabs. Platform opens its own map.
 
 - **Phase tabs and the room.** On Home the six phases are tabs on a violet strip (the path), and
   the phase you picked opens below as a room: one piece, with the chosen tab cut from the room's
   own paper and no gap between them. The room is rimmed in blue when it is where you are and in
-  violet for any other phase, and its title shape is the only thing that glows. A small blue dot
+  violet for any other phase, and the emblem marks the current phase. A small blue dot
   marks your phase on the strip, and a thin violet line along the top fills as phases are done.
   Tap a tab (or use the arrow keys, Home and End) to see its page of stickers; "Back to today"
   returns to the current phase. It is a real tab list (`role="tablist"`, `tab`, `tabpanel`).
   The look lives in `.phasebox`, `.rail.phtabs` and `.book.room` in `page.html`; the colours are
-  the `--path*` tokens. Above every lesson one line says where it lives: a back button, the
-  phase's shape, the lesson's number and its module ("← ◯ 1.1 Use case and fit"; `lessonBar()`).
-  Hovering the line names the phase and how far through the module it is.
+  the `--path*` tokens. `lessonBar()` puts the sticker, lesson number and module beside Back.
+  The title names the city and phase. Hovering the module gives the position in that module.
 - **One shape per phase**: circle (Frame), rounded square (Design), hexagon (Build and trace),
   diamond (Evaluate), shield (Ship), pentagon (Monitor). Every lesson is a sticker in its phase's
-  shape, with its module's icon inside, so one sticker tells you where an idea lives.
+  shape, with its own pictogram inside, so one sticker tells you where an idea lives.
 - **A phase's page** holds its stickers, one scene per module. Small phases open in full; in a big
   one, the scene with the next lesson is open and the rest fold to a row of small shapes. Today's
   page previews the next phase below it.
-- **Each phase page opens with a title card**: the phase's shape large, a "You are here", "Done",
+- **Each phase page opens with a title card**: the city and spirit emblem, a "Preview", "You are here", "Done",
   "Earlier" or "Coming up" label, and what you come out with. The page is printed on the phase's
   own paper, matched to its shape: dots, graph paper, a lattice, ruled lines, hatching, dashes.
-- **Lesson pictures**: every lesson has its own small line drawing on its sticker, faded until you
-  get there. A new lesson needs one: put a `<symbol id="s-<lesson id>" viewBox="-12 -12 24 24">` on its own line in
+- **Lesson pictures**: every lesson has its own small line drawing on its sticker, with a solid edge for available lessons. A new lesson needs one: put a `<symbol id="s-<lesson id>" viewBox="-12 -12 24 24">` on its own line in
   `page/sprite.svg` (the sprite the build pastes into `page.html`), drawn as strokes on a 24 grid centred on 0, and make it
   look different from its neighbours. Until it has one, its sticker shows the module's icon and
   `tests/test_content.py` fails to remind you.
-- **Order**: each sticker carries its place, like 2.11 (phase 2, lesson 11), and a dotted trail
-  links stickers in reading order, turning at the end of each row. The first lesson not yet done
+- **Order**: each sticker carries its place, like 2.11 (phase 2, lesson 11), and fine lines with a central diamond
+  connect the lessons in a row. A check marks each completed lesson. The first lesson not yet done
   is tagged Next. Opening a lesson further on shows a gentle note naming the next one in order,
   with "Go to the next one" and "Stay here"; it never blocks.
 - **Hover card**: hovering a sticker, or reaching it with the keyboard, shows its place, a one-line
@@ -76,7 +75,7 @@ Home shows the path as a sticker book, with the six phases always in view:
 - **Finishing a lesson** shows its new sticker.
 
 Shape and position carry the phases, not colour: colour stays for passed, failed, the next
-step and the path (violet, only on the phase tabs). The shapes and rail icons are `phShape` and `PH_ICON` in `page.html`; there are six, so
+step and the path (violet). The shapes and rail icons are `phShape` and `PH_ICON` in `page.html`; there are six, so
 `tests/test_content.py` keeps the path at six phases.
 
 ## Check: up to three questions, one at a time
@@ -84,7 +83,10 @@ step and the path (violet, only on the phase tabs). The shapes and rail icons ar
 Each lesson's Check asks its own question first (`check=question(...)` in the lesson), then up to
 two more from `content/checks/<module>.py`, one per screen with "Question 2 of 3" and dots. They
 work like Practice: a wrong pick is crossed out and you try again; help is the clue first, then
-the answer (a question with no clue goes straight to the answer). Each question's mark (on your
+the answer. The footer offers Skip after a first attempt or clue. The step buttons at the
+top always work. If there is no written clue, the first request rules out a wrong option when at
+least three choices remain. After a wrong try it asks the learner to compare the remaining choices.
+The daily trial uses the same rule. Each question's mark (on your
 own, a clue or another go, the answer shown) goes into the shared result. `lp(id).checked` still
 keeps question 1's first pick, which the dashboard and the tutor read; `lp(id).checks` holds the
 rest, and the server logs every question's mark as a `check_marks` event.
@@ -122,7 +124,8 @@ before keeping it.
 
 ## Your result: share it like a daily puzzle
 
-The done screen shows **Your result**: a row of marks for each step (Check, Build or Practice,
+The done screen shows **Your result** with the same score in words as the Notebook.
+Open **See each step and share** for a row of marks for each step (Check, Build or Practice,
 Explain), from the **first time** through the lesson, never later goes. A hand sign is on your own,
 a knot is with a clue or another go, curtains mean the answer was shown, and "Skipped" is a step
 you skipped. Every step on your own earns a spark and the card cracks; the lesson that finishes a
@@ -149,7 +152,7 @@ than a guess, and never a spark.
 **Results** in the Notebook: lessons finished, sparks and the current streak on top, then every
 lesson finished since results began, newest first: its sticker, when ("Today", "Mon 12 Oct"), a
 score in words ("6 of 8 on your own") and its marks. Its Share button copies the picture there and
-then; opening a row shows its done screen again (`renderResults`, `openResult` in `page/share.js`).
+then. Opening a row shows its done screen with the marks expanded (`renderResults`, `openResult` in `page/share.js`).
 The Notebook's tabs are Glossary, Results, Speed and Settings (Look, What to practise).
 
 ## Practice on real evidence (judgement lessons)
@@ -275,18 +278,21 @@ build refuses both).
 
 ## What you practise: AI, the platform, or both
 
-A first visit asks one question, "What do you want to practise?", with three big answers: AI
-engineering, The platform, or Both. Learners who were here before get a one-time prompt under
-their Today card instead. The answer is `progress.focus` (saved with progress, so every device
-agrees) and can be changed any time in the Notebook ("Practise: AI · Platform · Both").
+On a first visit, **Choose your daily path** offers AI engineering, The platform and Both.
+The choice is saved with progress as `progress.focus`. On Home, select the path name
+above the lesson title to switch or use the Notebook. The current choice has a check.
+Closing the picker keeps that choice. Browsing the underlined map tabs changes only the view.
 
 - **Today follows it** (`todayLesson()`): the AI path's next lesson, the platform track's, or with
-  Both, taking turns (after an AI lesson, a platform one; `progress.lastKind`).
-- **Home follows it:** with The platform, the Platform track sits at the top ("Your track") and the
-  Today card is teal; the welcome text and "How it works" describe the platform work.
+  Both, taking turns. The next lesson on the done screen follows the same rule.
+- **The first lesson** shows its title, the time to allow and the four steps. The third step
+  says Practice for a decision exercise and Build for code. The platform track comes first
+  on the map when selected.
+- **Returning** offers the unfinished lesson in the selected path, including a first visit
+  to Learn. The button names the furthest step reached. A skipped check stays unmarked.
 
 **At work, one more line.** When the server runs in team mode (a shared database, so managers
-have a view: [SERVER.md](SERVER.md), "The manager's view"), the first-visit "How it works" card
+have a view: [SERVER.md](SERVER.md), "The manager's view"), the first lesson preview
 and the Notebook's Settings show one line: "At work, your manager can see your progress, your
 study list and the questions you ask the tutor." At home, with one person's SQLite file, it
 isn't shown.
@@ -311,9 +317,8 @@ shared link; the blueprint takes `#drill` off the address at once (see SERVER.md
 reads spirit sightings at night, one wrong answer, and the six phases that stop it. The overview
 (`the-watch.html`, about two and a half minutes) shows each phase once; each phase also has its own
 film (`the-watch-<phase>.html`, under a minute) with one real term, an "At work" example and the
-phase's modules. Home shows them twice, never as the primary button: every phase room's banner (the
-film's own first scene) carries a small play button (round on a phone, "▶ 1 min" on wider screens) that glows with the banner's blue energy until that film has been watched on this device (`drill-films-seen`) (`filmOf`, the first word of the phase's
-name, as `build.film_key` does), and a first visit shows a poster under "How it works", **Watch the whole
+phase's modules. Home shows them twice, never as the primary button: every phase room's banner carries a small play button (round on a phone, "▶ 1 min" on wider screens) that glows with the banner's blue energy until that film has been watched on this device (`drill-films-seen`) (`filmOf`, the first word of the phase's
+name, as `build.film_key` does), and a first visit shows a poster under the first lesson preview, **Watch the whole
 path** (`filmPoster`; not for the platform focus). Like the blueprint they are pages of their own, built from `story/` and served
 or published beside this one; they keep no progress, and their **Start** button opens the lesson here
 by its deep link (`./#use_case_score`). They always play in Dusk, and they tell the core path: a content
@@ -325,13 +330,20 @@ change of the hash in the same tab does the same (`openHashLesson`). Only an id 
 opens anything; any other hash is left alone. A track's room has one too, `#track-<track id>`: Home,
 scrolled to that room (the platform deck's last card links to `./#track-platform`).
 
-**Where the platform deck is offered.** Only where the server serves `/deck.html` (`deckOn`, from
-`/api/health`), never on claude.ai, in three places: a **Start here** card on Home for a learner whose
-focus is the platform or both (`deckStartHtml`), until the deck has been opened on this device
-(`drill-deck-seen` in local storage, set by any `[data-deck]` link); a line at the top of the
-platform track's first lesson (`deckPointerHtml`); and the link in the platform track's title card,
-which stays. Each other deck the server serves (`moreDecks`, from `decks` in `/api/health`) gets a
-link of its own in that title card, named by the deck's own title; with none, nothing is shown.
+**Where the platform deck is offered.** The web server advertises `/deck.html` via
+`/api/health`. The offline iPhone build includes the deck and sets `data-bundled-deck`.
+Other builds leave the links hidden. On desktop the header always offers the deck when
+available. Phones show the illustrated card on Home and a link in the first platform lesson.
+They stay available after a visit. The entry link sets `?from=drill` so the deck can offer
+a way home. The last slide still opens the platform map.
+The platform track also lists any additional decks returned by the server in
+`decks` with their own titles and links.
+
+**Exploring the map.** Picking a daily path sets `progress.focus`. Switching maps and
+browsing phases changes only `mapView` and `viewPh`. Until a path is chosen the map shows a
+preview without a Next marker. Each phase has a place in Japan, a spirit and a matching
+emblem. The sparkle button opens the original interactive drawing. Completing the phase
+reveals the dawn scene after the finale.
 
 - **How the platform repos fit together** comes first because it is the map: product teams ask in
   YAML (config repo), the Terraform runbook reads it and adds defaults and access, modules and
@@ -598,7 +610,7 @@ The magnifier in the top bar, or the `/` key, opens search. As you type it finds
 
 With nothing typed it offers the six phases to jump to, the lessons you're in the middle of,
 and a few example searches. Enter opens the first lesson; Escape or Close goes back to where
-you were.
+you were, including the phase, expanded modules and scroll position.
 
 ## The study list
 

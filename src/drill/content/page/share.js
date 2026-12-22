@@ -58,12 +58,18 @@ function resultHtml(r) {
     ${r.spark ? RES_CRACKS : ""}
     <div class="resbadges" aria-hidden="true">${r.gate ? `<span class="resgate" title="Module finished">${ic("gate")}</span>` : ""}${r.spark ? markTile("spark") : ""}</div>
     <span class="eyebrow">Your result · Day ${r.day}</span>
-    <p class="sr">${esc(resultWords(r))}</p>
-    <div class="resrows" aria-hidden="true">${rows}</div>
-    ${r.streak > 1 ? `<p class="resweek" aria-hidden="true">${r.streak}-day streak</p>` : ""}
-    <p class="reskey" aria-hidden="true">${MARKS.map(m => `<span>${markTile(m)}${MARK_WORDS[m]}</span>`).join("")}${r.spark ? `<span>${markTile("spark")}every step on your own</span>` : ""}</p>
-    <div class="resshare"><button class="btn" data-share-pic>${ic("share")}<span>Share result</span></button><button class="linkbtn" data-share-text>${ic("copy")}Copy as text</button></div>
-    <div class="resmore" data-res-more hidden></div>
+    <strong class="resscore">${resultScore(r)}</strong>
+    ${r.streak > 1 ? `<p class="resweek">${r.streak}-day streak</p>` : ""}
+    <details class="quiet">
+      <summary>See each step and share</summary>
+      <div>
+        <p class="sr">${esc(resultWords(r))}</p>
+        <div class="resrows" aria-hidden="true">${rows}</div>
+        <p class="reskey" aria-hidden="true">${MARKS.map(m => `<span>${markTile(m)}${MARK_WORDS[m]}</span>`).join("")}${r.spark ? `<span>${markTile("spark")}every step on your own</span>` : ""}</p>
+        <div class="resshare"><button class="btn" data-share-pic>${ic("share")}<span>Share result</span></button><button class="linkbtn" data-share-text>${ic("copy")}Copy as text</button></div>
+        <div class="resmore" data-res-more hidden></div>
+      </div>
+    </details>
   </section>`;
 }
 // The picture: the same card drawn on a canvas in the current look's colours (read from the
@@ -148,7 +154,11 @@ async function resultPng(r) {
   }
   return new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error("no picture")), "image/png"));
 }
-function resultMore(html) { const box = document.querySelector("[data-res-more]"); if (box) { box.innerHTML = html; box.hidden = false; } return box; }
+function resultMore(html) {
+  const box = document.querySelector("[data-res-more]");
+  if (box) { box.closest("details").open = true; box.innerHTML = html; box.hidden = false; }
+  return box;
+}
 const sharedOk = (msg, btn) => { toast(msg); fxOn(btn, "seal", FX.seal()); };
 // Share result: on a phone, the share sheet with the picture; elsewhere, the picture on the
 // clipboard. If neither is allowed (a plain-http address, a sandboxed frame), the picture shows
@@ -230,5 +240,9 @@ function openResult(id) {
   if (!id) return;
   closeNotebook();
   const o = orderFor(id); showDone(id, o[o.indexOf(id) + 1] || null, false);
-  const card = document.querySelector("[data-result]"); if (card) card.scrollIntoView({ block: "start", behavior: "auto" });
+  const card = document.querySelector("[data-result]");
+  if (card) {
+    card.querySelector("details").open = true;
+    card.scrollIntoView({ block: "start", behavior: "auto" });
+  }
 }

@@ -160,9 +160,10 @@ never creates, so a merge is fast and conflict-free:
 | `UPSTREAM` | One line: the public commit the work copy was last merged with |
 | `README-internal.md` | Anything a colleague needs that cannot be said here |
 
-**Set it up once**, on the work laptop, from a release tag of this repository (each published
-build is tagged `v0.N`, N being the page's version, so the work copy pins a build someone has looked at;
-`git tag` lists them):
+**Set it up once** on the work laptop. Choose the reviewed full release tag `v0.N` and replace
+the example version below. It pins both the app and the platform deck to one commit. A
+`deck-vN` tag records a deck publication. An iOS build number and a container image tag also
+have their own numbering. None of these establishes a full release.
 
 ```bash
 git clone --branch v0.84 https://github.com/HuyD0/langgraph.git daily-drill && cd daily-drill
@@ -171,11 +172,13 @@ git remote rename origin upstream                 # this repository is "upstream
 git remote add origin <the work repository's address>
 git rev-parse HEAD > UPSTREAM                     # the public commit this copy is built on
 cp templates/enterprise/overlay.yml .github/workflows/overlay.yml
-git add UPSTREAM .github/workflows/overlay.yml
+cp -R content-packs/iac-applied content-packs/internal
+git add UPSTREAM .github/workflows/overlay.yml content-packs/internal
 git commit -m "Daily Drill: downstream of the public repository at v0.84"
 git push -u origin main
 ```
 
+Only copy those slots on a first import. Keep an existing internal pack intact on later syncs.
 Then fill `content-packs/internal/` ([CONTENT_PACKS.md](CONTENT_PACKS.md)) and run the quick
 way above. The public test suite runs unchanged in the work copy: the `UPSTREAM` file switches the
 few two-copy tests (`tests/test_porting.py`, `tests/test_packs.py`, `tests/test_scrub.py`) to the
@@ -188,15 +191,40 @@ that touches a path outside the overlay.
 
 ```bash
 git fetch upstream --tags
-git switch -c upstream-sync-v0.85
-git merge --no-ff --no-commit v0.85               # stops before committing, so UPSTREAM goes in too
-git rev-parse v0.85 > UPSTREAM
-git add UPSTREAM
-git commit -m "Merge daily-drill v0.85"
-git push -u origin upstream-sync-v0.85            # then a PR labelled upstream-sync
+# Ask the public remote for full releases in numeric order. Ignore any local preview tags.
+release=$(git ls-remote --refs --tags --sort=-v:refname upstream 'v0.*' |
+  awk -F/ '$NF ~ /^v0[.][0-9]+$/ { print $NF; exit }')
+git show --no-patch "refs/tags/$release"
 ```
 
-`UPSTREAM` is the record: `git diff $(cat UPSTREAM) -- . ':!content-packs/internal'
+Check the printed tag and commit. Stop if the lookup failed or this release is already
+recorded in `UPSTREAM`. Start from the up-to-date work branch with a clean checkout.
+Run each command in the same shell. Resolve any merge conflicts before updating `UPSTREAM`.
+
+```bash
+git switch -c "upstream-sync-$release"
+git merge --no-ff --no-commit "refs/tags/$release"
+git rev-parse --verify "refs/tags/$release^{commit}" > UPSTREAM
+# If the work copy has its own deck, refresh only its generated page.
+if test -f content-packs/internal/deck/words.json; then
+  folder=content-packs/internal/deck
+  node deck/build.mjs --words "$folder/words.json" --out "$folder/deck.html" &&
+    node deck/build.mjs --words "$folder/words.json" --out "$folder/deck.html" --verify &&
+    git add -- "$folder/deck.html"
+fi
+make check
+```
+
+After the checks pass, commit the merge and open the labelled pull request.
+
+```bash
+git add -- UPSTREAM
+git commit -m "Merge daily-drill $release"
+git push -u origin "upstream-sync-$release"
+```
+
+Use `^{commit}` so that an annotated tag records the commit ID in `UPSTREAM`.
+`git diff $(cat UPSTREAM) -- . ':!content-packs/internal'
 ':!.github' ':!UPSTREAM' ':!README-internal.md'` shows what changed at work against the public
 build, and should print nothing.
 
@@ -208,6 +236,8 @@ email), and builds its own page there with Node 18 or newer (no packages, no net
 
 ```bash
 node deck/build.mjs --words content-packs/internal/deck/words.json --out content-packs/internal/deck/deck.html
+node deck/build.mjs --words content-packs/internal/deck/words.json --out content-packs/internal/deck/deck.html --verify
+git add content-packs/internal/deck/words.json content-packs/internal/deck/deck.html
 ```
 
 The server serves that page instead of the public one; if it is missing, empty or can't be read, it
@@ -219,6 +249,11 @@ one). Never edit `deck/` itself at work. Removing `content-packs/internal/deck/`
 public deck. Any other deck (`/decks/<name>.html`) works the same way: the work copy's build of it
 goes in `content-packs/internal/decks/<name>/deck.html` and is served instead of the public
 `src/drill/content/decks/<name>.html`.
+
+For a separately hosted copy with those same words, use the
+[private build context](../deploy/deck/README.md#private-build-from-a-work-copy).
+Check the full app at `/`, the deck at `/deck.html` and the standalone deck at `/` before promotion.
+Verify the internal words appear on both decks. A working page alone can hide a fallback to the public deck.
 
 ## Found something while at work
 

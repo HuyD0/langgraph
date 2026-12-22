@@ -21,12 +21,22 @@ on:
     branches: ["main"]
     paths:
       - "src/drill/content/deck.html"
+      - "src/drill/content/tokens.css"
+      - "src/drill/server/deck-shell.html"
+      - "src/drill/server/scenes/**"
+      - "src/drill/content/page/platform.webp"
+      - "src/drill/content/page/emblems.webp"
       - "src/drill/server/wrapper.py"
       - "deploy/deck/**"
       - ".github/workflows/deck-image.yml"
   pull_request:
     paths:
       - "src/drill/content/deck.html"
+      - "src/drill/content/tokens.css"
+      - "src/drill/server/deck-shell.html"
+      - "src/drill/server/scenes/**"
+      - "src/drill/content/page/platform.webp"
+      - "src/drill/content/page/emblems.webp"
       - "src/drill/server/wrapper.py"
       - "deploy/deck/**"
       - ".github/workflows/deck-image.yml"
