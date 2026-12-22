@@ -9,6 +9,7 @@ function openNotebook(tab) {
     t.setAttribute("aria-selected", String(on)); t.setAttribute("tabindex", on ? "0" : "-1"); $("nb-" + t.dataset.nb).hidden = !on;
   }
   renderResults();
+  $("quickNotes").innerHTML = quickNotesHtml();
   $("drawer").hidden = false; $("scrim").hidden = false;
   document.body.style.overflow = "hidden";
   if (opening) $("nbClose").focus();

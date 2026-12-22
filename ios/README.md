@@ -126,7 +126,8 @@ install command again when the profile expires.
 ## Verify the build
 
 Run Product → Test in Xcode on an iPhone simulator. The UI tests use a fresh, separate
-WebKit store on each run. They exercise the first lesson, the clue, a relaunch, alternating
+WebKit store on each run. They cover practice through Notebook and Python, a release or cutoff decision into a full
+lesson, the first lesson, the clue, a relaunch, alternating
 paths, Search, Light, the map swipe, the Japan tour, the guided practice ticket and a
 round trip through the bundled platform deck. The path picker test checks cancellation,
 switching tracks and resuming the saved Check step. The optional coach test verifies that the

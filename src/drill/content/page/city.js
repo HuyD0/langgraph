@@ -13,7 +13,7 @@ function frameCity() {
   if (cityFrame || $("home").hidden) return;
   cityFrame = requestAnimationFrame(() => {
     cityFrame = 0;
-    if ($("home").hidden || !$("lessonMap")) return;
+    if ($("home").hidden || !$("lessonMap") || $("lessonMap").hidden) return;
     const map = $("lessonMap"), jump = $("mapJump");
     if (jump.offsetWidth) {
       const browsing = map.getBoundingClientRect().top < innerHeight * .36;
@@ -47,7 +47,14 @@ $("home").addEventListener("pointerleave", resetCityView);
 window.addEventListener("scroll", resetCityView, { passive: true });
 window.addEventListener("resize", resetCityView);
 
+function resetMapJump() {
+  const jump = $("mapJump");
+  jump.classList.remove("at-map");
+  jump.querySelector("span").textContent = "Map";
+  jump.setAttribute("aria-label", "Browse lesson map");
+}
 $("mapJump").onclick = () => {
+  if ($("quickPractice") || $("lessonMap").hidden) goHome(trackOf[todayLesson()] ? "platform" : "ai");
   const home = $("mapJump").classList.contains("at-map");
   if (home) window.scrollTo({ top: 0, behavior: "smooth" });
   else $("lessonMap").scrollIntoView({ behavior: "smooth", block: "start" });

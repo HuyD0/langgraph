@@ -23,7 +23,7 @@ def run(body: str):
     for name in ("nextLesson", "todayLesson", "lessonSteps", "stepDone", "goNext", "lessonCoach",
                  "learnParagraph", "showCheckSkip", "showPracticeSkip", "visibleMap", "cityPanel", "cityFire", "cityOffset", "swipedPhase",
                  "landmarkMesh", "tourProject",
-                 "checkOrder", "checkClue", "checkState", "checkHelp", "checkSolve", "openSearch", "closeSearch"):
+                 "checkOrder", "checkClue", "checkState", "checkHelp", "checkSolve", "timerComparison", "openSearch", "closeSearch"):
         i = page.index(f"function {name}(")
         code.append(page[i:page.index("\n}\n", i) + 2])
     harness = """
@@ -181,3 +181,40 @@ def test_horizontal_swipes_follow_phase_order_and_leave_vertical_scrolling_alone
       return [swipedPhase(0,6,-70,10), swipedPhase(4,6,90,2), swipedPhase(5,6,-100,0),
               swipedPhase(0,6,80,0), swipedPhase(2,6,-60,90), swipedPhase(1,6,8,0)];
     ''') == [1, 3, 5, 0, 2, 1]
+
+
+def test_practice_compares_only_idle_time_and_stops_at_each_limit():
+    assert run("""
+      return [-1, 9, 10, 11, 15, 29, 30, 50].map(n => {
+        const t = timerComparison(n);
+        return [t.time, t.saved, t.oneRunning];
+      });
+    """) == [[0, 0, False], [9, 0, False], [10, 0, True], [11, 1, True], [15, 5, True],
+             [29, 19, True], [30, 20, False], [40, 20, False]]
+
+
+def test_practice_opens_real_lessons_in_curriculum_order_without_a_parallel_syllabus():
+    from drill.content import build_data
+
+    page = page_source()
+    examples = page[page.index("const workCases = "):page.index("const jobDrafts = ")]
+    examples += page[page.index("const quickLabs = "):page.index("const quickDrafts = ")]
+    labs, jobs = run(examples + "return [quickLabs, Object.values(workCases)];")
+    data = build_data()
+    modules = {m["id"]: m["lessons"] for m in data["modules"]}
+    phase_by_lesson = {
+        lesson: i
+        for i, phase in enumerate(data["lifecycle"])
+        for module in phase["modules"]
+        for lesson in modules[module]
+    }
+    assert {job["field"] for job in jobs} == {"MLOps", "LLMOps", "Classical ML", "AI engineering", "Platform"}
+    assert len(labs) == 3
+    for task in labs + jobs:
+        assert task["next"] in data["lessons"]
+    for job in jobs:
+        assert job["question"].endswith("?") and job["clue"] and job["answer"] and job["evidence"]
+        if job["field"] == "Platform":
+            assert all(x in data["lessons"] and x not in phase_by_lesson for x in job["steps"])
+        else:
+            assert [phase_by_lesson[x] for x in job["steps"]] == list(range(len(data["lifecycle"])))

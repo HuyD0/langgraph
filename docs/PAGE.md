@@ -278,7 +278,11 @@ build refuses both).
 
 ## What you practise: AI, the platform, or both
 
-On a first visit, **Choose your daily path** offers AI engineering, The platform and Both.
+On a first visit, **Quick practice** opens one short example. **Theory & code** adds a
+Python exercise. **On the job** offers a decision based on sample evidence. The answers
+stay in memory. Only the ids of completed examples and passed Python exercises appear
+in saved progress. They are separate from lessons and daily counts.
+**Choose a daily path** opens the course with AI engineering, The platform and Both.
 The choice is saved with progress as `progress.focus`. On Home, select the path name
 above the lesson title to switch or use the Notebook. The current choice has a check.
 Closing the picker keeps that choice. Browsing the underlined map tabs changes only the view.

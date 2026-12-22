@@ -132,6 +132,25 @@ its scroll position so closing it restores the open phase or lesson.
 
 The [iPhone build](../ios/README.md) packages the same standalone page for local WebKit.
 
+### Practice and the full course
+
+During boot, `renderHome()` offers `renderQuick()` to learners without a path or started
+lessons. A later account sync can restore the saved course. After an explicit choice,
+`quickMode` keeps a refresh from replacing the active task. A saved, unfinished lesson
+gets a single resume card until the learner opens the map. `goHome()` returns to the course.
+
+- `page/quick.js` renders the three practice topics and the Notebook summaries.
+  `practiceIds()` unions fixed example ids across devices. Examples never increment lesson
+  completion, scores or days. The invitation and warehouse use simulated data.
+- `page/quick-code.js` reuses the Build harness, Python runtime and timeout. Run
+  `node scripts/skulpt-check/check_in_browser_python.js` after building to check the starters
+  and reference answers. Code drafts live in memory.
+- `page/jobs.js` opens one decision. The native Browse tasks dialog and expandable
+  lesson links keep other topics off the active question. The comparison is a worked
+  example. The draft stays in memory and carries no credit. **Resume task** returns to
+  the last draft after studying a lesson in this tab. `data-open` uses the ordinary
+  lesson route. Keep one link per lifecycle phase for AI tasks, or relevant modules for Platform.
+
 ## Parts: sections in their own files
 
 `page.html` grew to over 5,000 lines, and every session edited it, so merges kept colliding and

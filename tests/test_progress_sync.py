@@ -393,3 +393,19 @@ def test_a_change_merged_in_from_another_tab_is_never_claimed_as_this_tabs():
       return doc.now().gotchas;
     """)
     assert got == {"g": "second"}
+
+
+def test_practice_examples_combine_across_devices_without_awarding_lessons_or_days():
+    got = run("""
+      const doc = account();
+      const a = tab(), b = tab();
+      await a.connectProgress(doc); await b.connectProgress(doc);
+      a.progress.examples = ["timer", "reply2", "code0"];
+      await a.saveProgress();
+      b.progress.examples = ["reply2", "invite1", "untrusted"];
+      await b.saveProgress();
+      const c = tab(); await c.connectProgress(doc);
+      const {examples, days, lessons, current, solved} = c.progress;
+      return {examples, days, lessons, current, solved};
+    """)
+    assert got == {"examples": ["code0", "invite1", "reply2", "timer"], "days": [], "lessons": {}, "current": None, "solved": {}}

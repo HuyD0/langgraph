@@ -4,6 +4,10 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const reference = new Set([
+  "quick-desktop-dusk", "quick-desktop-light", "quick-phone-dusk", "quick-phone-light",
+  "quick-reply-phone-dusk", "quick-invite-desktop-dusk", "quick-timer-phone-light",
+  "quick-code-desktop-light", "quick-code-phone-dusk", "quick-release-desktop-dusk",
+  "quick-cutoff-phone-light", "quick-pick-phone-dusk", "resume-phone-dusk", "resume-desktop-light",
   "home-desktop-dusk", "home-desktop-light", "home-phone-dusk", "home-phone-light",
   "phase-room-phone-dusk", "design-phone-light", "build-map-desktop-light",
   "evaluate-desktop-dusk", "ship-desktop-dusk", "monitor-phone-dusk", "platform-desktop-dusk",
@@ -70,6 +74,20 @@ async function inspect(name, cities, before, after) {
       const r = b.getBoundingClientRect();
       if (Math.min(r.width, r.height)<44) errors.push("Small tour control");
     }
+  } else if (visible("#quickPractice")) {
+    const area = document.querySelector("#jobPicker[open]") || document.querySelector("#quickPractice");
+    if (area.scrollWidth > area.clientWidth) errors.push("Practice overflow");
+    if (visible("#jobPanel") === visible("#quickActivity")) errors.push("Show one activity");
+    for (const control of area.querySelectorAll("button,summary,a")) {
+      const box = control.getBoundingClientRect();
+      if (box.height && Math.min(box.width,box.height) < 44) errors.push("Small control " + control.innerText);
+    }
+    if (visible("#jobPanel") && !visible(".job-link")) errors.push("Missing full lesson");
+  } else if (visible(".resume-only")) {
+    if (visible("#lessonMap") || !visible("[data-browse-lessons]") || !visible(".next .primary"))
+      errors.push("Resume should lead with one lesson");
+    document.querySelector("[data-browse-lessons]").click();
+    if (!visible("#lessonMap") || !visible(".map-head")) errors.push("Cannot browse after resuming");
   } else if (visible("#home")) {
     const daily = rect(".daily"), atlas = rect(".atlas");
     if (wide ? atlas.left < daily.right : atlas.top < daily.bottom) errors.push("Home layout");

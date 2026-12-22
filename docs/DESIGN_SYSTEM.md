@@ -77,7 +77,7 @@ without the captions. The spirits are fictional. Give each one a single clear fo
 
 Before replacing any reference, run `make design` (or `uv run python scripts/design_review.py`)
 with Chrome and Node installed. This runs a local preview with disposable progress. Open
-`.drill/design-review/index.html` for the 51 side-by-side comparisons. It leaves the gallery
+`.drill/design-review/index.html` for the side-by-side comparisons. It leaves the gallery
 alone. It checks layout, tap sizes, deck links, city labels, emblems and lesson outlines.
 It also renders all public lesson titles against the seven city illustrations at both widths.
 The live deck check skips and reopens the review, follows a clue, answers all six
@@ -155,8 +155,10 @@ them before making a new one; a new one gets a row here.
 | Component | Classes | Where it's used | Notes |
 |---|---|---|---|
 | Button | `.btn`, `.btn.primary`, `.btn.quiet`, `.btn.soft`, `.linkbtn` | Everywhere | One `primary` per screen. `soft` = looks waiting but still answers a tap with a nudge. Share result is a default `.btn` |
+| Quick practice | `#quickPractice`, `.quick-view`, `.quick-stamp` | First visit or Quick practice | A single question below an illustrated place. Motion quiets while working. The stamp accompanies an explanation in the Notebook |
+| Independent decisions | `#jobPanel`, `#jobPicker` | On the job | Keep the evidence beside the decision on desktop and above it on a phone. Put other tasks in Browse tasks. Expand related lessons on request |
 | Home and finish | `.hello`, `.hello.returning`, `.hello.dawn`, `.donehead` | Home, done screen | Keep type on the dark side. On a first visit the supporting line sits below the portrait on phones. Use the short banner for return visits and dawn after finishing |
-| Path choices | `.focuspick`, `.fcard` | First visit | The violet eye, mint servers and paired flames distinguish the three choices. Each has a plain text label |
+| Path choices | `.focuspick`, `.fcard` | Choose a daily path | The violet eye, mint servers and paired flames distinguish the three choices. Each has a plain text label |
 | Lesson replies | `.hcoach .portrait`, `.withclue` | Check, Practice, Explain, Ask, daily trial | One decorative still per reply. Use text and an icon for the verdict. Keep a clue with the preceding wrong try |
 | Film entry | `.filmplay` (in `.hzwrap`), `.filmposter` | Home: a play button on every phase room's banner; the first visit's poster for the whole path | Opens a film (`the-watch*.html`). The play button floats on the banner as a small pop (`--pop-*`), top right, clear of the hero and the spirit: round on a phone, with "1 min" beside it on wider screens. Until that film is watched on this device (`.new`, `drill-films-seen`) a dashed ring of the banner's blue energy sweeps round it once and stays as a soft glow; never red, which means danger; the poster is a card with the six phase shapes and a round play button. Never primary; 44px or more |
 | Segmented control | `.seg` | Settings (Look, What to practise), the returning learner’s focus prompt | A row of joined buttons, one pressed (`aria-pressed`); never the screen's primary |

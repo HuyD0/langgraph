@@ -21,11 +21,21 @@ async function run(src) {
 }
 (async () => {
   let bad = 0;
-  for (const p of ctx.D.bank) {
+  const labs = html.slice(html.indexOf("const quickLabs = ["), html.indexOf("const quickDrafts = "));
+  const examples = vm.runInContext(labs + "\nquickLabs", ctx);
+  if (examples.length !== 3) throw new Error("Missing practice examples");
+  for (const p of examples) {
+    const first = await run(ctx.harness(p, p.starter));
+    if (first.error || !first.out.includes("|fail|") || !first.out.includes("|ok|")) {
+      bad++;
+      console.log("FAIL practice starter", p.fn, first.error || first.out);
+    }
+  }
+  for (const p of [...ctx.D.bank, ...examples]) {
     const r = await run(ctx.harness(p, p.solution));
     const ok = r.out.split("\n").filter(l => l.startsWith("@@") && l.includes("|ok|")).length;
     if (ok !== p.cases.length || r.error) { bad++; console.log("FAIL", p.id, ok + "/" + p.cases.length, r.error || ""); }
   }
-  console.log(bad ? "FAILURES: " + bad : "ALL " + ctx.D.bank.length + " SOLUTIONS PASS IN SKULPT");
+  console.log(bad ? "FAILURES: " + bad : "ALL " + (ctx.D.bank.length + examples.length) + " SOLUTIONS PASS IN SKULPT");
   process.exit(bad ? 1 : 0);
 })();

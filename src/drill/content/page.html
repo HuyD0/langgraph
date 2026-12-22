@@ -1092,6 +1092,13 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 }
 /*INCLUDE page/city.css*/
 /*INCLUDE page/tour.css*/
+.quick-view[data-city="0"] { --painting:
+/*INCLUDE page/sapporo-window.webp*/
+; }
+.quick-stamp { background-image:
+/*INCLUDE page/station-seals.webp*/
+; }
+/*INCLUDE page/quick.css*/
 </style>
 <script>/* the look, applied before the page draws: Dusk unless Light was chosen on this device */
 let t = null; try { t = localStorage.getItem("drill-theme"); } catch {}
@@ -1118,6 +1125,7 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
 <main id="home" class="wrap"></main>
 
 <dialog id="cityTour" aria-labelledby="tour-title"></dialog>
+<dialog id="jobPicker" aria-labelledby="jobPickerTitle"></dialog>
 <dialog id="pathPicker" aria-labelledby="pickerTitle"></dialog>
 <main id="lesson" class="wrap" hidden>
   <div class="lessonbar"><button class="btn quiet" id="backPath" aria-label="Back to the path"><svg class="ic" aria-hidden="true"><use href="#i-arrowl"/></svg></button><span class="lb-shape" id="lessonRail"></span><span class="lb-t" id="lessonWhere"></span>
@@ -1237,6 +1245,7 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
       <div id="glossBody"></div>
     </div>
     <div id="nb-results" class="pane" role="tabpanel" aria-labelledby="nbtab-results" hidden>
+      <div id="quickNotes"></div>
       <div id="resultsBody"></div>
     </div>
     <div id="nb-speed" class="pane" role="tabpanel" aria-labelledby="nbtab-speed" hidden>
@@ -1489,6 +1498,11 @@ let progress = { solved: {}, days: [], lessons: {}, gotchas: {}, current: null }
 let progressDoc = null;
 function loadLocal() { try { const raw = localStorage.getItem("drill-progress"); if (raw) progress = Object.assign(progress, JSON.parse(raw)); } catch {} progress.lessons = progress.lessons || {}; progress.gotchas = progress.gotchas || {}; migrateAliases(); }
 function saveLocal() { try { localStorage.setItem("drill-progress", JSON.stringify(progress)); } catch {} }
+// Practice uses only the fixed example ids. Keep discoveries from either device.
+function practiceIds(...copies) {
+  return [...new Set(copies.flatMap(p => Array.isArray(p?.examples) ? p.examples : [])
+    .filter(id => typeof id === "string" && /^(reply[0-2]|invite[0-2]|code[0-2]|timer)$/.test(id)))].sort();
+}
 // Your progress from the account, merged with this device's. The account's copy arrives frozen (the
 // runtime freezes what it delivers), so it is cloned first: a frozen lesson would quietly ignore
 // every later change, such as moving on to the next check question or trying the check again.
@@ -1500,6 +1514,7 @@ function mergeProgress(local, remote) {
     lessons[k] = !o ? v : { opened: !!(o.opened || v.opened), step: Math.max(o.step || 0, v.step || 0), checked: v.checked !== null ? v.checked : o.checked, done: !!(o.done || v.done), said: v.said || o.said, filled: Math.max(o.filled || 0, v.filled || 0), practice: v.practice || o.practice, explain: v.explain || o.explain, checks: v.checks || o.checks, first: o.first || v.first, again: v.again || o.again };
   }
   return {
+    examples: practiceIds(local, r),
     solved: Object.assign({}, r.solved || {}, local.solved),
     days: [...new Set([...(r.days || []), ...local.days])].sort(),
     lessons, gotchas: Object.assign({}, r.gotchas || {}, local.gotchas), current: local.current || r.current || null,
@@ -1564,6 +1579,7 @@ function mergeSince(mine, theirs) {
   const mb = mine.board || {}, tb = theirs.board || {};
   const out = Object.assign({}, theirs, mine, {
     lessons, gotchas, stamps: maxStamps(ms, ts),
+    examples: practiceIds(mine, theirs),
     solved: Object.assign({}, theirs.solved, mine.solved),
     days: [...new Set([...(theirs.days || []), ...(mine.days || [])])].sort().slice(-400),
     board: Object.assign(mergeBoard(mine.board, theirs.board), { on: !!either("board.on", mb.on, tb.on), snooze: either("board.snooze", mb.snooze, tb.snooze) || null }),
@@ -1985,7 +2001,7 @@ function aiOffNote() {
   return `<div class="callout aioff"><b>The AI tutor is off</b><p>Lessons, checks and tests all work, and the hint button still shows the pattern. Hints, Ask and code review need a model: ${aiOffApp ? "no tutor model is set up for this app, so ask whoever runs it." : "start Ollama on your computer with <code>ollama serve</code> (or set a hosted model in .env), then reload."}</p><button class="linkbtn" data-aihide>Hide for now</button></div>`;
 }
 // What you practise: the AI path, the platform track, or both taking turns. Asked once on the first
-// visit, changeable in the Notebook; saved with progress so every device agrees. Today follows it.
+// path selection, changeable in the Notebook; saved with progress so every device agrees. Today follows it.
 function todayLesson() {
   const ai = nextLesson(), pl = TRACKS.length ? trackNext(TRACKS[0]) : null, f = progress.focus;
   const current = knownLesson(progress.current);
@@ -1996,6 +2012,7 @@ function todayLesson() {
   return ai || pl;
 }
 function setFocus(f) {
+  quickMode = false;
   mapView = null; viewPh = null;
   progress.focus = f; saveProgress();
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === f)));
@@ -2035,6 +2052,9 @@ function changePath(trigger) {
   picker.showModal();
   picker.querySelector('[aria-current="true"]')?.focus();
 }
+/*INCLUDE page/jobs.js*/
+/*INCLUDE page/quick-code.js*/
+/*INCLUDE page/quick.js*/
 function renderHome() {
   renderTop();
   $("deckNav").hidden = !deckOn;
@@ -2045,6 +2065,10 @@ function renderHome() {
   const fresh = !progress.days.length && !Object.keys(progress.solved).length && !ALL_LESSONS.some(started);
   let hello, card;
   const preview = fresh && !progress.focus;
+  if (quickMode ?? (preview && !mapView)) {
+    renderQuick();
+    return;
+  }
   const selected = PATH_NAMES[progress.focus];
   const showRoute = !selected || progress.focus === "both" || progress.focus !== (plat ? "platform" : "ai");
   const pathButton = TRACKS.length
@@ -2098,14 +2122,22 @@ function renderHome() {
   };
   const set = (id, title, ids) => block(id, MOD_ICON[id], title, ids.filter(x => progress.solved[x]).length, ids.length,
     ids.map(x => `<button class="row" data-practice="${x}">${markFor(x, false)}<span class="t">${esc(byId[x].title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join(""));
-  $("home").innerHTML = `<div class="daily"><div class="hello${fresh ? "" : " returning"}${!tid || (doneToday && !started(tid)) ? " dawn" : ""}">${hello}</div>
+  const resume = tid && started(tid) && !mapView;
+  const nextStep = resume && stepNames(tid)[savedCount(lp(tid).step, 3) + 1];
+  $("home").innerHTML = `<div class="daily${resume ? " resume-only" : ""}"><div class="hello${fresh ? "" : " returning"}${!tid || (doneToday && !started(tid)) ? " dawn" : ""}">${hello}</div>
     ${card}
+    ${resume ? `<div class="resume-nav">${nextStep ? `<span>Up next · ${nextStep}</span>` : ""}
+      <button class="linkbtn" data-browse-lessons>Browse lessons ${ic("arrowr")}</button></div>` : ""}
+    <div class="quick-links">
+      <button class="quick-return" data-quick-open>${ic("sparkle")} Quick practice</button>
+      ${jobShortcut()}
+    </div>
     ${deckStartHtml()}
     ${aiOffNote()}
     ${studyRowHtml()}
     ${boardCardHtml()}
     </div>
-    <div class="atlas" id="lessonMap">
+    <div class="atlas" id="lessonMap"${resume ? " hidden" : ""}>
     <div class="map-head">
       <div class="map-heading">
       ${map === "ai" && nidx !== today_ ? `<button class="linkbtn back-today" data-phase="${today_}">${ic("arrowl")}${preview || plat ? "Back to " + esc(PHASES[today_].name) : "Back to today"}</button>` : "<h2>Browse lessons</h2>"}
@@ -2120,7 +2152,9 @@ function renderHome() {
     ${upnext}`}
     <div class="sets"><h3>Practice sets</h3></div>
     <div class="list">${set("classics", "Classic interview problems", D.classics)}</div></div>`;
-  hideTip(); requestAnimationFrame(markTrails); setTimeout(markTrails, 60);
+  hideTip();
+  if (resume) { resetMapJump(); return; }
+  requestAnimationFrame(markTrails); setTimeout(markTrails, 60);
   trackFx(); horizonDraw(); frameCity();
   if (map === "ai" && !pathOpened) { pathOpened = true; requestAnimationFrame(() => phaseFx(null)); }
 }
@@ -2575,7 +2609,7 @@ function show(view) {
   if (pkOpen) { pkOpen = false; pkItem = null; }
   renderPocket();
 }
-function goHome(map = null) { cur = null; viewPh = null; mapView = map; show("home"); renderHome(); }
+function goHome(map = null) { quickMode = false; cur = null; viewPh = null; mapView = map; show("home"); renderHome(); }
 function openLesson(id, step) {
   if (!id) return;
   for (const k in WALK) delete WALK[k];
@@ -3504,6 +3538,16 @@ document.addEventListener("click", async e => {
   const wd = t.closest("[data-word]"); if (wd) { wordOpen = wordOpen === wd.dataset.word ? null : wd.dataset.word; renderSearch(); return; }
   if (t.closest("[data-study-open]")) { openPocket(); return; }
   const rs = t.closest("[data-review-start]"); if (rs) { startReview(null, rs); return; }
+  if (t.closest("[data-resume-job]")) { openJob(lastJob); return; }
+  const pick = t.closest("[data-pick-job]");
+  if (pick) { pickJob(pick); return; }
+  if (t.closest("[data-browse-lessons]")) { $("mapJump").click(); return; }
+  const quick = t.closest("[data-quick-open]");
+  if (quick) {
+    if (!$("drawer").hidden) closeNotebook();
+    openQuick(quick.dataset.quickOpen, quick.dataset.withCode === "true");
+    return;
+  }
   const trk = t.closest("[data-track-go]"); if (trk) { goHome("platform"); requestAnimationFrame(() => { const el = $("track-" + trk.dataset.trackGo); if (el) el.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" }); }); return; }
   const pg = t.closest("[data-phase-go]"); if (pg) { const i = +pg.dataset.phaseGo, nid = nextLesson(); goHome("ai"); viewPh = i === (nid ? phaseIdx(nid) : PHASES.length - 1) ? null : i; renderHome(); const b = document.querySelector(".map-head"); if (b) b.scrollIntoView({ block: "start" }); return; }
   const sn = t.closest("[data-snote]"); if (sn) { closeSearch(); openPocket(sn.dataset.snote); return; }
@@ -3647,7 +3691,8 @@ measureTop(); addEventListener("resize", measureTop);
 loadLocal(); loadStudyLocal();
 renderGrowth(); renderGlossary(); renderStudy();
 document.body.classList.add("no-ai");
-goHome();
+// Only the initial visit opens practice automatically. Explicit navigation wins during sync.
+show("home"); renderHome();
 (async () => {
   const backend = window.claude ? await claudeBackend() : await localBackend();
   if (!backend) return;

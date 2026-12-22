@@ -41,7 +41,42 @@ final class LessonJourney: XCTestCase {
         add(attachment)
     }
 
+    func testQuickPracticeAndPython() {
+        tap("11 am")
+        tap("Use 10 am", scroll: true)
+        tap("View in Notebook", scroll: true)
+        XCTAssertTrue(button("Practice again").waitForExistence(timeout: 5))
+        tap("Practice again")
+        let code = app.webViews.switches.matching(NSPredicate(format: "label CONTAINS 'Theory'")).firstMatch
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
+        code.tap()
+        tap("Run tests", scroll: true)
+        let tests = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS '2 of 4 tests passed'")).firstMatch
+        XCTAssertTrue(tests.waitForExistence(timeout: 8))
+        capture("First Python tests")
+    }
+
+    func testIndependentDecisionAndFullLesson() {
+        tap("On the job")
+        XCTAssertFalse(button("Compare reasoning").isEnabled)
+        tap("Browse tasks")
+        tap("Tune a spam filter")
+        let field = app.webViews.textViews.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Try 0.7")
+        tap("Compare reasoning", scroll: true)
+        let example = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS '40 minutes'")).firstMatch
+        XCTAssertTrue(example.waitForExistence(timeout: 5))
+        tap("Full lesson", scroll: true)
+        tap("Back to the path")
+        tap("Resume task", scroll: true)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, "Try 0.7")
+    }
+
     func testLessonAndResume() {
+        tap("Choose a daily path")
         XCTAssertTrue(button("Alternate lessons").waitForExistence(timeout: 15))
         capture("Welcome")
         tap("Alternate lessons")
@@ -85,6 +120,7 @@ final class LessonJourney: XCTestCase {
     }
 
     func testChangeDailyPathAndResume() {
+        tap("Choose a daily path")
         tap("Decide when AI helps")
         tap("Start the first lesson")
         tap("Next: Check")
@@ -150,6 +186,7 @@ final class LessonJourney: XCTestCase {
     }
 
     func testBundledDeckAndReturn() {
+        tap("Choose a daily path")
         tap("Set up Databricks")
         let deck = app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Platform deck")).firstMatch
         XCTAssertTrue(deck.waitForExistence(timeout: 10))
@@ -248,6 +285,7 @@ final class LessonJourney: XCTestCase {
 
     #if LESSON_COACH && targetEnvironment(simulator)
     func testCoachRequiresExplicitSendAndFallsBack() {
+        tap("Choose a daily path")
         tap("Alternate lessons")
         tap("Start the first lesson")
         tap("AI coach")
@@ -274,6 +312,7 @@ final class LessonJourney: XCTestCase {
     #endif
 
     func testSearchAndAppearance() {
+        tap("Choose a daily path")
         XCTAssertTrue(button("Alternate lessons").waitForExistence(timeout: 15))
         let notebook = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Notebook")).firstMatch
         XCTAssertTrue(notebook.waitForExistence(timeout: 5))
