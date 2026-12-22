@@ -190,7 +190,10 @@ GitHub only runs workflows from the repository root. Leave the app's entire `.gi
 directory out of a nested import. In that layout only the public workflow and Dependabot
 checks are inapplicable. The container, wrapper, base image pins, content and security
 tests still run. A standalone checkout still checks its automation. Run checks from
-the folder with the app's `pyproject.toml`, using its environment.
+the folder with the app's `pyproject.toml`, using its environment. Pytest puts that
+folder's `src` first so a previous install cannot supply an older lesson list. If a
+lesson appears missing, check both its file and its entry in
+`src/drill/content/modules/__init__.py` against the same release.
 
 **Check a staged import** with `python scripts/check_import.py v0.N` from the app folder.
 Fetch the public tag into the local repository first and stage the imported files by path,

@@ -74,6 +74,8 @@ packages = ["src/drill"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# A parent repository or another checkout may already have drill on the Python path.
+pythonpath = ["src"]
 markers = [
     "needs_llm: requires live Azure AI Foundry credentials",
     "mlflow: exercises tracking, trace storage, registry or scorers",

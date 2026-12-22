@@ -1,5 +1,6 @@
 """Routine edits keep integration runs opt-in. The full check remains unfiltered."""
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -7,6 +8,12 @@ import typer
 
 from drill import cli, tutor
 from drill.content import build
+
+
+def test_checks_load_the_app_beside_the_tests():
+    root = Path(__file__).resolve().parents[1]
+    assert cli.PROJECT_ROOT == root
+    assert Path(build.__file__).resolve() == root / "src/drill/content/build.py"
 
 
 @pytest.mark.parametrize("all_tests,ui", [(False, False), (False, True), (True, False)])
