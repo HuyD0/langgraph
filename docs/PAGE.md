@@ -101,8 +101,14 @@ The AI engineering map has six phase tabs. Platform opens its own map.
   look different from its neighbours. Until it has one, its sticker shows the module's icon and
   `tests/test_content.py` fails to remind you.
 - **Order**: each sticker carries its place, like 2.11 (phase 2, lesson 11), and fine lines with a central diamond
-  connect the lessons in a row. A check marks each completed lesson. The first lesson not yet done
-  is tagged Next. Opening a lesson further on shows a gentle note naming the next one in order,
+  connect the lessons in a row. The first lesson not yet done is tagged Next.
+- **States**: a done lesson is filled with the colour of its path (violet for the AI path, teal for the
+  Platform track) and carries a tick on its lower right corner. The current lesson has a thicker blue
+  border, and the one tagged Next also has a ring and a glow that breathe. Lessons not started yet
+  have a paler fill and border so the current one stands out; their picture, name and whole outline
+  stay, and they open with one tap like any other. A planned lesson that cannot be opened yet has a
+  broken outline and is faded. The line after a done lesson is in the path's colour and glows; the
+  lines ahead are quiet. `sticker()` adds the tick and asks `stickerSvg()` for the ring and glow layer. The lesson tagged Next always gets the current look from `sticker()`, even when a later lesson is the one open. On a phone's rows `page/city.css` moves the tick onto the smaller sticker. The done screen's sticker is teal for a Platform lesson (`showDone` adds `track`). Opening a lesson further on shows a gentle note naming the next one in order,
   with "Go to the next one" and "Stay here"; it never blocks.
 - **Hover card**: hovering a sticker, or reaching it with the keyboard, shows its place, a one-line
   idea from its first Learn paragraph, the function you build, and where you are with it. On a
@@ -654,16 +660,16 @@ With nothing typed it offers the six phases to jump to, the lessons you're in th
 and a few example searches. Enter opens the first lesson; Escape or Close goes back to where
 you were, including the phase, expanded modules and scroll position.
 
+When nothing matches, one card says so: the paper crane, "No results for" and the words typed, a
+line suggesting fewer words or a function name, and a **Clear the search** button that empties the
+box and brings back the phases and the lessons to pick up.
+
 ## The study list
 
 Select any text in a lesson, or a line of your code, to save it to the study list. It stays out
 of the way: on Home it's one quiet row under the Today card ("Study list · 4 learning · 2 to
 review"); on other pages a small chip in the header opens it, with a still dot when something is
 due. When reviews are due, the Today card also offers them as an optional line ("Also: 2 quick
-When nothing matches, one card says so: the paper crane, "No results for" and the words typed, a
-line suggesting fewer words or a function name, and a **Clear the search** button that empties the
-box and brings back the phases and the lessons to pick up.
-
 reviews · about 1 min"). Nothing floats over the page and nothing pulses. Tap the row or chip and
 the list opens as a sheet; close it and it's gone. Three tabs:
 
@@ -686,17 +692,17 @@ you remembered. Remembering stamps a seal (and a spark) and pushes the next revi
 
 The search button in the tray looks through the text, your notes, the explanations and the lesson names.
 
+With nothing saved, the tray shows the same card as an empty search: the paper crane, "Nothing is
+saved yet.", how to save something, and a **Go to today's lesson** button (**Back to Home** when
+every lesson is done). This shows only after the last saved item is removed with the tray open,
+because the Home row and the header chip are hidden while the list is empty.
+
 **Two copies.** On claude.ai the list lives in the artifact's database; served by `drill-server`
 it lives in `.drill/drill.db`. The two cannot reach each other, so they don't sync by themselves.
 Both keep items by id with a last-changed time, so they merge safely, as often as you like:
 
 ```bash
 uv run drill study export study.json     # this computer's list
-With nothing saved, the tray shows the same card as an empty search: the paper crane, "Nothing is
-saved yet.", how to save something, and a **Go to today's lesson** button (**Back to Home** when
-every lesson is done). This shows only after the last saved item is removed with the tray open,
-because the Home row and the header chip are hidden while the list is empty.
-
 uv run drill study import study.json     # merge a list in: new items added, the newer copy of an item wins
 ```
 

@@ -144,9 +144,9 @@ three seconds end with the banner still on screen (`horizonFinaleEnd`): if Home 
 and if you leave before the end it plays on your next visit. Changing phase reshapes the hills; tapping the banner strikes the
 spirit. The current phase's landmark is lit in blue. Then its emblem in the title card, what
 you come out with, then one scene per module. A small play button on the banner's top right, ringed in blue energy until watched, opens the phase's film (`the-watch-<phase>.html`). The scene with the next lesson is open; the
-others fold to a topic title and one completion count.
+others fold to a topic title and one completion count. On the stickers, a done lesson is filled with the path's colour and has a tick on its corner, the Next lesson has a ring and a glow that breathe, and lessons not started yet are quieter but open with one tap. The line after a done lesson glows.
 
-**What draws it.** `phasePage()` (scenes and `sticker()`), `.book.room`, `.paperN` (each
+**What draws it.** `phasePage()` (scenes and `sticker()`, which adds the tick and the ring and glow layer), `.book.room`, `.paperN` (each
 phase has its own paper), `emblem()` for the chapter icon and `cityPanel()` for the painting.
 `page/city.css` positions each crop and the lights. The alternate view is `horizonHtml()` /
 `horizonDraw()` in `page/horizon.js`, styles in `page/horizon.css`.
