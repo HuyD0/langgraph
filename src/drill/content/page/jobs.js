@@ -86,7 +86,7 @@ function jobLesson(id, expanded) {
   const section = trackOf[lesson] ? modOf[lesson].title : PHASES[phaseIdx(lesson)].name;
   const label = expanded ? section : "Full lesson";
   const notebook = D.real.lessons[lesson] ? " · Notebook" : "";
-  return `<button class="linkbtn job-link" data-open="${lesson}"><span>${esc(label)}${notebook}</span>${esc(LESSONS[lesson].title)} ${ic("arrowr")}</button>`;
+  return `<button class="linkbtn job-link" data-open="${esc(lesson)}"><span>${esc(label)}${notebook}</span>${esc(LESSONS[lesson].title)} ${ic("arrowr")}</button>`;
 }
 function openJob(id) {
   const job = workCases[id];

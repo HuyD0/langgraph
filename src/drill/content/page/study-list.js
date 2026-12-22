@@ -4,6 +4,8 @@ const streaming = {}, revealed = new Set(), busyItems = new Set(), openItems = n
 // Spaced review: a "Got it" item comes back after 3 days, then 10, 30 and 90 while you keep
 // remembering it. Keep these in step with drill/server/study.py.
 const REVIEW_DAYS = [3, 10, 30, 90], DAY_MS = 86400000;
+// Review progress can come from an older export or a synced account. Use only a schedule index.
+const reviewStage = it => it.status === "got" ? savedCount(it.stage, REVIEW_DAYS.length - 1) : -1;
 const isDue = it => it.status === "got" && (it.reviewAt || 0) <= Date.now();
 // This part calls localStorage itself (not the page's store wrapper): tests/fixtures/study_sync.js runs
 // it on its own in node, with a storage stub and nothing else from page.html.
@@ -91,7 +93,7 @@ async function reviewed(it, remembered, quiet) {
   boardCount("reviews");  // a review counts on the leaderboard whether you remembered or not
   revealed.delete(it.id); openItems.delete(it.id);
   if (!remembered) { await backToLearning(it); if (!quiet) toast("Back on your To learn list"); return; }
-  const stage = Math.min((it.stage || 0) + 1, REVIEW_DAYS.length - 1);
+  const stage = Math.min(reviewStage(it) + 1, REVIEW_DAYS.length - 1);
   await updateItem(it.id, { stage, reviewAt: Date.now() + REVIEW_DAYS[stage] * DAY_MS });
   if (!quiet) toast("Next review in " + REVIEW_DAYS[stage] + " days");
 }
@@ -129,9 +131,9 @@ function pkShape(it) {
   return id ? `<svg class="pk-shape" viewBox="-12 -12 24 24" aria-hidden="true">${phShape(shapeOf(id), 9)}</svg>` : `<svg class="pk-shape" viewBox="-12 -12 24 24" aria-hidden="true"><circle class="sh" r="9" stroke-dasharray="3 3"/></svg>`;
 }
 function pkSeals(it) {  // passed reviews filled, the one it's waiting for ringed
-  const stage = it.status === "got" ? (it.stage || 0) : -1;
-  const say = stage < 0 ? "Not reviewed yet" : `Review ${stage + 1} of 4`;
-  return `<span class="seals" role="img" aria-label="${say}">${REVIEW_DAYS.map((_, k) => `<i class="${k < stage ? "on" : k === stage ? "now" : ""}"></i>`).join("")}</span>`;
+  const stage = reviewStage(it);
+  const say = stage < 0 ? "Not reviewed yet" : `Review ${stage + 1} of ${REVIEW_DAYS.length}`;
+  return `<span class="seals" role="img" aria-label="${esc(say)}">${REVIEW_DAYS.map((_, k) => `<i class="${k < stage ? "on" : k === stage ? "now" : ""}"></i>`).join("")}</span>`;
 }
 function pkRow(it) {
   const code = it.kind === "code", line = code ? (it.text.split("\n").find(l => l.trim()) || it.text).trim() : it.text;
@@ -146,7 +148,7 @@ function pkNext(it) {  // one main step, depending on where the item is
   return `<button class="btn primary" data-act="got" data-id="${esc(it.id)}">Got it</button>`;
 }
 function pkDetail(it) {
-  const s = streaming[it.id] || {}, got = it.status === "got", stage = got ? (it.stage || 0) : -1;
+  const s = streaming[it.id] || {}, got = it.status === "got", stage = reviewStage(it);
   const expl = s.field === "explanation" ? s.text : it.explanation;
   const dis = busyItems.has(it.id) ? " disabled" : "";
   const g = studyGroup(it);

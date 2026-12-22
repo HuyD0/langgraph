@@ -57,7 +57,7 @@ function drawQuickLab() {
       <div class="quick-tools"><button class="btn primary" data-quick="test">${ic("play")} Run tests</button>
         <button class="linkbtn" data-quick="help"></button><button class="linkbtn" data-quick="reset">Reset</button></div>
       <div id="quickHint"></div><div id="quickTests" role="status"></div>
-      ${lesson ? `<button class="linkbtn" data-open="${lesson}">Full lesson · ${esc(LESSONS[lesson].title)} ${ic("arrowr")}</button>` : ""}
+      ${lesson ? `<button class="linkbtn" data-open="${esc(lesson)}">Full lesson · ${esc(LESSONS[lesson].title)} ${ic("arrowr")}</button>` : ""}
     </section>`;
   $("quickEditor").value = draft.code;
   $("quickEditor").oninput = event => {

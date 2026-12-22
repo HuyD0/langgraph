@@ -136,3 +136,19 @@ def test_an_old_single_answer_check_becomes_a_checks_record():
     assert run(2) == {"at": 1, "solved": [True], "tried": [[]], "help": [], "marks": []}
     assert run(0) == {"at": 0, "solved": [False], "tried": [[0]], "help": [], "marks": []}
     assert run(None) == {"at": 0, "solved": [False], "tried": [[]], "help": [], "marks": []}
+
+
+def test_saved_result_only_uses_known_marks_and_numeric_counts():
+    lessons = {
+        "a": {"first": {"day": "<b>1</b>"}},
+        "b": {"first": {"day": 2, "check": ['" <b>'], "build": ["knot"], "explain": None,
+                         "date": {}, "streak": "3"}},
+    }
+    bad, saved, html = run_share("""
+        renderResults();
+        return [resultOf("a"), resultOf("b"), boxes.resultsBody.innerHTML];
+    """, extra=_results_stubs(lessons))
+    assert bad is None
+    assert saved["rows"] == [["Check", "earlier"], ["Practice", ["knot"]], ["Explain", None]]
+    assert saved["date"] is None and saved["streak"] == 0
+    assert 'rmark knot' in html and '" <b>' not in html

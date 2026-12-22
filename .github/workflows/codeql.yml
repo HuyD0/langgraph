@@ -33,6 +33,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Follow flows across the inline script and its parts. No private packs or dependencies.
+      - name: Assemble the page scripts for CodeQL
+        if: matrix.language == 'javascript-typescript'
+        run: PYTHONPATH=src python3 -S -c 'from drill.content.build import page_source; print(page_source())' > codeql-page.html
+
       - name: Set up CodeQL
         uses: github/codeql-action/init@v4
         with:

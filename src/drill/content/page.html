@@ -1822,7 +1822,7 @@ function trackPage(tr, preview) {
   });
   const scenes = gatewaySection(tr, sceneList);
   // One button per destination: when the Today card already opens this lesson, the Next sticker is enough.
-  const go = preview || (nid && nid === todayLesson()) ? "" : nid ? `<button class="btn track-start" data-open="${nid}">${d || started(nid) ? "Continue: " + lessonNo(nid) + " " + esc(LESSONS[nid].title) : "Start the track"}</button>` : `<span class="meta">You've finished every lesson in this track so far.</span>`;
+  const go = preview || (nid && nid === todayLesson()) ? "" : nid ? `<button class="btn track-start" data-open="${esc(nid)}">${d || started(nid) ? "Continue: " + lessonNo(nid) + " " + esc(LESSONS[nid].title) : "Start the track"}</button>` : `<span class="meta">You've finished every lesson in this track so far.</span>`;
   // The same room as a phase: its own paper (blueprint), the inner rim, and an emblem that glows while you're in it.
   const st = d === ids.length ? "done" : ids.some(id => started(id) && !isDoneL(id)) ? "now" : "";
   return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}"><div class="hzwrap">${horizonHtml("t", d, ids.length)}${cityPanel("t", d, ids.length)}</div><div class="titlecard">${emblem("t", st)}<span class="mt"><span class="row1"><span class="eyebrow">${preview ? "Preview" : progress.focus === "platform" || progress.focus === "both" ? "Daily path" : "Side track"} · ${PLACES.t}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span></span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>
@@ -1896,7 +1896,7 @@ function stickerState(id) {
 const LESSON_PIC = new Set([...document.querySelectorAll('symbol[id^="s-"]')].map(x => x.id.slice(2)));
 function stickerSvg(id, st, r) {
   const k = shapeOf(id), own = LESSON_PIC.has(id), size = r * (own ? 1.15 : .95);
-  const pic = own ? `<use class="ico" href="#s-${id}" x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}"/>` : shIcon(MOD_ICON[modOf[id].id] || "book", size);
+  const pic = own ? `<use class="ico" href="#s-${esc(id)}" x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}"/>` : shIcon(MOD_ICON[modOf[id].id] || "book", size);
   return `<svg viewBox="${-r - 4} ${-r - 4} ${2 * r + 8} ${2 * r + 8}" aria-hidden="true"><g class="stg">${phShape(k, r)}${phShape(k, r - 3).replace('class="sh"', 'class="rim"')}${pic}</g></svg>`;
 }
 // A lesson's place on the path: phase number, then its position in the phase, like 2.11.
@@ -1908,7 +1908,7 @@ const undoneBefore = id => { const o = orderFor(id); return o.slice(0, o.indexOf
 function sticker(id, preview = false) {
   const st = preview ? "ahead" : stickerState(id), t = LESSONS[id].title, isNext = !preview && id === nextFor(id), no = lessonNo(id);
   const say = st === "done" ? "done" : started(id) ? "in progress" : isNext ? "next" : "not started";
-  return `<button class="stk ${st}${isNext ? " next" : ""}" data-open="${id}" data-tip="${id}" aria-label="Lesson ${no}, ${esc(t)}, ${say}"><span class="no">${isNext ? "Next" : no}</span>${stickerSvg(id, st, 24)}<span class="lbl">${esc(t)}</span></button>`;
+  return `<button class="stk ${st}${isNext ? " next" : ""}" data-open="${esc(id)}" data-tip="${esc(id)}" aria-label="Lesson ${no}, ${esc(t)}, ${say}"><span class="no">${isNext ? "Next" : no}</span>${stickerSvg(id, st, 24)}<span class="lbl">${esc(t)}</span></button>`;
 }
 // Only join neighbors in the same row. Each link ends before the next sticker.
 function markTrails() {
@@ -2101,7 +2101,7 @@ function renderHome() {
         ${location.protocol === "file:" ? "<li>Progress stays on this device.</li>" : ""}
         ${teamOn ? `<li><b>Who sees it:</b> ${esc(TEAM_LINE)}</li>` : ""}
       </ul>
-      <button class="btn primary" data-open="${tid}">Start the first lesson${ic("arrowr")}</button></section>${plat ? "" : filmPoster()}`;
+      <button class="btn primary" data-open="${esc(tid)}">Start the first lesson${ic("arrowr")}</button></section>${plat ? "" : filmPoster()}`;
   } else if (tid) {
     const m = modOf[tid], go = started(tid), step = go ? savedCount(lp(tid).step, 3) : 0;
     const label = go ? "Continue at " + stepNames(tid)[step] : doneToday ? "Start the next lesson" : "Start today’s lesson";
@@ -2111,7 +2111,7 @@ function renderHome() {
     card = `<section class="next${plat ? " track" : ""}">${dailyLine(go ? "Step " + (step + 1) + " of 4" : "About 20 min")}
       <h2>${esc(LESSONS[tid].title)}</h2>
       ${go ? lessonSteps(tid, step) : ""}
-      <button class="btn primary" data-open="${tid}">${label}${ic("arrowr")}</button>
+      <button class="btn primary" data-open="${esc(tid)}">${label}${ic("arrowr")}</button>
       ${dueList().length ? `<button class="linkbtn reviewline" data-review-start>${ic("clock")}${dueList().length} quick review${dueList().length === 1 ? "" : "s"} · about ${Math.max(1, Math.round(dueList().length * .7))} min</button>` : ""}</section>`;
   } else {
     hello = `<h1>Path complete.</h1><p class="meta">You’ve finished every lesson. Revisit any of them below.</p>`;
@@ -2132,7 +2132,7 @@ function renderHome() {
       <div class="modbody"${open ? "" : " hidden"}><div class="rows">${rows}</div></div></section>`;
   };
   const set = (id, title, ids) => block(id, MOD_ICON[id], title, ids.filter(x => progress.solved[x]).length, ids.length,
-    ids.map(x => `<button class="row" data-practice="${x}">${markFor(x, false)}<span class="t">${esc(byId[x].title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join(""));
+    ids.map(x => `<button class="row" data-practice="${esc(x)}">${markFor(x, false)}<span class="t">${esc(byId[x].title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join(""));
   const resume = tid && started(tid) && !mapView;
   const nextStep = resume && stepNames(tid)[savedCount(lp(tid).step, 3) + 1];
   $("home").innerHTML = `<div class="daily${resume ? " resume-only" : ""}"><div class="hello${fresh ? "" : " returning"}${!tid || (doneToday && !started(tid)) ? " dawn" : ""}">${hello}</div>
@@ -2552,7 +2552,7 @@ function miniShape(id) {
 function lessonHit(id, terms, note) {
   const st = isDoneL(id) ? "done" : started(id) ? "in progress" : id === nextFor(id) ? "next" : "";
   const fn = (byId[id] || {}).fn;
-  return `<button class="shit" data-open="${id}" data-tip="${id}">${miniShape(id)}<span class="mt"><b>${hiTerms(LESSONS[id].title, terms)}</b><span><span class="no">${lessonNo(id)}</span> ${esc(phaseOf[modOf[id].id].name)} · ${esc(modOf[id].title)}${fn && terms.some(t => fn.toLowerCase().includes(t)) ? ` · <code>${hiTerms(fn, terms)}()</code>` : ""}${st ? ` · <em class="${st === "done" ? "ok" : ""}">${st}</em>` : ""}${note ? ` · ${note}` : ""}</span></span></button>`;
+  return `<button class="shit" data-open="${esc(id)}" data-tip="${esc(id)}">${miniShape(id)}<span class="mt"><b>${hiTerms(LESSONS[id].title, terms)}</b><span><span class="no">${lessonNo(id)}</span> ${esc(phaseOf[modOf[id].id].name)} · ${esc(modOf[id].title)}${fn && terms.some(t => fn.toLowerCase().includes(t)) ? ` · <code>${hiTerms(fn, terms)}()</code>` : ""}${st ? ` · <em class="${st === "done" ? "ok" : ""}">${st}</em>` : ""}${note ? ` · ${note}` : ""}</span></span></button>`;
 }
 // Where a word is taught: lessons whose Learn text uses it, in path order.
 const taughtIn = term => { const t = term.toLowerCase(); return SEARCH_INDEX.filter(x => x.body.includes(t) || x.title.includes(t)).map(x => x.id); };
@@ -2645,8 +2645,8 @@ function openLesson(id, step) {
   // it opened, and save once with setStep below.
   progress.current = id; s.opened = true;
   $("aheadNote").hidden = !ahead && !(needs.length && !isDoneL(id));
-  if (!ahead && needs.length && !isDoneL(id)) $("aheadNote").innerHTML = `<b>Do ${needs.length === 1 ? "this one" : "these"} first</b><p>${needs.map(x => `<b>${lessonNo(x)} ${esc(LESSONS[x].title)}</b>`).join(", ")}: this lesson builds on ${needs.length === 1 ? "it" : "them"}.</p><div class="row"><button class="btn" data-open="${needs[0]}">Go there</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
-  if (ahead) $("aheadNote").innerHTML = `<b>This lesson builds on ${before} ${inMod ? "earlier in this module" : "you haven’t done yet"}</b><p>Next in order is <b>${lessonNo(nid)} ${esc(LESSONS[nid].title)}</b>.</p><div class="row"><button class="btn" data-open="${nid}">Go to the next one</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
+  if (!ahead && needs.length && !isDoneL(id)) $("aheadNote").innerHTML = `<b>Do ${needs.length === 1 ? "this one" : "these"} first</b><p>${needs.map(x => `<b>${lessonNo(x)} ${esc(LESSONS[x].title)}</b>`).join(", ")}: this lesson builds on ${needs.length === 1 ? "it" : "them"}.</p><div class="row"><button class="btn" data-open="${esc(needs[0])}">Go there</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
+  if (ahead) $("aheadNote").innerHTML = `<b>This lesson builds on ${before} ${inMod ? "earlier in this module" : "you haven’t done yet"}</b><p>Next in order is <b>${lessonNo(nid)} ${esc(LESSONS[nid].title)}</b>.</p><div class="row"><button class="btn" data-open="${esc(nid)}">Go to the next one</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
   $("stepper").hidden = false;
   if (!packOf(id)) loadProblem(cur.p);
   if (packOf(id) && packOf(id).status === "draft") $("lessonWhere").insertAdjacentText("beforeend", " · Draft");
@@ -2802,15 +2802,17 @@ function showDone(id, after, fresh) {
   const head = doneN === ids.length ? `${ph.name} is finished.` : "Lesson done.";
   const left = ids.length - doneN, res = resultOf(id);
   const sub = (doneN === ids.length ? "" : `That’s ${doneN} of ${ids.length} in ${inPh}. `) + `${weekN === 1 ? "Your first day" : weekN + " days"} this week.` + (left === 1 ? ` One more and ${ph.name} is finished.` : "");
-  const sol = progress.solved[p.id], [, , ans] = L.check, fc = (s.first || {}).check;  // the first pick, not the last
+  const sol = progress.solved[p.id], [, , ans] = L.check, first = (s.first || {}).check;
+  const fc = Array.isArray(first) ? first : null;
+  const hints = savedCount(sol?.hints, sol?.mode === "practice" && p.practice ? p.practice.asks.length : 3);
   const item = (ok, html) => `<li class="${ok ? "" : "skip"}">${ic(ok ? "check" : "arrowr")}<span>${html}</span></li>`;
   const recap = [
     s.checked === null && !fc ? item(false, "You skipped the check.")
     : fc && fc.length > 1 ? item(true, `Answered the check: ${fc.filter(m => m === "sign").length} of ${fc.length} right first time.`)
     : item(true, (fc ? fc[0] === "sign" : s.checked === ans) ? "Got the check right first time." : "Worked through the check."),
-    sol && sol.mode === "practice" && p.practice ? item(true, `Answered the practice questions: ${Math.max(0, p.practice.asks.length - (sol.hints || 0))} of ${p.practice.asks.length} right first time.`)
-    : sol ? item(true, `Solved <b>${esc(p.title)}</b>${sol.hints ? ` with ${sol.hints} ${sol.hints === 1 ? "hint" : "hints"}` : " with no hints"}.`)
-        : item(false, `Skipped <b>${esc(p.title)}</b>.<button class="linkbtn" data-build="${id}">Try it now</button>`),
+    sol && sol.mode === "practice" && p.practice ? item(true, `Answered the practice questions: ${p.practice.asks.length - hints} of ${p.practice.asks.length} right first time.`)
+    : sol ? item(true, `Solved <b>${esc(p.title)}</b>${hints ? ` with ${hints} ${hints === 1 ? "hint" : "hints"}` : " with no hints"}.`)
+        : item(false, `Skipped <b>${esc(p.title)}</b>.<button class="linkbtn" data-build="${esc(id)}">Try it now</button>`),
     item(true, `Learned the pattern: <b>${esc(L.angle[0])}</b>.`),
   ].join("");
   const city = trackOf[id] ? "t" : PHASES.indexOf(ph);

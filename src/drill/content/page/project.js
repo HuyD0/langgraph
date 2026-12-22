@@ -122,7 +122,7 @@ function projectStep(id, position) {
       <div id="projectHint" hidden></div><div id="projectResult" role="status"></div>
     </section></div>`}</div>
     <div class="project-shelf"><button class="linkbtn" data-projects="">${ic("layers")} All projects</button>
-    ${step && knownLesson(step.lesson) ? `<button class="linkbtn" data-open="${step.lesson}">${ic("book")} Lesson · ${esc(LESSONS[step.lesson].title)}</button>` : ""}</div>
+    ${step && knownLesson(step.lesson) ? `<button class="linkbtn" data-open="${esc(step.lesson)}">${ic("book")} Lesson · ${esc(LESSONS[step.lesson].title)}</button>` : ""}</div>
     ${projectLessons(p)}${projectNote()}
     <details class="project-clear"><summary>Start this project over</summary>
     <p>This removes the saved steps and code for this project on this device. Your lessons stay as they are.${trial && record.opened ? " These same test cases will stay marked as seen." : ""}</p>

@@ -230,7 +230,7 @@ body.ask-on .askbtn { display: inline-flex; }
  },
  {
   "file": "src/drill/content/page.html",
-  "find": "data-open=\"${nid}\"",
+  "find": "data-open=\"${esc(tid)}\"",
   "lesson": "html"
  },
  {
@@ -430,8 +430,8 @@ body.ask-on .askbtn { display: inline-flex; }
 <main id="lesson" class="wrap" hidden>
 <main id="done" class="wrap" hidden aria-live="polite"></main>
 
-<!-- and a button the script draws on Home: -->
-<button class="btn primary" data-open="split_by_key">Start the first lesson</button>
+<!-- Home inserts the lesson ID into a button. -->
+<button class="btn primary" data-open="${esc(tid)}">Start the first lesson${ic("arrowr")}</button>
 </script>
 <script type="text/plain" id="r-css">
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -824,14 +824,14 @@ show("lesson");
 const lessons = [
   { id: "split_by_key", title: "Train, validation and test data" },
   { id: "precision_recall", title: "Precision, recall and why accuracy lies" },
-  { id: "sneaky", title: "A title with <b>tags</b> in it" },
+  { id: 'draft "B"', title: "A title with <b>tags</b> in it" },
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // Step 1: return one button for one lesson, like
 // <button class="row" data-open="split_by_key">Train, validation and test data</button>
-// Use esc() around the title.
+// Use esc() around both the ID and the title.
 function row(lesson) {
   return ``;
 }
@@ -842,7 +842,7 @@ $("list").innerHTML = lessons.map(row).join("");
 const lessons = [
   { id: "split_by_key", title: "Train, validation and test data" },
   { id: "precision_recall", title: "Precision, recall and why accuracy lies" },
-  { id: "sneaky", title: "A title with <b>tags</b> in it" },
+  { id: 'draft "B"', title: "A title with <b>tags</b> in it" },
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1188,7 +1188,7 @@ const L = [
     "Daily Drill's HTML is mostly **empty boxes**: `<main id=\"home\"></main>` has nothing inside until JavaScript fills it with your path. And the buttons JavaScript draws carry a label like `data-open=\"split_by_key\"`, which tells the script which lesson to open. You'll use that in lesson 10.",
   ],
   key: "class is for CSS, id is for JavaScript, data- carries your own information.",
-  real: { id: "r-html", file: "src/drill/content/page.html", sub: "the screens, and a button the script draws", note: "Four `<main>` screens; all but one are `hidden` at any moment. The button's `data-open` names the lesson it opens." },
+  real: { id: "r-html", file: "src/drill/content/page.html", sub: "the screens, and a button the script draws", note: "Only one screen is visible at a time. The script puts the lesson ID in `data-open`. It uses `esc()` so quotes in an ID stay inside the attribute." },
   play: { html: "p2-html", css: "p2-css", tab: "html" },
   task: "Add a third button for the lesson **Precision and recall**. Give it `class=\"btn\"` and `data-open=\"precision_recall\"`.",
   check: (r) => { const b = r.querySelector('button[data-open="precision_recall"]'); if (!b) return [false, "No button with data-open=\"precision_recall\" yet. Check the spelling and the quotes."]; if (!b.classList.contains("btn")) return [false, "The button is there but has no class=\"btn\", so it isn't styled like the others."]; return [true, "That's exactly what Home's buttons look like. Notice the hidden paragraph stays hidden."]; },
@@ -1295,11 +1295,11 @@ const L = [
   key: "data → function → HTML text → innerHTML; always esc() the data.",
   real: { id: "r-render", file: "src/drill/content/page.html", sub: "safe text, and the Learn step", note: "learnPane() builds the Learn step you read every day. md() escapes the text, then allows **bold** and `code`; withTrust() uses it too, and places the trust marks and sticker callbacks. A lesson with a picture gets it from diagramHtml(), after the paragraph its data names." },
   play: { html: "p9-html", css: "p9-css", js: "p9-js", tab: "js" },
-  task: "Make `row()` return a button for one lesson, like the comment shows. Use `esc()` on the title: the third title has tags in it that must show as plain text.",
-  check: (r) => { const rows = r.querySelectorAll("button.row[data-open]"); if (rows.length !== 3) return [false, `Found ${rows.length} rows. row() should return one <button class="row" data-open="..."> per lesson.`]; if (r.querySelector("button.row b")) return [false, "The third title turned into real bold text: wrap the title in esc()."]; const last = rows[2]; if (!last.textContent.includes("<b>")) return [false, "The third row should show the characters <b> as text."]; if (rows[0].dataset.open !== "split_by_key") return [false, "The first row's data-open should be the lesson id, split_by_key."]; return [true, "Three rows, and the sneaky title shows its <b> as plain characters. That's esc() doing its job."]; },
-  clue: `Inside the backticks: \`<button class="row" data-open="\${lesson.id}">\${esc(lesson.title)}</button>\`.`,
+  task: "Make `row()` return a button for one lesson, like the comment shows. Use `esc()` on both the ID and the title. The third title has tags that must show as plain text.",
+  check: (r) => { const rows = r.querySelectorAll("button.row[data-open]"); if (rows.length !== 3) return [false, `Found ${rows.length} rows. row() should return one <button class="row" data-open="..."> per lesson.`]; if (r.querySelector("button.row b")) return [false, "The third title turned into real bold text: wrap the title in esc()."]; const last = rows[2]; if (last.dataset.open !== 'draft "B"') return [false, "The third ID lost its quotes. Wrap the ID in esc()."]; if (!last.textContent.includes("<b>")) return [false, "The third row should show the characters <b> as text."]; if (rows[0].dataset.open !== "split_by_key") return [false, "The first row's data-open should be the lesson id, split_by_key."]; return [true, "Three rows, and the sneaky title shows its <b> as plain characters. That's esc() doing its job."]; },
+  clue: `Inside the backticks: \`<button class="row" data-open="\${esc(lesson.id)}">\${esc(lesson.title)}</button>\`.`,
   answer: { js: "a9-js" },
-  quiz: { q: "Why does Daily Drill wrap titles in esc() before using innerHTML?", opts: ["To make them shorter", "So characters like < show as text instead of becoming HTML", "So they load faster"], a: 1, why: "Without it, a title with <script> in it would run as code. esc() keeps text as text." },
+  quiz: { q: "Why does Daily Drill wrap titles in esc() before using innerHTML?", opts: ["To make them shorter", "So characters like < show as text instead of becoming HTML", "So they load faster"], a: 1, why: "Without it, the browser could treat part of the title as HTML. esc() keeps the title readable as text." },
 },
 { id: "events", part: 2, title: "Events: one listener for the page",
   idea: [
