@@ -98,6 +98,7 @@ function drawQuickTask() {
     `<i style="left:${(i * 23 + 5) % 97}%;top:${(i * 37) % 90}%;animation-delay:-${i * .23}s"></i>`).join("");
   $("quickActivity").innerHTML = `<div class="quick-view" data-city="${task.city}">
       <div class="quick-weather" aria-hidden="true">${flecks}</div>
+      <button class="quick-tour" data-tour="${task.city}" aria-haspopup="dialog">${ic("compass")} 3D tour</button>
       <div><span class="eyebrow">${PLACES[task.city]}</span><h1 id="quickTitle" tabindex="-1">${task.title}</h1></div>
     </div>
     <div class="quick-modes" role="group" aria-label="Practice format">
@@ -264,7 +265,7 @@ function updateQuickTimer(minutes) {
 }
 function quickClick(event) {
   const b = event.target.closest("button");
-  if (!b) return;
+  if (!b || b.hasAttribute("data-tour")) return;
   const { topic, quick, fact, venue, minutes } = b.dataset;
   if (quick === "job") { openJob(["release","trace","plan"][quickState.task]); return; }
   if (quick === "back") { backToPractice(); return; }

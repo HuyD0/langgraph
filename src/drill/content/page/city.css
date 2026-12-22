@@ -46,14 +46,14 @@
 /* Keep a readable column for the lessons. Home uses the extra width for the map. */
 .daily, .atlas { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .daily > *, .atlas > *, .briefing > *, .workbench > * { min-width: 0; }
-.top a, .deckstart, .track-links a { text-decoration: none; }
+.top a, .deckstart { text-decoration: none; }
 #deckNav, #mapJump, .search-label, .week-label, .city-label { display: none; }
 .week-label { color: var(--muted); font-size: 13px; margin-right: 4px; }
 #deckNav .ic { color: var(--track); }
 .search-label kbd { font: 12px var(--mono); color: var(--muted); padding: 2px 5px; border: 1px solid var(--line); border-radius: 4px; }
-.map-head, .track-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.map-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .map-head { justify-content: space-between; }
-.map-head, .atlas { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--toph, 61px) + 10px); }
+.map-head, .atlas, .outline-head { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--toph, 61px) + 10px); }
 .map-head h2 { margin: 0; font: 800 22px/1.15 var(--display); letter-spacing: -.02em; }
 /* Path choices save a preference. The map has lighter, underlined navigation. */
 .daily-line, .pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: -8px; }
@@ -121,11 +121,37 @@ html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
 .atlas .titlecard .mt > span:not(.row1), .scenehead b { font-size: 14px; line-height: 1.45; }
 .atlas .scenehead { min-height: 48px; padding-block: 10px; }
 .atlas .stk .lbl { hyphens: manual; text-wrap: pretty; }
-.track-links .track-start { min-height: 46px; color: var(--track-ink); background: var(--track-soft); border: 1px solid var(--track); font-weight: 600; }
+.outline-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.outline-head b { font: 750 17px/1.2 var(--display); }
+.outline-head .linkbtn { min-height: 44px; font-size: 14px; color: var(--track-ink); }
+.stage-row, .stage-next {
+  width: 100%; display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center;
+  gap: 12px; min-height: 52px; padding: 12px 4px; text-align: left; cursor: pointer;
+  color: var(--fg); background: none; border: 0; border-top: 1px solid var(--line);
+}
+.stage-row .ic, .stage-next .ic { color: var(--track-ink); width: 20px; height: 20px; }
+.stage-row b, .stage-next b { display: block; font: 650 15px/1.4 var(--body); overflow-wrap: anywhere; }
+.stage-row small, .stage-count { color: var(--muted); font: 400 13px/1.4 var(--body); }
+.stage-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stage-count.full { color: var(--pass); }
+.stage-next {
+  grid-template-columns: auto minmax(0,1fr) auto; padding: 10px 12px; margin-bottom: 8px;
+  background: linear-gradient(100deg, var(--track-soft), transparent); border: 1px solid var(--track-line); border-radius: 12px;
+}
+.stage-next small { font: 600 12px/1.4 var(--mono); color: var(--track-ink); }
+.stage-next > svg:first-child { width: 40px; height: 40px; color: var(--track-ink); }
+.stage-next .sh, .stage-next .rim, .stage-next .ico { fill: none; stroke: currentColor; stroke-width: 1.6; }
+.stage-next .rim { opacity: .5; stroke-width: 1; }
+.outline button:focus-visible { outline: 2px solid var(--track-ink); outline-offset: 2px; }
+@media (hover:hover) { .stage-row:hover, .stage-next:hover { background: var(--track-soft); } }
+@media (min-width: 1000px) { .stage-next.today-link { display: none; } }
 .deckstart { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 10px 16px 10px 10px; border-radius: 14px; background: var(--card-bg); box-shadow: var(--card-shadow); border: 1px solid var(--card-line); color: var(--fg); }
+.map-stories { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+.map-stories .map-ticket { gap: 8px; font-weight: 600; padding: 8px 10px; font-size: 14px; }
+.map-stories .map-ticket small { font-size: 13px; font-weight: 400; }
 .map-ticket {
   color: var(--track-ink); text-decoration: none; display: flex; gap: 12px; align-items: center;
-  padding: 12px 14px; margin: 0 0 12px; min-height: 48px; border: 1px solid var(--track-line);
+  padding: 12px 14px; min-height: 48px; border: 1px solid var(--track-line);
   border-radius: 12px; background: var(--track-soft);
 }
 .map-ticket span { flex: 1; }
@@ -147,7 +173,20 @@ html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
   .deck-pic { width: 84px; height: 56px; }
   .atlas .titlecard { gap: 8px; }
   .atlas .titlecard .emblem { width: 44px; }
-  .atlas .stickers { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .stage-row { gap: 8px; padding: 9px 0; }
+  .map-stories .map-ticket { padding: 8px; gap: 6px; font-size: 13px; }
+  .map-stories .ic { width: 16px; }
+  .stage-row .ic:last-child { width: 16px; }
+  .atlas .stickers { grid-template-columns: minmax(0,1fr); gap: 2px; padding-bottom: 8px; }
+  .atlas .stickers .stk {
+    grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; justify-items: start;
+    gap: 10px; min-height: 52px; padding: 6px;
+  }
+  .atlas .stickers .stk svg { width: 36px; height: 36px; }
+  .atlas .stickers .stk .no { position: static; transform: none; grid-area: 1 / 3; font-size: 12px; }
+  .atlas .stickers .stk .lbl { text-align: left; font-size: 14px; line-height: 1.4; }
+  .atlas .stickers button.stk .lbl { color: var(--fg); }
+  .atlas .stickers .stk.next { background: var(--accent-soft); }
 }
 @media (max-width: 999px) {
   #mapJump:not([hidden]) { display: inline-flex; color: var(--path-ink); background: var(--path-bg); border-color: var(--path-line); }

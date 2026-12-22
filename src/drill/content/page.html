@@ -704,7 +704,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 
 :root[data-theme="dusk"] .stk.next .stg { filter: url(#aura); }
 :root[data-theme="dusk"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 4px rgba(91,140,255,.55)); }
-:root[data-theme="dusk"] .ministk svg.now { filter: drop-shadow(0 0 3px rgba(91,140,255,.8)); animation: dd-ember 2.6s ease-in-out infinite; }
 @keyframes dd-ember {
   0%, 100% { filter: drop-shadow(0 0 3px rgba(91,140,255,.75)) drop-shadow(0 -2px 3px rgba(179,234,255,.35)); }
   31% { filter: drop-shadow(0 0 5px rgba(91,140,255,.95)) drop-shadow(0 -3px 4px rgba(179,234,255,.55)); }
@@ -718,7 +717,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 :root[data-theme="light"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 3px rgba(35,70,209,.35)); }
 :root[data-theme="light"] .btn.primary:not([disabled]) { animation: ink-flame 3.2s ease-in-out infinite; }
 :root[data-theme="light"] .stepbtn[aria-current="step"] i { box-shadow: 0 0 6px rgba(35,70,209,.45); }
-:root[data-theme="light"] .ministk svg.now { filter: drop-shadow(0 0 2px rgba(35,70,209,.55)); }
 @keyframes ink-flame {
   0%, 100% { box-shadow: 0 0 12px rgba(35,70,209,.22), 0 -5px 16px -8px rgba(35,70,209,.30); }
   17% { box-shadow: 0 0 18px rgba(35,70,209,.32), 0 -10px 22px -8px rgba(35,70,209,.40); }
@@ -775,8 +773,8 @@ p.checked .ic { width: 15px; height: 15px; }
 .stk svg { width: 56px; height: 56px; overflow: visible; }
 .stk .lbl { font-size: 13px; line-height: 1.3; text-align: center; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; color: var(--muted); }
 /* The lesson seals keep their phase shapes. Only upcoming lessons have a broken outline. */
-.stk, .ministk, .smini { --seal: var(--path-ink); --enamel: var(--path-bg); }
-.track .stk, .track .ministk, .smini.track { --seal: var(--track-ink); --enamel: var(--track-soft); }
+.stk, .smini { --seal: var(--path-ink); --enamel: var(--path-bg); }
+.track .stk, .smini.track { --seal: var(--track-ink); --enamel: var(--track-soft); }
 .stk .sh { stroke-width: 1.5; fill: var(--enamel); stroke: var(--seal); }
 .stk .rim { fill: none; stroke: var(--seal); stroke-width: .8; opacity: .52; }
 .stk .ico { fill: none; stroke: var(--fg); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -907,11 +905,6 @@ p.checked .ic { width: 15px; height: 15px; }
 .sphase { justify-content: flex-start; min-height: 44px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
 .sphase svg { overflow: visible; }
 mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 0 1px; }
-.ministk { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 4px; }
-.ministk svg { width: 16px; height: 16px; overflow: visible; }
-.ministk .sh { stroke-width: 1.6; fill: var(--enamel); stroke: var(--seal); }
-.ministk .done .sh { fill: var(--fg); stroke: var(--fg); stroke-dasharray: none; }
-.ministk .now .sh { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: none; }
 .upnext { background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 8px; }
 .upnext .top-row { display: flex; align-items: center; gap: 10px; }
 .upnext .top-row svg { width: 26px; height: 26px; flex: none; }
@@ -1797,7 +1790,10 @@ function emblem(city, state) {
 function cityPanel(city, done, total) {
   const complete = total > 0 && done === total;
   return `<div class="panorama" aria-hidden="true" data-city="${complete ? "dawn" : city}">${complete ? "" : cityFire()}</div>
-    <button type="button" class="tour-open" data-tour="${city}">${ic("compass")}3D tour</button>
+    <button type="button" class="tour-open" data-tour="${city}" aria-haspopup="dialog">
+      <canvas aria-hidden="true" title="Drag to turn"></canvas>
+      <span>${ic("compass")}3D tour ${ic("arrowr")}</span>
+    </button>
     <button type="button" class="drawing" data-drawing aria-label="Interactive drawing" title="Toggle interactive drawing" aria-pressed="false">${ic("sparkle")}</button>`;
 }
 function cityFire() {
@@ -1808,43 +1804,76 @@ function cityFire() {
 /*INCLUDE page/city.js*/
 /*INCLUDE page/landmarks.js*/
 /*INCLUDE page/tour.js*/
-// A track on Home: its own box with one scene per module. After each module's lessons
-// come its planned ones, faded, so you can see what is coming without being able to open it.
-function trackPage(tr, preview) {
-  const ids = tr.lessons, d = ids.filter(isDoneL).length, nid = trackNext(tr);
-  const sceneList = tr.modules.map((mid, k) => {
-    const m = MOD[mid], md_ = m.lessons.filter(isDoneL).length, key = "t" + mid;
-    const open = openMods.has(key) || (!openMods.has("x" + key) && m.lessons.includes(nid));
+// These groups are just a view of the course. Topic numbers, next lesson and
+// deep links always follow the full track, including any added by a content pack.
+const GATEWAY_MODS = ["ai-gateway", "guardrails-records", "gateway-operations"];
+const PLATFORM_STAGES = [
+  ["Get oriented", "Repos and Azure Databricks", "compass", ["platform-repos", "azure-databricks"]],
+  ["Make a change", "Terraform and Spacelift", "code", ["terraform", "changes", "spacelift", "troubleshooting"]],
+  ["Manage Databricks", "Resources and access", "layers", ["workspace", "access", "platform"]],
+  ["Run the AI gateway", "Guardrails and monitoring", "gate", GATEWAY_MODS]
+];
+let platformView = null;
+function trackOverview(tr, nid, preview) {
+  const rows = PLATFORM_STAGES.map(([title, detail, icon, topics], index) => {
+    const ids = tr.modules.filter(mid => topics.includes(mid)).flatMap(mid => MOD[mid].lessons);
+    if (!ids.length) return "";
+    const done = ids.filter(isDoneL).length;
+    const count = done === ids.length ? "Done" : done ? done + " / " + ids.length : ids.length + (ids.length === 1 ? " lesson" : " lessons");
+    return `<button class="stage-row" data-outline="${index}">${ic(icon)}
+      <span><b>${esc(title)}</b><small>${esc(detail)}</small></span>
+      <span class="stage-count${done === ids.length ? " full" : ""}">${count}</span>${ic("arrowr")}</button>`;
+  }).join("");
+  const next = !nid ? `<span class="meta">You've finished every lesson in this track so far.</span>` :
+    preview ? "" : `<button class="stage-next${nid === todayLesson() ? " today-link" : ""}" data-open="${esc(nid)}">
+      ${stickerSvg(nid, "now", 20)}<span><small>${started(nid) ? "Continue" : "Next"} · ${lessonNo(nid)}</small><b>${esc(LESSONS[nid].title)}</b></span>${ic("arrowr")}</button>`;
+  return `<div class="outline">${next}<div class="outline-head"><b>Learning stages</b>
+    <button class="linkbtn" data-outline="all">All topics${ic("arrowr")}</button></div>${rows}</div>`;
+}
+function trackTopics(tr, nid, preview) {
+  const stage = tr.id === "platform" ? PLATFORM_STAGES[platformView] : null;
+  const topics = stage ? tr.modules.filter(mid => stage[3].includes(mid)) : tr.modules;
+  const sceneList = topics.map(mid => {
+    const k = tr.modules.indexOf(mid), m = MOD[mid], md_ = m.lessons.filter(isDoneL).length, key = "t" + mid;
+    const open = openMods.has(key) || (!openMods.has("x" + key) && platformView !== "all" && m.lessons.includes(nid));
     const soon = (m.planned || []).map(p => `<span class="stk soon" role="img" aria-label="Coming soon: ${esc(p.title)}" title="${esc(p.blurb)}"><span class="no">Soon</span><svg viewBox="-28 -28 56 56" aria-hidden="true">${phShape(TRACK_SHAPE, 24)}</svg><span class="lbl">${esc(p.title)}</span></span>`).join("");
     const more = m.planned && m.planned.length ? `<span class="soonn">+${m.planned.length} soon</span>` : "";
-    return `<div class="scene"><button class="scenehead" data-scene="${key}" aria-expanded="${open}">${ic(MOD_ICON[mid] || "book")}<b>P${k + 1} · ${esc(m.title)}</b>${more}<span class="n${md_ === m.lessons.length ? " full" : ""}">${md_}/${m.lessons.length}</span>${ic("chevron", "chev")}</button>
-      ${open ? `<div class="stickers">${m.lessons.map(id => sticker(id, preview)).join("")}${soon}</div>` : minis(m.lessons)}</div>`;
+    return `<div class="scene"><button class="scenehead" data-scene="${esc(key)}" aria-expanded="${open}">${ic(MOD_ICON[mid] || "book")}<b>P${k + 1} · ${esc(m.title)}</b>${more}<span class="n${md_ === m.lessons.length ? " full" : ""}">${md_}/${m.lessons.length}</span>${ic("chevron", "chev")}</button>
+      ${open ? `<div class="stickers">${m.lessons.map(id => sticker(id, preview)).join("")}${soon}</div>` : ""}</div>`;
   });
-  const scenes = gatewaySection(tr, sceneList);
-  // One button per destination: when the Today card already opens this lesson, the Next sticker is enough.
-  const go = preview || (nid && nid === todayLesson()) ? "" : nid ? `<button class="btn track-start" data-open="${esc(nid)}">${d || started(nid) ? "Continue: " + lessonNo(nid) + " " + esc(LESSONS[nid].title) : "Start the track"}</button>` : `<span class="meta">You've finished every lesson in this track so far.</span>`;
+  const scenes = platformView === "all" ? sceneList.join("") : gatewaySection(topics, sceneList);
+  if (tr.id !== "platform") return scenes;
+  return `<div class="outline"><div class="outline-head">
+    <button class="linkbtn" data-outline="back">${ic("arrowl")}Stages</button>
+    <b>${stage ? esc(stage[0]) : "All topics"}</b></div>${scenes}</div>`;
+}
+function trackPage(tr, preview) {
+  const ids = tr.lessons, d = ids.filter(isDoneL).length, nid = trackNext(tr);
+  const scenes = tr.id === "platform" && platformView === null ? trackOverview(tr, nid, preview) : trackTopics(tr, nid, preview);
   // The same room as a phase: its own paper (blueprint), the inner rim, and an emblem that glows while you're in it.
   const st = d === ids.length ? "done" : ids.some(id => started(id) && !isDoneL(id)) ? "now" : "";
   return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}"><div class="hzwrap">${horizonHtml("t", d, ids.length)}${cityPanel("t", d, ids.length)}</div><div class="titlecard">${emblem("t", st)}<span class="mt"><span class="row1"><span class="eyebrow">${preview ? "Preview" : progress.focus === "platform" || progress.focus === "both" ? "Daily path" : "Side track"} · ${PLACES.t}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span></span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>
-    ${tr.id === "platform" && deckOn ? `<a class="map-ticket" href="deck.html?from=drill&amp;basics=map">${ic("layers")}<span><b>Platform basics</b><small>Meet Azure Databricks in a 3-minute story. No coding needed.</small></span>${ic("arrowr")}</a>` : ""}
+    ${tr.id === "platform" && deckOn && platformView === null ? `<div class="map-stories">
+      <a class="map-ticket" href="deck.html?from=drill&amp;basics=map">${ic("book")}<span>Platform basics<small>3 min story</small></span></a>
+      <a class="map-ticket" href="deck.html?from=drill">${ic("layers")}<span>3D walkthrough<small>Follow a change</small></span></a>
+    </div>` : ""}
     ${tr.id === "platform" ? moreDecks.map(k => `<a class="map-ticket" href="decks/${encodeURIComponent(k.name)}.html">${ic("play")}<span><b>${esc(k.title)}</b></span>${ic("arrowr")}</a>`).join("") : ""}
-    ${go ? `<div class="track-links">${go}</div>` : ""}${scenes}</section>`;
+    ${scenes}</section>`;
 }
 // The AI gateway modules sit together in the track under one header that says what the gateway is and
 // opens the blueprint (blueprint.html, a page of its own built and served beside this one; no progress).
 // Same tab, not a new one: the claude.ai viewer refuses a new tab for a page published beside this one.
 // #drill tells the blueprint's activity report it was opened from here (the server sends no referrer).
-const GATEWAY_MODS = ["ai-gateway", "guardrails-records", "gateway-operations"];
 const GATEWAY_THUMB = `<svg viewBox="0 0 240 92" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
   <rect x="6" y="16" width="26" height="16" rx="2"/><path d="M19 46 l9 9 l-9 9 l-9 -9 z"/><path d="M8 82 h24 l3 5 h-30 z"/>
   <path d="M34 24 L60 42 M30 55 H60 M36 82 L60 60" opacity=".7"/>
   <rect x="60" y="30" width="126" height="38" rx="6"/><path d="M81 34 V64 M102 34 V64 M123 34 V64 M144 34 V64 M165 34 V64" opacity=".6"/>
   <path d="M186 42 L206 30 M186 56 L206 66" opacity=".7"/><path d="M208 30 a7 7 0 0 1 14 -2 a6 6 0 0 1 10 6 h-24 z"/><path d="M220 58 l7 4 v8 l-7 4 l-7 -4 v-8 z"/>
   <rect x="70" y="4" width="96" height="16" rx="3" stroke-dasharray="3 3" opacity=".7"/><path d="M118 74 V88 M110 88 h16" opacity=".7"/></g></svg>`;
-function gatewaySection(tr, sceneList) {
-  const at = tr.modules.map((mid, k) => GATEWAY_MODS.includes(mid) ? k : -1).filter(k => k >= 0);
+function gatewaySection(topics, sceneList) {
+  const at = topics.map((mid, k) => GATEWAY_MODS.includes(mid) ? k : -1).filter(k => k >= 0);
   if (!at.length) return sceneList.join("");
-  const ids = at.flatMap(k => MOD[tr.modules[k]].lessons), d = ids.filter(isDoneL).length;
+  const ids = at.flatMap(k => MOD[topics[k]].lessons), d = ids.filter(isDoneL).length;
   const head = `<div class="gwhead"><div class="gwtext"><span class="eyebrow">The AI gateway · ${at.length} modules · ${d}/${ids.length} lessons</span>
     <b>One front door for every model call</b><p>Every model call and every tool call goes through one place that knows who is calling, checks what is said, limits how much, picks the model and records it all. These modules build it up, one layer at a time.</p>
     <p class="gwtip">New here? Look at the drawing first, then do the lessons in order.</p>
@@ -1971,20 +2000,16 @@ for (const ev of ["pointerup", "pointercancel", "pointermove"]) document.addEven
 // After a long press, the lifted finger must not open the lesson.
 document.addEventListener("click", e => { if (pressed && e.target.closest("[data-tip]")) { e.stopImmediatePropagation(); e.preventDefault(); pressed = false; } }, true);
 document.addEventListener("contextmenu", e => { if (e.target.closest("[data-tip]")) e.preventDefault(); });
-function minis(ids) {
-  return `<div class="ministk" aria-hidden="true">${ids.map(id => { const st = stickerState(id); return `<svg class="${st}" viewBox="-9 -9 18 18">${phShape(shapeOf(id), 7)}</svg>`; }).join("")}</div>`;
-}
-// One phase as a page of stickers, one scene per module. The scene holding the next lesson is open;
-// the others fold to a row of small shapes, so a 55-lesson phase stays short.
+// A closed topic needs just its title and completion count.
 function phasePage(i, prefix, preview) {
   const ph = PHASES[i], ids = phLessons(ph), d = ids.filter(isDoneL).length, nid = nextLesson();
   const scenes = ph.modules.map(mid => {
     const m = MOD[mid], md_ = m.lessons.filter(isDoneL).length, key = prefix + mid;
-    // Open by default: a small phase in full; in a big one, the scene with the next lesson, else the first.
+    // Show one topic to start, even in a short phase.
     const here = ph.modules.find(x => MOD[x].lessons.includes(nid)) || ph.modules[0];
-    const open = openMods.has(key) || (!openMods.has("x" + key) && (ids.length <= 16 || mid === here));
-    return `<div class="scene"><button class="scenehead" data-scene="${key}" aria-expanded="${open}">${ic(MOD_ICON[mid] || "book")}<b>${esc(m.title)}</b><span class="n${md_ === m.lessons.length ? " full" : ""}">${md_}/${m.lessons.length}</span>${ic("chevron", "chev")}</button>
-      ${open ? `<div class="stickers">${m.lessons.map(id => sticker(id, preview)).join("")}</div>` : minis(m.lessons)}</div>`;
+    const open = openMods.has(key) || (!openMods.has("x" + key) && mid === here);
+    return `<div class="scene"><button class="scenehead" data-scene="${esc(key)}" aria-expanded="${open}">${ic(MOD_ICON[mid] || "book")}<b>${esc(m.title)}</b><span class="n${md_ === m.lessons.length ? " full" : ""}">${md_}/${m.lessons.length}</span>${ic("chevron", "chev")}</button>
+      ${open ? `<div class="stickers">${m.lessons.map(id => sticker(id, preview)).join("")}</div>` : ""}</div>`;
   }).join("");
   return { d, n: ids.length, scenes };
 }
@@ -2083,6 +2108,7 @@ function uiIcon(name) {
   return icon;
 }
 function renderHome() {
+  stopMapTour();
   renderTop();
   $("deckNav").hidden = !deckOn;
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === (progress.focus || "ai"))));
@@ -2159,7 +2185,9 @@ function renderHome() {
       if (names[step + 1]) nav.append(uiNode("span", "", "Up next · " + names[step + 1]));
       const browse = uiNode("button", "linkbtn", "Browse lessons ", uiIcon("arrowr"));
       browse.dataset.browseLessons = "";
-      nav.append(browse);
+      const tour = uiNode("button", "linkbtn", uiIcon("compass"), " 3D tour");
+      tour.dataset.tour = plat ? "t" : String(phaseIdx(tid));
+      nav.append(tour, browse);
       daily.append(nav);
     }
   }
@@ -2184,7 +2212,7 @@ function renderHome() {
   const chip = `<span class="chip${!preview && nidx === today_ && nid ? " here" : ""}">${where}</span>`;
   const book = `<section class="book room paper${nidx}" id="phasePanel" role="tabpanel" aria-labelledby="phtab${nidx}" aria-label="Phase ${nidx + 1} of 6: ${esc(nph.name)}, ${where}"><div class="hzwrap">${horizonHtml(nidx, pg.d, pg.n)}${cityPanel(nidx, pg.d, pg.n)}<a class="filmplay${filmSeen(nph) ? "" : " new"}" href="${filmOf(nph)}" data-film="${filmOf(nph)}" aria-label="Watch the ${esc(nph.name)} film, about a minute">${ic("play")}<small>1 min</small></a></div><div class="titlecard">${emblem(nidx, preview ? "" : st_)}<span class="mt"><span class="row1"><span class="eyebrow">Phase ${nidx + 1} of ${PHASES.length} · ${PLACES[nidx]}</span>${chip}</span><b>${esc(nph.name)}</b><span>${esc(nph.text)}</span><span class="makes">You come out with <b>${esc(PH_MAKES[nidx] || "")}</b></span></span><span class="n${pg.d === pg.n ? " full" : ""}">${pg.d}/${pg.n}</span></div>${pg.scenes}</section>`;
   const after = nidx === today_ ? PHASES[nidx + 1] : null;
-  const upnext = after ? `<section class="upnext"><div class="top-row">${badgeSvg(nidx + 1, 10, "")}<span class="eyebrow">Next · ${esc(after.name)}</span></div><p>${esc(after.modules.map(mid => MOD[mid].title).join(" · "))}</p>${minis(phLessons(after))}</section>` : "";
+  const upnext = after ? `<section class="upnext"><div class="top-row">${badgeSvg(nidx + 1, 10, "")}<span class="eyebrow">Next · ${esc(after.name)}</span></div><p>${esc(after.modules.map(mid => MOD[mid].title).join(" · "))}</p></section>` : "";
   const block = (id, icon, title, done, total, rows) => {
     const open = openMods.has(id);
     return `<section class="module" id="m-${id}"><button class="modhead" data-toggle="${id}" aria-expanded="${open}">${ic(icon)}<span class="mt"><b>${esc(title)}</b></span><span class="n${done === total ? " full" : ""}">${done}/${total}</span>${ic("chevron", "chev")}</button>
@@ -2214,7 +2242,7 @@ function renderHome() {
   hideTip();
   if (resume) { resetMapJump(); return; }
   requestAnimationFrame(markTrails); setTimeout(markTrails, 60);
-  trackFx(); horizonDraw(); frameCity();
+  trackFx(); horizonDraw(); frameCity(); startMapTour();
   if (map === "ai" && !pathOpened) { pathOpened = true; requestAnimationFrame(() => phaseFx(null)); }
 }
 
@@ -2671,7 +2699,7 @@ function show(view) {
   if (pkOpen) { pkOpen = false; pkItem = null; }
   renderPocket();
 }
-function goHome(map = null) { quickMode = false; cur = null; viewPh = null; mapView = map; show("home"); renderHome(); }
+function goHome(map = null) { platformView = null; quickMode = false; cur = null; viewPh = null; mapView = map; show("home"); renderHome(); }
 function openLesson(id, step) {
   if (!id) return;
   for (const k in WALK) delete WALK[k];
@@ -3653,6 +3681,7 @@ document.addEventListener("click", async e => {
   const sn = t.closest("[data-snote]"); if (sn) { closeSearch(); openPocket(sn.dataset.snote); return; }
   const mapButton = t.closest("[data-map]");
   if (mapButton) {
+    platformView = null;
     mapView = mapButton.dataset.map;
     renderHome();
     document.querySelector(".map-switch [aria-pressed=true]")?.focus({ preventScroll: true });
@@ -3677,11 +3706,24 @@ document.addEventListener("click", async e => {
     phaseFx(from);
     return;
   }
+  const outline = t.closest("[data-outline]");
+  if (outline) {
+    const action = outline.dataset.outline, back = action === "back", from = platformView;
+    platformView = back ? null : action === "all" ? "all" : Number(action);
+    renderHome();
+    const panel = document.querySelector("#track-platform .outline");
+    const target = [...panel.querySelectorAll("[data-outline]")].find(b => b.dataset.outline === (back ? String(from) : "back"));
+    target?.focus({ preventScroll: true });
+    panel.querySelector(".outline-head").scrollIntoView({ block: "start" });
+    return;
+  }
   const sc = t.closest("[data-scene]");
   if (sc) {  // fold or open a scene; "x" remembers a fold of a scene that is open by default
     const key = sc.dataset.scene, open = sc.getAttribute("aria-expanded") === "true";
     if (open) { openMods.delete(key); openMods.add("x" + key); } else { openMods.add(key); openMods.delete("x" + key); }
-    const y = window.scrollY; renderHome(); window.scrollTo(0, y); return;
+    const y = window.scrollY; renderHome(); window.scrollTo(0, y);
+    [...document.querySelectorAll("[data-scene]")].find(b => b.dataset.scene === key)?.focus({ preventScroll: true });
+    return;
   }
   if (t.closest("[data-aihide]")) { try { sessionStorage.setItem("drill-aihide", "1"); } catch {} t.closest(".aioff").remove(); return; }
   const tg = t.closest("[data-toggle]"); if (tg) { const id = tg.dataset.toggle, open = !openMods.has(id); if (open) openMods.add(id); else openMods.delete(id); tg.setAttribute("aria-expanded", String(open)); tg.nextElementSibling.hidden = !open; return; }

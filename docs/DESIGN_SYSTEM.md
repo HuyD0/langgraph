@@ -57,12 +57,16 @@ without the captions. The spirits are fictional. Give each one a single clear fo
 - The path choices use the violet eye, stacked servers and paired flames. Use crisp vector
   pictograms for small lesson icons. Solid double outlines mean available. Reserve a broken
   outline for Soon. A check marks completion. Keep Next in words as well as a glow. Use a
-  fine line with one diamond between neighbors in a row.
+  fine line with one diamond between neighbors in a desktop row. On phones put
+  the lesson icon, full title and number on one tappable row. A closed topic shows
+  one count. Leave out the row of empty shapes.
 - Keep the sky, lights and paper charms on separate planes. Move the foreground farther than
   the panorama. Keep the light on the spirit, and keep controls, portraits and text stationary.
   No camera or motion sensor permission is needed.
 - The [3D city tour](screens/tour-phone-dusk.webp) gives each city a distinct landmark.
-  Keep the rotating geometry clear of the painted spirit. The small map shows the location.
+  Keep the rotating geometry clear of the painted spirit. Drag the landmark on
+  the left to turn it. Leave the painting on the right available for phase swipes.
+  Keep the full tour available from Quick practice and the resume screen.
   In Akihabara use the same **Platform basics** label and teal treatment on the map and
   the tour. Keep this optional story separate from the learner's daily path.
 - Start with a team's problem. Show where the learner is, whose turn it is and what
@@ -171,7 +175,7 @@ them before making a new one; a new one gets a row here.
 | Painted scene | `.panorama`, `.emblem`, `.wisps` in `page/city.css` and `page.html` | Home and earned stickers | Use supernatural urban Japanese anime art. Each city has a distinct silhouette, palette and spirit. Match the emblem to the scene. Put the city beside the phase number. Keep all learning and progress information in live text. |
 | Interactive drawing | `.horizon` in `page/horizon.css` | Sparkle button on each map | Keep the line drawing and its progress effects available. Finishing a phase plays its finale before dawn. |
 | Track room | `.book.room.track`, `.paper6`, `.lb-shape.track` | Home, track lessons | Teal `--track*`; inside it teal stands in for `accent` |
-| Sticker | `.stk` (`.done`, `.now`, `.next`, `.ahead`, `.soon`), `.stickers`, `.ministk` | Home, done screen | Shape from `phShape`. Let the full title wrap under each sticker. `soon` is a faded, unopenable placeholder |
+| Sticker | `.stk` (`.done`, `.now`, `.next`, `.ahead`, `.soon`), `.stickers` | Home, done screen | Shape from `phShape`. Let the full title wrap beside the sticker on phones and below it on desktop. `soon` is a faded, unopenable placeholder |
 | Phase badge | `.bdg` (`.now`, `.done`), `badgeSvg()` | Tabs and Search | The glow (`#aura`, `#aura-track`) is only on what's current |
 | Check options | `.opts`, `.opt`, `.verdict` | Check step | The verdict scrolls into view after an answer |
 | Test results | `.result` (`.pass`, `.fail`, `.idle`) | Build step, after Run | `pass-bg` or `fail-bg` behind the count and the first failing case; `idle` before the first run |

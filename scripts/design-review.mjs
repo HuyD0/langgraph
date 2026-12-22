@@ -14,6 +14,7 @@ export const reference = new Set([
   "home-desktop-dusk", "home-desktop-light", "home-phone-dusk", "home-phone-light",
   "phase-room-phone-dusk", "design-phone-light", "build-map-desktop-light",
   "evaluate-desktop-dusk", "ship-desktop-dusk", "monitor-phone-dusk", "platform-desktop-dusk",
+  "track-phone-dusk", "track-desktop-light",
   "deck-desktop-dusk", "deck-phone-dusk", "ticket-desktop-dusk", "ticket-phone-dusk",
   ...["guide","hall","file","signal","verify","dawn"].flatMap(stop =>
     ["desktop","phone"].map(size => "night-" + stop + "-" + size + "-dusk")),
@@ -94,6 +95,13 @@ async function inspect(name, cities, before, after) {
       if (box.height && Math.min(box.width,box.height) < 44) errors.push("Small control " + control.innerText);
     }
     if (visible("#jobPanel") && !visible(".job-link")) errors.push("Missing full lesson");
+    if (/^quick-(phone|desktop)-/.test(name)) {
+      document.querySelector(".quick-tour")?.click();
+      if (!visible("#cityTour[open] canvas")) errors.push("Missing tour from practice");
+      document.querySelector('#cityTour [data-stop="6"]')?.click();
+      document.querySelector("#cityTour [data-browse]")?.click();
+      if (!visible("#track-platform .stage-row")) errors.push("Cannot reach Platform from the tour");
+    }
   } else if (visible(".resume-only")) {
     if (visible("#lessonMap") || !visible("[data-browse-lessons]") || !visible(".next .primary"))
       errors.push("Resume should lead with one lesson");
@@ -124,9 +132,34 @@ async function inspect(name, cities, before, after) {
         !visible(`.emblem[data-place="${index}"]`) || !visible(`[data-city="${index}"] .scenery`)) errors.push("City or emblem");
     if (wide && index !== "t" && [...document.querySelectorAll(".city-label")].map(e => e.innerText).join() !== cities.join()) errors.push("Route");
     if ([...document.querySelectorAll("button.stk .sh")].some(s => getComputedStyle(s).strokeDasharray !== "none")) errors.push("Available lessons look unavailable");
-    for (const b of document.querySelectorAll(".map-switch button,.rail button,button.stk,.fcard,.path-edit,.pick-head button,.drawing,#mapJump")) {
+    for (const b of document.querySelectorAll(".map-switch button,.rail button,button.stk,.fcard,.path-edit,.pick-head button,.drawing,#mapJump,.tour-open,.outline button,.map-stories a")) {
       const r = b.getBoundingClientRect();
       if (r.height && Math.min(r.width, r.height) < 44) errors.push("Small target: " + (b.getAttribute("aria-label") || b.textContent));
+    }
+    if (name.startsWith("track-") || name.startsWith("phase-room-")) {
+      const canvas = document.querySelector(".tour-open canvas");
+      if (!canvas?.width || !canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data.some(n => n))
+        errors.push("Missing inline landmark");
+      if (rect(".hzwrap").right > atlas.right + 1) errors.push("City wider than its map");
+    }
+    if (name.startsWith("track-")) {
+      const topics = () => [...document.querySelectorAll("#track-platform [data-scene]")].map(b => b.dataset.scene);
+      const choose = key => document.querySelector(`#track-platform [data-outline="${key}"]`)?.click();
+      if (topics().length || document.querySelectorAll(".stage-row").length !== 4 ||
+          !visible(".stage-next") || !visible('.map-stories a[href="deck.html?from=drill"]')) errors.push("Platform overview");
+      const grouped = [];
+      for (let i = 0; i < 4; i++) {
+        choose(i);
+        grouped.push(...topics());
+        if (i === 3 && !visible(".gwtext a")) errors.push("Lost gateway blueprint");
+        choose("back");
+      }
+      choose("all");
+      if (topics().length !== 12 || topics().join() !== grouped.join() || visible(".outline .stickers"))
+        errors.push("Topic order or extra rows");
+      document.querySelector('[data-scene="tterraform"]')?.click();
+      if (!visible('.outline button[aria-label^="Lesson P3.1,"]') ||
+          document.activeElement?.dataset.scene !== "tterraform") errors.push("Cannot open a topic");
     }
   }
   if (name.startsWith("lesson-learn-") || name.startsWith("lesson-platform-")) {

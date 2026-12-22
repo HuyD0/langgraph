@@ -171,8 +171,9 @@ final class LessonJourney: XCTestCase {
         let art = app.webViews.switches["Interactive drawing"].firstMatch
         XCTAssertTrue(art.waitForExistence(timeout: 5))
         let origin = art.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let from = origin.withOffset(CGVector(dx: 217, dy: -30))
-        let to = origin.withOffset(CGVector(dx: 60, dy: -30))
+        // Swipe the painting, clear of the draggable miniature and the film button.
+        let from = origin.withOffset(CGVector(dx: -10, dy: -55))
+        let to = origin.withOffset(CGVector(dx: -128, dy: -55))
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
         let tokyo = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Tokyo")).firstMatch
         XCTAssertTrue(tokyo.waitForExistence(timeout: 5))
@@ -183,9 +184,31 @@ final class LessonJourney: XCTestCase {
         XCTAssertTrue(button("Start the first lesson").waitForExistence(timeout: 5))
     }
 
+    private func openTour() {
+        // WebKit exposes the dialog opener as Other on iOS 27. Look it up by its label.
+        let tour = app.webViews.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS[c] %@", "3D tour")).firstMatch
+        XCTAssertTrue(tour.waitForExistence(timeout: 6))
+        tour.tap()
+    }
+
+    func testTourFromQuickPracticeOpensPlatformStages() {
+        openTour()
+        let gateway = app.webViews.switches["Akihabara, Platform"].firstMatch
+        XCTAssertTrue(gateway.waitForExistence(timeout: 5))
+        gateway.tap()
+        tap("View lessons")
+        tap("Make a change", scroll: true)
+        tap("Terraform foundations", scroll: true)
+        XCTAssertTrue(button("Lesson P3.1,").waitForExistence(timeout: 5))
+        tap("Stages", scroll: true)
+        tap("All topics", scroll: true)
+        XCTAssertTrue(button("P12").waitForExistence(timeout: 5))
+    }
+
     func testCityTourKeepsTheDailyPath() {
         tap("Browse lesson map")
-        tap("3D tour")
+        openTour()
         // WebKit exposes buttons with aria-pressed as switches.
         let nara = app.webViews.switches["Nara, Build and trace"].firstMatch
         XCTAssertTrue(nara.waitForExistence(timeout: 5))

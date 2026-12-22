@@ -380,6 +380,13 @@ opens the course root on the server and the neighboring index file on iOS.
 See the [training review](PLATFORM_TRAINING_REVIEW.md) for the
 question grades, replay checks and ownership assumptions. Run `tests/test_deck_image.py` to check that the image assembles in isolation.
 
+**Platform map.** `PLATFORM_STAGES` in `page.html` groups the core topics by task.
+Add a new core Platform topic to a stage in course order. **All topics** reads the
+whole track, including extra modules from content packs. Opening a stage only
+filters what is visible. Lesson numbering, links and saved progress use the full track.
+The interactive landmark on the map shares `tourCamera` with the full tour.
+Keep the left side draggable and leave room for phase swipes on the right.
+
 **Add a module or a track.** A module file plus its place in `PATH` or `TRACKS` in
 `modules/__init__.py`; a sprite symbol `s-<lesson id>` in `page/sprite.svg` for each lesson's sticker; `MOD_ICON` for the
 module's icon. [PAGE.md](PAGE.md), "Tracks".

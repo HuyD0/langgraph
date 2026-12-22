@@ -166,12 +166,13 @@ function tourProject([x,y,z], camera) {
   return [camera.x + side*scale, camera.y + (camera.tilt*front-camera.level*dy)*scale, depth, scale];
 }
 
-function tourDraw(canvas, faces, yaw, pitch, zoom) {
+function tourDraw(canvas, faces, yaw, pitch, zoom, inline = false) {
   const g = canvas.getContext("2d");
   if (!g) return;
   const w=canvas.width, h=canvas.height;
   const narrow=w/h<2.2;
-  const camera = { x:w*.265, y:h*(narrow ? .456 : .49), unit:Math.min(h*(narrow ? .233 : .255),w*.154)*zoom,
+  const camera = { x:w*(inline ? .5 : .265), y:h*(inline ? .53 : narrow ? .456 : .49),
+    unit: Math.min(h*(inline ? .29 : narrow ? .233 : .255),w*(inline ? .28 : .154))*zoom,
     cos:Math.cos(yaw), sin:Math.sin(yaw), tilt:Math.sin(pitch), level:Math.cos(pitch) };
   g.clearRect(0,0,w,h);
   const stack = faces.map(({points, ...style}) => {
