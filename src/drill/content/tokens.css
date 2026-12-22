@@ -29,6 +29,8 @@
   --tour-roof: #335164; --tour-steel: #8aaab9; --tour-gold: #d38b48; --tour-lamp: #ffe5a0;
   --tour-lacquer: #912336; --tour-scarlet: #f45245; --tour-flare: #ff9754;
   --tour-water: #33879d; --tour-teal: #4cf4d6; --tour-violet: #ba9cff;
+  /* the pink core of the light that drifts over the shrine and harbour scenes on the map (page/city.css) */
+  --city-orchid: #ff57ed;
 
   /* the one accent: the next thing to do, focus rings */
   --accent: #2346d1;
@@ -57,7 +59,7 @@
   /* the machine's row pills: one colour per value of the labelled field, in this order; --tok-on is the text on them */
   --tok-a: #2a62d0; --tok-b: #b65a15; --tok-c: #7743c2; --tok-d: #0f7a8a; --tok-on: #ffffff;
 
-  /* type: display for headings, body for reading, mono for anything the computer said */
+  /* type: display for the brand name and big numbers, body for reading, mono for anything the computer said */
   --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
   --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -80,15 +82,18 @@
   --ease-in: cubic-bezier(.6, 0, .9, .4);    /* leaving, or gathering speed */
   --ease-pop: cubic-bezier(.2, 1.5, .4, 1);  /* overshoots a little, then settles */
 
-  /* effect colours, only ever used by the fx rules: a hot core, the energy, the dark of a closed
-     space, and the red that meets the energy to make the mix colour; cyan is the hero's own energy (his rings,
-     galaxies and eyes in the banner), nothing else */
+  /* effect colours: a hot core, the energy, the dark of a closed space, and the red that meets the
+     energy to make the mix colour; cyan is the hero's own energy (his rings, galaxies and eyes in the
+     banner), nothing else. The motion effects and the banner use them, and so do the glows on "the one
+     you're on", which read core, glow and mix: the current sticker (Dusk), the current mini sticker
+     (Dusk and Light), the machine's function box (Dusk) and the study tray's edge and aura (Dusk).
+     Retuning one of the three moves those glows too. */
   --fx-core: #5f84ff; --fx-glow: #2346d1; --fx-veil: #0b1233; --fx-red: #c2362f; --fx-mix: #6d3fd6; --fx-cyan: #0b86a6;
 
-  /* layout: one reading column */
+  /* layout: the reading column */
   --col: 760px;
+  /* the wider column: Home and the code editor on a desktop screen */
   --workspace: 1192px;
-  --city-orchid: #ff57ed;
 
   /* surfaces: what a box is, not what colour it is. Every look fills them in; Dusk makes them
      glass and glow. A new component uses these and gets every look for free, with no rule of its

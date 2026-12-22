@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import base64
 import copy
+import hashlib
 import json
 import re
 import sys
@@ -150,6 +151,17 @@ def page_source() -> str:
         return text[:-1] if text.endswith("\n") else text
 
     return _INCLUDE.sub(part, template)
+
+
+def page_fingerprint() -> str:
+    """The SHA-256 of page_source(), as 64 hex characters: the check for moving a section into ``page/``.
+
+    Take it before the move and after: the two must be the same, because a move changes where the
+    lines live and nothing else. It reads page.html and its parts only, not tokens.css and not the
+    lessons, so it stays the same when content changes and is the same on every system.
+    `uv run drill build-page --fingerprint` prints it (docs/FRONTEND.md, "How to move a section").
+    """
+    return hashlib.sha256(page_source().encode("utf-8")).hexdigest()
 
 _EXERCISE_FIELDS = ("title", "topic", "difficulty", "fn", "prompt", "pattern", "target",
                     "realworld", "starter", "solution", "cases", "unordered", "machine", "practice")

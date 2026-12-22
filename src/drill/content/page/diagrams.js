@@ -168,7 +168,6 @@ document.addEventListener("click", e => {
 // For lessons whose diagram says live, the same kind of picture is drawn from what the learner's function
 // returned on the example (the sample case's arguments and the value it gave back), so a wrong answer is
 // something you can see, not just a line of red. One drawing per lesson id: (args, returned) -> data.
-const dgPills = (cells, cls) => cells;
 const LIVE = {
   retrieve: ([query, docs, k], got) => {
     const picks = Array.isArray(got) ? got : [];

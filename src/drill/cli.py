@@ -297,10 +297,16 @@ def start_cmd(
 def build_page_cmd(
     out: Path | None = typer.Option(None, "--out", "-o", help="Directory to write into (default dist/, or dist/private/ with --pack)."),
     pack: list[Path] = typer.Option([], "--pack", help="A content pack folder to include; repeat for several. Its output is private: never publish it."),
+    fingerprint: bool = typer.Option(False, "--fingerprint", help="Build nothing: print the fingerprint (SHA-256) of page.html with its parts filled in. It must be the same before and after moving a section into page/."),
 ) -> None:
     """Build the Daily Drill page (web) from src/drill/content, checking every exercise first."""
     from drill.content.build import main as build_main
 
+    if fingerprint:
+        from drill.content.build import page_fingerprint
+
+        typer.echo(page_fingerprint())
+        raise typer.Exit(0)
     args = ["--out", str(out)] if out else ["--out", str(PROJECT_ROOT / "dist")] if not pack else []
     for p in pack:
         args += ["--pack", str(p)]

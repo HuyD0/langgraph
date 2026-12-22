@@ -55,10 +55,11 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .btn.quiet { border-color: transparent; background: none; color: var(--muted); }
 .btn[disabled] { opacity: .5; cursor: default; }
-.btn:focus-visible, .brand:focus-visible, .row:focus-visible, .opt:focus-visible, .stepbtn:focus-visible, summary:focus-visible, .mini:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the focus ring: one rule for everything in this file that takes keyboard focus (a part file keeps its own) */
+.btn:focus-visible, .brand:focus-visible, .row:focus-visible, .opt:focus-visible, .stepbtn:focus-visible, summary:focus-visible, .mini:focus-visible,
+.chipbtn:focus-visible, .modhead:focus-visible, .fcard:focus-visible, .filmplay:focus-visible, .filmposter:focus-visible, .rail .ph:focus-visible,
+.stk:focus-visible, .gwthumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.count { font: 600 12px var(--mono); background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 0 7px; }
-.count:empty { display: none; }
 @media (hover: hover) { .btn:hover { border-color: var(--muted); } .btn.primary:hover { filter: brightness(1.06); } .row:hover { background: var(--sunk); } .opt:hover { border-color: var(--muted); } }
 @media (pointer: coarse) { .btn { min-height: 44px; } .btn:active, .row:active, .opt:active { filter: brightness(0.95); } }
 /* phones: the full top bar needs about 550px, so below that the Notebook button keeps only its icon */
@@ -119,7 +120,6 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .next h2 { font: 800 22px/1.2 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.02em; }
 .next .btn { justify-self: start; }
 .module { display: grid; gap: 8px; scroll-margin-top: calc(var(--toph, 61px) + 12px); }
-.module > p { margin: -4px 0 4px; color: var(--muted); font-size: 15px; }
 .rows { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 14px; cursor: pointer; min-height: 56px; }
 .row:first-child { border-top: 0; }
@@ -127,20 +127,14 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .row .s { display: block; font-size: 13px; color: var(--muted); }
 .row .chev { color: var(--muted); }
 .mark { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font: 700 12px var(--body); }
-.mark.part { border-color: var(--accent); background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); }
 .mark.done { border-color: var(--pass); background: var(--pass); color: var(--surface); }
 .chipbtn { font: 500 13px var(--body); background: var(--sunk); border: 0; border-radius: 999px; padding: 4px 10px; min-height: 30px; cursor: pointer; color: var(--fg); }
-.chipbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.tile { width: 40px; height: 40px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; }
-.tile .ic { width: 22px; height: 22px; }
+/* The progress rings this once drew are gone, but the rule still sizes the trust mark's ring (page/trust.css) and
+   sits under the spark and room effects' rings, so it stays until those carry their own size. */
 .ring { width: 30px; height: 30px; transform: rotate(-90deg); flex: none; }
-.ring circle { fill: none; stroke: var(--line); stroke-width: 3; }
-.ring .on { stroke: var(--pass); stroke-linecap: round; }
-.next .top-row { display: flex; gap: 12px; align-items: center; }
 .next .meta { display: flex; align-items: center; gap: 6px; }
 .next .meta .ic { width: 16px; height: 16px; }
-.modhead:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .modhead { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; text-align: left; min-height: 66px; }
 .modhead[aria-expanded="true"] { border-radius: 12px 12px 0 0; }
 .modhead .mt { flex: 1 1 auto; min-width: 0; display: grid; }
@@ -149,7 +143,6 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .modhead .chev { color: var(--muted); transition: transform .15s; }
 .modhead[aria-expanded="true"] .chev { transform: rotate(180deg); }
 .modbody { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; background: var(--surface); overflow: hidden; }
-.modbody .blurb { margin: 0; padding: 10px 14px 8px; color: var(--muted); font-size: 14px; }
 .modbody .rows { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
 .row .s { display: flex; align-items: center; gap: 5px; }
 .row .s .ic { width: 14px; height: 14px; }
@@ -189,7 +182,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 /* Explain: say it yourself first, then compare */
 .sayback label { display: grid; gap: 2px; }
 .sayback textarea { width: 100%; min-height: 84px; resize: vertical; font: 17px/1.5 var(--body); background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-.sayback textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.sayback textarea:focus, .mfield input:focus, .mtext:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .saynote { font-size: 14px; color: var(--muted); }
 .saynote:empty { display: none; }
 /* editor: keyword colour, blanks and line numbers, drawn under a see-through textarea */
@@ -270,7 +263,6 @@ table.dt tr.empty td { color: var(--muted); font: 13px var(--body); white-space:
 .fcard b { font: 800 18px/1.25 var(--display); } .fcard span { color: var(--muted); font-size: 14px; line-height: 1.4; }
 .fcard::before { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--route) 45%, transparent)); }
 .fcard:active, .fcard:focus-visible { box-shadow: var(--glow-current); }
-.fcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 560px) {
   .hello + .next { padding: 16px; }
   .focuspick h2 { font-size: 20px; }
@@ -398,9 +390,8 @@ details.more > div { padding: 0 14px 14px; display: grid; gap: 12px; }
 
 /* build */
 .buildbar { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--toph, 61px)); z-index: 10; display: flex; align-items: center; gap: 10px; background: var(--bg); padding-block: 8px; margin-block: -8px; }
-.buildbar .t { font-weight: 600; margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 textarea#code { width: 100%; min-height: 300px; resize: vertical; font: 15px/1.6 var(--mono); tab-size: 4; background: var(--code-bg); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; outline: none; white-space: pre; overflow-x: auto; }
-textarea#code:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+textarea#code:focus, .sfield:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .keys { display: none; }
 .keys::-webkit-scrollbar { display: none; }
 .keys button { flex: none; font: 600 15px var(--mono); min-width: 44px; height: 44px; padding: 0 10px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; cursor: pointer; }
@@ -430,7 +421,8 @@ details.task .taskbody > * { min-width: 0; }
 .seg button { background: var(--surface); border: 0; padding: 8px 14px; min-height: 40px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
-.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* the same ring drawn inside the edge, for controls that sit flush in a row */
+.seg button:focus-visible, .shit:focus-visible, .swordhead:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tools .kbd { font: 12px var(--mono); color: var(--muted); margin-left: auto; }
 @media (pointer: coarse) { .tools .kbd { display: none; } }
@@ -497,7 +489,6 @@ body.no-ai [data-explain] { display: none; }
 .ai pre { margin: 0; font: 13px/1.5 var(--mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre; overflow-x: auto; }
 .ask { display: flex; gap: 6px; }
 .ask input { flex: 1 1 auto; min-width: 0; }
-body.no-ai .ai-only { display: none; }
 /*INCLUDE page/ask.css*/
 .aa ul, .aa ol, .ai ul, .ai ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
 .empty { color: var(--muted); margin: 0; }
@@ -507,7 +498,7 @@ body.no-ai .ai-only { display: none; }
 .byhand ol.steps { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 4px; }
 .byhand ol.steps li::marker { font: 600 12px var(--mono); color: var(--muted); }
 @media (pointer: coarse), (max-width: 560px) { textarea#code { white-space: pre-wrap; overflow-wrap: anywhere; } }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sr, .pc-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /*INCLUDE page/gotcha.css*/
 /*INCLUDE page/study-list.css*/
 
@@ -601,7 +592,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .fp-t { grid-area: t; display: grid; gap: 2px; min-width: 0; }
 .fp-t b { font: 800 18px/1.2 var(--head); }
 .fp-t span { font-size: 14px; color: var(--muted); }
-.filmplay:focus-visible, .filmposter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) { .filmplay:hover, .filmposter:hover { border-color: var(--accent); } }
 .morepanel { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .morepanel .kbd { font: 12px var(--mono); color: var(--muted); }
@@ -622,7 +612,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .rail .ph.now[aria-pressed="true"] .nm { color: var(--accent); border-bottom-color: var(--accent); }
 .rail .ph[aria-pressed="true"] .cnt { color: var(--muted); }
 .rail .ph.now[aria-pressed="true"] .cnt { color: var(--accent); }
-.rail .ph:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) { .rail button.ph:hover .nm { color: var(--fg); } }
 /* inside the track everything "current" is teal instead of blue: the rim, Next, the title shape's glow */
 .book.room.track { --room: var(--track); --accent: var(--track); --accent-ink: var(--track-on); --accent-soft: var(--track-soft); --line: var(--track-line); margin-top: 16px; border-radius: 14px; border-color: var(--track); }
@@ -660,7 +649,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .rail.phtabs .ph[aria-selected="true"] .bdg:not(.done) .ico { stroke: var(--room); }
 @media (hover: hover) { .rail.phtabs button.ph:hover .nm { color: var(--fg); } }
 .book.room { border-radius: 0 0 14px 14px; border-color: color-mix(in srgb, var(--room) 55%, var(--line)); box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px color-mix(in srgb, var(--room) 25%, transparent); }
-.stk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bdg .sh { stroke-width: 2; fill: var(--surface); stroke: var(--muted); }
 .bdg .ico { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .bdg.done .sh { fill: var(--fg); stroke: var(--fg); }
@@ -686,7 +674,7 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 :root[data-theme="dusk"] body::after { content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .05; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
 :root[data-theme="dusk"] .top { background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
 :root[data-theme="dusk"] .foot { background: color-mix(in srgb, var(--surface) 83%, transparent); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
-:root[data-theme="dusk"] .keyidea { background: rgba(93,85,103,.22); border: 1px solid rgba(220,221,235,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+:root[data-theme="dusk"] .keyidea { background: var(--aside-bg); border: 1px solid var(--aside-line); box-shadow: var(--aside-shadow); backdrop-filter: var(--aside-blur); -webkit-backdrop-filter: var(--aside-blur); }
 :root[data-theme="dusk"] .btn.primary { background: linear-gradient(120deg, var(--sky-rim), var(--accent) 50%, color-mix(in srgb, var(--accent) 72%, var(--fx-glow))); border-color: var(--sky-rim); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 27%, transparent), inset 0 1px 0 var(--sky-rim); }
 :root[data-theme="dusk"] .drawer { background: var(--surface); }
 :root[data-theme="dusk"] .btn.primary.soft { opacity: .55; box-shadow: none; }
@@ -753,27 +741,28 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 :root[data-theme="dusk"] .bdg.now { filter: url(#aura); }
 
 :root[data-theme="dusk"] .stk.next .stg { filter: url(#aura); }
-:root[data-theme="dusk"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 4px rgba(91,140,255,.55)); }
-:root[data-theme="dusk"] .ministk svg.now { filter: drop-shadow(0 0 3px rgba(91,140,255,.8)); animation: dd-ember 2.6s ease-in-out infinite; }
+:root[data-theme="dusk"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--fx-glow) 55%, transparent)); }
+:root[data-theme="dusk"] .ministk svg.now { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--fx-glow) 80%, transparent)); animation: dd-ember 2.6s ease-in-out infinite; }
 @keyframes dd-ember {
-  0%, 100% { filter: drop-shadow(0 0 3px rgba(91,140,255,.75)) drop-shadow(0 -2px 3px rgba(179,234,255,.35)); }
-  31% { filter: drop-shadow(0 0 5px rgba(91,140,255,.95)) drop-shadow(0 -3px 4px rgba(179,234,255,.55)); }
-  64% { filter: drop-shadow(0 0 2px rgba(91,140,255,.6)) drop-shadow(0 -1px 2px rgba(179,234,255,.3)); }
+  0%, 100% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--fx-glow) 75%, transparent)) drop-shadow(0 -2px 3px rgba(179,234,255,.35)); }
+  31% { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fx-glow) 95%, transparent)) drop-shadow(0 -3px 4px rgba(179,234,255,.55)); }
+  64% { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--fx-glow) 60%, transparent)) drop-shadow(0 -1px 2px rgba(179,234,255,.3)); }
 }
 /* the machine's function box: dark glass with a blue rim that flares while a row passes through */
-:root[data-theme="dusk"] .mfn { background: rgba(19,18,28,.92); color: var(--fg); border: 1px solid rgba(91,140,255,.45); box-shadow: 0 0 16px rgba(91,140,255,.22), inset 0 1px 0 rgba(255,255,255,.06); }
-:root[data-theme="dusk"] .mfn.busy { box-shadow: 0 0 0 1px rgba(212,248,255,.35), 0 0 28px rgba(91,140,255,.55), 0 -8px 24px -6px rgba(125,160,255,.45); }
+:root[data-theme="dusk"] .mfn { background: rgba(19,18,28,.92); color: var(--fg); border: 1px solid color-mix(in srgb, var(--fx-glow) 45%, transparent); box-shadow: 0 0 16px color-mix(in srgb, var(--fx-glow) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.06); }
+:root[data-theme="dusk"] .mfn.busy { box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-core) 35%, transparent), 0 0 28px color-mix(in srgb, var(--fx-glow) 55%, transparent), 0 -8px 24px -6px rgba(125,160,255,.45); }
 /* the light look burns too, in deep blue ink instead of light */
 :root[data-theme="light"] .bdg.now, :root[data-theme="light"] .stk.next .stg { filter: url(#aura-ink); }
-:root[data-theme="light"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 3px rgba(35,70,209,.35)); }
+:root[data-theme="light"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)); }
 /* The primary button's ink flame. The button holds the flame at its lowest and a layer over it holds it at its
    highest; only that layer's opacity moves, so the browser never redraws a shadow while it flickers. */
 :root[data-theme="light"] .btn.primary:not([disabled]) { position: relative; box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 18%, transparent), 0 -4px 14px -8px color-mix(in srgb, var(--accent) 24%, transparent); }
 :root[data-theme="light"] .btn.primary:not([disabled])::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 34%, transparent), 0 -12px 24px -8px color-mix(in srgb, var(--accent) 44%, transparent); animation: ink-flame 3.2s ease-in-out infinite; }
-:root[data-theme="light"] .stepbtn[aria-current="step"] i { box-shadow: 0 0 6px rgba(35,70,209,.45); }
-:root[data-theme="light"] .ministk svg.now { filter: drop-shadow(0 0 2px rgba(35,70,209,.55)); }
+:root[data-theme="light"] .stepbtn[aria-current="step"] i { box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent); }
+/* --fx-glow, not --accent: the Platform track's book sets --accent to teal, and this glow stays blue there, like its Dusk twin above */
+:root[data-theme="light"] .ministk svg.now { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--fx-glow) 55%, transparent)); }
 @keyframes ink-flame { 0%, 100% { opacity: .3; } 17% { opacity: .85; } 29% { opacity: 0; } 58% { opacity: 1; } }
-:root[data-theme="dusk"] .callout.ahead { background: rgba(93,85,103,.18); border: 1px solid rgba(232,196,122,.30); }
+:root[data-theme="dusk"] .callout.ahead { background: color-mix(in srgb, var(--aside-bg) 82%, transparent); border: 1px solid color-mix(in srgb, var(--hint) 30%, transparent); }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-theme="dusk"] .top, :root[data-theme="dusk"] .foot, :root[data-theme="dusk"] .keyidea { backdrop-filter: none; -webkit-backdrop-filter: none; }
   :root[data-theme="dusk"] { --aside-blur: none; --aside-bg: var(--accent-soft); }
@@ -811,7 +800,6 @@ p.checked .ic { width: 15px; height: 15px; }
 .gwtext .btn { min-height: 44px; border-color: var(--track); }
 .gwthumb { display: block; color: var(--track); border: 1px solid var(--track-line); border-radius: 10px; padding: 8px; background: var(--bg); box-shadow: var(--glow-current); }
 .gwthumb svg { display: block; width: 100%; height: auto; }
-.gwthumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 560px) { .gwhead { grid-template-columns: 1fr; } .gwthumb { order: -1; max-width: 280px; } }
 .scenehead { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 4px 2px; cursor: pointer; text-align: left; color: var(--fg); min-height: 44px; }
 .scenehead b { flex: 1; font-weight: 600; font-size: 14px; }
@@ -871,7 +859,6 @@ p.checked .ic { width: 15px; height: 15px; }
 .mfield { display: grid; gap: 4px; font-size: 14px; }
 .mfield span { font-weight: 600; }
 .mfield input { font: inherit; font-size: 16px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 42px; }
-.mfield input:focus, .mtext:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .mfield small { color: var(--muted); font-size: 13px; }
 .mtext { width: 100%; font: 15px/1.5 var(--body); background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; }
 .mcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
@@ -922,7 +909,6 @@ p.checked .ic { width: 15px; height: 15px; }
 #search { padding-block: 16px 48px; }
 .sbar { display: flex; align-items: center; gap: 8px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--toph, 61px)); z-index: 5; background: var(--bg); padding-block: 8px; }
 .sfield { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 48px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
-.sfield:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .sfield .ic { color: var(--muted); }
 .sfield input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; color: var(--fg); }
 #searchOut { display: grid; gap: 20px; }
@@ -939,7 +925,6 @@ p.checked .ic { width: 15px; height: 15px; }
 .shit em { font-style: normal; color: var(--accent); font-weight: 600; }
 .shit em.ok { color: var(--pass); }
 .shit code { font-size: 12px; color: var(--syn-fn); background: none; border: 0; padding: 0; }
-.shit:focus-visible, .swordhead:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (hover: hover) { .shit:hover, .swordhead:hover { background: var(--sunk); } }
 .smini { width: 22px; height: 22px; overflow: visible; margin-top: 1px; }
 .smini .sh { fill: var(--enamel); stroke: var(--seal); stroke-width: 1.6; }
@@ -1161,8 +1146,10 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 /*INCLUDE page/project.css*/
 </style>
 <script>/* the look, applied before the page draws: Dusk unless Light was chosen on this device */
-let t = null; try { t = localStorage.getItem("drill-theme"); } catch {}
-document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dusk");</script>
+{  // in a block, so the name stays in here: every script on the page shares one set of top-level names
+  let look = null; try { look = localStorage.getItem("drill-theme"); } catch {}
+  document.documentElement.setAttribute("data-theme", look === "light" ? "light" : "dusk");
+}</script>
 
 /*INCLUDE page/sprite.svg*/
 <div id="selbar" hidden role="toolbar" aria-label="Selected text"><button id="selSave">Save to study list</button><button id="selExplain">Explain this</button></div>
@@ -1362,11 +1349,6 @@ const stepNames = id => packOf(id) || (byId[id] && byId[id].practice) ? ["Learn"
 const STEP_ICON = ["book", "help", "code", "quote"];
 const MOD_ICON = { "use-case": "bulb", "coding-agents": "compass", foundations: "chart", experiments: "flask", "llm-apps": "chat", rag: "search", agents: "bot", "agent-teams": "puzzle", pricing: "briefcase", evals: "listcheck", models: "scale", tracing: "waterfall", llmops: "gauge", shipping: "rocket", production: "wrench", security: "alert", reliability: "activity", "platform-repos": "listcheck", "azure-databricks": "cloud", terraform: "code", changes: "pencil", platform: "wrench", spacelift: "clipcheck", troubleshooting: "bug", workspace: "layers", access: "key", "ai-gateway": "gate", "guardrails-records": "eye", "gateway-operations": "power", "databricks-ai": "sparkle", classics: "trophy" };
 const ic =(n, cls) => `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const tile = (n, cls) => `<span class="tile${cls ? " " + cls : ""}">${ic(n)}</span>`;
-function ring(done, total) {
-  const c = 2 * Math.PI * 9, f = total ? done / total : 0;
-  return `<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>${f ? `<circle class="on" cx="12" cy="12" r="9" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}"/>` : ""}</svg>`;
-}
 const setLabel = (b, text) => { const sp = b.querySelector("span"); if (sp) sp.textContent = text; else b.textContent = text; };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1782,13 +1764,8 @@ function renderTop() {
 }
 
 // ---------- home: the learning path ----------
-function markFor(id, isLesson) {
-  if (isLesson) {
-    const s = progress.lessons[id];
-    if (s && s.done) return '<span class="mark done" aria-label="Done">✓</span>';
-    if (started(id)) return '<span class="mark part" aria-label="In progress"></span>';
-    return '<span class="mark" aria-label="Not started"></span>';
-  }
+// The round mark on a practice row: a tick once the problem is solved.
+function markFor(id) {
   return progress.solved[id] ? '<span class="mark done" aria-label="Solved">✓</span>' : '<span class="mark" aria-label="Not solved"></span>';
 }
 let openMods = null, viewPh = null, mapView = null;
@@ -2218,7 +2195,7 @@ function renderHome() {
       <div class="modbody"${open ? "" : " hidden"}><div class="rows">${rows}</div></div></section>`;
   };
   const set = (id, title, ids) => block(id, MOD_ICON[id], title, ids.filter(x => progress.solved[x]).length, ids.length,
-    ids.map(x => `<button class="row" data-practice="${esc(x)}">${markFor(x, false)}<span class="t">${esc(byId[x].title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join(""));
+    ids.map(x => `<button class="row" data-practice="${esc(x)}">${markFor(x)}<span class="t">${esc(byId[x].title)}</span><span class="chev" aria-hidden="true">›</span></button>`).join(""));
   const resume = tid && started(tid) && !mapView;
   const nextStep = resume && stepNames(tid)[savedCount(lp(tid).step, 3) + 1];
   $("home").innerHTML = `<div class="daily${resume ? " resume-only" : ""}"><div class="hello${fresh ? "" : " returning"}${!tid || (doneToday && !started(tid)) ? " dawn" : ""}">${hello}</div>
@@ -2491,8 +2468,7 @@ function updateMine() {
     const slot = (v, ph) => v && v.trim() ? `<span class="mslot">${esc(v.trim())}</span>` : `<span class="mslot empty">${ph}</span>`;
     $("mineSentence").innerHTML = `Help ${slot(d.who, "who")} ${slot(d.what, "do what")} so ${slot(d.measure, "a number improves")}.`;
     $("mineNudge").innerHTML = !(d.measure || "").trim() ? "" : /\d/.test(d.measure) ? `<div class="mnudge ok">It has a number. Good: a pilot can test it.</div>` : `<div class="mnudge">Put a number in part 3, like "below 1 hour", so a pilot can test it.</div>`;
-    const line = "";
-    out.innerHTML = `${line}${failed.length ? `<div class="callout"><b>Shelved by a gate</b><p>${failed.map(esc).join(" · ")}.</p></div>` : ""}
+    out.innerHTML = `${failed.length ? `<div class="callout"><b>Shelved by a gate</b><p>${failed.map(esc).join(" · ")}.</p></div>` : ""}
       <div class="mmap" role="img" aria-label="Your idea on the map: ${at ? CORNERS[at][0] : "not placed yet"}"><span class="max y">more value →</span>${cell("research")}${cell("accelerate")}${cell("shelve")}${cell("incubate")}<span class="max x">more doable →</span></div>`;
     return;
   }

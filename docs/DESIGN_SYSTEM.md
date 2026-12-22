@@ -95,7 +95,7 @@ up to date when a deliberate change revises this direction.
 | What | Where | Notes |
 |---|---|---|
 | **Tokens**: every colour, font, timing and the column width | `src/drill/content/tokens.css` | The one source of truth. `build.py` inlines it into the page at `/*TOKENS*/` |
-| **Components and looks**: buttons, cards, the stepper, the machine, Dusk's glass and glow | `src/drill/content/page.html`, in `<style>` | Every rule uses `var(--token)`, never a raw colour (a test checks the names exist) |
+| **Components and looks**: buttons, cards, the stepper, the machine, Dusk's glass and glow | `src/drill/content/page.html`, in `<style>` | Every rule uses `var(--token)`, never a raw colour. Two tests check it: one that every name exists, and one that fails on a colour written out as numbers (see "No colour written out as numbers" below) |
 | **Motion**: the sixteen effects | `page.html`, between `/* fx: start */` and `/* fx: end */`, plus the `fxScreen` / `fxOn` / `fxMove` engine | Catalogue and rules: [PAGE.md](PAGE.md), "Motion" |
 | **Design System artifact** (reference, for designing new screens) | https://claude.ai/artifact/Pfq6TaX5tHMs1iUbZCqZ9U | Colour tokens (Light, Dark and Dusk), type, spacing, radii, component cards, the brand book README |
 | **Design canvas** (why things look the way they do) | https://claude.ai/artifact/DA8WMYSJh7jTSwnsyDgQVa | A snapshot from 11 Oct 2026: the reasoning and the proposals that were built. Its values predate Dusk, the path and track colours; the Design System artifact has the current ones |
@@ -116,7 +116,7 @@ artifact gets updated.
 2. **Colour means one thing.** `pass` only means passed or done, `fail` only failed or wrong,
    `hint` only a hint or a warning, `accent` the one thing to do next. `--path` (violet) marks
    the route through the phases; `--track` (teal) marks only the Platform track; `--mark` (a pale
-   light) is only the trust mark. Effects use only the `--fx-*` colours.
+   light) is only the trust mark. Effects use only the `--fx-*` colours. The glow on "the one you're on" (the current sticker and mini sticker, the machine's function box, the study tray) reads three of them too, `--fx-core`, `--fx-glow` and `--fx-mix`: it is the same energy, standing still.
 3. **One primary button per screen**, for the next step.
 4. **Thumb first.** Controls are at least 44px tall on touch; check every change at phone width.
    A control that is smaller with a mouse is added to the one touch rule at the end of the page's styles
@@ -148,6 +148,7 @@ Inside a lesson, a 3px line on the lower edge of the top bar shows how much of t
 | Accent | `accent`, `accent-ink`, `accent-soft` | The next action, focus rings, the current step |
 | Verdicts | `pass`/`pass-bg`, `fail`/`fail-bg`, `hint`/`hint-bg` | Strong colour for text and icons, `-bg` twin for the fill behind |
 | Art backdrop | `sky`, `sky-title`, `sky-text`, `sky-rim`, `sky-dawn` | The dark area under live text and the cool night and warm dawn edges in both looks |
+| Map scenes | `tour-ink`, `tour-shadow`, `tour-stone`, `tour-slate`, `tour-roof`, `tour-steel`, `tour-gold`, `tour-lamp`, `tour-lacquer`, `tour-scarlet`, `tour-flare`, `tour-water`, `tour-teal`, `tour-violet`, `city-orchid` | The small landmarks drawn in the night scenes on the map, and (`city-orchid`) the pink core of the light that drifts over the shrine and harbour scenes. The same in every look, because the scenes are always night |
 | Path | `path`, `path-bg`, `path-line`, `path-ink` | The phase tabs on Home |
 | Track | `track`, `track-on`, `track-soft`, `track-line`, `track-ink` | The Platform track only: its room, caption and glow |
 | Trust mark | `mark`, `mark-glow` | The trust mark only: the ember, its halo and its tooltip's trait name |
@@ -159,8 +160,8 @@ Inside a lesson, a 3px line on the lower edge of the top bar shows how much of t
 | Type | `head`, `moment`, `display`, `body`, `mono` | Headings (Kaisei Tokumin); the one brush line for a moment, "Lesson done." (Yuji Boku); the brand name and big numbers (Bricolage Grotesque); reading; anything the computer said |
 | Ground | `ground-tone` | The screentone under the page in Dusk: fine diagonal hatching, crossed at the top like the darkest shading on a manga page, thinning to single lines and then nothing down the screen. Off in Light and Dark |
 | Motion | `dur-tap`, `dur-step`, `dur-moment`, `dur-big`, `dur-slide`, `ease-out`, `ease-in`, `ease-pop` | How long things move, and how |
-| Effects | `fx-core`, `fx-glow`, `fx-veil`, `fx-red`, `fx-mix`, `fx-cyan` | Only the motion effects; `fx-cyan` is the hero's own energy (his rings, galaxies and eyes), nothing else |
-| Layout | `col` | The column width |
+| Effects | `fx-core`, `fx-glow`, `fx-veil`, `fx-red`, `fx-mix`, `fx-cyan` | The motion effects and the banner's energy. `fx-core`, `fx-glow` and `fx-mix` also colour the glow on "the one you're on": the current sticker (Dusk), the current mini sticker (Dusk and Light), the machine's function box (Dusk) and the study tray's edge and aura (Dusk), so retuning one of the three moves those glows too. `fx-cyan` is the hero's own energy (his rings, galaxies and eyes), nothing else |
+| Layout | `col`, `workspace` | The reading column (760px), and the wider column Home and the code editor use on a desktop screen (1192px) |
 
 ## The components
 
@@ -294,7 +295,25 @@ uv run drill build-page && uv run pytest -q tests/test_content.py
 
 **Add a token.** Add it to `:root` in `tokens.css` with a comment saying what it's for, then to
 the dark and dusk blocks if it should differ there. Use it as `var(--name)`. A test fails if the
-page uses a name `tokens.css` doesn't define.
+page uses a name `tokens.css` doesn't define. Dark is written twice in `tokens.css` (once for the
+device's own dark setting, once for `data-theme="dark"`): change both, and a test fails if they differ.
+
+**No colour written out as numbers.** A rule in `page.html` or `page/*.css` never holds `rgb()`,
+`rgba()`, `hsl()` or a hex colour. Use the token, and for a see-through version mix it from the
+token, which draws exactly the colour the numbers would:
+`color-mix(in srgb, var(--hint) 30%, transparent)` is `--hint` at 30% strength. The glow then
+follows the token in every look. One thing to check first: a box can give a token its own value
+(the Platform track's book sets `--accent` to teal), so a mix from that token changes colour inside
+the box. Mix from a token the box leaves alone when the colour must stay the same; a test lists
+the tokens a box may change. `tests/test_page_upkeep.py` fails on a new written-out colour. It
+keeps a short list of the ones that stay, each with its reason: plain black shadows, the pale tip
+of the Dusk ember, and the review field's glow, which is dark in every look and has no theme of
+its own. The list can only get shorter. Black and white as `#000` and `#fff` are allowed for masks
+and inside the motion effects.
+
+**A timing that matches a motion token uses the token.** If a transition or animation lasts exactly
+as long as `dur-tap`, `dur-step`, `dur-moment`, `dur-big` or `dur-slide`, write the token. A
+timing that only comes close keeps its own number, because swapping it would change how it feels.
 
 **Style a new component.** Pick its surface first: a card (`--card-*`), an aside (`--aside-*`), and `--glow-current` on the one thing that's current. That is what gives it Dusk's glass and glow; colours alone don't. Never write a `:root[data-theme="dusk"]` rule for a new component's background, shadow or blur: a test fails if you do. Then build it from existing tokens and the spacing and radius steps the
 page already uses (gaps of 4 to 24px; corners of 4, 8, 10, 12, 14 or pill). Start from the

@@ -95,12 +95,12 @@ body.pk-on #home { padding-bottom: 96px; }
 .reviewline { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; font-size: 14px; }
 .reviewline .ic { width: 16px; height: 16px; }
 /* the aura on a tray with something due (dusk theme) */
-:root[data-theme="dusk"] .pocket.burn { border-color: rgba(91, 140, 255, .5); }
+:root[data-theme="dusk"] .pocket.burn { border-color: color-mix(in srgb, var(--fx-glow) 50%, transparent); }
 :root[data-theme="dusk"] .pocket.burn:not(.open) { animation: pk-aura 2.8s ease-in-out infinite; }
 @keyframes pk-aura {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(91, 140, 255, .4), 0 -4px 16px rgba(91, 140, 255, .42), 0 0 34px rgba(139, 92, 246, .2); }
-  35% { box-shadow: 0 0 0 1px rgba(212, 248, 255, .5), 0 -7px 22px rgba(91, 140, 255, .56), 0 0 44px rgba(139, 92, 246, .3); }
-  70% { box-shadow: 0 0 0 1px rgba(139, 92, 246, .5), 0 -3px 14px rgba(139, 92, 246, .46), 0 0 30px rgba(91, 140, 255, .24); } }
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-glow) 40%, transparent), 0 -4px 16px color-mix(in srgb, var(--fx-glow) 42%, transparent), 0 0 34px color-mix(in srgb, var(--fx-mix) 20%, transparent); }
+  35% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-core) 50%, transparent), 0 -7px 22px color-mix(in srgb, var(--fx-glow) 56%, transparent), 0 0 44px color-mix(in srgb, var(--fx-mix) 30%, transparent); }
+  70% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-mix) 50%, transparent), 0 -3px 14px color-mix(in srgb, var(--fx-mix) 46%, transparent), 0 0 30px color-mix(in srgb, var(--fx-glow) 24%, transparent); } }
 /* the focus field: reviewing what's due, one card at a time. The glowing circle behind the card is wider than a
    phone, and this box is what it is placed in (the blur makes it so): overflow-x keeps it from scrolling sideways. */
 .focus { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px; background: color-mix(in srgb, var(--fx-veil) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); overflow-x: hidden; overflow-y: auto; }

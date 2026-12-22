@@ -48,8 +48,8 @@
 .dg-steps .btn { min-height: 40px; }
 .dg-where { font: 400 13px var(--mono); color: var(--muted); }
 .dg .dg-bx.dim rect { opacity: .35; } .dg .dg-bx.dim text { opacity: .4; }
-.dg .dg-bar.grow { transform-box: fill-box; transform-origin: left; animation: dg-grow .9s var(--d, 0s) both cubic-bezier(.2, .7, .2, 1); }
-.dg .dg-ms.late, .dg .dg-co.pop { animation: dg-pop .4s var(--d, 0s) both; transform-box: fill-box; transform-origin: center; }
+.dg .dg-bar.grow { transform-box: fill-box; transform-origin: left; animation: dg-grow var(--dur-moment) var(--d, 0s) both cubic-bezier(.2, .7, .2, 1); }
+.dg .dg-ms.late, .dg .dg-co.pop { animation: dg-pop var(--dur-step) var(--d, 0s) both; transform-box: fill-box; transform-origin: center; }
 @keyframes dg-grow { from { transform: scaleX(0); } }
 @keyframes dg-pop { from { opacity: 0; transform: scale(.4); } }
 .dg-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }

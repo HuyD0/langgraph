@@ -277,11 +277,15 @@ as one page.
 
 **How to move a section** (each move is its own PR):
 
-1. Note the build's fingerprint: `uv run drill build-page && shasum -a 256 dist/daily-drill.html`.
+1. Note the page's fingerprint: `uv run drill build-page --fingerprint`. It prints 64 letters and digits, the
+   SHA-256 of `page.html` with its parts filled in (`build.page_fingerprint()`). It builds nothing, reads no
+   lessons and no tokens, and gives the same answer on every system, so it only changes when the page's own
+   text does.
 2. Cut the section's lines (from its `// ---------- name ----------` marker to the line before the
    next marker, and its CSS block likewise) into `page/<name>.js` / `page/<name>.css`, leaving the
    include line in their place.
-3. Build again: the fingerprint must be **identical**. Then `make check`.
+3. Run it again: the fingerprint must be **identical**. A different one means a line changed, went missing or
+   moved to a different spot; `git diff` on the include line's surroundings usually shows which. Then `make check`.
 4. Note the file in the map above.
 
 **The plan, in order** (smallest risk first; each is self-contained):
@@ -439,6 +443,14 @@ module's icon. [PAGE.md](PAGE.md), "Tracks".
   visible; text readable.
 - New UI text is plain, short and kind. Judgement tasks ask one question per screen; help is a
   clue first, then the answer.
+- `tests/test_page_upkeep.py` holds the checks that keep the page easy to look after. It fails on a
+  colour written out as numbers (use a token), on a page that outgrew its weight budget (the test
+  says how the ceilings were set and how to raise one on purpose), on two stickers sharing a line of
+  `page/sprite.svg`, and on the two Dark blocks of `tokens.css` drifting apart.
+- About twenty tests run the page's own script in node. Without node they are skipped, and the run
+  ends with a line saying how many were skipped and that the page's logic was not checked. Where
+  `CI=true` is set (GitHub sets it) a test skipped for want of node fails instead, so a green run
+  always means the page's script was run. Install Node 18 or newer to run them on your computer.
 - Update this page, [PAGE.md](PAGE.md) and [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) where they
   describe what you changed. `tests/test_content.py` checks that the section markers above still
   exist in `page.html`, so renaming a section means updating the map.

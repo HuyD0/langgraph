@@ -33,7 +33,7 @@
 .trustmark:not(.seen) .turn { transform-origin: 9px 9px; animation: tm-turn 14s linear infinite; }
 .trustmark:not(.seen) .em { animation: tm-rise 2.6s var(--d) ease-out infinite; }
 .trustmark.arrive svg { animation: tm-pop 600ms var(--ease-pop) backwards; }
-.trustmark.arrive .ring { animation: tm-wave 900ms 100ms ease-out; }
+.trustmark.arrive .ring { animation: tm-wave var(--dur-moment) 100ms ease-out; }
 .trustmark.arrive .bu, .trustmark.fire .bu { animation: tm-shoot 800ms ease-out; }
 .trustmark.fire .ring { animation: tm-wave 800ms ease-out; }
 .trustpop.opening { animation: tm-open 480ms var(--ease-out) backwards; }
