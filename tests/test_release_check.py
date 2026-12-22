@@ -452,3 +452,24 @@ def test_only_the_release_workflow_runs_it_and_never_on_a_pull_request_or_branch
     assert "--allow" in check_step["run"] and "$ALLOW" in check_step["run"]
     assert not [s for s in steps if s.get("uses", "").split("@")[0] not in ("", "actions/checkout", "astral-sh/setup-uv")], \
         "it only reads and reports: nothing that publishes or deploys"
+
+
+def test_a_locked_version_the_app_does_not_install_is_not_called_deployed():
+    """requirements.txt pins another version: only that pin is the deployed one."""
+    lock = '''
+[[package]]
+name = "app"
+version = "0.1.0"
+source = { editable = "." }
+
+[package.dev-dependencies]
+dev = [{ name = "parser" }]
+
+[[package]]
+name = "parser"
+version = "2.0"
+source = { registry = "https://pypi.org/simple" }
+'''
+    where = {(p.name, p.version): p.where for p in rc.read_lock(lock, "parser==1.0\n")}
+    assert where[("parser", "2.0")] == rc.DEV
+    assert where[("parser", "1.0")] == rc.DEPLOYED

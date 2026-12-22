@@ -212,7 +212,7 @@ def read_lock(lock_text: str, requirements_text: str = "") -> list[Locked]:
         if source not in ("pypi", "project"):
             elsewhere[name] = source
         chain = project.get(key) or extras.get(key) or dev.get(key) or ()
-        if name in pins:
+        if version in pins.get(name, ()):  # the app installs this very version, not just this name
             where = DEPLOYED
         elif key in project:
             where = PROJECT
