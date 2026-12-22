@@ -37,7 +37,7 @@ const projectStorage = () => projectSaved ? "Project progress stays on this devi
 function projectLink() {
   const last = PROJECTS.find(p => p.id === projectBook.last);
   const resume = last && projectBook[last.id].count < last.stages.length;
-  return `<button class="quick-return" data-projects="${resume ? last.id : ""}">${ic("layers")} ${resume ? "Resume · " + esc(last.goal) : "Explore projects"} ${ic("arrowr")}</button>`;
+  return `<button class="quick-return" data-projects="${resume ? last.id : ""}">${ic("layers")}<span>${resume ? "Resume · " + esc(last.goal) : "Explore projects"}</span>${ic("arrowr")}</button>`;
 }
 function projectView() {
   cur = null;

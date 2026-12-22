@@ -14,7 +14,7 @@
 .pk-ring span { position: relative; z-index: 1; }
 .pk-t { display: grid; min-width: 0; }
 .pk-t b { font-size: 15px; }
-.pk-t span { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-t span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-chev { flex: none; color: var(--muted); transition: transform .2s; }
 .pocket.open .pk-chev { transform: rotate(180deg); }
 .pk-head .btn { flex: none; min-height: 40px; }
@@ -33,6 +33,12 @@
 .pk-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pk-row .tx { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-row .tx.code { font: 13px var(--mono); color: var(--syn-kw); }
+/* a saved sentence shows two lines, with its review count on a line of its own below; saved code stays on one line */
+.pk-row.say { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px 10px; padding-block: 9px; }
+.pk-row.say .pk-shape { margin-top: 3px; }
+.pk-row.say .tx { white-space: normal; text-overflow: clip; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pk-row.say .seals { grid-column: 2; }
+.seals small { margin-left: 6px; font-size: 13px; color: var(--muted); }
 .pk-row.due { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .pk-row.got { opacity: .7; }
 .pk-shape { flex: none; width: 15px; height: 15px; overflow: visible; }
@@ -50,7 +56,7 @@
 .pk-paper { position: relative; margin: 0; padding: 12px 12px 12px 18px; border-radius: 6px 12px 12px 6px; background: var(--sunk); border: 1px solid var(--line); font-weight: 500; overflow-wrap: anywhere; }
 .pk-paper::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent); }
 .pk-paper.code { font: 13px/1.5 var(--mono); white-space: pre-wrap; }
-.pk-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; color: var(--muted); }
+.pk-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--muted); }
 .pk-meta b { color: var(--fg); font-weight: 600; }
 .pk-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pk-ladder span { border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; text-align: center; font: 600 11px var(--mono); color: var(--muted); }
@@ -63,7 +69,7 @@
 .pk-menu { position: relative; }
 .pk-menu > summary { list-style: none; cursor: pointer; }
 .pk-menu > summary::-webkit-details-marker { display: none; }
-.pk-menu > div { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 2; display: grid; min-width: 170px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
+.pk-menu > div { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 2; display: grid; min-width: 170px; padding: 6px; background: var(--pop-bg); border: 1px solid var(--pop-line); border-radius: 12px; box-shadow: var(--pop-shadow); backdrop-filter: var(--pop-blur); -webkit-backdrop-filter: var(--pop-blur); }
 .pk-menu > div button { text-align: left; background: none; border: 0; color: var(--fg); font: 14px var(--body); padding: 9px 10px; border-radius: 8px; cursor: pointer; }
 .pk-menu > div button:hover { background: var(--sunk); }
 .pk-menu > div button.danger { color: var(--fail); }
@@ -113,7 +119,7 @@ body.pk-on #home { padding-bottom: 96px; }
 .fc-card { position: relative; display: grid; gap: 12px; padding: 20px; border-radius: 18px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
 .fc-card { animation: pk-rise .35s ease both; }
 @keyframes pk-rise { from { opacity: 0; transform: translateY(10px); } }
-.fc-from { font-size: 12.5px; color: var(--muted); }
+.fc-from { font-size: 13px; color: var(--muted); }
 .fc-card h3 { margin: 0; font: 800 clamp(22px, 5vw, 28px)/1.15 var(--head); overflow-wrap: anywhere; }
 .fc-card .quote.code { font-size: 14px; }
 .fc-ask { margin: 0; color: var(--muted); line-height: 1.5; }

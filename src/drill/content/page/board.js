@@ -226,7 +226,7 @@ function drawBoardSetting() {
 // still can't become HTML: a count goes through boardNum (always a real number), a mark is one of
 // MARKS (knownMarks), a grade is one gradeName knows (boardGrade), and a name goes through esc().
 const boardNum = x => Number(x) || 0;
-const tallyHtml = t => `<span class="lb-tally">${MARKS.map((m, i) => { const n = boardNum((t || [])[i]); return `<span title="${n} ${MARK_WORDS[m]}">${markTile(m)}${n}</span>`; }).join("")}</span>`;
+const tallyHtml = t => `<span class="lb-tally">${MARKS.map((m, i) => { const n = boardNum((t || [])[i]); return `<span role="img" aria-label="${n} ${MARK_WORDS[m]}" title="${n} ${MARK_WORDS[m]}">${markTile(m)}${n}</span>`; }).join("")}</span>`;
 function sealHtml(seal, sm) { return `<span class="seal s-${seal.key}${sm ? " sm" : ""}" aria-hidden="true">${ic(seal.icon)}</span>`; }
 function boardNow() {
   const monday = mondayOf(today()), league = boardLeague(boardRows, boardMe, monday);
@@ -300,6 +300,7 @@ function renderBoard() {
   box.innerHTML = `${back}<div class="lb-head"><span class="eyebrow">This week · ${esc(leagueName(L))}</span><h1 class="lb-title">${title}</h1><p class="meta">Starts fresh on Monday. ${daysLeft() === 1 ? "Last day." : daysLeft() + " days left."}</p></div>
     ${coach ? lessonCoach("clue", `<p class="lb-coach">${coach}</p>`) : ""}
     <ol class="lb-rows">${rows}</ol>
+    <p class="reskey lb-key"><span class="pc-vh">What the marks mean: </span>${MARKS.map(m => `<span>${markTile(m)}${MARK_WORDS[m]}</span>`).join("")}</p>
     ${others ? `<div class="lb-leagues"><span class="eyebrow">Other leagues</span>${others}</div>` : ""}
     <section class="card lb-trial" id="trialBox">${trialHtml()}</section>
     ${seals}

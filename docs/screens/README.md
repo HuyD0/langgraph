@@ -96,7 +96,9 @@ related lessons. Keep only one question visible. The city illustration and stati
 lesson, its four steps and the time to allow. One button starts the lesson. On later visits the
 button names the saved step. Selecting the path above the title opens the same three choices,
 with a check on the current one. The skyline changes to dawn when the day's lesson is finished.
-When resuming a lesson, **Browse lessons** opens the map. The map sits beside the lesson on
+When resuming a lesson, a line under the card names the step after the saved one ("After Check:
+Practice") and **Browse lessons** opens the map. Below it, Quick practice, On the job and Explore
+projects sit in one row of equal pills. The map sits beside the lesson on
 desktop. Switching the map leaves the daily choice alone. A preview appears before path selection. Where available,
 the Platform deck stays in the desktop header or on a card beneath the lesson on mobile.
 
@@ -492,7 +494,8 @@ show wherever others could race (claude.ai, or the app behind a login), or on an
 someone has joined; "Not now" hides both for a week. Settings has the switch to join or leave.
 Once joined, a card under Today: their place this week, the top
 three and today's trial. The board: "You're 3rd of 5" in their grade league, how far behind the next
-person they are, everyone's points with their marks, then today's trial (three Check questions, the
+person they are, everyone's points with their marks, one line under the rows that says what each
+mark means, then today's trial (three Check questions, the
 same for everyone; other people's marks stay hidden until you've played) and last week's four
 seals. The board starts fresh every Monday. Hints never cost points.
 
@@ -538,7 +541,7 @@ that fails and an answer that passes (tests check all three).
 **What the learner sees.** Closed, one quiet row under the Today card: a ring with a count and
 "3 learning · 2 to review". It never floats over a lesson or pulses. Tapping it opens the sheet:
 everything they saved, in three tabs (To review, Still learning, Got it), with seals for each
-spaced review. Due reviews also show as one line on the Today card ("Also: 2 quick reviews").
+spaced review. A saved sentence shows two lines and says its review count in words. Due reviews also show as one line on the Today card ("Also: 2 quick reviews").
 
 **What draws it.** `studyRowHtml()`, `renderPocket()` and `openPocket()` in
 `page/study-list.js`; styles `.studyrow`, `.reviewline` and `.pocket` in `page/pocket.css`. Saved

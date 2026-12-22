@@ -203,7 +203,8 @@ the answer. With `pick=True` the plan's own rows are the options: tap the change
 Each screen carries what it needs, because the learner can't scroll back: a question about the
 last screen's card or plan shows it again (or just the line it asks about). A question that needs
 nothing above it says so with `alone=True`; `practice()` refuses one that does neither.
-The Python exercise stays one tap away ("Rather write it in Python?"). After practice, the Explain
+The Python exercise stays one tap away ("Rather write it in Python?"), as a quiet grey link, so
+the clue is the one blue help on a question. After practice, the Explain
 step describes what the learner did, not the Python they didn't see: `practice(pattern=...)` is the
 heading under "How you worked it out" (the way of thinking, like "Watch it, or measure it?"),
 `explain=` the big idea, and `realworld=` the "Where you'll use this" line. The big idea has to
@@ -667,8 +668,10 @@ the list opens as a sheet; close it and it's gone. Three tabs:
 - **Still learning**: everything you saved and haven't marked "Got it" yet.
 - **Got it**: each waiting for its next review.
 
-Each row is one line: the item, the shape of the phase it came from, and four **seals** for the
+Each row shows the item, the shape of the phase it came from, and four **seals** for the
 reviews after 3, 10, 30 and 90 days (filled once passed, ringed for the one it's waiting for).
+A saved sentence shows up to two lines, with the seals below it and their meaning in words
+("Not reviewed yet", "Review 2 of 4"). Saved code stays on one line.
 Opening an item shows it with its review ladder and **one** main step, which changes as you go:
 **Explain it to me**, then **Quiz me**, then **Got it**. Notes, follow-up questions and a new
 quiz are small links; removing it is under "⋯".

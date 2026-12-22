@@ -127,6 +127,18 @@ artifact gets updated.
 6. **Motion marks real moments** and never blocks a tap. Motion is for everyone: there's no Motion switch, and the device's reduced-motion setting isn't followed. That was the owner's choice (2026-10-15), knowing it fails WCAG 2.2.2 for the looping glows and embers; opening a trust mark still rests its embers.
 7. **Plain words.** No Big-O, no maths notation, a term explained the first time it appears.
 
+### Reading comfort
+
+Learn is the longest read in a lesson, so its type is set once, in `page.html` beside `.prose`:
+
+- **Line length**: a paragraph is at most 62 characters wide. The first paragraph (`.intro`) keeps its larger lead size.
+- **Size and spacing**: 16px on a phone and 17px from 700px up, with a line height of 1.65 and 18px between paragraphs. Picture cards use the same size and line height for their own sentence.
+- **Key terms**: a bold term in Learn has a faint line under it, mixed from `accent`, so the eye can find the term again in a long paragraph. It is not a link: links keep the full accent colour.
+- **Code boxes**: 14px with a line height of 1.55, a tab drawn two spaces wide, 14px by 16px of padding. A box whose columns must stay lined up scrolls sideways, and its right edge fades only while there is more to scroll to.
+- **Smallest sentence**: a sentence a learner reads in a lesson is 13px or larger. Three kinds of label are still smaller, because raising them breaks their layout: text inside a lesson diagram (the drawing is 340 units wide, so its 9.5 to 11 unit labels are that many pixels on a phone and about double on desktop), the requirement tags on the pillars picture (10px, sized to fit five pillars across a phone), and the short capital-letter labels in the mono face (11px and 12px: eyebrows, chips, pills, counts).
+
+Inside a lesson, a 3px line on the lower edge of the top bar shows how much of the lesson's four steps is behind you. It is violet (`path`) for an AI lesson and teal (`track`) for a Platform lesson; the week dots in the bar are unchanged.
+
 ## The tokens
 
 | Family | Names | Used for |
@@ -142,7 +154,7 @@ artifact gets updated.
 | Finish | `finish` (Dusk only) | Reviews passed and finishing in Dusk; Light and Dark fall back to `pass`. Two places fall back to `path` instead: the Unbroken seal, so it never shares a green with the Sure hand seal, and the review card's heading and close button, which sit on the always-dark veil where Light's `pass` is too dark to read |
 | Code | `syn-kw`, `syn-str`, `syn-num`, `syn-com`, `syn-fn`, `syn-bi` | Code colours; never green or red |
 | Machine | `tok-a` to `tok-d`, `tok-on` | The row pills, and the text on them |
-| Surfaces | `card-bg`, `card-line`, `card-shadow`, `aside-bg`, `aside-line`, `aside-shadow`, `aside-blur`, `glow-current`, `glow-look`, `pop-bg`, `pop-line`, `pop-shadow`, `pop-blur` | What a box *is*: a card you read, an aside beside it (key idea, tips, what an AI said), a pop floating over the page (the trust note), the one thing you're on, "look here". Light and Dark fill them plainly; Dusk makes them glass and glow |
+| Surfaces | `card-bg`, `card-line`, `card-shadow`, `card-shadow-stack`, `aside-bg`, `aside-line`, `aside-shadow`, `aside-blur`, `glow-current`, `glow-look`, `pop-bg`, `pop-line`, `pop-shadow`, `pop-blur` | What a box *is*: a card you read, an aside beside it (key idea, tips, what an AI said), a pop floating over the page (the trust note), the one thing you're on, "look here". Light gives a card a hairline edge and two soft shadows so it lifts off the page, Dark fills them plainly (`card-shadow: none` in both dark blocks), and Dusk makes them glass and glow. Only cards lift in Light: the Home banner, the chosen phase tab and the walkthrough's tool window add a second shadow to the card shadow, and they name `card-shadow-stack`, which only Dusk fills in, so they stay flat in Light and Dark as before. The sticker's hover card and the study list's More menu are pops too |
 | Tool screens | `tool-bg`, `tool-fg`, `tool-muted`, `tool-line`, `tool-sunk`, `tool-link`, `tool-ok`, `tool-change`, `tool-planned`, `tool-log`, `tool-on`, `tool-frame`, `tool-anno`, `tool-anno-dot`, `tool-anno-ink`, `glow-anno` | A third-party tool redrawn (Spacelift in the walkthrough): its own colours, light in Light and dark in Dark and Dusk, with the annotation style. `tool-on` is text on its pills, `tool-frame` the window's edge, `tool-anno-ink` the number in a callout's circle |
 | Type | `head`, `moment`, `display`, `body`, `mono` | Headings (Kaisei Tokumin); the one brush line for a moment, "Lesson done." (Yuji Boku); the brand name and big numbers (Bricolage Grotesque); reading; anything the computer said |
 | Ground | `ground-tone` | The screentone under the page in Dusk: fine diagonal hatching, crossed at the top like the darkest shading on a manga page, thinning to single lines and then nothing down the screen. Off in Light and Dark |
@@ -188,7 +200,9 @@ them before making a new one; a new one gets a row here.
 | Practice questions | `.qfbox`, `.qf-chain`, `.qf-rows`, `.qf-row` (`.right`, `.wrong`), `.qf-claim`, `.qf-sum` | Platform Build steps | One question per screen; evidence above; uses the surface tokens |
 | Walkthrough | `.walk`, `.sl`, `.sl-view`, `.sl-mark`, `.sl-n`, `.sl-steps`, `.sl-tips` | Tool lessons (Spacelift) | Numbered callouts in the hint colours match numbered steps |
 | Picture cards | `.pcards`, `.pcard`, `.pc-fig[data-kind]`, `.pc-tile` (`.solid`, `.dashed`), `.pc-temple`, `.pc-col` (`.open`), `.pc-saw`, `.pc-steps`, `.pc-terms` | Learn, for lessons written with `cards=` | One idea and one picture per card; two kinds are told apart by shape (solid or ruler-edged), never a new colour; an open pillar uses the `hint` colours |
-| Study list | `.studyrow` (Home), `.duechip` (header), `.pocket` (the sheet), `.pk-row`, `.seals` | Home row, header chip elsewhere | Never floats over the page or pulses; the sheet opens only when asked for |
+| Study list | `.studyrow` (Home), `.duechip` (header), `.pocket` (the sheet), `.pk-row` (`.say` for a saved sentence), `.seals` | Home row, header chip elsewhere | Never floats over the page or pulses; the sheet opens only when asked for. A saved sentence shows two lines with its review count in words below; saved code stays on one line |
+| Home shortcuts | `.quick-links`, `.quick-return` | Home, under the daily card | One row of equal pills, at least 44px tall, on the card surface with the path's violet ink. A long label takes two lines and then ends in dots |
+| Lesson progress line | `.lessonline` (`.track`) | The top bar, inside a lesson | 3px, `path` or `track`; filled by `lessonLine()` |
 | Trust mark | `.trustmark`, `.trustpop` | Learn text | An ember after the words that matter; `mark` colours only |
 | Lesson diagram | `.dgfig`, `.dg` (`.dg-bx`, `.dg-bar`, `.dg-pill`, `.dg-line`, `.dg-co`) | Learn text | One picture per lesson in the ordinary shapes; `accent` for what the lesson is about, `hint` for callout numbers, nothing else coloured |
 | Sticker callback | `.cbmark` (`.tr`, `.ahead`, `.fresh`), `.cbpop`, `.again` (`.againopt`, `.own`) | Learn text, and one card after Learn | The earlier lesson's sticker in its route's colour (`path`, or `track` with the octagon); the card is the trust card's sibling; an unearned sticker is a dashed outline |

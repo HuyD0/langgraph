@@ -94,7 +94,12 @@
      glass and glow. A new component uses these and gets every look for free, with no rule of its
      own per theme. card = something you read; aside = a note beside it (key idea, tips, what an
      AI said); glow-current = the one thing you're on; glow-look = "look here" in hint colours. */
-  --card-bg: var(--surface); --card-line: var(--line); --card-shadow: none;
+  /* Light: a card keeps its hairline edge and gets two soft shadows, a tight one and a wide one, so it lifts off the page */
+  --card-bg: var(--surface); --card-line: var(--line); --card-shadow: 0 1px 2px rgba(23, 32, 43, .06), 0 6px 18px rgba(23, 32, 43, .07);
+  /* card-shadow-stack: the card shadow for the three rules that add a second shadow to it (the Home banner, the
+     chosen phase tab, the walkthrough's tool window). Only Dusk fills it in. Here it is `initial`, which CSS
+     treats as "no value": a box-shadow that names it is dropped whole, so those three stay flat in Light and Dark */
+  --card-shadow-stack: initial;
   --aside-bg: var(--sunk); --aside-line: transparent; --aside-shadow: none; --aside-blur: none;
   --glow-current: none; --glow-look: none;
   /* pop = something floating over the page (a tooltip-sized card that opens on a tap) */
@@ -125,6 +130,7 @@
   --tool-link: #78a6ff; --tool-ok: #1d7a46; --tool-change: #e0a458; --tool-planned: #2e63cf; --tool-log: #15161d;
   --tool-anno: #ff5d73; --tool-anno-dot: #ff5d73; --glow-anno: none; --tool-on: #ffffff; --tool-anno-ink: #24070d;
   --tool-frame: 0 0 0 1px rgba(63, 210, 191, .45), 0 0 22px rgba(63, 210, 191, .2);
+  --card-shadow: none;
   --scrim: rgba(0, 0, 0, 0.55); color-scheme: dark } }
 
 :root[data-theme="dark"] {
@@ -142,6 +148,7 @@
   --tool-link: #78a6ff; --tool-ok: #1d7a46; --tool-change: #e0a458; --tool-planned: #2e63cf; --tool-log: #15161d;
   --tool-anno: #ff5d73; --tool-anno-dot: #ff5d73; --glow-anno: none; --tool-on: #ffffff; --tool-anno-ink: #24070d;
   --tool-frame: 0 0 0 1px rgba(63, 210, 191, .45), 0 0 22px rgba(63, 210, 191, .2);
+  --card-shadow: none;
   --scrim: rgba(0, 0, 0, 0.55); color-scheme: dark }
 
 /* Dusk: the default look, data-theme="dusk" on <html>. Blue-black glass with an
@@ -157,7 +164,7 @@
   --finish: #b49cff;
   --fx-core: #d4f8ff; --fx-glow: #5b8cff; --fx-veil: #030308; --fx-red: #e5484d; --fx-mix: #8b5cf6; --fx-cyan: #3ee6ff;
   --path: #a681ff; --path-bg: #161833; --path-line: #413868; --path-ink: #c1b4e8;
-  --card-bg: rgba(14, 25, 43, .95); --card-shadow: inset 0 1px 0 rgba(199, 232, 255, .06), 0 10px 28px rgba(0, 0, 0, .32);
+  --card-bg: rgba(14, 25, 43, .95); --card-shadow: inset 0 1px 0 rgba(199, 232, 255, .06), 0 10px 28px rgba(0, 0, 0, .32); --card-shadow-stack: var(--card-shadow);
   --aside-bg: rgba(93, 85, 103, .22); --aside-line: rgba(220, 221, 235, .10); --aside-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); --aside-blur: blur(12px);
   --glow-current: 0 0 8px rgba(78, 207, 255, .52), 0 0 22px rgba(61, 145, 255, .32); --glow-look: 0 0 10px rgba(232, 196, 122, .35);
   --pop-bg: rgba(19, 18, 28, .9); --pop-line: rgba(212, 248, 255, .22); --pop-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 18px 40px rgba(0, 0, 0, .6), 0 0 30px rgba(91, 140, 255, .18); --pop-blur: blur(14px) saturate(130%);

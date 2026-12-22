@@ -60,7 +60,7 @@
 .sl-more .sl-steps, .sl-more ul { margin-top: 6px; }
 /* inside the screen: Spacelift's own light look, in every theme (the --tool-* tokens), and the
    workbook's annotation style: a dark numbered circle and a crimson outline on the one part */
-.sl-view { background: var(--tool-bg); color: var(--tool-fg); border: 1px solid var(--tool-line); box-shadow: var(--tool-frame), var(--card-shadow); padding: 0; gap: 0; font: 13.5px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+.sl-view { background: var(--tool-bg); color: var(--tool-fg); border: 1px solid var(--tool-line); box-shadow: var(--tool-frame), var(--card-shadow-stack); padding: 0; gap: 0; font: 13.5px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
 /* the frame burns in Dusk: the teal flame (the aura filter, tinted for the platform track) licks
    around the window, behind its content. Motion is for everyone (the owner's choice, 2026-10-15). */
 .sl-view { position: relative; isolation: isolate; overflow: visible; }

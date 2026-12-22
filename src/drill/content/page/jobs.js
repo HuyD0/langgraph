@@ -61,8 +61,8 @@ const jobDrafts = new Map();
 let lastJob = null;
 function jobShortcut() {
   return jobDrafts.get(lastJob)?.trim()
-    ? `<button class="quick-return" data-resume-job>${ic("briefcase")} Resume task</button>`
-    : `<button class="quick-return" data-pick-job>${ic("briefcase")} On the job</button>`;
+    ? `<button class="quick-return" data-resume-job>${ic("briefcase")}<span>Resume task</span></button>`
+    : `<button class="quick-return" data-pick-job>${ic("briefcase")}<span>On the job</span></button>`;
 }
 function pickJob(trigger) {
   const picker = $("jobPicker");

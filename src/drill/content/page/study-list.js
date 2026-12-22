@@ -134,14 +134,14 @@ function pkShape(it) {
   const id = knownLesson(it.problemId);
   return id ? `<svg class="pk-shape" viewBox="-12 -12 24 24" aria-hidden="true">${phShape(shapeOf(id), 9)}</svg>` : `<svg class="pk-shape" viewBox="-12 -12 24 24" aria-hidden="true"><circle class="sh" r="9" stroke-dasharray="3 3"/></svg>`;
 }
-function pkSeals(it) {  // passed reviews filled, the one it's waiting for ringed
+function pkSeals(it, caption) {  // passed reviews filled, the one it's waiting for ringed
   const stage = reviewStage(it);
   const say = stage < 0 ? "Not reviewed yet" : `Review ${stage + 1} of ${REVIEW_DAYS.length}`;
-  return `<span class="seals" role="img" aria-label="${esc(say)}">${REVIEW_DAYS.map((_, k) => `<i class="${k < stage ? "on" : k === stage ? "now" : ""}"></i>`).join("")}</span>`;
+  return `<span class="seals" role="img" aria-label="${esc(say)}">${REVIEW_DAYS.map((_, k) => `<i class="${k < stage ? "on" : k === stage ? "now" : ""}"></i>`).join("")}${caption ? `<small>${esc(say)}</small>` : ""}</span>`;
 }
 function pkRow(it) {
   const code = it.kind === "code", line = code ? (it.text.split("\n").find(l => l.trim()) || it.text).trim() : it.text;
-  return `<button class="pk-row${isDue(it) ? " due" : it.status === "got" ? " got" : ""}" data-act="open" data-id="${esc(it.id)}">${pkShape(it)}<span class="tx${code ? " code" : ""}">${esc(line)}</span>${pkSeals(it)}</button>`;
+  return `<button class="pk-row${code ? "" : " say"}${isDue(it) ? " due" : it.status === "got" ? " got" : ""}" data-act="open" data-id="${esc(it.id)}">${pkShape(it)}<span class="tx${code ? " code" : ""}">${esc(line)}</span>${pkSeals(it, !code)}</button>`;
 }
 function pkNext(it) {  // one main step, depending on where the item is
   const dis = busyItems.has(it.id) ? " disabled" : "";
