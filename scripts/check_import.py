@@ -51,7 +51,7 @@ def main() -> int:
         dirty = git("diff", "--relative", "--name-only", "-z", "--", ".")
         extra = git("ls-files", "--others", "--exclude-standard", "-z")
     except (ValueError, subprocess.CalledProcessError) as exc:
-        parser.error(f"Check the fetched tag and resolve conflicts first. {exc}")
+        raise SystemExit(f"Check the fetched tag and resolve conflicts first. {exc}") from exc
     if "src/drill/content/page.html" not in expected:
         parser.error("The tag does not contain a Daily Drill release at its root")
     changes = {path: "unstaged" for path in (dirty + extra).split("\0") if core(path)}

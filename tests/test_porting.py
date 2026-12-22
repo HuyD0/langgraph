@@ -88,10 +88,12 @@ def test_staged_import_compares_the_app_to_the_release_even_in_a_subdirectory(tm
     (app / "content-packs/internal/pack.yaml").write_text("example", encoding="utf-8")
     git("add", "--", "apps/course/UPSTREAM", "apps/course/content-packs")
 
-    def compare():
-        return subprocess.run([sys.executable, "scripts/check_import.py", "v0.1"], cwd=app,
+    def compare(tag="v0.1"):
+        return subprocess.run([sys.executable, "scripts/check_import.py", tag], cwd=app,
                               text=True, capture_output=True, timeout=30)
 
+    missing = compare("v0.2")
+    assert missing.returncode != 0 and "Check the fetched tag" in missing.stderr
     clean = compare()
     assert clean.returncode == 0, clean.stderr or clean.stdout
     (app / "src/drill/content/page.html").write_text("old", encoding="utf-8")
