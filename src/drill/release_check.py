@@ -296,10 +296,19 @@ def advisory_ids(packages: list[Locked], fetch: Fetch) -> dict[tuple[str, str], 
     return found
 
 
-def _version_key(version: str) -> tuple[int, ...] | None:
-    """The numbers at the front of a version, for comparing: '13.0.1' is (13, 0, 1)."""
-    found = re.match(r"\s*v?(?:\d+!)?(\d+(?:\.\d+)*)", version)
-    return tuple(int(part) for part in found.group(1).split(".")) if found else None
+def _version_key(version: str) -> Any:
+    """A version in the order installers use (PEP 440), so 1.0rc2 comes before 1.0; None if it can't be read.
+
+    `packaging` comes with the app's own dependencies (it is pinned in requirements.txt).
+    """
+    try:
+        from packaging.version import InvalidVersion, Version
+    except ImportError:  # pragma: no cover - then every fix is shown, which is the safe answer
+        return None
+    try:
+        return Version(version.strip())
+    except InvalidVersion:
+        return None
 
 
 def _fixed_version(records: list[dict], name: str, version: str) -> str | None:
@@ -317,9 +326,10 @@ def _fixed_version(records: list[dict], name: str, version: str) -> str | None:
         return None
     here = _version_key(version)
     keyed = [(key, fix) for fix in fixes if (key := _version_key(fix)) is not None]
-    later = sorted(pair for pair in keyed if here is None or pair[0] > here)
-    if later:
-        return later[0][1]
+    if here is not None and len(keyed) == len(fixes):
+        later = sorted(pair for pair in keyed if pair[0] > here)
+        if later:
+            return later[0][1]
     return " or ".join(sorted(fixes))  # can't tell which applies: show them all
 
 

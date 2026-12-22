@@ -473,3 +473,13 @@ source = { registry = "https://pypi.org/simple" }
     where = {(p.name, p.version): p.where for p in rc.read_lock(lock, "parser==1.0\n")}
     assert where[("parser", "2.0")] == rc.DEV
     assert where[("parser", "1.0")] == rc.DEPLOYED
+
+
+def test_the_fixed_version_is_the_next_one_in_release_order_never_an_older_one():
+    """Fixed in 1.0rc1, back in 1.0rc2, fixed again in 1.0: a lock at 1.0rc2 is told 1.0, not a downgrade."""
+    record = {"affected": [{"package": {"ecosystem": "PyPI", "name": "parser"}, "ranges": [{"type": "ECOSYSTEM", "events": [
+        {"introduced": "0"}, {"fixed": "1.0rc1"}, {"introduced": "1.0rc2"}, {"fixed": "1.0"}]}]}]}
+    assert rc._fixed_version([record], "parser", "1.0rc2") == "1.0"
+    assert rc._fixed_version([record], "parser", "0.9") == "1.0rc1"
+    assert rc._fixed_version([record], "parser", "1!0.5") == "1.0 or 1.0rc1"   # nothing later: show them all
+    assert rc._fixed_version([record], "parser", "not a version") == "1.0 or 1.0rc1"
