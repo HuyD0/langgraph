@@ -38,7 +38,10 @@ def copied_from_the_repository() -> list[str]:
     return paths
 
 
-def workflow() -> dict:
+@pytest.fixture
+def workflow(nested_import) -> dict:
+    if nested_import:
+        pytest.skip("The parent repository owns CI for this nested import")
     flow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     flow["on"] = flow.get("on", flow.get(True))  # YAML reads a bare ``on`` as the value True
     return flow
@@ -144,11 +147,11 @@ def test_private_context_only_includes_a_fresh_overlay_and_the_image_inputs(tmp_
     assert stage().returncode != 0, "never overwrite an earlier build"
 
 
-def test_a_change_to_anything_in_the_image_builds_it_again():
+def test_a_change_to_anything_in_the_image_builds_it_again(workflow):
     def covered(path: str, patterns: list[str]) -> bool:
         return any(path == p or (p.endswith("/**") and path.startswith(p[:-2])) for p in patterns)
 
-    on = workflow()["on"]
+    on = workflow["on"]
     for event in ("push", "pull_request"):
         patterns = on[event]["paths"]
         for path in [*copied_from_the_repository(), "deploy/deck/Dockerfile", "deploy/deck/check.sh", ".github/workflows/deck-image.yml"]:
@@ -156,8 +159,8 @@ def test_a_change_to_anything_in_the_image_builds_it_again():
     assert on["push"]["branches"] == ["main"]
 
 
-def test_only_main_publishes_and_only_the_publish_job_may_write():
-    flow = workflow()
+def test_only_main_publishes_and_only_the_publish_job_may_write(workflow):
+    flow = workflow
     assert flow["permissions"] == {"contents": "read"}, "read-only unless a job asks for more"
     check, publish = flow["jobs"]["check"], flow["jobs"]["publish"]
     assert "permissions" not in check, "the job a pull request runs keeps the read-only default"
@@ -174,19 +177,24 @@ def test_only_main_publishes_and_only_the_publish_job_may_write():
             assert "${{" not in step.get("run", ""), "values reach a script as environment variables, never pasted into it"
 
 
-def test_no_two_published_builds_share_a_name():
+def test_no_two_published_builds_share_a_name(workflow):
     """The same commit can be published twice (Run workflow); the run's number keeps the two apart."""
-    script = workflow()["jobs"]["publish"]["steps"][-1]["run"]
+    script = workflow["jobs"]["publish"]["steps"][-1]["run"]
     tag = re.search(r'^\s*tag="(.+)"$', script, re.M)
     assert tag and "$GITHUB_SHA" in tag.group(1) and "$GITHUB_RUN_NUMBER" in tag.group(1) and "$GITHUB_RUN_ATTEMPT" in tag.group(1)
 
 
-def test_the_base_images_are_named_by_their_contents_and_dependabot_watches_them():
+def test_the_base_images_are_named_by_their_contents():
     froms = re.findall(r"^FROM (\S+)", DOCKERFILE.read_text(encoding="utf-8"), re.M)
     assert len(froms) == 2
     for image in froms:
         assert re.search(r"@sha256:[0-9a-f]{64}$", image), f"{image} is not named by its sha256, so a build could pick up something unseen"
     assert not any(image.startswith("nginxinc/") for image in froms), "nginxinc/nginx-unprivileged is archived; the image is nginx/nginx-unprivileged"
+
+
+def test_dependabot_watches_the_deck_base_images(nested_import):
+    if nested_import:
+        pytest.skip("The parent repository owns dependency updates for this nested import")
     watched = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))["updates"]
     assert any(u["package-ecosystem"] == "docker" and u["directory"] == "/deploy/deck" for u in watched), "Dependabot must watch deploy/deck/Dockerfile, or its base images never get their security fixes"
 

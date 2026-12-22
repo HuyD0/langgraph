@@ -185,6 +185,22 @@ few two-copy tests (`tests/test_porting.py`, `tests/test_packs.py`, `tests/test_
 work copy's expectations, so a sync pull request there is green when nothing is wrong. `app.yaml` already points `DRILL_CONTENT_PACKS` at that folder, so nothing the public
 repository owns is edited at work.
 
+**If the app lives inside another repository**, keep the parent repository's automation.
+GitHub only runs workflows from the repository root. Leave the app's entire `.github/`
+directory out of a nested import. In that layout only the public workflow and Dependabot
+checks are inapplicable. The container, wrapper, base image pins, content and security
+tests still run. A standalone checkout still checks its automation. Run checks from
+the folder with the app's `pyproject.toml`, using its environment.
+
+**Check a staged import** with `python scripts/check_import.py v0.N` from the app folder.
+Fetch the public tag into the local repository first and stage the imported files by path,
+including deletions. The check reads the index, lists missing, changed, extra and unstaged
+files, and compares the staged `UPSTREAM` marker if tracked. It leaves files untouched.
+It ignores the internal pack, local configuration, internal README and repository automation.
+Keep the page and its parts, tokens, module order, lesson files, tests and screenshot
+gallery together from the same tag. Resolve differences before running `make check`.
+Do not copy individual snippets across releases to satisfy a failing test.
+
 **Bring in a new release** whenever one is tagged here. Do it on a branch and open a pull
 request with the label `upstream-sync`: the guard in `overlay.yml` fails any other pull request
 that touches a path outside the overlay.
