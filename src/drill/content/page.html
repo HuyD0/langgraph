@@ -97,6 +97,31 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   background-size: 100% 100%, 54% auto; background-position: right 36%;
   mask-image: linear-gradient(to left, var(--sky) 25%, transparent 53%);
 }
+/* The banner's picture is alive, quietly: the whole picture drifts (a little larger than its box, so no
+   edge ever shows), the rim light breathes, and now and then a band of light crosses the picture's side.
+   Only transform and opacity move. Each loop starts from "--since" (the time since the page opened, set
+   by renderHome), so a redraw of Home carries on where the picture was instead of jumping back. */
+.hello::before { transform: scale(1.06); animation: hello-drift var(--dur-drift) var(--ease-drift) var(--since, 0ms) infinite alternate; }
+.hello::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: .35;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rim) 55%, transparent), inset 0 0 24px color-mix(in srgb, var(--rim) 22%, transparent);
+  animation: hello-rim var(--dur-breathe) var(--ease-breathe) var(--since, 0ms) infinite;
+}
+.hello-sweep { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; mask-image: linear-gradient(to left, var(--sky) 40%, transparent 62%); }
+.hello-sweep::before {
+  content: ""; position: absolute; inset: -30% auto -30% 0; width: 38%; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: hello-sweep var(--dur-sweep) var(--ease-enter) var(--since, 0ms) infinite;
+}
+@keyframes hello-drift { from { transform: scale(1.06) translate(-1.2%, -.8%); } to { transform: scale(1.06) translate(1.2%, .8%); } }
+@keyframes hello-rim { 0%, 100% { opacity: .35; } 50% { opacity: .72; } }
+@keyframes hello-sweep { 0% { opacity: 0; transform: translateX(-110%) skewX(-18deg); } 8% { opacity: .14; } 36%, 100% { opacity: 0; transform: translateX(290%) skewX(-18deg); } }
+/* While saved progress may still be on its way (renderWaiting): the banner and an empty card hold the
+   layout, and the words only appear if the answer is slow. */
+.daily.waiting .hello :is(h1, p) { animation: home-wait var(--dur-enter) var(--ease-swap) var(--dur-step) backwards; }
+.next.waiting { min-height: 148px; }
+.daily.waiting.leaving :is(.hello h1, .hello p, .next) { opacity: 0; transition: opacity var(--dur-swap-out) var(--ease-swap); }
+@keyframes home-wait { from { opacity: 0; } }
 .hello h1 { font: 800 clamp(28px, 5.3vw, 40px)/1.06 var(--display); margin: 0; letter-spacing: -0.035em; text-wrap: balance; text-shadow: 0 2px 10px var(--sky); }
 .hello.returning h1 { font-size: 28px; }
 .hello .welcome { display: block; color: var(--rim); font: 600 14px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 4px; }
@@ -110,6 +135,8 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   .hello.returning::before { height: auto; background-size: 100% 100%, clamp(240px, 72%, 316px) auto; }
   .hello.returning h1 { max-width: none; min-height: 0; font-size: clamp(20px, 5.8vw, 26px); }
   .hello.returning p { font-size: 13px; line-height: 1.35; }
+  .hello-sweep { bottom: auto; height: clamp(136px, 40vw, 205px); }  /* the light stays on the picture, off the words under it */
+  .hello.returning .hello-sweep { bottom: 0; height: auto; }
 }
 .next { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 10px; }
 .hello + .next {
@@ -1380,11 +1407,11 @@ function fxOn(el, name, html, at) {  // an effect inside one element, clipped to
     el.classList.add("fx-host"); el.append(root);
   } catch {}
 }
-function fxMove(el, frames, dur = "--dur-step", ease = "--ease-out") {  // the element itself moves, then is left exactly as it was; dur and ease name tokens (dur may be milliseconds where no token is close)
+function fxMove(el, frames, dur = "--dur-step", ease = "--ease-out", delay = 0) {  // the element itself moves, then is left exactly as it was; dur and ease name tokens (dur may be milliseconds where no token is close); with a delay it waits in its first frame (a delay below zero starts part-way through)
   try {
     if (!el || !el.animate || !motionOn()) return;
     const css = getComputedStyle(document.documentElement);
-    el.animate(frames, { duration: typeof dur === "number" ? dur : parseFloat(css.getPropertyValue(dur)) || 300, easing: css.getPropertyValue(ease).trim() || "ease-out" });
+    el.animate(frames, { duration: typeof dur === "number" ? dur : parseFloat(css.getPropertyValue(dur)) || 300, easing: css.getPropertyValue(ease).trim() || "ease-out", ...(delay ? { delay, fill: "backwards" } : {}) });
   } catch {}
 }
 // The effects' insides. Positions are in the effect's own box; nothing here reads the lesson.
@@ -1631,7 +1658,7 @@ async function syncProgress() {
   const snap = await progressDoc.get(), remote = snap.exists ? snap.data() : null;
   if (remote && synced !== null && !same(remote, synced)) {  // another tab or device saved since: keep both
     progress = Object.assign({ solved: {}, days: [], lessons: {}, gotchas: {} }, mergeSince(progress, structuredClone(remote)));
-    migrateAliases(); saveLocal(); keepStamped(); renderTop(); if (!cur) renderHome();  // the open lesson redraws as you go on
+    migrateAliases(); saveLocal(); keepStamped(); renderTop(); if (!cur) renderHome(true);  // the open lesson redraws as you go on
   }
   const sending = structuredClone(progress);  // what this write holds; a change made while it is on its way is not in it
   await progressDoc.set(sending);
@@ -1667,7 +1694,7 @@ async function saveProgress() {
 // Join the account copy: read it, merge it with this device's, then save. Until that read works, saves stay on
 // this device (a save before then would replace the account copy with this device's alone) and each one tries
 // the read again, so one failed read at the start no longer turns the account off for the whole visit.
-async function connectProgress(doc) {
+async function connectProgress(doc, merged) {  // merged() is called as soon as the account copy is in, before the save that follows
   if (connecting) return connecting;
   connecting = (async () => {
     try {
@@ -1683,6 +1710,7 @@ async function connectProgress(doc) {
       keepStamped();
       migrateAliases();
       progressWaiting = null; progressDoc = doc;
+      if (merged) merged();
     } catch { progressWaiting = doc; saveFailed(true); return false; }
     await saveProgress();
     return true;
@@ -2135,7 +2163,80 @@ function uiIcon(name) {
   icon.append(use);
   return icon;
 }
-function renderHome() {
+// ---------- Home's opening ----------
+// Home arrives in order: the banner, the next-lesson card, the text link, then the three pills one after
+// another (anything else on the left arrives with the last pill, the map with the card). Each part fades
+// in and rises a little, and every part can be pressed from the first frame. The order is worked out from
+// the time since Home came on screen (homeAt), so a redraw part-way through carries on where it was, and a
+// redraw after it moves nothing. A redraw for progress that arrived late (`late`) fades in only the parts
+// whose content changed; in the banner that is its words, never its picture.
+let homeAt = null;         // when Home came on screen and was drawn; null means the next draw is the arrival
+let homeWas = new Set();   // what Home's parts held when they were last drawn, to tell what late progress changed
+let progressDue = !!window.claude || /^https?:$/.test(location.protocol);  // saved progress may still arrive from an account (settled in boot)
+// The longest Home waits for saved progress before it shows the first visit: long enough for an account
+// to answer on a slow phone connection, short enough that a new learner sees their first screen in about
+// three seconds.
+const PROGRESS_WAIT = 2500;
+const tokenMs = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+const homeKey = el => el.className + "\n" + el.innerHTML;
+function homeParts(daily, atlas) {  // [element, the wait before it arrives in ms, how far it rises in px]
+  const has = (el, name) => el.classList.contains(name), parts = [];
+  for (const el of daily ? daily.children : []) {
+    if (has(el, "hello")) parts.push([el, 0, 8]);
+    else if (has(el, "next")) parts.push([el, 60, 10]);
+    else if (has(el, "resume-nav")) parts.push([el, 110, 10]);
+    else if (has(el, "quick-links")) [...el.children].forEach((pill, i) => parts.push([pill, 150 + 30 * Math.min(i, 2), 10]));
+    else parts.push([el, 210, 10]);
+  }
+  if (atlas && !atlas.hidden) parts.push([atlas, 60, 0]);  // the map only fades: a moved box would carry its pinned parts with it
+  return parts;
+}
+function mountHome(daily, atlas, late) {
+  const now = performance.now(), parts = homeParts(daily, atlas), was = late && homeAt !== null ? homeWas : null;
+  const keys = parts.map(([el]) => homeKey(el));  // as drawn, before the map's own drawing touches it
+  homeWas = new Set(keys);
+  $("home").replaceChildren(...(atlas ? [daily, atlas] : [daily]));
+  if (homeAt === null) homeAt = now;
+  const since = now - homeAt, enter = tokenMs("--dur-enter");
+  for (const [i, [el, wait, rise]] of parts.entries()) {
+    if (since < wait + enter) fxMove(el, [rise ? { opacity: 0, transform: `translateY(${rise}px)` } : { opacity: 0 }, rise ? { opacity: 1, transform: "none" } : { opacity: 1 }], "--dur-enter", "--ease-enter", wait - since);
+    else if (was && !was.has(keys[i])) for (const part of el.classList.contains("hello") ? el.querySelectorAll("h1, p") : [el]) fxMove(part, [{ opacity: 0 }, { opacity: 1 }], "--dur-tap", "--ease-swap");
+  }
+}
+// The banner for Home: its light, and where its loops are by now (see the rules beside ".hello").
+function helloNode(cls) {
+  const hello = uiNode("div", cls, uiNode("span", "hello-sweep"));
+  hello.style.setProperty("--since", -Math.round(performance.now()) + "ms");
+  return hello;
+}
+// Nothing is saved on this device, and an account may still answer with saved progress: hold Home's shape
+// (the banner and an empty card) instead of showing a first visit that a returning learner would see
+// flash by. progressKnown() ends the wait, at the latest after PROGRESS_WAIT.
+function renderWaiting() {
+  if (document.querySelector("#home > .daily.waiting")) return;
+  setMapJump(false);
+  const hello = helloNode("hello returning");
+  hello.append(uiNode("h1", "", "Daily Drill."), uiNode("p", "meta", "Looking for your saved progress."));
+  const card = uiNode("section", "next waiting");
+  card.setAttribute("aria-hidden", "true");
+  const daily = uiNode("div", "daily waiting", hello, card);
+  daily.setAttribute("aria-busy", "true");
+  mountHome(daily, null, false);
+}
+// Saved progress is in, or is not coming. Home was holding its shape for it: the held words fade out,
+// then Home is drawn with what is known now (mountHome fades the new parts in).
+async function progressKnown() {
+  if (!progressDue) return;
+  progressDue = false;
+  const held = document.querySelector("#home > .daily.waiting");
+  if (!held) return;
+  if (!$("home").hidden && motionOn() && performance.now() - homeAt > tokenMs("--dur-step")) {  // the words are showing by now
+    held.classList.add("leaving");
+    await new Promise(done => setTimeout(done, tokenMs("--dur-swap-out")));
+  }
+  if (!cur && held.isConnected) renderHome(true);
+}
+function renderHome(late = false) {
   stopMapTour();
   renderTop();
   $("deckNav").hidden = !deckOn;
@@ -2145,6 +2246,7 @@ function renderHome() {
   const doneToday = progress.days.includes(today()), wd = WEEKDAYS[new Date().getDay()];
   const fresh = !progress.days.length && !Object.keys(progress.solved).length && !ALL_LESSONS.some(started);
   const preview = fresh && !progress.focus;
+  if (preview && progressDue && quickMode === null && !mapView) { renderWaiting(); return; }
   if (quickMode ?? (preview && !mapView)) {
     renderQuick();
     return;
@@ -2152,13 +2254,13 @@ function renderHome() {
   const go = tid && started(tid), resume = go && !mapView;
   const step = go ? savedCount(lp(tid).step, 3) : 0;
   const daily = uiNode("div", resume ? "daily resume-only" : "daily");
-  const hello = uiNode("div", "hello" + (fresh ? "" : " returning") + (!tid || (doneToday && !go) ? " dawn" : ""));
+  const hello = helloNode("hello" + (fresh ? "" : " returning") + (!tid || (doneToday && !go) ? " dawn" : ""));
   daily.append(hello);
   const greet = (title, line) => hello.append(uiNode("h1", "", title), uiNode("p", "meta", line));
   if (!tid) {
     greet("Path complete.", "You’ve finished every lesson. Revisit any of them on the map.");
   } else if (preview) {
-    hello.innerHTML = `<h1><span class="welcome">Welcome to</span> Daily Drill.</h1><p class="meta">Learn by doing on Databricks. One short lesson a day, about 20 minutes.</p>`;
+    hello.insertAdjacentHTML("beforeend", `<h1><span class="welcome">Welcome to</span> Daily Drill.</h1><p class="meta">Learn by doing on Databricks. One short lesson a day, about 20 minutes.</p>`);
     const picker = uiNode("section", "next focuspick");
     picker.innerHTML = `<h2>Choose your daily path</h2>
       <span class="meta">You can switch anytime and keep your progress.</span>${pathChoices(null)}`;
@@ -2256,7 +2358,7 @@ function renderHome() {
     ${map === "platform" ? TRACKS.map(tr => trackPage(tr, preview)).join("") : `
     <div class="phasebox${!preview && nidx === today_ && nid ? " here" : ""}" data-showing="${nidx}">${railHtml(null, nidx, preview)}${book}</div>
     ${upnext}`}`;
-  $("home").replaceChildren(daily, atlas);
+  mountHome(daily, atlas, late);
   hideTip();
   setMapJump(!!mapView);
   if (resume) return;
@@ -2722,7 +2824,10 @@ function show(view) {
   if (pkOpen) { pkOpen = false; pkItem = null; }
   renderPocket();
 }
-function goHome(map = null) { platformView = null; quickMode = false; cur = null; viewPh = null; mapView = map; show("home"); renderHome(); }
+function goHome(map = null) {
+  if ($("home").hidden) homeAt = null;  // Home is coming back on screen, so this draw is an arrival (mountHome)
+  platformView = null; quickMode = false; cur = null; viewPh = null; mapView = map; show("home"); renderHome();
+}
 function openLesson(id, step) {
   if (!id) return;
   for (const k in WALK) delete WALK[k];
@@ -3933,7 +4038,10 @@ loadLocal(); loadStudyLocal();
 renderStudy();  // the Notebook's glossary and growth chart are drawn when it first opens (openNotebook)
 document.body.classList.add("no-ai");
 // Only the initial visit opens practice automatically. Explicit navigation wins during sync.
+// A learner with nothing saved on this device may still have progress in an account: Home holds its shape
+// for it (renderWaiting) until progressKnown(), which the timer below calls at the latest.
 show("home"); renderHome();
+setTimeout(progressKnown, PROGRESS_WAIT);
 (async () => {
   const backend = window.claude ? await claudeBackend() : await localBackend();
   if (!backend) return;
@@ -3959,13 +4067,15 @@ show("home"); renderHome();
         connectStudy(db);
         // progressDoc is only set once the account copy is merged in (connectProgress): until then,
         // saveProgress keeps saving on this device and tries the account again, and the merge picks it up.
-        await connectProgress(db.doc("data/users/" + id + "/progress"));
+        let known = null;  // Home may be holding its shape for this (renderWaiting): it is drawn as soon as the account copy is merged
+        await connectProgress(db.doc("data/users/" + id + "/progress"), () => { known = progressKnown(); });
+        await known;
         if (backend.board) connectBoard(backend.board, !backend.local || backend.team || backend.app);  // shared: others could race here
-        if (!cur) renderHome(); else renderTop();
+        if (!cur) renderHome(true); else renderTop();
       }
     } catch {}
   }
-})();
+})().finally(progressKnown);  // no backend, no account, or a failed read: nothing more is coming
 openHashLesson(); addEventListener("hashchange", openHashLesson);
 // The tutor's prepared answers arrive after this script (the block below, read by prepAnswers in page/ask.js).
 // A lesson opened before then has drawn its step without Ask, so Ask alone is added when they are in (askArrives).

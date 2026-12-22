@@ -778,7 +778,9 @@ Grades are worked out from lessons done, so nothing new is saved and they can't 
 Two things loop while their screen is open, outside the effects above: the soft ring round the gap you are
 filling in Explain (`gap-pulse`), and Light's ink flame on the primary button (`ink-flame`). A loop may only
 change opacity and transform, which the browser draws without repainting; `tests/test_page_feel.py` checks
-these two. The older glows that still animate a shadow or a filter are listed in
+these two. Home's greeting banner has three more loops under the same rule (its picture drifts, its rim
+light breathes, a band of light crosses the picture), and Home's parts arrive in order when it opens:
+see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "Home's opening"; `tests/test_home_opening.py` checks them. The older glows that still animate a shadow or a filter are listed in
 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "The looks".
 
 **How it's built.** Timings (`--dur-*`), curves (`--ease-*`) and effect colours (`--fx-*`) are
@@ -789,9 +791,10 @@ and `/* fx: end */` in `page.html`. Every effect is played by one of three funct
   `cover`, only over the part of `at` you can see). One at a time: a new one replaces the last.
 - `fxOn(el, name, html, at)`: inside one element, clipped to its box; with `at`, centred on that
   element (`--x`, `--y` in the effect's own box).
-- `fxMove(el, frames, dur, ease)`: the element itself moves, with the Web Animations API, and is left as it
+- `fxMove(el, frames, dur, ease, delay)`: the element itself moves, with the Web Animations API, and is left as it
   was. `dur` and `ease` name tokens (`--dur-step` and `--ease-out` if left out); `dur` may be a number of
-  milliseconds where no token is close.
+  milliseconds where no token is close. With a `delay` in milliseconds the element waits in its first frame;
+  a delay below zero starts part-way through (Home's opening uses both).
 
 **The promises,** checked by `tests/test_content.py`:
 

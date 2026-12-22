@@ -122,6 +122,19 @@ def test_one_failed_read_at_the_start_does_not_turn_the_account_off():
     assert got["mine"] == ["here", "other"]
 
 
+def test_the_account_copy_is_known_as_soon_as_it_is_merged_before_the_save_that_follows():
+    got = run("""
+      const doc = account({ solved: {}, days: ["2026-10-01"], lessons: { other: { step: 3, checked: null, done: true } }, gotchas: {} });
+      const a = tab(); let seen = null;
+      const joined = await a.connectProgress(doc, () => { seen = { lessons: Object.keys(a.progress.lessons), days: a.progress.days.length, writes: doc.writes }; });
+      const failing = account({}); failing.fail.get = true; let called = false;
+      const b = tab(); await b.connectProgress(failing, () => { called = true; });
+      return { joined, seen, writes: doc.writes, called };
+    """)
+    assert got["joined"] is True and got["seen"] == {"lessons": ["other"], "days": 1, "writes": 0} and got["writes"] == 1
+    assert got["called"] is False, "a failed read is not an answer"
+
+
 def test_saves_asked_for_while_one_runs_end_with_the_latest_progress():
     got = run("""
       const doc = account();

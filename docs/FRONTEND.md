@@ -181,6 +181,9 @@ Home is drawn by the main script, so anything in front of that script, or run by
   (`openNotebook`); **the search index** is made by `searchIndex()` on the first search.
 - **Home is drawn once** for everything the backend says (the team line, the decks, the AI-off
   note): boot sets the flags, then calls `renderHome()` one time.
+- **Home is put on screen by `mountHome()`**, which also plays its opening: the parts arrive in order
+  once per visit to Home, a later redraw moves nothing, and `renderHome(true)` (progress that arrived
+  late) fades in only what changed. The timings are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "Home's opening".
 
 And these keep a press from redoing work:
 
@@ -201,7 +204,13 @@ And these keep a press from redoing work:
 ### Practice and the full course
 
 During boot, `renderHome()` offers `renderQuick()` to learners without a path or started
-lessons. A later account sync can restore the saved course. After an explicit choice,
+lessons. When nothing is saved on this device but an account may still answer (`progressDue`: the
+page runs on claude.ai, or was opened over http and may have a server), Home first holds its shape
+with `renderWaiting()`, so a returning learner never sees the first visit flash by.
+`progressKnown()` ends the wait: `connectProgress()` calls it as soon as the account copy is merged,
+boot calls it when there is no backend, no account or a failed read, and a timer calls it after
+`PROGRESS_WAIT` (2.5 seconds) at the latest. Opened as a file, nothing can arrive and Home opens as
+before. A later account sync can restore the saved course. After an explicit choice,
 `quickMode` keeps a refresh from replacing the active task. A saved, unfinished lesson
 gets a single resume card until the learner opens the map. `goHome()` returns to the course.
 

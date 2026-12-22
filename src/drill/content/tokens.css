@@ -81,6 +81,16 @@
   --ease-out: cubic-bezier(.2, .7, .3, 1);   /* arriving */
   --ease-in: cubic-bezier(.6, 0, .9, .4);    /* leaving, or gathering speed */
   --ease-pop: cubic-bezier(.2, 1.5, .4, 1);  /* overshoots a little, then settles */
+  /* Home's opening and its banner (the rules beside ".hello" in page.html, the order in mountHome) */
+  --dur-enter: 220ms;      /* one part of a screen arriving as the screen opens */
+  --dur-swap-out: 90ms;    /* what late saved progress replaces, fading out; its replacement fades in over dur-tap */
+  --dur-drift: 24000ms;    /* the banner's picture drifting one way */
+  --dur-breathe: 5200ms;   /* the banner's rim light, one breath in and out */
+  --dur-sweep: 8500ms;     /* from one pass of light across the banner's picture to the next */
+  --ease-enter: cubic-bezier(.22, 1, .36, 1);     /* arriving and settling softly */
+  --ease-swap: cubic-bezier(.4, 0, .2, 1);        /* one thing giving way to another */
+  --ease-drift: cubic-bezier(.45, 0, .55, 1);     /* slow at both ends, for a move that turns round */
+  --ease-breathe: cubic-bezier(.37, 0, .63, 1);   /* a light swelling and fading */
 
   /* effect colours: a hot core, the energy, the dark of a closed space, and the red that meets the
      energy to make the mix colour; cyan is the hero's own energy (his rings, galaxies and eyes in the

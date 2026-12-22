@@ -77,7 +77,10 @@ function renderQuick() {
     <div id="jobPanel" hidden></div>
     <footer>${projectLink()}<button class="linkbtn" data-quick="path">${ic("compass")} ${progress.focus || progress.current ? "Back to lessons" : "Choose a daily path"} ${ic("arrowr")}</button></footer>
   `;
+  const held = !!document.querySelector("#home > .daily.waiting");  // Home was holding its shape for saved progress (renderWaiting)
   $("home").replaceChildren(practice);
+  homeAt = null;  // Home itself is off screen now: its next draw is an arrival (mountHome)
+  if (held) fxMove(practice, [{ opacity: 0 }, { opacity: 1 }], "--dur-tap", "--ease-swap");
   practice.addEventListener("click", quickClick);
   practice.addEventListener("input", event => {
     if (event.target.id === "quickRange") updateQuickTimer(+event.target.value);

@@ -165,6 +165,7 @@ Inside a lesson, a 3px line on the lower edge of the top bar shows how much of t
 | Type | `head`, `moment`, `display`, `body`, `mono` | Headings (Kaisei Tokumin); the one brush line for a moment, "Lesson done." (Yuji Boku); the brand name and big numbers (Bricolage Grotesque); reading; anything the computer said |
 | Ground | `ground-tone` | The screentone under the page in Dusk: fine diagonal hatching, crossed at the top like the darkest shading on a manga page, thinning to single lines and then nothing down the screen. Off in Light and Dark |
 | Motion | `dur-tap`, `dur-step`, `dur-moment`, `dur-big`, `dur-slide`, `ease-out`, `ease-in`, `ease-pop` | How long things move, and how |
+| Home's opening | `dur-enter`, `dur-swap-out`, `dur-drift`, `dur-breathe`, `dur-sweep`, `ease-enter`, `ease-swap`, `ease-drift`, `ease-breathe` | Home's parts arriving, late progress swapping in, and the greeting banner's three loops. See "Home's opening" below |
 | Effects | `fx-core`, `fx-glow`, `fx-veil`, `fx-red`, `fx-mix`, `fx-cyan` | The motion effects and the banner's energy. `fx-core`, `fx-glow` and `fx-mix` also colour the glow on "the one you're on": the current sticker (Dusk), the machine's function box (Dusk) and the study tray's edge and aura (Dusk), so retuning one of the three moves those glows too. `fx-cyan` is the hero's own energy (his rings, galaxies and eyes), nothing else |
 | Layout | `col`, `workspace` | The reading column (760px), and the wider column Home and the code editor use on a desktop screen (1192px) |
 
@@ -319,6 +320,34 @@ and inside the motion effects.
 **A timing that matches a motion token uses the token.** If a transition or animation lasts exactly
 as long as `dur-tap`, `dur-step`, `dur-moment`, `dur-big` or `dur-slide`, write the token. A
 timing that only comes close keeps its own number, because swapping it would change how it feels.
+
+### Home's opening
+
+Home opens calmly, in three parts. The numbers are tokens (`tokens.css`, "Home's opening"); the
+order is `homeParts()` in `page.html`.
+
+- **Arriving.** The top bar stays still. The greeting banner comes first, then the next-lesson card
+  (60ms later), the text link (110ms) and the three pills (150ms, 180ms, 210ms). Each fades in and
+  rises 10px (the banner 8px) over `dur-enter` on `ease-enter`, about 430ms in all. Anything else in
+  the left column arrives with the last pill, and the map arrives with the card and only fades.
+  Every part can be pressed from the first frame. The order is worked out from the time since Home
+  came on screen, so a redraw part-way through carries on, and a later redraw moves nothing. It plays
+  when the page opens and when you come back to Home from another screen.
+- **Saved progress that arrives late.** Only the parts whose content changed fade in (`dur-tap` on
+  `ease-swap`); in the banner that is its words, never its picture. When nothing is saved on this
+  device and an account may still answer, Home holds its shape instead of showing a first visit: the
+  banner and an empty card (`.daily.waiting`), with the words "Looking for your saved progress."
+  appearing only after `dur-step`. When the answer comes, the held words fade out over
+  `dur-swap-out` and Home is drawn. The wait ends after 2.5 seconds at the latest (`PROGRESS_WAIT`).
+- **The banner's picture** has three loops, all on transform and opacity only. The whole picture is
+  drawn at 106% and drifts a little (`hello-drift`, `dur-drift` each way). The rim light, in the
+  banner's `--rim` colour, breathes between 0.35 and 0.72 (`hello-rim`, one breath per
+  `dur-breathe`). A band of light 38% wide in the accent colour crosses the picture's side and fades
+  (`hello-sweep`, at most 0.14, once per `dur-sweep`); a mask keeps it off the dark side, so the words
+  stay on a solid ground. The loops start from `--since` (the time since the page opened), so a
+  redrawn banner carries on where it was. The picture itself is never recoloured or filtered.
+
+`tests/test_home_opening.py` holds these in place.
 
 **Style a new component.** Pick its surface first: a card (`--card-*`), an aside (`--aside-*`), and `--glow-current` on the one thing that's current. That is what gives it Dusk's glass and glow; colours alone don't. Never write a `:root[data-theme="dusk"]` rule for a new component's background, shadow or blur: a test fails if you do. Then build it from existing tokens and the spacing and radius steps the
 page already uses (gaps of 4 to 24px; corners of 4, 8, 10, 12, 14 or pill). Start from the
