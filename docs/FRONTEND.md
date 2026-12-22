@@ -45,7 +45,10 @@ keep the first and last steps from **Show paths** as well as the commit.
 Treat synced progress as input. Use `savedCount` to bound review positions and hint counts,
 pick marks from `MARKS`, and use `esc` on text and quoted HTML attributes. Resolve a clicked
 lesson or practice ID against the course before using it. The checks in `test_page_safety.py`
-and `test_share.py` cover malformed saved progress and valid results.
+and `test_share.py` cover malformed saved progress and valid results. Keep the test fixtures
+in a full CodeQL scan. A mock storage implementation can link reads and writes that use
+different keys. Encode text in the result card even after validating a saved number.
+Check the main branch scan after merging because a pull request can report fewer paths.
 
 ## The four layers, top to bottom
 

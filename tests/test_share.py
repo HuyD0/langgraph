@@ -88,7 +88,7 @@ def _results_stubs(lessons: dict) -> str:
         "const lessonNo = id => ({ a: '1.1', b: '1.2', c: '1.3' })[id];",
         "const stepNames = id => ['Learn', 'Check', id === 'b' ? 'Practice' : 'Build', 'Explain'];",
         "const streak = () => 4; const stickerSvg = () => '<svg></svg>';",
-        "const ic = n => `<i>${n}</i>`; const esc = s => String(s).replace(/</g, '&lt;');",
+        "const ic = n => `<i>${n}</i>`;", _page_line("const esc = "),
     ])
 
 
@@ -119,7 +119,7 @@ def test_the_results_tab_lists_finished_lessons_newest_first_with_a_summary():
     assert html.index('data-result-open="b"') < html.index('data-result-open="a"'), "newest first"
     assert 'data-result-open="c"' not in html, "a lesson with no first-time marks has no result"
     assert "Day 2 · 4 of 4 on your own · module done" in html and "Day 1 · 1 of 2 on your own" in html
-    assert "Beta &lt;i>" in html, "titles are escaped"
+    assert "Beta &lt;i&gt;" in html, "titles are escaped"
     assert "Practice:" in run_share("return resultWords(resultOf('b'));", extra=_results_stubs(lessons))
     empty = run_share("renderResults(); return $('resultsBody').innerHTML;", extra=_results_stubs({}))
     assert "Finish a lesson and its result shows here" in empty
@@ -152,3 +152,10 @@ def test_saved_result_only_uses_known_marks_and_numeric_counts():
     assert saved["rows"] == [["Check", "earlier"], ["Practice", ["knot"]], ["Explain", None]]
     assert saved["date"] is None and saved["streak"] == 0
     assert 'rmark knot' in html and '" <b>' not in html
+
+
+def test_result_card_encodes_text_even_when_given_an_unvalidated_day():
+    stub = _results_stubs({})
+    html = run_share('return resultHtml({no:"1.1", day:"<b>3</b>", rows:[]});', stub)
+    assert "Your result · Day &lt;b&gt;3&lt;/b&gt;" in html
+    assert "<b>3</b>" not in html

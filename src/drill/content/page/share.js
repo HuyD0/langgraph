@@ -55,13 +55,13 @@ const RES_CRACKS = `<svg class="rescracks" viewBox="0 0 100 100" preserveAspectR
   "88,10 78,16 72,27 60,30 54,42", "88,10 96,20 97,33 100,38", "88,10 85,2", "72,27 58,22 48,25", "97,33 90,45 89,60", "54,42 42,45 36,55 22,57"]
   .map(p => `<polyline pathLength="1" points="${p}"/>`).join("")}</svg>`;
 function resultHtml(r) {
-  const rows = r.rows.map(([n, m]) => `<div class="resrow"><span>${n}</span>${Array.isArray(m) ? `<span class="marks">${m.map(markTile).join("")}</span>` : `<span class="resskip">${m === "earlier" ? "Done earlier" : "Skipped"}</span>`}</div>`).join("");
+  const rows = r.rows.map(([n, m]) => `<div class="resrow"><span>${esc(n)}</span>${Array.isArray(m) ? `<span class="marks">${m.map(markTile).join("")}</span>` : `<span class="resskip">${m === "earlier" ? "Done earlier" : "Skipped"}</span>`}</div>`).join("");
   return `<section class="card result" data-result>
     ${r.spark ? RES_CRACKS : ""}
     <div class="resbadges" aria-hidden="true">${r.gate ? `<span class="resgate" title="Module finished">${ic("gate")}</span>` : ""}${r.spark ? markTile("spark") : ""}</div>
-    <span class="eyebrow">Your result · Day ${r.day}</span>
-    <strong class="resscore">${resultScore(r)}</strong>
-    ${r.streak > 1 ? `<p class="resweek">${r.streak}-day streak</p>` : ""}
+    <span class="eyebrow">Your result · Day ${esc(r.day)}</span>
+    <strong class="resscore">${esc(resultScore(r))}</strong>
+    ${r.streak > 1 ? `<p class="resweek">${esc(r.streak)}-day streak</p>` : ""}
     <details class="quiet">
       <summary>See each step and share</summary>
       <div>
@@ -231,7 +231,7 @@ function renderResults() {
       <button class="resitem-open" data-result-open="${esc(id)}">
         <span class="resitem-pic">${stickerSvg(id, "done", 14)}</span>
         <span class="resitem-t"><b>${esc(r.no)} ${esc(LESSONS[id].title)}</b>
-          <span>${whenFinished(r)} · ${resultScore(r)}${r.gate ? " · module done" : ""}</span>
+          <span>${esc(whenFinished(r))} · ${esc(resultScore(r))}${r.gate ? " · module done" : ""}</span>
           <span class="resitem-m" aria-hidden="true">${r.rows.map(([, m]) => tiles(m)).filter(Boolean).map(t => `<span class="marks">${t}</span>`).join("")}${r.spark ? `<span class="marks">${markTile("spark")}</span>` : ""}</span>
           <span class="sr">${esc(resultWords(r))}</span></span>
       </button>
