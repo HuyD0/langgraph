@@ -159,6 +159,13 @@ under `drill-projects-v1` in browser storage. Keep drafts out of account sync, t
 and the activity board. A learner starts execution with **Run tests**. Each run checks
 the earlier functions against their original test cases too. A restored draft is plain text.
 
+`page/experiment.js` defines the synthetic replay, plan, case splits and forecast scenarios.
+The split and regression checks stay within Design and Evaluate. Only the evaluation
+candidate unlocks the holdout. Restarting preserves the seen flag for this version of the
+exercise. The files are offline fixtures, so this is a teaching boundary, not access control.
+The project risk note uses the lesson trust mark with a labelled button and its own
+panel ID. Opening it gives no lesson credit.
+
 `page/project-lab.js` assembles notebook text. It must stay usable without a workspace,
 with optional network calls disabled. `page/project.css` uses the same city strips, shapes,
 tokens and button sizes as practice. `tests/test_projects.py` checks lesson coverage,

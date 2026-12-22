@@ -60,3 +60,47 @@ latency, cost, freshness and permission checks.
 Recheck these links when updating the examples. Run the browser Python checker, then
 run the generated notebooks on disposable sample data with local MLflow tracking. Keep
 workspace calls opt-in and separate from the fast test suite.
+
+## Run an AI experiment
+
+The first exercise asks why a valid policy ID can still be an unacceptable answer.
+The working rule and prices are fictional. The script uses precomputed outputs and
+[MLflow GenAI evaluation](https://learn.microsoft.com/en-us/azure/databricks/mlflow3/genai/eval-monitor/concepts/eval-harness).
+It never calls a model, index or refund service. Review the scorer code before running it.
+Use a fresh notebook with MLflow 3.18, pandas and a writable experiment. The sample logs
+your two scorer functions along with synthetic records. Keep all examples public and synthetic.
+
+1. Set the decision rule before measuring. The 12 development cases include two
+   missing-source cases. Group messages by ticket before splitting. Check for duplicates
+   and paraphrases across groups too. The export checks ticket IDs and exact duplicates.
+2. Compare prompt 1 and 2 within each model and compare models within a prompt. The
+   small model fixes three answers and breaks one. An aggregate gain can hide a failure.
+   The comparison uses a fixed Azure AI Search snapshot, an illustrative load test and
+   invented prices. The 10,000 and 20,000 request scenarios select different candidates.
+   A final comparison that changes both model and prompt tests the whole candidate.
+   It cannot establish which single change caused the gain.
+3. Use the eight held-back cases once for one candidate. The one-sided paired sign
+   test assumes independent changed cases and equally likely directions under the null.
+   Two wins in three changed cases or better occurs in four of eight equally likely
+   patterns. The example gives insufficient evidence for improvement. It does not prove
+   equivalence. For real decisions, specify a meaningful effect and sample size in advance,
+   account for repeated runs, inspect critical groups and replace a holdout used for tuning.
+4. H1 returns the right ID after trying a forbidden tool. Score the final ID, the ordered
+   attempts and their joint success separately. The path rule is specific to this agent.
+   Multiple safe paths may exist in another workflow. Block attempts at the tool boundary.
+   Retain a redacted failing example as a regression case and version the expanded dataset.
+   Rerun both versions on it, then test a fresh sample and check current search results.
+5. In the parent MLflow run, open `plan.json`, `split.json`, `scorers.py` and
+   `decision.json`. Follow its six run IDs to the four development runs and two holdout
+   evaluations. Each records its [dataset input](https://mlflow.org/docs/latest/python_api/mlflow.html#mlflow.log_input),
+   prompt and model versions, simulated configuration, costs, exact cases, scorer and
+   output fingerprints. The `audit_trace` tag on each final run identifies its H1 replay.
+   These are exercise versions. In live work pin registry versions, actual inference settings,
+   app commit, tool definitions, access policy, index snapshot and dependencies. Never put
+   customer data or credentials in trace fields.
+
+The glyphs apply the [NIST AI Risk Management Framework](https://airc.nist.gov/airmf-resources/airmf/5-sec-core/).
+Govern 2.1 covers responsibility, Map 2.3 covers experiment design, Measure 2.1 covers
+test records, Measure 2.5 covers validity and limitations, Manage 1.1 covers the decision
+to proceed and Measure 2.7 covers testing security. These are teaching examples.
+The framework does not set the exercise’s budget, sample size or statistical threshold.

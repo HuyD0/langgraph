@@ -41,6 +41,19 @@ final class LessonJourney: XCTestCase {
         add(attachment)
     }
 
+    func testExperimentAndLeakage() {
+        tap("Explore projects", scroll: true)
+        tap("Run an AI experiment", scroll: true)
+        tap("NIST · Govern 2.1", scroll: true)
+        XCTAssertTrue(app.webViews.staticTexts["Who owns this decision?"].waitForExistence(timeout: 5))
+        tap("Agree on a rule", scroll: true)
+        tap("Next · Design", scroll: true)
+        tap("Keep ticket 41", scroll: true)
+        tap("Continue · Compare prompts", scroll: true)
+        XCTAssertTrue(button("Small model with prompt 2").waitForExistence(timeout: 5))
+        capture("A controlled comparison after removing a leaked case")
+    }
+
     func testProjectAndReturn() {
         tap("Explore projects", scroll: true)
         tap("Check an AI answer")

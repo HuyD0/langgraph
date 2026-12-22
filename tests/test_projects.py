@@ -40,8 +40,8 @@ if (projectBook.last !== "" || projectBook.model.count !== 2) throw Error("Untru
 
 def test_every_project_maps_to_the_course(projects):
     data = build_data()
-    assert {p["id"] for p in projects} == {"facts", "rag", "model", "release", "ops", "agent", "platform"}
-    assert len(projects) == 7
+    assert {p["id"] for p in projects} == {"facts", "experiment", "rag", "model", "release", "ops", "agent", "platform"}
+    assert len(projects) == 8
     assert {m for p in projects for m in p["modules"]} == {m["id"] for m in data["modules"]}
     for project in projects:
         assert len(project["stages"]) == len(data["lifecycle"]) == 6
@@ -76,3 +76,43 @@ def test_projects_are_in_the_offline_source():
     source = (root / "project.js").read_text(encoding="utf-8")
     assert "saveProgress(" not in source and "fetch(" not in source
     assert "projectStep(activeProject.id,projectIndex)" in source
+
+
+def test_experiment_requires_paired_evidence_and_safe_actions(projects):
+    experiment = next(p for p in projects if p["id"] == "experiment")
+    source = experiment["notebook"]
+    assert "mlflow.genai.evaluate" in source and "mlflow.log_input" in source
+    assert "dataset_hash" in source and "prompt_hash" in source and "scorer_hash" in source
+    assert "decision.json" in source and "audit_trace" in source
+    assert "WorkspaceClient" not in source and "requests.post" not in source
+    for step in experiment["stages"]:
+        if "solution" in step:
+            assert step["fn"] in {"right_id", "safe_path"}
+    page = page_source()
+    js = page[page.index("function projectChoice("):page.index("const projectExperiments = ")]
+    js += """
+const assert = require("node:assert/strict");
+const check = trialCheck(1,{});
+assert.equal(check.key, "split");
+assert.equal(trialCheck(1,{split:true}), null);
+assert.equal(trialCheck(3,{}).key,"regression");
+assert.equal(trialCheck(3,{regression:true}),null);
+assert.equal(trialRisks.length,6);
+assert.equal(trialBatch(trialProject(10).stages[2]).cases.length,48);
+for (const n of [10,20]) {
+  const board = trialBoard(n), [one,two] = board, best = trialWinner(board);
+  assert.deepEqual(board.map(r => r.correct),[8,10,11,12]);
+  assert.deepEqual(one.passes.flatMap((ok,i)=>ok&&!two.passes[i]?[i+1]:[]),[10]);
+  assert.equal(best.key,n===10 ? "D4" : "D2");
+  assert.equal(trialProject(n).stages[3].answer,board.indexOf(best));
+  const pairs = trialPairs(best);
+  assert.deepEqual([-1,0,1].map(v=>pairs.filter(x=>x.result===v).length),[1,5,2]);
+  assert.equal(pairs[0].before,pairs[0].after);
+  assert.equal(pairs[0].after,pairs[0].expected);
+  assert.equal(pairs.filter(x=>x.before===x.expected).length,6);
+  assert.equal(pairs.filter(x=>x.after===x.expected).length,7);
+}
+"""
+    result = subprocess.run([shutil.which("node"), "-"], input=js, capture_output=True,
+                            encoding="utf-8", timeout=20)
+    assert result.returncode == 0, result.stderr

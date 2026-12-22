@@ -10,13 +10,13 @@ function trustPractised() {
   for (const [id, L] of Object.entries(LESSONS)) if (L.trust && isDoneL(id)) on.add(L.trust[0]);
   return on;
 }
-function trustMarkHtml(id) {
-  const [trait] = LESSONS[id].trust, fresh = !trustSeen.has(id);
+function trustMarkHtml(id, label = "", target = "trustPop") {
+  const [trait] = LESSONS[id]?.trust || [], fresh = !trustSeen.has(id);
   const embers = fresh ? [["-5px", "0s"], ["4px", ".9s"], ["-1px", "1.7s"]].map(([x, d]) => `<i class="em" style="--x:${x};--d:${d}"></i>`).join("") : "";
   const burst = [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<i class="bu" style="--a:${a}deg"></i>`).join("");
-  return `<button class="trustmark ${fresh ? "arrive" : "seen"}" data-trust aria-expanded="false" aria-controls="trustPop" aria-label="Why this matters for trustworthy AI: ${esc(TRAITS[trait])}">`
+  return `<button class="trustmark ${fresh ? "arrive" : "seen"}" data-trust aria-expanded="false" aria-controls="${target}" aria-label="${esc(label || "Why this matters for trustworthy AI: " + TRAITS[trait])}" data-mark-id="${esc(id)}">`
     + `<svg viewBox="0 0 18 18" aria-hidden="true"><g class="turn"><circle cx="9" cy="9" r="7.6" stroke-width="1" stroke-dasharray="1.2 1.7"/></g><path d="M9 3.6 L13.7 11.7 L4.3 11.7 Z" stroke-width=".8" opacity=".75"/><circle class="core" cx="9" cy="9" r="1.7"/></svg>`
-    + `<i class="ring"></i>${embers}${burst}</button>`;
+    + `<i class="ring"></i>${embers}${burst}${label ? `<span>${esc(label)}</span>` : ""}</button>`;
 }
 function trustPopHtml(id) {
   const [trait, , view, tip, rmf, tevv] = LESSONS[id].trust, on = trustPractised();
@@ -61,7 +61,8 @@ function openTrust(b) {
   b.setAttribute("aria-expanded", "true"); trustOpen = b;
   b.classList.remove("arrive", "fire"); void b.offsetWidth; b.classList.add("fire", "seen");
   b.querySelectorAll(".em").forEach(e => e.remove());
-  if (cur && !trustSeen.has(cur.id)) { trustSeen.add(cur.id); store.set("drill-trust-seen", JSON.stringify([...trustSeen])); }
+  const seenId = b.dataset.markId;
+  if (seenId && !trustSeen.has(seenId)) { trustSeen.add(seenId); store.set("drill-trust-seen", JSON.stringify([...trustSeen])); }
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-trust]");

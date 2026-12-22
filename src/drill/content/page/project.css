@@ -96,3 +96,34 @@
   .project-pick .eyebrow { font-size: 11px; letter-spacing: .07em; }
   .project-pick .meta { font-size: 13px; }
 }
+
+/* Keep the decision visible. Evidence and risk notes open in place. */
+#project .project-risk .trustmark { display: inline-flex; width: auto; margin: 0; padding: 0 8px; gap: 10px; font: 600 13px var(--mono); border-radius: 10px; }
+.project-risk .trustmark .ring { right: auto; width: 32px; inset-block: 6px; left: 1px; }
+.project-risk .trustmark i:is(.em,.bu) { left: 16px; }
+.project-risk .trustmark::before { content: none; }
+#project .project-risk .trustpop { position: relative; inset: auto; margin: 0; }
+.project-risk .trustpop p, .trial-detail p { font-size: 15px; }
+#project .trial-detail p { margin-block: 8px; }
+.trial-size, .trial-count { margin: 0; padding: 0; display: flex; align-items: end; flex-wrap: wrap; gap: 10px; border: 0; min-width: 0; }
+.trial-size legend, .trial-count legend { padding: 0; margin: 0 0 8px; font-weight: 600; }
+.trial-size button, .trial-count input, .trial-select select {
+  padding: 8px 12px; font: inherit; font-size: 16px; min-height: 44px; color: var(--fg);
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+}
+.trial-size button:is(:hover,:focus-visible) { color: var(--accent); background: var(--accent-soft); border-color: currentColor; font-weight: 700; }
+.trial-grid { font-variant-numeric: tabular-nums; text-align: left; font-size: 15px; width: 100%; border-collapse: collapse; }
+.trial-grid caption { text-align: left; color: var(--muted); margin-bottom: 8px; font-size: 14px; }
+.trial-grid th, .trial-grid td { padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.trial-grid small { display: block; color: var(--muted); font-weight: normal; }
+.trial-grid .trial-warn, #project .trial-diff { color: var(--hint); }
+.trial-select { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.trial-count label, .trial-select label, #trialDecision:not([hidden]) { display: grid; gap: 8px; }
+.trial-select select { padding-inline: 4px; width: 100%; min-width: 0; }
+.trial-count input { width: 62px; }
+.trial-size button { color: var(--accent); }
+#trialDecision h3 { margin-top: 8px; }
+@media (max-width: 520px) {
+  .trial-grid { font-size: 14px; }
+  .trial-select { grid-template-columns: minmax(0,1fr); }
+}

@@ -40,6 +40,11 @@ Choose a goal, solve one problem per phase and take the tested Python into a not
 | ![First step in Dusk](project-goal-phone-dusk.webp) | ![Choose a search source in Dusk](project-search-desktop-dusk.webp) |
 | ![Combined tests in Light](project-code-phone-light.webp) | ![Train a classifier in Light](project-train-desktop-light.webp) |
 
+| Experiment on a phone | Experiment on desktop |
+|---|---|
+| ![NIST context](project-experiment-phone-dusk.webp) | ![Inspect a run pair](project-experiment-desktop-light.webp) |
+| ![Score the holdout](project-experiment-phone-light.webp) | ![Check the tool sequence](project-experiment-desktop-dusk.webp) |
+
 ![Notebook handoff in Dusk](project-finish-desktop-dusk.webp)
 
 ## First visit and quick practice

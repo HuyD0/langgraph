@@ -52,7 +52,7 @@ const PROJECT_START = `
   const prior = structuredClone(progress);
   const choose = selector => { const b = document.querySelector(selector); if (!b) throw Error(selector); b.click(); };
   choose("[data-projects]");
-  if ($("project").hidden || document.querySelectorAll(".project-pick").length !== 7) throw Error("Project list");
+  if ($("project").hidden || document.querySelectorAll(".project-pick").length !== 8) throw Error("Project list");
   const startModel = () => {
     choose('[data-projects="model"]');
     choose('[data-answer="0"]');
@@ -62,7 +62,67 @@ const PROJECT_START = `
     if (projectIndex !== 2 || readProjects().model.count !== 2) throw Error("Resume position");
   };
 `;
+const EXPERIMENT = PROJECT_START + `
+  choose('[data-projects="experiment"]');
+  const next = a => { choose('[data-answer="'+a+'"]'); choose('[data-pact="next"]'); };
+  const solve = async () => {
+    const step=activeProject.stages[projectIndex];
+    const b=document.querySelector('[data-pact="run"]');
+    await runProjectTests(b,step);
+    if ($("projectResult").querySelector("button")) throw Error("Accepted starter");
+    $("projectEditor").value=step.solution;
+    await runProjectTests(b,step);
+    choose('[data-pact="next"]');
+  };
+  const experimentRuns = async (n=10) => {
+    const seen=readProjects().experiment.opened;
+    next(1);
+    choose('[data-answer="0"]');
+    if (readProjects().experiment.split) throw Error("Leak accepted");
+    next(1);
+    if (!readProjects().experiment.split) throw Error("Split missing");
+    next(2);
+    await solve();
+    if (!$("projectContent").innerText.includes("regression")) throw Error("Check regression");
+    choose('[data-answer="3"]');
+    choose('[data-volume="'+n+'"]');
+    if (projectIndex!==3 || document.querySelector(".trial-count") || readProjects().experiment.opened !== seen) throw Error("Holdout leaked");
+    if (activeProject.stages[3].answer !== (n === 10 ? 3 : 1)) throw Error("Candidate selection");
+  };
+`;
 const SHOTS = [
+  ["project-experiment-phone-dusk", PHONE, "dusk", EXPERIMENT + `
+    choose("#project [data-trust]");
+    if ($("projectRisk").hidden) throw Error("Missing NIST explanation");
+    at(".project-route");
+  `],
+  ["project-experiment-desktop-light", DESKTOP, "light", EXPERIMENT + `
+    await experimentRuns();
+    choose(".trial-detail summary");
+    const other=document.querySelectorAll(".trial-select select")[1];
+    other.value="3";other.dispatchEvent(new Event("change"));
+    if (!$("trialCompare").innerText.includes("Two changes")) throw Error("Confounded comparison");
+    at(".project-body");
+  `],
+  ["project-experiment-phone-light", PHONE, "light", EXPERIMENT + `
+    await experimentRuns(20);next(1);
+    choose('[data-pact="pairs"]');
+    if (!$("trialDecision").hidden || !readProjects().experiment.opened) throw Error("Unscored pairs");
+    at(".project-body");
+  `],
+  ["project-experiment-desktop-dusk", DESKTOP, "dusk", EXPERIMENT + `
+    await experimentRuns();next(3);
+    const counts = document.querySelectorAll(".trial-count input");
+    counts[0].value="2";counts[1].value="1";choose('[data-pact="pairs"]');
+    if ($("trialDecision").hidden) throw Error("Pair counts not checked");
+    next(1); await solve();
+    if (!$("projectExport").value.includes("mlflow.genai.evaluate")) throw Error("Missing evaluation");
+    choose('[data-pact="restart"]');
+    if (!readProjects().experiment.opened || !$("projectContent").innerText.includes("seen the holdout")) throw Error("Reused holdout");
+    await experimentRuns(20);next(1);
+    const updated = document.querySelectorAll(".trial-count input");
+    updated[0].value="2";updated[1].value="1";choose('[data-pact="pairs"]');next(1);
+  `],
   ["project-list-desktop-dusk", DESKTOP, "dusk", PROJECT_START],
   ["project-list-phone-light", PHONE, "light", PROJECT_START],
   ["project-train-desktop-light", DESKTOP, "light", PROJECT_START + `

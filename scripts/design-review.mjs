@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const reference = new Set([
+  "project-experiment-desktop-dusk", "project-experiment-desktop-light", "project-experiment-phone-dusk", "project-experiment-phone-light",
   "project-list-desktop-dusk", "project-list-phone-light", "project-goal-phone-dusk",
   "project-train-desktop-light", "project-search-desktop-dusk", "project-code-phone-light", "project-finish-desktop-dusk",
   "quick-desktop-dusk", "quick-desktop-light", "quick-phone-dusk", "quick-phone-light",
