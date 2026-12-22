@@ -45,10 +45,47 @@ const sharedServer = health => !(health.store === "sqlite" && health.store_fallb
 // on another device, and with no sign-in every device that opens the page reads the same progress. So
 // localBackend() counts the server as shared there, and the note never says "nobody else".
 const ownAddress = host => host === "localhost" || host === "127.0.0.1" || host === "[::1]";
+// Every request to the server goes through apiFetch, and every path is relative ("api/health", with no
+// slash in front), so the page works wherever it is served: at / or under a prefix such as /drill/.
+// With no sign-in helper, which is the usual case, it is a plain fetch. A server whose people sign in
+// with a token says so in api/health ("auth"), and the copy of the page it serves carries a helper at
+// globalThis.drillAuth: { start(settings), token(), signIn() }. Then each request waits for the
+// helper's token and sends it as "Authorization: Bearer ..."; on a 401 the helper signs in again,
+// once, and the request is sent once more. The token is only ever put in that header: never in an
+// address, in storage or in the console. The page never learns which identity provider is behind it.
+let auth = null;       // the sign-in helper, once api/health has asked for a token and the page carries one
+let signingIn = null;  // one sign-in at a time, shared by every request that was refused meanwhile
+const authToken = async () => { try { const t = await auth.token(); return typeof t === "string" && t ? t : null; } catch { return null; } };
+const signInOnce = () => signingIn || (signingIn = Promise.resolve().then(() => auth.signIn()).catch(() => {}).finally(() => { signingIn = null; }));
+async function apiFetch(path, init) {
+  if (!auth) return fetch(path, init);
+  const send = async () => {
+    const token = await authToken();
+    return fetch(path, token ? { ...init, headers: { ...((init && init.headers) || {}), Authorization: "Bearer " + token } } : init);
+  };
+  const res = await send();
+  if (res.status !== 401) return res;
+  await signInOnce();
+  return send();  // once more and no further: a second 401 goes back to the caller, which says "not signed in"
+}
 async function localBackend() {
   if (!/^https?:$/.test(location.protocol)) return null;
+  const readHealth = async () => { const r = await apiFetch("api/health", { cache: "no-store" }); return r.ok ? r.json() : null; };
   let health;
-  try { const r = await fetch("/api/health", { cache: "no-store" }); if (!r.ok) return null; health = await r.json(); } catch { return null; }
+  try {
+    health = await readHealth();
+    const helper = globalThis.drillAuth;
+    if (health && health.ok && health.auth) {
+      if (helper && typeof helper.token === "function" && typeof helper.signIn === "function") {
+        // The first answer came with no token, so it names nobody. Start the helper, then ask again as
+        // the person: progress is saved under the id that second answer gives.
+        if (typeof helper.start === "function") await helper.start(health.auth.settings || {});
+        auth = helper;
+        health = await readHealth();
+        if (health && health.ok && health.owner == null) { await signInOnce(); health = await readHealth(); }
+      } else console.warn("This server asks for a sign-in token, but this page carries no sign-in helper.");
+    }
+  } catch { return null; }
   if (!health || !health.ok) return null;
   // A stopped app (after its idle stop) or the proxy in front of it answers with a web page, not
   // JSON: say so, instead of blaming the hint or the save.
@@ -70,7 +107,7 @@ async function localBackend() {
     const whole = setTimeout(() => ctl.abort(), MAX_MS);
     const awake = () => { clearTimeout(quiet); quiet = setTimeout(() => ctl.abort(), QUIET_MS); };
     try {
-      const res = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+      const res = await apiFetch("api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
       if (!res.ok) await fail(res);
       if (body.json) return (await jsonOf(res)).value;
       const reader = res.body.getReader(), dec = new TextDecoder();
@@ -92,9 +129,9 @@ async function localBackend() {
     { json: (prompt, opts = {}) => ask({ prompt, tier: opts.modelTier || "default", json: true, trace: opts.trace }), local: true });
   // Feedback on one answer (attached in MLflow to the trace the page tagged with `request`), and a
   // prepared answer the page showed: both work with no model running.
-  const post = (path, body) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, trace: body.trace ? { session: VISIT, ...body.trace } : undefined }) });
+  const post = (path, body) => apiFetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, trace: body.trace ? { session: VISIT, ...body.trace } : undefined }) });
   const call = async (method, path, body) => {
-    const res = await fetch("/api/docs/" + path, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await apiFetch("api/docs/" + path, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
     if (!res.ok) await fail(res);
     return jsonOf(res);
   };
@@ -110,7 +147,7 @@ async function localBackend() {
         onSnapshot: (cb, onErr) => {
           const load = async () => {
             try {
-              const r = await (await fetch("/api/collections/" + name, { cache: "no-store" })).json();
+              const r = await (await apiFetch("api/collections/" + name, { cache: "no-store" })).json();
               const docs = r.docs.slice().sort((a, b) => ((a.data[field] || 0) - (b.data[field] || 0)) * (dir === "desc" ? -1 : 1));
               cb({ docs: docs.map(d => ({ id: d.id, data: () => d.data })) });
             } catch (e) { if (onErr) onErr(e); }
@@ -124,10 +161,10 @@ async function localBackend() {
     }),
   };
   const board = {  // drill-server keeps everyone's rows in its board table (see /api/board)
-    list: async () => { const res = await fetch("/api/board", { cache: "no-store" }); if (!res.ok) await fail(res); return jsonOf(res); },
-    save: async row => { const res = await fetch("/api/board", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(row) }); if (!res.ok) await fail(res); },
-    leave: async () => { const res = await fetch("/api/board", { method: "DELETE" }); if (!res.ok) await fail(res); },
+    list: async () => { const res = await apiFetch("api/board", { cache: "no-store" }); if (!res.ok) await fail(res); return jsonOf(res); },
+    save: async row => { const res = await apiFetch("api/board", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(row) }); if (!res.ok) await fail(res); },
+    leave: async () => { const res = await apiFetch("api/board", { method: "DELETE" }); if (!res.ok) await fail(res); },
   };
   return { s, db, user: { id: async () => health.user }, board, local: true, team: !!health.team, app: !!health.app, deck: !!health.deck, decks: Array.isArray(health.decks) ? health.decks : [], shared: sharedServer(health) || !ownAddress(location.hostname), signIn: health.app === true,
-    feedback: body => post("/api/feedback", body), served: body => post("/api/served", body) };  // team: at work, a manager sees progress
+    feedback: body => post("api/feedback", body), served: body => post("api/served", body) };  // team: at work, a manager sees progress
 }

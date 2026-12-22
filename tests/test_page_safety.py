@@ -130,7 +130,7 @@ def test_a_sleeping_app_is_named_as_such():
     backends = (PAGE_PARTS / "backends.js").read_text(encoding="utf-8")
     assert "The app has gone to sleep. Reload in a minute, or ask whoever runs it to start it." in backends
     assert "res.json()" not in backends.split("const jsonOf", 1)[1].split("\n", 1)[1], "every body read goes through jsonOf"
-    assert 'fetch("/api/me"' in page_source()
+    assert 'apiFetch("api/me"' in page_source()
 
 
 def test_learners_at_work_are_told_their_manager_sees_their_progress():

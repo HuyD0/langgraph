@@ -107,7 +107,7 @@ today; nothing promises any of it yet.
 
 | Kind | Paths | Why |
 |---|---|---|
-| Surfaces others rely on: change with care and say so | Lesson `id`s in `src/drill/content/modules/` and packs (progress is saved under them; pack lessons name core ids in `prerequisites`); the pack format and `content-packs/PUBLIC` ([CONTENT_PACKS.md](CONTENT_PACKS.md)); `/api/*` routes and MCP tools ([SERVER.md](SERVER.md)); `drill` commands and flags; variables in `app.yaml` and `databricks.yml`; `tests/test_scrub.py` and its denylist settings; `templates/enterprise/overlay.yml`; `scripts/hooks/pre-push` | A downstream copy, a deployed app or a learner's saved progress depends on the name or shape |
+| Surfaces others rely on: change with care and say so | Lesson `id`s in `src/drill/content/modules/` and packs (progress is saved under them; pack lessons name core ids in `prerequisites`); the pack format and `content-packs/PUBLIC` ([CONTENT_PACKS.md](CONTENT_PACKS.md)); `/api/*` routes and MCP tools ([SERVER.md](SERVER.md)); the sign-in plug point ([below](#sign-in-from-your-own-identity-provider)); `drill` commands and flags; variables in `app.yaml` and `databricks.yml`; `tests/test_scrub.py` and its denylist settings; `templates/enterprise/overlay.yml`; `scripts/hooks/pre-push` | A downstream copy, a deployed app or a learner's saved progress depends on the name or shape |
 | Generated: regenerate, never hand-edit | `dist/` and `docs/tutor/CURRICULUM_MAP.md` (both git-ignored), `requirements.txt` (`uv run drill cloud requirements`, from `uv.lock`), `docs/screens/` (`node scripts/screenshots.mjs`), `src/drill/content/prepared/` (`uv run drill tutor prepare`, which calls a paid model) | A downstream copy can regenerate them instead of merging them |
 | Examples and learning material | `notebooks/`, `ai-starter/`, `docs/course/`, `docs/proposals/`, `docs/research/` | Self-contained; safe to skip or take as they are |
 | Implementation details: expected to change often | `src/drill/content/page.html`, `page/`, `tokens.css`, lesson wording, server internals behind the routes | Change freely, as long as the surfaces above keep working |
@@ -314,6 +314,113 @@ For a separately hosted copy with those same words, use the
 [private build context](../deploy/deck/README.md#private-build-from-a-work-copy).
 Check the full app at `/`, the deck at `/deck.html` and the standalone deck at `/` before promotion.
 Verify the internal words appear on both decks. A working page alone can hide a fallback to the public deck.
+
+## Sign-in from your own identity provider
+
+By default the server learns who is asking from a header that a login proxy in front of it sets
+(`x-forwarded-email`; a Databricks App does this by itself). That needs no code, and it stays the
+simplest choice wherever a login proxy fits.
+
+Some deployments sign people in another way: the page gets a signed **token** (a short text the
+identity provider gives a signed-in person, which the server can check) from an identity provider,
+for example an OpenID Connect one, and sends it with every request. For that there is one plug
+point with three parts. None of them needs an edit to `src/`, and this repository holds no code
+for any particular provider.
+
+| Part | Where it lives downstream | What names it |
+|---|---|---|
+| The check on the server | a small Python package of your own, installed beside the app | `DRILL_IDENTITY=package.module:function` in the deployment's settings |
+| The settings the page needs | an `auth` dict on that function | `/api/health` passes it on as `auth` |
+| The sign-in helper in the page | one `.js` file in your content pack | `sign_in_script:` in the pack's `pack.yaml` |
+
+**1. The check on the server.** `drill/server/identity.py` is the only place that decides who is
+asking; every route goes through it. `DRILL_IDENTITY` swaps its rule for a function of yours:
+
+```python
+# my_signin/provider.py: the whole contract, with a made-up token check
+from drill.server.identity import Identity, SignedOut
+
+def who(request):
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        return None                       # nobody: the personal routes answer 401
+    claims = check_signature(token)       # yours: with keys you already hold, no network call
+    if claims is None:
+        raise SignedOut()                 # expired or not ours: also 401
+    return Identity(key=claims["email"], name=claims.get("name", ""))  # or just the email as text
+
+who.auth = {"audience": "your-app-id", "authority": "https://login.example"}  # public values for the page's helper
+```
+
+- Return **the same email the header gave before** (any case; the server trims and lowercases it).
+  Progress, the study list, the leaderboard row and the managers' reports are all saved under that
+  text, so a different one (a user id, another address) starts everyone from empty.
+- `None`, empty text or `SignedOut` means nobody. Any other error also counts as nobody, never as a
+  pass, and only the error's type is logged.
+- It runs once per request, sometimes on the server's event loop: keep it quick, and fetch signing
+  keys in the background or at start, not while a request waits.
+- With `DRILL_IDENTITY` set the server counts as behind a login: the identity header is not read
+  at all, per-person tutor limits are on, and the MCP door at `/mcp` is left out. A value that is
+  not `package.module:function`, cannot be imported or is not a function **stops the server when it
+  starts**; it never falls back to the header or to "everyone is the owner".
+- `/api/health` and the pages themselves answer without a token (the page must load and read
+  `/api/health` before anyone can sign in). Health shows nothing personal to a request that names
+  nobody: `owner` is null and `user` is `local`.
+
+**2. The settings.** If the function carries an `auth` dict, `/api/health` gains
+`"auth": {"kind": "token", "settings": {...}}`. Its presence tells the page "send a token"; the
+settings go to your helper untouched, so the page never knows which provider is behind them.
+`/api/health` answers anyone: **public values only**, never a client secret. A provider with no
+`auth` (say, one that reads a header your own gateway sets) adds nothing to health and needs no helper.
+
+**3. The helper in the page.** Every request the page makes goes through one function, `apiFetch`
+in `src/drill/content/page/backends.js`. When health has `auth` and the page carries a helper at
+`globalThis.drillAuth`, `apiFetch` waits for the helper's token, sends it as
+`Authorization: Bearer <token>`, and on a 401 asks the helper to sign in once and sends the request
+once more. The helper is three functions:
+
+```js
+// content-packs/internal/signin/helper.js
+globalThis.drillAuth = {
+  start: async settings => { /* optional: called once with health's auth.settings */ },
+  token: async () => "...",   // the current token, or null; refresh it here when it is about to expire
+  signIn: async () => { /* sign the person in: resolve when done, or send the browser to the login page */ },
+};
+```
+
+```yaml
+# content-packs/internal/pack.yaml
+sign_in_script: signin/helper.js
+```
+
+The server pastes that file into the pages it sends (`/` and `/blueprint.html`), in a `<script>`
+block of its own before the page's script. Rules for the file: it stays inside the pack folder,
+ends in `.js`, and may not contain `</script` or `<!--`; only one loaded pack may carry one.
+`drill build-page` never includes it, with or without `--pack`, so a page built for publishing
+cannot carry a sign-in script. It runs with the page's full rights for every learner, so review a
+change to it as you would a change to the server. Keep tokens in memory: never in the address, in
+`localStorage` or in the console. If the provider returns to the page with an answer in the
+address, take it from the query string and clean the address afterwards; the page reads the `#`
+part itself to open a lesson. The server sends `frame-ancestors 'none'`, so a silent renewal that
+loads the app's own address in a hidden frame will not work; use a redirect or a refresh token.
+
+**Under a path prefix.** The pages name everything by relative paths (`api/health`, `art/...`,
+`deck.html`), so the app works at `/` or at `/drill/` with **no setting**: there is no base path to
+keep in step with the proxy. Two rules for the proxy in front: strip the prefix before passing the
+request on, and send `/drill` (no last slash) on to `/drill/`, because a relative path is worked
+out from the last slash of the address.
+
+**What the public tests hold still for you.** `tests/test_identity.py` runs a fake provider
+(`tests/fake_signin.py`) through `DRILL_IDENTITY`, a fake helper through `apiFetch`, and the whole
+app under `/drill`; `tests/test_packs.py` covers the pack's script. A change here that would break
+your sign-in fails there first.
+
+**Compatibility:** none for existing deployments. With `DRILL_IDENTITY` unset, the header rule,
+every saved key, the 401 answer and `/api/health` are as they were. New surfaces, all optional:
+the `DRILL_IDENTITY` setting and its provider contract (`drill.server.identity`), the `auth` key in
+`/api/health`, `globalThis.drillAuth` and `apiFetch` in the page, and `sign_in_script` in
+`pack.yaml`. One change of form: the pages now call `api/...` relative to their own address instead
+of `/api/...`; at the top of a site that is the same address.
 
 ## Found something while at work
 
