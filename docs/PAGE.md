@@ -58,7 +58,6 @@ Everything is in the package, under `src/drill/content/`:
 | `modules/__init__.py` | `PATH` (the AI path's modules, phase by phase), `LIFECYCLE` (the six phases) and `TRACKS` (the Platform track); `ORDER`, every module in page order, is derived from them |
 | `checks/<module>.py` | Up to two more Check questions per lesson, after the lesson's own (see "Check", below) |
 | `model.py` | The helpers a lesson is written with: `lesson`, `exercise`, `case`, `question`, `angle`, `stack` |
-| `classics.py` | The Learn panel for the 9 classic interview problems. The problems themselves are `drill.problems`, the same bank `drill start` drills |
 | `trust.py` | The trust marks: where a lesson touches responsible AI, privacy or governance, one note (trait, NIST AI RMF reference, a perspective and a tip, and whether it is TEVV evidence) |
 | `diagrams.py` | One picture per lesson at most, drawn by the page from this data in five kinds: flow, tree, graph, table, chart (see "Lesson diagrams") |
 | `callbacks.py` | Sticker callbacks: where a lesson uses an idea taught earlier, the earlier lesson's sticker after the phrase, and at most one Look again question |
@@ -901,8 +900,9 @@ where it should appear. Copy a neighbour; every field is named. In short:
 - `example`: a caption and a few lines showing the idea.
 - `check`: a multiple-choice `question(...)`, with `answer` as the index of the right option
   and `why` shown after answering.
-- `angle`: the interview angle: the `pattern` name, the plain-language `text`, a sentence
-  to `say` out loud, and optionally the `classic` interview problem that uses the same idea.
+- `angle` supplies the Explain step with the `pattern` name, the plain-language `text` and
+  a sentence to `say` out loud. The app builds one exercise per lesson. The separate
+  command-line tutor still uses its own problem bank.
 - `stack`: optional, the same idea in Databricks, LangGraph, LangChain or MLflow.
 - `checked` and `sources`: the day (`'2026-10-12'`) you checked the lesson's facts, and the
   pages you checked them against (`source(title, url)`). Required for lessons about products that

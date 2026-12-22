@@ -17,7 +17,7 @@ def run(body: str):
         pytest.skip("node is not installed")
     page = page_source()
     code = []
-    for name in ("lp", "started", "isDoneL", "trackNext", "orderFor", "knownLesson", "stepNames", "checkQs", "checkDone", "savedCount"):
+    for name in ("PLACES", "lp", "started", "isDoneL", "trackNext", "orderFor", "knownLesson", "stepNames", "checkQs", "checkDone", "savedCount"):
         i = page.index(f"const {name} = ")
         code.append(page[i:page.index("\n", i)])
     for name in ("nextLesson", "todayLesson", "lessonSteps", "stepDone", "goNext", "lessonCoach",
@@ -154,6 +154,8 @@ def test_all_maps_change_to_dawn_after_the_last_lesson():
     assert run("""
       return [0,1,2,3,4,5,"t"].every(city =>
         cityPanel(city, 2, 3).includes('data-city="' + city + '"') &&
+        cityPanel(city, 2, 3).includes('aria-label="Explore ' + PLACES[city] + ' in 3D"') &&
+        !cityPanel(city, 2, 3).includes("3D tour") &&
         cityPanel(city, 3, 3).includes('data-city="dawn"') &&
         !cityPanel(city, 3, 3).includes("wisps"));
     """)

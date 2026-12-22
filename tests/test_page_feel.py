@@ -116,10 +116,13 @@ def test_the_coach_replies_use_the_card_surface_and_leave_the_verdict_tokens_sol
 def test_the_done_screen_puts_the_reward_first_and_keeps_one_primary_button():
     page = page_source()
     done = cut(page, "function showDone(", "\n}\n")
-    body = done[done.index('$("done").innerHTML = '):]
-    order = [body.index(piece) for piece in ('class="donehead"', "${promo}", "${stk}", "resultHtml(res)", "${next}", "${boardDoneLine(id)}", "In this lesson", 'class="keyidea"')]
+    # the screen is built from nodes (tests/test_page_safety.py), so the order is the order they are appended in
+    body = done[done.index("const screen = document.createDocumentFragment();"):]
+    assert '$("done").replaceChildren(screen);' in body
+    order = [body.index(piece) for piece in ("screen.append(header", "fromHtml(promo)", 'uiNode("section", "newstk", panorama', "resultHtml(res)", 'uiNode("section", "next"',
+                                             "boardDoneLine(id)", '"In this lesson"', 'uiNode("div", "keyidea"')]
     assert order == sorted(order), "hero, new grade, sticker and painting, then the result, next time, the board line, the recap and the sentence"
-    assert 'const stk = `<section class="newstk"><div class="panorama"' in done, "the sticker card and its painting are the same ones, moved up"
+    assert 'panorama.dataset.city = doneN === ids.length ? "dawn" : city;' in done, "the sticker card and its painting are the same ones, moved up"
     assert "primary" not in done, "the only primary on the done screen is the bar's"
     foot = cut(page, "function renderFoot(", "\n}\n")
     assert foot.count('"btn primary"') == 2 and 'prev.className = "btn quiet"' in foot
@@ -145,7 +148,7 @@ def test_the_score_is_also_a_row_of_pills_that_matches_the_words():
     """, extra=pills + score)
     assert out == ["3 of 5 on your own", 5, 3, True, True, ""], "one pill per mark, green for each one done on your own"
     assert "${resultPills(r)}" in cut(page, "function resultHtml(", "\n}\n")
-    assert '<strong class="resscore">${resultScore(r)}</strong>' in page, "the words stay: the pills are a picture of them"
+    assert '<strong class="resscore">${esc(resultScore(r))}</strong>' in page, "the words stay: the pills are a picture of them"
     assert "calc(var(--k, 0) * 55ms" in page and ".respills i { flex: 0 1 28px; min-width: 10px; height: 8px; border-radius: 99px;" in page
     assert ".respills i.own { background: var(--pass); }" in page
 

@@ -75,6 +75,8 @@ function openCityTour(first) {
     if (b.hasAttribute("data-browse")) {
       dialog.close();
       const platform = index === 6;
+      quickMode = false;
+      platformView = null;
       mapView = platform ? "platform" : "ai";
       if (!platform) viewPh = index;
       renderHome();
@@ -95,15 +97,24 @@ function openCityTour(first) {
   show(index);
 }
 
-// One active camera, capped at 30 frames per second. Stop completely when the dialog closes.
-function tourCamera(scene, city) {
+// The map uses the same model as the full tour. Its own drag area leaves
+// the painted strip free for swiping phases and vertical scrolling.
+let stopMapTour = () => {};
+function startMapTour() {
+  const button = document.querySelector("#lessonMap .tour-open");
+  if (!button) return;
+  const key = button.dataset.tour;
+  stopMapTour = tourCamera(button, key === "t" ? key : Number(key), true);
+}
+
+function tourCamera(scene, city, inline = false) {
   const canvas=scene.querySelector("canvas");
   const css=getComputedStyle(scene), color=k=>css.getPropertyValue("--"+k).trim();
   const palette = {rim:color("sky-rim")};
   for (const key of "ink shadow stone slate roof steel gold lamp lacquer scarlet flare water teal violet".split(" "))
     palette[key] = color("tour-"+key);
   const model = landmarkMesh(city, palette);
-  let yaw=.27, target=.27, pitch=.22, aim=.22, drag=null, frame, last=0;
+  let yaw=.27, target=.27, pitch=.22, aim=.22, drag=null, frame, last=0, turned=false;
   const start=performance.now();
   const resize=new ResizeObserver(()=>{
     const scale=Math.min(devicePixelRatio,2);
@@ -114,28 +125,36 @@ function tourCamera(scene, city) {
   scene.querySelectorAll("[data-spin]").forEach(btn=>btn.onclick=()=>{target+=Number(btn.dataset.spin)*Math.PI/4;});
   canvas.onpointerdown = e=>{
     if (!e.isPrimary || e.button !== 0) return;
+    turned=false;
     canvas.setPointerCapture(e.pointerId);
     drag={x:e.clientX,y:e.clientY,angle:target};
   };
   canvas.onpointermove = e=>{
     if (!drag || !e.isPrimary) return;
+    if (Math.abs(e.clientX-drag.x) > 6 || Math.abs(e.clientY-drag.y) > 6) turned=true;
     target=drag.angle + (e.clientX-drag.x)*6/canvas.clientWidth;
     aim=Math.min(.62, Math.max(.06,.22+(e.clientY-drag.y)/canvas.clientHeight));
   };
   canvas.onlostpointercapture = ()=>{drag=null;};
+  if (inline) canvas.onclick = e=>{ if (turned) e.stopPropagation(); };
   function draw(t) {
     frame=requestAnimationFrame(draw);
-    if (t-last < 32 || !canvas.width || !canvas.height) return;
+    if (t-last < (inline && !drag ? 64 : 32) || !canvas.width || !canvas.height ||
+        (inline && $("cityTour").open)) return;
     last=t;
     const sec=(t-start)/1000, ease=1-Math.pow(1-Math.min(1,sec/.9),3);
     yaw+=(target-yaw)*.2; pitch+=(aim-pitch)*.22;
     const angle=yaw+(drag?0:Math.sin(sec*.68)*.105) - .5*(1-ease);
     scene.style.setProperty("--pan-x",Math.sin(angle).toFixed(3));
     scene.style.setProperty("--pan-y",String(pitch-.22));
-    tourDraw(canvas,model,angle,pitch,.68+.32*ease);
+    tourDraw(canvas,model,angle,pitch,.68+.32*ease,inline);
   }
-  frame=requestAnimationFrame(draw);
-  return ()=>{cancelAnimationFrame(frame); resize.disconnect();};
+  const visibility = new IntersectionObserver(([entry])=>{
+    cancelAnimationFrame(frame);
+    if (entry.isIntersecting) frame=requestAnimationFrame(draw);
+  });
+  visibility.observe(canvas);
+  return ()=>{cancelAnimationFrame(frame); resize.disconnect(); visibility.disconnect();};
 }
 
 $("home").addEventListener("click", e=>{

@@ -138,8 +138,10 @@ def test_home_shortcuts_are_one_row_of_pills_and_the_resume_line_names_both_step
                   '${ic("layers")}<span>${resume ? "Resume · " + esc(last.goal) : "Explore projects"}</span>'):
         assert label in page, label
     assert "Up next ·" not in page, "it read like the name of a lesson"
-    assert "<span>After ${stepNames(tid)[savedCount(lp(tid).step, 3)]}: ${nextStep}</span>" in page
-    assert "<button class=\"linkbtn\" data-browse-lessons>Browse lessons ${ic(\"arrowr\")}</button>" in page, "Browse lessons stays reachable when resuming"
+    # Home is built from nodes (tests/test_page_safety.py), so the line is a text node made from the step names
+    assert 'if (names[step + 1]) nav.append(uiNode("span", "", `After ${names[step]}: ${names[step + 1]}`));' in page
+    assert 'const browse = uiNode("button", "linkbtn", "Browse lessons ", uiIcon("arrowr"));' in page and 'browse.dataset.browseLessons = "";' in page, \
+        "Browse lessons stays reachable when resuming"
 
 
 def test_a_saved_sentence_shows_two_lines_and_says_its_review_count_in_words():

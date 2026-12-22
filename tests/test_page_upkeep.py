@@ -32,7 +32,7 @@ LITERAL_COLOURS_ALLOWED = {
     "0,0,0": (3, "plain black shadows under the study tray and the review card (page/pocket.css): a shadow, not a colour with a meaning"),
     "255,255,255": (2, "a faint white edge on the machine's function box in Dusk, and the review field's unlit progress dots, "
                        "which sit on the always-dark veil in every look"),
-    "179,234,255": (3, "the pale tip of the ember on the current mini sticker in Dusk (@keyframes dd-ember): between two tokens, equal to neither"),
+    "179,234,255": (3, "the pale tip of the ember on the current practice dot in Dusk (@keyframes dd-ember): between two tokens, equal to neither"),
     "125,160,255": (1, "the upper flare of the machine's function box while a row passes through, in Dusk: equal to no token"),
     "19,18,28": (1, "the machine's function box in Dusk: the pop surface's colour, a little more solid than --pop-bg, and a mix can only make it less so"),
     "91,140,255": (2, "the review field's glow (.focus::before, page/pocket.css). The field is dark in every look and has no "
@@ -73,8 +73,6 @@ def test_glows_that_copied_a_token_now_read_it():
         assert want in key, want
     assert "color-mix(in srgb, var(--fx-glow) 55%, transparent)" in rule(':root[data-theme="dusk"] .stk.now:not(.next) .stg')
     assert "color-mix(in srgb, var(--accent) 35%, transparent)" in rule(':root[data-theme="light"] .stk.now:not(.next) .stg')
-    # the mini sticker also sits in the Platform track's book, where --accent is teal: --fx-glow keeps it blue there
-    assert "color-mix(in srgb, var(--fx-glow) 55%, transparent)" in rule(':root[data-theme="light"] .ministk svg.now')
     assert "color-mix(in srgb, var(--hint) 30%, transparent)" in rule(':root[data-theme="dusk"] .callout.ahead')
     assert "color-mix(in srgb, var(--track) 75%, transparent)" in rule(':root[data-theme="dusk"] .sl-view::before')
     aura = page[page.index("@keyframes pk-aura {"):page.index("/* the focus field")]
@@ -103,11 +101,9 @@ def test_a_box_changes_only_the_tokens_we_know_about():
         # less see-through when the device asks for it: the whole Dusk look, not one box
         ':root[data-theme="dusk"]': {"--pop-bg", "--pop-blur", "--aside-blur", "--aside-bg"},
     }, found
-    # the glows that were turned from numbers into a token inside the track's book must not read a token it changes
-    page = page_source()
-    for start in (':root[data-theme="light"] .ministk svg.now', ':root[data-theme="dusk"] .ministk svg.now'):
-        line = next(l for l in page.splitlines() if l.startswith(start))
-        assert not re.search(r"var\(--(accent|accent-ink|accent-soft|line)\)", line), line
+    # the mini stickers, whose glow was the one drawn inside the track's book, left the map with the folded
+    # topics' rows of small shapes: no rule for them may stay behind
+    assert ".ministk" not in page_source()
 
 
 # ---------- the two copies of the Dark look ----------

@@ -239,9 +239,15 @@ const SHOTS = [
   ["switch-path-phone-light", PHONE, "light", `progress.focus = "both"; goHome(); document.querySelector("[data-change-path]").click();`],
   ["first-lesson-phone-dusk", PHONE, "dusk", `progress.focus = "both"; goHome();`],
   // The resume fixture has a tutor regardless of the local model service.
-  ["resume-phone-dusk", PHONE, "dusk", `aiOff = false; progress.focus = "ai"; progress.current = "use_case_score"; lp(progress.current).step = 1; goHome();`],
+  ["resume-phone-dusk", PHONE, "dusk", `aiOff = false; progress.focus = "ai"; progress.current = "use_case_score";
+    const lesson = LESSONS[progress.current], original = lesson.title;
+    lesson.title = '<em>Sample & "text"</em>'; lp(progress.current).step = 1; goHome();
+    const title = document.querySelector("#home .next h2");
+    if (title.childElementCount || title.textContent !== lesson.title || document.querySelector("#home .next [data-open]").dataset.open !== progress.current)
+      throw Error("Resume must display the literal title and open the saved lesson");
+    lesson.title = original; goHome();`],
   ["resume-desktop-light", DESKTOP, "light", `aiOff = false; progress.focus = "ai"; progress.current = "use_case_score"; lp(progress.current).step = 1; goHome();`],
-  ["phase-room-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome(); at(".map-head");`],
+  ["phase-room-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("ai"); at(".map-head");`],
   ["track-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("platform"); at(".map-head");`],
   ["track-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome("platform");`],
   // Sample the same instant of the opening animation, then test the live controls.
@@ -304,10 +310,10 @@ const SHOTS = [
   ["tour-phone-light", PHONE, "light", `goHome("platform"); document.querySelector("[data-tour]").click();`],
   ["platform-desktop-dusk", DESKTOP, "dusk", `progress.focus = "platform"; goHome();`],
   ["evaluate-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="3"]').click();`],
-  ["design-phone-light", PHONE, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="1"]').click(); at(".map-head");`],
+  ["design-phone-light", PHONE, "light", `progress.focus = "ai"; goHome("ai"); document.querySelector('[data-phase="1"]').click(); at(".map-head");`],
   ["build-map-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="2"]').click();`],
   ["ship-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="4"]').click();`],
-  ["monitor-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="5"]').click(); at(".map-head");`],
+  ["monitor-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("ai"); document.querySelector('[data-phase="5"]').click(); at(".map-head");`],
   ["lesson-learn-phone-dusk", PHONE, "dusk", `openLesson("use_case_score", 0);`],
   ["lesson-learn-desktop-light", DESKTOP, "light", `openLesson("use_case_score", 0);`],
   ["lesson-platform-desktop-dusk", DESKTOP, "dusk", `openLesson("field_status", 0);`],
@@ -328,7 +334,15 @@ const SHOTS = [
      [...document.querySelectorAll(".clzchip")].find(b => b.textContent === "it uses").click();
      document.querySelector("[data-clz-help]").click(); at(".cloze");`],
   ["explain-done-phone-light", PHONE, "light", `lp("runs_after").filled = 2; openLesson("runs_after", 3); at(".cloze");`],
-  ["done-screen-phone-dusk", PHONE, "dusk", `progress.solved.field_status = true; lp("field_status").filled = 3;
+  ["done-screen-phone-dusk", PHONE, "dusk", `
+     const answer = '<em>My answer & "notes"</em>', lesson = lp("field_status"), previous = lesson.said;
+     lesson.said = answer;
+     showDone("field_status", null, false);
+     const quote = document.querySelector("#done .keyidea p");
+     if (quote.childElementCount || quote.textContent !== answer || document.querySelector("#done [data-build]")?.dataset.build !== "field_status")
+       throw Error("Completion must show a literal reflection and offer the skipped exercise");
+     lesson.said = previous;
+     progress.solved.field_status = true; lp("field_status").filled = 3;
      lp("field_status").first = { check: ["sign"], build: ["sign", "knot", "sign"], explain: ["sign", "sign", "curtain"] };
      openLesson("field_status", 3); goNext();`],
   ["sticker-phone-light", PHONE, "light", `progress.solved.field_status = true; lp("field_status").filled = 3;

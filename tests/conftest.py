@@ -124,6 +124,16 @@ def _isolate_env(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
     monkeypatch.setenv("DRILL_RETRIEVAL", "off")
 
 
+@pytest.fixture(scope="session")
+def nested_import() -> bool:
+    """Only a subdirectory import leaves repository-level automation to a parent."""
+    import subprocess
+
+    root = Path(__file__).resolve().parents[1]
+    prefix = subprocess.check_output(["git", "rev-parse", "--show-prefix"], cwd=root).strip()
+    return bool(prefix) and not (root / ".github").exists()
+
+
 # ---------- tests that need node ----------
 # About twenty tests run the page's own script in node and skip when node is missing. A skip is easy to
 # miss: `pytest -q` shows it as one "s". So a missing node is a failure where nobody is watching (CI

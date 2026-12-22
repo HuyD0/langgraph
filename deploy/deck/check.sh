@@ -19,7 +19,8 @@ finish() { docker rm -f "$name" >/dev/null 2>&1 || true; rm -rf "$tmp"; }
 trap finish EXIT
 trap 'exit 130' INT TERM HUP   # Ctrl+C or a cancelled run still cleans up, in every shell
 
-docker build -f deploy/deck/Dockerfile -t "$image" .
+docker build --no-cache -f deploy/deck/Dockerfile -t "$image" .
+[ "$(docker image inspect --format '{{.Config.User}}' "$image")" = "101" ] || fail "unexpected runtime user"
 # Only this computer can reach it (127.0.0.1). It is kept after it stops, so that its own words
 # can be shown if it never starts; "finish" removes it.
 docker run -d --name "$name" -p "127.0.0.1:$port:8080" "$image" >/dev/null
@@ -36,6 +37,7 @@ until curl -fsS -o /dev/null "$url/" 2>/dev/null; do
     sleep 1
 done
 echo "ok: the web server answers at $url/"
+docker exec "$name" wget -q --spider http://127.0.0.1:8080/deck.html || fail "container health probe failed"
 
 # 1. The page it serves is, byte for byte, the page the app serves: deck.html inside its wrapper.
 python3 src/drill/server/wrapper.py src/drill/content/deck.html > "$tmp/want.html"

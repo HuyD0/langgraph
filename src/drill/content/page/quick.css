@@ -28,6 +28,8 @@
   background: var(--painting) center 68% / cover no-repeat;
   filter: brightness(var(--light,1)); transition: filter .65s ease-out;
 }
+.quick-art { position: absolute; inset: 0; background: none; border: 0; padding: 0; }
+#quickPractice .quick-art:focus-visible { outline-offset: -4px; outline-color: var(--sky-rim); }
 .quick-view[data-city="2"]::before { background-size: max(100%, 600px) auto; background-position: 50% 99%; }
 .quick-view[data-city="t"]::before { background-position: center; }
 .quick-view::after {

@@ -96,18 +96,19 @@ related lessons. Keep only one question visible. The city illustration and stati
 lesson, its four steps and the time to allow. One button starts the lesson. On later visits the
 button names the saved step. Selecting the path above the title opens the same three choices,
 with a check on the current one. The skyline changes to dawn when the day's lesson is finished.
-When resuming a lesson, a line under the card names the step after the saved one ("After Check:
-Practice") and **Browse lessons** opens the map. Below it, Quick practice, On the job and Explore
-projects sit in one row of equal pills. The map sits beside the lesson on
-desktop. Switching the map leaves the daily choice alone. A preview appears before path selection. Where available,
+On phones, **Map** replaces the daily card with the lesson map. **Home** returns to the daily card.
+On desktop they sit side by side. During a saved lesson, a line under the card names the step after
+the saved one ("After Check: Practice") and **Browse lessons** opens the map. Below it, Quick
+practice, On the job and Explore projects sit in one row of equal pills.
+Switching maps leaves the daily choice alone. A preview appears before path selection. Where available,
 the Platform deck stays in the desktop header or on a card beneath the lesson on mobile.
 
 **What draws it.** `renderHome()` in `home: the learning path` calls `todayLesson()` and
 `lessonSteps()`. The greeting is `.hello`, the card is `.next` and `railHtml(null, viewing, preview)`
 draws the phase tabs. The artwork uses the same `--sky*` tokens in both looks.
 
-**Change it safely.** Keep one primary button. New home sections go between `${upnext}` and
-"Practice sets" in `renderHome()`. Text comes from the content (`D.lifecycle`), not the page.
+**Change it safely.** Keep one primary button. Put daily actions in `.daily` and lesson browsing
+in `.atlas` inside `renderHome()`. Phase text comes from `D.lifecycle`.
 
 ## A phase room
 
@@ -143,9 +144,9 @@ three seconds end with the banner still on screen (`horizonFinaleEnd`): if Home 
 and if you leave before the end it plays on your next visit. Changing phase reshapes the hills; tapping the banner strikes the
 spirit. The current phase's landmark is lit in blue. Then its emblem in the title card, what
 you come out with, then one scene per module. A small play button on the banner's top right, ringed in blue energy until watched, opens the phase's film (`the-watch-<phase>.html`). The scene with the next lesson is open; the
-others fold to a row of small shapes.
+others fold to a topic title and one completion count.
 
-**What draws it.** `phasePage()` (scenes, `sticker()`, `minis()`), `.book.room`, `.paperN` (each
+**What draws it.** `phasePage()` (scenes and `sticker()`), `.book.room`, `.paperN` (each
 phase has its own paper), `emblem()` for the chapter icon and `cityPanel()` for the painting.
 `page/city.css` positions each crop and the lights. The alternate view is `horizonHtml()` /
 `horizonDraw()` in `page/horizon.js`, styles in `page/horizon.css`.
@@ -163,7 +164,10 @@ The six-phase count is tested. The banner is decorative: keep it `aria-hidden`, 
 | ![Sapporo](tour-desktop-dusk.webp) | ![Nara](tour-phone-dusk.webp) |
 | ![Kyoto](tour-desktop-light.webp) | ![Akihabara](tour-phone-light.webp) |
 
-Choose **3D tour** on any banner. Drag the miniature or use its two rotation buttons.
+Turn the landmark on the left of the lesson map by dragging it. Swipe the painting
+on the right to change phase. Tap the landmark or the Quick practice artwork to explore
+the cities. When resuming a lesson, choose **Browse lessons** to reach the landmark.
+Inside the tour, drag the miniature or use its two rotation buttons.
 The spirit emblems and arrow keys change cities. **View lessons** shows the selected
 part of the map. In Akihabara, **Platform basics** opens the introductory story.
 **Back to map** returns to that stop, even before the server confirms deck availability.
@@ -219,6 +223,8 @@ choose **Check the file**. The glossary, step list and help are under **Tools**.
 The engine hall also appears in the [chapter review](#chapter-review).
 `deck/src/engine/40-journey.js` selects the art on each working step.
 Check each location, the editor, the live cost and the return from Look around.
+On the pull request step, **Next** and its arrow stay side by side as the
+scene finishes. On phones under 360px, Previous uses just the back arrow.
 The questions and controls remain ordinary HTML.
 
 ### Platform basics
@@ -262,16 +268,18 @@ owns the simulation. See the [training review](../PLATFORM_TRAINING_REVIEW.md).
 |---|---|
 | ![The Platform track on a phone](track-phone-dusk.webp) | ![The Platform track on a desktop](track-desktop-light.webp) |
 
-**What the learner sees.** The Platform tab opens an underground server room in Akihabara with blueprint
-paper, octagon stickers numbered P1.1, and faded "Soon" stickers for lessons not written yet.
-It never moves the path's next lesson.
+**What the learner sees.** The Platform tab opens an underground server room in Akihabara.
+Use **Platform basics** for a short introduction or **Follow a change** to enter the platform deck.
+The map groups the lessons into four stages. Choose a stage for its topics, or **All topics**
+for the complete index. Expand a topic to see lesson titles and octagons numbered P1.1 and
+onward. Only upcoming lessons say “Soon”. Browsing keeps the daily path and progress intact.
 
 **The interactive drawing.** The sparkle button reveals the scene in teal with a stack of workspaces, a pipeline, and an octagon ward
 (the track's shape) that closes a little more with every lesson until the spirit is sealed and
 broken. The track has its own spirit, the drift stack: three crooked boxes like workspaces that no
 longer match their config, with loose cables for arms (`hzDriftStack()`). `hzTrackScene()` in `page/horizon.js`; the teal comes from `--hz-ink: var(--track)`.
 
-**What draws it.** `trackPage()`, `TRACKS`, `trackOf`, `.book.room.track`, `.paper6`, `.stk.soon`;
+**What draws it.** `trackPage()`, `trackOverview()`, `trackTopics()`, `TRACKS`, `trackOf`, `.book.room.track`, `.paper6`, `.stk.soon`;
 teal comes from the `--track*` tokens.
 
 **Change it safely.** Add modules to the track in `TRACKS` (`modules/__init__.py`). Placeholders are

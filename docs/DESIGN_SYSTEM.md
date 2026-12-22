@@ -22,8 +22,8 @@ without the captions. The spirits are fictional. Give each one a single clear fo
 | Platform | Akihabara, underground server room | Cable spirit | Octagon | [Map](screens/track-phone-dusk.webp) and [tour](screens/deck-desktop-dusk.webp) |
 
 - [Desktop](screens/home-desktop-dusk.webp) puts the daily action first and the map beside it.
-  [Mobile](screens/home-phone-light.webp) uses a taller scene, Map and Home shortcuts, side
-  swipes on the painting and normal vertical scrolling. Every gesture has a button alternative.
+  [Mobile](screens/home-phone-light.webp) keeps Home and Map one tap apart. Show one at a time.
+  Keep the next Platform lesson and four stages in view at 375 × 812. Every gesture has a button alternative.
 - Keep recognizable artwork at decision points and milestones. Use one small expression for
   [feedback](screens/lesson-check-phone-dusk.webp). Give the [lesson heading](screens/lesson-platform-phone-light.webp)
   a quiet view of the same district. Keep it beside the title, clear of the text.
@@ -57,12 +57,17 @@ without the captions. The spirits are fictional. Give each one a single clear fo
 - The path choices use the violet eye, stacked servers and paired flames. Use crisp vector
   pictograms for small lesson icons. Solid double outlines mean available. Reserve a broken
   outline for Soon. A check marks completion. Keep Next in words as well as a glow. Use a
-  fine line with one diamond between neighbors in a row.
+  fine line with one diamond between neighbors in a desktop row. On phones put
+  the lesson icon, full title and number on one tappable row. A closed topic shows
+  one count. Leave out the row of empty shapes.
 - Keep the sky, lights and paper charms on separate planes. Move the foreground farther than
   the panorama. Keep the light on the spirit, and keep controls, portraits and text stationary.
   No camera or motion sensor permission is needed.
 - The [3D city tour](screens/tour-phone-dusk.webp) gives each city a distinct landmark.
-  Keep the rotating geometry clear of the painted spirit. The small map shows the location.
+  Keep the rotating geometry clear of the painted spirit. Drag the landmark on
+  the left to turn it. Leave the painting on the right available for phase swipes.
+  Tap the landmark or Quick practice artwork to explore, with a city-specific accessible name.
+  From a saved lesson, **Browse lessons** returns to the map.
   In Akihabara use the same **Platform basics** label and teal treatment on the map and
   the tour. Keep this optional story separate from the learner's daily path.
 - Start with a team's problem. Show where the learner is, whose turn it is and what
@@ -116,7 +121,7 @@ artifact gets updated.
 2. **Colour means one thing.** `pass` only means passed or done, `fail` only failed or wrong,
    `hint` only a hint or a warning, `accent` the one thing to do next. `--path` (violet) marks
    the route through the phases; `--track` (teal) marks only the Platform track; `--mark` (a pale
-   light) is only the trust mark. Effects use only the `--fx-*` colours. The glow on "the one you're on" (the current sticker and mini sticker, the machine's function box, the study tray) reads three of them too, `--fx-core`, `--fx-glow` and `--fx-mix`: it is the same energy, standing still.
+   light) is only the trust mark. Effects use only the `--fx-*` colours. The glow on "the one you're on" (the current sticker, the machine's function box, the study tray) reads three of them too, `--fx-core`, `--fx-glow` and `--fx-mix`: it is the same energy, standing still.
 3. **One primary button per screen**, for the next step.
 4. **Thumb first.** Controls are at least 44px tall on touch; check every change at phone width.
    A control that is smaller with a mouse is added to the one touch rule at the end of the page's styles
@@ -160,7 +165,7 @@ Inside a lesson, a 3px line on the lower edge of the top bar shows how much of t
 | Type | `head`, `moment`, `display`, `body`, `mono` | Headings (Kaisei Tokumin); the one brush line for a moment, "Lesson done." (Yuji Boku); the brand name and big numbers (Bricolage Grotesque); reading; anything the computer said |
 | Ground | `ground-tone` | The screentone under the page in Dusk: fine diagonal hatching, crossed at the top like the darkest shading on a manga page, thinning to single lines and then nothing down the screen. Off in Light and Dark |
 | Motion | `dur-tap`, `dur-step`, `dur-moment`, `dur-big`, `dur-slide`, `ease-out`, `ease-in`, `ease-pop` | How long things move, and how |
-| Effects | `fx-core`, `fx-glow`, `fx-veil`, `fx-red`, `fx-mix`, `fx-cyan` | The motion effects and the banner's energy. `fx-core`, `fx-glow` and `fx-mix` also colour the glow on "the one you're on": the current sticker (Dusk), the current mini sticker (Dusk and Light), the machine's function box (Dusk) and the study tray's edge and aura (Dusk), so retuning one of the three moves those glows too. `fx-cyan` is the hero's own energy (his rings, galaxies and eyes), nothing else |
+| Effects | `fx-core`, `fx-glow`, `fx-veil`, `fx-red`, `fx-mix`, `fx-cyan` | The motion effects and the banner's energy. `fx-core`, `fx-glow` and `fx-mix` also colour the glow on "the one you're on": the current sticker (Dusk), the machine's function box (Dusk) and the study tray's edge and aura (Dusk), so retuning one of the three moves those glows too. `fx-cyan` is the hero's own energy (his rings, galaxies and eyes), nothing else |
 | Layout | `col`, `workspace` | The reading column (760px), and the wider column Home and the code editor use on a desktop screen (1192px) |
 
 ## The components
@@ -187,7 +192,7 @@ them before making a new one; a new one gets a row here.
 | Painted scene | `.panorama`, `.emblem`, `.wisps` in `page/city.css` and `page.html` | Home and earned stickers | Use supernatural urban Japanese anime art. Each city has a distinct silhouette, palette and spirit. Match the emblem to the scene. Put the city beside the phase number. Keep all learning and progress information in live text. |
 | Interactive drawing | `.horizon` in `page/horizon.css` | Sparkle button on each map | Keep the line drawing and its progress effects available. Finishing a phase plays its finale before dawn. |
 | Track room | `.book.room.track`, `.paper6`, `.lb-shape.track` | Home, track lessons | Teal `--track*`; inside it teal stands in for `accent` |
-| Sticker | `.stk` (`.done`, `.now`, `.next`, `.ahead`, `.soon`), `.stickers`, `.ministk` | Home, done screen | Shape from `phShape`. Let the full title wrap under each sticker. `soon` is a faded, unopenable placeholder |
+| Sticker | `.stk` (`.done`, `.now`, `.next`, `.ahead`, `.soon`), `.stickers` | Home, done screen | Shape from `phShape`. Let the full title wrap beside the sticker on phones and below it on desktop. `soon` is a faded, unopenable placeholder |
 | Phase badge | `.bdg` (`.now`, `.done`), `badgeSvg()` | Tabs and Search | The glow (`#aura`, `#aura-track`) is only on what's current |
 | Check options | `.opts`, `.opt`, `.verdict` | Check step | The verdict scrolls into view after an answer |
 | Test results | `.result` (`.pass`, `.fail`, `.idle`) | Build step, after Run | `pass-bg` or `fail-bg` behind the count and the first failing case; `idle` before the first run |
@@ -272,7 +277,7 @@ its ink flame on purpose: it is part of the Light look, not something left behin
 drawn so that only opacity moves (the button holds the low flame, a layer over it holds the high
 one and fades in and out), and that is the rule for any loop: change opacity or transform only,
 never a shadow or a filter on every frame. Three older Dusk glows still animate a shadow or a
-filter: the current mini sticker and practice dot (`dd-ember`), the study tray with something due
+filter: the current practice dot (`dd-ember`), the study tray with something due
 (`pk-aura`) and a new sticker callback (`cb-glow`). Their colour or shape changes as they move, so
 a fade between two still pictures would not look the same; they are small, and they wait for a
 look by eye before anyone changes them. Open question for the designer: should Light keep its
