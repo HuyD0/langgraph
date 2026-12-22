@@ -10,6 +10,8 @@ Every test in this project runs offline, with no credentials.
 
 from __future__ import annotations
 
+import os
+import re
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -130,3 +132,41 @@ def nested_import() -> bool:
     root = Path(__file__).resolve().parents[1]
     prefix = subprocess.check_output(["git", "rev-parse", "--show-prefix"], cwd=root).strip()
     return bool(prefix) and not (root / ".github").exists()
+
+
+# ---------- tests that need node ----------
+# About twenty tests run the page's own script in node and skip when node is missing. A skip is easy to
+# miss: `pytest -q` shows it as one "s". So a missing node is a failure where nobody is watching (CI
+# sets CI=true), and a plain line at the end of the run everywhere else.
+_NODE_SKIP = re.compile(r"\bnode\b", re.I)
+_node_skips: list[str] = []
+
+
+def node_is_required() -> bool:
+    return os.environ.get("CI", "").lower() == "true"
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    if not report.skipped or hasattr(report, "wasxfail"):
+        return
+    reason = report.longrepr[2] if isinstance(report.longrepr, tuple) else str(report.longrepr)
+    if not _NODE_SKIP.search(reason):
+        return
+    if node_is_required():
+        report.outcome = "failed"
+        report.longrepr = (f"{item.nodeid} needs node and was about to be skipped ({reason.removeprefix('Skipped: ')}). "
+                           "CI=true, so a skipped page test is a failure: install Node 18 or newer on this runner.")
+    else:
+        _node_skips.append(item.nodeid)
+
+
+def pytest_terminal_summary(terminalreporter):
+    if _node_skips:
+        terminalreporter.write_sep("=", "node is missing", yellow=True, bold=True)
+        terminalreporter.write_line(
+            f"Tests that run the page's own script were SKIPPED because node is not installed (or is too old): "
+            f"{len(_node_skips)}. The page's logic was not checked. Install Node 18 or newer and run again. "
+            "With CI=true these skips are failures.")

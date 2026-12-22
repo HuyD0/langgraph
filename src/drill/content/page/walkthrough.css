@@ -60,12 +60,12 @@
 .sl-more .sl-steps, .sl-more ul { margin-top: 6px; }
 /* inside the screen: Spacelift's own light look, in every theme (the --tool-* tokens), and the
    workbook's annotation style: a dark numbered circle and a crimson outline on the one part */
-.sl-view { background: var(--tool-bg); color: var(--tool-fg); border: 1px solid var(--tool-line); box-shadow: var(--tool-frame), var(--card-shadow); padding: 0; gap: 0; font: 13.5px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+.sl-view { background: var(--tool-bg); color: var(--tool-fg); border: 1px solid var(--tool-line); box-shadow: var(--tool-frame), var(--card-shadow-stack); padding: 0; gap: 0; font: 13.5px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
 /* the frame burns in Dusk: the teal flame (the aura filter, tinted for the platform track) licks
    around the window, behind its content. Motion is for everyone (the owner's choice, 2026-10-15). */
 .sl-view { position: relative; isolation: isolate; overflow: visible; }
 .sl-chrome { overflow: hidden; }
-:root[data-theme="dusk"] .sl-view::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; border: 2px solid rgba(52, 216, 196, .75); filter: url(#aura-track); pointer-events: none; }
+:root[data-theme="dusk"] .sl-view::before { content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; border: 2px solid color-mix(in srgb, var(--track) 75%, transparent); filter: url(#aura-track); pointer-events: none; }
 
 .sl-chrome { display: flex; align-items: center; gap: 6px; padding: 7px 10px; background: var(--tool-sunk); border-bottom: 1px solid var(--tool-line); border-radius: 12px 12px 0 0; }
 .sl-chrome i { width: 9px; height: 9px; border-radius: 50%; background: var(--tool-line); }

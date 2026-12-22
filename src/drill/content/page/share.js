@@ -61,6 +61,7 @@ function resultHtml(r) {
     <div class="resbadges" aria-hidden="true">${r.gate ? `<span class="resgate" title="Module finished">${ic("gate")}</span>` : ""}${r.spark ? markTile("spark") : ""}</div>
     <span class="eyebrow">Your result · Day ${esc(r.day)}</span>
     <strong class="resscore">${esc(resultScore(r))}</strong>
+    ${resultPills(r)}
     ${r.streak > 1 ? `<p class="resweek">${esc(r.streak)}-day streak</p>` : ""}
     <details class="quiet">
       <summary>See each step and share</summary>
@@ -189,7 +190,8 @@ function sharePicture(btn, id = cur.id) {
 }
 async function savePicture(btn) {
   const r = resultOf(cur.id); if (!r || !RES.blob) return;
-  const downloads = window.claude ? await claude.use("downloads") : null;
+  // Asking for the save capability can fail (not granted, or a hiccup): then say so, like any other place without it.
+  const downloads = window.claude ? await claude.use("downloads").catch(() => null) : null;
   if (!downloads) { btn.hidden = true; toast("Saving isn't available here. Press and hold the picture instead."); return; }
   try { await downloads.save({ filename: `daily-drill-${r.no}.png`, data: RES.blob }); toast("Picture saved."); }
   catch (e) { if (!e || e.code !== "declined") { if (e && e.code === "rate_limited") toast("One moment, then try again."); else { btn.hidden = true; toast("Saving isn't available here. Press and hold the picture instead."); } } }
@@ -208,6 +210,12 @@ function whenFinished(r) {
   if (!r.date) return `Day ${r.day}`;
   const d = new Date(r.date + "T12:00:00"), y = new Date(); y.setDate(y.getDate() - 1);
   return r.date === today() ? "Today" : r.date === dayKey(y) ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+}
+// The score once more as a row of pills, one for each question or gap in step order: green for the ones done on
+// your own. The words above say the same thing, so a screen reader skips the row.
+function resultPills(r) {
+  const marks = r.rows.flatMap(([, m]) => Array.isArray(m) ? m : []);
+  return marks.length ? `<span class="respills" aria-hidden="true">${marks.map((m, k) => `<i${m === "sign" ? ' class="own"' : ""} style="--k:${k}"></i>`).join("")}</span>` : "";
 }
 function resultScore(r) {  // "9 of 10 on your own", counting only the steps that have marks
   const marks = r.rows.flatMap(([, m]) => Array.isArray(m) ? m : []);

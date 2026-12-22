@@ -375,6 +375,11 @@ body.ask-on .askbtn { display: inline-flex; }
  },
  {
   "file": "src/drill/content/tokens.css",
+  "find": "--card-bg: var(--surface); --card-line: var(--line); --card-shadow: 0 1px 2px rgba(23, 32, 43, .06), 0 6px 18px rgba(23, 32, 43, .07);",
+  "lesson": "ds-build"
+ },
+ {
+  "file": "src/drill/content/tokens.css",
   "find": "--aside-bg: var(--sunk); --aside-line: transparent;",
   "lesson": "ds-build"
  },
@@ -1044,7 +1049,7 @@ hint only a hint or a warning, accent the one thing to do next.
 /* tokens.css: surfaces say what a box IS */
   card = something you read; aside = a note beside it (key idea, tips, what an
   AI said); glow-current = the one thing you're on; glow-look = "look here" in hint colours.
-  --card-bg: var(--surface); --card-line: var(--line); --card-shadow: none;
+  --card-bg: var(--surface); --card-line: var(--line); --card-shadow: 0 1px 2px rgba(23, 32, 43, .06), 0 6px 18px rgba(23, 32, 43, .07);
   --aside-bg: var(--sunk); --aside-line: transparent; --aside-shadow: none; --aside-blur: none;
 
 /* the Dusk look makes the same names glass */
@@ -1450,7 +1455,7 @@ const L = [
 { id: "ds-build", part: 5, title: "Building with it: pick the surface, then reuse",
   idea: [
     "When you need something new, **look for an existing component first**. The components table in `docs/DESIGN_SYSTEM.md` lists them. Most \"new\" things are an existing piece with different words.",
-    "If you really need a new one, start by asking **what kind of box it is**. Daily Drill has surface tokens for that: a **card** is something you read, an **aside** is a note beside it (a key idea, a tip, what an AI said), a **pop** floats over the page. Light fills them plainly; Dusk makes them glass. Use the surface's tokens and your component gets every look for free, with no Dusk rule of its own.",
+    "If you really need a new one, start by asking **what kind of box it is**. Daily Drill has surface tokens for that: a **card** is something you read, an **aside** is a note beside it (a key idea, a tip, what an AI said), a **pop** floats over the page. Light gives a card a hairline edge and a soft shadow; Dusk makes them glass. Use the surface's tokens and your component gets every look for free, with no Dusk rule of its own.",
     "Then size and space it from the system's steps (gaps of 4 to 24px; corners of 4, 8, 10, 12, 14 or a pill), give it every state it needs (hover, keyboard focus, disabled), and add a row to the components table so the next person finds it.",
   ],
   key: "Reuse first; if new, pick its surface, use the steps, cover every state, write it down.",

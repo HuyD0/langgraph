@@ -1,7 +1,8 @@
 // ---------- notebook ----------
-let nbTab = "gloss";
+let nbTab = "gloss", nbDrawn = false;
 function openNotebook(tab) {
   const opening = $("drawer").hidden;
+  if (!nbDrawn) { nbDrawn = true; renderGrowth(); renderGlossary(); }  // drawn on first opening, not while the page opens
   if (tab) nbTab = tab;
   if (!$("nb-" + nbTab)) nbTab = "gloss";  // the study list lives in the pocket now
   for (const t of document.querySelectorAll("[data-nb]")) {  // one tab in the Tab order; the arrows reach the others

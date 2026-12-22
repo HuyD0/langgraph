@@ -45,14 +45,21 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .week i.on { background: var(--pass); }
 .week i.now { background: none; box-shadow: inset 0 0 0 2px var(--accent); }
 .week i.later { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+/* inside a lesson, a 3px line under the top bar shows how much of its four steps is behind you, in the route's own colour:
+   violet for the AI path, teal for the Platform track. It sits on the bar's lower edge, so the week dots stay as they are */
+.lessonline { position: absolute; left: 0; right: 0; top: 100%; height: 3px; overflow: hidden; pointer-events: none; background: color-mix(in srgb, var(--path) 16%, transparent); }
+.lessonline b { display: block; height: 100%; background: var(--path); transform-origin: 0 50%; transform: scaleX(var(--at, 0)); transition: transform var(--dur-step) var(--ease-out); }
+.lessonline.track { background: color-mix(in srgb, var(--track) 16%, transparent); }
+.lessonline.track b { background: var(--track); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 8px 14px; border-radius: 10px; cursor: pointer; font-weight: 500; text-decoration: none; }
 .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .btn.quiet { border-color: transparent; background: none; color: var(--muted); }
 .btn[disabled] { opacity: .5; cursor: default; }
-.btn:focus-visible, .brand:focus-visible, .row:focus-visible, .opt:focus-visible, .stepbtn:focus-visible, summary:focus-visible, .mini:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* the focus ring: one rule for everything in this file that takes keyboard focus (a part file keeps its own) */
+.btn:focus-visible, .brand:focus-visible, .row:focus-visible, .opt:focus-visible, .stepbtn:focus-visible, summary:focus-visible, .mini:focus-visible,
+.chipbtn:focus-visible, .fcard:focus-visible, .filmplay:focus-visible, .filmposter:focus-visible, .rail .ph:focus-visible,
+.stk:focus-visible, .gwthumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.count { font: 600 12px var(--mono); background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 0 7px; }
-.count:empty { display: none; }
 @media (hover: hover) { .btn:hover { border-color: var(--muted); } .btn.primary:hover { filter: brightness(1.06); } .row:hover { background: var(--sunk); } .opt:hover { border-color: var(--muted); } }
 @media (pointer: coarse) { .btn { min-height: 44px; } .btn:active, .row:active, .opt:active { filter: brightness(0.95); } }
 /* phones: the full top bar needs about 550px, so below that the Notebook button keeps only its icon */
@@ -69,7 +76,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .hello.dawn, .donehead { --rim: var(--sky-dawn); }
 .hello {
   position: relative; isolation: isolate; overflow: hidden; border-radius: 14px;
-  background: var(--sky); color: var(--sky-title); box-shadow: var(--card-shadow), 0 0 26px color-mix(in srgb, var(--rim) 9%, transparent);
+  background: var(--sky); color: var(--sky-title); box-shadow: var(--card-shadow-stack), 0 0 26px color-mix(in srgb, var(--rim) 9%, transparent);
   display: grid; align-content: center; gap: 12px; min-height: clamp(200px, 33vw, 248px);
   padding: 24px 54% 24px 28px;
 }
@@ -112,41 +119,15 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .eyebrow { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
 .next h2 { font: 800 22px/1.2 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.02em; }
 .next .btn { justify-self: start; }
-.module { display: grid; gap: 8px; scroll-margin-top: calc(var(--toph, 61px) + 12px); }
-.module > p { margin: -4px 0 4px; color: var(--muted); font-size: 15px; }
-.rows { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 14px; cursor: pointer; min-height: 56px; }
 .row:first-child { border-top: 0; }
-.row .t { font-weight: 600; }
-.row .s { display: block; font-size: 13px; color: var(--muted); }
-.row .chev { color: var(--muted); }
-.mark { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font: 700 12px var(--body); }
-.mark.part { border-color: var(--accent); background: linear-gradient(90deg, var(--accent) 50%, transparent 50%); }
-.mark.done { border-color: var(--pass); background: var(--pass); color: var(--surface); }
 .chipbtn { font: 500 13px var(--body); background: var(--sunk); border: 0; border-radius: 999px; padding: 4px 10px; min-height: 30px; cursor: pointer; color: var(--fg); }
-.chipbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.tile { width: 40px; height: 40px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex: none; }
-.tile .ic { width: 22px; height: 22px; }
+/* The progress rings this once drew are gone, but the rule still sizes the trust mark's ring (page/trust.css) and
+   sits under the spark and room effects' rings, so it stays until those carry their own size. */
 .ring { width: 30px; height: 30px; transform: rotate(-90deg); flex: none; }
-.ring circle { fill: none; stroke: var(--line); stroke-width: 3; }
-.ring .on { stroke: var(--pass); stroke-linecap: round; }
-.next .top-row { display: flex; gap: 12px; align-items: center; }
 .next .meta { display: flex; align-items: center; gap: 6px; }
 .next .meta .ic { width: 16px; height: 16px; }
-.modhead:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.modhead { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; text-align: left; min-height: 66px; }
-.modhead[aria-expanded="true"] { border-radius: 12px 12px 0 0; }
-.modhead .mt { flex: 1 1 auto; min-width: 0; display: grid; }
-.modhead .mt b { font-weight: 600; }
-.modhead .mt span { font-size: 13px; color: var(--muted); }
-.modhead .chev { color: var(--muted); transition: transform .15s; }
-.modhead[aria-expanded="true"] .chev { transform: rotate(180deg); }
-.modbody { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 12px 12px; background: var(--surface); overflow: hidden; }
-.modbody .blurb { margin: 0; padding: 10px 14px 8px; color: var(--muted); font-size: 14px; }
-.modbody .rows { border: 0; border-radius: 0; border-top: 1px solid var(--line); }
-.row .s { display: flex; align-items: center; gap: 5px; }
-.row .s .ic { width: 14px; height: 14px; }
 .eyebrow .ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; }
 .stepbtn span { display: flex; align-items: center; gap: 6px; }
 .stepbtn .ic { width: 18px; height: 18px; }
@@ -167,6 +148,11 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   .donehead::before { height: clamp(128px, 38vw, 180px); background-position: 72% center; mask-image: linear-gradient(var(--sky) 65%, transparent); }
   .donehead h1 { font-size: clamp(24px, 7.2vw, 34px); max-width: 58%; min-height: clamp(44px, 14vw, 84px); }
 }
+/* The head is the done screen's hero: the dawn painting, the tick and the line. It keeps its height on a
+   phone, and the tick leaves room for the ring that draws round it (motion: "fx", effect 14). */
+.donehead { border-radius: 20px; }
+.donecheck { position: relative; margin: 6px; }
+@media (max-width: 560px) { .donehead { min-height: 180px; } }
 .recap { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .recap li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
 .recap li > .ic { margin-top: 3px; color: var(--pass); }
@@ -178,7 +164,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 /* Explain: say it yourself first, then compare */
 .sayback label { display: grid; gap: 2px; }
 .sayback textarea { width: 100%; min-height: 84px; resize: vertical; font: 17px/1.5 var(--body); background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-.sayback textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.sayback textarea:focus, .mfield input:focus, .mtext:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .saynote { font-size: 14px; color: var(--muted); }
 .saynote:empty { display: none; }
 /* editor: keyword colour, blanks and line numbers, drawn under a see-through textarea */
@@ -259,7 +245,6 @@ table.dt tr.empty td { color: var(--muted); font: 13px var(--body); white-space:
 .fcard b { font: 800 18px/1.25 var(--display); } .fcard span { color: var(--muted); font-size: 14px; line-height: 1.4; }
 .fcard::before { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--route) 45%, transparent)); }
 .fcard:active, .fcard:focus-visible { box-shadow: var(--glow-current); }
-.fcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 560px) {
   .hello + .next { padding: 16px; }
   .focuspick h2 { font-size: 20px; }
@@ -312,16 +297,28 @@ details.more > summary .label { color: var(--fg); font-weight: 600; font-size: 1
 .stepbtn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pane { display: grid; gap: 16px; min-width: 0; }
 .pane > * { min-width: 0; }
-.prose p { margin: 0 0 12px; max-width: 65ch; }
+/* Learn is the long read: a line of about 62 characters, generous line spacing, 18px between paragraphs (each
+   paragraph is its own .prose, so 2px here on top of the pane's 16px gap), and one size up where there is room.
+   The rules name the paragraph itself, so a small card that opens inside one keeps its own type */
+.prose p { margin: 0 0 18px; max-width: 62ch; }
 .prose p:last-child { margin-bottom: 0; }
+.prose + .prose { margin-top: 2px; }
+:is(.prose, .prose > .trusthost) > p, .prose .terms, :is(.pcard, .pcard > .trusthost) > p:not(.pc-after) { line-height: 1.65; }
+:is(.pcard, .pcard > .trusthost) > p:not(.pc-after) { max-width: 62ch; }
+@media (min-width: 700px) { :is(.prose, .prose > .trusthost) > p, .prose .terms, :is(.pcard, .pcard > .trusthost) > p:not(.pc-after) { font-size: 17px; } }
+/* a key term is bold with a faint line under it in the accent, so the eye can find it again in a long paragraph */
+:is(.intro, :is(.prose, .prose > .trusthost) > p, .prose .terms, :is(.pcard, .pcard > .trusthost) > p) b { text-decoration-line: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent); text-underline-offset: 4px; }
 .terms { margin: 0; padding: 0; list-style: none; border-radius: 12px; border: 1px solid var(--card-line); background: var(--card-bg); box-shadow: var(--card-shadow); }
 .terms li { padding: 10px 14px; }
 .terms li + li { border-top: 1px solid var(--line); }
 .terms li > b:first-child { color: var(--fg); }
 .example { display: grid; gap: 6px; }
-pre.code { margin: 0; font: 14px/1.55 var(--mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+pre.code { margin: 0; font: 14px/1.55 var(--mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
 /* long lines wrap rather than run off the edge on a phone; wide tables scroll, with a fade saying there's more */
 pre.code.aligned { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+/* YAML evidence in Practice wraps instead: each line is a block, and what wraps hangs deeper than the line began (colourCode sets --in) */
+pre.code.hang { white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.code.hang .wl { display: block; padding-left: calc(var(--in, 2) * 1ch); text-indent: calc(var(--in, 2) * -1ch); }
 pre.code.aligned.more, .dtwrap.more { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
 /* Terraform, plan output, state JSON and lock errors: the plan's marks, attribute names, and what forces a replacement */
 .syn .pm { font-weight: 700; } .syn .pm.a { color: var(--pass); } .syn .pm.d { color: var(--fail); } .syn .pm.u { color: var(--accent); } .syn .pm.r { color: var(--hint); }
@@ -339,6 +336,11 @@ pre.code.aligned.more, .dtwrap.more { -webkit-mask-image: linear-gradient(90deg,
 .opt.right { border-color: var(--pass); background: var(--pass-bg); }
 .opt.wrong { border-color: var(--fail); background: var(--fail-bg); }
 .opt[disabled] { cursor: default; }
+/* A picked option is drawn a little heavier than a plain one (the padding gives the half pixel back). The right
+   one glows in its own colour, and once it is found the other options in Check step back. */
+.opt.right, .opt.wrong { border-width: 1.5px; padding: 11.5px; }
+.opt.right { box-shadow: 0 0 20px color-mix(in srgb, var(--pass) 28%, transparent); }  /* alone: a list with --aside-shadow is dropped where that token is none (Light) */
+#paneText > .opts:has(.opt.right) .opt:not(.right) { opacity: .45; }
 .verdict { border-radius: 10px; padding: 12px 14px; }
 .verdict.ok { background: var(--pass-bg); }
 .verdict.no { background: var(--fail-bg); }
@@ -369,9 +371,8 @@ details.more > div { padding: 0 14px 14px; display: grid; gap: 12px; }
 
 /* build */
 .buildbar { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--toph, 61px)); z-index: 10; display: flex; align-items: center; gap: 10px; background: var(--bg); padding-block: 8px; margin-block: -8px; }
-.buildbar .t { font-weight: 600; margin-right: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 textarea#code { width: 100%; min-height: 300px; resize: vertical; font: 15px/1.6 var(--mono); tab-size: 4; background: var(--code-bg); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 14px; outline: none; white-space: pre; overflow-x: auto; }
-textarea#code:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+textarea#code:focus, .sfield:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .keys { display: none; }
 .keys::-webkit-scrollbar { display: none; }
 .keys button { flex: none; font: 600 15px var(--mono); min-width: 44px; height: 44px; padding: 0 10px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; cursor: pointer; }
@@ -401,7 +402,8 @@ details.task .taskbody > * { min-width: 0; }
 .seg button { background: var(--surface); border: 0; padding: 8px 14px; min-height: 40px; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
-.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* the same ring drawn inside the edge, for controls that sit flush in a row */
+.seg button:focus-visible, .shit:focus-visible, .swordhead:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .tools .kbd { font: 12px var(--mono); color: var(--muted); margin-left: auto; }
 @media (pointer: coarse) { .tools .kbd { display: none; } }
@@ -440,6 +442,10 @@ details.task .taskbody > * { min-width: 0; }
 .foot .btn[hidden] { display: none; }
 .foot .grow { flex: 1 1 auto; }
 .foot .primary { min-width: 46%; }
+/* One primary per bar. Back is a plain 44px outline and Skip is quieter still, so neither competes with it. */
+.foot .btn.primary { border-radius: 12px; }
+.foot .btn:not(.primary) { min-height: 44px; background: none; }
+.foot .btn.quiet { font-size: 14px; font-weight: 500; }
 @media (max-width: 560px) {
   .foot .btn.quiet { padding-inline: 8px; }
   .foot .wrap:has(#midBtn:not([hidden])) { gap: 6px; }
@@ -464,7 +470,6 @@ body.no-ai [data-explain] { display: none; }
 .ai pre { margin: 0; font: 13px/1.5 var(--mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre; overflow-x: auto; }
 .ask { display: flex; gap: 6px; }
 .ask input { flex: 1 1 auto; min-width: 0; }
-body.no-ai .ai-only { display: none; }
 /*INCLUDE page/ask.css*/
 .aa ul, .aa ol, .ai ul, .ai ol { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
 .empty { color: var(--muted); margin: 0; }
@@ -474,22 +479,12 @@ body.no-ai .ai-only { display: none; }
 .byhand ol.steps { margin: 6px 0 0; padding-left: 22px; display: grid; gap: 4px; }
 .byhand ol.steps li::marker { font: 600 12px var(--mono); color: var(--muted); }
 @media (pointer: coarse), (max-width: 560px) { textarea#code { white-space: pre-wrap; overflow-wrap: anywhere; } }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sr, .pc-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /*INCLUDE page/gotcha.css*/
 /*INCLUDE page/study-list.css*/
 
-/* quiet pass: fewer boxes, fewer icons, one list for modules */
+/* quiet pass: fewer boxes, fewer icons */
 .hello p { margin: 0; }
-.list { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-.list > .module { gap: 0; }
-.list > .module + .module { border-top: 1px solid var(--line); }
-.modhead, .modhead[aria-expanded="true"] { border: 0; border-radius: 0; background: none; padding: 14px 16px; min-height: 56px; gap: 14px; }
-.modhead > .ic { color: var(--muted); }
-.modhead .n { font: 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-.modhead .n.full { color: var(--pass); }
-.modbody { border: 0; border-radius: 0; background: none; }
-.modbody .rows { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); }
-.modbody .row { padding-left: 16px; min-height: 50px; }
 details.quiet > summary { list-style: none; cursor: pointer; color: var(--accent); font-weight: 600; padding: 4px 0; min-height: 36px; display: flex; align-items: center; }
 details.quiet > summary::-webkit-details-marker { display: none; }
 details.quiet > summary::after { content: "+"; margin-left: 8px; font-family: var(--mono); }
@@ -519,8 +514,13 @@ details.quiet > div { display: grid; gap: 14px; padding-top: 8px; }
   30% { opacity: .9; }
   100% { transform: scaleX(1); opacity: 0; }
 }
+/* The bar of the step you just opened fills from the left as the light runs along it. The clip is wider than
+   the bar, so its marker and its glow are never cut; when it ends the bar is exactly as it was. */
+.stepper.entering .stepbtn[aria-current="step"] i { animation: step-fill var(--dur-step) var(--ease-out); }
+@keyframes step-fill { from { clip-path: inset(-30px 100% -30px -30px); } to { clip-path: inset(-30px); } }
 .next .btn.primary { min-height: 48px; }
-@media (max-width: 560px) { .next .btn { justify-self: stretch; } }
+@media (max-width: 768px) { .next .btn { justify-self: stretch; } }  /* phones and narrow windows: the action fills its card */
+@media (min-width: 769px) { .next .btn.primary { min-width: 240px; } }  /* wider: never a small button alone on the left of a wide card */
 .intro { font-size: 19px; line-height: 1.5; margin: 0; max-width: 60ch; color: var(--fg); }
 figure.ex { margin: 0; display: grid; gap: 6px; }
 figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
@@ -563,7 +563,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .fp-t { grid-area: t; display: grid; gap: 2px; min-width: 0; }
 .fp-t b { font: 800 18px/1.2 var(--head); }
 .fp-t span { font-size: 14px; color: var(--muted); }
-.filmplay:focus-visible, .filmposter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) { .filmplay:hover, .filmposter:hover { border-color: var(--accent); } }
 .morepanel { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 .morepanel .kbd { font: 12px var(--mono); color: var(--muted); }
@@ -584,7 +583,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .rail .ph.now[aria-pressed="true"] .nm { color: var(--accent); border-bottom-color: var(--accent); }
 .rail .ph[aria-pressed="true"] .cnt { color: var(--muted); }
 .rail .ph.now[aria-pressed="true"] .cnt { color: var(--accent); }
-.rail .ph:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (hover: hover) { .rail button.ph:hover .nm { color: var(--fg); } }
 /* inside the track everything "current" is teal instead of blue: the rim, Next, the title shape's glow */
 .book.room.track { --room: var(--track); --accent: var(--track); --accent-ink: var(--track-on); --accent-soft: var(--track-soft); --line: var(--track-line); margin-top: 16px; border-radius: 14px; border-color: var(--track); }
@@ -607,7 +605,7 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .rail.phtabs { background: var(--path-bg); border: 1px solid var(--path-line); border-bottom: 0; border-radius: 14px 14px 0 0; padding: 4px 4px 0; }
 .rail.phtabs::before { display: none; }
 .rail.phtabs .fill { left: 4px; top: 0; height: 2px; border-radius: 0; background: var(--path); transform-origin: left; }
-.rail.phtabs .sleeve { position: absolute; left: 4px; top: 4px; bottom: 0; width: calc((100% - 8px) / 6); transform: translateX(calc(var(--i) * 100%)); background: linear-gradient(color-mix(in srgb, var(--room) 18%, var(--surface)), var(--surface)); border-radius: 10px 10px 0 0; box-shadow: inset 0 2px 0 var(--room), var(--card-shadow); }
+.rail.phtabs .sleeve { position: absolute; left: 4px; top: 4px; bottom: 0; width: calc((100% - 8px) / 6); transform: translateX(calc(var(--i) * 100%)); background: linear-gradient(color-mix(in srgb, var(--room) 18%, var(--surface)), var(--surface)); border-radius: 10px 10px 0 0; box-shadow: inset 0 2px 0 var(--room), var(--card-shadow-stack); }
 .rail.phtabs .ph { grid-template-rows: 34px auto auto; padding: 6px 0 6px; color: var(--path-ink); }
 .rail.phtabs .nm { border-bottom: 0; color: var(--path-ink); font-weight: 400; }
 .rail.phtabs .cnt { color: var(--path-ink); }
@@ -622,7 +620,6 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .rail.phtabs .ph[aria-selected="true"] .bdg:not(.done) .ico { stroke: var(--room); }
 @media (hover: hover) { .rail.phtabs button.ph:hover .nm { color: var(--fg); } }
 .book.room { border-radius: 0 0 14px 14px; border-color: color-mix(in srgb, var(--room) 55%, var(--line)); box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px color-mix(in srgb, var(--room) 25%, transparent); }
-.stk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bdg .sh { stroke-width: 2; fill: var(--surface); stroke: var(--muted); }
 .bdg .ico { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .bdg.done .sh { fill: var(--fg); stroke: var(--fg); }
@@ -648,7 +645,7 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 :root[data-theme="dusk"] body::after { content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: .05; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); }
 :root[data-theme="dusk"] .top { background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
 :root[data-theme="dusk"] .foot { background: color-mix(in srgb, var(--surface) 83%, transparent); backdrop-filter: blur(16px) saturate(120%); -webkit-backdrop-filter: blur(16px) saturate(120%); }
-:root[data-theme="dusk"] .keyidea { background: rgba(93,85,103,.22); border: 1px solid rgba(220,221,235,.10); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+:root[data-theme="dusk"] .keyidea { background: var(--aside-bg); border: 1px solid var(--aside-line); box-shadow: var(--aside-shadow); backdrop-filter: var(--aside-blur); -webkit-backdrop-filter: var(--aside-blur); }
 :root[data-theme="dusk"] .btn.primary { background: linear-gradient(120deg, var(--sky-rim), var(--accent) 50%, color-mix(in srgb, var(--accent) 72%, var(--fx-glow))); border-color: var(--sky-rim); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 27%, transparent), inset 0 1px 0 var(--sky-rim); }
 :root[data-theme="dusk"] .drawer { background: var(--surface); }
 :root[data-theme="dusk"] .btn.primary.soft { opacity: .55; box-shadow: none; }
@@ -675,14 +672,28 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 .portrait.answer { background-position: right bottom; box-shadow: var(--glow-current); }
 .withclue > :first-child { margin: 0; border-radius: 10px 10px 0 0; }
 .withclue > .clzclue { border-radius: 0 0 10px 10px; border-left: 3px solid var(--hint); }
+/* The coach's replies sit on the card surface with their meaning (right, not quite, a clue) as a tint and a
+   thin line over it, so in Dusk they are glass like the options above them. The verdict tokens stay solid. */
+:is(.hcoach, .qfbox .hcoach) :is(.verdict, .snote, .clzclue) { --tone: var(--hint); background: linear-gradient(color-mix(in srgb, var(--tone) 13%, transparent), color-mix(in srgb, var(--tone) 13%, transparent)), var(--card-bg); border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent); box-shadow: var(--aside-shadow); }
+.hcoach :is(.verdict, .snote).ok { --tone: var(--pass); }
+.hcoach :is(.verdict, .snote).no { --tone: var(--fail); }
+:is(.hcoach, .qfbox .hcoach) .clzclue { border-left: 3px solid var(--hint); }
+.hcoach .withclue > .clzclue { border-top: 0; }
 .cloze { display: grid; gap: 10px; }
 .cloze .clz { margin: 4px 0 0; font-size: 18px; line-height: 1.75; }
 .gap { display: inline-block; min-width: 3.2em; padding: 0 8px; border-radius: 8px; text-align: center; line-height: 1.5; }
 .gap.now { border: 2px dashed var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .gap.later { border: 1.5px dashed var(--line); color: var(--muted); }
 .gap.filled { background: var(--pass-bg); color: var(--pass); font-weight: 600; }
+/* Explain: the gap to fill is a slot the size of a word chip, and a soft ring breathes round it (a loop, so
+   it only changes opacity and scale). A placed word keeps a solid green line. */
+.cloze .gap.now { position: relative; min-width: 96px; min-height: 44px; line-height: 41px; vertical-align: middle; border: 1.5px dashed var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.cloze .gap.now::after { content: ""; position: absolute; inset: -4px; border-radius: 13px; border: 1.5px solid var(--accent); opacity: 0; pointer-events: none; animation: gap-pulse 2.4s ease-in-out infinite; }
+@keyframes gap-pulse { 50% { opacity: .45; transform: scale(1.04); } }
+.cloze .gap.filled { border: 1.5px solid var(--pass); border-radius: 10px; }
 .clzchips { display: flex; flex-wrap: wrap; gap: 8px; }
-.clzchip { min-height: 44px; padding: 8px 16px; border-radius: 22px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); font: 600 15px var(--body); cursor: pointer; }
+.clzchip { min-height: 44px; padding: 8px 16px; border-radius: 99px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); font: 600 15px var(--body); cursor: pointer; transition: transform var(--dur-tap) var(--ease-out); }
+.clzchip:not(.no):active { transform: scale(.95); }
 @media (hover: hover) { .clzchip:not(.no):hover { border-color: var(--accent); } }
 .clzchip.no { opacity: .45; text-decoration: line-through; cursor: default; }
 .clzchip.shown { border-color: var(--pass); background: var(--pass-bg); color: var(--pass); }
@@ -701,27 +712,25 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 :root[data-theme="dusk"] .bdg.now { filter: url(#aura); }
 
 :root[data-theme="dusk"] .stk.next .stg { filter: url(#aura); }
-:root[data-theme="dusk"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 4px rgba(91,140,255,.55)); }
+:root[data-theme="dusk"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--fx-glow) 55%, transparent)); }
 @keyframes dd-ember {
-  0%, 100% { filter: drop-shadow(0 0 3px rgba(91,140,255,.75)) drop-shadow(0 -2px 3px rgba(179,234,255,.35)); }
-  31% { filter: drop-shadow(0 0 5px rgba(91,140,255,.95)) drop-shadow(0 -3px 4px rgba(179,234,255,.55)); }
-  64% { filter: drop-shadow(0 0 2px rgba(91,140,255,.6)) drop-shadow(0 -1px 2px rgba(179,234,255,.3)); }
+  0%, 100% { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--fx-glow) 75%, transparent)) drop-shadow(0 -2px 3px rgba(179,234,255,.35)); }
+  31% { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fx-glow) 95%, transparent)) drop-shadow(0 -3px 4px rgba(179,234,255,.55)); }
+  64% { filter: drop-shadow(0 0 2px color-mix(in srgb, var(--fx-glow) 60%, transparent)) drop-shadow(0 -1px 2px rgba(179,234,255,.3)); }
 }
 /* the machine's function box: dark glass with a blue rim that flares while a row passes through */
-:root[data-theme="dusk"] .mfn { background: rgba(19,18,28,.92); color: var(--fg); border: 1px solid rgba(91,140,255,.45); box-shadow: 0 0 16px rgba(91,140,255,.22), inset 0 1px 0 rgba(255,255,255,.06); }
-:root[data-theme="dusk"] .mfn.busy { box-shadow: 0 0 0 1px rgba(212,248,255,.35), 0 0 28px rgba(91,140,255,.55), 0 -8px 24px -6px rgba(125,160,255,.45); }
+:root[data-theme="dusk"] .mfn { background: rgba(19,18,28,.92); color: var(--fg); border: 1px solid color-mix(in srgb, var(--fx-glow) 45%, transparent); box-shadow: 0 0 16px color-mix(in srgb, var(--fx-glow) 22%, transparent), inset 0 1px 0 rgba(255,255,255,.06); }
+:root[data-theme="dusk"] .mfn.busy { box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-core) 35%, transparent), 0 0 28px color-mix(in srgb, var(--fx-glow) 55%, transparent), 0 -8px 24px -6px rgba(125,160,255,.45); }
 /* the light look burns too, in deep blue ink instead of light */
 :root[data-theme="light"] .bdg.now, :root[data-theme="light"] .stk.next .stg { filter: url(#aura-ink); }
-:root[data-theme="light"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 3px rgba(35,70,209,.35)); }
-:root[data-theme="light"] .btn.primary:not([disabled]) { animation: ink-flame 3.2s ease-in-out infinite; }
-:root[data-theme="light"] .stepbtn[aria-current="step"] i { box-shadow: 0 0 6px rgba(35,70,209,.45); }
-@keyframes ink-flame {
-  0%, 100% { box-shadow: 0 0 12px rgba(35,70,209,.22), 0 -5px 16px -8px rgba(35,70,209,.30); }
-  17% { box-shadow: 0 0 18px rgba(35,70,209,.32), 0 -10px 22px -8px rgba(35,70,209,.40); }
-  29% { box-shadow: 0 0 10px rgba(35,70,209,.18), 0 -4px 14px -8px rgba(35,70,209,.24); }
-  58% { box-shadow: 0 0 20px rgba(35,70,209,.34), 0 -12px 24px -8px rgba(35,70,209,.44); }
-}
-:root[data-theme="dusk"] .callout.ahead { background: rgba(93,85,103,.18); border: 1px solid rgba(232,196,122,.30); }
+:root[data-theme="light"] .stk.now:not(.next) .stg { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 35%, transparent)); }
+/* The primary button's ink flame. The button holds the flame at its lowest and a layer over it holds it at its
+   highest; only that layer's opacity moves, so the browser never redraws a shadow while it flickers. */
+:root[data-theme="light"] .btn.primary:not([disabled]) { position: relative; box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 18%, transparent), 0 -4px 14px -8px color-mix(in srgb, var(--accent) 24%, transparent); }
+:root[data-theme="light"] .btn.primary:not([disabled])::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 34%, transparent), 0 -12px 24px -8px color-mix(in srgb, var(--accent) 44%, transparent); animation: ink-flame 3.2s ease-in-out infinite; }
+:root[data-theme="light"] .stepbtn[aria-current="step"] i { box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 45%, transparent); }
+@keyframes ink-flame { 0%, 100% { opacity: .3; } 17% { opacity: .85; } 29% { opacity: 0; } 58% { opacity: 1; } }
+:root[data-theme="dusk"] .callout.ahead { background: color-mix(in srgb, var(--aside-bg) 82%, transparent); border: 1px solid color-mix(in srgb, var(--hint) 30%, transparent); }
 @media (prefers-reduced-transparency: reduce) {
   :root[data-theme="dusk"] .top, :root[data-theme="dusk"] .foot, :root[data-theme="dusk"] .keyidea { backdrop-filter: none; -webkit-backdrop-filter: none; }
   :root[data-theme="dusk"] { --aside-blur: none; --aside-bg: var(--accent-soft); }
@@ -759,7 +768,6 @@ p.checked .ic { width: 15px; height: 15px; }
 .gwtext .btn { min-height: 44px; border-color: var(--track); }
 .gwthumb { display: block; color: var(--track); border: 1px solid var(--track-line); border-radius: 10px; padding: 8px; background: var(--bg); box-shadow: var(--glow-current); }
 .gwthumb svg { display: block; width: 100%; height: auto; }
-.gwthumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 560px) { .gwhead { grid-template-columns: 1fr; } .gwthumb { order: -1; max-width: 280px; } }
 .scenehead { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 4px 2px; cursor: pointer; text-align: left; color: var(--fg); min-height: 44px; }
 .scenehead b { flex: 1; font-weight: 600; font-size: 14px; }
@@ -798,12 +806,12 @@ p.checked .ic { width: 15px; height: 15px; }
 .stk.next .no { background: var(--accent); color: var(--accent-ink); font-family: var(--body); letter-spacing: .02em; }
 .stk.link::after { content: ""; position: absolute; top: 32px; left: calc(50% + 30px); width: calc(100% - 54px); height: 1px; background: linear-gradient(90deg, transparent, var(--seal) 30%, var(--seal) 70%, transparent); opacity: .52; pointer-events: none; }
 .stk.link::before { content: ""; position: absolute; top: 30px; right: -6px; width: 5px; height: 5px; transform: rotate(45deg); background: var(--seal); box-shadow: 0 0 0 3px var(--surface); pointer-events: none; }
-.stktip { position: fixed; z-index: 40; width: min(280px, calc(100vw - 16px)); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; pointer-events: none; font-size: 14px; }
+.stktip { position: fixed; z-index: 40; width: min(280px, calc(100vw - 16px)); background: var(--pop-bg); border: 1px solid var(--pop-line); box-shadow: var(--pop-shadow); backdrop-filter: var(--pop-blur); -webkit-backdrop-filter: var(--pop-blur); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; pointer-events: none; font-size: 14px; }
 .stktip b { font-weight: 600; line-height: 1.3; }
 .stktip p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
 .stktip .fn { font-size: 13px; }
 .stktip .fn code { font: 12px var(--mono); color: var(--syn-fn); }
-.stktip .st { font-size: 12px; color: var(--muted); }
+.stktip .st { font-size: 13px; color: var(--muted); }
 .stktip .st .here { color: var(--accent); font-weight: 600; }
 .stktip .st .ok { color: var(--pass); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
 .stktip .st .ic { width: 14px; height: 14px; }
@@ -819,8 +827,7 @@ p.checked .ic { width: 15px; height: 15px; }
 .mfield { display: grid; gap: 4px; font-size: 14px; }
 .mfield span { font-weight: 600; }
 .mfield input { font: inherit; font-size: 16px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 42px; }
-.mfield input:focus, .mtext:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-.mfield small { color: var(--muted); font-size: 12px; }
+.mfield small { color: var(--muted); font-size: 13px; }
 .mtext { width: 100%; font: 15px/1.5 var(--body); background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical; }
 .mcols { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .mcol { background: var(--sunk); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; align-content: start; }
@@ -870,7 +877,6 @@ p.checked .ic { width: 15px; height: 15px; }
 #search { padding-block: 16px 48px; }
 .sbar { display: flex; align-items: center; gap: 8px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--toph, 61px)); z-index: 5; background: var(--bg); padding-block: 8px; }
 .sfield { flex: 1; display: flex; align-items: center; gap: 8px; min-height: 48px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
-.sfield:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .sfield .ic { color: var(--muted); }
 .sfield input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 16px; color: var(--fg); }
 #searchOut { display: grid; gap: 20px; }
@@ -887,7 +893,6 @@ p.checked .ic { width: 15px; height: 15px; }
 .shit em { font-style: normal; color: var(--accent); font-weight: 600; }
 .shit em.ok { color: var(--pass); }
 .shit code { font-size: 12px; color: var(--syn-fn); background: none; border: 0; padding: 0; }
-.shit:focus-visible, .swordhead:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (hover: hover) { .shit:hover, .swordhead:hover { background: var(--sunk); } }
 .smini { width: 22px; height: 22px; overflow: visible; margin-top: 1px; }
 .smini .sh { fill: var(--enamel); stroke: var(--seal); stroke-width: 1.6; }
@@ -929,6 +934,7 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 @media (pointer: coarse) {
   .stepbtn, .seg button, .pk-tab, .duechip, .mini, .tour-dot, .chipbtn, details.task > summary, .checked summary { min-height: 44px; }
   .linkbtn, .qf-keys button, .asklesson .aafoot .chipbtn { min-height: 44px; }
+  details.quiet > summary, .mprompt summary, .mcheck, .sl-more > summary, .dg-steps .btn, .pk-head .btn { min-height: 44px; }
   .tour-dot { min-width: 44px; }
   .keys button { min-width: 44px; height: 44px; }
 }
@@ -1060,6 +1066,16 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 .week i.lit { animation: fx-ignite 500ms var(--ease-pop) both; }
 .week i.burst { position: relative; }
 .week i.burst::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--fx-core); animation: fx-wave var(--dur-moment) 300ms ease-out both; }
+
+/* 14. the done screen's tick, another entrance: the tick writes itself, a ring draws round it, then one ring
+   pulses out and is gone. Without motion the tick and its ring simply show. */
+.donecheck .ic { stroke-dasharray: 22; animation: fx-tick-draw var(--dur-slide) 160ms var(--ease-out) both; }
+@keyframes fx-tick-draw { from { stroke-dashoffset: 22; } }
+.donecheck .dring { position: absolute; inset: -6px; width: 48px; height: 48px; overflow: visible; transform: rotate(-90deg); }
+.donecheck .dring circle { fill: none; stroke: var(--pass); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; animation: fx-ring-draw 480ms var(--ease-out) both; }
+@keyframes fx-ring-draw { from { stroke-dashoffset: 1; } }
+.donecheck::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--pass); opacity: 0; pointer-events: none; animation: fx-ring-pulse 650ms 480ms ease-out both; }
+@keyframes fx-ring-pulse { from { transform: scale(1); opacity: .55; } to { transform: scale(1.35); opacity: 0; } }
 /* fx: end */
 [data-city="0"], [data-city="1"], [data-city="2"] { --painting:
 /*INCLUDE page/districts.webp*/
@@ -1093,8 +1109,10 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 /*INCLUDE page/project.css*/
 </style>
 <script>/* the look, applied before the page draws: Dusk unless Light was chosen on this device */
-let t = null; try { t = localStorage.getItem("drill-theme"); } catch {}
-document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dusk");</script>
+{  // in a block, so the name stays in here: every script on the page shares one set of top-level names
+  let look = null; try { look = localStorage.getItem("drill-theme"); } catch {}
+  document.documentElement.setAttribute("data-theme", look === "light" ? "light" : "dusk");
+}</script>
 
 /*INCLUDE page/sprite.svg*/
 <div id="selbar" hidden role="toolbar" aria-label="Selected text"><button id="selSave">Save to study list</button><button id="selExplain">Explain this</button></div>
@@ -1112,6 +1130,7 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
     <button class="btn" id="searchBtn" aria-label="Search lessons, words and your study list" title="Search ( / )"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="search-label">Search <kbd>/</kbd></span></button>
     <button class="btn" id="nbBtn" aria-controls="drawer"><svg class="ic" aria-hidden="true"><use href="#i-dict"/></svg><span class="nblabel">Notebook</span></button>
   </div>
+  <span class="lessonline" id="lessonLine" hidden aria-hidden="true"><b></b></span>
 </header>
 
 <main id="home" class="wrap"></main>
@@ -1136,7 +1155,7 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
   </div>
   <div class="callout ahead" id="aheadNote" hidden></div>
   <nav class="stepper" id="stepper" aria-label="Lesson steps"></nav>
-  <section class="pane" id="paneText" aria-live="polite"></section>
+  <section class="pane" id="paneText"></section>
   <section class="pane" id="paneBuild" hidden>
     <div class="buildbar codeonly"><div class="keys" id="keys" role="toolbar" aria-label="Typing shortcuts"></div></div>
     <section class="card qfbox" id="flowBox" hidden aria-label="Practice questions"></section>
@@ -1263,8 +1282,6 @@ document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "d
 </aside>
 <div class="toast" id="toast" hidden role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
 <script>
 const D = /*DATA*/{};
 const BANK = D.bank, LEARN = D.learn, LESSONS = D.lessons;
@@ -1294,11 +1311,6 @@ const stepNames = id => packOf(id) || (byId[id] && byId[id].practice) ? ["Learn"
 const STEP_ICON = ["book", "help", "code", "quote"];
 const MOD_ICON = { "use-case": "bulb", "coding-agents": "compass", foundations: "chart", experiments: "flask", "llm-apps": "chat", rag: "search", agents: "bot", "agent-teams": "puzzle", pricing: "briefcase", evals: "listcheck", models: "scale", tracing: "waterfall", llmops: "gauge", shipping: "rocket", production: "wrench", security: "alert", reliability: "activity", "platform-repos": "listcheck", "azure-databricks": "cloud", terraform: "code", changes: "pencil", platform: "wrench", spacelift: "clipcheck", troubleshooting: "bug", workspace: "layers", access: "key", "ai-gateway": "gate", "guardrails-records": "eye", "gateway-operations": "power", "databricks-ai": "sparkle" };
 const ic =(n, cls) => `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const tile = (n, cls) => `<span class="tile${cls ? " " + cls : ""}">${ic(n)}</span>`;
-function ring(done, total) {
-  const c = 2 * Math.PI * 9, f = total ? done / total : 0;
-  return `<svg class="ring" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>${f ? `<circle class="on" cx="12" cy="12" r="9" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}"/>` : ""}</svg>`;
-}
 const setLabel = (b, text) => { const sp = b.querySelector("span"); if (sp) sp.textContent = text; else b.textContent = text; };
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1368,11 +1380,11 @@ function fxOn(el, name, html, at) {  // an effect inside one element, clipped to
     el.classList.add("fx-host"); el.append(root);
   } catch {}
 }
-function fxMove(el, frames, dur = "--dur-step") {  // the element itself moves, then is left exactly as it was
+function fxMove(el, frames, dur = "--dur-step", ease = "--ease-out") {  // the element itself moves, then is left exactly as it was; dur and ease name tokens (dur may be milliseconds where no token is close)
   try {
     if (!el || !el.animate || !motionOn()) return;
     const css = getComputedStyle(document.documentElement);
-    el.animate(frames, { duration: parseFloat(css.getPropertyValue(dur)) || 300, easing: css.getPropertyValue("--ease-out").trim() || "ease-out" });
+    el.animate(frames, { duration: typeof dur === "number" ? dur : parseFloat(css.getPropertyValue(dur)) || 300, easing: css.getPropertyValue(ease).trim() || "ease-out" });
   } catch {}
 }
 // The effects' insides. Positions are in the effect's own box; nothing here reads the lesson.
@@ -1476,6 +1488,34 @@ for _d_i, (_d_a, _d_e) in enumerate(_d_cases):
     except Exception as _d_x:
         print("@@" + str(_d_i) + "|err|" + type(_d_x).__name__ + ": " + str(_d_x))
 `;
+}
+// Python is two files (Skulpt) from a CDN. They load the first time Python is needed, never while the
+// page opens, so Home does not wait for another site. A load that fails or takes too long is forgotten,
+// so the next press of Run tries again.
+const PY_FILES = ["https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js", "https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"];
+const PY_WAIT = 20000;  // long enough for a slow phone network, short enough that Run never looks frozen
+const PY_MISSING = "Python could not load on this network. Check your connection, then run it again.";
+const pythonReady = () => typeof Sk !== "undefined" && !!Sk.builtinFiles;
+let pythonLoading = null;
+function loadPython() {
+  if (pythonReady()) return Promise.resolve(true);
+  if (pythonLoading) return pythonLoading;
+  const tags = [];
+  const one = src => new Promise((ok, fail) => {
+    const tag = document.createElement("script");
+    tag.src = src; tag.onload = ok; tag.onerror = fail; tags.push(tag);
+    document.head.appendChild(tag);
+  });
+  let timer;
+  const all = PY_FILES.reduce((before, src) => before.then(() => one(src)), Promise.resolve()).then(pythonReady, () => false);
+  const late = new Promise(done => { timer = setTimeout(() => done(false), PY_WAIT); });
+  const mine = pythonLoading = Promise.race([all, late]).then(ready => {
+    clearTimeout(timer);
+    if (!ready) { for (const tag of tags) { tag.onload = tag.onerror = null; tag.remove(); } }
+    if (pythonLoading === mine) pythonLoading = null;
+    return ready;
+  });
+  return mine;
 }
 async function runPython(src) {
   let out = "";
@@ -1930,10 +1970,10 @@ function sticker(id, preview = false) {
 // Only join neighbors in the same row. Each link ends before the next sticker.
 function markTrails() {
   for (const box of document.querySelectorAll(".stickers")) {
-    const kids = [...box.children];
+    const kids = [...box.children], tops = kids.map(k => k.offsetTop);  // measure every sticker first, then mark: one layout, not one per sticker
     kids.forEach((k, i) => {
       const n = kids[i + 1];
-      k.classList.toggle("link", !!n && n.matches("button") && n.offsetTop === k.offsetTop);
+      k.classList.toggle("link", !!n && n.matches("button") && tops[i + 1] === tops[i]);
     });
   }
 }
@@ -2170,7 +2210,7 @@ function renderHome() {
     daily.append(card);
     if (resume) {
       const nav = uiNode("div", "resume-nav");
-      if (names[step + 1]) nav.append(uiNode("span", "", "Up next · " + names[step + 1]));
+      if (names[step + 1]) nav.append(uiNode("span", "", `After ${names[step]}: ${names[step + 1]}`));
       const browse = uiNode("button", "linkbtn", "Browse lessons ", uiIcon("arrowr"));
       browse.dataset.browseLessons = "";
       nav.append(browse);
@@ -2180,7 +2220,7 @@ function renderHome() {
   const extras = document.createElement("template");
   extras.innerHTML = `${tid && fresh && !preview && !plat ? filmPoster() : ""}
     <div class="quick-links">
-      <button class="quick-return" data-quick-open>${ic("sparkle")} Quick practice</button>
+      <button class="quick-return" data-quick-open>${ic("sparkle")}<span>Quick practice</span></button>
       ${jobShortcut()}
       ${projectLink()}
     </div>
@@ -2459,8 +2499,7 @@ function updateMine() {
     const slot = (v, ph) => v && v.trim() ? `<span class="mslot">${esc(v.trim())}</span>` : `<span class="mslot empty">${ph}</span>`;
     $("mineSentence").innerHTML = `Help ${slot(d.who, "who")} ${slot(d.what, "do what")} so ${slot(d.measure, "a number improves")}.`;
     $("mineNudge").innerHTML = !(d.measure || "").trim() ? "" : /\d/.test(d.measure) ? `<div class="mnudge ok">It has a number. Good: a pilot can test it.</div>` : `<div class="mnudge">Put a number in part 3, like "below 1 hour", so a pilot can test it.</div>`;
-    const line = "";
-    out.innerHTML = `${line}${failed.length ? `<div class="callout"><b>Shelved by a gate</b><p>${failed.map(esc).join(" · ")}.</p></div>` : ""}
+    out.innerHTML = `${failed.length ? `<div class="callout"><b>Shelved by a gate</b><p>${failed.map(esc).join(" · ")}.</p></div>` : ""}
       <div class="mmap" role="img" aria-label="Your idea on the map: ${at ? CORNERS[at][0] : "not placed yet"}"><span class="max y">more value →</span>${cell("research")}${cell("accelerate")}${cell("shelve")}${cell("incubate")}<span class="max x">more doable →</span></div>`;
     return;
   }
@@ -2587,11 +2626,13 @@ async function draftReview() {
 // also teaches the shape of the path. Matching is plain: every word typed must appear.
 const plainText = t => String(t).replace(/\*\*|`/g, "");
 let searchFrom = "home", searchY = 0, wordOpen = null;
-const SEARCH_INDEX = ALL_LESSONS.map(id => {
+// Built the first time Search needs it, not while the page opens: it lower-cases every lesson's text.
+let searchIndexMade = null;
+const searchIndex = () => searchIndexMade || (searchIndexMade = ALL_LESSONS.map(id => {
   const L = LESSONS[id], m = modOf[id], ph = phaseOf[m.id];
   return { id, title: L.title.toLowerCase(), fn: ((byId[id] || {}).fn || "").toLowerCase(),
     body: [L.learn.join(" "), L.example[0], L.angle[0], m.title, ph.name].map(plainText).join(" ").toLowerCase() };
-});
+}));
 const GLOSS = (D.glossary || []).flatMap(([, terms]) => terms.map(([term, def]) => ({ term, def })));
 const searchTerms = q => q.toLowerCase().split(/\s+/).filter(Boolean);
 function hiTerms(text, terms) {
@@ -2609,7 +2650,7 @@ function lessonHit(id, terms, note) {
   return `<button class="shit" data-open="${esc(id)}" data-tip="${esc(id)}">${miniShape(id)}<span class="mt"><b>${hiTerms(LESSONS[id].title, terms)}</b><span><span class="no">${lessonNo(id)}</span> ${esc(phaseOf[modOf[id].id].name)} · ${esc(modOf[id].title)}${fn && terms.some(t => fn.toLowerCase().includes(t)) ? ` · <code>${hiTerms(fn, terms)}()</code>` : ""}${st ? ` · <em class="${st === "done" ? "ok" : ""}">${st}</em>` : ""}${note ? ` · ${note}` : ""}</span></span></button>`;
 }
 // Where a word is taught: lessons whose Learn text uses it, in path order.
-const taughtIn = term => { const t = term.toLowerCase(); return SEARCH_INDEX.filter(x => x.body.includes(t) || x.title.includes(t)).map(x => x.id); };
+const taughtIn = term => { const t = term.toLowerCase(); return searchIndex().filter(x => x.body.includes(t) || x.title.includes(t)).map(x => x.id); };
 function renderSearch() {
   const q = $("searchIn").value.trim(), terms = searchTerms(q), out = $("searchOut");
   if (!terms.length) {
@@ -2629,7 +2670,7 @@ function renderSearch() {
   const has = (str) => terms.every(t => str.includes(t));
   const words = GLOSS.filter(g => has((g.term + " " + g.def).toLowerCase()))
     .sort((a, b) => (has(b.term.toLowerCase()) ? 1 : 0) - (has(a.term.toLowerCase()) ? 1 : 0)).slice(0, 4);
-  const scored = SEARCH_INDEX.map(x => ({ id: x.id, s: has(x.title) ? 3 : has(x.fn) ? 2 : has(x.title + " " + x.fn + " " + x.body) ? 1 : 0 }))
+  const scored = searchIndex().map(x => ({ id: x.id, s: has(x.title) ? 3 : has(x.fn) ? 2 : has(x.title + " " + x.fn + " " + x.body) ? 1 : 0 }))
     .filter(x => x.s).sort((a, b) => b.s - a.s || ALL_LESSONS.indexOf(a.id) - ALL_LESSONS.indexOf(b.id));
   const notes = studyItems.filter(it => has([it.text, it.note, it.explanation].join(" ").toLowerCase())).slice(0, 5);
   const wordHtml = words.map(g => {
@@ -2670,6 +2711,9 @@ function show(view) {
   $("backPath").setAttribute("aria-label",projectReturn ? "Back to project" : "Back to the path");
   $("mapJump").hidden = view !== "home";
   $("lesson").hidden = view !== "lesson";
+  $("lessonLine").hidden = view !== "lesson" || !cur || cur.kind !== "lesson";  // the line under the top bar belongs to an open lesson, and comes back when search or the notebook closes
+  if (view !== "lesson") machineStop();  // the machine's replay belongs to the open lesson; stop its timer with it
+  if (view !== "lesson" && M.mode === "demo") machineDemoEnd("Watch what should happen");  // a stopped demo never reaches its end, so end it here
   $("done").hidden = view !== "done";
   $("search").hidden = view !== "search";
   $("board").hidden = view !== "board";
@@ -2700,7 +2744,7 @@ function openLesson(id, step) {
   progress.current = id; s.opened = true;
   $("aheadNote").hidden = !ahead && !(needs.length && !isDoneL(id));
   if (!ahead && needs.length && !isDoneL(id)) $("aheadNote").innerHTML = `<b>Do ${needs.length === 1 ? "this one" : "these"} first</b><p>${needs.map(x => `<b>${lessonNo(x)} ${esc(LESSONS[x].title)}</b>`).join(", ")}: this lesson builds on ${needs.length === 1 ? "it" : "them"}.</p><div class="row"><button class="btn" data-open="${esc(needs[0])}">Go there</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
-  if (ahead) $("aheadNote").innerHTML = `<b>This lesson builds on ${before} ${inMod ? "earlier in this module" : "you haven’t done yet"}</b><p>Next in order is <b>${lessonNo(nid)} ${esc(LESSONS[nid].title)}</b>.</p><div class="row"><button class="btn" data-open="${esc(nid)}">Go to the next one</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
+  if (ahead) $("aheadNote").innerHTML = `<b>${before} earlier lesson${before === 1 ? "" : "s"}${inMod ? " in this module" : ""} ${before === 1 ? "is" : "are"} not done yet</b><p>Next in order is <b>${lessonNo(nid)} ${esc(LESSONS[nid].title)}</b>.</p><div class="row"><button class="btn" data-open="${esc(nid)}">Go to the next one</button><button class="linkbtn" data-aheadok>Stay here</button></div>`;
   $("stepper").hidden = false;
   if (!packOf(id)) loadProblem(cur.p);
   if (packOf(id) && packOf(id).status === "draft") $("lessonWhere").insertAdjacentText("beforeend", " · Draft");
@@ -2741,18 +2785,38 @@ function setStep(i, keep) {  // keep: stay where you are on the page (answering 
     coach.hidden = cur.kind !== "lesson";
     coach.dataset.lesson = coach.hidden ? "" : cur.id;
   }
-  if (cur.kind === "lesson") { const s = lp(cur.id); if (!s.done) s.step = Math.max(s.step, i); saveProgress(); }
+  // Redrawing the same step after an answer (keep) follows a save its caller just made, so it saves again
+  // only if the furthest step moved; every other call saves, which is what records an opened lesson.
+  if (cur.kind === "lesson") { const s = lp(cur.id), moved = !s.done && s.step < i; if (moved) s.step = i; if (!keep || moved) saveProgress(); }
   const pk = cur.kind === "lesson" && packOf(cur.id), names = cur.kind === "lesson" ? stepNames(cur.id) : STEPS;
   $("stepper").classList.toggle("entering", !keep && was !== i);
+  const viaSteps = $("stepper").contains(document.activeElement);  // a step button was pressed: it is about to be rebuilt
   $("stepper").innerHTML = names.map((name, k) => `<button class="stepbtn${stepDone(k) ? " done" : ""}" data-step="${k}"${k === i ? ' aria-current="step"' : ""}><i></i><span>${ic(STEP_ICON[k])}${name}</span></button>`).join("");
+  const line = $("lessonLine"); line.hidden = cur.kind !== "lesson";
+  if (!line.hidden) { const s = lp(cur.id); line.classList.toggle("track", !!trackOf[cur.id]); line.style.setProperty("--at", lessonLine(Math.max(i, s.step), s.done)); }
   $("paneBuild").hidden = i !== 2 || !!pk;
-  if (i === 2 && !pk) { renderMine(); renderReal(); }
+  if (viaSteps) $("stepper").querySelector('[aria-current="step"]')?.focus({ preventScroll: true });
+  if (i === 2 && !pk) { renderMine(); renderReal(); loadPython(); }  // fetch Python now, quietly, so the first Run does not wait for it
   $("paneText").hidden = i === 2 && !pk;
   if (i !== 2 || pk) $("paneText").innerHTML = i === 0 ? deckPointerHtml(cur.id) + learnPane() : i === 1 ? checkPane() : i === 2 ? practicePane() : anglePane();
   renderFoot();
   if (!keep) window.scrollTo(0, 0);
-  if (was != null && was !== i)  // quiet ink: the next step rises in softly
-    fxMove(i === 2 && !pk ? $("paneBuild") : $("paneText"), [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], "--dur-slide");
+  if (was != null && was !== i) {  // the step slides in from the side you are heading to: from the right going on, from the left on Back
+    const pane = i === 2 && !pk ? $("paneBuild") : $("paneText");
+    fxMove(pane, [{ opacity: 0, transform: `translateX(${stepSlide(pane, i > was)}px)` }, { opacity: 1, transform: "none" }], "--dur-slide");
+  }
+}
+// The line under the top bar inside a lesson: how much of the lesson is behind you, from 0 to 1. Each of the
+// four steps is a quarter, the furthest step you have reached counts as half done, and a finished lesson is a full line.
+function lessonLine(step, done) {
+  return done ? 1 : Math.max(0, Math.min(1, (step + .5) / 4));
+}
+// How far a step slides in: 28px, from the right going forward. Never further than the room beside the pane,
+// so a phone gets no sideways scroll while it moves. The pane is already the new step and takes taps at once.
+function stepSlide(pane, forward) {
+  if (!forward) return -28;
+  const room = document.documentElement.clientWidth - pane.getBoundingClientRect().right;
+  return Math.max(0, Math.min(28, room));
 }
 // One primary action per step. On Build it is Run tests, in this bar; Skip is quiet, beside it.
 const building = () => cur.step === 2 && !packOf(cur.id);
@@ -2812,7 +2876,9 @@ function goNext() {
   progress.lastKind = trackOf[cur.id] ? "platform" : "ai";
   const s = lp(cur.id), id = cur.id, fresh = !s.done; s.done = true; s.step = 3; markDay(); finishMarks(id);
   const o = orderFor(id);
-  const after = progress.focus === "both" ? todayLesson() : o[o.indexOf(id) + 1];
+  // What comes next is the first lesson after this one that is not done yet (redoing an early lesson must not
+  // offer a finished one). Nothing left after it means the end of the path or the track, so there is no "Next time".
+  const after = progress.focus === "both" ? todayLesson() : o.slice(o.indexOf(id) + 1).find(x => !isDoneL(x));
   progress.current = after || null;
   saveProgress();
   showDone(id, after || null, fresh);
@@ -2861,29 +2927,32 @@ function showDone(id, after, fresh) {
     item(false, "Skipped ", uiNode("b", "", p.title), ".", retry);
   }
   item(true, "Learned the pattern: ", uiNode("b", "", L.angle[0]), ".");
+  // The tick's ring is a fixed drawing with no lesson or saved text in it; it draws itself round the tick (motion: "fx", effect 14).
   const check = uiNode("span", "donecheck", uiIcon("check"));
+  check.insertAdjacentHTML("beforeend", '<svg class="dring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1"/></svg>');
   const header = uiNode("div", "donehead", check, uiNode("h1", "", head), uiNode("p", "", sub));
-  const badges = document.createElement("template");
-  badges.innerHTML = promo + (res ? resultHtml(res) : "");
-  const screen = document.createDocumentFragment();
-  screen.append(header, badges.content);
-  if (after) {
-    screen.append(uiNode("section", "next", uiNode("span", "eyebrow", "Next time · about 20 min"),
-      uiNode("h2", "", LESSONS[after].title), uiNode("span", "meta", `${phaseOf[modOf[after].id].name}, ${modOf[after].title}.`)));
-  }
-  const board = document.createElement("template");
-  board.innerHTML = boardDoneLine(id);
+  const fromHtml = html => { const part = document.createElement("template"); part.innerHTML = html; return part.content; };
   const city = trackOf[id] ? "t" : PHASES.indexOf(ph);
   const panorama = uiNode("div", "panorama");
   panorama.setAttribute("aria-hidden", "true");
   panorama.dataset.city = doneN === ids.length ? "dawn" : city;
   const sticker = uiNode("span", "stk done");
   sticker.innerHTML = stickerSvg(id, "done", 24);
-  screen.append(board.content, uiNode("section", "newstk", panorama,
+  // The reward comes first: the hero, then the sticker just earned and its painting (a new grade, when there is
+  // one, goes between them). The result, what is next and the recap follow.
+  const screen = document.createDocumentFragment();
+  screen.append(header, fromHtml(promo), uiNode("section", "newstk", panorama,
     uiNode("span", "eyebrow", `${PLACES[city]} · New sticker · ${doneN} of ${ids.length} in ${inPh}`),
     sticker, uiNode("h2", "", L.title),
     uiNode("p", "", `${modOf[id].title}, in the ${ph.name}${trackOf[id] ? "" : " phase"}. Every sticker in ${ph.name} has this shape.`),
-    uiNode("p", "", doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson.")));
+    uiNode("p", "", doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson.")),
+    fromHtml(res ? resultHtml(res) : ""));
+  if (after) {
+    screen.append(uiNode("section", "next", uiNode("span", "eyebrow", "Next time · about 20 min"),
+      uiNode("h2", "", LESSONS[after].title), uiNode("span", "meta", `${phaseOf[modOf[after].id].name}, ${modOf[after].title}.`)));
+  }
+  const board = document.createElement("template");
+  board.innerHTML = boardDoneLine(id);
   const quote = uiNode("div");
   const said = typeof s.said === "string" ? s.said.trim() : "";
   if (said) quote.append(uiNode("b", "", "You said"), uiNode("p", "", said), uiNode("b", "ours", "Ours"));
@@ -2891,7 +2960,7 @@ function showDone(id, after, fresh) {
   const example = uiNode("p");
   example.innerHTML = md(L.angle[2]);
   quote.append(example);
-  screen.append(uiNode("section", "card", uiNode("span", "eyebrow", "In this lesson"), recap),
+  screen.append(board.content, uiNode("section", "card", uiNode("span", "eyebrow", "In this lesson"), recap),
     uiNode("div", "keyidea", uiIcon("quote"), quote));
   $("done").replaceChildren(screen);
   renderTop(); show("done"); renderFoot();
@@ -3038,24 +3107,47 @@ function checkPick(k) {
   else (st.tried[i] = st.tried[i] || []).push(k);
   saveProgress(); setStep(1, true);
   revealFeedback($("paneText"));
-  if (k === ans) fxOn($("paneText").querySelector(".opt.right"), "seal", FX.seal());
+  checkFeel(k, k === ans);
 }
+// What an answer feels like, once, on the press itself (a later redraw is still). Right: the seal stamps, the
+// option lifts a little and the others step back. Not quite: the option you pressed shakes its head.
+function checkFeel(k, right) {
+  const opts = [...$("paneText").querySelectorAll(".opts > .opt")], picked = opts.find(o => +o.dataset.opt === k);
+  if (!right) { fxMove(picked, [0, -6, 6, -4, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 320); return; }
+  fxOn(picked, "seal", FX.seal());
+  fxMove(picked, [{ transform: "none" }, { transform: "scale(1.02)" }, { transform: "none" }], "--dur-slide", "--ease-pop");
+  opts.filter(o => o !== picked).forEach(o => fxMove(o, [{ opacity: 1 }, { opacity: .45 }], "--dur-tap"));
+}
+// A clue that was just asked for slides down into place; it is still on every later redraw.
+const clueIn = box => fxMove(box && box.querySelector(".clzclue"), [{ opacity: 0, transform: "translateY(-8px)" }, { opacity: 1, transform: "none" }], "--dur-slide");
 function checkHelp() {
   const id = cur.id, st = checkState(id), i = st.at;
   st.help[i] = (st.help[i] || 0) + 1;
   if (st.help[i] >= 2) { st.help[i] = 2; checkSolve(id, i, "curtain"); askGaveUp(); }
   saveProgress(); setStep(1, true);
-  revealFeedback($("paneText"));
+  revealFeedback($("paneText"), st.help[i] === 1);
 }
-// Keep a newly revealed clue or verdict above the fixed navigation bar.
-function revealFeedback(pane) {
+// Keep a newly revealed clue or verdict above the fixed navigation bar. With newClue, the press asked for the
+// clue, so it slides down into place this once.
+function revealFeedback(pane, newClue) {
   const reply = pane.querySelector(".qf-probs, .hcoach");
   if (reply) reply.scrollIntoView({ block: "nearest", behavior: motionOn() ? "smooth" : "auto" });
+  keepFocus(reply);
+  if (newClue) clueIn(pane);
+}
+// Answering redraws the pane, which removes the button that was just pressed and leaves the keyboard nowhere.
+// Put focus on what the press revealed (the verdict, the clue, the next question): a screen reader reads just
+// that, and Tab carries on from there. Never scrolls, and does nothing while something still has focus.
+function keepFocus(el) {
+  const at = document.activeElement;
+  if (!el || (at && at !== document.body && at.isConnected)) return;
+  el.tabIndex = -1; el.focus({ preventScroll: true });
 }
 function checkNext() {
   const st = checkState(cur.id); st.at = Math.min(st.at + 1, checkQs(cur.id).length - 1);
   saveProgress(); setStep(1, true);
   const q = $("paneText").querySelector(".q"); if (q) q.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" });
+  keepFocus(q);
 }
 const SAY_WORDS = 4;  // "one sentence": enough words to be a thought, not a box ticked
 const words = t => (t || "").trim().split(/\s+/).filter(Boolean).length;
@@ -3101,8 +3193,9 @@ function clozePick(w) {
   firstGap(id, CLZ.help === 2 ? "curtain" : CLZ.help || CLZ.wrong.length ? "knot" : "sign");
   s.filled = n + 1; if (clozeDone(id)) ex.done = true; saveProgress();
   clozeRender();
-  const box = $("paneText").querySelector(".cloze");
-  if (clozeDone(id)) fxOn(box, "seal", FX.seal()); else fxScreen("spark", FX.spark, box.querySelector(".gap.filled:last-of-type"));
+  const box = $("paneText").querySelector(".cloze"), placed = [...box.querySelectorAll(".gap.filled")].pop();  // the word just placed
+  if (clozeDone(id)) fxOn(box, "seal", FX.seal()); else fxScreen("spark", FX.spark, placed);
+  fxMove(placed, [{ transform: "scale(.92)" }, { transform: "none" }], "--dur-tap", "--ease-pop");
   renderFoot();
 }
 function clozeRender() { const box = $("paneText").querySelector(".cloze"); if (box) box.outerHTML = clozeHtml(cur.id); }
@@ -3128,10 +3221,10 @@ function anglePane() {
     ${(x.explain_evidence || []).length ? `<section class="sec"><h3>Evidence</h3>${evidenceHtml(x.explain_evidence, x.evidence)}</section>` : ""}`;
   return `<section class="sec"><h3>${practised ? "How you worked it out" : x ? "Why it works" : "How your code did it"}</h3><h2 class="pattern-name">${esc(P.pattern || pattern)}</h2><p>${md(practised ? P.explain : text)}</p></section>
     ${gapsOf(cur.id).length ? clozeHtml(cur.id) + `<details class="card sayback sayown"${said ? " open" : ""}><summary><b>Want to say it your way?</b><span class="meta">Optional. Writing it in your own words helps it stick.</span></summary>
-      <textarea id="sayIn" rows="3" maxlength="600" aria-label="Your own sentence" placeholder="${practised ? "I check … first, then …" : "I used … because …"}">${esc(said)}</textarea><div class="saynote" id="sayNote"></div><div id="sayOurs" hidden></div></details>` : `
+      <textarea id="sayIn" rows="3" maxlength="600" aria-label="Your own sentence" placeholder="${practised ? "I check … first, then …" : "I used … because …"}">${esc(said)}</textarea><div class="saynote" id="sayNote" role="status"></div><div id="sayOurs" hidden></div></details>` : `
     <section class="card sayback"><label for="sayIn"><b>Now say it in your own words</b><span class="meta">One sentence: what you did and why it works. Saying it is what makes it stick.</span></label>
       <textarea id="sayIn" rows="3" maxlength="600" placeholder="${practised ? "I check … first, then …" : "I used … because …"}">${esc(said)}</textarea>
-      <div class="saynote" id="sayNote">${ready ? "" : "Write one sentence to finish the lesson."}</div>
+      <div class="saynote" id="sayNote" role="status">${ready ? "" : "Write one sentence to finish the lesson."}</div>
       <details class="quiet" id="sayOurs"${ready ? "" : " hidden"}><summary>Compare with ours</summary><div><p class="say">${md(say)}</p></div></details></section>`}
     ${realworld ? `<section class="sec"><h3>Where you'll use this</h3><p>${md(realworld)}</p></section>` : ""}
     ${packMore}
@@ -3181,12 +3274,15 @@ function loadProblem(p) {
 function setResult(kind, head, body) { $("result").className = "result codeonly " + kind; $("result").innerHTML = `<div class="score">${esc(head)}</div><div>${esc(body)}</div>`; }
 async function runTests() {
   if (busy) return;
-  if (typeof Sk === "undefined") { setResult("fail", "The Python engine could not be loaded on this network", "Reload to try again."); return; }
   if (taskFolds) { $("taskBox").open = false; taskFolds = false; }  // read once; it folds so the code and results sit together
-  busy = true; for (const b of runBtns()) { b.disabled = true; b.dataset.was = b.textContent.trim(); setLabel(b, "Running…"); }
-  const code = $("code").value, p = cur.p;
-  const { out, error } = await runPython(harness(p, code));
+  busy = true; for (const b of runBtns()) { b.disabled = true; b.dataset.was = b.textContent.trim(); setLabel(b, pythonReady() ? "Running…" : "Loading Python…"); }
+  const code = $("code").value, p = cur.p, here = cur;
+  const ready = await loadPython();  // the first run fetches Python; the button says so and always comes back
+  const left = cur !== here;         // they opened something else while Python was loading: run nothing
+  const { out, error } = ready && !left ? await runPython(harness(p, code)) : {};
   busy = false; for (const b of runBtns()) { b.disabled = false; setLabel(b, b.dataset.was); }
+  if (left) return;
+  if (!ready) { setResult("fail", "Python did not load", PY_MISSING); $("result").scrollIntoView({ block: "nearest" }); return; }
   const results = [], prints = [];
   let gotJson;
   for (const line of out.split("\n")) {
@@ -3235,7 +3331,9 @@ async function runTests() {
         <div class="meta">Most mistakes show up with unusual inputs, like an empty list or a single item. Try this example by hand before asking for a hint.</div>${habitLine(r.status === "err" ? "error" : "fail")}`;
     }
   }
-  await saveProgress(); renderTop();
+  // Saved on this device at once (the first lines of saveProgress run before it waits for anything); the
+  // account copy follows on its own, and says so if it fails. The result never waits for the network.
+  saveProgress(); renderTop();
   const smooth = motionOn() ? "smooth" : "auto";
   if (M.p && gotJson) { $("machine").scrollIntoView({ block: "start", behavior: smooth }); machineRun(gotJson.v); }
   else if (LIVE[p.id] && gotJson) { livePic(p, gotJson.v, !failedRun); $("livepic").scrollIntoView({ block: "start", behavior: smooth }); }
@@ -3510,19 +3608,59 @@ function hlInfra(src) {
 }
 // Colour every read-only code box (Learn, In your stack, Python you'll need, the example, hints, tutor
 // answers) as it appears or changes. A box is redrawn only when its text changes, so this never loops.
+// `coloured` remembers each box's last text and whether colouring added any markup. A box refilled with
+// plain text (textContent drops the colour spans) is coloured again, even when the new text is as long as the old.
 const CODE_BOXES = "pre.code, .ai pre, .aa pre, .note pre, .quote.code";
+const coloured = new WeakMap();
+// The fade on the right edge of a box that scrolls sideways needs the box measured. That happens when a box
+// first appears, when its size changes (its pane opens, the window turns) and when its text changes: never
+// on every change to the page.
+const wideNow = w => w.scrollWidth > w.clientWidth + 2 && w.scrollLeft + w.clientWidth < w.scrollWidth - 4;
+const wideWatch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(list => {
+  const marks = list.map(e => [e.target, wideNow(e.target)]);  // measure them all, then mark them all
+  for (const [w, on] of marks) w.classList.toggle("more", on);
+});
+const wideSeen = new WeakSet();
 function colourCode() {
+  const redrawn = [];
   document.querySelectorAll(CODE_BOXES).forEach(pre => {
     const t = pre.textContent;
-    if (pre.dataset.hl === String(t.length)) return;
-    pre.innerHTML = looksInfra(t) ? hlInfra(t) : hlPython(t); pre.classList.add("syn"); pre.dataset.hl = String(t.length);
+    const was = coloured.get(pre);
+    if (was && was.text === t && (was.plain || pre.firstElementChild)) return;
+    // YAML shown as practice evidence wraps on a narrow screen instead of scrolling out of sight: each line is
+    // its own block, and what wraps hangs two spaces deeper than the line began, so the indenting still reads.
+    const hang = looksYaml(t) && !pre.matches(".qf-prompt") && !!pre.closest(".qf-ev");
+    const lines = t.split("\n"), hl = looksInfra(t) ? hlInfra : hlPython;
+    const html = hang ? lines.map((l, k) => `<span class="wl" style="--in:${l.match(/^ */)[0].length + 2}">${hl(l)}${k < lines.length - 1 ? "\n" : ""}</span>`).join("") : hl(t);
+    pre.innerHTML = html; pre.classList.add("syn"); pre.classList.toggle("hang", hang); coloured.set(pre, { text: t, plain: !html.includes("<") });
     // columns lined up with spaces, and YAML or Terraform (where indenting is meaning), lose it when
-    // wrapped. Keep indentation intact in practice evidence too. Natural-language prompts still wrap.
-    pre.classList.toggle("aligned", !pre.matches(".qf-prompt") && (t.split("\n").filter(l => /\S {2,}\S/.test(l)).length >= 2 || looksInfra(t) || looksYaml(t)));
+    // wrapped, so they scroll sideways instead (YAML evidence in Practice is the one case that wraps, above).
+    // Natural-language prompts still wrap.
+    pre.classList.toggle("aligned", !hang && !pre.matches(".qf-prompt") && (t.split("\n").filter(l => /\S {2,}\S/.test(l)).length >= 2 || looksInfra(t) || looksYaml(t)));
+    redrawn.push(pre);
   });
-  document.querySelectorAll(".dtwrap, pre.code.aligned").forEach(w => w.classList.toggle("more", w.scrollWidth > w.clientWidth + 2 && w.scrollLeft + w.clientWidth < w.scrollWidth - 4));
+  const fresh = [];
+  document.querySelectorAll(".dtwrap, pre.code.aligned").forEach(w => {
+    if (!wideWatch) fresh.push(w);  // no size watcher in this browser: measure every time, as before
+    else if (!wideSeen.has(w)) { wideSeen.add(w); wideWatch.observe(w); }  // watching reports the first size too
+  });
+  // A box given new text can be the same size outside and still have longer lines, so it is measured here.
+  const marks = [...new Set([...fresh, ...redrawn.filter(pre => wideSeen.has(pre))])].map(w => [w, wideNow(w)]);
+  for (const [w, on] of marks) w.classList.toggle("more", on);
 }
-{ let queued = false; new MutationObserver(() => { if (queued) return; queued = true; setTimeout(() => { queued = false; colourCode(); }, 0); }).observe(document.body, { childList: true, subtree: true, characterData: true }); colourCode(); }
+// The watcher skips changes that can never add or change a code box: the editor's own colouring (every
+// keystroke), a motion effect being added or removed, and the banner's drawing (every frame while it changes).
+const NO_CODE_INSIDE = "#codeHl, .fx, .fx-layer, .horizon";
+const noCodeChange = r => {
+  const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+  if (el && el.closest(NO_CODE_INSIDE)) return true;
+  const nodes = [...r.addedNodes, ...r.removedNodes];
+  return r.type === "childList" && nodes.length > 0 && nodes.every(n => n.nodeType === 1 && n.matches(".fx, .fx-layer"));
+};
+{ let queued = false; const watcher = new MutationObserver(records => {
+    if (queued || records.every(noCodeChange)) return;
+    queued = true; setTimeout(() => { queued = false; colourCode(); watcher.takeRecords(); }, 0);  // its own colouring is not news
+  }); watcher.observe(document.body, { childList: true, subtree: true, characterData: true }); colourCode(); }
 document.addEventListener("scroll", e => { const w = e.target.closest && e.target.closest(".dtwrap, pre.code.aligned"); if (w) w.classList.toggle("more", w.scrollLeft + w.clientWidth < w.scrollWidth - 4); }, true);
 function syncCodeScroll() { const hl = $("codeHl"); hl.scrollLeft = ed.scrollLeft; hl.style.setProperty("--sl", ed.scrollLeft + "px"); }
 function drawCode() {
@@ -3717,12 +3855,12 @@ document.addEventListener("click", async e => {
     CLZ.help = Math.min(2, CLZ.help + 1); CLZ.note = "";
     const ex = lp(cur.id).explain || (lp(cur.id).explain = { wrong: 0, clues: 0, answers: 0, done: false });
     if (CLZ.help === 1) ex.clues++; else { ex.answers++; askGaveUp(); }
-    saveProgress(); clozeRender(); revealFeedback($("paneText")); return;
+    saveProgress(); clozeRender(); revealFeedback($("paneText"), CLZ.help === 1); return;
   }
   const op = t.closest("[data-opt]"); if (op && !op.disabled) { checkPick(+op.dataset.opt); return; }
   if (t.closest("[data-chk-help]")) { checkHelp(); return; }
   if (t.closest("[data-chk-next]")) { checkNext(); return; }
-  if (t.closest("[data-retry]")) { lp(cur.id).checks = { at: 0, solved: [], tried: [], help: [], marks: [] }; saveProgress(); setStep(1, true); const q = $("paneText").querySelector(".q"); if (q) q.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" }); return; }
+  if (t.closest("[data-retry]")) { lp(cur.id).checks = { at: 0, solved: [], tried: [], help: [], marks: [] }; saveProgress(); setStep(1, true); const q = $("paneText").querySelector(".q"); if (q) q.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" }); keepFocus(q); return; }
   const tag = t.closest("[data-explain]");
   if (tag) { const it = await addItem(tag.dataset.text, tag.dataset.src, "text"); openPocket(it.id); if (!it.explanation) explainItem(it.id); }
 });
@@ -3792,7 +3930,7 @@ document.addEventListener("touchend", e => {
 const measureTop = () => document.documentElement.style.setProperty("--toph", document.querySelector(".top").offsetHeight + "px");
 measureTop(); addEventListener("resize", measureTop);
 loadLocal(); loadStudyLocal();
-renderGrowth(); renderGlossary(); renderStudy();
+renderStudy();  // the Notebook's glossary and growth chart are drawn when it first opens (openNotebook)
 document.body.classList.add("no-ai");
 // Only the initial visit opens practice automatically. Explicit navigation wins during sync.
 show("home"); renderHome();
@@ -3806,15 +3944,14 @@ show("home"); renderHome();
   if (backend.local) setInterval(() => { if (cur && !document.hidden) fetch("/api/me", { cache: "no-store" }).catch(() => {}); }, 600000);
   const { s, db, user } = backend;
   sample = s; sampleOff = !sample; document.body.classList.toggle("no-ai", !sample); updateHintBtn(); renderStudy();
-  aiOff = !!(backend.local && !s); aiOffApp = !!backend.app; feedbackTo = backend.feedback || null; servedTo = backend.served || null; if (aiOff && !cur) renderHome();
-  if (backend.team) { teamOn = true; $("teamNote").textContent = TEAM_LINE; $("teamSetting").hidden = false; if (!cur) renderHome(); }
-  if (backend.decks && backend.decks.length) { moreDecks = backend.decks; if (!cur) renderHome(); }
-  if (backend.deck) {
-    deckOn = true; $("deckNav").hidden = false;
-    if (!cur) renderHome();
-    // A direct return from a ticket can open the tour before the server has replied.
-    $("cityTour").dispatchEvent(new Event("deckready"));
-  }
+  aiOff = !!(backend.local && !s); aiOffApp = !!backend.app; feedbackTo = backend.feedback || null; servedTo = backend.served || null;
+  let redraw = aiOff;  // everything the backend says about Home is set first, then Home is drawn once for all of it
+  if (backend.team) { teamOn = true; $("teamNote").textContent = TEAM_LINE; $("teamSetting").hidden = false; redraw = true; }
+  if (backend.decks && backend.decks.length) { moreDecks = backend.decks; redraw = true; }
+  if (backend.deck) { deckOn = true; $("deckNav").hidden = false; redraw = true; }
+  if (redraw && !cur) renderHome();
+  // A direct return from a ticket can open the tour before the server has replied.
+  if (backend.deck) $("cityTour").dispatchEvent(new Event("deckready"));
   if (db && user) {
     try {
       const id = await user.id();
@@ -3830,4 +3967,8 @@ show("home"); renderHome();
   }
 })();
 openHashLesson(); addEventListener("hashchange", openHashLesson);
+// The tutor's prepared answers arrive after this script (the block below, read by prepAnswers in page/ask.js).
+// A lesson opened before then has drawn its step without Ask, so Ask alone is added when they are in (askArrives).
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", askArrives);
 </script>
+<script type="application/json" id="prepData">/*PREPARED*/{}</script>

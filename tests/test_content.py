@@ -291,9 +291,16 @@ console.log(JSON.stringify({
   half: HZ_AT.map((_, i) => [n(hzCurse(i, .4)), hzCurse(i, .4).includes('class="crack"')]),
   done: HZ_AT.map((_, i) => [n(hzCurse(i, 0)), hzCurse(i, 0).includes('class="stain"')]),
   finale: (() => { const saved = {}; globalThis.store = { get: k => saved[k] || null, set: (k, v) => { saved[k] = v; } };
-    const cu = { html: "", insertAdjacentHTML(_, h) { this.html += h; } }, band = { cls: [], classList: { add(c) { band.cls.push(c); } }, querySelector: () => cu };
-    const hero = hzSorcerer(30, 90, 10, 20, 1, 4); horizonFinale(band, "p0", [10, 20], hero); const first = cu.html; horizonFinale(band, "p0", [10, 20], hero);
-    return [first.includes('class="bit"') && first.includes('class="burst"') && first.includes('class="blast"') && first.includes('data-pose="4"'), band.cls.length, cu.html === first]; })(),
+    const mk = seen => { const cu = { html: "", insertAdjacentHTML(_, h) { this.html += h; } };
+      const band = { cu, cls: new Set(), classList: { add: c => band.cls.add(c), remove: c => band.cls.delete(c) }, querySelector: () => cu, isConnected: seen, getClientRects: () => seen ? [1] : [] }; return band; };
+    const hero = hzSorcerer(30, 90, 10, 20, 1, 4), play = (band, key) => horizonFinale(band, key, [10, 20], hero), won = () => saved["drill-hz-won"] || "[]";
+    const one = mk(true), two = mk(true), gone = mk(false), late = mk(true), back = mk(true);
+    play(one, "p0"); const first = one.cu.html; play(two, "p0"); const early = won(), again = two.cu.html.includes('class="blast"') && two.cls.has("finale");   // Home is drawn again while it plays
+    play(gone, "p1");                                                                    // the learner leaves before it ends
+    globalThis.document = { querySelectorAll: () => [], querySelector: () => null };
+    horizonFinaleEnd("p0"); horizonFinaleEnd("p1"); play(late, "p0"); play(back, "p1");
+    return { drawn: first.includes('class="bit"') && first.includes('class="burst"') && first.includes('class="blast"') && first.includes('data-pose="4"'),
+      again, early, kept: won(), settled: !two.cls.has("finale"), once: late.cu.html === "" && !late.cls.has("finale"), replays: back.cu.html.includes('class="blast"') && back.cls.has("finale") }; })(),
   html: horizonHtml(2, 3, 4),
   hero: [hzHero(0, 1).match(/r="([\\d.]+)" opacity/)[1], hzHero(0, .2).match(/r="([\\d.]+)" opacity/)[1]].map(Number),
   track: [hzTrackCurse(1).includes('class="eye"'), hzTrackCurse(0).includes('class="stain"'), hzTrackCurse(.5).includes('class="band"')],
@@ -307,7 +314,10 @@ console.log(JSON.stringify({
     assert all(w == 9 for w in out["whole"])
     assert all(0 < e < 9 and crack for e, crack in out["half"])
     assert all(e == 0 and stain for e, stain in out["done"]), "a finished phase leaves only a stain"
-    assert out["finale"] == [True, 1, True], "the finale breaks the spirit apart once per room, then never again"
+    assert out["finale"]["drawn"], "the finale breaks the spirit apart"
+    assert out["finale"]["again"] and out["finale"]["early"] == "[]", "a redraw of Home while the finale plays starts it again, and nothing is remembered yet"
+    assert out["finale"]["kept"] == '["p0"]' and out["finale"]["settled"] and out["finale"]["once"], "a finale seen to the end is remembered, then never plays again"
+    assert out["finale"]["replays"], "a finale the learner left before the end plays on the next visit"
     assert 'aria-hidden="true"' in out["html"] and 'data-hp="0.250"' in out["html"]
     assert out["hero"][1] > out["hero"][0], "the sorcerer's flame grows as lessons get done"
     assert out["track"] == [True, True, True], "the platform track has its own banner, spirit and sorcerer"

@@ -29,6 +29,8 @@
   --tour-roof: #335164; --tour-steel: #8aaab9; --tour-gold: #d38b48; --tour-lamp: #ffe5a0;
   --tour-lacquer: #912336; --tour-scarlet: #f45245; --tour-flare: #ff9754;
   --tour-water: #33879d; --tour-teal: #4cf4d6; --tour-violet: #ba9cff;
+  /* the pink core of the light that drifts over the shrine and harbour scenes on the map (page/city.css) */
+  --city-orchid: #ff57ed;
 
   /* the one accent: the next thing to do, focus rings */
   --accent: #2346d1;
@@ -57,7 +59,7 @@
   /* the machine's row pills: one colour per value of the labelled field, in this order; --tok-on is the text on them */
   --tok-a: #2a62d0; --tok-b: #b65a15; --tok-c: #7743c2; --tok-d: #0f7a8a; --tok-on: #ffffff;
 
-  /* type: display for headings, body for reading, mono for anything the computer said */
+  /* type: display for the brand name and big numbers, body for reading, mono for anything the computer said */
   --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
   --body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
@@ -80,21 +82,29 @@
   --ease-in: cubic-bezier(.6, 0, .9, .4);    /* leaving, or gathering speed */
   --ease-pop: cubic-bezier(.2, 1.5, .4, 1);  /* overshoots a little, then settles */
 
-  /* effect colours, only ever used by the fx rules: a hot core, the energy, the dark of a closed
-     space, and the red that meets the energy to make the mix colour; cyan is the hero's own energy (his rings,
-     galaxies and eyes in the banner), nothing else */
+  /* effect colours: a hot core, the energy, the dark of a closed space, and the red that meets the
+     energy to make the mix colour; cyan is the hero's own energy (his rings, galaxies and eyes in the
+     banner), nothing else. The motion effects and the banner use them, and so do the glows on "the one
+     you're on", which read core, glow and mix: the current sticker (Dusk), the current mini sticker
+     (Dusk and Light), the machine's function box (Dusk) and the study tray's edge and aura (Dusk).
+     Retuning one of the three moves those glows too. */
   --fx-core: #5f84ff; --fx-glow: #2346d1; --fx-veil: #0b1233; --fx-red: #c2362f; --fx-mix: #6d3fd6; --fx-cyan: #0b86a6;
 
-  /* layout: one reading column */
+  /* layout: the reading column */
   --col: 760px;
+  /* the wider column: Home and the code editor on a desktop screen */
   --workspace: 1192px;
-  --city-orchid: #ff57ed;
 
   /* surfaces: what a box is, not what colour it is. Every look fills them in; Dusk makes them
      glass and glow. A new component uses these and gets every look for free, with no rule of its
      own per theme. card = something you read; aside = a note beside it (key idea, tips, what an
      AI said); glow-current = the one thing you're on; glow-look = "look here" in hint colours. */
-  --card-bg: var(--surface); --card-line: var(--line); --card-shadow: none;
+  /* Light: a card keeps its hairline edge and gets two soft shadows, a tight one and a wide one, so it lifts off the page */
+  --card-bg: var(--surface); --card-line: var(--line); --card-shadow: 0 1px 2px rgba(23, 32, 43, .06), 0 6px 18px rgba(23, 32, 43, .07);
+  /* card-shadow-stack: the card shadow for the three rules that add a second shadow to it (the Home banner, the
+     chosen phase tab, the walkthrough's tool window). Only Dusk fills it in. Here it is `initial`, which CSS
+     treats as "no value": a box-shadow that names it is dropped whole, so those three stay flat in Light and Dark */
+  --card-shadow-stack: initial;
   --aside-bg: var(--sunk); --aside-line: transparent; --aside-shadow: none; --aside-blur: none;
   --glow-current: none; --glow-look: none;
   /* pop = something floating over the page (a tooltip-sized card that opens on a tap) */
@@ -125,6 +135,7 @@
   --tool-link: #78a6ff; --tool-ok: #1d7a46; --tool-change: #e0a458; --tool-planned: #2e63cf; --tool-log: #15161d;
   --tool-anno: #ff5d73; --tool-anno-dot: #ff5d73; --glow-anno: none; --tool-on: #ffffff; --tool-anno-ink: #24070d;
   --tool-frame: 0 0 0 1px rgba(63, 210, 191, .45), 0 0 22px rgba(63, 210, 191, .2);
+  --card-shadow: none;
   --scrim: rgba(0, 0, 0, 0.55); color-scheme: dark } }
 
 :root[data-theme="dark"] {
@@ -142,6 +153,7 @@
   --tool-link: #78a6ff; --tool-ok: #1d7a46; --tool-change: #e0a458; --tool-planned: #2e63cf; --tool-log: #15161d;
   --tool-anno: #ff5d73; --tool-anno-dot: #ff5d73; --glow-anno: none; --tool-on: #ffffff; --tool-anno-ink: #24070d;
   --tool-frame: 0 0 0 1px rgba(63, 210, 191, .45), 0 0 22px rgba(63, 210, 191, .2);
+  --card-shadow: none;
   --scrim: rgba(0, 0, 0, 0.55); color-scheme: dark }
 
 /* Dusk: the default look, data-theme="dusk" on <html>. Blue-black glass with an
@@ -157,7 +169,7 @@
   --finish: #b49cff;
   --fx-core: #d4f8ff; --fx-glow: #5b8cff; --fx-veil: #030308; --fx-red: #e5484d; --fx-mix: #8b5cf6; --fx-cyan: #3ee6ff;
   --path: #a681ff; --path-bg: #161833; --path-line: #413868; --path-ink: #c1b4e8;
-  --card-bg: rgba(14, 25, 43, .95); --card-shadow: inset 0 1px 0 rgba(199, 232, 255, .06), 0 10px 28px rgba(0, 0, 0, .32);
+  --card-bg: rgba(14, 25, 43, .95); --card-shadow: inset 0 1px 0 rgba(199, 232, 255, .06), 0 10px 28px rgba(0, 0, 0, .32); --card-shadow-stack: var(--card-shadow);
   --aside-bg: rgba(93, 85, 103, .22); --aside-line: rgba(220, 221, 235, .10); --aside-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); --aside-blur: blur(12px);
   --glow-current: 0 0 8px rgba(78, 207, 255, .52), 0 0 22px rgba(61, 145, 255, .32); --glow-look: 0 0 10px rgba(232, 196, 122, .35);
   --pop-bg: rgba(19, 18, 28, .9); --pop-line: rgba(212, 248, 255, .22); --pop-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 18px 40px rgba(0, 0, 0, .6), 0 0 30px rgba(91, 140, 255, .18); --pop-blur: blur(14px) saturate(130%);

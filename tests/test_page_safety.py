@@ -512,6 +512,146 @@ def test_lesson_navigation_encodes_attributes_after_resolving_ids():
     assert "start.dataset.open = tid;" in page
 
 
+def _js_code_boxes() -> str:
+    """colourCode with a stand-in for a code box: it keeps its text, its markup and its classes."""
+    page = page_source()
+    colour = page[page.index("const CODE_BOXES = "):page.index("{ let queued = false;")]
+    return _js_highlighters() + colour + """
+    const box = (text, evidence) => { const cls = new Set(); const b = { html: "", writes: 0, cls,
+      get textContent() { return text; }, set textContent(t) { text = t; b.html = ""; },
+      get innerHTML() { return b.html; }, set innerHTML(h) { b.html = h; b.writes++; },
+      get firstElementChild() { return b.html.includes("<span") ? {} : null; },
+      classList: { add: c => cls.add(c), toggle: (c, on) => on ? cls.add(c) : cls.delete(c) },
+      matches: () => false, closest: sel => evidence && sel === ".qf-ev" ? {} : null }; return b; };
+    let boxes = [];
+    const document = { querySelectorAll: sel => sel === CODE_BOXES ? boxes : [] };
+    """
+
+
+def test_a_code_box_refilled_with_text_of_the_same_length_is_coloured_again():
+    out = run_js("""
+      const b = box("x = 12"); boxes = [b];
+      colourCode(); const first = b.html; colourCode(); const settled = b.writes;
+      b.textContent = "y = 34"; colourCode(); const second = b.html;       // the next exercise's example, as long as the last
+      b.textContent = "y = 34"; colourCode(); const same = b.html;         // the same exercise opened again
+      const plain = box("hello"); boxes = [plain]; colourCode(); colourCode(); colourCode();
+      return [first, settled, second, same, plain.html, plain.writes];
+    """, extra=_js_code_boxes())
+    assert out[0] == 'x = <span class="n">12</span>' and out[1] == 1, "an unchanged box is left alone"
+    assert out[2] == 'y = <span class="n">34</span>', "new text of the same length is coloured"
+    assert out[3] == out[2], "refilling a box with the text it had still colours it"
+    assert out[4:] == ["hello", 1], "text with nothing to colour is written once, so the watcher never loops"
+
+
+def test_yaml_evidence_wraps_with_a_hanging_indent_and_keeps_its_text():
+    yaml = "access:\n  folder:\n    - group_name: grp-sales-dev-analysts\n      level: CAN_READ"
+    out = run_js(f"""
+      const text = {json.dumps(yaml)};
+      const ev = box(text, true), lesson = box(text, false); boxes = [ev, lesson];
+      colourCode(); colourCode();
+      return [ev.html, [...ev.cls].sort(), ev.writes, [...lesson.cls].sort(), ev.html.replace(/<[^>]+>/g, "") === text];
+    """, extra=_js_code_boxes())
+    assert out[0].count('<span class="wl"') == 4 and 'style="--in:6"' in out[0], "each line is a block that hangs two spaces past its own indent"
+    assert out[1] == ["hang", "syn"] and out[2] == 1, "evidence wraps instead of scrolling sideways, and is drawn once"
+    assert out[3] == ["aligned", "syn"], "YAML anywhere else keeps its lines whole and scrolls"
+    assert out[4], "the text itself is unchanged, line breaks included"
+    page = page_source()
+    assert "pre.code.hang { white-space: pre-wrap;" in page and "pre.code.hang .wl { display: block; padding-left: calc(var(--in, 2) * 1ch); text-indent: calc(var(--in, 2) * -1ch); }" in page
+
+
+def test_answering_keeps_keyboard_focus_on_what_it_revealed():
+    page = page_source()
+    keep = page[page.index("function keepFocus("):page.index("\n}\n", page.index("function keepFocus(")) + 2]
+    out = run_js("""
+      const target = () => ({ tabIndex: 0, focused: null, focus(o) { this.focused = o; } });
+      const lost = target(), held = target(), gone = target();
+      document.activeElement = document.body; keepFocus(lost);                 // the pressed button was redrawn away
+      document.activeElement = { isConnected: true }; keepFocus(held);         // something still has focus
+      document.activeElement = { isConnected: false }; keepFocus(gone); keepFocus(null);
+      return [lost.tabIndex, lost.focused, held.focused, gone.focused];
+    """, extra="const document = { body: {} };\n" + keep)
+    assert out == [-1, {"preventScroll": True}, None, {"preventScroll": True}]
+    reveal = page[page.index("function revealFeedback("):page.index("function keepFocus(")]
+    assert "keepFocus(reply);" in reveal, "the verdict or clue takes focus in Check, Practice and Explain"
+    step = page[page.index("function setStep("):page.index("// One primary action per step.")]
+    assert '$("stepper").contains(document.activeElement)' in step and "'[aria-current=\"step\"]')?.focus({ preventScroll: true })" in step, \
+        "a step button pressed with the keyboard keeps focus on the step it opened"
+    assert '<section class="pane" id="paneText"></section>' in page, "the whole step is not read out again after every answer"
+    assert page.count('id="sayNote" role="status"') == 2, "the note under your own sentence is still announced"
+
+
+def test_touch_screens_get_44px_controls_and_the_review_field_does_not_scroll_sideways():
+    page = page_source()
+    touch = page[page.index("/* On touch, every control is at least 44px tall"):page.index("/* ---------- motion: effects for real moments")]
+    for control in ("details.quiet > summary", ".mprompt summary", ".mcheck", ".sl-more > summary", ".dg-steps .btn", ".pk-head .btn"):
+        assert re.search(rf"[{{}},]\s*{re.escape(control)}\s*[,{{][^}}]*min-height: 44px", touch, re.S), control
+    for part in ("diagrams.css", "pocket.css", "walkthrough.css"):
+        assert page.index((PAGE_PARTS / part).read_text(encoding="utf-8")[:80]) < page.index(touch[:60]), f"{part} comes before the touch rule, so the rule wins"
+    assert "@media (pointer: coarse) { .mtok::before { content: \"\"; position: absolute; inset: -3px; } }" in page
+    focus = _line((PAGE_PARTS / "pocket.css").read_text(encoding="utf-8"), ".focus {")
+    assert "overflow-x: hidden" in focus and "overflow-y: auto" in focus
+
+
+def test_leaving_a_lesson_while_the_machine_demo_plays_gives_the_button_back():
+    """The real page/machine.js and the real lines of show(), run by node with stand-in elements."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    page = page_source()
+    show = page[page.index("function show(view) {"):page.index("function goHome(")]
+    leave = "\n".join(line for line in show.splitlines() if "machine" in line)
+    assert "machineStop();" in leave and "machineDemoEnd(" in leave
+    script = """
+const els = {}, $ = id => els[id] || (els[id] = { hidden: false, disabled: false, style: {}, children: [], setAttribute() {}, classList: { toggle() {} } });
+const ic = n => n, motionOn = () => false, setLabel = (el, text) => { el.label = text; };
+globalThis.ResizeObserver = class { observe() {} };
+""" + (PAGE_PARTS / "machine.js").read_text(encoding="utf-8") + """
+const out = {};
+const leaveTo = view => { """ + leave + """
+};
+M.rows = [{}, {}, {}];
+$("mDemo").onclick();
+out.playing = [$("mDemo").disabled, M.mode, !!M.timer];
+leaveTo("search"); leaveTo("lesson");
+out.cut = [$("mDemo").disabled, M.mode, M.timer, $("mDemo").label, $("mReplay").hidden];
+M.got = { bin: [], order: [] };
+$("mDemo").onclick(); leaveTo("home");
+out.ran = [$("mDemo").disabled, M.mode, $("mReplay").hidden, M.k];
+$("mDemo").onclick(); M.p = { machine: { bins: [] } }; machineRun([]); machineStop();
+out.run = [$("mDemo").disabled, M.mode];
+console.log(JSON.stringify(out));
+"""
+    done = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert done.returncode == 0, done.stderr[-800:]
+    out = json.loads(done.stdout)
+    assert out["playing"] == [True, "demo", True]
+    assert out["cut"] == [False, "idle", None, "Watch what should happen", True], "the button works again after search closes"
+    assert out["ran"] == [False, "run", False, 3], "with a result already there, its replay row comes back"
+    assert out["run"] == [False, "run"], "running the tests during the demo gives the button back too"
+
+
+def test_small_fixes_from_the_front_end_audit_stay_in():
+    page = page_source()
+    show = page[page.index("function show(view) {"):page.index("function goHome(")]
+    assert 'if (view !== "lesson") machineStop();' in show, "leaving a lesson stops the machine's replay timer"
+    assert 'await claude.use("downloads").catch(() => null)' in (PAGE_PARTS / "share.js").read_text(encoding="utf-8"), \
+        "a refused save still tells the learner to press and hold the picture"
+    assert 'earlier lesson${before === 1 ? "" : "s"}${inMod ? " in this module" : ""} ${before === 1 ? "is" : "are"} not done yet</b>' in page
+    assert "This lesson builds on ${before}" not in page, "a count needs its noun"
+
+
+def test_finish_falls_back_to_pass_except_where_the_design_system_says_path():
+    """docs/DESIGN_SYSTEM.md, the Finish row: outside Dusk it is `pass`, but the Unbroken seal and the review
+    card's heading and close button use `path`."""
+    odd = []
+    for line in page_source().splitlines():
+        for other in re.findall(r"var\(--finish, var\(--([\w-]+)\)\)", line):
+            if other != "pass":
+                odd.append((line.split("{", 1)[0].strip(), other))
+    assert sorted(odd) == [(".fc-close", "path"), (".fc-top", "path"), (".seal.s-unbroken, .lb-seal.s-unbroken", "path")]
+
+
+
 def test_home_and_completion_keep_saved_text_out_of_screen_markup():
     page = page_source()
     for screen in ("home", "done"):

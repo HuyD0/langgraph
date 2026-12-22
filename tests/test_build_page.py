@@ -25,6 +25,12 @@ def _embedded_json(html: str) -> str:
 
 
 
+def _prepared_json(html: str) -> str:
+    """The text pasted at /*PREPARED*/{}: the tutor's prepared answers, in a block the browser keeps as plain text."""
+    start = html.index('<script type="application/json" id="prepData">') + len('<script type="application/json" id="prepData">')
+    return html[start:html.index("</script>", start)]
+
+
 def _script_blocks(html):
     """The text of each <script> block, cut the way a browser does: at the first </script> after it opens."""
     return [chunk.split("</script>", 1)[0] for chunk in html.split("<script>")[1:]]
@@ -44,7 +50,33 @@ def test_lesson_text_cannot_end_the_script_block(data):
 
 
 def test_the_real_content_round_trips_through_the_page(data):
-    assert json.loads(_embedded_json(build_page(data))) == data
+    html = build_page(data)
+    assert {**json.loads(_embedded_json(html)), "prepared": json.loads(_prepared_json(html))} == data
+
+
+def test_the_prepared_answers_stay_in_the_page_but_out_of_what_it_reads_as_it_opens(data):
+    """Two fifths of the content is answers that only Ask reads. They travel in the one page, as plain text
+    the browser does not run, after the script, and page/ask.js reads them the first time a lesson shows Ask."""
+    html = build_page(data)
+    assert "prepared" not in json.loads(_embedded_json(html)), "the answers are back in the data the page reads at once"
+    assert json.loads(_prepared_json(html)) == data["prepared"] and data["prepared"], "the page lost its prepared answers"
+    assert html.count('id="prepData"') == 1 and "/*PREPARED*/" not in html
+    assert html.index("const BANK = D.bank") < html.index('<script type="application/json" id="prepData">'), "the block comes after the script, so Home never waits for it"
+    ask = (PAGE_PARTS / "ask.js").read_text(encoding="utf-8")
+    assert "D.prepared" not in ask and 'JSON.parse(box.textContent)' in ask and 'const box = $("prepData");' in ask
+    assert 'if (document.readyState === "loading") return {};' in ask, "a block that has only half arrived is read again, not taken as empty for good"
+
+
+def test_a_prepared_answer_cannot_end_its_block(data):
+    tricky = json.loads(json.dumps(data))
+    lesson = next(iter(tricky["prepared"]))
+    chip = next(iter(tricky["prepared"][lesson]))
+    tricky["prepared"][lesson][chip]["a"] = "stops at </script> and <!-- here"
+    html = build_page(tricky)
+    text = _prepared_json(html)
+    assert "<" not in text and "\\u003c/script>" in text
+    assert json.loads(text)[lesson][chip]["a"] == "stops at </script> and <!-- here"
+    assert html.count("</script>") == build_page(data).count("</script>"), "the answer ended a script block early"
 
 
 def test_single_file_page_embeds_the_art_once_without_requiring_an_image_route(data):

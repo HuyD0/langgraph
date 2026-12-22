@@ -6,7 +6,8 @@ pricing and sizing, reliability, shipping and the Azure Databricks platform), ea
 going Learn, Check, Build, Explain. The same page is what `drill-server` serves on your computer ([SERVER.md](SERVER.md)).
 
 The page is one self-contained HTML file. Python exercises run in the browser with
-[Skulpt](https://skulpt.org). On claude.ai, hints, reviews and the study list use the
+[Skulpt](https://skulpt.org), which the page fetches the first time Python is needed. If it cannot
+load, the page says so and the next press of Run tries again. On claude.ai, hints, reviews and the study list use the
 artifact's `sample` and `db` capabilities, and saving the shared result's picture uses
 `downloads` (claude.ai asks the viewer first); served locally they talk to `/api/*` and use a
 plain download link instead.
@@ -201,7 +202,8 @@ the answer. With `pick=True` the plan's own rows are the options: tap the change
 Each screen carries what it needs, because the learner can't scroll back: a question about the
 last screen's card or plan shows it again (or just the line it asks about). A question that needs
 nothing above it says so with `alone=True`; `practice()` refuses one that does neither.
-The Python exercise stays one tap away ("Rather write it in Python?"). After practice, the Explain
+The Python exercise stays one tap away ("Rather write it in Python?"), as a quiet grey link, so
+the clue is the one blue help on a question. After practice, the Explain
 step describes what the learner did, not the Python they didn't see: `practice(pattern=...)` is the
 heading under "How you worked it out" (the way of thinking, like "Watch it, or measure it?"),
 `explain=` the big idea, and `realworld=` the "Where you'll use this" line. The big idea has to
@@ -323,6 +325,8 @@ Closing the picker keeps that choice. Browsing the underlined map tabs changes o
 
 - **Today follows it** (`todayLesson()`): the AI path's next lesson, the platform track's, or with
   Both, taking turns. The next lesson on the done screen follows the same rule.
+  On one path alone it is the first lesson after this one that is not done yet, so redoing an early
+  lesson never offers a finished one; after the last one there is no "Next time".
 - **The first lesson** shows its title, the time to allow and the four steps. The third step
   says Practice for a decision exercise and Build for code. The platform track comes first
   on the map when selected.
@@ -479,7 +483,7 @@ idea, ungraded:
   step, recorded as `resolved` (true or false) on that answer's trace. Still stuck asks for a simpler
   explanation, whose trace carries `retry_of` (the first answer's request id), so the pair can become
   an eval case. On claude.ai, where there is no MLflow, the same feedback is kept in `mine.feedback`.
-- **Prepared answers, so Ask is always on** (`drill.tutor_prepared`, `PREP` in `page/ask.js`): the
+- **Prepared answers, so Ask is always on** (`drill.tutor_prepared`, `prepAnswers` in `page/ask.js`, which reads them from their own block in the page the first time a lesson shows Ask): the
   standard questions (what a term means, when it stops working, how to spot it going wrong, why
   not each wrong Check option, the gotcha) have answers drafted ahead by a strong
   model on Databricks and passed by a second model as judge (correct to the lesson, answers it, plain
@@ -663,8 +667,10 @@ the list opens as a sheet; close it and it's gone. Three tabs:
 - **Still learning**: everything you saved and haven't marked "Got it" yet.
 - **Got it**: each waiting for its next review.
 
-Each row is one line: the item, the shape of the phase it came from, and four **seals** for the
+Each row shows the item, the shape of the phase it came from, and four **seals** for the
 reviews after 3, 10, 30 and 90 days (filled once passed, ringed for the one it's waiting for).
+A saved sentence shows up to two lines, with the seals below it and their meaning in words
+("Not reviewed yet", "Review 2 of 4"). Saved code stays on one line.
 Opening an item shows it with its review ladder and **one** main step, which changes as you go:
 **Explain it to me**, then **Quiz me**, then **Got it**. Notes, follow-up questions and a new
 quiz are small links; removing it is under "⋯".
@@ -753,18 +759,27 @@ They decorate what already happened and never change a lesson's order, wording o
 | 1 | Ink bloom | You finish a lesson: "Lesson done." rises in, one ink drop blooms under it, then the result marks appear one by one | about 1.6 s | `goNext` → `doneBloom()` → `fxOn(donehead, "bloom")`. (The dark "space" still opens when you start a review.) |
 | 2 | Merge | You finish a whole phase (six times on the path) | about 1.7 s | `goNext` → `fxScreen("merge")` |
 | 3 | Spark | Every test passes on your first run, with no hints, the first time you solve it | under 1 s | `runTests` → `fxScreen("spark")` |
-| 4 | Step rise | You move between Learn, Check, Build and Explain: the step rises in 6px, softly | 0.26 s | `setStep` → `fxMove` |
+| 4 | Step slide | You move between Learn, Check, Build and Explain: the step slides in from the side you are heading to (from the right going on, from the left on Back), and the bar of the step you opened fills from the left. The new step is already there and takes taps while it moves; on a phone it slides only as far as the room beside it, so nothing scrolls sideways | 0.26 s (the bar 0.4 s) | `setStep` → `stepSlide` → `fxMove`; `.stepper.entering` (`step-fill`, `rail-light`) |
 | 5 | Curtain | Your first keystroke in an exercise | 0.6 s | editor input → `fxScreen("curtain", …, cover)` |
 | 6 | Heal | Tests pass after a run that failed | about 1 s | `runTests` → `fxOn(result, "heal")` |
 | 7 | Smoke | You spot a gotcha | about 1 s | `answerGotcha` → `fxScreen("smoke")` |
 | 8 | Charge | Your first practice of the day lights today's dot; day 7 of a streak bursts | 0.5 s | `renderTop` (`.week i.lit`, `.burst`) |
 | 9 | Grade | Every few lessons the done screen promotes you (Grade 4, 3 at 10, 2 at 25, 1 at 50, Special at 90) | 1.2 s | `showDone` (`.promo`), `GRADES` |
-| 10 | Seal | A right answer in Check | 0.5 s | the Check click → `fxOn(option, "seal")` |
+| 10 | Seal | A right answer in Check: the seal stamps its letter, the option lifts a little and glows green, and the other options step back. A wrong answer shakes the option you pressed. Both play once, on the press; a later redraw is still | 0.5 s (the shake 0.3 s) | the Check click → `checkPick` → `checkFeel` (`fxOn(option, "seal")`, `fxMove`) |
 | 11 | Energy flow | A row travels into the machine's function box | with each row | `machineRender` (`.mtok.fly`) |
 | 12 | Unveil | A hint opens | about 1 s | `hint` → `fxOn(note, "unveil")` |
 | 13 | Room | You change phase on Home: the tab slides over, the page's words follow it, rings ripple from the title shape and a red-black spark runs along the top edge. Once per visit, the path's line first fills to where you are | 0.3 s (about 1 s the first time) | phase tab click → `phaseFx` → `fxMove` + `fxOn(book, "room", …, shape)` |
+| 14 | Done tick | The done screen opens: the tick writes itself, a ring draws round it, then one ring pulses out. The score's pills arrive one after another, and the sticker lands | about 1.1 s | `showDone` (`.donecheck`, `.dring`), `resultPills` (`.respills`), `.newstk svg` |
+| 15 | Placed word | You pick the right word in Explain: it settles into its gap with a small bounce (the spark still plays on it) | 0.16 s | `clozePick` → `fxMove` |
+| 16 | Clue | You ask for a clue in Check, Practice or Explain: it slides down into place under the verdict | 0.26 s | `revealFeedback(pane, true)` → `clueIn` → `fxMove` |
 
 Grades are worked out from lessons done, so nothing new is saved and they can't disagree with progress.
+
+Two things loop while their screen is open, outside the effects above: the soft ring round the gap you are
+filling in Explain (`gap-pulse`), and Light's ink flame on the primary button (`ink-flame`). A loop may only
+change opacity and transform, which the browser draws without repainting; `tests/test_page_feel.py` checks
+these two. The older glows that still animate a shadow or a filter are listed in
+[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "The looks".
 
 **How it's built.** Timings (`--dur-*`), curves (`--ease-*`) and effect colours (`--fx-*`) are
 tokens in `tokens.css`, set for every look. The looks are the rules between `/* fx: start */`
@@ -774,7 +789,9 @@ and `/* fx: end */` in `page.html`. Every effect is played by one of three funct
   `cover`, only over the part of `at` you can see). One at a time: a new one replaces the last.
 - `fxOn(el, name, html, at)`: inside one element, clipped to its box; with `at`, centred on that
   element (`--x`, `--y` in the effect's own box).
-- `fxMove(el, frames)`: the element itself moves, with the Web Animations API, and is left as it was.
+- `fxMove(el, frames, dur, ease)`: the element itself moves, with the Web Animations API, and is left as it
+  was. `dur` and `ease` name tokens (`--dur-step` and `--ease-out` if left out); `dur` may be a number of
+  milliseconds where no token is close.
 
 **The promises,** checked by `tests/test_content.py`:
 

@@ -1,11 +1,25 @@
 # Proposal: Quiet ink
 
-Status: **being built** on branch `claude/quiet-ink-build`. The research pass that ran alongside turned out to be
-the audit in PR #101: nothing in it conflicts with this plan, and its design fixes (dead CSS gone, the Dusk
-primary button on tokens, 44px targets) make the build simpler. Built so far: the type, the ink wash, motion E
-(step rise and the finish bloom), the short brush done line, and a still glow instead of the flicker on the
-primary button and the current step. Not yet: follow-up 2 (the ink spreading into the wash) and follow-up 3
-(E-style marks); the stickers' aura and the walkthrough's flame are kept for now.
+Status: **built and merged** (the proposal in PR #100, the build in PR #104). Built: the type, motion E (step
+rise and the finish bloom), the short brush done line, and a still glow instead of the flicker on Dusk's primary
+button and the current step. The ink wash was built too and then replaced: Dusk's ground is now a screentone of
+fine diagonal hatching (`--ground-tone`).
+
+What is still open, for the lead designer to accept or close:
+
+- **Follow-up 1, a motion budget for Dusk:** partly done. Dusk's primary button is still. Light's primary button
+  keeps its ink flame on purpose, and three Dusk glows still loop (the current mini sticker and practice dot, the
+  study tray with something due, a new sticker callback). [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md), "The looks",
+  records this.
+- **Follow-up 2, the ink wash responds:** withdrawn. The wash it would have spread into is gone.
+- **Follow-up 3, E-style marks:** not built. The result marks keep their own line art.
+- **The brush line's font:** the `--moment` token (Yuji Boku) is still in `tokens.css` and in the token table, but
+  no rule on the page reads it today. Either the done line should use it, or the token should go.
+- **From section 5:** the figures for lessons that draw tables and maps in characters. The other two items are
+  rules now: taps are at least 44px (DESIGN_SYSTEM.md rule 4), and a sentence in a lesson is 13px or larger
+  (DESIGN_SYSTEM.md, "Reading comfort").
+
+The text below is the proposal as it was written.
 
 ## The idea in one line
 
@@ -26,7 +40,7 @@ Both are Google Fonts under the Open Font License; only their Latin letters load
 together. As tokens: `--head` replaces `--display` on headings, and a new `--moment` is used for the
 one big line. The brand name keeps Bricolage so the logo doesn't change.
 
-### 2. Ink wash (Dusk only), since replaced by a dot grid
+### 2. Ink wash (Dusk only), since replaced by a screentone
 
 After living with it, the owner didn't like the smoky clouds. Dusk now has a screentone instead: fine
 diagonal hatching, crossed at the top, thinning down the screen (`--ground-tone`; option A of the manga

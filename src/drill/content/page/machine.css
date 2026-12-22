@@ -15,6 +15,8 @@
 .mret { position: absolute; left: 0; right: 0; text-align: center; font: 600 12.5px var(--mono); color: var(--muted); }
 .mtag { position: absolute; right: 0; top: 0; font: 600 11px var(--mono); letter-spacing: .05em; color: var(--hint); background: var(--hint-bg); border-radius: 999px; padding: 3px 10px; }
 .mtok { position: absolute; left: 0; top: 0; width: 44px; height: 26px; border-radius: 13px; border: 0; padding: 0; display: grid; place-items: center; font: 700 12px var(--mono); color: var(--tok-on); cursor: pointer; transition: transform .45s cubic-bezier(.3,.7,.3,1), opacity .3s, box-shadow .2s; will-change: transform; }
+/* On touch a pill takes taps from the gaps around it as well. Pills sit 6px apart in rows 32px apart, so 3px each way is all there is before two would overlap. */
+@media (pointer: coarse) { .mtok::before { content: ""; position: absolute; inset: -3px; } }
 .mtok.cur { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5.5px var(--fg); }
 .mtok.leak { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5.5px var(--fail); }
 .mtok.lost { opacity: .25; }

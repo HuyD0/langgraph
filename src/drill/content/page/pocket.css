@@ -14,7 +14,7 @@
 .pk-ring span { position: relative; z-index: 1; }
 .pk-t { display: grid; min-width: 0; }
 .pk-t b { font-size: 15px; }
-.pk-t span { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-t span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-chev { flex: none; color: var(--muted); transition: transform .2s; }
 .pocket.open .pk-chev { transform: rotate(180deg); }
 .pk-head .btn { flex: none; min-height: 40px; }
@@ -33,6 +33,12 @@
 .pk-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .pk-row .tx { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-row .tx.code { font: 13px var(--mono); color: var(--syn-kw); }
+/* a saved sentence shows two lines, with its review count on a line of its own below; saved code stays on one line */
+.pk-row.say { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px 10px; padding-block: 9px; }
+.pk-row.say .pk-shape { margin-top: 3px; }
+.pk-row.say .tx { white-space: normal; text-overflow: clip; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pk-row.say .seals { grid-column: 2; }
+.seals small { margin-left: 6px; font-size: 13px; color: var(--muted); }
 .pk-row.due { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .pk-row.got { opacity: .7; }
 .pk-shape { flex: none; width: 15px; height: 15px; overflow: visible; }
@@ -50,7 +56,7 @@
 .pk-paper { position: relative; margin: 0; padding: 12px 12px 12px 18px; border-radius: 6px 12px 12px 6px; background: var(--sunk); border: 1px solid var(--line); font-weight: 500; overflow-wrap: anywhere; }
 .pk-paper::before { content: ""; position: absolute; left: 6px; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: var(--accent); }
 .pk-paper.code { font: 13px/1.5 var(--mono); white-space: pre-wrap; }
-.pk-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12.5px; color: var(--muted); }
+.pk-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: var(--muted); }
 .pk-meta b { color: var(--fg); font-weight: 600; }
 .pk-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pk-ladder span { border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; text-align: center; font: 600 11px var(--mono); color: var(--muted); }
@@ -63,7 +69,7 @@
 .pk-menu { position: relative; }
 .pk-menu > summary { list-style: none; cursor: pointer; }
 .pk-menu > summary::-webkit-details-marker { display: none; }
-.pk-menu > div { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 2; display: grid; min-width: 170px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
+.pk-menu > div { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 2; display: grid; min-width: 170px; padding: 6px; background: var(--pop-bg); border: 1px solid var(--pop-line); border-radius: 12px; box-shadow: var(--pop-shadow); backdrop-filter: var(--pop-blur); -webkit-backdrop-filter: var(--pop-blur); }
 .pk-menu > div button { text-align: left; background: none; border: 0; color: var(--fg); font: 14px var(--body); padding: 9px 10px; border-radius: 8px; cursor: pointer; }
 .pk-menu > div button:hover { background: var(--sunk); }
 .pk-menu > div button.danger { color: var(--fail); }
@@ -89,14 +95,15 @@ body.pk-on #home { padding-bottom: 96px; }
 .reviewline { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0; font-size: 14px; }
 .reviewline .ic { width: 16px; height: 16px; }
 /* the aura on a tray with something due (dusk theme) */
-:root[data-theme="dusk"] .pocket.burn { border-color: rgba(91, 140, 255, .5); }
+:root[data-theme="dusk"] .pocket.burn { border-color: color-mix(in srgb, var(--fx-glow) 50%, transparent); }
 :root[data-theme="dusk"] .pocket.burn:not(.open) { animation: pk-aura 2.8s ease-in-out infinite; }
 @keyframes pk-aura {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(91, 140, 255, .4), 0 -4px 16px rgba(91, 140, 255, .42), 0 0 34px rgba(139, 92, 246, .2); }
-  35% { box-shadow: 0 0 0 1px rgba(212, 248, 255, .5), 0 -7px 22px rgba(91, 140, 255, .56), 0 0 44px rgba(139, 92, 246, .3); }
-  70% { box-shadow: 0 0 0 1px rgba(139, 92, 246, .5), 0 -3px 14px rgba(139, 92, 246, .46), 0 0 30px rgba(91, 140, 255, .24); } }
-/* the focus field: reviewing what's due, one card at a time */
-.focus { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px; background: color-mix(in srgb, var(--fx-veil) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); overflow-y: auto; }
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-glow) 40%, transparent), 0 -4px 16px color-mix(in srgb, var(--fx-glow) 42%, transparent), 0 0 34px color-mix(in srgb, var(--fx-mix) 20%, transparent); }
+  35% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-core) 50%, transparent), 0 -7px 22px color-mix(in srgb, var(--fx-glow) 56%, transparent), 0 0 44px color-mix(in srgb, var(--fx-mix) 30%, transparent); }
+  70% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-mix) 50%, transparent), 0 -3px 14px color-mix(in srgb, var(--fx-mix) 46%, transparent), 0 0 30px color-mix(in srgb, var(--fx-glow) 24%, transparent); } }
+/* the focus field: reviewing what's due, one card at a time. The glowing circle behind the card is wider than a
+   phone, and this box is what it is placed in (the blur makes it so): overflow-x keeps it from scrolling sideways. */
+.focus { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px; background: color-mix(in srgb, var(--fx-veil) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); overflow-x: hidden; overflow-y: auto; }
 .focus[hidden] { display: none; }
 .focus::before { content: ""; position: fixed; left: 50%; top: 46%; width: 760px; height: 760px; margin: -380px 0 0 -380px; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(91, 140, 255, .16), rgba(139, 92, 246, .08) 42%, transparent 64%); border: 1px solid rgba(91, 140, 255, .14); }
@@ -112,7 +119,7 @@ body.pk-on #home { padding-bottom: 96px; }
 .fc-card { position: relative; display: grid; gap: 12px; padding: 20px; border-radius: 18px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
 .fc-card { animation: pk-rise .35s ease both; }
 @keyframes pk-rise { from { opacity: 0; transform: translateY(10px); } }
-.fc-from { font-size: 12.5px; color: var(--muted); }
+.fc-from { font-size: 13px; color: var(--muted); }
 .fc-card h3 { margin: 0; font: 800 clamp(22px, 5vw, 28px)/1.15 var(--head); overflow-wrap: anywhere; }
 .fc-card .quote.code { font-size: 14px; }
 .fc-ask { margin: 0; color: var(--muted); line-height: 1.5; }

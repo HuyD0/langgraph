@@ -110,10 +110,14 @@ function quizBlock(it) {
   if (!it.quiz) return "";
   return `<div class="ai"><h4>Quiz</h4><p>${md(it.quiz.question)}</p>${revealed.has(it.id) ? `<div>${fmt(it.quiz.answer)}</div>` : `<p><button class="mini" data-act="reveal" data-id="${esc(it.id)}">Think first, then show the answer</button></p>`}</div>`;
 }
+// The answer being written right now: the inside of its own box, which carries the id liveId(it). The pocket
+// draws it (pkDetail, threadBlock), and each piece that arrives redraws this one box, not the whole pocket.
+const liveId = it => "pk-live-" + it.id;
+const liveHtml = s => s.field === "thread" ? `<h4>You asked</h4><p>${esc(s.q)}</p>${fmt(s.text || "Thinking…")}` : `<h4>Explanation</h4>${fmt(s.text)}`;
 function threadBlock(it) {
   const s = streaming[it.id] || {};
   const thread = (it.thread || []).map(t => `<div class="ai"><h4>You asked</h4><p>${esc(t.q)}</p>${fmt(t.a)}</div>`).join("");
-  const live = s.field === "thread" ? `<div class="ai"><h4>You asked</h4><p>${esc(s.q)}</p>${fmt(s.text || "Thinking…")}</div>` : "";
+  const live = s.field === "thread" ? `<div class="ai" id="${esc(liveId(it))}">${liveHtml(s)}</div>` : "";
   return thread + live;
 }
 // ---------- the pocket: the study list as a tray, and review as a focus field ----------
@@ -129,14 +133,14 @@ function pkShape(it) {
   const id = knownLesson(it.problemId);
   return id ? `<svg class="pk-shape" viewBox="-12 -12 24 24" aria-hidden="true">${phShape(shapeOf(id), 9)}</svg>` : `<svg class="pk-shape" viewBox="-12 -12 24 24" aria-hidden="true"><circle class="sh" r="9" stroke-dasharray="3 3"/></svg>`;
 }
-function pkSeals(it) {  // passed reviews filled, the one it's waiting for ringed
+function pkSeals(it, caption) {  // passed reviews filled, the one it's waiting for ringed
   const stage = reviewStage(it);
   const say = stage < 0 ? "Not reviewed yet" : `Review ${stage + 1} of ${REVIEW_DAYS.length}`;
-  return `<span class="seals" role="img" aria-label="${esc(say)}">${REVIEW_DAYS.map((_, k) => `<i class="${k < stage ? "on" : k === stage ? "now" : ""}"></i>`).join("")}</span>`;
+  return `<span class="seals" role="img" aria-label="${esc(say)}">${REVIEW_DAYS.map((_, k) => `<i class="${k < stage ? "on" : k === stage ? "now" : ""}"></i>`).join("")}${caption ? `<small>${esc(say)}</small>` : ""}</span>`;
 }
 function pkRow(it) {
   const code = it.kind === "code", line = code ? (it.text.split("\n").find(l => l.trim()) || it.text).trim() : it.text;
-  return `<button class="pk-row${isDue(it) ? " due" : it.status === "got" ? " got" : ""}" data-act="open" data-id="${esc(it.id)}">${pkShape(it)}<span class="tx${code ? " code" : ""}">${esc(line)}</span>${pkSeals(it)}</button>`;
+  return `<button class="pk-row${code ? "" : " say"}${isDue(it) ? " due" : it.status === "got" ? " got" : ""}" data-act="open" data-id="${esc(it.id)}">${pkShape(it)}<span class="tx${code ? " code" : ""}">${esc(line)}</span>${pkSeals(it, !code)}</button>`;
 }
 function pkNext(it) {  // one main step, depending on where the item is
   const dis = busyItems.has(it.id) ? " disabled" : "";
@@ -167,7 +171,7 @@ function pkDetail(it) {
     <div class="pk-ladder" role="img" aria-label="Reviews after 3, 10, 30 and 90 days">${REVIEW_DAYS.map((d, k) => `<span class="${k < stage ? "on" : k === stage ? "now" : ""}">${d} days</span>`).join("")}</div>
     <div class="pk-next">${pkNext(it)}${menu}</div>
     ${showNote ? `<input class="field" data-note="${esc(it.id)}" id="note-${esc(it.id)}" value="${esc(it.note || "")}" placeholder="Your note: what's confusing about it?" aria-label="Your note">` : ""}
-    ${expl ? `<div class="ai"><h4>Explanation</h4>${fmt(expl)}</div>` : ""}
+    ${expl ? (s.field === "explanation" ? `<div class="ai" id="${esc(liveId(it))}">${liveHtml(s)}</div>` : `<div class="ai"><h4>Explanation</h4>${fmt(expl)}</div>`) : ""}
     ${quizBlock(it)}${threadBlock(it)}
     ${sample && (pkAsk === it.id || s.field === "thread") ? `<form class="ask" data-ask="${esc(it.id)}"><input class="field" id="ask-${esc(it.id)}" placeholder="Ask a follow-up question" aria-label="Ask a follow-up question"${dis}><button class="btn" type="submit"${dis}>Ask</button></form>` : ""}
     <div class="pk-links">${links}</div>
@@ -309,7 +313,12 @@ const studyTrace = (it, feature, more) => Object.assign({ feature, lesson_id: re
 async function streamInto(it, field, prompt, extra, trace) {
   busyItems.add(it.id); streaming[it.id] = Object.assign({ field, text: "" }, extra || {}); renderStudy();
   try {
-    const { text } = await sample(prompt, withTrace({ onText: ({ text }) => { streaming[it.id].text = text; renderStudy(); } }, trace));
+    const { text } = await sample(prompt, withTrace({ onText: ({ text }) => {
+      const s = streaming[it.id]; s.text = text;
+      const box = document.getElementById(liveId(it));
+      if (box) box.innerHTML = liveHtml(s);  // only the answer's own box: the scroll position, an open menu and a half-typed question stay as they are
+      else renderStudy();                    // its box is not on screen yet (the first piece of an explanation), or the item is closed
+    } }, trace));
     return text;
   } catch (e) {
     if (e && e.code === "not_granted") { sample = null; sampleOff = true; document.body.classList.add("no-ai"); }

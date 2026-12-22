@@ -189,7 +189,7 @@ function qfHelp() {
   QF.help = Math.min(2, QF.help + 1);
   qfNote(x => { x.first = false; if (QF.help === 1) x.clue = true; else x.answer = true; });
   if (QF.help === 2) { askGaveUp(); QF.first[QF.i] = false; QF.solved = QF.i; if (a.kind === "fix") { QF.text = a.answer; QF.probs = null; } }
-  qfRender(); renderFoot(); revealFeedback($("flowBox"));
+  qfRender(); renderFoot(); revealFeedback($("flowBox"), QF.help === 1);
 }
 function qfCheck() {
   const a = QF.p.practice.asks[QF.i], text = QF.text != null ? QF.text : a.start;

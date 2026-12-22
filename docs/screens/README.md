@@ -97,7 +97,9 @@ lesson, its four steps and the time to allow. One button starts the lesson. On l
 button names the saved step. Selecting the path above the title opens the same three choices,
 with a check on the current one. The skyline changes to dawn when the day's lesson is finished.
 On phones, **Map** replaces the daily card with the lesson map. **Home** returns to the daily card.
-On desktop they sit side by side. During a saved lesson, **Browse lessons** opens the map.
+On desktop they sit side by side. During a saved lesson, a line under the card names the step after
+the saved one ("After Check: Practice") and **Browse lessons** opens the map. Below it, Quick
+practice, On the job and Explore projects sit in one row of equal pills.
 Switching maps leaves the daily choice alone. A preview appears before path selection. Where available,
 the Platform deck stays in the desktop header or on a card beneath the lesson on mobile.
 
@@ -137,7 +139,9 @@ the phase (a scanning ring, a line of energy, a blue and a red orb, measuring ar
 leaves from his hand. Tapping him lifts his blindfold: his eyes ignite blue and his aura flares, until
 you tap him again (for this visit, `hzAwake`); tapping anywhere else fires at the spirit. The first time you see a finished phase (or the finished track), the hero takes his finishing
 stance, charges and fires a blast across the banner, and the spirit breaks apart; after that the
-room shows only the stain (`horizonFinale`, remembered on the device as `drill-hz-won`). Changing phase reshapes the hills; tapping the banner strikes the
+room shows only the stain (`horizonFinale`, remembered on the device as `drill-hz-won`). The room is remembered only when the
+three seconds end with the banner still on screen (`horizonFinaleEnd`): if Home is drawn again while it plays, the finale starts again,
+and if you leave before the end it plays on your next visit. Changing phase reshapes the hills; tapping the banner strikes the
 spirit. The current phase's landmark is lit in blue. Then its emblem in the title card, what
 you come out with, then one scene per module. A small play button on the banner's top right, ringed in blue energy until watched, opens the phase's film (`the-watch-<phase>.html`). The scene with the next lesson is open; the
 others fold to a topic title and one completion count.
@@ -395,6 +399,8 @@ and a plain `why`.
 in the bottom bar, hints that go step by step, and a Learn panel with the ideas it needs.
 On desktop the brief sits beside the editor. They stack on narrow screens. Practice keeps
 one question per screen, with a clue before the answer. Long code lines scroll inside the example.
+YAML shown as evidence under a practice question is the exception: on a narrow screen it wraps, and what
+wraps hangs two spaces deeper than its line began, so the name the question asks about is never off screen.
 
 **What draws it.** `loadProblem()` and the `build step`, `hints, review, solution` and `editor`
 sections; the code runs in the browser with Skulpt (`Python literals and test harness`).
@@ -465,9 +471,11 @@ numbers and steps don't match. A new kind of screen needs a renderer in `SL_VIEW
 |---|---|
 | ![The done screen](done-screen-phone-dusk.webp) | ![Earned sticker](sticker-phone-light.webp) |
 
-**What the learner sees.** A dawn scene, progress in the phase or track, how many
-questions they answered on their own, the next lesson, a sticker and a recap. “Done for
-today” stays primary. “See each step and share” opens the marks, key and sharing controls.
+**What the learner sees.** The reward first: a dawn scene with a tick that draws its own ring
+and the progress in the phase or track, then the sticker just earned over its city painting
+(a new grade, when there is one, sits between them). After that come how many questions they
+answered on their own (in words, and as a row of pills, green for each one), the next lesson
+and a recap. “Done for today” stays primary. “See each step and share” opens the marks, key and sharing controls.
 
 **What draws it.** `showDone()` in `views`, reached from `goNext()` on the last step; the result
 card is `resultHtml()` in `page/share.js`.
@@ -494,7 +502,8 @@ show wherever others could race (claude.ai, or the app behind a login), or on an
 someone has joined; "Not now" hides both for a week. Settings has the switch to join or leave.
 Once joined, a card under Today: their place this week, the top
 three and today's trial. The board: "You're 3rd of 5" in their grade league, how far behind the next
-person they are, everyone's points with their marks, then today's trial (three Check questions, the
+person they are, everyone's points with their marks, one line under the rows that says what each
+mark means, then today's trial (three Check questions, the
 same for everyone; other people's marks stay hidden until you've played) and last week's four
 seals. The board starts fresh every Monday. Hints never cost points.
 
@@ -540,7 +549,7 @@ that fails and an answer that passes (tests check all three).
 **What the learner sees.** Closed, one quiet row under the Today card: a ring with a count and
 "3 learning · 2 to review". It never floats over a lesson or pulses. Tapping it opens the sheet:
 everything they saved, in three tabs (To review, Still learning, Got it), with seals for each
-spaced review. Due reviews also show as one line on the Today card ("Also: 2 quick reviews").
+spaced review. A saved sentence shows two lines and says its review count in words. Due reviews also show as one line on the Today card ("Also: 2 quick reviews").
 
 **What draws it.** `studyRowHtml()`, `renderPocket()` and `openPocket()` in
 `page/study-list.js`; styles `.studyrow`, `.reviewline` and `.pocket` in `page/pocket.css`. Saved

@@ -19,12 +19,21 @@ Read with: [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) (tokens, rules, looks), [PAGE.md
 ```
 modules/*.py ──build_data()──▶ JSON ─┐
 tokens.css ──────────────────────────┼─▶ page.html ──render_page()──▶ dist/daily-drill.html
-page.html (template) ────────────────┘    /*DATA*/{}  and  /*TOKENS*/  are replaced
+page.html (template) ────────────────┘    /*DATA*/{}, /*PREPARED*/{} and /*TOKENS*/ are replaced
 ```
 
 - `build.py` turns every lesson into plain data and inlines it at `/*DATA*/{}`; `tokens.css` goes
   in at `/*TOKENS*/`; each part in `page/` goes in at its `/*INCLUDE page/<file>*/` line. Nothing
   else is generated.
+- The tutor's prepared answers are about two fifths of the content and only Ask reads them, so the
+  build keeps them out of `D`. They go in at `/*PREPARED*/{}`, a block after the script that the
+  browser keeps as plain text (`<script type="application/json" id="prepData">`), and
+  `prepAnswers()` in `page/ask.js` reads it the first time a lesson shows Ask. In both blocks every
+  `<` is written as `\u003c`, so no text can end a script block. The page is still one file.
+  The block is the last thing in the page, so a lesson can be open before it arrives: when the page
+  has finished loading, `askArrives()` adds Ask to the open step and leaves the rest of the step
+  alone. It never calls `setStep`, which would put the Learn picture back on its first step and
+  close a note the learner had opened.
 - The page reads its content from that data (`D`, then `LESSONS`, `MOD`, `ORDER`, `TRACKS` ...).
   **Never hard-code lesson text in `page.html`**: put it in the module file, and add a field to
   `build_data()` if the page needs something new.
@@ -103,14 +112,14 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | Marker | What it holds |
 |---|---|
 | `motion: short effects for real moments` | The `FX` markup and the `fxScreen` / `fxOn` / `fxMove` engine |
-| `Python literals and test harness` | Running the learner's code with Skulpt and checking the cases |
+| `Python literals and test harness` | Running the learner's code with Skulpt and checking the cases. `loadPython()` fetches Skulpt's two files the first time Python is needed (Run tests, a quick code task, a project step), never while the page opens. A fetch that fails or takes longer than `PY_WAIT` gives the buttons back and shows `PY_MISSING`; the next press tries again |
 | `progress (account when signed in, this browser otherwise)` | `progress`, `lp`, saving, streak days |
 | `home: the learning path` | `renderHome`, `todayLesson`, `lessonSteps`, phases, stickers, hover card and the platform track |
 | `build it for real` | The "with the real libraries" notebook panel |
 | `your own use case: the thread through Frame` | The own-idea panels (`MINE_PANELS`, `renderMine`), and the note under each form on who can read it (`privateLine`, from the backend's `shared` and `signIn`; set right by `whereKnown` when the backend answers) |
 | `feedback on drafted reviews and challenges` | Thumbs and reasons on AI drafts |
 | `search: lessons, glossary words and the study list` | The search view |
-| `views` | `show(view)`, `openLesson`, `setStep`, the bottom bar `renderFoot`, `goNext`; `openHashLesson` opens the lesson a link names (`#<lesson id>`), or Home at a track's room (`#track-<id>`) |
+| `views` | `show(view)`, `openLesson`, `setStep`, the bottom bar `renderFoot`, `goNext`; `lessonLine` fills the 3px progress line under the top bar inside a lesson; `openHashLesson` opens the lesson a link names (`#<lesson id>`), or Home at a track's room (`#track-<id>`) |
 | `walkthrough: a tool's screens, redrawn with numbered callouts` | `walkHtml`, `SL_VIEW`: Spacelift run screens drawn from lesson data (`screen(...)`) **In `page/walkthrough.js`** (styles: `page/walkthrough.css`) |
 | `picture cards: a lesson's Learn step as short cards` | `cardsLearnPane`, `PC_PIC` (one function per kind of picture), drawn from lesson data (`card(...)`); `learnPane` hands over when a lesson has `cards` **In `page/cards.js`** (styles: `page/cards.css`) |
 | `your result` | The result card on the done screen: the marks each step leaves the first time through (`firstMarks`, `finishMarks`, `resultOf`), the picture Share result copies (`resultPng`, `sharePicture`) and Copy as text (`shareText`). The Notebook's Results tab (`renderResults`). **In `page/share.js`** (styles: `page/share.css`) |
@@ -120,11 +129,11 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `sticker callbacks` | An earlier lesson's sticker after the phrase that uses its idea, and its card (`cbMarkHtml`, `cbPopHtml`, `openCb`); `withTrust` places both. The Look again card after Learn (`againHtml`, `againStep`, saved as `lp(id).again`). Data in `content/callbacks.py` **In `page/callbacks.js`** (styles: `page/callbacks.css`) |
 | `step panes` | `learnPane`, `checkPane` (the Check questions one at a time: `checkQs`, `checkState`, `checkPick`, `checkHelp`), the Explain gaps (`clozeHtml`), `anglePane`. `lessonCoach` places a single still portrait beside the reply in Check, Explain and Practice. Ask uses the same sheet. `checkClue` supplies help for older questions |
 | `spot the gotcha` | The gotcha challenge in Explain **In `page/gotcha.js`** (styles: `page/gotcha.css`) |
-| `ask about this lesson` | The tutor chips and answers: the hero's portrait beside each answer, Got it / Still stuck (`askGot`, `askStuck`), the quiet signals (`askSignal`), and prepared answers served with no model (`PREP`, `prepFor`; keys from `askChips`, matched by `drill.tutor_prepared.chips`). **In `page/ask.js`** (styles: `page/ask.css`) |
+| `ask about this lesson` | The tutor chips and answers: the hero's portrait beside each answer, Got it / Still stuck (`askGot`, `askStuck`), the quiet signals (`askSignal`), and prepared answers served with no model (`prepAnswers`, `prepFor`, read from the `#prepData` block on first use; keys from `askChips`, matched by `drill.tutor_prepared.chips`). **In `page/ask.js`** (styles: `page/ask.css`) |
 | `build step` | `loadProblem`, the editor area, running tests |
 | `practice questions` | Build as a decision or reading real evidence: YAML, plans, runs, traces (`QF`, `qfRender`). Options are shuffled in a fixed order per question with the Check step's `checkOrder`; a lesson with practice questions calls the step Practice (`stepNames`). **In `page/practice.js`** (styles: `page/practice.css`) |
 | `tables of rows` | `isRows`, `rowsTable`: an example's list of rows shown as a table, and after a run your result beside the expected rows |
-| `the machine` | Rows travelling through the learner's function. **In `page/machine.js`** (styles: `page/machine.css`; its Dusk glow stays with the motion rules in `page.html`) |
+| `the machine` | Rows travelling through the learner's function. Leaving the lesson stops its replay; a demo that was still playing is ended there too (`machineDemoEnd`), so its button works when the learner comes back. **In `page/machine.js`** (styles: `page/machine.css`; its Dusk glow stays with the motion rules in `page.html`) |
 | `hints, review, solution` | Hint levels, code review, showing the answer |
 | `typing shortcuts for touch screens` | `PY_WORDS`, `SNIPPETS`, `SYMBOLS`: the word and symbol keys that replace the bottom bar while typing code on a phone |
 | `the leaderboard` | The weekly board: points from the marks (`boardWeek`, `boardRow`), your grade league (`boardLeague`), last week's seals (`boardSeals`), the daily trial (`trialLesson`, `trialHtml`), the Home card (`boardCardHtml`), the done screen's line (`boardDoneLine`) and the board screen (`renderBoard`, `main#board`). The backend's `board` lists, saves and leaves (`page/backends.js`). Rows come from other people, so each one goes through `boardSafe` as it arrives (in `boardRefresh`) and a badly shaped one is left out. **In `page/board.js`** (styles: `page/board.css`) |
@@ -149,7 +158,45 @@ the chosen path before using the next lesson in order. With Both selected, finis
 `lastKind` and offers the opposite path where possible. Search keeps the underlying screen and
 its scroll position so closing it restores the open phase or lesson.
 
+### Keyboard focus and what a screen reader hears
+
+Answering redraws the step, which removes the button that was pressed. `revealFeedback()` scrolls to
+the verdict or clue and `keepFocus()` then puts focus on it (only when nothing else has focus, and
+without scrolling), so a screen reader reads just that and Tab carries on from there. Check, Practice
+and the gaps in Explain all go through it; Next question and Try the check again focus the question.
+A step button pressed with the keyboard keeps focus on the step it opened (`setStep`). The step itself
+(`#paneText`) is not a live region: only the small notes inside it are (`aria-live` or `role="status"`).
+
 The [iPhone build](../ios/README.md) packages the same standalone page for local WebKit.
+
+### What the page does not do while it opens
+
+Home is drawn by the main script, so anything in front of that script, or run by it before
+`renderHome()`, delays the first screen. Keep these out of boot:
+
+- **Python** is fetched on first use (`loadPython()`), not by a script tag. Opening the Build step
+  starts the fetch quietly, so the first Run rarely waits for it.
+- **Prepared answers** sit after the script as plain text and are parsed on first use (`prepAnswers()`).
+- **The Notebook's glossary and growth chart** are drawn when the Notebook first opens
+  (`openNotebook`); **the search index** is made by `searchIndex()` on the first search.
+- **Home is drawn once** for everything the backend says (the team line, the decks, the AI-off
+  note): boot sets the flags, then calls `renderHome()` one time.
+
+And these keep a press from redoing work:
+
+- **Run tests** saves on this device, shows the result and starts the animation at once. The account
+  copy is saved in the background (`saveProgress()` is not awaited there), and a failed save still says so.
+- **A Check answer saves once.** Its handler saves, then redraws the step with `setStep(1, true)`,
+  which saves again only if the furthest step moved. A handler that calls `setStep(…, true)` must
+  save first.
+- **The code-box watcher** (`colourCode` and its `MutationObserver`) ignores changes that cannot hold
+  a code box (`NO_CODE_INSIDE`: the editor's own colouring, motion effects, the banner). The fade on a
+  box that scrolls sideways is measured when the box appears, changes size or gets new text, not on
+  every change to the page.
+- **A streamed study-list answer** redraws its own box (`liveId`, `liveHtml` in `page/study-list.js`),
+  not the whole pocket.
+
+`tests/test_page_speed.py` holds these in place.
 
 ### Practice and the full course
 
@@ -236,11 +283,15 @@ as one page.
 
 **How to move a section** (each move is its own PR):
 
-1. Note the build's fingerprint: `uv run drill build-page && shasum -a 256 dist/daily-drill.html`.
+1. Note the page's fingerprint: `uv run drill build-page --fingerprint`. It prints 64 letters and digits, the
+   SHA-256 of `page.html` with its parts filled in (`build.page_fingerprint()`). It builds nothing, reads no
+   lessons and no tokens, and gives the same answer on every system, so it only changes when the page's own
+   text does.
 2. Cut the section's lines (from its `// ---------- name ----------` marker to the line before the
    next marker, and its CSS block likewise) into `page/<name>.js` / `page/<name>.css`, leaving the
    include line in their place.
-3. Build again: the fingerprint must be **identical**. Then `make check`.
+3. Run it again: the fingerprint must be **identical**. A different one means a line changed, went missing or
+   moved to a different spot; `git diff` on the include line's surroundings usually shows which. Then `make check`.
 4. Note the file in the map above.
 
 **The plan, in order** (smallest risk first; each is self-contained):
@@ -283,7 +334,9 @@ words under each module). `build.story_sources()` stitches `tokens.css`, `page/h
 Home's own banners with no colour of their own; the course's phases, lines and modules come from
 `modules.LIFECYCLE`. The narration, cards and module words are in `beats.js`; the picture labels
 ("same", "must-pass: failed") in `acts.js`; the end panel's words in `engine.js`; the controls in
-`template.html`. Every line is a full sentence that makes sense on its own, and each phase film explains
+`template.html`. The engine reads sizes from the page in one place, `measure()`, when the window,
+the sky or the top bar changes size, never every frame; while paused it draws the sky once
+(`skyDirty`), so set `skyDirty = true` after anything that changes the sky while the clock is stopped. Every line is a full sentence that makes sense on its own, and each phase film explains
 its own terms, because it may be watched alone. A new module on the path needs its plain words in
 `PLAIN`, and a new phase its own stop, action and night (`STOPS`, `ACTS`, `N` and `NIGHT`; tests say which). Check a change by playing it from
 `drill-server` at 375×812 and 1366×860 (`/the-watch.html`); `tests/test_story.py` covers the build.
@@ -404,6 +457,14 @@ module's icon. [PAGE.md](PAGE.md), "Tracks".
   visible; text readable.
 - New UI text is plain, short and kind. Judgement tasks ask one question per screen; help is a
   clue first, then the answer.
+- `tests/test_page_upkeep.py` holds the checks that keep the page easy to look after. It fails on a
+  colour written out as numbers (use a token), on a page that outgrew its weight budget (the test
+  says how the ceilings were set and how to raise one on purpose), on two stickers sharing a line of
+  `page/sprite.svg`, and on the two Dark blocks of `tokens.css` drifting apart.
+- About twenty tests run the page's own script in node. Without node they are skipped, and the run
+  ends with a line saying how many were skipped and that the page's logic was not checked. Where
+  `CI=true` is set (GitHub sets it) a test skipped for want of node fails instead, so a green run
+  always means the page's script was run. Install Node 18 or newer to run them on your computer.
 - Update this page, [PAGE.md](PAGE.md) and [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) where they
   describe what you changed. `tests/test_content.py` checks that the section markers above still
   exist in `page.html`, so renaming a section means updating the map.

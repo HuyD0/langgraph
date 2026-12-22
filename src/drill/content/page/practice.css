@@ -8,6 +8,8 @@
 .qfbox .snote.no b { color: var(--fail); }
 .qfbox .sdone p { margin: 0; }
 .qfbox .sfoot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+/* writing it in Python stays one tap away, but quiet: the clue is the one blue help on a question */
+.qfbox .sfoot [data-qf-mode] { color: var(--muted); font-weight: 400; }
 .qfbox, .qf-probs, #lesson .hcoach { scroll-margin-block: calc(var(--toph, 61px) + 12px) calc(96px + env(safe-area-inset-bottom, 0px)); }
 /* Reserve the next tap below the feedback as well as the fixed footer. */
 #lesson .hcoach { scroll-margin-bottom: calc(156px + env(safe-area-inset-bottom, 0px)); }
@@ -15,7 +17,7 @@
 .qf-dots { display: flex; gap: 4px; margin-left: auto; }
 .qf-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
 .qf-dots i.d { background: var(--pass); } .qf-dots i.n { background: var(--accent); box-shadow: var(--glow-current); }
-.qf-ev { margin: 0; display: grid; gap: 4px; } .qf-ev figcaption { font: 600 12px var(--mono); color: var(--muted); }
+.qf-ev { margin: 0; display: grid; gap: 4px; } .qf-ev figcaption { font: 600 13px var(--mono); color: var(--muted); }
 .qf-ev pre, .qfbox > pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .qf-claim { background: var(--aside-bg); border: 1px solid var(--aside-line); box-shadow: var(--aside-shadow); backdrop-filter: var(--aside-blur); -webkit-backdrop-filter: var(--aside-blur); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; }
 .qf-claim p { margin: 0; }
@@ -25,7 +27,7 @@
 .qf-dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font: 700 11px var(--mono); color: var(--muted); }
 .qf-chain li.ok .qf-dot { border-color: var(--pass); background: var(--pass-bg); color: var(--pass); }
 .qf-chain li.now .qf-dot { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: var(--glow-current); }
-.qf-chain b { font-size: 14.5px; } .qf-chain small { display: block; font: 12px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+.qf-chain b { font-size: 14.5px; } .qf-chain small { display: block; font: 13px var(--mono); color: var(--muted); overflow-wrap: anywhere; }
 .qf-chain em { font: 600 11px var(--mono); font-style: normal; color: var(--pass); } .qf-chain li.now em { color: var(--accent); }
 .qf-sum { display: flex; flex-wrap: wrap; gap: 6px; }
 .qf-c { font: 600 12px var(--mono); padding: 3px 9px; border-radius: 999px; background: var(--sunk); border: 1px solid var(--line); }

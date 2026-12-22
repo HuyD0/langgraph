@@ -67,6 +67,9 @@ async function inspect(name, cities, before, after) {
     if (lid.value < .9 || beforeHead.angleTo(head.quaternion) < .01 ||
         beforeHand.angleTo(wrist.quaternion) < .002) errors.push("No gesture on tap");
   };
+  // The review field covers the page and scrolls by itself, so the page's own width says nothing about it.
+  const review = document.querySelector("#focus:not([hidden])");
+  if (review && review.scrollWidth > review.clientWidth) errors.push("Review overflow");
   if (name.startsWith("tour-")) {
     const tour = document.querySelector("#cityTour[open]");
     if (!tour || !visible(".tour-scene canvas") || !visible(".tour-map") ||

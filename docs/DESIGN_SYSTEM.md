@@ -100,8 +100,8 @@ up to date when a deliberate change revises this direction.
 | What | Where | Notes |
 |---|---|---|
 | **Tokens**: every colour, font, timing and the column width | `src/drill/content/tokens.css` | The one source of truth. `build.py` inlines it into the page at `/*TOKENS*/` |
-| **Components and looks**: buttons, cards, the stepper, the machine, Dusk's glass and glow | `src/drill/content/page.html`, in `<style>` | Every rule uses `var(--token)`, never a raw colour (a test checks the names exist) |
-| **Motion**: the thirteen effects | `page.html`, between `/* fx: start */` and `/* fx: end */`, plus the `fxScreen` / `fxOn` / `fxMove` engine | Catalogue and rules: [PAGE.md](PAGE.md), "Motion" |
+| **Components and looks**: buttons, cards, the stepper, the machine, Dusk's glass and glow | `src/drill/content/page.html`, in `<style>` | Every rule uses `var(--token)`, never a raw colour. Two tests check it: one that every name exists, and one that fails on a colour written out as numbers (see "No colour written out as numbers" below) |
+| **Motion**: the sixteen effects | `page.html`, between `/* fx: start */` and `/* fx: end */`, plus the `fxScreen` / `fxOn` / `fxMove` engine | Catalogue and rules: [PAGE.md](PAGE.md), "Motion" |
 | **Design System artifact** (reference, for designing new screens) | https://claude.ai/artifact/Pfq6TaX5tHMs1iUbZCqZ9U | Colour tokens (Light, Dark and Dusk), type, spacing, radii, component cards, the brand book README |
 | **Design canvas** (why things look the way they do) | https://claude.ai/artifact/DA8WMYSJh7jTSwnsyDgQVa | A snapshot from 11 Oct 2026: the reasoning and the proposals that were built. Its values predate Dusk, the path and track colours; the Design System artifact has the current ones |
 | **Explorations** (palettes, the Dusk look, animation drafts) | https://claude.ai/artifact/SSb5sYRyKLtgnY1owsTY2o | Playable drafts; nothing here ships until it's built into the page |
@@ -121,13 +121,28 @@ artifact gets updated.
 2. **Colour means one thing.** `pass` only means passed or done, `fail` only failed or wrong,
    `hint` only a hint or a warning, `accent` the one thing to do next. `--path` (violet) marks
    the route through the phases; `--track` (teal) marks only the Platform track; `--mark` (a pale
-   light) is only the trust mark. Effects use only the `--fx-*` colours.
+   light) is only the trust mark. Effects use only the `--fx-*` colours. The glow on "the one you're on" (the current sticker, the machine's function box, the study tray) reads three of them too, `--fx-core`, `--fx-glow` and `--fx-mix`: it is the same energy, standing still.
 3. **One primary button per screen**, for the next step.
 4. **Thumb first.** Controls are at least 44px tall on touch; check every change at phone width.
+   A control that is smaller with a mouse is added to the one touch rule at the end of the page's styles
+   (`@media (pointer: coarse)`, "On touch, every control is at least 44px tall"). The machine's row pills are
+   the known exception: they sit in rows 32px apart, so their tap area is 50 by 32.
 5. **Readable in every look.** Text 4.5:1 against its background, icons and borders 3:1
    (`scripts/contrast.py` checks the main pairs).
 6. **Motion marks real moments** and never blocks a tap. Motion is for everyone: there's no Motion switch, and the device's reduced-motion setting isn't followed. That was the owner's choice (2026-10-15), knowing it fails WCAG 2.2.2 for the looping glows and embers; opening a trust mark still rests its embers.
 7. **Plain words.** No Big-O, no maths notation, a term explained the first time it appears.
+
+### Reading comfort
+
+Learn is the longest read in a lesson, so its type is set once, in `page.html` beside `.prose`:
+
+- **Line length**: a paragraph is at most 62 characters wide. The first paragraph (`.intro`) keeps its larger lead size.
+- **Size and spacing**: 16px on a phone and 17px from 700px up, with a line height of 1.65 and 18px between paragraphs. Picture cards use the same size and line height for their own sentence.
+- **Key terms**: a bold term in Learn has a faint line under it, mixed from `accent`, so the eye can find the term again in a long paragraph. It is not a link: links keep the full accent colour.
+- **Code boxes**: 14px with a line height of 1.55, a tab drawn two spaces wide, 14px by 16px of padding. A box whose columns must stay lined up scrolls sideways, and its right edge fades only while there is more to scroll to.
+- **Smallest sentence**: a sentence a learner reads in a lesson is 13px or larger. Three kinds of label are still smaller, because raising them breaks their layout: text inside a lesson diagram (the drawing is 340 units wide, so its 9.5 to 11 unit labels are that many pixels on a phone and about double on desktop), the requirement tags on the pillars picture (10px, sized to fit five pillars across a phone), and the short capital-letter labels in the mono face (11px and 12px: eyebrows, chips, pills, counts).
+
+Inside a lesson, a 3px line on the lower edge of the top bar shows how much of the lesson's four steps is behind you. It is violet (`path`) for an AI lesson and teal (`track`) for a Platform lesson; the week dots in the bar are unchanged.
 
 ## The tokens
 
@@ -135,22 +150,23 @@ artifact gets updated.
 |---|---|---|
 | Ground | `bg`, `surface`, `sunk`, `code-bg`, `line`, `scrim` | The page, cards, recessed fills, code, borders, and the dim behind a drawer or sheet |
 | Text | `fg`, `muted` | Reading text, secondary text |
-| Accent | `accent`, `accent-ink`, `accent-soft` | The next action, focus rings, the current step |
+| Accent | `accent`, `accent-ink`, `accent-soft` | The next action, focus rings, the current step, and a faint line under key terms in Learn |
 | Verdicts | `pass`/`pass-bg`, `fail`/`fail-bg`, `hint`/`hint-bg` | Strong colour for text and icons, `-bg` twin for the fill behind |
 | Art backdrop | `sky`, `sky-title`, `sky-text`, `sky-rim`, `sky-dawn` | The dark area under live text and the cool night and warm dawn edges in both looks |
+| Map scenes | `tour-ink`, `tour-shadow`, `tour-stone`, `tour-slate`, `tour-roof`, `tour-steel`, `tour-gold`, `tour-lamp`, `tour-lacquer`, `tour-scarlet`, `tour-flare`, `tour-water`, `tour-teal`, `tour-violet`, `city-orchid` | The small landmarks drawn in the night scenes on the map, and (`city-orchid`) the pink core of the light that drifts over the shrine and harbour scenes. The same in every look, because the scenes are always night |
 | Path | `path`, `path-bg`, `path-line`, `path-ink` | The phase tabs on Home |
 | Track | `track`, `track-on`, `track-soft`, `track-line`, `track-ink` | The Platform track only: its room, caption and glow |
 | Trust mark | `mark`, `mark-glow` | The trust mark only: the ember, its halo and its tooltip's trait name |
-| Finish | `finish` (Dusk only) | Reviews passed and finishing in Dusk; Light and Dark fall back to `pass` |
+| Finish | `finish` (Dusk only) | Reviews passed and finishing in Dusk; Light and Dark fall back to `pass`. Two places fall back to `path` instead: the Unbroken seal, so it never shares a green with the Sure hand seal, and the review card's heading and close button, which sit on the always-dark veil where Light's `pass` is too dark to read |
 | Code | `syn-kw`, `syn-str`, `syn-num`, `syn-com`, `syn-fn`, `syn-bi` | Code colours; never green or red |
 | Machine | `tok-a` to `tok-d`, `tok-on` | The row pills, and the text on them |
-| Surfaces | `card-bg`, `card-line`, `card-shadow`, `aside-bg`, `aside-line`, `aside-shadow`, `aside-blur`, `glow-current`, `glow-look`, `pop-bg`, `pop-line`, `pop-shadow`, `pop-blur` | What a box *is*: a card you read, an aside beside it (key idea, tips, what an AI said), a pop floating over the page (the trust note), the one thing you're on, "look here". Light and Dark fill them plainly; Dusk makes them glass and glow |
+| Surfaces | `card-bg`, `card-line`, `card-shadow`, `card-shadow-stack`, `aside-bg`, `aside-line`, `aside-shadow`, `aside-blur`, `glow-current`, `glow-look`, `pop-bg`, `pop-line`, `pop-shadow`, `pop-blur` | What a box *is*: a card you read, an aside beside it (key idea, tips, what an AI said), a pop floating over the page (the trust note), the one thing you're on, "look here". Light gives a card a hairline edge and two soft shadows so it lifts off the page, Dark fills them plainly (`card-shadow: none` in both dark blocks), and Dusk makes them glass and glow. Only cards lift in Light: the Home banner, the chosen phase tab and the walkthrough's tool window add a second shadow to the card shadow, and they name `card-shadow-stack`, which only Dusk fills in, so they stay flat in Light and Dark as before. The sticker's hover card and the study list's More menu are pops too |
 | Tool screens | `tool-bg`, `tool-fg`, `tool-muted`, `tool-line`, `tool-sunk`, `tool-link`, `tool-ok`, `tool-change`, `tool-planned`, `tool-log`, `tool-on`, `tool-frame`, `tool-anno`, `tool-anno-dot`, `tool-anno-ink`, `glow-anno` | A third-party tool redrawn (Spacelift in the walkthrough): its own colours, light in Light and dark in Dark and Dusk, with the annotation style. `tool-on` is text on its pills, `tool-frame` the window's edge, `tool-anno-ink` the number in a callout's circle |
 | Type | `head`, `moment`, `display`, `body`, `mono` | Headings (Kaisei Tokumin); the one brush line for a moment, "Lesson done." (Yuji Boku); the brand name and big numbers (Bricolage Grotesque); reading; anything the computer said |
 | Ground | `ground-tone` | The screentone under the page in Dusk: fine diagonal hatching, crossed at the top like the darkest shading on a manga page, thinning to single lines and then nothing down the screen. Off in Light and Dark |
 | Motion | `dur-tap`, `dur-step`, `dur-moment`, `dur-big`, `dur-slide`, `ease-out`, `ease-in`, `ease-pop` | How long things move, and how |
-| Effects | `fx-core`, `fx-glow`, `fx-veil`, `fx-red`, `fx-mix`, `fx-cyan` | Only the motion effects; `fx-cyan` is the hero's own energy (his rings, galaxies and eyes), nothing else |
-| Layout | `col` | The column width |
+| Effects | `fx-core`, `fx-glow`, `fx-veil`, `fx-red`, `fx-mix`, `fx-cyan` | The motion effects and the banner's energy. `fx-core`, `fx-glow` and `fx-mix` also colour the glow on "the one you're on": the current sticker (Dusk), the machine's function box (Dusk) and the study tray's edge and aura (Dusk), so retuning one of the three moves those glows too. `fx-cyan` is the hero's own energy (his rings, galaxies and eyes), nothing else |
+| Layout | `col`, `workspace` | The reading column (760px), and the wider column Home and the code editor use on a desktop screen (1192px) |
 
 ## The components
 
@@ -190,7 +206,9 @@ them before making a new one; a new one gets a row here.
 | Practice questions | `.qfbox`, `.qf-chain`, `.qf-rows`, `.qf-row` (`.right`, `.wrong`), `.qf-claim`, `.qf-sum` | Platform Build steps | One question per screen; evidence above; uses the surface tokens |
 | Walkthrough | `.walk`, `.sl`, `.sl-view`, `.sl-mark`, `.sl-n`, `.sl-steps`, `.sl-tips` | Tool lessons (Spacelift) | Numbered callouts in the hint colours match numbered steps |
 | Picture cards | `.pcards`, `.pcard`, `.pc-fig[data-kind]`, `.pc-tile` (`.solid`, `.dashed`), `.pc-temple`, `.pc-col` (`.open`), `.pc-saw`, `.pc-steps`, `.pc-terms` | Learn, for lessons written with `cards=` | One idea and one picture per card; two kinds are told apart by shape (solid or ruler-edged), never a new colour; an open pillar uses the `hint` colours |
-| Study list | `.studyrow` (Home), `.duechip` (header), `.pocket` (the sheet), `.pk-row`, `.seals` | Home row, header chip elsewhere | Never floats over the page or pulses; the sheet opens only when asked for |
+| Study list | `.studyrow` (Home), `.duechip` (header), `.pocket` (the sheet), `.pk-row` (`.say` for a saved sentence), `.seals` | Home row, header chip elsewhere | Never floats over the page or pulses; the sheet opens only when asked for. A saved sentence shows two lines with its review count in words below; saved code stays on one line |
+| Home shortcuts | `.quick-links`, `.quick-return` | Home, under the daily card | One row of equal pills, at least 44px tall, on the card surface with the path's violet ink. A long label takes two lines and then ends in dots |
+| Lesson progress line | `.lessonline` (`.track`) | The top bar, inside a lesson | 3px, `path` or `track`; filled by `lessonLine()` |
 | Trust mark | `.trustmark`, `.trustpop` | Learn text | An ember after the words that matter; `mark` colours only |
 | Lesson diagram | `.dgfig`, `.dg` (`.dg-bx`, `.dg-bar`, `.dg-pill`, `.dg-line`, `.dg-co`) | Learn text | One picture per lesson in the ordinary shapes; `accent` for what the lesson is about, `hint` for callout numbers, nothing else coloured |
 | Sticker callback | `.cbmark` (`.tr`, `.ahead`, `.fresh`), `.cbpop`, `.again` (`.againopt`, `.own`) | Learn text, and one card after Learn | The earlier lesson's sticker in its route's colour (`path`, or `track` with the octagon); the card is the trust card's sibling; an unearned sticker is a dashed outline |
@@ -248,10 +266,28 @@ anything draws, from `drill-theme` in the browser's storage: **Dusk** unless Lig
 (the Look switch in the Notebook). `tokens.css` defines the light values on `:root`, then
 overrides them for `data-theme="dark"` (and the system's dark mode) and `data-theme="dusk"`.
 Dusk uses ink-blue glass, fine grain and an ice-blue glow on the current control. The four
-lesson steps each start with a hexagon. A single sweep of light marks a change of step.
+lesson steps each start with a hexagon. A single sweep of light marks a change of step, and the
+step's bar fills from the left.
 The welcome and reply portraits stay still. Movement belongs to the map, including
 snow, blue fire, the station mask’s eye and the harbor fox’s flames. The main Dusk overrides sit in `page.html`
 under `:root[data-theme="dusk"]`, with a fallback for reduced transparency.
+
+**Glows that never stop.** Dusk's primary button holds a still glow. Light's primary button keeps
+its ink flame on purpose: it is part of the Light look, not something left behind. The flame is
+drawn so that only opacity moves (the button holds the low flame, a layer over it holds the high
+one and fades in and out), and that is the rule for any loop: change opacity or transform only,
+never a shadow or a filter on every frame. Three older Dusk glows still animate a shadow or a
+filter: the current practice dot (`dd-ember`), the study tray with something due
+(`pk-aura`) and a new sticker callback (`cb-glow`). Their colour or shape changes as they move, so
+a fade between two still pictures would not look the same; they are small, and they wait for a
+look by eye before anyone changes them. Open question for the designer: should Light keep its
+flame now that Dusk's button is still?
+
+**Feedback in a lesson.** The coach's replies (right, not quite, a clue) sit on the card surface
+(`--card-bg`, `--aside-shadow`) with their meaning as a tint mixed from `--pass`, `--fail` or
+`--hint`, so in Dusk they are glass like the options above them. A picked option has a 1.5px line;
+the right one glows in `--pass`. In the bottom bar there is one primary button; Back is a 44px
+outline and Skip is plain muted text, so neither competes with it.
 
 ## How to make common changes
 
@@ -264,7 +300,25 @@ uv run drill build-page && uv run pytest -q tests/test_content.py
 
 **Add a token.** Add it to `:root` in `tokens.css` with a comment saying what it's for, then to
 the dark and dusk blocks if it should differ there. Use it as `var(--name)`. A test fails if the
-page uses a name `tokens.css` doesn't define.
+page uses a name `tokens.css` doesn't define. Dark is written twice in `tokens.css` (once for the
+device's own dark setting, once for `data-theme="dark"`): change both, and a test fails if they differ.
+
+**No colour written out as numbers.** A rule in `page.html` or `page/*.css` never holds `rgb()`,
+`rgba()`, `hsl()` or a hex colour. Use the token, and for a see-through version mix it from the
+token, which draws exactly the colour the numbers would:
+`color-mix(in srgb, var(--hint) 30%, transparent)` is `--hint` at 30% strength. The glow then
+follows the token in every look. One thing to check first: a box can give a token its own value
+(the Platform track's book sets `--accent` to teal), so a mix from that token changes colour inside
+the box. Mix from a token the box leaves alone when the colour must stay the same; a test lists
+the tokens a box may change. `tests/test_page_upkeep.py` fails on a new written-out colour. It
+keeps a short list of the ones that stay, each with its reason: plain black shadows, the pale tip
+of the Dusk ember, the machine's function box in Dusk, and the review field's glow and unlit dots;
+the review field is dark in every look and has no theme of its own. The list can only get shorter. Black and white as `#000` and `#fff` are allowed for masks
+and inside the motion effects.
+
+**A timing that matches a motion token uses the token.** If a transition or animation lasts exactly
+as long as `dur-tap`, `dur-step`, `dur-moment`, `dur-big` or `dur-slide`, write the token. A
+timing that only comes close keeps its own number, because swapping it would change how it feels.
 
 **Style a new component.** Pick its surface first: a card (`--card-*`), an aside (`--aside-*`), and `--glow-current` on the one thing that's current. That is what gives it Dusk's glass and glow; colours alone don't. Never write a `:root[data-theme="dusk"]` rule for a new component's background, shadow or blur: a test fails if you do. Then build it from existing tokens and the spacing and radius steps the
 page already uses (gaps of 4 to 24px; corners of 4, 8, 10, 12, 14 or pill). Start from the

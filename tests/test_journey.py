@@ -74,6 +74,17 @@ def test_finish_and_home_offer_the_same_next_lesson_when_taking_turns():
     """) == [["t", "t", "t"], "b", "b", "b"]
 
 
+def test_redoing_an_early_lesson_never_offers_a_finished_one_next():
+    assert run("""
+      progress.focus = "ai"; lp("b").done = true; goNext();        // a is redone after b was finished
+      const redo = [offered, progress.current];
+      cur.id = "t"; goNext();                                      // first time through: the next one in order
+      const inOrder = [offered, progress.current];
+      lp("u").done = true; goNext();                               // t again, with the rest of its track finished
+      return [redo, inOrder, offered, progress.current];
+    """) == [[None, None], ["u", "u"], None, None]
+
+
 def test_preview_has_the_right_step_name_and_skipped_checks_stay_unmarked():
     preview, code = run('lp("a").step = 2; return [lessonSteps("a", 2), lessonSteps("b", 0)];')
     assert 'aria-current="step"><i class="now"></i>Practice' in preview
