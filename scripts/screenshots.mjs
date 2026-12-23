@@ -162,7 +162,8 @@ const SHOTS = [
     if (!$("projectExport").value.includes("mlflow.log_metric") || JSON.stringify(progress) !== JSON.stringify(prior)) throw Error("Project handoff or lesson drift");
   `],
   ...[["desktop", DESKTOP], ["phone", PHONE]].flatMap(([device, size]) => ["dusk", "light"].map(look => ["quick-" + device + "-" + look, size, look, `
-      if (!$("quickPractice")) throw Error("The first visit should offer a short task.");
+      goHome(); document.querySelector("#home .wl-card[data-quick-open]").click();
+      if (!$("quickPractice")) throw Error("The Quick practice card should open a short task.");
     `])),
   ["quick-code-desktop-light", DESKTOP, "light", `
     document.querySelector('[data-quick="code"]').click();
@@ -236,20 +237,24 @@ const SHOTS = [
   ["home-desktop-dusk", DESKTOP, "dusk", `goHome();`],
   ["home-phone-light", PHONE, "light", `goHome();`],
   ["home-desktop-light", DESKTOP, "light", `goHome();`],
+  // Today's lesson finished: the welcome turns to first light and offers the next lesson.
+  ...[["desktop", DESKTOP], ["phone", PHONE]].map(([device, size]) => ["home-done-" + device + "-dusk", size, "dusk", `
+    progress.focus = "ai"; Object.assign(lp("use_case_score"), { opened: true, step: 3, done: true, first: { date: today(), day: 1 } }); progress.days = [today()]; goHome();
+    if (document.querySelector("#home .wl-say h1").textContent !== "Done for today." || document.querySelectorAll("#home .wl-route .stepbtn.done").length !== 4) throw Error("Done for today");`]),
   ["switch-path-phone-light", PHONE, "light", `progress.focus = "both"; goHome(); document.querySelector("[data-change-path]").click();`],
   ["first-lesson-phone-dusk", PHONE, "dusk", `progress.focus = "both"; goHome();`],
   // The resume fixture has a tutor regardless of the local model service.
   ["resume-phone-dusk", PHONE, "dusk", `aiOff = false; progress.focus = "ai"; progress.current = "use_case_score";
     const lesson = LESSONS[progress.current], original = lesson.title;
     lesson.title = '<em>Sample & "text"</em>'; lp(progress.current).step = 1; goHome();
-    const title = document.querySelector("#home .next h2");
-    if (title.childElementCount || title.textContent !== lesson.title || document.querySelector("#home .next [data-open]").dataset.open !== progress.current)
+    const title = document.querySelector("#home .wl-lesson");
+    if (title.childElementCount || title.textContent !== lesson.title || document.querySelector("#home .hello [data-open]").dataset.open !== progress.current)
       throw Error("Resume must display the literal title and open the saved lesson");
     lesson.title = original; goHome();`],
   ["resume-desktop-light", DESKTOP, "light", `aiOff = false; progress.focus = "ai"; progress.current = "use_case_score"; lp(progress.current).step = 1; goHome();`],
   ["phase-room-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("ai"); at(".map-head");`],
   ["track-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("platform"); at(".map-head");`],
-  ["track-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome("platform");`],
+  ["track-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome("platform"); at(".map-head");`],
   // Sample the same instant of the opening animation, then test the live controls.
   ["deck-desktop-dusk", DESKTOP, "dusk", 'await Deck.test.still("mission", 0);', "deck.html?from=drill"],
   ["deck-phone-dusk", PHONE, "dusk", 'await Deck.test.still("mission", 0);', "deck.html?from=drill"],
@@ -308,11 +313,11 @@ const SHOTS = [
   ["tour-phone-dusk", PHONE, "dusk", `goHome(); openCityTour(2);`],
   ["tour-desktop-light", DESKTOP, "light", `goHome(); openCityTour(5);`],
   ["tour-phone-light", PHONE, "light", `goHome("platform"); document.querySelector("[data-tour]").click();`],
-  ["platform-desktop-dusk", DESKTOP, "dusk", `progress.focus = "platform"; goHome();`],
-  ["evaluate-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="3"]').click();`],
+  ["platform-desktop-dusk", DESKTOP, "dusk", `progress.focus = "platform"; goHome(); at(".map-head");`],
+  ["evaluate-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="3"]').click(); at(".map-head");`],
   ["design-phone-light", PHONE, "light", `progress.focus = "ai"; goHome("ai"); document.querySelector('[data-phase="1"]').click(); at(".map-head");`],
-  ["build-map-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="2"]').click();`],
-  ["ship-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="4"]').click();`],
+  ["build-map-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="2"]').click(); at(".map-head");`],
+  ["ship-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="4"]').click(); at(".map-head");`],
   ["monitor-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("ai"); document.querySelector('[data-phase="5"]').click(); at(".map-head");`],
   ["lesson-learn-phone-dusk", PHONE, "dusk", `openLesson("use_case_score", 0);`],
   ["lesson-learn-desktop-light", DESKTOP, "light", `openLesson("use_case_score", 0);`],
@@ -344,13 +349,49 @@ const SHOTS = [
      lesson.said = previous;
      progress.solved.field_status = true; lp("field_status").filled = 3;
      lp("field_status").first = { check: ["sign"], build: ["sign", "knot", "sign"], explain: ["sign", "sign", "curtain"] };
-     openLesson("field_status", 3); goNext();`],
+     openLesson("field_status", 3); goNext();
+     const dots = [...document.querySelectorAll("#week i")];
+     if (dots.length !== 7 || dots.some(dot => dot.getBoundingClientRect().width < 7.5)) throw Error("The week's seven dots must stay whole beside the coach's button");`],
+  // The coach outside a lesson (page/coach.js): his drawer with an answer written ahead, and the two lines he may say first.
+  ["coach-drawer-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; lp("use_case_score").opened = true; lp("use_case_score").step = 2; goHome();
+     sample = async () => ({ text: "" });  // a tutor model is running here, so the box for a typed question shows
+     coachButton().click(); document.querySelector('[data-coach-ask="1"]').click();
+     if (document.activeElement.id !== "coachClose" || !document.querySelector("#coachAnswer [data-coach-fb]")) throw Error("The coach's drawer must take focus and show its answer");`],
+  ["coach-drawer-phone-light", PHONE, "light", `progress.focus = "ai"; goHome("ai"); sample = null;  // no tutor model: the note shows in place of the box
+     coachButton().click(); document.querySelector('[data-coach-ask="0"]').click();`],
+  ["coach-back-desktop-light", DESKTOP, "light", `progress.focus = "ai"; lp("use_case_score").opened = true; lp("use_case_score").step = 2;
+     progress.days = [dayKey(new Date(Date.now() - 6 * 86400000))]; progress.coach = { mute: false, quiet: 0 }; goHome();
+     coachSpoke = false; store.remove("drill-coach");  // a new visit on this device: he has said nothing yet today
+     if (!coachSpeak("back") || !$("coachSay").classList.contains("under-bar")) throw Error("After six days away the coach says one line, under the top bar");
+     const line = $("coachSay").getBoundingClientRect();
+     for (const el of document.querySelectorAll("#home a, #home button")) { const r = el.getBoundingClientRect(); if (r.width && r.left < line.right && line.left < r.right && r.top < line.bottom && line.top < r.bottom) throw Error("The coach's line lies over " + el.textContent.trim()); }`],
+  ["coach-clue-phone-dusk", PHONE, "dusk", `progress.coach = { mute: false, quiet: 0 }; delete lp("use_case_score").checks; lp("use_case_score").checked = null; coachSpoke = false; store.remove("drill-coach");
+     openLesson("use_case_score", 1);
+     for (let n = 0; n < 2; n++) { [...document.querySelectorAll("#paneText .opt:not([disabled])")].find(o => +o.dataset.opt !== LESSONS.use_case_score.check[2]).click(); await new Promise(r => setTimeout(r, 400)); }
+     if ($("coachSay").hidden || !$("coachSay").classList.contains("in-lesson")) throw Error("The second wrong answer brings the coach's line");`],
+  // An honoured guest (page/guest.js): a made-up person, told to the page the way the server would tell it. Their own
+  // lines are given so the picture does not change with the day, and the arrival is skipped so nothing is mid-flight.
+  ["guest-welcome-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; lp("use_case_score").opened = true; lp("use_case_score").step = 3; progress.days = [today()];
+     store.remove("drill-guest"); guestArrived = true;
+     guestArrive({ name: "Avery", style: "hearts", gift: "cheesecake", lines: [{ offer: "I saved you the last slice. I had to fight for it, and I never lose.", greeting: "For you, Avery.", warm: "Eat first. Your lesson will wait for you." }] });
+     goHome();
+     const plate = document.querySelector(".gs-plate").getBoundingClientRect(), hits = r => r.width && r.left < plate.right && plate.left < r.right && r.top < plate.bottom && plate.top < r.bottom;
+     for (const el of document.querySelectorAll(".wl-say > *")) { const words = document.createRange(); words.selectNodeContents(el); if (hits(el.matches("button") ? el.getBoundingClientRect() : words.getBoundingClientRect())) throw Error("The plate lies over " + el.textContent.trim()); }
+     if (hits(document.querySelector(".wl-blink").getBoundingClientRect())) throw Error("The plate lies over the hero's face");
+     if (document.querySelectorAll("#home .btn.primary").length !== 1) throw Error("Home keeps one primary button");`],
+  ["guest-welcome-phone-light", PHONE, "light", `progress.focus = "ai"; lp("use_case_score").opened = true; lp("use_case_score").step = 3; progress.days = [today()];
+     store.remove("drill-guest"); guestArrived = true;
+     guestArrive({ name: "Avery", style: "hearts", gift: "cheesecake", lines: [{ offer: "I saved you the last slice. I had to fight for it, and I never lose.", greeting: "For you, Avery.", warm: "Eat first. Your lesson will wait for you." }] });
+     goHome();
+     const plate = document.querySelector(".gs-plate").getBoundingClientRect(), hits = r => r.width && r.left < plate.right && plate.left < r.right && r.top < plate.bottom && plate.top < r.bottom;
+     for (const el of document.querySelectorAll(".wl-say > *")) { const words = document.createRange(); words.selectNodeContents(el); if (hits(el.matches("button") ? el.getBoundingClientRect() : words.getBoundingClientRect())) throw Error("The plate lies over " + el.textContent.trim()); }
+     if (document.documentElement.scrollWidth > innerWidth) throw Error("Home must not scroll sideways");`],
   ["sticker-phone-light", PHONE, "light", `progress.solved.field_status = true; lp("field_status").filled = 3;
      openLesson("field_status", 3); goNext(); at(".newstk");`],
   ["walkthrough-phone-dusk", PHONE, "dusk", `openLesson("read_a_run", 0); at(".walk figure:nth-of-type(2)");`],
   ["practice-phone-dusk", PHONE, "dusk", `openLesson("folder_access", 2); at(".shead");`],
   ["practice-clue-phone-light", PHONE, "light", `openLesson("folder_access", 2); qfHelp(); at(".qfbox .q");`],
-  ["study-row-phone-dusk", PHONE, "dusk", `${STUDY} goHome(); at(".next");`],
+  ["study-row-phone-dusk", PHONE, "dusk", `${STUDY} goHome(); at(".resume-nav");`],
   ["study-list-phone-dusk", PHONE, "dusk", `${STUDY} goHome(); openPocket();`],
   ["search-landing-phone-dusk", PHONE, "dusk", `goHome(); openSearch();`],
   ["search-phone-dusk", PHONE, "dusk", `goHome(); openSearch(); $("searchIn").value = "leakage"; renderSearch();`],
@@ -431,6 +472,7 @@ async function main() {
       await sleep(900);  // boot: progress and data
       const page = `(async () => { const at = sel => { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ block: "start" }); if (sel !== ".map-head") scrollBy(0, -70); } };
         ${name.startsWith("quick-") || name.startsWith("project-") ? "progressDoc = null;" : ""}
+        ${name.startsWith("quick-") ? 'openQuick("");' : ""}
         ${script}
         ${name.startsWith("project-") ? "store.remove(projectKey); progress = prior; saveLocal();" : ""}
         ${name.startsWith("quick-") ? "delete progress.examples; saveLocal();" : ""} })()`;

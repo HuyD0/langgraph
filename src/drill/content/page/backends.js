@@ -213,5 +213,6 @@ async function localBackend() {
     leave: async () => { const res = await apiFetch("api/board", { method: "DELETE" }); if (!res.ok) await fail(res); },
   };
   return { s, db, user: { id: async () => health.user }, board, local: true, team: !!health.team, app: !!health.app, deck: !!health.deck, decks: Array.isArray(health.decks) ? health.decks : [], shared: sharedServer(health) || !ownAddress(location.hostname), signIn: health.app === true,
+    guest: health.guest || null,  // an honoured guest's own greeting, sent to that person only (page/guest.js checks it again)
     feedback: body => post("api/feedback", body), served: body => post("api/served", body) };  // team: at work, a manager sees progress
 }

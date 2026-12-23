@@ -35,11 +35,15 @@ function account(start) {
 function tab(saved) {
   const store = saved || new Map(), localStorage = { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, v) };
   const migrateAliases = () => {}, renderTop = () => {}, renderHome = () => {}, cur = null;
+  const settled = [], coachSettle = merged => settled.push(merged);  // page/coach.js: told after each merge with the account
+  let feedbackTo = null;
   /*BOARD*/
   const toast = msg => toasts.push(msg);
   /*CODE*/
+  /*MINE*/
   if (saved) loadLocal();  // as the page does when it opens
-  return { get progress() { return progress; }, lp, saveProgress, connectProgress, saved: () => JSON.parse(store.get("drill-progress") || "null"),
+  return { get progress() { return progress; }, lp, saveProgress, connectProgress, firstPath, accountKnown, saved: () => JSON.parse(store.get("drill-progress") || "null"),
+           mine, saveMine, sendFeedback, stampKeys, settled,
            reopen: () => tab(new Map(store)) };  // the same browser opening the page again: its saved copies, a fresh page
 }
 """
@@ -53,7 +57,11 @@ def run(js: str) -> object:
     code = page[page.index(START):page.index(END)]
     board = (PAGE_PARTS / "board.js").read_text(encoding="utf-8")
     merge_board = board[board.index("function mergeBoard("):board.index("function boardTrim(")]  # the real one
-    script = HARNESS.replace("/*CODE*/", code).replace("/*BOARD*/", merge_board) + "\n(async () => { const out = await (async () => { " + js + " })(); console.log(JSON.stringify(out)); })();"
+    # your own use case and the ratings kept beside it (further down the page): the real functions
+    mine = "\n".join([page[(i := page.index("const mine = () => ")):page.index("\n", i)], "let mineTimer = null;",
+                      page[(i := page.index("function saveMine() {")):page.index("\n}\n", i) + 2],
+                      page[(i := page.index("function sendFeedback(")):page.index("\n}\n", i) + 2]])
+    script = HARNESS.replace("/*CODE*/", code).replace("/*BOARD*/", merge_board).replace("/*MINE*/", mine) + "\n(async () => { const out = await (async () => { " + js + " })(); console.log(JSON.stringify(out)); })();"
     out = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8")
     assert out.returncode == 0, out.stderr[-1500:]
     return json.loads(out.stdout)
@@ -120,6 +128,19 @@ def test_one_failed_read_at_the_start_does_not_turn_the_account_off():
     assert got["saidSo"] == 1
     assert got["lessons"]["other"]["done"] is True and got["lessons"]["here"]["done"] is True
     assert got["mine"] == ["here", "other"]
+
+
+def test_the_account_copy_is_known_as_soon_as_it_is_merged_before_the_save_that_follows():
+    got = run("""
+      const doc = account({ solved: {}, days: ["2026-10-01"], lessons: { other: { step: 3, checked: null, done: true } }, gotchas: {} });
+      const a = tab(); let seen = null;
+      const joined = await a.connectProgress(doc, () => { seen = { lessons: Object.keys(a.progress.lessons), days: a.progress.days.length, writes: doc.writes }; });
+      const failing = account({}); failing.fail.get = true; let called = false;
+      const b = tab(); await b.connectProgress(failing, () => { called = true; });
+      return { joined, seen, writes: doc.writes, called };
+    """)
+    assert got["joined"] is True and got["seen"] == {"lessons": ["other"], "days": 1, "writes": 0} and got["writes"] == 1
+    assert got["called"] is False, "a failed read is not an answer"
 
 
 def test_saves_asked_for_while_one_runs_end_with_the_latest_progress():
@@ -472,3 +493,148 @@ def test_an_answer_in_check_saves_once_and_opening_a_step_always_saves():
     redraws = [line for line in page.splitlines() if "setStep(1, true)" in line]
     assert len(redraws) == 4 and all("saveProgress(); setStep(1, true)" in line for line in redraws), \
         "every redraw of Check after an answer must save first: setStep(1, true) does not"
+
+
+def test_start_lesson_1_never_replaces_a_path_saved_in_the_account():
+    """A returning learner on a new device can be shown the first visit (the wait for the account ran out, or
+    the first read failed). Pressing "Start lesson 1" then must not write the default AI path over the path
+    their account holds, whether or not that copy has time stamps."""
+    got = run("""
+      const out = {};
+      const press = async (start, slow) => {
+        const doc = account(start), a = tab();
+        a.firstPath(); a.progress.current = "l1"; a.lp("l1").step = 0; await a.saveProgress();  // pressed before the account answered
+        const before = a.progress.focus || null;
+        if (slow) { doc.fail.get = true; await a.connectProgress(doc); a.accountKnown(); doc.fail.get = false; await a.saveProgress(); }
+        else { await a.connectProgress(doc); a.accountKnown(); }
+        return { before, here: a.progress.focus, account: doc.now().focus };
+      };
+      const base = { solved: {}, days: ["2026-10-01"], lessons: { p9: { step: 2, checked: null } }, gotchas: {}, current: "p9" };
+      out.stamped = await press({ ...base, focus: "platform", stamps: { focus: 500, current: 500 } });
+      out.otherStamps = await press({ ...base, focus: "platform", stamps: { "L:p9": 500 } });
+      out.noStamps = await press({ ...base, focus: "both" });
+      out.failedRead = await press({ ...base, focus: "both" }, true);
+      out.newLearner = await press(undefined);          // an account with nothing saved: the default is saved
+      out.emptyPath = await press({ ...base });         // an account that never picked a path
+      const alone = tab(); alone.firstPath(); const waiting = alone.progress.focus || null; alone.accountKnown();
+      out.noAccount = [waiting, alone.progress.focus, (alone.saved() || {}).focus];
+      const late = tab(); late.accountKnown(); late.firstPath(); out.afterBoot = late.progress.focus;
+      const joined = tab(); await joined.connectProgress(account()); joined.firstPath(); out.afterJoin = joined.progress.focus;
+      return out;
+    """)
+    for case in ("stamped", "otherStamps"):
+        assert got[case] == {"before": None, "here": "platform", "account": "platform"}, case
+    for case in ("noStamps", "failedRead"):
+        assert got[case] == {"before": None, "here": "both", "account": "both"}, case
+    assert got["newLearner"] == {"before": None, "here": "ai", "account": "ai"}, "with nothing in the account, the AI path the welcome showed is saved"
+    assert got["emptyPath"] == {"before": None, "here": "ai", "account": "ai"}
+    assert got["noAccount"] == [None, "ai", "ai"], "with no account, the path is saved on this device as soon as that is known"
+    assert got["afterBoot"] == "ai" and got["afterJoin"] == "ai", "once the account is in, or is not coming, the press saves at once"
+
+
+def test_the_coachs_mute_and_quiet_spell_follow_the_learner_and_each_change_sticks():
+    """progress.coach (page/coach.js) holds the mute switch and when one of his lines was last closed. Each is
+    its own change: muting in one tab and closing a line in another keep both, and unmuting later is not undone
+    by a tab that still holds the older value."""
+    got = run("""
+      const doc = account();
+      const a = tab(), b = tab();
+      await a.connectProgress(doc); await b.connectProgress(doc);
+      const before = "coach" in doc.now();
+      a.progress.coach = { mute: true, quiet: 0 }; await a.saveProgress();        // mute in one tab
+      b.progress.coach = { mute: false, quiet: 5000 }; b.lp("x").opened = true; await b.saveProgress();  // close a line in the other (its mute is the old value)
+      const both = structuredClone(doc.now().coach);
+      const c = tab(); await c.connectProgress(doc);                                 // another device opens later
+      const elsewhere = structuredClone(c.progress.coach);
+      c.progress.coach.mute = false; await c.saveProgress();                         // unmute there
+      a.lp("y").opened = true; await a.saveProgress();                               // the first tab saves something else
+      return { before, both, elsewhere, after: doc.now().coach, lessons: Object.keys(doc.now().lessons).sort() };
+    """)
+    assert got["before"] is False, "a learner who never touched the coach saves nothing about him"
+    assert got["both"] == {"mute": True, "quiet": 5000}
+    assert got["elsewhere"] == {"mute": True, "quiet": 5000}
+    assert got["after"] == {"mute": False, "quiet": 5000}, "unmuting came undone"
+    assert got["lessons"] == ["x", "y"]
+
+
+def test_a_rating_in_a_tab_that_is_behind_does_not_wipe_a_use_case_typed_elsewhere():
+    """`mine` (the learner's own use case, with the ratings they gave) merges as a whole and the newer copy
+    wins. "Got it" on an answer, also on one of the coach's, adds a rating: that must not count as a newer edit,
+    or a press in a tab opened earlier would put back the old use case over one typed since on another device."""
+    got = run("""
+      const doc = account();
+      const a = tab(), b = tab();
+      a.mine().usecase = "old words"; a.saveMine(); await a.connectProgress(doc);
+      await b.connectProgress(doc);
+      b.mine().usecase = "new words, typed on the other device"; b.saveMine(); await b.saveProgress();
+      const stale = a.mine().usecase;
+      a.sendFeedback("", "coach", "resolved", true, "What am I learning today?"); await a.saveProgress();   // the tab that is behind
+      const out = { stale, account: doc.now().mine.usecase, here: a.progress.mine.usecase, timers: timers.length, rated: doc.now().mine.feedback.length };
+      // on one device with nothing newer elsewhere, the rating is kept and saved
+      const solo = account(), c = tab();
+      await c.connectProgress(solo);
+      c.mine().usecase = "mine"; c.saveMine(); await c.saveProgress();
+      const at = c.progress.mine.updatedAt;
+      c.sendFeedback("req-1", "ask_lesson", "resolved", false, ""); await c.saveProgress();
+      out.solo = { kept: solo.now().mine.feedback.map(f => [f.feature, f.request, f.name, f.value]), usecase: solo.now().mine.usecase, sameTime: c.progress.mine.updatedAt === at };
+      return out;
+    """)
+    assert got["stale"] == "old words"
+    assert got["account"] == "new words, typed on the other device", "a rating pressed in the older tab wiped the newer use case"
+    assert got["here"] == "new words, typed on the other device"
+    assert got["rated"] == 1, "the rating is kept beside the newer use case"
+    assert got["timers"] >= 1, "the rating is still saved shortly after, like every change to `mine`"
+    assert got["solo"] == {"kept": [["ask_lesson", "req-1", "resolved", False]], "usecase": "mine", "sameTime": True}
+
+
+def test_ratings_given_in_two_tabs_are_all_kept_once_each_oldest_first():
+    """Ratings leave the use case's `updatedAt` alone, so two copies can hold different ratings under the same time.
+    Every merge joins them: a later save of ordinary progress never drops a rating, and none is doubled."""
+    got = run("""
+      const notes = d => (d.mine.feedback || []).map(f => f.rationale);
+      const doc = account(), a = tab(), b = tab();
+      a.mine().usecase = "words"; a.saveMine(); await a.connectProgress(doc); await b.connectProgress(doc);
+      a.sendFeedback("", "coach", "resolved", true, "one"); await a.saveProgress();
+      b.lp("x").opened = true; await b.saveProgress();                               // only lesson progress, in the other tab
+      const kept = notes(doc.now());
+      b.sendFeedback("", "coach", "resolved", false, "two"); await b.saveProgress();
+      a.sendFeedback("", "coach", "resolved", true, "three"); await a.saveProgress();
+      await b.saveProgress(); await a.saveProgress();
+      const all = notes(doc.now()), usecase = doc.now().mine.usecase;
+      // a first merge between copies with no time stamps (mergeProgress), and one with nothing under `mine`
+      const old = account({ solved: {}, days: [], lessons: {}, gotchas: {}, mine: { usecase: "there", updatedAt: 5, feedback: [{ at: 1, rationale: "there" }] } });
+      const c = tab(new Map([["drill-progress", JSON.stringify({ solved: {}, days: [], lessons: {}, gotchas: {}, mine: { feedback: [{ at: 2, rationale: "here" }] } })]]));
+      await c.connectProgress(old);
+      const bare = account({ solved: {}, days: [], lessons: {}, gotchas: {}, stamps: { focus: 1 } }), d = tab(); await d.connectProgress(bare);
+      // the list stays at 300, and the oldest go first
+      const many = n => Array.from({ length: 200 }, (_, i) => ({ at: 2 * i + n, rationale: String(2 * i + n) }));
+      const full = account({ solved: {}, days: [], lessons: {}, gotchas: {}, stamps: { focus: 1 }, mine: { feedback: many(0) } }), e = tab();
+      e.mine().feedback = many(1); await e.connectProgress(full);
+      const list = notes(full.now());
+      return { kept, all, usecase, old: [notes(old.now()), old.now().mine.usecase], bare: "mine" in bare.now(), full: [list.length, list[0], list[299]] };
+    """)
+    assert got["kept"] == ["one"], "a save of lesson progress in the other tab dropped the rating"
+    assert got["all"] == ["one", "two", "three"] and got["usecase"] == "words"
+    assert got["old"] == [["there", "here"], "there"]
+    assert got["bare"] is False, "a learner with nothing under `mine` still saves nothing there"
+    assert got["full"] == [300, "100", "399"]
+
+
+def test_a_merge_tells_the_coach_and_a_pressed_setting_is_the_newest_change_in_a_tab_that_is_behind():
+    """The coach keeps a small copy of his settings on the device (page/coach.js): he is told after each merge
+    with the account (coachSettle). And a press on his switch is stamped by the press (stampKeys): a tab that is
+    behind already held the value it sets, so comparing with what it last stamped would see no change."""
+    got = run("""
+      const doc = account();
+      const a = tab(), b = tab();
+      await a.connectProgress(doc); await b.connectProgress(doc);
+      const joined = [a.settled.length, b.settled.length];
+      a.progress.coach = { mute: true, quiet: 0 }; await a.saveProgress();              // muted in one tab
+      b.progress.coach = { mute: false, quiet: 0 }; b.stampKeys(["coach.mute"]); await b.saveProgress();   // unmuted in the tab that never saw the mute
+      const account1 = structuredClone(doc.now().coach);
+      a.lp("x").opened = true; await a.saveProgress();
+      return { joined, account1, first: a.progress.coach, told: a.settled.length > joined[0] && a.settled.every(m => m === true) };
+    """)
+    assert got["joined"] == [1, 1], "told when the account copy is first merged in"
+    assert got["account1"] == {"mute": False, "quiet": 0}, "the unmute pressed in the tab that was behind came undone"
+    assert got["first"] == {"mute": False, "quiet": 0} and got["told"], "the first tab takes the newer change, and the coach is told"

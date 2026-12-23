@@ -320,13 +320,15 @@ build refuses both).
 
 ## What you practise: AI, the platform, or both
 
-On a first visit, **Quick practice** opens one short example. **Theory & code** adds a
+A first visit opens on the welcome with the AI path chosen: **Start lesson 1** starts learning in
+one tap, and **Change** beside the path's name opens the three choices first.
+From its card on Home, **Quick practice** opens one short example. **Theory & code** adds a
 Python exercise. **On the job** offers a decision based on sample evidence. The answers
 stay in memory. Only the ids of completed examples and passed Python exercises appear
 in saved progress. They are separate from lessons and daily counts.
-**Choose a daily path** opens the course with AI engineering, The platform and Both.
-The choice is saved with progress as `progress.focus`. On Home, select the path name
-above the lesson title to switch or use the Notebook. The current choice has a check.
+**Choose a daily path**, at the foot of Quick practice before a path is saved, goes Home and opens the three choices: AI engineering, The platform and Both.
+The choice is saved with progress as `progress.focus`. On Home, select **Change path**
+above the greeting to switch, or use the Notebook. The current choice has a check.
 Closing the picker keeps that choice. Browsing the underlined map tabs changes only the view.
 
 - **Today follows it** (`todayLesson()`): the AI path's next lesson, the platform track's, or with
@@ -366,7 +368,7 @@ reads spirit sightings at night, one wrong answer, and the six phases that stop 
 (`the-watch.html`, about two and a half minutes) shows each phase once; each phase also has its own
 film (`the-watch-<phase>.html`, under a minute) with one real term, an "At work" example and the
 phase's modules. Home shows them twice, never as the primary button: every phase room's banner carries a small play button (round on a phone, "▶ 1 min" on wider screens) that glows with the banner's blue energy until that film has been watched on this device (`drill-films-seen`) (`filmOf`, the first word of the phase's
-name, as `build.film_key` does), and a first visit shows a poster under the first lesson preview, **Watch the whole
+name, as `build.film_key` does), and a first visit shows a poster under the welcome, **Watch the whole
 path** (`filmPoster`; not for the platform focus). Like the blueprint they are pages of their own, built from `story/` and served
 or published beside this one; they keep no progress, and their **Start** button opens the lesson here
 by its deep link (`./#use_case_score`). They always play in Dusk, and they tell the core path: a content
@@ -792,13 +794,16 @@ They decorate what already happened and never change a lesson's order, wording o
 | 14 | Done tick | The done screen opens: the tick writes itself, a ring draws round it, then one ring pulses out. The score's pills arrive one after another, and the sticker lands | about 1.1 s | `showDone` (`.donecheck`, `.dring`), `resultPills` (`.respills`), `.newstk svg` |
 | 15 | Placed word | You pick the right word in Explain: it settles into its gap with a small bounce (the spark still plays on it) | 0.16 s | `clozePick` → `fxMove` |
 | 16 | Clue | You ask for a clue in Check, Practice or Explain: it slides down into place under the verdict | 0.26 s | `revealFeedback(pane, true)` → `clueIn` → `fxMove` |
+| 17 | Hearts | For an honoured guest only ([CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"): hearts jump out once when the welcome first shows the guest, and when the gift is pressed; three small hearts pop from the tick of a right answer in Check | 1.6 s, 1.3 s and 1.4 s | `guestOpen`, `guestTake` → `guestBurst`; `guestRight` → `fxOn(verdict, "love")` in `page/guest.js` |
 
 Grades are worked out from lessons done, so nothing new is saved and they can't disagree with progress.
 
 Two things loop while their screen is open, outside the effects above: the soft ring round the gap you are
 filling in Explain (`gap-pulse`), and Light's ink flame on the primary button (`ink-flame`). A loop may only
 change opacity and transform, which the browser draws without repainting; `tests/test_page_feel.py` checks
-these two. The older glows that still animate a shadow or a filter are listed in
+these two. Home's welcome has more loops under the same rule (its picture drifts, its rim
+light breathes, a band of light crosses the picture, rain falls, the hero breathes and blinks), and Home's parts arrive in order when it opens:
+see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "Home's opening"; `tests/test_home_opening.py` and `tests/test_welcome.py` check them. An honoured guest's hearts, beating orb and gift loop under the same rule (`page/guest.css`; `tests/test_guests.py` checks them). The older glows that still animate a shadow or a filter are listed in
 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "The looks".
 
 **How it's built.** Timings (`--dur-*`), curves (`--ease-*`) and effect colours (`--fx-*`) are
@@ -809,9 +814,10 @@ and `/* fx: end */` in `page.html`. Every effect is played by one of three funct
   `cover`, only over the part of `at` you can see). One at a time: a new one replaces the last.
 - `fxOn(el, name, html, at)`: inside one element, clipped to its box; with `at`, centred on that
   element (`--x`, `--y` in the effect's own box).
-- `fxMove(el, frames, dur, ease)`: the element itself moves, with the Web Animations API, and is left as it
+- `fxMove(el, frames, dur, ease, delay)`: the element itself moves, with the Web Animations API, and is left as it
   was. `dur` and `ease` name tokens (`--dur-step` and `--ease-out` if left out); `dur` may be a number of
-  milliseconds where no token is close.
+  milliseconds where no token is close. With a `delay` in milliseconds the element waits in its first frame;
+  a delay below zero starts part-way through (Home's opening uses both).
 
 **The promises,** checked by `tests/test_content.py`:
 

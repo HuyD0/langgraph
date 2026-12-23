@@ -81,6 +81,37 @@
   --ease-out: cubic-bezier(.2, .7, .3, 1);   /* arriving */
   --ease-in: cubic-bezier(.6, 0, .9, .4);    /* leaving, or gathering speed */
   --ease-pop: cubic-bezier(.2, 1.5, .4, 1);  /* overshoots a little, then settles */
+  /* Home's opening and its banner (the rules beside ".hello" in page.html, the order in mountHome) */
+  --dur-enter: 220ms;      /* one part of a screen arriving as the screen opens */
+  --dur-swap-out: 90ms;    /* what late saved progress replaces, fading out; its replacement fades in over dur-tap */
+  --dur-drift: 24000ms;    /* the banner's picture drifting one way */
+  --dur-breathe: 5200ms;   /* the banner's rim light, one breath in and out */
+  --dur-sweep: 8500ms;     /* from one pass of light across the banner's picture to the next */
+  --ease-enter: cubic-bezier(.22, 1, .36, 1);     /* arriving and settling softly */
+  --ease-swap: cubic-bezier(.4, 0, .2, 1);        /* one thing giving way to another */
+  --ease-drift: cubic-bezier(.45, 0, .55, 1);     /* slow at both ends, for a move that turns round */
+  --ease-breathe: cubic-bezier(.37, 0, .63, 1);   /* a light swelling and fading */
+  /* the welcome's scene (page/welcome.css): one round of each loop; a rule may take a share of one for a near neighbour */
+  --dur-rain: 700ms;       /* a rain streak falling one tile */
+  --dur-neon: 7300ms;      /* a neon sign's flickers */
+  --dur-haze: 9000ms;      /* the haze swelling one way */
+  --dur-blink: 17000ms;    /* from one pair of blinks to the next */
+  --dur-orb: 2800ms;       /* the hero's orb and the current city's ring, one pulse */
+  --dur-glint: 9400ms;     /* a glint in the hero's eye */
+  --dur-mote: 12000ms;     /* a mote of light rising */
+  --dur-mist: 22000ms;     /* the mist sliding one way */
+  --dur-flash: 23000ms;    /* a faint brightening of the scene */
+  --dur-pulse: 3400ms;     /* the ring swelling from the one button */
+  --dur-sheen: 11000ms;    /* a sheen crossing a picture card */
+  --dur-run: 2600ms;       /* the light running along your step */
+  /* the coach's round portrait (page/coach.css) */
+  --dur-coach-blink: 11000ms;   /* from one calm blink to the next */
+  /* an honoured guest's hearts and gift (page/guest.css) */
+  --dur-heart: 6500ms;        /* a heart rising */
+  --dur-heart-sway: 1900ms;   /* a heart leaning one way */
+  --dur-heartbeat: 1800ms;    /* the orb's two beats and a rest */
+  --dur-gift-halo: 4200ms;    /* the glow behind the gift, one breath */
+  --dur-gift-bob: 3200ms;     /* the gift rising and settling */
 
   /* effect colours: a hot core, the energy, the dark of a closed space, and the red that meets the
      energy to make the mix colour; cyan is the hero's own energy (his rings, galaxies and eyes in the
@@ -89,6 +120,13 @@
      (Dusk and Light), the machine's function box (Dusk) and the study tray's edge and aura (Dusk).
      Retuning one of the three moves those glows too. */
   --fx-core: #5f84ff; --fx-glow: #2346d1; --fx-veil: #0b1233; --fx-red: #c2362f; --fx-mix: #6d3fd6; --fx-cyan: #0b86a6;
+  /* an honoured guest's hearts: pink has no colour of its own, so each look mixes it from its effect red, its
+     effect violet and the night scene's white. gift-warm is the amber glow behind the guest's gift. */
+  --love-deep: color-mix(in srgb, var(--fx-red) 62%, var(--fx-mix));
+  --love: color-mix(in srgb, var(--love-deep) 62%, var(--sky-title));
+  --love-pale: color-mix(in srgb, var(--love-deep) 34%, var(--sky-title));
+  --love-dusk: color-mix(in srgb, var(--love) 62%, var(--fx-mix));
+  --gift-warm: color-mix(in srgb, var(--hint) 84%, var(--accent));
 
   /* layout: the reading column */
   --col: 760px;

@@ -67,55 +67,78 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 
 /* home */
 #home { padding-block: 16px 48px; }
-/* The left half of the skyline carries the greeting. On phones the description
-   goes under the portrait, so long track names never push the face out of view. */
+/* The banner at the top of Home is the welcome: a night scene with the greeting, today's lesson and the one
+   button on its dark side. Its layers, the steps, the cards and the cities are in page/welcome.css. */
 .hello, .donehead {
   --rim: var(--sky-rim);
   border: 1px solid color-mix(in srgb, var(--rim) 42%, var(--sky));
 }
-.hello.dawn, .donehead { --rim: var(--sky-dawn); }
+.donehead { --rim: var(--sky-dawn); }
 .hello {
-  position: relative; isolation: isolate; overflow: hidden; border-radius: 14px;
-  background: var(--sky); color: var(--sky-title); box-shadow: var(--card-shadow-stack), 0 0 26px color-mix(in srgb, var(--rim) 9%, transparent);
-  display: grid; align-content: center; gap: 12px; min-height: clamp(200px, 33vw, 248px);
-  padding: 24px 54% 24px 28px;
+  position: relative; isolation: isolate; overflow: hidden;
+  color: var(--sky-title); box-shadow: var(--card-shadow-stack), 0 0 26px color-mix(in srgb, var(--rim) 9%, transparent);
 }
 .hello::before, .donehead::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
   background-size: cover; background-position: center 37%; background-repeat: no-repeat;
-  background-image: linear-gradient(90deg, color-mix(in srgb, var(--sky) 90%, transparent), color-mix(in srgb, var(--sky) 68%, transparent) 38%, transparent 59%),
-/*INCLUDE page/skyline.webp*/
-  ;
 }
-.hello.dawn::before, .donehead::before, [data-city="dawn"] {
+.donehead::before, [data-city="dawn"] {
   background-image: linear-gradient(90deg, var(--sky), color-mix(in srgb, var(--sky) 82%, transparent) 40%, transparent 67%),
 /*INCLUDE page/dawn.webp*/
   ;
 }
-.hello.returning { min-height: 126px; padding: 20px 45% 20px 24px; gap: 6px; }
-.hello.returning::before {
-  background-size: 100% 100%, 54% auto; background-position: right 36%;
-  mask-image: linear-gradient(to left, var(--sky) 25%, transparent 53%);
+/* The banner's picture is alive, quietly: the whole picture drifts (a little larger than its box, so no
+   edge ever shows), the rim light breathes, and now and then a band of light crosses the picture's side.
+   Only transform and opacity move. Each loop starts from "--since" (the time since the page opened, set
+   by helloNode), so a redraw of Home carries on where the picture was instead of jumping back. */
+.hello::before { transform: scale(1.06); animation: hello-drift var(--dur-drift) var(--ease-drift) var(--since, 0ms) infinite alternate; }
+.hello::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: .35;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rim) 55%, transparent), inset 0 0 24px color-mix(in srgb, var(--rim) 22%, transparent);
+  animation: hello-rim var(--dur-breathe) var(--ease-breathe) var(--since, 0ms) infinite;
 }
-.hello h1 { font: 800 clamp(28px, 5.3vw, 40px)/1.06 var(--display); margin: 0; letter-spacing: -0.035em; text-wrap: balance; text-shadow: 0 2px 10px var(--sky); }
-.hello.returning h1 { font-size: 28px; }
-.hello .welcome { display: block; color: var(--rim); font: 600 14px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 4px; }
-.hello p { color: var(--sky-text); line-height: 1.5; text-wrap: pretty; }
-@media (max-width: 560px) {
-  .hello, .hello.returning { min-height: 0; padding: 16px; gap: 8px; align-content: start; }
-  .hello::before { height: clamp(136px, 40vw, 205px); mask-image: linear-gradient(to bottom, var(--sky) 60%, transparent); }
-  .hello h1 { max-width: 55%; min-height: clamp(90px, 27vw, 138px); display: grid; align-content: center; font-size: clamp(22px, 7.6vw, 36px); }
-  .hello .welcome { font-size: 12px; }
-  .hello.returning { padding: 14px 42% 14px 16px; min-height: 102px; gap: 4px; align-content: center; }
-  .hello.returning::before { height: auto; background-size: 100% 100%, clamp(240px, 72%, 316px) auto; }
-  .hello.returning h1 { max-width: none; min-height: 0; font-size: clamp(20px, 5.8vw, 26px); }
-  .hello.returning p { font-size: 13px; line-height: 1.35; }
+.hello-sweep { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; mask-image: linear-gradient(to left, var(--sky) 40%, transparent 62%); }
+.hello-sweep::before {
+  content: ""; position: absolute; inset: -30% auto -30% 0; width: 38%; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  animation: hello-sweep var(--dur-sweep) var(--ease-enter) var(--since, 0ms) infinite;
 }
+@keyframes hello-drift { from { transform: scale(1.06) translate(-1.2%, -.8%); } to { transform: scale(1.06) translate(1.2%, .8%); } }
+@keyframes hello-rim { 0%, 100% { opacity: .35; } 50% { opacity: .72; } }
+@keyframes hello-sweep { 0% { opacity: 0; transform: translateX(-110%) skewX(-18deg); } 8% { opacity: .14; } 36%, 100% { opacity: 0; transform: translateX(290%) skewX(-18deg); } }
+/* While saved progress may still be on its way (renderWaiting): the scene and an empty box hold the
+   layout, and the words only appear if the answer is slow. */
+.daily.waiting .hello :is(h1, p) { animation: home-wait var(--dur-enter) var(--ease-swap) var(--dur-step) backwards; }
+.next.waiting { min-height: 68px; max-width: var(--workspace); width: 100%; margin-inline: auto; }
+.daily.waiting.leaving :is(.hello h1, .hello p, .next) { opacity: 0; transition: opacity var(--dur-swap-out) var(--ease-swap); }
+@keyframes home-wait { from { opacity: 0; } }
+/*INCLUDE page/welcome.css*/
+/* The welcome's six pictures. A part cannot include another part, so the picture files come in here. */
+.wl-hero::before { background-image:
+/*INCLUDE page/welcome-city.webp*/
+  ; }
+.wl-cut, .coach-cut { background-image:
+/*INCLUDE page/welcome-hero.webp*/
+  ; }
+.wl-blink, .coach-blink { background-image:
+/*INCLUDE page/welcome-blink.webp*/
+  ; }
+.wl-card-pic.quick { background-image:
+/*INCLUDE page/welcome-quick.webp*/
+  ; }
+.wl-card-pic.job { background-image:
+/*INCLUDE page/welcome-job.webp*/
+  ; }
+.wl-card-pic.projects { background-image:
+/*INCLUDE page/welcome-projects.webp*/
+  ; }
+/*INCLUDE page/coach.css*/
+/*INCLUDE page/guest.css*/
+/* An honoured guest's gift: the one picture of page/guest.css, here for the same reason as the six above. */
+.gs-bob { background-image:
+/*INCLUDE page/guest-gift.webp*/
+  ; }
 .next { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 10px; }
-.hello + .next {
-  background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 48%, color-mix(in srgb, var(--path) 5%, transparent)), var(--card-bg);
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--card-line)); box-shadow: var(--card-shadow); backdrop-filter: var(--aside-blur);
-}
 .eyebrow { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
 .next h2 { font: 800 22px/1.2 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.02em; }
 .next .btn { justify-self: start; }
@@ -209,8 +232,6 @@ table.dt tr.empty td { color: var(--muted); font: 13px var(--body); white-space:
 
 /*INCLUDE page/pocket.css*/
 /* first visit */
-.focuspick { gap: 10px; }
-.focuspick .meta { margin: -4px 0 4px; }
 .fcard {
   --route: var(--path);
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center;
@@ -246,8 +267,6 @@ table.dt tr.empty td { color: var(--muted); font: 13px var(--body); white-space:
 .fcard::before { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--route) 45%, transparent)); }
 .fcard:active, .fcard:focus-visible { box-shadow: var(--glow-current); }
 @media (max-width: 560px) {
-  .hello + .next { padding: 16px; }
-  .focuspick h2 { font-size: 20px; }
   .fcard { padding: 12px; gap: 3px 10px; }
   .fcard::before { width: 42px; }
 }
@@ -256,11 +275,6 @@ table.dt tr.empty td { color: var(--muted); font: 13px var(--body); white-space:
 .next.track { border-color: color-mix(in srgb, var(--track) 55%, var(--line)); }
 .next.track .eyebrow { color: var(--track); }
 .next p { margin: 0; }
-.next .howto { font-size: 15px; }
-.next .first-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.next .steps { margin: 4px 0; padding: 0; list-style: none; font: 600 13px var(--body); color: var(--muted); }
-.next .steps i { display: block; margin-bottom: 6px; }
-.next .steps [aria-current] { color: var(--fg); }
 /* no model running */
 .aioff p { color: var(--muted); }
 .aioff .linkbtn { justify-self: start; padding: 0; }
@@ -492,19 +506,14 @@ details.quiet[open] > summary::after { content: "−"; }
 details.quiet > div { display: grid; gap: 14px; padding-top: 8px; }
 
 /* home, today first: one lesson, what is due, then the path as six phases */
-.next .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.next .steps i { height: 4px; border-radius: 2px; background: var(--line); }
-.next .steps i.done { background: var(--pass); }
-.next .steps i.now { background: var(--accent); box-shadow: var(--glow-current); }
 /* The four segments are also the tap targets' progress indicators. A single
    light runs to the current stop when the next step opens. */
-.stepbtn i, .next .steps i { position: relative; margin: 0 4px; }
-.next .steps i { margin-bottom: 9px; }
-.stepbtn i::before, .next .steps i::before {
+.stepbtn i { position: relative; margin: 0 4px; }
+.stepbtn i::before {
   content: ""; position: absolute; left: -3px; top: -4px; width: 13px; height: 12px;
   background: inherit; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
 }
-.stepper.entering .stepbtn[aria-current="step"] i::after, .next .steps i.now::after {
+.stepper.entering .stepbtn[aria-current="step"] i::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: var(--sky-title); box-shadow: var(--glow-current);
   transform-origin: left; animation: rail-light .72s ease-out both;
@@ -1164,6 +1173,7 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
     <a class="btn" id="deckNav" href="deck.html?from=drill" hidden><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Platform deck</a>
     <button class="btn" id="searchBtn" aria-label="Search lessons, words and your study list" title="Search ( / )"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="search-label">Search <kbd>/</kbd></span></button>
     <button class="btn" id="nbBtn" aria-controls="drawer"><svg class="ic" aria-hidden="true"><use href="#i-dict"/></svg><span class="nblabel">Notebook</span></button>
+    <button class="coach-btn top" type="button" data-coach-btn aria-label="Ask the coach" aria-haspopup="dialog" aria-expanded="false" aria-controls="coachDrawer" hidden><span class="coach-pic" aria-hidden="true"><span class="coach-fig"><i class="coach-cut"></i><i class="coach-blink"></i></span></span></button>
   </div>
   <span class="lessonline" id="lessonLine" hidden aria-hidden="true"><b></b></span>
 </header>
@@ -1265,6 +1275,42 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 
 <nav class="foot" id="foot" hidden aria-label="Lesson navigation"><div class="wrap"><button class="btn" id="prevBtn">Back</button><span class="grow"></span><button class="btn quiet" id="midBtn" hidden></button><button class="btn primary" id="nextBtn">Next</button></div></nav>
 
+<!-- The coach, everywhere but inside a lesson (page/coach.js): one round button, a one-line speech bubble, and a drawer of answers. -->
+<button class="coach-btn corner" type="button" data-coach-btn aria-label="Ask the coach" aria-haspopup="dialog" aria-expanded="false" aria-controls="coachDrawer" hidden><span class="coach-pic" aria-hidden="true"><span class="coach-fig"><i class="coach-cut"></i><i class="coach-blink"></i></span></span></button>
+<div class="coach-say" id="coachSay" role="status" hidden>
+  <span class="coach-pic" aria-hidden="true"><span class="coach-fig"><i class="coach-cut"></i><i class="coach-blink"></i></span></span>
+  <span class="coach-line" id="coachLine"></span>
+  <button class="chipbtn" id="coachSayChip" type="button"></button>
+  <button class="coach-x" id="coachSayX" type="button" aria-label="Close this line"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+</div>
+<div class="coach-dim" id="coachDim" hidden></div>
+<aside class="coach-drawer" id="coachDrawer" role="dialog" aria-modal="true" aria-labelledby="coachTitle" hidden>
+  <i class="coach-handle" aria-hidden="true"></i>
+  <header class="coach-head">
+    <span class="coach-pic big" aria-hidden="true"><span class="coach-fig"><i class="coach-cut"></i><i class="coach-blink"></i></span></span>
+    <div class="coach-name"><strong id="coachTitle">Coach</strong><small>AI tutor · can be wrong</small></div>
+    <button class="iconbtn" id="coachClose" type="button" aria-label="Close the coach"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="coach-mute">
+    <b id="coachMuteLabel">Mute coach</b>
+    <button class="coach-switch" id="coachMute" type="button" role="switch" aria-checked="false" aria-labelledby="coachMuteLabel" aria-describedby="coachMuteNote"><i aria-hidden="true"></i></button>
+    <p id="coachMuteNote">The coach will not start talking on his own. You can still ask him anything.</p>
+  </div>
+  <!-- An honoured guest's own switch (page/guest.js): on show for that person only, and kept on their device. -->
+  <div class="coach-mute gs-own" id="guestOwn" hidden>
+    <b id="guestSwitchLabel">Hearts and fond lines</b>
+    <button class="coach-switch" id="guestSwitch" type="button" role="switch" aria-checked="true" aria-labelledby="guestSwitchLabel" aria-describedby="guestSwitchNote"><i aria-hidden="true"></i></button>
+    <p id="guestSwitchNote">You can turn the hearts and the fond lines off at any time. Only you ever see them.</p>
+  </div>
+  <div class="coach-scroll">
+    <div class="coach-body">
+      <div class="coach-chips" id="coachChips" role="group" aria-label="Questions for this screen"></div>
+      <form class="ask coach-form" id="coachForm" hidden><input class="field" id="coachInput" maxlength="500" placeholder="Ask your own question" aria-label="Ask the coach your own question" autocomplete="off"><button class="btn" type="submit">Ask</button></form>
+      <p class="coach-type" id="coachType">You can type your own question here when the AI tutor is switched on.</p>
+      <div class="coach-answer" id="coachAnswer" aria-live="polite" tabindex="-1"></div>
+    </div>
+  </div>
+</aside>
 <div class="scrim" id="scrim" hidden></div>
 <div class="pk-scrim" id="pkScrim" hidden></div>
 <section class="pocket" id="pocket" hidden aria-label="Study list">
@@ -1416,11 +1462,11 @@ function fxOn(el, name, html, at) {  // an effect inside one element, clipped to
     el.classList.add("fx-host"); el.append(root);
   } catch {}
 }
-function fxMove(el, frames, dur = "--dur-step", ease = "--ease-out") {  // the element itself moves, then is left exactly as it was; dur and ease name tokens (dur may be milliseconds where no token is close)
+function fxMove(el, frames, dur = "--dur-step", ease = "--ease-out", delay = 0) {  // the element itself moves, then is left exactly as it was; dur and ease name tokens (dur may be milliseconds where no token is close); with a delay it waits in its first frame (a delay below zero starts part-way through)
   try {
     if (!el || !el.animate || !motionOn()) return;
     const css = getComputedStyle(document.documentElement);
-    el.animate(frames, { duration: typeof dur === "number" ? dur : parseFloat(css.getPropertyValue(dur)) || 300, easing: css.getPropertyValue(ease).trim() || "ease-out" });
+    el.animate(frames, { duration: typeof dur === "number" ? dur : parseFloat(css.getPropertyValue(dur)) || 300, easing: css.getPropertyValue(ease).trim() || "ease-out", ...(delay ? { delay, fill: "backwards" } : {}) });
   } catch {}
 }
 // The effects' insides. Positions are in the effect's own box; nothing here reads the lesson.
@@ -1576,6 +1622,13 @@ function practiceIds(...copies) {
   return [...new Set(copies.flatMap(p => Array.isArray(p?.examples) ? p.examples : [])
     .filter(id => typeof id === "string" && /^(reply[0-2]|invite[0-2]|code[0-2]|timer)$/.test(id)))].sort();
 }
+// Your own use case and numbers: the newer copy wins, as a whole. The ratings kept beside them only ever get
+// added to, so both copies' are kept, whichever use case wins (the newest 300, as sendFeedback keeps).
+function mergeMine(here, there) {
+  const newer = ((here || {}).updatedAt || 0) >= ((there || {}).updatedAt || 0) ? (here || there) : there;
+  const rated = new Map([...((there || {}).feedback || []), ...((here || {}).feedback || [])].map(f => [sameJson(f), f]));
+  return rated.size ? Object.assign({}, newer, { feedback: [...rated.values()].sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-300) }) : newer;
+}
 // Your progress from the account, merged with this device's. The account's copy arrives frozen (the
 // runtime freezes what it delivers), so it is cloned first: a frozen lesson would quietly ignore
 // every later change, such as moving on to the next check question or trying the check again.
@@ -1594,9 +1647,9 @@ function mergeProgress(local, remote) {
     // when each changeable value last changed (mergeSince): the later of the two
     stamps: Object.fromEntries([...new Set([...Object.keys(r.stamps || {}), ...Object.keys(local.stamps || {})])].map(k => [k, Math.max((r.stamps || {})[k] || 0, (local.stamps || {})[k] || 0)])),
     focus: local.focus || r.focus || null, lastKind: local.lastKind || r.lastKind || null,
-    // your own use case and numbers: the newer copy wins
-    mine: ((local.mine || {}).updatedAt || 0) >= ((r.mine || {}).updatedAt || 0) ? (local.mine || r.mine || {}) : r.mine,
+    mine: mergeMine(local.mine, r.mine) || {},
     board: mergeBoard(local.board, r.board),  // the leaderboard switch and this week's counts (page/board.js)
+    ...(local.coach || r.coach ? { coach: local.coach || r.coach } : {}),  // the coach's mute switch and his quiet spell (page/coach.js)
   };
 }
 // Saving to the account. Every save writes the whole record, so if another tab or device wrote since this
@@ -1613,7 +1666,7 @@ function mergeProgress(local, remote) {
 //   behind still counts as later after it has seen the other's change, and one whose clock is ahead can't
 //   win for ever). This device remembers what it last stamped (`stamped`, kept beside its progress), so an old
 //   copy here only claims what really changed here. (The use case under `mine` keeps the newer copy by its
-//   own `updatedAt`.)
+//   own `updatedAt`, and the ratings beside it are joined: mergeMine.)
 // In one tab, saves run one at a time, and a save asked for while one is running runs once more after it.
 let synced = null;  // the account copy as of our last read or save, or null before the first read
 const STAMPED = "drill-progress-stamped";
@@ -1633,6 +1686,8 @@ function stampChanges(p, base, t) {
   for (const id of new Set([...Object.keys(p.gotchas || {}), ...Object.keys(bg)])) if (!same((p.gotchas || {})[id], bg[id])) st["g:" + id] = t;  // a deleted one too
   for (const k of PLACE) if (!same(orNull(p[k]), orNull(b[k]))) st[k] = t;
   for (const k of ["on", "snooze"]) if (!same(orNull(pb[k]), orNull(bb[k]))) st["board." + k] = t;
+  // unset counts as off, so the first save of one setting is not taken for a change to the other
+  for (const k of ["mute", "quiet"]) if (!same((p.coach || {})[k] || false, (b.coach || {})[k] || false)) st["coach." + k] = t;
 }
 const maxStamps = (a, b) => { const out = Object.assign({}, b); for (const [k, t] of Object.entries(a || {})) out[k] = Math.max(t, out[k] || 0); return out; };
 function mergeSince(mine, theirs) {
@@ -1656,9 +1711,11 @@ function mergeSince(mine, theirs) {
     solved: Object.assign({}, theirs.solved, mine.solved),
     days: [...new Set([...(theirs.days || []), ...(mine.days || [])])].sort().slice(-400),
     board: Object.assign(mergeBoard(mine.board, theirs.board), { on: !!either("board.on", mb.on, tb.on), snooze: either("board.snooze", mb.snooze, tb.snooze) || null }),
-    mine: ((mine.mine || {}).updatedAt || 0) >= ((theirs.mine || {}).updatedAt || 0) ? (mine.mine || theirs.mine) : theirs.mine,  // the newer copy
+    mine: mergeMine(mine.mine, theirs.mine),
   });
   for (const k of PLACE) out[k] = orNull(either(k, mine[k], theirs[k]));
+  // the coach's mute switch and his quiet spell: each is the newer change, like the leaderboard switch
+  if (mine.coach || theirs.coach) { const mc = mine.coach || {}, tc = theirs.coach || {}; out.coach = { mute: either("coach.mute", mc.mute, tc.mute) === true, quiet: either("coach.quiet", mc.quiet, tc.quiet) || 0 }; }
   if (!mine.board && !theirs.board) delete out.board;
   if (!mine.mine && !theirs.mine) delete out.mine;
   return out;
@@ -1667,7 +1724,8 @@ async function syncProgress() {
   const snap = await progressDoc.get(), remote = snap.exists ? snap.data() : null;
   if (remote && synced !== null && !same(remote, synced)) {  // another tab or device saved since: keep both
     progress = Object.assign({ solved: {}, days: [], lessons: {}, gotchas: {} }, mergeSince(progress, structuredClone(remote)));
-    migrateAliases(); saveLocal(); keepStamped(); renderTop(); if (!cur) renderHome();  // the open lesson redraws as you go on
+    migrateAliases(); saveLocal(); keepStamped(); renderTop(); if (!cur) renderHome(true);  // the open lesson redraws as you go on
+    coachSettle(true);  // the coach may have been muted, or one of his lines closed, in that other tab or device
   }
   const sending = structuredClone(progress);  // what this write holds; a change made while it is on its way is not in it
   await progressDoc.set(sending);
@@ -1682,13 +1740,16 @@ function saveFailed(failed) {
   clearTimeout(saveRetry); saveRetry = failed ? setTimeout(saveProgress, 30000) : null;
 }
 // Stamp what changed on this device since it last stamped, at the moment the change is saved here.
+const stampTime = () => Math.max(Date.now(), Math.max(0, ...Object.values(progress.stamps || {}).filter(Number.isFinite)) + 1);
 function noteChanges() {
   if (stamped === null) { try { stamped = JSON.parse(localStorage.getItem(STAMPED) || "null"); } catch {} }
   if (stamped === null) { keepStamped(); return; }  // the first visit with stamps: nothing to compare with yet
-  const seen = Math.max(0, ...Object.values(progress.stamps || {}).filter(Number.isFinite));
-  stampChanges(progress, stamped, Math.max(Date.now(), seen + 1));
+  stampChanges(progress, stamped, stampTime());
   keepStamped();
 }
+// A setting the learner has just pressed is the newest change by that press alone. noteChanges would miss it
+// in a tab that is behind (it already held the value another tab changed) and on a device with nothing stamped yet.
+function stampKeys(keys) { const t = stampTime(); progress.stamps = Object.assign({}, progress.stamps, Object.fromEntries(keys.map(k => [k, t]))); }
 function keepStamped() { stamped = structuredClone(progress); try { localStorage.setItem(STAMPED, JSON.stringify(stamped)); } catch {} }
 async function saveProgress() {
   noteChanges();
@@ -1703,7 +1764,7 @@ async function saveProgress() {
 // Join the account copy: read it, merge it with this device's, then save. Until that read works, saves stay on
 // this device (a save before then would replace the account copy with this device's alone) and each one tries
 // the read again, so one failed read at the start no longer turns the account off for the whole visit.
-async function connectProgress(doc) {
+async function connectProgress(doc, merged) {  // merged() is called as soon as the account copy is in, before the save that follows
   if (connecting) return connecting;
   connecting = (async () => {
     try {
@@ -1718,12 +1779,36 @@ async function connectProgress(doc) {
         : mergeProgress(progress, snap.data());
       keepStamped();
       migrateAliases();
+      coachSettle(true);  // the coach's saved settings are the account's now (page/coach.js)
       progressWaiting = null; progressDoc = doc;
+      firstPathSettle();  // a first press of "Start lesson 1" that was waiting for this copy (firstPath)
+      if (merged) merged();
     } catch { progressWaiting = doc; saveFailed(true); return false; }
     await saveProgress();
     return true;
   })().finally(() => { connecting = null; });
   return connecting;
+}
+// "Start lesson 1" on a first visit that has not picked a path saves the AI path, the one the welcome showed.
+// But nothing saved on this device may only mean a new device: the account may hold a path chosen earlier.
+// So until the account copy is merged in (progressDoc), or is known not to be coming (accountKnown, when
+// boot ends), the press only asks for the AI path (firstPathPending), and a path saved in the account is kept.
+// Home shows the AI path meanwhile either way (todayLesson treats no path as AI).
+let accountSettled = false, firstPathPending = false;
+const DAILY_PATHS = ["ai", "platform", "both"];
+function firstPath() {
+  if (DAILY_PATHS.includes(progress.focus)) return;
+  if (progressDoc || (accountSettled && !progressWaiting)) progress.focus = "ai"; else firstPathPending = true;
+}
+function firstPathSettle() {
+  const set = firstPathPending && !DAILY_PATHS.includes(progress.focus);
+  if (set) progress.focus = "ai";
+  firstPathPending = false;
+  return set;
+}
+function accountKnown() {  // no backend, no account, or the first read is over
+  accountSettled = true;
+  if (!progressWaiting && firstPathSettle()) saveProgress();
 }
 let fxNewDay = false;  // the next renderTop lights today's dot
 function markDay() { const t = today(); if (!progress.days.includes(t)) { progress.days.push(t); progress.days = progress.days.slice(-400); fxNewDay = true; } }
@@ -2115,10 +2200,11 @@ function setFocus(f) {
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === f)));
   if (!$("home").hidden) renderHome();
 }
-// The preview names the actual four steps, including lessons with practice questions.
+// Today's four steps on Home, with the lesson's own step names (a lesson with practice questions says
+// Practice). `step` is the one you are on; 4 means the lesson is finished and every step is behind you.
 function lessonSteps(id, step) {
-  return `<ol class="steps" aria-label="Lesson steps">${stepNames(id).map((name, k) =>
-    `<li${k === step ? ' aria-current="step"' : ""}><i class="${k === step ? "now" : k < step && stepDone(k, id) ? "done" : ""}"></i>${name}</li>`).join("")}</ol>`;
+  return `<ol class="stepper" aria-label="The four steps of the lesson">${stepNames(id).map((name, k) =>
+    `<li class="stepbtn${k < step && (step > 3 || stepDone(k, id)) ? " done" : ""}"${k === step ? ' aria-current="step"' : ""}><i></i><span>${ic(STEP_ICON[k])}${name}</span></li>`).join("")}</ol>`;
 }
 // Browsing a map never changes the daily path or the saved step.
 function visibleMap(view, platformLesson, hasTracks) {
@@ -2138,9 +2224,11 @@ function pathChoices(current) {
 }
 function changePath(trigger) {
   const picker = $("pathPicker");
-  picker.innerHTML = `<div class="pick-head"><h2 id="pickerTitle">Change daily path</h2>
+  // Before a path is saved, the daily path is AI engineering (todayLesson), so that choice carries the tick.
+  const first = !Object.hasOwn(PATH_NAMES, progress.focus);
+  picker.innerHTML = `<div class="pick-head"><h2 id="pickerTitle">${first ? "Choose your daily path" : "Change daily path"}</h2>
     <button class="btn quiet" type="button" aria-label="Close without changing path">${ic("x")}</button></div>
-    <p class="meta">Your progress stays saved on both paths.</p>${pathChoices(progress.focus)}`;
+    <p class="meta">${first ? "You can switch anytime and keep your progress." : "Your progress stays saved on both paths."}</p>${pathChoices(first ? "ai" : progress.focus)}`;
   picker.querySelector(".quiet").onclick = () => picker.close();
   picker.onclose = () => { if (!picker.open) picker.replaceChildren(); };
   // Pointer activation on a phone may leave focus on the previous control.
@@ -2172,95 +2260,166 @@ function uiIcon(name) {
   icon.append(use);
   return icon;
 }
-function renderHome() {
+/*INCLUDE page/welcome.js*/
+/*INCLUDE page/guest.js*/
+// ---------- Home's opening ----------
+// Home arrives in order: the welcome's scene, today's steps, the text links, then the three picture cards
+// one after another (anything else arrives with the last card, the map with the steps). Each part fades
+// in and rises a little, and every part can be pressed from the first frame. The scene itself never
+// fades: its words and its button only settle, while its lights and the hero arrive behind them
+// (welcomeOpen). The order is worked out from
+// the time since Home came on screen (homeAt), so a redraw part-way through carries on where it was, and a
+// redraw after it moves nothing. A redraw for progress that arrived late (`late`) fades in only the parts
+// whose content changed; in the banner that is its words, never its picture.
+let homeAt = null;         // when Home came on screen and was drawn; null means the next draw is the arrival
+let homeWas = new Set();   // what Home's parts held when they were last drawn, to tell what late progress changed
+let progressDue = !!window.claude || /^https?:$/.test(location.protocol);  // saved progress may still arrive from an account (settled in boot)
+// The longest Home waits for saved progress before it shows the first visit: long enough for an account
+// to answer on a slow phone connection, short enough that a new learner sees their first screen in about
+// three seconds.
+const PROGRESS_WAIT = 2500;
+const tokenMs = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+const homeKey = el => el.className + "\n" + el.innerHTML;
+function homeParts(daily, atlas) {  // [element, the wait before it arrives in ms, how far it rises in px]
+  const has = (el, name) => el.classList.contains(name), parts = [];
+  for (const el of daily ? daily.children : []) {
+    if (has(el, "hello")) parts.push([el, 0, 8]);
+    else if (has(el, "next") || has(el, "wl-route")) parts.push([el, 60, 10]);
+    else if (has(el, "resume-nav")) parts.push([el, 110, 10]);
+    else if (has(el, "quick-links")) [...el.children].forEach((pill, i) => parts.push([pill, 150 + 30 * Math.min(i, 2), 10]));
+    else parts.push([el, 210, 10]);
+  }
+  if (atlas && !atlas.hidden) parts.push([atlas, 60, 0]);  // the map only fades: a moved box would carry its pinned parts with it
+  return parts;
+}
+function mountHome(daily, atlas, late) {
+  const now = performance.now(), parts = homeParts(daily, atlas), was = late && homeAt !== null ? homeWas : null;
+  const keys = parts.map(([el]) => homeKey(el));  // as drawn, before the map's own drawing touches it
+  homeWas = new Set(keys);
+  $("home").replaceChildren(...(atlas ? [daily, atlas] : [daily]));
+  if (homeAt === null) homeAt = now;
+  const since = now - homeAt, enter = tokenMs("--dur-enter");
+  for (const [i, [el, wait, rise]] of parts.entries()) {
+    if (el.classList.contains("wl-hero") && since < WELCOME_OPEN) welcomeOpen(el, since);  // the scene opens in its own stages and is never hidden
+    else if (since < wait + enter) fxMove(el, [rise ? { opacity: 0, transform: `translateY(${rise}px)` } : { opacity: 0 }, rise ? { opacity: 1, transform: "none" } : { opacity: 1 }], "--dur-enter", "--ease-enter", wait - since);
+    else if (was && !was.has(keys[i])) for (const part of el.classList.contains("hello") ? el.querySelectorAll("h1, .wl-warm, .wl-meta") : [el]) fxMove(part, [{ opacity: 0 }, { opacity: 1 }], "--dur-tap", "--ease-swap");
+  }
+}
+// The banner for Home, which is the welcome's scene: its light and its layers, where its loops are by
+// now (see the rules beside ".hello"), and which way a desktop pointer has its layers leaning.
+function helloNode(cls) {
+  const hello = uiNode("div", cls + " wl-hero", uiNode("span", "hello-sweep"), welcomeScene());
+  hello.style.setProperty("--since", -Math.round(performance.now()) + "ms");
+  welcomeLean(hello);
+  return hello;
+}
+// Nothing is saved on this device, and an account may still answer with saved progress: hold Home's shape
+// (the welcome's scene and an empty box) instead of showing a first visit that a returning learner would see
+// flash by. progressKnown() ends the wait, at the latest after PROGRESS_WAIT.
+// Plain Home waits, also when it is asked for again during the wait (the Home button, a path picked);
+// the lesson map and Quick practice, once asked for, do not.
+const homeWaits = preview => !!(preview && progressDue && !quickMode && !mapView);
+function renderWaiting() {
+  if (document.querySelector("#home > .daily.waiting")) return;
+  setMapJump(false);
+  const hello = helloNode("hello returning");
+  hello.append(uiNode("div", "wl-say", uiNode("h1", "", "Daily Drill."), uiNode("p", "wl-warm", "Looking for your saved progress.")));
+  const card = uiNode("section", "next waiting");
+  card.setAttribute("aria-hidden", "true");
+  const daily = uiNode("div", "daily waiting", hello, card);
+  daily.setAttribute("aria-busy", "true");
+  mountHome(daily, null, false);
+}
+// Saved progress is in, or is not coming. Home was holding its shape for it: the held words fade out,
+// then Home is drawn with what is known now (mountHome fades the new parts in).
+async function progressKnown() {
+  if (!progressDue) return;
+  progressDue = false;
+  coachSync();  // the coach's button waited for this too (coachOn)
+  const held = document.querySelector("#home > .daily.waiting");
+  if (!held) return;
+  if (!$("home").hidden && motionOn() && performance.now() - homeAt > tokenMs("--dur-step")) {  // the words are showing by now
+    held.classList.add("leaving");
+    await new Promise(done => setTimeout(done, tokenMs("--dur-swap-out")));
+  }
+  if (!cur && held.isConnected) renderHome(true);
+}
+// The last lesson finished today, if any. A study day alone is not one: a review, Quick practice or a pack
+// exercise marks the day too (markDay).
+// The latest by the time it ended (first.at), because the course's own order puts every Platform lesson last.
+// A lesson finished before that time was saved counts as earliest.
+const finishedToday = () => ALL_LESSONS.filter(id => isDoneL(id) && lp(id).first && lp(id).first.date === today())
+  .sort((a, b) => (Number(lp(a).first.at) || 0) - (Number(lp(b).first.at) || 0)).pop();
+// What kind of day Home shows. "Done for today" (dawn) needs a lesson finished today and the next one not
+// started, or no lesson left at all. The steps are today's: after a finished lesson they stay lit (at 4) for
+// the lesson that was done (route), not the one that comes next, and the eyebrow names that lesson's path.
+function welcomeDay(tid, go, step, finished) {
+  const dawn = !tid || (!!finished && !go);
+  return { dawn, route: (dawn ? finished : tid) || null, at: dawn ? 4 : step, donePlat: dawn && finished ? !!trackOf[finished] : undefined };
+}
+function renderHome(late = false) {
   stopMapTour();
   renderTop();
+  coachSync();  // Home, the lesson map and Quick practice are all drawn here, and each has its own questions for the coach
   $("deckNav").hidden = !deckOn;
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === (progress.focus || "ai"))));
   const nid = nextLesson(), tid = todayLesson(), plat = !!(tid && trackOf[tid]);
   if (!openMods) openMods = new Set([nid ? phaseOf[modOf[nid].id].key : PHASES[0].key]);
-  const doneToday = progress.days.includes(today()), wd = WEEKDAYS[new Date().getDay()];
+  const wd = WEEKDAYS[new Date().getDay()];
   const fresh = !progress.days.length && !Object.keys(progress.solved).length && !ALL_LESSONS.some(started);
   const preview = fresh && !progress.focus;
-  if (quickMode ?? (preview && !mapView)) {
+  if (homeWaits(preview)) { renderWaiting(); return; }
+  if (quickMode) {
     renderQuick();
     return;
   }
   const go = tid && started(tid), resume = go && !mapView;
   const step = go ? savedCount(lp(tid).step, 3) : 0;
-  const daily = uiNode("div", resume ? "daily resume-only" : "daily");
-  const hello = uiNode("div", "hello" + (fresh ? "" : " returning") + (!tid || (doneToday && !go) ? " dawn" : ""));
-  daily.append(hello);
-  const greet = (title, line) => hello.append(uiNode("h1", "", title), uiNode("p", "meta", line));
-  if (!tid) {
-    greet("Path complete.", "You’ve finished every lesson. Revisit any of them on the map.");
-  } else if (preview) {
-    hello.innerHTML = `<h1><span class="welcome">Welcome to</span> Daily Drill.</h1><p class="meta">Learn by doing on Databricks. One short lesson a day, about 20 minutes.</p>`;
-    const picker = uiNode("section", "next focuspick");
-    picker.innerHTML = `<h2>Choose your daily path</h2>
-      <span class="meta">You can switch anytime and keep your progress.</span>${pathChoices(null)}`;
-    daily.append(picker);
-  } else {
-    const m = modOf[tid], names = stepNames(tid);
-    if (fresh) greet("Let’s begin.", (progress.focus === "both" ? "You’ll take turns between AI and the platform." : "Everything runs right here.") + " You can ask for a clue before seeing the answer.");
-    else if (doneToday && !go) greet("Done for today.", "Come back tomorrow, or keep going if you have time.");
-    else greet(go ? "Welcome back." : wd + "’s lesson.", `${m.title} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}`);
-    const line = uiNode("div", "daily-line");
-    const selected = Object.hasOwn(PATH_NAMES, progress.focus) ? PATH_NAMES[progress.focus] : "";
-    if (TRACKS.length) {
-      const path = uiNode("button", "linkbtn path-edit");
-      path.dataset.changePath = "";
-      path.setAttribute("aria-controls", "pathPicker");
-      path.setAttribute("aria-label", selected ? "Change daily path. Current path: " + selected : "Choose your daily path");
-      if (selected) path.append(uiNode("span", "", "Daily path"), " " + selected);
-      else path.append("Choose daily path");
-      path.append(" ", uiIcon("chevron"));
-      line.append(path);
-    }
-    const route = plat ? "platform" : "ai";
-    const prefix = progress.focus === route ? "" : (plat ? "Platform · " : "AI · ");
-    line.append(uiNode("span", "eyebrow", prefix + (go ? "Step " + (step + 1) + " of 4" : "About 20 min")));
-    const card = uiNode("section", plat ? "next track" : "next", line, uiNode("h2", "", LESSONS[tid].title));
-    if (fresh || go) {
-      const steps = document.createElement("template");
-      steps.innerHTML = lessonSteps(tid, step);
-      card.append(steps.content);
-    }
-    if (fresh) {
-      const activity = names[2] === "Practice" ? "try it on an example" : "write a little Python";
-      const notes = uiNode("ul", "meta first-notes", uiNode("li", "", "Select a sentence to save it to your Study list."));
-      if (location.protocol === "file:") notes.append(uiNode("li", "", "Progress stays on this device."));
-      if (teamOn) notes.append(uiNode("li", "", uiNode("b", "", "Who sees it:"), " " + TEAM_LINE));
-      card.append(uiNode("p", "howto", `Learn the idea, answer a few questions, ${activity}, then explain it in one sentence.`), notes);
-    }
-    const label = fresh ? "Start the first lesson" : go ? "Continue at " + names[step] : doneToday ? "Start the next lesson" : "Start today’s lesson";
-    const start = uiNode("button", "btn primary", label, uiIcon("arrowr"));
+  const { dawn, route, at, donePlat } = welcomeDay(tid, go, step, finishedToday());
+  const hello = helloNode("hello" + (fresh ? "" : " returning") + (dawn ? " dawn" : "") + (plat ? " wl-track" : ""));
+  const daily = uiNode("div", resume ? "daily resume-only" : "daily", hello);
+  daily.style.setProperty("--since", hello.style.getPropertyValue("--since"));  // the loops under the scene keep their place across redraws too
+  const names = tid ? stepNames(tid) : STEPS, m = tid && modOf[tid];
+  const say = welcomeWords({ fresh, go, dawn, plat, donePlat, step, weekday: wd, focus: progress.focus, canChange: TRACKS.length > 0, stepName: names[step],
+    lesson: tid ? LESSONS[tid].title : "", module: tid ? `${m.title} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}` : "" });
+  if (say.label) {  // the one primary button on Home
+    const label = say.label;
+    const start = uiNode("button", "btn primary wl-go", label, uiIcon("arrowr"));
     start.dataset.open = tid;
-    card.append(start);
-    const due = fresh ? 0 : dueList().length;
+    if (preview) start.dataset.firstPath = "";
+    say.start = start;
+  }
+  const fond = guestSay(say, { lesson: !!tid, fresh, dawn });  // an honoured guest's own words (page/guest.js); null for everyone else
+  hello.append(welcomeSay(say));
+  if (fond) guestScene(hello, fond);
+  if (route) daily.append(welcomeRoute(route, at));
+  daily.append(welcomeCards(), welcomeCities(!plat));
+  const due = fresh ? 0 : dueList().length;
+  if (due || resume) {
+    const nav = uiNode("div", "resume-nav");
     if (due) {
       const review = uiNode("button", "linkbtn reviewline", uiIcon("clock"),
         `${due} quick review${due === 1 ? "" : "s"} · about ${Math.max(1, Math.round(due * .7))} min`);
       review.dataset.reviewStart = "";
-      card.append(review);
+      nav.append(review);
     }
-    daily.append(card);
     if (resume) {
-      const nav = uiNode("div", "resume-nav");
-      if (names[step + 1]) nav.append(uiNode("span", "", `After ${names[step]}: ${names[step + 1]}`));
       const browse = uiNode("button", "linkbtn", "Browse lessons ", uiIcon("arrowr"));
       browse.dataset.browseLessons = "";
       nav.append(browse);
-      daily.append(nav);
     }
+    daily.append(nav);
+  }
+  if (tid && fresh) {
+    const activity = names[2] === "Practice" ? "try it on an example" : "write a little Python";
+    const notes = uiNode("ul", "first-notes", uiNode("li", "", "You can ask for a clue before you see an answer."),
+      uiNode("li", "", "Select a sentence to save it to your Study list."));
+    if (location.protocol === "file:") notes.append(uiNode("li", "", "Progress stays on this device."));
+    if (teamOn) notes.append(uiNode("li", "", uiNode("b", "", "Who sees it:"), " " + TEAM_LINE));
+    daily.append(uiNode("section", "wl-notes wl-glass", uiNode("p", "howto", `In each lesson you learn the idea, answer a few questions, ${activity}, then explain it in one sentence.`), notes));
   }
   const extras = document.createElement("template");
-  extras.innerHTML = `${tid && fresh && !preview && !plat ? filmPoster() : ""}
-    <div class="quick-links">
-      <button class="quick-return" data-quick-open>${ic("sparkle")}<span>Quick practice</span></button>
-      ${jobShortcut()}
-      ${projectLink()}
-    </div>
+  extras.innerHTML = `${tid && fresh && !plat ? filmPoster() : ""}
     ${deckStartHtml()}
     ${aiOffNote()}
     ${studyRowHtml()}
@@ -2293,7 +2452,7 @@ function renderHome() {
     ${map === "platform" ? TRACKS.map(tr => trackPage(tr, preview)).join("") : `
     <div class="phasebox${!preview && nidx === today_ && nid ? " here" : ""}" data-showing="${nidx}">${railHtml(null, nidx, preview)}${book}</div>
     ${upnext}`}`;
-  $("home").replaceChildren(daily, atlas);
+  mountHome(daily, atlas, late);
   hideTip();
   setMapJump(!!mapView);
   if (resume) return;
@@ -2394,8 +2553,12 @@ let lastDraft = null;  // { feature, request, before }: to notice when a draft c
 function sendFeedback(request, feature, name, value, rationale, source) {  // source "code": a signal the page noticed
   const list = mine().feedback = (mine().feedback || []).slice(-299);  // the tutor's answers add more: room for a few weeks
   list.push({ at: Date.now(), feature, request, name, value, ...(rationale ? { rationale } : {}), ...(source ? { source } : {}) });
-  saveMine();
-  if (feedbackTo) feedbackTo({ request, name, value, rationale, ...(source ? { source } : {}) }).catch(() => {});
+  // Saved like saveMine, but without its new updatedAt: the use case under `mine` keeps the newer copy, so a
+  // rating pressed in a tab that is behind must not count as a newer edit and wipe what was typed elsewhere
+  // since. The rating itself is kept either way (mergeMine joins them).
+  saveLocal(); clearTimeout(mineTimer); mineTimer = setTimeout(saveProgress, 700);
+  // The server gets it for the answer's trace. An answer with no request id has no trace (the coach's answers written ahead), so it stays here.
+  if (feedbackTo && request) feedbackTo({ request, feature, name, value, rationale, ...(source ? { source } : {}) }).catch(() => {});
 }
 function feedbackBar(feature, request) {
   return `<div class="fbbar" data-fb-request="${request}" data-fb-feature="${feature}"><span>Was this useful?</span>
@@ -2761,8 +2924,12 @@ function show(view) {
   window.scrollTo(0, 0);
   if (pkOpen) { pkOpen = false; pkItem = null; }
   renderPocket();
+  coachSync(view);  // the coach's button belongs to Home, the map, Quick practice and the done screen (page/coach.js)
 }
-function goHome(map = null) { platformView = null; quickMode = false; cur = null; viewPh = null; mapView = map; show("home"); renderHome(); }
+function goHome(map = null) {
+  if ($("home").hidden) homeAt = null;  // Home is coming back on screen, so this draw is an arrival (mountHome)
+  platformView = null; quickMode = false; cur = null; viewPh = null; mapView = map; show("home"); renderHome();
+}
 function openLesson(id, step) {
   if (!id) return;
   for (const k in WALK) delete WALK[k];
@@ -2819,6 +2986,7 @@ function stepDone(i, id = cur && cur.kind === "lesson" && cur.id) {
 }
 function setStep(i, keep) {  // keep: stay where you are on the page (answering a check), instead of going to the top
   const was = cur.step; cur.step = i;
+  coachStep();  // a line the coach said about a Check question goes when that question is left or answered
   // A native client can offer a separate, optional coach. No drafts cross this boundary.
   const coach = $("openCoach");
   if (coach && coach.hasAttribute("data-native")) {
@@ -2922,6 +3090,7 @@ function goNext() {
   progress.current = after || null;
   saveProgress();
   showDone(id, after || null, fresh);
+  coachDone(id, fresh);
   const ph = phaseOf[modOf[id].id];
   if (fresh && ph.modules.flatMap(m => MOD[m].lessons).every(isDoneL)) fxScreen("merge", FX.merge);
   else doneBloom();
@@ -3004,6 +3173,7 @@ function showDone(id, after, fresh) {
   screen.append(board.content, uiNode("section", "card", uiNode("span", "eyebrow", "In this lesson"), recap),
     uiNode("div", "keyidea", uiIcon("quote"), quote));
   $("done").replaceChildren(screen);
+  guestDone(header);  // an honoured guest's hearts on the banner (page/guest.js); nothing for anyone else
   renderTop(); show("done"); renderFoot();
   if (res) prepareResult(res);
   if (fresh) boardSave();
@@ -3147,6 +3317,7 @@ function checkPick(k) {
   if (k === ans) checkSolve(id, i, (st.tried[i] || []).length || st.help[i] ? "knot" : "sign");
   else (st.tried[i] = st.tried[i] || []).push(k);
   saveProgress(); setStep(1, true);
+  if (k !== ans) coachSpeak("wrong");  // only the second wrong answer on a question, and only if he may (coachMaySpeak); before the scroll, which leaves room for his line
   revealFeedback($("paneText"));
   checkFeel(k, k === ans);
 }
@@ -3277,6 +3448,7 @@ function anglePane() {
 /*INCLUDE page/gotcha.js*/
 
 /*INCLUDE page/ask.js*/
+/*INCLUDE page/coach.js*/
 
 // ---------- build step ----------
 let hintLevel = 0, solShown = false, lastRun = null, sample = null, sampleOff = true, busy = false, taskFolds = true;
@@ -3815,7 +3987,7 @@ document.addEventListener("click", async e => {
   if (t.closest("[data-resume-job]")) { openJob(lastJob); return; }
   const pick = t.closest("[data-pick-job]");
   if (pick) { pickJob(pick); return; }
-  if (t.closest("[data-browse-lessons]")) { $("mapJump").click(); return; }
+  if (t.closest("[data-browse-lessons]")) { $("mapJump").click(); document.querySelector("#lessonMap .map-head")?.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" }); return; }
   const quick = t.closest("[data-quick-open]");
   if (quick) {
     if (!$("drawer").hidden) closeNotebook();
@@ -3872,6 +4044,9 @@ document.addEventListener("click", async e => {
     return;
   }
   if (t.closest("[data-aihide]")) { try { sessionStorage.setItem("drill-aihide", "1"); } catch {} t.closest(".aioff").remove(); return; }
+  // "Start lesson 1" on a first visit that has not picked a path: the welcome showed the AI path, so that is the path saved
+  // (openLesson, next, saves), unless the account may still answer with a path chosen earlier (firstPath).
+  if (t.closest("[data-first-path]")) firstPath();
   const open = t.closest("[data-open]"); if (open) { openLesson(knownLesson(open.dataset.open)); return; }
   const bld = t.closest("[data-build]"); if (bld) { openLesson(knownLesson(bld.dataset.build), 2); return; }
   const aq = t.closest("[data-askq]"); if (aq) { const c = askChipList[+aq.dataset.askq]; if (!aq.disabled && c) askLesson(c.q, c.how, undefined, c.key); return; }
@@ -3891,7 +4066,7 @@ document.addEventListener("click", async e => {
     const picking = fp.classList.contains("fcard");
     if ($("pathPicker").open) $("pathPicker").close();
     setFocus(fp.dataset.focusPick);
-    if (picking) { window.scrollTo(0, 0); $("home").querySelector(".next .primary")?.focus({ preventScroll: true }); }
+    if (picking) { window.scrollTo(0, 0); $("home").querySelector(".hello .primary")?.focus({ preventScroll: true }); }
     return;
   }
   const cz = t.closest("[data-clz]"); if (cz) { clozePick(cz.dataset.clz); return; }
@@ -3976,9 +4151,12 @@ measureTop(); addEventListener("resize", measureTop);
 loadLocal(); loadStudyLocal();
 renderStudy();  // the Notebook's glossary and growth chart are drawn when it first opens (openNotebook)
 document.body.classList.add("no-ai");
-// Only the initial visit opens practice automatically. Explicit navigation wins during sync.
+// Explicit navigation wins during sync.
+// A learner with nothing saved on this device may still have progress in an account: Home holds its shape
+// for it (renderWaiting) until progressKnown(), which the timer below calls at the latest.
 show("home"); renderHome();
-(async () => {
+setTimeout(progressKnown, PROGRESS_WAIT);
+const booted = (async () => {
   const backend = window.claude ? await claudeBackend() : await localBackend();
   if (!backend) return;
   whereKnown(backend);  // first of all: the note under "your own use case" may already be on screen
@@ -3993,6 +4171,7 @@ show("home"); renderHome();
   if (backend.team) { teamOn = true; $("teamNote").textContent = TEAM_LINE; $("teamSetting").hidden = false; redraw = true; }
   if (backend.decks && backend.decks.length) { moreDecks = backend.decks; redraw = true; }
   if (backend.deck) { deckOn = true; $("deckNav").hidden = false; redraw = true; }
+  if (guestArrive(backend.guest)) redraw = true;  // the server named the person asking an honoured guest (page/guest.js)
   if (redraw && !cur) renderHome();
   // A direct return from a ticket can open the tour before the server has replied.
   if (backend.deck) $("cityTour").dispatchEvent(new Event("deckready"));
@@ -4003,13 +4182,16 @@ show("home"); renderHome();
         connectStudy(db);
         // progressDoc is only set once the account copy is merged in (connectProgress): until then,
         // saveProgress keeps saving on this device and tries the account again, and the merge picks it up.
-        await connectProgress(db.doc("data/users/" + id + "/progress"));
+        let known = null;  // Home may be holding its shape for this (renderWaiting): it is drawn as soon as the account copy is merged
+        await connectProgress(db.doc("data/users/" + id + "/progress"), () => { known = progressKnown(); });
+        await known;
         if (backend.board) connectBoard(backend.board, !backend.local || backend.team || backend.app);  // shared: others could race here
-        if (!cur) renderHome(); else renderTop();
+        if (!cur) renderHome(true); else renderTop();
       }
     } catch {}
   }
-})();
+})().finally(() => { accountKnown(); return progressKnown(); });  // no backend, no account, or a failed read: nothing more is coming
+booted.then(coachBack, coachBack);  // what is saved is known now: after days away the coach may say one line (page/coach.js)
 openHashLesson(); addEventListener("hashchange", openHashLesson);
 // The tutor's prepared answers arrive after this script (the block below, read by prepAnswers in page/ask.js).
 // A lesson opened before then has drawn its step without Ask, so Ask alone is added when they are in (askArrives).

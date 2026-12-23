@@ -47,9 +47,9 @@ Choose a goal, solve one problem per phase and take the tested Python into a not
 
 ![Notebook handoff in Dusk](project-finish-desktop-dusk.webp)
 
-## First visit and quick practice
+## Quick practice
 
-A new learner can fix one fact before picking a path. **Theory & code** opens the same
+The **Quick practice** card on Home opens one short example. **Theory & code** opens the same
 problem in Python. **On the job** gives one decision with evidence. **Browse tasks** opens
 the other examples on demand. The map and the daily path stay available throughout.
 
@@ -84,7 +84,11 @@ related lessons. Keep only one question visible. The city illustration and stati
 |---|---|
 | ![Home on a desktop in Dusk](home-desktop-dusk.webp) | ![Home on a desktop in Light](home-desktop-light.webp) |
 
-| After choosing Both | Returning at Check on a phone |
+| Today's lesson done, on a desktop | Today's lesson done, on a phone |
+|---|---|
+| ![Done for today on a desktop](home-done-desktop-dusk.webp) | ![Done for today on a phone](home-done-phone-dusk.webp) |
+
+| A first visit after choosing Both | Returning at Check on a phone |
 |---|---|
 | ![First lesson preview](first-lesson-phone-dusk.webp) | ![Returning in Dusk](resume-phone-dusk.webp) |
 
@@ -92,22 +96,35 @@ related lessons. Keep only one question visible. The city illustration and stati
 
 ![Resume a lesson at Check on desktop in Light](resume-desktop-light.webp)
 
-**What the learner sees.** Pick AI engineering, the platform or both. The next card names the
-lesson, its four steps and the time to allow. One button starts the lesson. On later visits the
-button names the saved step. Selecting the path above the title opens the same three choices,
-with a check on the current one. The skyline changes to dawn when the day's lesson is finished.
-On phones, **Map** replaces the daily card with the lesson map. **Home** returns to the daily card.
-On desktop they sit side by side. During a saved lesson, a line under the card names the step after
-the saved one ("After Check: Practice") and **Browse lessons** opens the map. Below it, Quick
-practice, On the job and Explore projects sit in one row of equal pills.
-Switching maps leaves the daily choice alone. A preview appears before path selection. Where available,
-the Platform deck stays in the desktop header or on a card beneath the lesson on mobile.
+**What the learner sees.** The welcome: a rainy city at night with the hero on the right, and on
+its dark side the path, a greeting, today's lesson and one button. A first visit says "Welcome to
+Daily Drill." and **Start lesson 1** on the AI path; **Change** opens the three paths. On later
+visits the greeting is "Welcome back." and the button names the saved step. When a lesson was
+finished today the scene turns to first light, says "Done for today." and offers the next lesson with
+**Keep going**. Under the welcome, today's four steps light up as they are done, three picture
+cards open Quick practice, On the job and Explore projects, and a strip of the six cities opens
+any phase on the map. A first visit also gets a short note on how a lesson works and where
+progress is kept.
+On phones, **Map** replaces all of this with the lesson map and **Home** returns; the button is on
+screen without scrolling, and the city strip scrolls sideways inside itself.
+On desktop the lesson map sits under the welcome. During a saved lesson the map is put away and
+**Browse lessons** opens it. Switching maps leaves the daily choice alone. Where available,
+the Platform deck stays in the desktop header or on a card under the cities on mobile.
+
+**Where the old parts of Home went.** The path name above the lesson title is **Change path** in
+the welcome. The lesson card's title, time and button are the welcome's words and button; its four
+bars are today's steps under the scene. The three pills are the three picture cards. The
+first-visit path picker is behind **Change**. Reviews due, **Browse lessons**, the film poster, the
+Platform deck card, the Study list row and the leaderboard card follow under the city strip, in
+that order. The top bar (week dots, Map, Platform deck, Search, Notebook) is unchanged.
 
 **What draws it.** `renderHome()` in `home: the learning path` calls `todayLesson()` and
-`lessonSteps()`. The greeting is `.hello`, the card is `.next` and `railHtml(null, viewing, preview)`
+`lessonSteps()`. The welcome is `.hello.wl-hero`, drawn by `page/welcome.js` and styled by
+`page/welcome.css` ([FRONTEND.md](../FRONTEND.md), "The welcome"); `railHtml(null, viewing, preview)`
 draws the phase tabs. The artwork uses the same `--sky*` tokens in both looks.
 
-**Change it safely.** Keep one primary button. Put daily actions in `.daily` and lesson browsing
+**Change it safely.** Keep one primary button, in the welcome, and keep nothing over it or the
+lesson title. Put daily actions in `.daily` and lesson browsing
 in `.atlas` inside `renderHome()`. Phase text comes from `D.lifecycle`.
 
 ## A phase room
@@ -479,6 +496,58 @@ and a recap. “Done for today” stays primary. “See each step and share” o
 
 **What draws it.** `showDone()` in `views`, reached from `goNext()` on the last step; the result
 card is `resultHtml()` in `page/share.js`.
+
+## The coach, everywhere
+
+| Drawer (desktop, Dusk) | Sheet (phone, Light) |
+|---|---|
+| ![The coach's drawer on Home](coach-drawer-desktop-dusk.webp) | ![The coach's sheet on the lesson map](coach-drawer-phone-light.webp) |
+
+| Back after days away (desktop, Light) | Second wrong answer (phone, Dusk) |
+|---|---|
+| ![The coach says welcome back](coach-back-desktop-light.webp) | ![The coach offers a clue in Check](coach-clue-phone-dusk.webp) |
+
+**What the learner sees.** A round portrait button on Home, the lesson map, Quick practice and the
+done screen: in the bottom-right corner when the window is at least 1340px wide and 860px tall,
+else at the end of the top bar. It opens a drawer (a sheet on a phone) with one or two questions
+for that screen. Each answer is ready at once, with **Got it** and **Still stuck** under it, and
+**Mute coach** stops him speaking first. He says one line on his own in three moments only: a
+second wrong answer to one Check question, coming back after five or more days, and finishing a
+lesson for the first time. Inside a lesson there is no button; the line sits above the bottom bar.
+"Welcome back" sits under the top bar at every width. The button waits until saved progress is
+known, so it is not there while Home says "Looking for your saved progress."
+
+**What draws it.** `page/coach.js` and `page/coach.css`: `coachSync` places the button,
+`coachChips` writes the questions and answers from saved progress, `coachMaySpeak` decides
+whether he may speak. See "The coach, everywhere" in [../FRONTEND.md](../FRONTEND.md).
+
+**Change it safely.** Keep the answers true for the learner's state (they reuse `welcomeWords`),
+escape everything from a lesson or a pack, and keep him out of the lesson's record:
+`tests/test_coach.py` checks all three. Nothing of his may lie over a primary button; the bottom
+bar's height lifts him above it (`--coach-lift`).
+
+## An honoured guest
+
+| The welcome with a gift (desktop, Dusk) | The same on a phone (Light) |
+|---|---|
+| ![The hero holds out a plate to an honoured guest](guest-welcome-desktop-dusk.webp) | ![The honoured guest's welcome on a phone](guest-welcome-phone-light.webp) |
+
+**What the learner sees.** Nothing, unless a pack names them an honoured guest and they are signed
+in ([../CONTENT_PACKS.md](../CONTENT_PACKS.md), "Honoured guests"). The guest sees hearts rising
+beside the hero, a warm rim, an orb that beats like a heart and a fond greeting with their name
+(the person in the pictures is made up). With a gift the hero holds out a plate, which is a button:
+a press makes it bounce and changes the line above the greeting. A right answer in Check pops three
+small hearts from the tick, and hearts rise on the done screen's banner. The lesson title, its
+line and the one primary button are where they always are. **Hearts and fond lines** in the
+coach's drawer turns all of it off.
+
+**What draws it.** `page/guest.js` and `page/guest.css`: `guestSay` puts the words into Home's
+own, `guestScene` adds the hearts and the plate. See "An honoured guest" in
+[../FRONTEND.md](../FRONTEND.md).
+
+**Change it safely.** Nothing here may lie on the face, the words or the button: the two shots
+measure the plate against them and fail if it does. Keep every word going in as text, and keep the
+part from saving or sending anything: `tests/test_guests.py` checks both.
 
 ## The leaderboard
 

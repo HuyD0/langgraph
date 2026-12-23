@@ -516,6 +516,23 @@ ask_lesson                 the learner's question, lesson and step in; the answe
 - **Feedback.** `POST /api/feedback` (`request`, `name`, `value`, `rationale`, `source`) attaches
   feedback to the trace with that request id: HUMAN from the learner, or CODE (`source: "code"`,
   from `drill.page.signals`) for what the page saw them do. `uv run drill tutor feedback` reads it back. Search them in the UI, for example `tags.lesson_id = 'claim_gate'`.
+- **The coach outside a lesson.** The page's coach button sends a typed question to `/api/ask`
+  with `feature: "coach"` in its trace, from one of its own screens (`step` is `home`, `map`,
+  `quick` or `done`). It is traced, guarded and counted against the day's allowance like any
+  other question, but the server writes **no `asked` row** for it (`is_quiet` in `api.py`), so
+  using the coach never counts as work on a lesson in the reports and never makes a weekly note
+  due. The label comes from the page, so it is believed only where it cannot hide anything:
+  - A **refused off-topic request is always recorded** as an `off_topic` row (with
+    `feature: "coach"` in its detail), as `guard.py` promises the managers.
+  - A request that carries the label with a lesson's step or a `hint_level` is logged like any
+    other question.
+  - `/api/feedback` takes an optional `feature` (at most 40 characters). It skips its row only
+    for a rating of an answer this server gave as the coach, to the same person (`QuietAnswers`
+    remembers those request ids in memory, the newest 4,000). Any other rating that carries
+    the label is logged, with the label in its detail. After a restart, a rating of an earlier
+    coach answer is logged that way too.
+  - `/api/served` skips its row by the same rule as `/api/ask`. The coach's answers written
+    ahead never reach the server at all.
 - **Sessions.** Follow-ups in one Ask thread share a session; so do the questions about one
   study-list item, and every tool call from one Claude Code session.
 - **Versions.** `app_version` is the git commit the server runs, with `-dirty` when tracked
@@ -610,6 +627,19 @@ warehouse with a short auto-stop, so reading traces costs cents, not dollars.
   `MLFLOW_TRACKING_URI` to your local server again.
 - The notebooks always use their own local stores, whatever `.env` says.
 
+## The honoured guest's field
+
+`GET /api/health` is the answer that tells the page who is asking (`owner`, `user`). Behind a
+login, when that person's address is in a loaded pack's `guests` list, the same answer carries one
+more field, `guest`: `{ name, style, gift, lines, tap }`, the words for that person's own page and
+no address. For every other person, and for a request that says nobody, the field is absent. The
+list is read once when the server starts (`guest_list`), only `/api/health` reads it
+(`guest_for`), and the answer is sent with `Cache-Control: no-store`, so no browser or proxy keeps
+one person's answer for the next. Nothing about a guest is logged or stored. The page checks the
+field again before it draws anything (`guestClean` in `page/guest.js`). The pack side is in
+[CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"; the preview setting is `DRILL_GUEST_PREVIEW`
+below.
+
 ## Knobs
 
 | Variable | Default | What it does |
@@ -643,6 +673,7 @@ warehouse with a short auto-stop, so reading traces costs cents, not dollars.
 | `DRILL_IDENTITY` | *(unset)* | `package.module:function`: a sign-in check of your own in place of the header (it gets the request, returns the person's email or nothing). Set, the server counts as behind a login and never reads the header; a value that cannot be loaded stops the server at start, and one that changes while it runs refuses every request until it is put back ([PORTING.md](PORTING.md#sign-in-from-your-own-identity-provider)) |
 | `DRILL_DB_SCHEMA` | *(the database's default)* | The Postgres schema the tables live in (`drill` in the app); lowercase letters, digits and underscores |
 | `DRILL_CONTENT_PACKS` | *(unset)* | Content pack folders to load, separated by `:` (`content-packs/internal` in `app.yaml`); a folder that doesn't exist is skipped ([CONTENT_PACKS.md](CONTENT_PACKS.md)) |
+| `DRILL_GUEST_PREVIEW` | *(unset: off)* | An address from a pack's `guests` list ([CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"): the page is greeted as that guest, so the pack's owner can look at it with no sign-in. For your own computer only: it is ignored behind a login (a Databricks App, or `DRILL_TRUST_USER_HEADER=1`) and when the server listens beyond this computer, with one warning that does not repeat the address. Everyone who can reach the page sees the greeting, so switch it off before you put a tunnel or a proxy in front |
 | `DRILL_SHOW_DRAFTS` | `0` | `1` shows a pack's draft lessons, marked Draft (`drill content preview` sets it) |
 | `DRILL_TEAM_SUMMARIES` | *(on with a shared database, off with SQLite)* | `1` or `0` forces the managers' weekly notes on or off |
 | `DRILL_IDLE_STOP_MINUTES` | `0` | In a Databricks App only: stop the app after this many minutes with no requests (`30` in `app.yaml`); `0` keeps it running |

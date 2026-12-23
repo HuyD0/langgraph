@@ -109,8 +109,8 @@ pass an advisory by name, so it is red whenever one is open.
 - Keep the supernatural Japanese anime world, the six city and spirit pairings, and the platform
   deck in Akihabara. Preserve the phase shapes and live text. On the lesson map, lessons not started yet are quieter so
   the current one stands out, but they stay readable and tappable. Only unavailable lessons look unavailable.
-- Design desktop first and give phones their own interaction model. Keep the daily action beside
-  the map on desktop, and the Map shortcut and horizontal scene swipe on phones.
+- Design desktop first and give phones their own interaction model. On desktop the welcome (today's
+  action) sits on top with the lesson map under it. Keep the Map shortcut and horizontal scene swipe on phones.
 - Run `make design` before regenerating screenshots. Inspect flagged pairs in
   `.drill/design-review/index.html`. Resolve unintended changes before refreshing the gallery.
   Keep visual checks local and separate from the fast suite.

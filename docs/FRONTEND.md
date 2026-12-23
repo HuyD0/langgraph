@@ -121,6 +121,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `Python literals and test harness` | Running the learner's code with Skulpt and checking the cases. `loadPython()` fetches Skulpt's two files the first time Python is needed (Run tests, a quick code task, a project step), never while the page opens. A fetch that fails or takes longer than `PY_WAIT` gives the buttons back and shows `PY_MISSING`; the next press tries again |
 | `progress (account when signed in, this browser otherwise)` | `progress`, `lp`, saving, streak days |
 | `home: the learning path` | `renderHome`, `todayLesson`, `lessonSteps`, phases, stickers, hover card and the platform track |
+| `the welcome` (`page/welcome.js`, `page/welcome.css`) | The top of Home: the layered scene (`welcomeScene`, `WL_SCENE`), its words (`welcomeWords` decides them, `welcomeSay` draws them), today's four steps (`welcomeRoute`), the three picture cards (`welcomeCards`), the six cities (`welcomeCities`), the scene leaning with the pointer (`welcomeLean`) and its opening (`welcomeOpen`). See "The welcome" below |
 | `build it for real` | The "with the real libraries" notebook panel |
 | `your own use case: the thread through Frame` | The own-idea panels (`MINE_PANELS`, `renderMine`), and the note under each form on who can read it (`privateLine`, from the backend's `shared` and `signIn`; set right by `whereKnown` when the backend answers) |
 | `feedback on drafted reviews and challenges` | Thumbs and reasons on AI drafts |
@@ -137,6 +138,8 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `step panes` | `learnPane`, `checkPane` (the Check questions one at a time: `checkQs`, `checkState`, `checkPick`, `checkHelp`), the Explain gaps (`clozeHtml`), `anglePane`. `lessonCoach` places a single still portrait beside the reply in Check, Explain and Practice. Ask uses the same sheet. `checkClue` supplies help for older questions |
 | `spot the gotcha` | The gotcha challenge in Explain **In `page/gotcha.js`** (styles: `page/gotcha.css`) |
 | `ask about this lesson` | The tutor chips and answers: the hero's portrait beside each answer, Got it / Still stuck (`askGot`, `askStuck`), the quiet signals (`askSignal`), and prepared answers served with no model (`prepAnswers`, `prepFor`, read from the `#prepData` block on first use; keys from `askChips`, matched by `drill.tutor_prepared.chips`). **In `page/ask.js`** (styles: `page/ask.css`) |
+| `the coach, everywhere` (`page/coach.js`, `page/coach.css`) | The coach outside a lesson: where his round button sits (`coachScreen`, `coachPlace`, `coachSync`), the questions for each screen and their answers written from saved progress (`coachChips`, `coachDay`), the drawer (`coachOpen`, `coachAsk`, `coachVerdict`, `coachAskLive` for a typed question), and the three moments he may speak first (`coachMaySpeak`, `coachSpeak`). See "The coach, everywhere" below |
+| `an honoured guest` (`page/guest.js`, `page/guest.css`) | What one named person sees, and nobody else: the check of what the server sent (`guestClean`), the words on the welcome (`guestWords`, `guestSay`), the hearts, the plate and their arrival (`guestScene`, `guestOpen`, `guestTake`), the other moments (`guestRight`, `guestDone`, `guestLine`) and the guest's own switch (`guestSettle`). See "An honoured guest" below |
 | `build step` | `loadProblem`, the editor area, running tests |
 | `practice questions` | Build as a decision or reading real evidence: YAML, plans, runs, traces (`QF`, `qfRender`). Options are shuffled in a fixed order per question with the Check step's `checkOrder`; a lesson with practice questions calls the step Practice (`stepNames`). **In `page/practice.js`** (styles: `page/practice.css`) |
 | `tables of rows` | `isRows`, `rowsTable`: an example's list of rows shown as a table, and after a run your result beside the expected rows |
@@ -188,6 +191,9 @@ Home is drawn by the main script, so anything in front of that script, or run by
   (`openNotebook`); **the search index** is made by `searchIndex()` on the first search.
 - **Home is drawn once** for everything the backend says (the team line, the decks, the AI-off
   note): boot sets the flags, then calls `renderHome()` one time.
+- **Home is put on screen by `mountHome()`**, which also plays its opening: the parts arrive in order
+  once per visit to Home, a later redraw moves nothing, and `renderHome(true)` (progress that arrived
+  late) fades in only what changed. The timings are in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "Home's opening".
 
 And these keep a press from redoing work:
 
@@ -207,10 +213,58 @@ And these keep a press from redoing work:
 
 ### Practice and the full course
 
-During boot, `renderHome()` offers `renderQuick()` to learners without a path or started
-lessons. A later account sync can restore the saved course. After an explicit choice,
+During boot, `renderHome()` draws the welcome for everyone, a first visit included: its one button
+says **Start lesson 1**, and Quick practice opens from its card (`quickMode`). When nothing is saved on this device but an account may still answer (`progressDue`: the
+page runs on claude.ai, or was opened over http and may have a server), Home first holds its shape
+with `renderWaiting()`, so a returning learner never sees the first visit flash by; asking for
+Home again during the wait keeps waiting (`homeWaits`). If the first visit is shown anyway (the wait
+ran out, or the first read failed), **Start lesson 1** does not save the AI path until the account
+copy is merged in or is known not to be coming (`firstPath`, `accountKnown`), so a path saved in the
+account is never replaced by the default.
+`progressKnown()` ends the wait: `connectProgress()` calls it as soon as the account copy is merged,
+boot calls it when there is no backend, no account or a failed read, and a timer calls it after
+`PROGRESS_WAIT` (2.5 seconds) at the latest. Opened as a file, nothing can arrive and Home opens as
+before. A later account sync can restore the saved course. After an explicit choice,
 `quickMode` keeps a refresh from replacing the active task. A saved, unfinished lesson
 gets a single resume card until the learner opens the map. `goHome()` returns to the course.
+
+### The welcome
+
+The top of Home is one scene with the words and the one primary button on its dark side. It is the
+greeting banner (`.hello`) with more layers, so everything "Home's opening" says about the banner
+still holds.
+
+- **Who makes what.** `renderHome()` works out the moment (first visit, a lesson to start or carry
+  on, today's lesson done, every lesson done), asks `welcomeWords()` for the words, and makes the one
+  primary button itself (`start.dataset.open = tid;`). `welcomeSay()` puts the words in as text.
+  Under the scene come `welcomeRoute()` (today's four steps, from `lessonSteps()`), `welcomeCards()`
+  (Quick practice, On the job, Explore projects: the same `data-quick-open`, `data-pick-job` or
+  `data-resume-job`, and `data-projects` the old pills had) and `welcomeCities()` (one stop per
+  phase, from `PHASES` and `PLACES`; a stop opens that phase on the map with `data-phase-go`).
+- **A first visit starts on the AI path.** The button carries `data-first-path`; pressing it saves
+  `progress.focus = "ai"` and opens lesson 1. **Change** opens the path picker (`changePath`), which
+  on a first visit is headed "Choose your daily path".
+- **The scene** is fixed markup (`WL_SCENE`), all of it decoration (`aria-hidden`, no pointer
+  events). The city is `.hello::before`, the hero is a cut-out over it (`.wl-cut`) with a blink patch
+  (`.wl-blink`), and rain, haze, neon, mist and motes are layers between. Every loop changes only
+  transform and opacity, takes its time from a token and starts from `--since`, so a redraw carries
+  on. On a desktop the layers lean a few pixels with the pointer (`--mx`, `--my`, through the CSS
+  `translate` property so it adds to the loops); on a phone the scene sways slowly instead.
+- **The opening** (`welcomeOpen`) fades in scenery only. The words and the button are never faded
+  or hidden: they settle a few pixels, and can be pressed from the first frame. When saved progress
+  arrives late, the greeting and the lines under it fade in; the lesson title and the button never do.
+- **Done for today** needs a lesson finished today (`finishedToday`, `welcomeDay`). A study day
+  alone does not count: a review, Quick practice or a pack exercise marks the day too, and Home then
+  shows the ordinary day. After a finished lesson the steps stay lit for that lesson, and the eyebrow
+  names its path.
+- **Pictures.** Six WebP parts (`welcome-city`, `welcome-hero`, `welcome-blink`, `welcome-quick`,
+  `welcome-job`, `welcome-projects`) are CSS backgrounds, so the words and the button never wait for
+  them. `drill-server` sends them as files (`art/<digest>.webp`); the single file carries them inside.
+- **Phones** (700px and narrower) get their own layout: the hero above, the words under it, a
+  full-width button that is on screen without scrolling at 375×812, cards one per row, and the
+  cities in a strip that scrolls sideways inside itself.
+
+`tests/test_welcome.py` holds these in place.
 
 - `page/quick.js` renders the three practice topics and the Notebook summaries.
   `practiceIds()` unions fixed example ids across devices. Examples never increment lesson
@@ -223,6 +277,129 @@ gets a single resume card until the learner opens the map. `goHome()` returns to
   example. The draft stays in memory and carries no credit. **Resume task** returns to
   the last draft after studying a lesson in this tab. `data-open` uses the ordinary
   lesson route. Keep one link per lifecycle phase for AI tasks, or relevant modules for Platform.
+
+### The coach, everywhere
+
+Outside a lesson the coach is one round portrait button (the hero's cut-out from the welcome, moved
+so only the face shows; no second picture). Its accessible name is "Ask the coach", and the same
+words show as a small label on hover and on keyboard focus. Inside an open lesson there is no second
+button: "Ask about this lesson" is the way in there.
+
+- **Where the button shows.** `coachScreen(view, quick, map)` names the screen: `home`, `map`,
+  `quick` (Quick practice and an On the job task) or `done`, and `null` everywhere else (a lesson, a
+  project, search, the leaderboard), where both copies of the button are hidden. While the page
+  still waits for progress saved in an account (`progressDue`, Home's "Looking for your saved
+  progress."), there is no button either: an answer made from this device's empty copy would be
+  untrue, and a press on Mute would be undone by the copy that arrives. `show()`, `renderHome()`
+  and `progressKnown()` call `coachSync()`, which also sets `data-coach` on `<html>`: `corner` when the
+  window is at least 1340px wide and 860px tall (there is an empty strip beside the page), else
+  `top`, where the button is the last thing in the top bar. Every phone gets `top`; there the Map
+  button keeps its picture and drops its word so the bar still fits, and on the done screen at
+  440px or narrower the app's name does the same, so the week's seven dots (which never shrink)
+  or the study list chip fit beside his button. `--coach-lift` is the height
+  of the bottom bar when one is on screen (the done screen), so the corner button, his line and the
+  drawer all sit above that bar's button.
+- **The drawer.** `coachOpen()` fills `#coachDrawer` (340px of card glass; on a phone a sheet at
+  most 44vh tall over a dim layer) with the screen's one or two questions from `coachChips()`:
+  Home "What am I learning today?" and "Remind me where I was"; the map "What should I learn
+  next?"; Quick practice "Remind me of the idea"; the done screen "What did I just learn?" and "How
+  does this apply at work?". Each answer is written in `coach.js` from the learner's saved progress
+  and the lesson's own text (`coachDay()` works out today the way `renderHome` does and reuses
+  `welcomeWords` for the button's label), so it shows at once with no model, followed by **Got it**
+  and **Still stuck**. A lead-in never promises what a lesson's text may not keep ("in one
+  sentence", "why"): "What did I just learn?" gives the idea "in words you could say out loud",
+  and "Why this matters" gives the lesson's own work note under "Here is where the lesson says
+  you will use it." When the answer does not fit, it gets the whole scrolling part of the drawer
+  (a `min-height`) and is scrolled to its top, so no row above it is cut in half. Every value from a lesson, a pack or saved progress goes through `esc()` or
+  `md()` first. The box for a typed question shows only where a tutor model runs (`sample`);
+  elsewhere a note says so. A typed question goes through the same `sample()` as Ask, with the
+  same two guards against handing out an exercise, as feature `coach`. The tutor is told the
+  truth about where the learner is: with every lesson finished there is no "lesson below", and
+  only Quick practice sends a task's idea. A question still on its way keeps its place when the
+  drawer is closed and opened again.
+- **The keyboard.** Opening moves focus to the close button. Tab stays inside the open drawer
+  (`coachTab`), Escape closes it and returns focus to the button, and so does a press outside it.
+  Going to another screen closes it. Escape closes his line (and starts the seven quiet days)
+  only when nothing else that Escape is for is open: the Notebook, the study list, a review,
+  search, the bar for picked words, a word's tip, a "you met this in" or trust note, a dialog.
+- **When he speaks first.** `coachMaySpeak(kind, now)` is the whole rule, and `coachSpeak` has
+  three callers: `checkPick` on the **second** wrong answer to one Check question ("Try looking at
+  it another way.", chip "Give me a clue", which is the lesson's own `checkHelp()` and never the
+  answer); `coachBack`, once the saved progress is known and 1.6 seconds later, when the last
+  study day was five or more days ago ("Welcome back. Ready when you are.", or "Your place is
+  saved. Ready when you are." when Home's own heading already says "Welcome back."; chip "Remind
+  me where I was"; this line sits under the top bar at every width, because in the corner it
+  would lie over Home's "Browse lessons" link); and `coachDone`, after a lesson is finished for the first time ("That is one more skill
+  you can use.", chip "Why this matters"). **One line a visit.** A visit is one page load
+  (`coachSpoke`) and, on one device, one day: the day he last spoke is kept in the device's
+  storage (`said` in the `drill-coach` key), so a reload or a second tab does not bring him
+  back. It is not carried to other devices. He says nothing while
+  the learner is typing, during Build or Explain, on a first wrong answer or a right one, when a
+  clue is already showing, while a drawer, sheet or dialog is open, when muted, and for seven days
+  after the learner closes one of his lines. A line never opens the drawer and never takes focus.
+  In a lesson the line sits just above the bottom bar, and the pane gets room to scroll so the
+  lesson's own "Give me a clue" stays in view above it.
+- **What is saved.** `progress.coach = { mute, quiet }` (the switch, and when a line was last
+  closed), saved and merged with the rest of progress (`stampChanges`, `mergeSince`), so it
+  follows the learner to every device and host. A press is stamped by the press itself
+  (`stampKeys`), so it is the newest change even in a tab that is behind. The device also keeps
+  a small copy of its own, `drill-coach` in `localStorage` (`{ mute, quiet, said }`), which only
+  the coach writes: on a press, and after each merge with the account (`coachSettle(true)`, called
+  by `connectProgress` and `syncProgress`). Every tab reads it (`coachKept`), so muting him or
+  closing his line in one tab holds in the others at once, and a line on show there goes (the
+  `storage` event). Where storage is blocked, the tab's own progress is used. Nothing else: the coach never calls `lp()`,
+  `markDay()` or the leaderboard's counters, so using him is never work on a lesson.
+- **What is recorded.** Got it / Still stuck goes through `sendFeedback(request, "coach",
+  "resolved", value, note)`: one entry in the learner's own `progress.mine.feedback`. Adding a
+  rating does not set `mine.updatedAt` (for Ask's ratings too), so a press in a tab that is
+  behind never counts as a newer edit of the learner's use case; the newer use case
+  wins, and every merge joins the ratings of both copies (`mergeMine`), so none is lost. An answer
+  written ahead has no request id, so nothing is sent to a server for it (the note is the
+  question). A typed question is traced like Ask's, with `feature: "coach"`, and its verdict is
+  attached to that trace; the server writes no `asked` or `feedback` row for it, and does
+  record a refused off-topic request ([SERVER.md](SERVER.md), "What gets measured").
+- **Out of scope.** The platform deck and the gateway blueprint are separate pages and have no
+  coach button.
+
+`tests/test_coach.py` runs the whole part in node against stand-in elements.
+
+### An honoured guest
+
+A pack can name people the hero greets specially ([CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured
+guests"). The page learns of it from one place: `localBackend()` passes on the `guest` field of
+`/api/health`, and the boot code calls `guestArrive(backend.guest)`. With no such field (everyone
+else, your own computer, the claude.ai page) `guest` stays `null` and every function in
+`page/guest.js` returns at its first line, so the page is the plain app.
+
+- **Checked again.** `guestClean` keeps only a name of at most 40 characters and lines of at most
+  120, with no hidden characters, and looks the style and the gift up in two fixed lists
+  (`GUEST_STYLES`, `GUEST_GIFTS`): a value that is not in the list picks nothing.
+- **Written as text.** The words go into `renderHome`'s `say` (`guestSay`) and `welcomeSay` writes
+  them with `uiNode`, as text. The tap line is set with `textContent`. The part never builds
+  markup from data: its one markup string, for the hearts beside a right answer, is fixed numbers.
+- **The welcome.** `guestScene` adds two layers of hearts to the scene (five behind the hero, seven
+  in front), a heart in his eye, and classes on the banner: `gs-on` (warm rim, beating orb),
+  `gs-words` (the line above the greeting is a sentence, so "Change path" moves to the lesson's
+  line) and `gs-gifted` (the plate). The plate is a real button, so it sits outside the
+  `aria-hidden` scene, after the words in the page's order. `guestGiftFits()` hides it from 701 to
+  1179px wide, where it would lie on the words; the hearts are masked out before the words at every
+  width. The arrival (`guestOpen`) plays once in a page load.
+- **Which words.** Home keeps its own words on a first visit, on a finished day and when every
+  lesson is done. Otherwise the guest gets one set a day: the offers with the plate, the fond lines
+  without it, and after five days away the "I missed you" line under the greeting.
+- **One line a visit.** The fond greeting is the hero's one unprompted line: `guestSay` calls
+  `coachSpent()`, so the coach says nothing more in that visit, and a muted coach means no fond
+  words either. Where Home did not speak (a lesson opened by its link), `coachSpeak` asks
+  `guestLine(kind)` and the done moment is said in the fond words instead of the coach's own.
+- **The other moments.** A right answer in Check: `page/guest.js` listens for the press on
+  `#paneText`, lets the lesson's own code run first, and only then, if the pressed option is the
+  right one, plays three hearts from the tick (`guestRight`). The Check code itself does not know
+  about guests. The done screen: `showDone` calls `guestDone(header)`, which adds hearts behind the
+  banner's words.
+- **The guest's own switch.** "Hearts and fond lines" is a row in the coach's drawer
+  (`#guestOwn`), hidden for everyone else. Off is kept as `drill-guest` in the device's storage
+  and nowhere else: saved progress, events and the leaderboard never say who is a guest, and
+  `tests/test_guests.py` fails if this part starts to save, send or count anything.
 
 ### Projects
 
@@ -314,6 +491,7 @@ as one page.
 | 4 | walkthrough, trust marks, sticker callbacks, lesson diagrams, spot the gotcha | `walkthrough.js`, `trust.js`, `callbacks.js`, `diagrams.js`, `gotcha.js` and a `.css` for each | **Done.** Each draws one kind of thing in a step |
 | 5 | content packs | `packs.js`, `packs.css` | **Done.** Only used when a pack is loaded |
 | 6 | ask about this lesson, backends | `ask.js`, `ask.css`, `backends.js` | **Done**, with a live check: saving, the study list and asking a real model all work on `drill-server` |
+| 6b | the coach, everywhere | `coach.js`, `coach.css` | **Done.** Written as a part from the start; it only reads the rest of the page (`progress`, `cur`, the welcome's words) and is called from five places |
 | 7 | the SVG sprite: aura filters, icons, lesson stickers | `sprite.svg` | **Done.** One `<symbol>` per line, so lesson pull requests stop colliding on one 20,000-character line |
 | 8 | motion, home, views, step panes, events, boot | stay in `page.html` for now | The spine everything else hangs on |
 

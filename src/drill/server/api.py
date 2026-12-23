@@ -13,7 +13,10 @@ different person and the MCP door cannot yet tell them apart.
 
 Settings: ``DRILL_HOST`` (default 127.0.0.1, the address that means "this computer only";
 0.0.0.0 means every address this computer has, so a phone on the same network can reach it,
-and so can every other device there: see :func:`listen_host`), ``DRILL_PORT`` (default 8787).
+and so can every other device there: see :func:`listen_host`), ``DRILL_PORT`` (default 8787),
+``DRILL_GUEST_PREVIEW`` (off by default: an address from a pack's ``guests`` list, to look at that
+honoured guest's greeting on this computer with no sign-in; ignored behind a login and when the
+server listens beyond this computer: see :func:`guest_preview`).
 
 In a Databricks App the server listens on every address, because the platform reaches it from
 outside; the platform picks the port (``DATABRICKS_APP_PORT``) and signs people in
@@ -37,9 +40,10 @@ import logging
 import os
 import re
 import time
+from collections import OrderedDict
 from typing import Any, AsyncIterator, Callable, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.gzip import GZipMiddleware
@@ -172,6 +176,50 @@ def no_model(reason: str) -> dict:
     return {"code": "unavailable", "text": NO_MODEL_TEXT.get(reason, NO_MODEL_TEXT["upstream"])}
 
 
+# Features whose plain questions are traced and counted against the day's allowance like any other, but
+# leave no ``asked`` row in the activity log. The coach (the round button outside a lesson) is one: using it
+# is never a learning action, so it never counts as work on a lesson, never makes someone an active learner
+# and never makes a weekly note due. The label comes from the page, so it is believed only for a request
+# that could not be work on a lesson (``is_quiet``), and it never hides a refused off-topic request.
+QUIET_FEATURES = frozenset({"coach"})
+QUIET_STEPS = frozenset({"home", "map", "quick", "done"})  # the coach's own screens: never a lesson's step
+QUIET_REMEMBERED = 4000  # answers whose "Got it" may still come; the oldest are forgotten first
+QUIET_ID_LENGTH = 80
+
+
+def is_quiet(trace: Any) -> bool:
+    """True for a request that leaves no ``asked`` row: a quiet feature, asked from one of its own screens,
+    and not a hint. A lesson question or a hint that only carries the label is logged like any other."""
+    if not isinstance(trace, dict):
+        return False
+    feature, step = trace.get("feature"), trace.get("step")
+    return (isinstance(feature, str) and feature in QUIET_FEATURES and trace.get("hint_level") is None
+            and isinstance(step, str) and step in QUIET_STEPS)
+
+
+class QuietAnswers:
+    """The request ids of the quiet answers this server gave, per person, for a while.
+
+    ``/api/feedback`` skips its activity row only for one of these, so a rating of a lesson's answer
+    cannot be kept out of the log by sending the coach's label with it. Bounded: the oldest go first.
+    """
+
+    def __init__(self, limit: int = QUIET_REMEMBERED) -> None:
+        self._limit = limit
+        self._seen: OrderedDict[tuple[str, str], None] = OrderedDict()
+
+    def remember(self, user: str, request_id: Any) -> None:
+        if not isinstance(request_id, str) or not request_id or len(request_id) > QUIET_ID_LENGTH:
+            return
+        self._seen[(user, request_id)] = None
+        self._seen.move_to_end((user, request_id))
+        while len(self._seen) > self._limit:
+            self._seen.popitem(last=False)
+
+    def has(self, user: str, request_id: str) -> bool:
+        return (user, request_id) in self._seen
+
+
 class ServedBody(BaseModel):
     """A prepared answer the page showed (no model asked): ``trace`` as in /api/ask, and the answer."""
 
@@ -201,6 +249,7 @@ class FeedbackBody(BaseModel):
     """A person's feedback on one answer: ``request`` is the id the page sent with it."""
 
     request: str
+    feature: str = Field(default="", max_length=40)  # what the answer was for; a rating of the coach's own answer leaves no activity row
     name: str = Field(max_length=60)
     value: bool | int | float | str
     rationale: str | None = Field(default=None, max_length=1000)
@@ -262,6 +311,31 @@ def page_address(host: str, port: int) -> str:
 def blueprint_layer_names(source: str) -> list[str]:
     """The blueprint's step names in order (``name: '...'`` in its LAYERS list): Start, the ten layers, the whole system."""
     return re.findall(r"\{ slug: '[a-z]+',[^{}]*?\bname: '([^']+)'", source or "")
+
+
+def guest_preview(host: str) -> str:
+    """The address ``DRILL_GUEST_PREVIEW`` names, trimmed and in lower case, or "" when the setting is off or refused.
+
+    The setting lets the owner of a pack look at an honoured guest's greeting on their own computer, where
+    nobody signs in. It is refused behind a login, where only the person's own sign-in may say who they are,
+    and when the server listens beyond this computer, where every device on the network would be greeted by
+    name. A refusal is one warning that never repeats the address.
+    """
+    who = os.getenv("DRILL_GUEST_PREVIEW", "").strip().lower()
+    if not who:
+        return ""
+    if behind_login():
+        log.warning("DRILL_GUEST_PREVIEW is ignored behind a login: only a person's own sign-in says who they are")
+        return ""
+    if not this_computer_only(host):
+        log.warning("DRILL_GUEST_PREVIEW is ignored while the server listens beyond this computer")
+        return ""
+    return who
+
+
+def no_store(response: Response) -> None:
+    """An answer that says who is asking is for that person only: no browser or proxy may keep it."""
+    response.headers["Cache-Control"] = "no-store"
 
 
 # The server's own records in a person's rows: ``usage/<date>`` counts the day's tutor tokens (drill.server.guard)
@@ -475,6 +549,7 @@ def create_app(
     retriever = retriever or Retriever.from_env(bank.data)
     port = port or int(os.getenv("DRILL_PORT", "8787"))
     limits = PersonLimits.from_env(shared=behind_login())  # each person's share, where people share one allowance
+    quiet_answers = QuietAnswers()  # the coach's answers given since this server started (see is_quiet)
 
     mcp_app = None
     # In a Databricks App every learner is a different person and the MCP door cannot yet tell them apart: no /mcp there.
@@ -489,6 +564,21 @@ def create_app(
         mcp_app = mcp_door.http_app(port, host)
 
     idle = IdleStop.from_env()
+
+    # Honoured guests (docs/CONTENT_PACKS.md): read once from the loaded packs and never changed, so nothing
+    # about one person's request is kept for the next. Only /api/health reads it, and only for the person asking.
+    from drill.content.packs import guest_list
+
+    guests = guest_list(bank.packs)
+    preview_guest = guest_preview(host) if guests else ""
+
+    def guest_for(request: Request) -> dict | None:
+        """The honoured guest who is asking, as the object their own page is sent, or ``None`` for everyone else."""
+        if identity.behind_login_for(request):
+            who = identity.who_is_asking(request)  # the one place that decides it: "" for nobody
+        else:
+            who = preview_guest  # nobody signs in here: no guest, unless the owner switched the preview on
+        return guests.get(who) if who else None
 
     async def watch_idle() -> None:
         while True:
@@ -615,7 +705,7 @@ def create_app(
             raise HTTPException(404, {"code": "not_found", "text": "No such pack file."})
         return FileResponse(found)
 
-    @app.get("/api/health")
+    @app.get("/api/health", dependencies=[Depends(no_store)])
     def health(request: Request) -> dict:
         # Answers anyone, signed in or not: the page reads it first, to learn whether a token is needed,
         # and the deck asks with none. So nothing personal unless the request says who is asking.
@@ -628,6 +718,8 @@ def create_app(
             "store_fallback": store.fallback,
             "owner": owner_for(request, store.owner) if signed_in(request) else None,
             "lessons": len(bank.lessons),
+            # an honoured guest's own greeting: there for that person only, absent for everyone else (guest_for)
+            **({"guest": g} if (g := guest_for(request)) else {}),
             "retrieval": retriever.describe(),  # finding a lesson for questions that come with none
             "team": team.enabled(store),  # true at work: managers see progress, study lists and questions
             "app": behind_login(),  # behind a login (the Databricks App): the learner can't start a model themselves
@@ -681,13 +773,17 @@ def create_app(
             messages, found = await find_for(messages, str(trace.get("question") or ""))
             detail.update(found.detail())
             context["retrieval"] = found.trace()
-        await asyncio.to_thread(docs.log, "asked", lesson_id, **detail)
+        quiet = is_quiet(trace)  # the coach: traced below, and no "asked" row
+        if quiet:
+            quiet_answers.remember(context["user"], trace.get("request"))
+        else:
+            await asyncio.to_thread(docs.log, "asked", lesson_id, **detail)
 
         async def answered(text: str, cached: bool) -> None:
             """Count a fresh answer against the person's day, and note an off-topic request."""
             if limits and not cached:
                 await asyncio.to_thread(limits.spend, docs, estimate_tokens(messages, text)["total_tokens"])
-            if is_off_topic(text):
+            if is_off_topic(text):  # every refusal is recorded, whatever the request called itself
                 await asyncio.to_thread(docs.log, "off_topic", lesson_id, **detail)
 
         if body.json_mode:
@@ -756,7 +852,8 @@ def create_app(
         detail = {k: body.trace[k] for k in ("feature", "step", "chip") if body.trace.get(k) is not None}
         if body.trace.get("question"):
             detail["question"] = str(body.trace["question"])[:500]
-        await asyncio.to_thread(mine(request).log, "asked", str(body.trace.get("lesson_id") or ""), prepared=True, **detail)
+        if not is_quiet(body.trace):
+            await asyncio.to_thread(mine(request).log, "asked", str(body.trace.get("lesson_id") or ""), prepared=True, **detail)
         observer = router.observer if hasattr(router.observer, "served") else default_observer()
         logged = bool(observer and await asyncio.to_thread(observer.served, trace, body.answer, body.model))
         return {"ok": True, "logged": logged}
@@ -766,7 +863,11 @@ def create_app(
         from drill.server.observe import default_observer
 
         user = owner_for(request, "local")
-        await asyncio.to_thread(mine(request).log, "feedback", "", name=body.name, value=str(body.value)[:60], request=body.request)
+        # No row for a rating of one of the coach's own answers (this server gave it, to this person). The
+        # label alone is not enough: any other rating that carries it is logged, with the label beside it.
+        if not (body.feature in QUIET_FEATURES and quiet_answers.has(user, body.request)):
+            labelled = {"feature": body.feature} if body.feature in QUIET_FEATURES else {}
+            await asyncio.to_thread(mine(request).log, "feedback", "", name=body.name, value=str(body.value)[:60], request=body.request, **labelled)
         # The router's own observer: the one that wrote the trace this feedback is about.
         observer = router.observer if hasattr(router.observer, "human_feedback") else default_observer()
         logged = bool(observer and observer.human_feedback(body.request, body.name, body.value, body.rationale, user, signal=body.source == "code"))

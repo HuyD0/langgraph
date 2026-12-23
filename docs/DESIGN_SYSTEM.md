@@ -34,7 +34,7 @@ without the captions. The spirits are fictional. Give each one a single clear fo
   and a whole outline kept, so they stay readable and tappable and never look locked. Only
   unavailable lessons look unavailable: a broken outline, no picture and the whole sticker faded.
   The lines between lessons are 2px; after a done lesson the line is in the path's colour with a 6px glow.
-- [Desktop](screens/home-desktop-dusk.webp) puts the daily action first and the map beside it.
+- [Desktop](screens/home-desktop-dusk.webp) puts the welcome (today's action) first and the map under it.
   [Mobile](screens/home-phone-light.webp) keeps Home and Map one tap apart. Show one at a time.
   Keep the next Platform lesson and four stages in view at 375 × 812. Every gesture has a button alternative.
 - Keep recognizable artwork at decision points and milestones. Use one small expression for
@@ -128,13 +128,16 @@ artifact gets updated.
 ## The rules
 
 1. **Design for desktop first.** At 1000px and up, Home and the code editor use
-   `--workspace` (1192px). Put the daily action beside the map, and the brief beside the editor.
+   `--workspace` (1192px). Home puts the welcome (today's action) on top and the lesson map under it, both the full workspace width; the brief sits beside the editor.
    Reading, Check, Practice and Explain keep one column at most `--col` (760px) wide. At phone
    sizes, put the daily action first. Verify both sizes and both looks on each change.
 2. **Colour means one thing.** `pass` only means passed or done, `fail` only failed or wrong,
    `hint` only a hint or a warning, `accent` the one thing to do next. `--path` (violet) marks
    the route through the phases; `--track` (teal) marks only the Platform track; `--mark` (a pale
    light) is only the trust mark. Effects use only the `--fx-*` colours. The glow on "the one you're on" (the current sticker, the machine's function box, the study tray) reads three of them too, `--fx-core`, `--fx-glow` and `--fx-mix`: it is the same energy, standing still.
+   Pink (`--love` and its three shades) means one thing too: an honoured guest's hearts. It is on
+   show for the named guest only, never marks a state, and in Light the hearts beside a right
+   answer lean to violet so they cannot be read as the red of a wrong answer.
 3. **One primary button per screen**, for the next step.
 4. **Thumb first.** Controls are at least 44px tall on touch; check every change at phone width.
    A control that is smaller with a mouse is added to the one touch rule at the end of the page's styles
@@ -178,6 +181,10 @@ Inside a lesson, a 3px line on the lower edge of the top bar shows how much of t
 | Type | `head`, `moment`, `display`, `body`, `mono` | Headings (Kaisei Tokumin); the one brush line for a moment, "Lesson done." (Yuji Boku); the brand name and big numbers (Bricolage Grotesque); reading; anything the computer said |
 | Ground | `ground-tone` | The screentone under the page in Dusk: fine diagonal hatching, crossed at the top like the darkest shading on a manga page, thinning to single lines and then nothing down the screen. Off in Light and Dark |
 | Motion | `dur-tap`, `dur-step`, `dur-moment`, `dur-big`, `dur-slide`, `ease-out`, `ease-in`, `ease-pop` | How long things move, and how |
+| Home's opening | `dur-enter`, `dur-swap-out`, `dur-drift`, `dur-breathe`, `dur-sweep`, `ease-enter`, `ease-swap`, `ease-drift`, `ease-breathe` | Home's parts arriving, late progress swapping in, and the greeting banner's three loops. See "Home's opening" below |
+| The welcome's scene | `dur-rain`, `dur-neon`, `dur-haze`, `dur-blink`, `dur-orb`, `dur-glint`, `dur-mote`, `dur-mist`, `dur-flash`, `dur-pulse`, `dur-sheen`, `dur-run` | One round of each loop in the welcome's scene (`page/welcome.css`). A rule may take a share of one (`calc`) for a near neighbour. The scene adds no colour tokens: it is built from `sky-*`, `accent`, `path`, `track`, `pass` and the surface tokens |
+| The coach's portrait | `dur-coach-blink` | One round of the blink on the coach's round button (`page/coach.css`): closed for about 140ms, once in eleven seconds. The coach adds no colour tokens |
+| An honoured guest | `love`, `love-deep`, `love-pale`, `love-dusk`, `gift-warm`, `dur-heart`, `dur-heart-sway`, `dur-heartbeat`, `dur-gift-halo`, `dur-gift-bob` | The hearts and the gift one named person sees (`page/guest.css`; [CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"). Pink has no hex of its own: each look mixes it from its `fx-red`, its `fx-mix` and the scene's `sky-title`. `gift-warm` is the amber glow behind the gift, mixed from `hint` and `accent`. The five durations are one round of each loop |
 | Effects | `fx-core`, `fx-glow`, `fx-veil`, `fx-red`, `fx-mix`, `fx-cyan` | The motion effects and the banner's energy. `fx-core`, `fx-glow` and `fx-mix` also colour the glow on "the one you're on": the current sticker (Dusk), the machine's function box (Dusk) and the study tray's edge and aura (Dusk), so retuning one of the three moves those glows too. `fx-cyan` is the hero's own energy (his rings, galaxies and eyes), nothing else |
 | Layout | `col`, `workspace` | The reading column (760px), and the wider column Home and the code editor use on a desktop screen (1192px) |
 
@@ -190,10 +197,14 @@ them before making a new one; a new one gets a row here.
 |---|---|---|---|
 | Button | `.btn`, `.btn.primary`, `.btn.quiet`, `.btn.soft`, `.linkbtn` | Everywhere | One `primary` per screen. `soft` = looks waiting but still answers a tap with a nudge. Share result is a default `.btn` |
 | Projects | `#project`, `.project-route`, `.project-body` | Explore projects and resume | One illustrated place above the work. The six phase names stay visible. Desktop pairs evidence with an action. Phones stack them in reading order. |
-| Quick practice | `#quickPractice`, `.quick-view`, `.quick-stamp` | First visit or Quick practice | A single question below an illustrated place. Motion quiets while working. The stamp accompanies an explanation in the Notebook |
+| Quick practice | `#quickPractice`, `.quick-view`, `.quick-stamp` | Quick practice, from its card on Home | A single question below an illustrated place. Motion quiets while working. The stamp accompanies an explanation in the Notebook |
 | Independent decisions | `#jobPanel`, `#jobPicker` | On the job | Keep the evidence beside the decision on desktop and above it on a phone. Put other tasks in Browse tasks. Expand related lessons on request |
-| Home and finish | `.hello`, `.hello.returning`, `.hello.dawn`, `.donehead` | Home, done screen | Keep type on the dark side. On a first visit the supporting line sits below the portrait on phones. Use the short banner for return visits and dawn after finishing |
-| Path choices | `.focuspick`, `.fcard` | Choose a daily path | The violet eye, mint servers and paired flames distinguish the three choices. Each has a plain text label |
+| Home and finish | `.hello`, `.hello.dawn`, `.donehead` | Home, done screen | Keep type on the dark side. Dawn (a warm rim, less rain) after finishing |
+| The welcome | `.hello.wl-hero` (`.dawn`, `.wl-track`), `.wl-scene`, `.wl-say`, `.wl-go`, `.wl-change` | Top of Home | One scene, 16px corners, `clamp(420px, 46vh, 540px)` tall on a desktop. The words and the one primary button (at most 320px wide; full width on a phone) sit on the dark side, above every layer. The hero is used exactly as painted. Nothing in the scene takes a tap or covers the lesson title or the button |
+| Today's steps | `.wl-route`, `.stepper`, `.stepbtn` | Home, under the welcome | The lesson's four steps with their real names: done in green, the current one in the accent with a light running along it. A list to read, not buttons |
+| Picture cards | `.wl-cards`, `.wl-card`, `.wl-card-pic` | Home | Quick practice, On the job, Explore projects. Glass cards (`.wl-glass`: `card-bg`, `card-line`, `card-shadow`, `aside-blur`), never primary. Three in a row on a desktop, one per row under 1000px |
+| City strip | `.wl-cities`, `.wl-stop` | Home | The six phases with their cities, the current one ringed. A stop opens its phase on the map. On a phone the strip scrolls sideways inside itself |
+| Path choices | `.fcard` | Choose a daily path | The violet eye, mint servers and paired flames distinguish the three choices. Each has a plain text label |
 | Lesson replies | `.hcoach .portrait`, `.withclue` | Check, Practice, Explain, Ask, daily trial | One decorative still per reply. Use text and an icon for the verdict. Keep a clue with the preceding wrong try |
 | Film entry | `.filmplay` (in `.hzwrap`), `.filmposter` | Home: a play button on every phase room's banner; the first visit's poster for the whole path | Opens a film (`the-watch*.html`). The play button floats on the banner as a small pop (`--pop-*`), top right, clear of the hero and the spirit: round on a phone, with "1 min" beside it on wider screens. Until that film is watched on this device (`.new`, `drill-films-seen`) a dashed ring of the banner's blue energy sweeps round it once and stays as a soft glow; never red, which means danger; the poster is a card with the six phase shapes and a round play button. Never primary; 44px or more |
 | Segmented control | `.seg` | Settings (Look, What to practise), the returning learner’s focus prompt | A row of joined buttons, one pressed (`aria-pressed`); never the screen's primary |
@@ -215,13 +226,18 @@ them before making a new one; a new one gets a row here.
 | Results | `.resstats`, `.resitem` | The Notebook's Results tab | Lessons finished, sparks and the streak on top; then one row per finished lesson, newest first, with its sticker, marks and a Share button |
 | Search | `.sfield`, `.shit`, `.sword`, `.sphase` | The search view (the magnifier, or `/`) | The field, one row per hit, a glossary word with where it's taught, and the phase and track buttons to jump to |
 | Empty screen | `.emptycard`, `.empty-art`, `.empty-h`, `.empty-line`, `.empty-go`, `emptyState()` | Search with no results; the Study list with nothing saved | One centred card on the card tokens (padding 36px 24px): the 120px paper crane at .9 opacity (its own picture in Dusk and in Light, decoration only), one 17px/600 heading, one muted line and one main button. Build it with `emptyState()` in `page/empty.js`, never by hand: it puts every word in as text |
-| First-visit pick | `.fcard`, `.focusask` | First visit; the Today card until chosen | "What do you want to practise?": three big cards the first time, a one-line ask with a `.seg` after |
+| First-visit pick | `.fcard` in `#pathPicker` | **Change** on the welcome | A first visit starts on the AI path. **Change** opens the three path cards, headed "Choose your daily path" |
 | Fill the gaps | `.cloze`, `.clz`, `.gap` (`.now`, `.later`, `.filled`), `.clzchip` (`.no`, `.shown`), `.clzclue` | Explain | Help is a clue, then the answer; the clue uses `hint` colours |
 | Practice questions | `.qfbox`, `.qf-chain`, `.qf-rows`, `.qf-row` (`.right`, `.wrong`), `.qf-claim`, `.qf-sum` | Platform Build steps | One question per screen; evidence above; uses the surface tokens |
 | Walkthrough | `.walk`, `.sl`, `.sl-view`, `.sl-mark`, `.sl-n`, `.sl-steps`, `.sl-tips` | Tool lessons (Spacelift) | Numbered callouts in the hint colours match numbered steps |
 | Picture cards | `.pcards`, `.pcard`, `.pc-fig[data-kind]`, `.pc-tile` (`.solid`, `.dashed`), `.pc-temple`, `.pc-col` (`.open`), `.pc-saw`, `.pc-steps`, `.pc-terms` | Learn, for lessons written with `cards=` | One idea and one picture per card; two kinds are told apart by shape (solid or ruler-edged), never a new colour; an open pillar uses the `hint` colours |
 | Study list | `.studyrow` (Home), `.duechip` (header), `.pocket` (the sheet), `.pk-row` (`.say` for a saved sentence), `.seals` | Home row, header chip elsewhere | Never floats over the page or pulses; the sheet opens only when asked for. A saved sentence shows two lines with its review count in words below; saved code stays on one line |
-| Home shortcuts | `.quick-links`, `.quick-return` | Home, under the daily card | One row of equal pills, at least 44px tall, on the card surface with the path's violet ink. A long label takes two lines and then ends in dots |
+| Home shortcuts | `.quick-links.wl-cards`, `.wl-card` | Home, under today's steps | The three picture cards above. A long project goal takes two lines and then ends in dots |
+| Coach button | `.coach-btn` (`.top`, `.corner`), `.coach-pic` | Home, the map, Quick practice, the done screen | The hero's face in a circle with a 1px `accent` ring: 48px in the bottom-right corner of a roomy window, 44px at the end of the top bar otherwise (40px to look at on a phone). Its name shows on hover and focus. Never inside a lesson |
+| Coach line | `.coach-say` (`.in-lesson`) | Beside the coach button; above the bottom bar in a lesson | One line, one quiet chip, a close button, on `card-bg` with `card-line`, `aside-blur` and `pop-shadow`. It lies over the page and never pushes it down. "Welcome back" sits under the top bar at every width (`.under-bar`), so it never covers Home's last row; on a phone the words take the first row and the chip and close button the second. At most one a visit |
+| Coach drawer | `.coach-drawer`, `.coach-mute`, `.coach-switch`, `.coach-dim` | Opened by the coach button | The same glass, 340px wide and at most 440px tall; on a phone a bottom sheet at most 44vh tall over `scrim`. The mute card is an aside (`aside-bg`). Chips are 44px tall; it holds no primary button |
+| An honoured guest's hearts | `.gs-hearts` (`.back`, `.front`), `.gs-heart`, `.gs-pop`, `.gs-eye`, `.fx-love`, `.gs-up` | The welcome, the tick of a right answer in Check, the done screen's banner; for the named guest only | Small hearts in the `love` colours: 10 to 14px (8 to 10px on a phone), at most 85% opaque. Five rise behind the hero, faint and a little soft, and seven in front. They are decoration: `aria-hidden`, no taps. Masks fade them out before the words on every width, and between 701 and 960px, where the hero stands beside the words, they are not drawn. They never lie on the face, the words or the button |
+| An honoured guest's gift | `.gs-gift`, `.gs-plate`, `.gs-bob`, `.gs-halo`, `.gs-shadow`, `.gs-ring` | The welcome, above the hero's raised fingertips; for a guest with a gift | A real button named for the gift ("Take the cheesecake"), 138px wide on desktop and 78px on a phone, with the page's focus ring. Behind it an amber `gift-warm` glow that breathes (at most 28% opaque, fading out over 24px), under it a still shadow (45%, fading over 18px). It is never a primary button. It is hidden from 701 to 1179px wide, where it would lie on the words |
 | Lesson progress line | `.lessonline` (`.track`) | The top bar, inside a lesson | 3px, `path` or `track`; filled by `lessonLine()` |
 | Trust mark | `.trustmark`, `.trustpop` | Learn text | An ember after the words that matter; `mark` colours only |
 | Lesson diagram | `.dgfig`, `.dg` (`.dg-bx`, `.dg-bar`, `.dg-pill`, `.dg-line`, `.dg-co`) | Learn text | One picture per lesson in the ordinary shapes; `accent` for what the lesson is about, `hint` for callout numbers, nothing else coloured |
@@ -334,6 +350,46 @@ and inside the motion effects.
 **A timing that matches a motion token uses the token.** If a transition or animation lasts exactly
 as long as `dur-tap`, `dur-step`, `dur-moment`, `dur-big` or `dur-slide`, write the token. A
 timing that only comes close keeps its own number, because swapping it would change how it feels.
+
+### Home's opening
+
+Home opens calmly, in three parts. The numbers are tokens (`tokens.css`, "Home's opening"); the
+order is `homeParts()` in `page.html`.
+
+- **Arriving.** The top bar stays still. The welcome is there from the first frame: its words and
+  its button are never faded, they settle 8px, 40ms apart, while the scenery behind them fades in
+  (neon, haze, rain, the hero, motes) inside 900ms (`welcomeOpen`, `WELCOME_OPEN`). Between 701px and
+  999px wide the hero stands further right and the words keep to 54% of the scene, so neither covers the other. Under it, today's
+  steps come 60ms in, the text links at 110ms and the three cards at 150ms, 180ms and 210ms. Each
+  fades in and rises 10px over `dur-enter` on `ease-enter`. Anything else under the welcome arrives
+  with the last card, and the map arrives with the steps and only fades.
+  Every part can be pressed from the first frame. The order is worked out from the time since Home
+  came on screen, so a redraw part-way through carries on, and a later redraw moves nothing. It plays
+  when the page opens and when you come back to Home from another screen.
+- **Saved progress that arrives late.** Only the parts whose content changed fade in (`dur-tap` on
+  `ease-swap`); in the banner that is its greeting and the lines under it, never its picture, the
+  lesson title or the button. When nothing is saved on this
+  device and an account may still answer, Home holds its shape instead of showing a first visit: the
+  welcome's scene and an empty card (`.daily.waiting`), with the words "Looking for your saved progress."
+  appearing only after `dur-step`. When the answer comes, the held words fade out over
+  `dur-swap-out` and Home is drawn. The wait ends after 2.5 seconds at the latest (`PROGRESS_WAIT`).
+- **The banner's picture** has three loops, all on transform and opacity only. The whole picture is
+  drawn at 106% and drifts a little (`hello-drift`, `dur-drift` each way). The rim light, in the
+  banner's `--rim` colour, breathes between 0.35 and 0.72 (`hello-rim`, one breath per
+  `dur-breathe`). A band of light 38% wide in the accent colour crosses the picture's side and fades
+  (`hello-sweep`, at most 0.14, once per `dur-sweep`); a mask keeps it off the dark side, so the words
+  stay on a solid ground. The loops start from `--since` (the time since the page opened), so a
+  redrawn banner carries on where it was. The picture itself is never recoloured or filtered.
+  On the welcome's wide scene the rim takes a quarter longer for each breath, and the band is paler
+  (the core colour) and crosses about half as often.
+- **The welcome's scene** adds more loops over the same picture, under the same rule (transform and
+  opacity only, a token for every duration, starting from `--since`): rain in front of and behind the
+  hero, three neon signs flickering, haze, mist, motes rising, the hero breathing and blinking, the
+  orb in the hero's hand pulsing, a ring swelling from the button, a light running along the current
+  step, and a ring round the current city. On a desktop the layers lean a few pixels with the pointer;
+  on a phone the scene sways instead. Rain and motes are masked off the words.
+
+`tests/test_home_opening.py` and `tests/test_welcome.py` hold these in place.
 
 **Style a new component.** Pick its surface first: a card (`--card-*`), an aside (`--aside-*`), and `--glow-current` on the one thing that's current. That is what gives it Dusk's glass and glow; colours alone don't. Never write a `:root[data-theme="dusk"]` rule for a new component's background, shadow or blur: a test fails if you do. Then build it from existing tokens and the spacing and radius steps the
 page already uses (gaps of 4 to 24px; corners of 4, 8, 10, 12, 14 or pill). Start from the

@@ -25,6 +25,10 @@ Each lesson has a ``status``:
 A journey whose lessons are all hidden is left out, so navigation never leads to an empty page.
 Lesson ids are permanent: progress is saved under them. To rename one, keep the old id in
 ``aliases`` and the page carries the learner's progress over.
+
+A pack may also name honoured guests (``guests`` in pack.yaml, see :func:`check_guests`): people the
+hero greets specially. That list is the server's only. It never goes into a page's data, so a
+static page built with ``--pack`` does not hold it either.
 """
 
 from __future__ import annotations
@@ -35,6 +39,7 @@ import logging
 import mimetypes
 import os
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -73,6 +78,21 @@ RISKS = ("low", "medium", "high")
 EVIDENCE_KINDS = ("doc", "code", "run", "screenshot", "other")
 EVIDENCE_STATES = ("verified", "unverified", "outdated")
 
+# Honoured guests ("guests" in pack.yaml): who the hero greets specially, and how. Small on purpose: the
+# page shows these words in its heading, so each is one short line.
+GUEST_STYLES = ("hearts",)
+GUEST_GIFTS = ("cheesecake",)
+GUEST_MAX = 20            # entries in one pack
+GUEST_WHO_MAX = 254       # the longest address a mail server takes
+GUEST_NAME_MAX = 40
+GUEST_LINE_MAX = 120
+GUEST_SETS_MAX = 8        # sets of lines for one guest
+GUEST_KEYS = ("who", "name", "style", "gift", "lines", "tap")
+GUEST_SET_KEYS = ("offer", "greeting", "warm")
+# Unicode kinds that never belong in a line a person reads: control and format characters (a line break,
+# a tab, a direction override), line and paragraph separators, and code points with no character.
+_UNSEEN = ("Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp")
+
 
 class PackError(ValueError):
     """Everything wrong with a pack, one line per problem, each naming the file and field."""
@@ -90,6 +110,9 @@ class Pack:
     phase: str  # the phase name it joins, or the track id
     root: Path
     modules: list[Module] = field(default_factory=list)
+    # honoured guests ("guests" in pack.yaml), checked; the server's only, never in a page. Left out of repr():
+    # it holds people's sign-in addresses, and a printed or logged Pack must not.
+    guests: list[dict] = field(default_factory=list, repr=False)
     hidden: list[str] = field(default_factory=list)  # lesson ids not shown: slots, and drafts when not previewing
     assets: dict[str, str] = field(default_factory=dict)  # asset path in the pack -> file on disk
     sign_in_script: str = ""  # the text of the pack's sign-in helper for the served page ("sign_in_script" in pack.yaml)
@@ -203,6 +226,8 @@ def load_pack(root: Path, drafts: bool | None = None, taken: set[str] | None = N
 
     for _, data, path in lessons_read:
         problems += check_lesson(data, path, root, set(seen))
+    if "guests" in manifest:
+        pack.guests = check_guests(manifest["guests"], str(where), problems)
     if problems:
         raise PackError(problems)
 
@@ -285,6 +310,129 @@ def _core_ids() -> set[str]:
 
 
 _CORE: set[str] | None = None
+
+
+# -- honoured guests ---------------------------------------------------------------------
+
+def _guest_text(value: Any, most: int, where: str, problems: list[str]) -> str:
+    """One short line of a guest entry, trimmed, or "" with the reason added to ``problems``.
+
+    A problem names the place and never repeats the value: these lines hold a person's name, and a
+    :class:`PackError` is printed and logged.
+    """
+    if not isinstance(value, str) or not value.strip():
+        problems.append(f"{where} must be text, in quotes if YAML would read it as something else")
+        return ""
+    text = value.strip()
+    if len(text) > most:
+        problems.append(f"{where} is longer than {most} characters")
+    elif any(unicodedata.category(ch) in _UNSEEN for ch in text):
+        problems.append(f"{where} holds a control character (a line break, a tab or a hidden mark)")
+    elif "<" in text or ">" in text:  # the page writes these lines as plain text anyway; this is a second lock
+        problems.append(f"{where} holds < or >, which a name or a greeting never needs")
+    elif _marks_in_a_row(text) > 2:  # a tall stack of marks would draw over the line above it
+        problems.append(f"{where} holds more than two accent marks in a row")
+    else:
+        return text
+    return ""
+
+
+def _marks_in_a_row(text: str) -> int:
+    """The longest run of combining marks (accents that sit on the letter before them) in ``text``."""
+    longest = run = 0
+    for ch in text:
+        run = run + 1 if unicodedata.category(ch).startswith("M") else 0
+        longest = max(longest, run)
+    return longest
+
+
+def _is_address(who: str) -> bool:
+    """One sign-in address: plain visible ASCII with exactly one ``@`` and text on both sides of it.
+
+    A look-alike letter, a space or a second ``@`` could never equal what a login sends, so the entry
+    would greet nobody and nobody would be told why."""
+    name, at, domain = who.partition("@")
+    return bool(name and at and domain) and "@" not in domain and all("!" <= ch <= "~" for ch in who)
+
+
+def check_guests(value: Any, where: str, problems: list[str]) -> list[dict]:
+    """The ``guests`` list of a pack.yaml, checked strictly; every problem is added to ``problems``.
+
+    Each entry is ``{who, name, style, gift?, lines?, tap?}``: ``who`` is the address the person signs
+    in with (compared trimmed and in lower case), ``name`` the short name the hero says, ``style`` one
+    of :data:`GUEST_STYLES`, ``gift`` one of :data:`GUEST_GIFTS`, ``lines`` up to
+    :data:`GUEST_SETS_MAX` sets of ``{offer, greeting, warm}`` and ``tap`` the line shown when the
+    gift is pressed (so it needs a gift). A key that is not one of these is refused, so a typing
+    mistake is found when the pack loads and not by a missing greeting. Returns the entries as the
+    server keeps them, with ``who`` in lower case. Nothing here reaches a page's data.
+    """
+    w = f"{where}: guests"
+    if not isinstance(value, list):
+        problems.append(f"{w} must be a list of entries")
+        return []
+    if len(value) > GUEST_MAX:
+        problems.append(f"{w} holds {len(value)} entries; the most is {GUEST_MAX}")
+        return []
+    before, guests, seen = len(problems), [], set()
+    for i, entry in enumerate(value):
+        gw = f"{w}[{i}]"
+        if not isinstance(entry, dict):
+            problems.append(f"{gw} must be a mapping with who, name and style")
+            continue
+        if any(key not in GUEST_KEYS for key in entry):  # the key itself is never repeated: it may be a name typed in the wrong place
+            problems.append(f"{gw} has a key that is not one of {list(GUEST_KEYS)}")
+        for key in ("who", "name", "style"):
+            if key not in entry:
+                problems.append(f"{gw}: missing '{key}'")
+        guest: dict[str, Any] = {"who": "", "name": "", "style": "", "gift": None, "lines": [], "tap": None}
+        if "who" in entry:
+            who = _guest_text(entry["who"], GUEST_WHO_MAX, f"{gw}.who", problems).lower()
+            if who and not _is_address(who):
+                problems.append(f"{gw}.who must be one sign-in address, such as name@example.com")
+            elif who in seen:
+                problems.append(f"{gw}.who is the same person as an earlier entry")
+            elif who:
+                seen.add(who)
+                guest["who"] = who
+        if "name" in entry:
+            guest["name"] = _guest_text(entry["name"], GUEST_NAME_MAX, f"{gw}.name", problems)
+        if "style" in entry:
+            if entry["style"] not in GUEST_STYLES:
+                problems.append(f"{gw}.style must be one of {list(GUEST_STYLES)}")
+            guest["style"] = entry["style"]
+        if entry.get("gift") is not None:
+            if entry["gift"] not in GUEST_GIFTS:
+                problems.append(f"{gw}.gift must be one of {list(GUEST_GIFTS)}, or left out")
+            guest["gift"] = entry["gift"]
+        if entry.get("lines") is not None:
+            sets = entry["lines"]
+            if not isinstance(sets, list) or not sets or len(sets) > GUEST_SETS_MAX:
+                problems.append(f"{gw}.lines must be a list of 1 to {GUEST_SETS_MAX} sets, or left out")
+                sets = []
+            for j, one in enumerate(sets):
+                sw = f"{gw}.lines[{j}]"
+                if not isinstance(one, dict) or set(one) != set(GUEST_SET_KEYS):
+                    problems.append(f"{sw} must hold exactly {list(GUEST_SET_KEYS)}")
+                    continue
+                guest["lines"].append({key: _guest_text(one[key], GUEST_LINE_MAX, f"{sw}.{key}", problems) for key in GUEST_SET_KEYS})
+        if entry.get("tap") is not None:
+            guest["tap"] = _guest_text(entry["tap"], GUEST_LINE_MAX, f"{gw}.tap", problems)
+            if not guest["gift"]:
+                problems.append(f"{gw}.tap is the line for a press on the gift, so it needs 'gift'")
+        guests.append(guest)
+    return guests if len(problems) == before else []
+
+
+def guest_list(packs: list[Pack]) -> dict[str, dict]:
+    """Every honoured guest among ``packs``, by the address they sign in with (lower case), as the
+    small object their own page is sent: ``{name, style, gift, lines, tap}``. The address is the key
+    only and is never part of what is sent. When two packs name the same person, the first pack's
+    entry is the one used."""
+    found: dict[str, dict] = {}
+    for pack in packs:
+        for guest in pack.guests:
+            found.setdefault(guest["who"], {key: guest[key] for key in ("name", "style", "gift", "lines", "tap")})
+    return found
 
 
 # -- checking --------------------------------------------------------------------------
@@ -544,6 +692,7 @@ def report(dirs: list[Path]) -> list[str]:
         for m in pack.modules:
             for lesson in m.lessons:
                 counts[lesson["pack"]["status"]] += 1
+        guests = f"; {len(pack.guests)} honoured guest{'' if len(pack.guests) == 1 else 's'}" if pack.guests else ""  # a count, never a name
         lines.append(f"{pack.id} {pack.version} ({root}): {counts['ready']} ready, {counts['draft']} draft, "
-                     f"{len(pack.hidden)} slots; joins {pack.phase}")
+                     f"{len(pack.hidden)} slots; joins {pack.phase}{guests}")
     return lines

@@ -47,7 +47,7 @@ of screenshots. The interaction checks used the app itself.
 
 | Finding | Decision | What to watch with a new learner |
 |---|---|---|
-| A single narrow column put the map below the first screen. | [Desktop Home](screens/home-desktop-dusk.webp) puts today’s action beside the map. On a phone the action comes first. | Can the learner find both the next lesson and the rest of the path? |
+| A single narrow column put the map below the first screen. | [Desktop Home](screens/home-desktop-dusk.webp) first put today’s action beside the map. Since the welcome, today’s action is on top at the full width and the map sits under it (see "The welcome" below). On a phone the action comes first. | Can the learner find both the next lesson and the rest of the path? |
 | The first redesign had two similar path selectors. | Use **Choose your daily path** for the saved choice and **Browse lessons** for exploration. The first visit shows Preview and withholds Next until a choice. Keep the tab strip in place when visiting a later phase. | Does someone expect browsing Platform to change tomorrow’s lesson? |
 | The deck card disappeared after a visit. The iPhone package left the deck out. Reinstating every link made three visible on the same desktop screen. | Keep [one header link](screens/platform-desktop-dusk.webp) on desktop, a permanent card on mobile Home and a pointer in the first mobile platform lesson. Bundle the deck with a return link. | Open the deck twice and resume a lesson afterward. |
 | Code and its instructions took turns being visible. Wrapped configuration examples could suggest incorrect indentation. | [Build](screens/build-code-desktop-dusk.webp) puts the editor beside the brief. Long code samples pan inside their frame. Keep the one-question steps narrow. | Can a learner compare an example while editing and find Run tests? |
@@ -193,6 +193,7 @@ to read or decode before making a choice. The following changes are ready for a 
 | Moment | Change | What to observe |
 |---|---|---|
 | [Returning](screens/resume-phone-dusk.webp) | Shorten the skyline and keep the saved step and button together. | After an interruption, can someone resume without scrolling? |
+| [The welcome](screens/home-desktop-dusk.webp) | Home's top is one scene with today's lesson and one button. A first visit starts on the AI path in one tap. On desktop the map now sits under the welcome, not beside it. | Does a new learner start without choosing first? Does a desktop learner still find the map under the welcome? |
 | [Learning new terms](screens/learn-stops-phone-dusk.webp) | Give each definition a row. Keep the original words, example and picture. | Ask the learner to find the part that supplies a missing value. |
 | [Getting stuck](screens/lesson-check-phone-dusk.webp) | Show Skip in the footer after a try or a clue. Keep every step reachable at the top. | Can a learner find a clue without revealing the answer? |
 | [Finishing](screens/done-screen-phone-dusk.webp) | Show the same plain score as the Notebook. Put the marks, key and sharing actions inside one disclosure. | Can someone explain the result and name the next lesson without opening the key? |
