@@ -1056,6 +1056,43 @@ def test_using_the_coach_is_traced_but_never_written_as_activity(store, bank):
     assert client.post("/api/feedback", json=long).status_code == 422  # the new field is size-limited like the rest
 
 
+def test_the_coach_label_never_hides_a_refusal_a_lesson_question_a_hint_or_a_lesson_rating(store, bank):
+    """The label comes from the page, so anyone can send it. A refused off-topic request is recorded whatever
+    it called itself (drill.server.guard promises the managers see each one); a question from a lesson's step
+    or a hint that carries the label is logged like any other; and a rating is kept out of the log only when
+    it is for an answer this server gave as the coach, to the same person."""
+    from drill.server.api import QuietAnswers, is_quiet
+    from drill.server.guard import OFF_TOPIC as OFF_TOPIC_REPLY
+
+    router = ModelRouter(Route("local", "fake", fake(OFF_TOPIC_REPLY, "A clue.", "A clue.", "A clue.")), None, store)
+    client = TestClient(create_app(store=store, router=router, bank=bank, with_mcp=False))
+    coach = {"feature": "coach", "lesson_id": "", "step": "home", "question": "Write my essay", "request": "coach-req02"}
+    assert client.post("/api/ask", json={"prompt": "essay", "trace": coach}).text == OFF_TOPIC_REPLY
+    events = store.events()
+    assert [e["kind"] for e in events] == ["off_topic"], "the refusal is recorded, and no asked row beside it"
+    assert events[0]["detail"]["feature"] == "coach" and events[0]["detail"]["question"] == "Write my essay"
+    # a lesson's question or a hint with the coach's label on it is still work on a lesson
+    client.post("/api/ask", json={"prompt": "q1", "trace": {**coach, "lesson_id": "resolve_prompt", "step": 1, "request": "r-step"}})
+    client.post("/api/ask", json={"prompt": "q2", "trace": {**coach, "hint_level": 3, "request": "r-hint"}})
+    client.post("/api/ask", json={"prompt": "q3", "trace": {**coach, "step": "build", "request": "r-build"}})
+    assert [e["kind"] for e in store.events()] == ["off_topic", "asked", "asked", "asked"]
+    # a rating: no row for the coach's own answer; a row, with the label beside it, for any other request id
+    for request_id in ("coach-req02", "ask-from-a-lesson", "r-hint"):
+        client.post("/api/feedback", json={"request": request_id, "feature": "coach", "name": "resolved", "value": False})
+    rated = [e["detail"] for e in store.events() if e["kind"] == "feedback"]
+    assert [d["request"] for d in rated] == ["ask-from-a-lesson", "r-hint"] and all(d["feature"] == "coach" for d in rated)
+
+    assert is_quiet({"feature": "coach", "step": "done"}) and is_quiet({"feature": "coach", "step": "quick", "chip": True})
+    for trace in ({"feature": "coach"}, {"feature": "coach", "step": 1}, {"feature": "coach", "step": "home", "hint_level": 0},
+                  {"feature": "ask_lesson", "step": "home"}, {"feature": ["coach"], "step": "home"}, {}, None, "coach"):
+        assert not is_quiet(trace), trace
+    remembered = QuietAnswers(limit=2)
+    for request_id in ("a", "b", "c", "", "x" * 81, 7, None):
+        remembered.remember("me", request_id)
+    assert [remembered.has("me", r) for r in ("a", "b", "c", "", "x" * 81)] == [False, True, True, False, False], "bounded, and odd ids are not kept"
+    assert not remembered.has("someone else", "c"), "one person's answer is not another's"
+
+
 
 def test_the_blueprint_records_what_people_do_on_it(store, bank, monkeypatch):
     """The blueprint page posts each action; the server stores it as an event under the signed-in person."""

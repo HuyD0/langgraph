@@ -35,6 +35,7 @@ import logging
 import os
 import re
 import time
+from collections import OrderedDict
 from typing import Any, AsyncIterator, Callable, Literal
 
 from fastapi import FastAPI, HTTPException, Request
@@ -162,16 +163,48 @@ def no_model(reason: str) -> dict:
     return {"code": "unavailable", "text": NO_MODEL_TEXT.get(reason, NO_MODEL_TEXT["upstream"])}
 
 
-# Features whose requests are traced and counted against the day's allowance like any other, but written
-# nowhere in the activity log. The coach (the round button outside a lesson) is one: using it is never
-# a learning action, so it never counts as work on a lesson, never makes someone an active learner and
-# never makes a weekly note due.
+# Features whose plain questions are traced and counted against the day's allowance like any other, but
+# leave no ``asked`` row in the activity log. The coach (the round button outside a lesson) is one: using it
+# is never a learning action, so it never counts as work on a lesson, never makes someone an active learner
+# and never makes a weekly note due. The label comes from the page, so it is believed only for a request
+# that could not be work on a lesson (``is_quiet``), and it never hides a refused off-topic request.
 QUIET_FEATURES = frozenset({"coach"})
+QUIET_STEPS = frozenset({"home", "map", "quick", "done"})  # the coach's own screens: never a lesson's step
+QUIET_REMEMBERED = 4000  # answers whose "Got it" may still come; the oldest are forgotten first
+QUIET_ID_LENGTH = 80
 
 
-def is_quiet(feature: Any) -> bool:
-    """True for a feature that leaves no row in the activity log (``QUIET_FEATURES``)."""
-    return isinstance(feature, str) and feature in QUIET_FEATURES
+def is_quiet(trace: Any) -> bool:
+    """True for a request that leaves no ``asked`` row: a quiet feature, asked from one of its own screens,
+    and not a hint. A lesson question or a hint that only carries the label is logged like any other."""
+    if not isinstance(trace, dict):
+        return False
+    feature, step = trace.get("feature"), trace.get("step")
+    return (isinstance(feature, str) and feature in QUIET_FEATURES and trace.get("hint_level") is None
+            and isinstance(step, str) and step in QUIET_STEPS)
+
+
+class QuietAnswers:
+    """The request ids of the quiet answers this server gave, per person, for a while.
+
+    ``/api/feedback`` skips its activity row only for one of these, so a rating of a lesson's answer
+    cannot be kept out of the log by sending the coach's label with it. Bounded: the oldest go first.
+    """
+
+    def __init__(self, limit: int = QUIET_REMEMBERED) -> None:
+        self._limit = limit
+        self._seen: OrderedDict[tuple[str, str], None] = OrderedDict()
+
+    def remember(self, user: str, request_id: Any) -> None:
+        if not isinstance(request_id, str) or not request_id or len(request_id) > QUIET_ID_LENGTH:
+            return
+        self._seen[(user, request_id)] = None
+        self._seen.move_to_end((user, request_id))
+        while len(self._seen) > self._limit:
+            self._seen.popitem(last=False)
+
+    def has(self, user: str, request_id: str) -> bool:
+        return (user, request_id) in self._seen
 
 
 class ServedBody(BaseModel):
@@ -203,7 +236,7 @@ class FeedbackBody(BaseModel):
     """A person's feedback on one answer: ``request`` is the id the page sent with it."""
 
     request: str
-    feature: str = Field(default="", max_length=40)  # what the answer was for; "coach" leaves no activity row
+    feature: str = Field(default="", max_length=40)  # what the answer was for; a rating of the coach's own answer leaves no activity row
     name: str = Field(max_length=60)
     value: bool | int | float | str
     rationale: str | None = Field(default=None, max_length=1000)
@@ -511,6 +544,7 @@ def create_app(
     retriever = retriever or Retriever.from_env(bank.data)
     port = port or int(os.getenv("DRILL_PORT", "8787"))
     limits = PersonLimits.from_env(shared=behind_login())  # each person's share, where people share one allowance
+    quiet_answers = QuietAnswers()  # the coach's answers given since this server started (see is_quiet)
 
     mcp_app = None
     # In a Databricks App every learner is a different person and the MCP door cannot yet tell them apart: no /mcp there.
@@ -710,15 +744,17 @@ def create_app(
             messages, found = await find_for(messages, str(trace.get("question") or ""))
             detail.update(found.detail())
             context["retrieval"] = found.trace()
-        quiet = is_quiet(trace.get("feature"))  # the coach: traced below, never an activity row
-        if not quiet:
+        quiet = is_quiet(trace)  # the coach: traced below, and no "asked" row
+        if quiet:
+            quiet_answers.remember(context["user"], trace.get("request"))
+        else:
             await asyncio.to_thread(docs.log, "asked", lesson_id, **detail)
 
         async def answered(text: str, cached: bool) -> None:
             """Count a fresh answer against the person's day, and note an off-topic request."""
             if limits and not cached:
                 await asyncio.to_thread(limits.spend, docs, estimate_tokens(messages, text)["total_tokens"])
-            if is_off_topic(text) and not quiet:
+            if is_off_topic(text):  # every refusal is recorded, whatever the request called itself
                 await asyncio.to_thread(docs.log, "off_topic", lesson_id, **detail)
 
         if body.json_mode:
@@ -787,7 +823,7 @@ def create_app(
         detail = {k: body.trace[k] for k in ("feature", "step", "chip") if body.trace.get(k) is not None}
         if body.trace.get("question"):
             detail["question"] = str(body.trace["question"])[:500]
-        if not is_quiet(body.trace.get("feature")):
+        if not is_quiet(body.trace):
             await asyncio.to_thread(mine(request).log, "asked", str(body.trace.get("lesson_id") or ""), prepared=True, **detail)
         observer = router.observer if hasattr(router.observer, "served") else default_observer()
         logged = bool(observer and await asyncio.to_thread(observer.served, trace, body.answer, body.model))
@@ -798,8 +834,11 @@ def create_app(
         from drill.server.observe import default_observer
 
         user = owner_for(request, "local")
-        if not is_quiet(body.feature):
-            await asyncio.to_thread(mine(request).log, "feedback", "", name=body.name, value=str(body.value)[:60], request=body.request)
+        # No row for a rating of one of the coach's own answers (this server gave it, to this person). The
+        # label alone is not enough: any other rating that carries it is logged, with the label beside it.
+        if not (body.feature in QUIET_FEATURES and quiet_answers.has(user, body.request)):
+            labelled = {"feature": body.feature} if body.feature in QUIET_FEATURES else {}
+            await asyncio.to_thread(mine(request).log, "feedback", "", name=body.name, value=str(body.value)[:60], request=body.request, **labelled)
         # The router's own observer: the one that wrote the trace this feedback is about.
         observer = router.observer if hasattr(router.observer, "human_feedback") else default_observer()
         logged = bool(observer and observer.human_feedback(body.request, body.name, body.value, body.rationale, user, signal=body.source == "code"))
