@@ -31,7 +31,8 @@ over stops the build. With `--words` the denylist is not used: an overlay is whe
 
 ## Thumbnails
 
-`thumbs/` holds the "All slides" pictures. They are made where the deck is authored and show the
+`thumbs/` holds the pictures on the cards of "Review a chapter" (a row of Practice and of the final
+card). They are made where the deck is authored and show the
 default words; a scene whose steps change loses its picture until they are made again (a note,
 not an error).
 

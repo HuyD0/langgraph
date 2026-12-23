@@ -40,7 +40,7 @@ AVERY = {"who": "Avery.Quill@Example.com ", "name": "Sunbeam", "style": "hearts"
          "tap": "I baked a spare one, just in case."}
 BLAKE = {"who": "blake.rowan@example.com", "name": "Moonpath", "style": "hearts"}
 SECRETS = ("avery.quill", "blake.rowan", "Sunbeam", "Moonpath", "plum tart", "a spare one")
-ENV = ("DATABRICKS_APP_NAME", "DATABRICKS_APP_PORT", "DRILL_TRUST_USER_HEADER", "DRILL_GUEST_PREVIEW", "DRILL_HOST", "DRILL_USER_HEADER", "DRILL_TEAM_SUMMARIES")
+ENV = ("DATABRICKS_APP_NAME", "DRILL_IDENTITY", "DATABRICKS_APP_PORT", "DRILL_TRUST_USER_HEADER", "DRILL_GUEST_PREVIEW", "DRILL_HOST", "DRILL_USER_HEADER", "DRILL_TEAM_SUMMARIES")
 
 
 def as_avery(value: str = "avery.quill@example.com") -> dict:
@@ -186,6 +186,24 @@ def test_behind_a_login_only_that_person_gets_their_own_object(served):
     assert "guest" not in client.get("/api/health").json(), "a request that says nobody"
 
 
+def test_with_a_sign_in_provider_only_its_answer_makes_a_guest(served, monkeypatch, caplog):
+    """The greeting asks drill.server.identity like every other route, so a header cannot claim to be the guest
+    once a provider decides who people are."""
+    import fake_signin
+
+    monkeypatch.setitem(fake_signin.PEOPLE, "tok-avery", "Avery.Quill@example.com")
+    caplog.set_level(logging.DEBUG)
+    client = served({"DRILL_IDENTITY": "fake_signin:who", "DRILL_GUEST_PREVIEW": "avery.quill@example.com"}, host="127.0.0.1")
+    bearer = lambda token: {"Authorization": f"Bearer {token}"}  # noqa: E731
+    assert client.get("/api/health", headers=bearer("tok-avery")).json()["guest"]["name"] == "Sunbeam"
+    for headers in ({}, as_avery(), bearer("tok-nobody"), bearer("tok-broken"), {**as_avery(), **bearer("tok-sam")}):
+        answer = client.get("/api/health", headers=headers)
+        assert answer.status_code == 200 and "guest" not in answer.json() and answer.headers["cache-control"] == "no-store", headers
+    monkeypatch.delenv("DRILL_IDENTITY")  # the setting goes missing while the server runs: nobody is the guest
+    assert "guest" not in client.get("/api/health", headers=as_avery()).json()
+    assert "avery" not in caplog.text.lower()
+
+
 def test_one_persons_answer_is_never_kept_for_the_next(served):
     client = served({"DRILL_TRUST_USER_HEADER": "1"})
     order = ["avery.quill@example.com", "kim@example.com", "blake.rowan@example.com", "kim@example.com", "avery.quill@example.com", ""]
@@ -198,7 +216,7 @@ def test_the_answer_that_says_who_is_asking_is_never_cached(served):
     for headers in (as_avery(), as_avery("kim@example.com"), {}, {**as_avery(), "accept-encoding": "gzip"}):
         answer = client.get("/api/health", headers=headers)
         assert answer.headers["cache-control"] == "no-store" and "etag" not in answer.headers
-    assert 'fetch("/api/health", { cache: "no-store" })' in (PAGE_PARTS / "backends.js").read_text(encoding="utf-8")
+    assert 'apiFetch("api/health", { cache: "no-store" })' in (PAGE_PARTS / "backends.js").read_text(encoding="utf-8")
 
 
 def test_the_preview_setting_is_off_by_default_and_works_only_on_this_computer(served, caplog):

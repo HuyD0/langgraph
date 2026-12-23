@@ -170,7 +170,19 @@ person gets their own progress. Behind the login, a request without that header 
 ("not signed in", a 401) rather than treated as the app's own account, which holds the team's daily
 count and the shared answer cache. A Databricks App listens on every address by itself; any other
 container needs `DRILL_HOST=0.0.0.0` (the default address is only reachable from inside the
-container) and a login in front of it. The package carries its own content and page, so the
+container) and a login in front of it.
+
+**Who is asking** is decided in one place, `drill/server/identity.py` (`who_is_asking`), which every
+route goes through. Its default is the header above. `DRILL_IDENTITY=package.module:function` names
+a function of your own instead, for example one that checks a signed token from your identity
+provider: the server then counts as behind a login, never reads the header, and refuses to start
+if the function cannot be loaded. `/api/health` and the pages still answer without a token, and
+health gains `auth` (`{"kind": "token", "settings": {...}}`) when the function carries public
+settings for the page's sign-in helper. The page sends every request through `apiFetch` with
+relative paths (`api/health`), so the app also works under a path prefix such as `/drill/` with no
+setting, as long as the proxy strips the prefix and sends `/drill` on to `/drill/`. The contract,
+an example and the page's side are in
+[PORTING.md](PORTING.md#sign-in-from-your-own-identity-provider). The package carries its own content and page, so the
 container needs nothing but the repository installed editable from a checkout (`-e .`, the
 last line of `requirements.txt`: the code finds its page, `.env` and state next to the checkout).
 
@@ -478,7 +490,9 @@ Learners are told up front: in team mode (`team` in `/api/health`) the page show
 
 Every request is one MLflow trace, in experiment `daily-drill` (in `.drill/mlflow.db` unless
 `MLFLOW_TRACKING_URI` points elsewhere; view it with
-`uv run mlflow ui --backend-store-uri sqlite:///.drill/mlflow.db`). A question in the page's
+`uv run drill tracing ui --backend-store-uri sqlite:///.drill/mlflow.db`;
+the tracking UI is in the full `mlflow` package, which that command runs apart from this project, see the
+[README](../README.md#on-mlflow)). A question in the page's
 Ask box looks like this:
 
 ```
@@ -545,6 +559,9 @@ back, and its reply), trace Claude Code itself, into its own experiment:
 uv run mlflow autolog claude -d . -u http://localhost:5050 -n claude-code --local -y
 ```
 
+The MLflow server at `http://localhost:5050` must be running: `uv run drill tracing ui --port 5050`
+starts it.
+
 This installs MLflow's Claude Code plugin for this folder only and writes the settings to
 `.claude/settings.local.json`, which git ignores. A trace is written when each turn ends.
 It records whole conversations, including any file contents Claude read. Turn it off with
@@ -585,6 +602,7 @@ restart drill-server each time:
 ```bash
 uv run drill tracing use databricks
 uv run drill tracing use local      # back to this computer's MLflow (http://localhost:5050)
+uv run drill tracing ui --port 5050 # start that MLflow server (leave it running; Ctrl+C stops it)
 ```
 
 Only the `MLFLOW_TRACKING_URI` line in `.env` changes. Traces in Databricks can cost money:
@@ -652,6 +670,7 @@ below.
 | `DRILL_ALLOWED_HOSTS` | *(this machine)* | Extra `host:port` names for this computer that a request to `/mcp` may be addressed to; it does not let other devices in |
 | `DRILL_USER_HEADER` | `x-forwarded-email` | Header a login proxy uses to say who is asking |
 | `DRILL_TRUST_USER_HEADER` | `0` | `1` makes the server believe that header outside a Databricks App (where it is always believed). **Only behind a login proxy that sets the header itself**: otherwise anyone who can reach the port can send the header and read or write any person's rows |
+| `DRILL_IDENTITY` | *(unset)* | `package.module:function`: a sign-in check of your own in place of the header (it gets the request, returns the person's email or nothing). Set, the server counts as behind a login and never reads the header; a value that cannot be loaded stops the server at start, and one that changes while it runs refuses every request until it is put back ([PORTING.md](PORTING.md#sign-in-from-your-own-identity-provider)) |
 | `DRILL_DB_SCHEMA` | *(the database's default)* | The Postgres schema the tables live in (`drill` in the app); lowercase letters, digits and underscores |
 | `DRILL_CONTENT_PACKS` | *(unset)* | Content pack folders to load, separated by `:` (`content-packs/internal` in `app.yaml`); a folder that doesn't exist is skipped ([CONTENT_PACKS.md](CONTENT_PACKS.md)) |
 | `DRILL_GUEST_PREVIEW` | *(unset: off)* | An address from a pack's `guests` list ([CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"): the page is greeted as that guest, so the pack's owner can look at it with no sign-in. For your own computer only: it is ignored behind a login (a Databricks App, or `DRILL_TRUST_USER_HEADER=1`) and when the server listens beyond this computer, with one warning that does not repeat the address. Everyone who can reach the page sees the greeting, so switch it off before you put a tunnel or a proxy in front |

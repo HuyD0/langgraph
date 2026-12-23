@@ -45,8 +45,11 @@ attempt 1 of 3
 
 ## Quick start
 
-Use Python 3.11–3.13. The test workflow uses 3.12. The development group includes the full
-MLflow UI and notebook dependencies. The deployed app uses the MLflow client.
+Use Python 3.11–3.13. The test workflow uses 3.12. The app and the development group both use
+`mlflow-skinny`: MLflow's client, tracing and trace storage, without its web page. The
+development group adds the test and notebook tools. MLflow's own page of traces and runs (the
+tracking UI) is only in the full `mlflow` package, which this project does not install; one
+command runs it apart from the project, see [On MLflow](#on-mlflow).
 
 ```bash
 uv sync --dev          # install
@@ -156,7 +159,31 @@ prompt, every response. Each session is also an MLflow run with metrics
 couple of weeks you have an honest chart of what you are still bad at.
 
 ```bash
-uv run mlflow ui     # http://localhost:5000
+uv run drill tracing ui     # http://localhost:5000
+```
+
+**If you installed this project before it moved to `mlflow-skinny`,** run this once after updating:
+
+```bash
+uv sync --reinstall-package mlflow-skinny
+```
+
+Both packages keep their files in one `mlflow` folder, so removing the full package also removes
+files that `mlflow-skinny` needs, and you would see `No module named 'mlflow'`. A new install
+doesn't need this.
+
+`uv run mlflow ui` does not work here, and neither does `uv run mlflow server`. The tracking UI
+and its server are part of the full `mlflow` package, and this project installs only
+`mlflow-skinny`, so the full package and the picture library it brings (Pillow) stay out of the
+project's install and its lock file. `uv run drill tracing ui` runs the full package with `uvx`
+instead, in its own throwaway environment, at the same version as the MLflow installed here, so
+the page and the app read the store the same way. That environment does contain Pillow, but
+nothing is added to this project. The command prints the `uvx` line it runs, and anything after
+`ui` goes to MLflow as it is:
+
+```bash
+uv run drill tracing ui --backend-store-uri sqlite:///.drill/mlflow.db   # the drill server's traces
+uv run drill tracing ui --port 5050    # the local MLflow server, with its AI Gateway (docs/SETUP.md)
 ```
 
 `drill.evaluation` scores the tutor itself. The rule that matters is that hints
@@ -172,12 +199,16 @@ make ui                            # page, progress, navigation and offline iPho
 make design                        # compare 16 screens locally, without changing the gallery
 make check                         # local checks without MLflow integrations or notebooks
 make test                          # everything, including MLflow and notebook executions
+make release                       # before tagging a release: locked packages against known security advisories
 uv run jupyter lab notebooks/      # the milestone track (tests run inside each notebook)
 ```
 
 For the [visual comparison](docs/DESIGN_SYSTEM.md#daily-drill-art-direction), use `uv run python scripts/design_review.py`.
 For the test suites without Make use `uv run drill dev check --ui`, `uv run drill dev check` or
-`uv run drill dev check --all`. CI continues to run `uv run pytest -q`. To exercise
+`uv run drill dev check --all`. CI continues to run `uv run pytest -q`. `make release`
+(`uv run drill dev release-check`) is not a test: it asks the public OSV database about the
+packages in `uv.lock`, needs the network, and runs only before a release is tagged
+([docs/PORTING.md](docs/PORTING.md), "Releases are tags"). To exercise
 just the MLflow integration tests use `uv run pytest -q -m mlflow`. For a design preview,
 `make preview` disables tracing and retrieval and uses a separate database on port 8788.
 

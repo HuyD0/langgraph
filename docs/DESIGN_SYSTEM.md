@@ -21,6 +21,19 @@ without the captions. The spirits are fictional. Give each one a single clear fo
 | Monitor | Kyoto, pagoda at night | Moon moth | Pentagon | [Map](screens/monitor-phone-dusk.webp) |
 | Platform | Akihabara, underground server room | Cable spirit | Octagon | [Map](screens/track-phone-dusk.webp) and [tour](screens/deck-desktop-dusk.webp) |
 
+- The lesson map shows four states, and the phase shapes and the live text never change with them.
+  The current lesson has a 2px border in the colour for what's next (`--accent`, teal inside the
+  Platform track), and the one tagged Next also has a 6px ring and a soft glow that breathe every 2.4
+  seconds, even when the learner has opened a later lesson. A done lesson is filled with the colour
+  of the path being shown (`--path`, or `--track`), has a 1.5px border and a tick on its lower right
+  corner, clear of its picture (on a phone's rows too). The sticker on the done screen and in the
+  lesson bar takes the same colour. Inside the Platform track both done and current are teal, because
+  the whole room is teal: there the tick marks a done lesson, and the thicker border, the ring and the
+  glow mark the current one. Lessons not started
+  yet are quieter so the current one stands out: a paler fill and border, with the picture, the name
+  and a whole outline kept, so they stay readable and tappable and never look locked. Only
+  unavailable lessons look unavailable: a broken outline, no picture and the whole sticker faded.
+  The lines between lessons are 2px; after a done lesson the line is in the path's colour with a 6px glow.
 - [Desktop](screens/home-desktop-dusk.webp) puts the welcome (today's action) first and the map under it.
   [Mobile](screens/home-phone-light.webp) keeps Home and Map one tap apart. Show one at a time.
   Keep the next Platform lesson and four stages in view at 375 × 812. Every gesture has a button alternative.
@@ -203,7 +216,7 @@ them before making a new one; a new one gets a row here.
 | Painted scene | `.panorama`, `.emblem`, `.wisps` in `page/city.css` and `page.html` | Home and earned stickers | Use supernatural urban Japanese anime art. Each city has a distinct silhouette, palette and spirit. Match the emblem to the scene. Put the city beside the phase number. Keep all learning and progress information in live text. |
 | Interactive drawing | `.horizon` in `page/horizon.css` | Sparkle button on each map | Keep the line drawing and its progress effects available. Finishing a phase plays its finale before dawn. |
 | Track room | `.book.room.track`, `.paper6`, `.lb-shape.track` | Home, track lessons | Teal `--track*`; inside it teal stands in for `accent` |
-| Sticker | `.stk` (`.done`, `.now`, `.next`, `.ahead`, `.soon`), `.stickers` | Home, done screen | Shape from `phShape`. Let the full title wrap beside the sticker on phones and below it on desktop. `soon` is a faded, unopenable placeholder |
+| Sticker | `.stk` (`.done`, `.now`, `.next`, `.ahead`, `.soon`), `.stickers` | Home, done screen | Shape from `phShape`; the states change only fill, border, ring, glow, the tick (`.tick`) and the lines (`.link`), all mixed from `--map` (the path's colour) and `--accent`. `next` carries the breathing ring and glow (`.halo`, `map-breathe`); `ahead` is quieter but keeps a whole outline and a full-strength name; `soon` is a faded, unopenable placeholder with a broken outline. Let the full title wrap beside the sticker on phones and below it on desktop |
 | Phase badge | `.bdg` (`.now`, `.done`), `badgeSvg()` | Tabs and Search | The glow (`#aura`, `#aura-track`) is only on what's current |
 | Check options | `.opts`, `.opt`, `.verdict` | Check step | The verdict scrolls into view after an answer |
 | Test results | `.result` (`.pass`, `.fail`, `.idle`) | Build step, after Run | `pass-bg` or `fail-bg` behind the count and the first failing case; `idle` before the first run |
@@ -212,6 +225,7 @@ them before making a new one; a new one gets a row here.
 | Notebook | `.drawer`, `.tabs`, `.tab`, `.setting` | The Notebook button in the header | A drawer from the right behind the `scrim`, with four even tabs: Glossary, Results, Speed, Settings; each setting is a label over its control |
 | Results | `.resstats`, `.resitem` | The Notebook's Results tab | Lessons finished, sparks and the streak on top; then one row per finished lesson, newest first, with its sticker, marks and a Share button |
 | Search | `.sfield`, `.shit`, `.sword`, `.sphase` | The search view (the magnifier, or `/`) | The field, one row per hit, a glossary word with where it's taught, and the phase and track buttons to jump to |
+| Empty screen | `.emptycard`, `.empty-art`, `.empty-h`, `.empty-line`, `.empty-go`, `emptyState()` | Search with no results; the Study list with nothing saved | One centred card on the card tokens (padding 36px 24px): the 120px paper crane at .9 opacity (its own picture in Dusk and in Light, decoration only), one 17px/600 heading, one muted line and one main button. Build it with `emptyState()` in `page/empty.js`, never by hand: it puts every word in as text |
 | First-visit pick | `.fcard` in `#pathPicker` | **Change** on the welcome | A first visit starts on the AI path. **Change** opens the three path cards, headed "Choose your daily path" |
 | Fill the gaps | `.cloze`, `.clz`, `.gap` (`.now`, `.later`, `.filled`), `.clzchip` (`.no`, `.shown`), `.clzclue` | Explain | Help is a clue, then the answer; the clue uses `hint` colours |
 | Practice questions | `.qfbox`, `.qf-chain`, `.qf-rows`, `.qf-row` (`.right`, `.wrong`), `.qf-claim`, `.qf-sum` | Platform Build steps | One question per screen; evidence above; uses the surface tokens |
@@ -291,7 +305,8 @@ under `:root[data-theme="dusk"]`, with a fallback for reduced transparency.
 **Glows that never stop.** Dusk's primary button holds a still glow. Light's primary button keeps
 its ink flame on purpose: it is part of the Light look, not something left behind. The flame is
 drawn so that only opacity moves (the button holds the low flame, a layer over it holds the high
-one and fades in and out), and that is the rule for any loop: change opacity or transform only,
+one and fades in and out), and that is the rule for any loop (the Next lesson's ring and glow on the
+map breathe the same way, as a layer under the sticker whose opacity moves): change opacity or transform only,
 never a shadow or a filter on every frame. Three older Dusk glows still animate a shadow or a
 filter: the current practice dot (`dd-ember`), the study tray with something due
 (`pk-aura`) and a new sticker callback (`cb-glow`). Their colour or shape changes as they move, so

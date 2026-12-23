@@ -283,7 +283,10 @@ def test_done_for_today_needs_a_lesson_finished_today():
       const finished = day("p1", false, 0, { l1: { done: true, first: { date: "2026-12-22" } } });   // on Both: an AI lesson done, a Platform one next
       const kept = day("l2", true, 2, { l1: { done: true, first: { date: "2026-12-22" } }, l2: {} }); // pressed Keep going and started the next
       const complete = day(null, false, 0, {});
-      return { practised, practisedSays: words(practised), finished, finishedSays: words(finished), kept, complete };
+      const at = (n) => ({ done: true, first: { date: "2026-12-22", at: n } });
+      const both = day("p1", false, 0, { l1: at(1000), p1: at(2000), l2: at(3000) });                  // on Both: AI, Platform, then AI again
+      const untimed = day("l2", false, 0, { l1: at(1000), p1: { done: true, first: { date: "2026-12-22" } } });
+      return { both, bothSays: words(both).eyebrow, untimed: untimed.route, practised, practisedSays: words(practised), finished, finishedSays: words(finished), kept, complete };
     """, "finishedToday", "welcomeDay", "welcomeWords", before="""
       let saved = {};
       const ALL_LESSONS = ["l1", "l2", "p1"], trackOf = { p1: "platform" }, today = () => "2026-12-22";
@@ -295,6 +298,10 @@ def test_done_for_today_needs_a_lesson_finished_today():
     assert got["finished"] == {"dawn": True, "route": "l1", "at": 4, "donePlat": False}, "the steps stay lit for the lesson that was done"
     assert got["finishedSays"]["greeting"] == "Done for today." and got["finishedSays"]["eyebrow"] == "AI · All 4 steps done", \
         "the eyebrow names the path of the finished lesson, not of the next one"
+    assert got["both"] == {"dawn": True, "route": "l2", "at": 4, "donePlat": False}, "the latest lesson to end, not the last in the course's order"
+    assert got["bothSays"] == "AI · All 4 steps done"
+    assert got["untimed"] == "l1", "a lesson finished before the time was saved counts as earliest"
+    assert "f.at = Date.now()" in (PAGE_PARTS / "share.js").read_text(encoding="utf-8"), "finishing a lesson saves when it ended"
     assert got["kept"] == {"dawn": False, "route": "l2", "at": 2}
     assert got["complete"] == {"dawn": True, "route": None, "at": 4}
     page = page_source()

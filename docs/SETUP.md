@@ -106,7 +106,17 @@ MLFLOW_TRACKING_URI=http://localhost:5050                      # send the tutor'
 ```
 
 Switching the model behind the tutor is then done in the gateway, not in `.env`. The
-server must be running while you practise.
+server must be running while you practise. Start it in its own terminal:
+
+```bash
+uv run drill tracing ui --port 5050    # the MLflow server and its AI Gateway; Ctrl+C stops it
+```
+
+`uv run mlflow server` does not work here: the server is in the full `mlflow` package, which
+this project does not install. The command above runs it apart from the project (the
+[README](../README.md#on-mlflow) says why). It keeps its data in a file named `mlflow.db` in the
+folder you start it from, so start it from the same folder each time, or add
+`--backend-store-uri` with the store you already use.
 
 ## All the knobs
 

@@ -50,6 +50,13 @@ one exercise (below) in place of the Python editor. Each lesson has a `status`:
 
 A journey with nothing to show is left off the path, so learners never meet an empty page.
 
+A pack may also carry **one sign-in script** for a deployment whose people sign in with a token:
+`sign_in_script: signin/helper.js` in `pack.yaml`. The server pastes it into the pages it sends;
+`drill build-page` never does. It must be a `.js` file inside the pack with no `</script` or
+`<!--` in it, and only one loaded pack may have one. What goes in it is in
+[PORTING.md](PORTING.md#sign-in-from-your-own-identity-provider). The shared packs in this
+repository never carry one (a test checks).
+
 ## Fill in a lesson
 
 1. **Copy the template** over the slot, keeping the slot's `id` (the first time, create the

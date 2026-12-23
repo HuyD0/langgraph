@@ -288,7 +288,7 @@ class MlflowObserver:
         if not os.getenv("MLFLOW_TRACKING_URI", "").strip():
             # MLflow 3.17 no longer accepts the ./mlruns folder store, so the default
             # here is a SQLite file next to the progress database. View it with:
-            #   uv run mlflow ui --backend-store-uri sqlite:///.drill/mlflow.db
+            #   uv run drill tracing ui --backend-store-uri sqlite:///.drill/mlflow.db
             # (or the same file under DRILL_HOME, when that is set).
             from drill.server.store import data_dir
 

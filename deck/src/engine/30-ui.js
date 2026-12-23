@@ -1,5 +1,5 @@
 // The overlay: words, narration, the real-file panels, the rail of stops,
-// the controls, the list of all slides and the key help.
+// the controls, the list of chapters (Review a chapter) and the key help.
 
 const D = Deck;
 const UI = (D.ui = {});
@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const esc = D.esc; // the one escaper (00-core.js): & < > " for text and attributes
 // The deck is one overview (ROUND8.md D16): no levels, no detail pages. A deck whose scenes still
 // name more than one `chapter` (the Round 7 scenes) gets the chapter's name in the top line and
-// one section per chapter in "All slides"; a deck with one chapter shows neither.
+// one section per chapter in "Review a chapter"; a deck with one chapter shows neither.
 D.CHAPTERS = [
   { key: "orientation", name: "The ticket", blurb: "One ticket, taken all the way through" },
   { key: "system", name: "The platform", blurb: "The four zones, and every part the change passes" },
@@ -69,7 +69,7 @@ UI.stepNumber = function (sc, b) {
 };
 // (D179, the owner's decision 8 on the opening plan) a step is counted within its chapter, "Step 3 of 15", wherever
 // a learner reads its number: the top line, Pick up, a replay link, Seen in, Taught in, Back to your place, the
-// codex's links and All slides. A story step after its chapter's card, up to the step that reaches the chapter's
+// codex's links and Review a chapter. A story step after its chapter's card, up to the step that reaches the chapter's
 // goal, is counted in that chapter (the card's "N steps" are those); Go deeper's steps after its card, in Go deeper.
 // A card, your own ticket (D139: nothing there is counted) and a page behind a stop have no count. The chapter
 // marks beside the count still draw the whole journey (chapterLine).
@@ -362,7 +362,6 @@ const ICON = {
   down: svg("M12 4v15|M5.5 12.5L12 19l6.5-6.5"),
   up: svg("M12 20V5|M5.5 11.5L12 5l6.5 6.5"),
   notes: svg("M4 5h16v11H10l-5 4v-4H4z|M8 9h8|M8 12.5h5"),
-  grid: svg("M4 4h6.5v6.5H4z|M13.5 4H20v6.5h-6.5z|M4 13.5h6.5V20H4z|M13.5 13.5H20V20h-6.5z"),
   help: svg("M9.2 9a2.9 2.9 0 115 2c-.9.9-2.2 1.5-2.2 3|M12 17.6v.2"),
   terms: svg("M12 6.6C9.6 5.2 7 5 4 5.6v12.6c3-.6 5.6-.4 8 1|M12 6.6c2.4-1.4 5-1.6 8-1v12.6c-3-.6-5.6-.4-8 1|M12 6.6v12.6"),
   again: svg("M5.2 12a6.8 6.8 0 1 0 2-4.8|M4.6 4.6v3.6h3.6"),
@@ -491,17 +490,17 @@ function askClose(giveBack) {
 
 UI.init = function () {
   measureDeck();
-  // the controls: back, on (at the end: "Start again"), then narration, all slides, Practice, the book, "?".
+  // the controls: back, on (at the end: "Start again"), then narration, Practice, the book, "?".
   // "Details" is there only in a deck that has detail pages.
   // (D141) the tools in the order of the deck's journey, primer, rehearsal, reference (the owner,
-  // 2026-12-04): the chapters (all slides), Practice, the book; Practice beside the book, as its peer
+  // 2026-12-04): Practice, the book; Practice beside the book, as its peer. The chapters are a row of
+  // Practice (Review a chapter), not a button of the bar
   $("controls").innerHTML =
     '<button id="b-prev" type="button" aria-label="Previous step" title="Previous step (Left arrow)">' + ICON.prev + "</button>" +
     (DECK.details ? '<button id="b-dig" type="button" class="wide" title="Go down to the details (Down arrow)">' + ICON.down + "<span>Details</span></button>" : "") +
     '<button id="b-next" type="button" class="primary" aria-label="Next step" title="Next step (Right arrow or Space)"><span class="nx-say">Next</span>' + ICON.next + "</button>" +
     '<span class="sep" aria-hidden="true"></span>' +
     '<button id="b-notes" type="button" aria-pressed="true" aria-label="Narration" title="Show or hide the narration (N)">' + ICON.notes + "</button>" +
-    '<button id="b-over" type="button" aria-label="All slides" title="All slides (O)">' + ICON.grid + "</button>" +
     (homeItems().length ? '<button id="b-practice" type="button" aria-label="Practice" aria-haspopup="dialog" aria-expanded="false" title="Practice: try it yourself (P)">' + ICON.practice + '<i class="pr-dot" aria-hidden="true"></i></button>' : "") +
     (DECK.terms.length ? '<button id="b-terms" type="button" aria-label="Codex: tools and terms" aria-haspopup="dialog" title="Codex: tools and terms (T)">' + ICON.terms + "</button>" : "") +
     '<button id="b-help" type="button" aria-label="Keys and colours" title="Keys and colours (?)">' + ICON.help + "</button>";
@@ -527,7 +526,6 @@ UI.init = function () {
     const btn = e.target.closest && e.target.closest(".n-more");
     if (btn) setMore(!moreOpen);
   });
-  $("b-over").onclick = () => UI.toggleOverview();
   // (D87) Look around sits in the controls' row, first, so it always stands with them
   if ($("look")) {
     $("controls").insertBefore($("look"), $("controls").firstChild);
@@ -747,12 +745,11 @@ function onKey(e) {
       if (D.lookup && !UI.resumeAt) D.lookup.end();
       D.nav.next();
     }
-    else UI.toggleOverview();
     e.preventDefault();
     return;
   }
   if (overlay) {
-    if (k === "o" || k === "O" || k === "?" || k === "h" || k === "H" || k === "t" || k === "T" || k === "m" || k === "M" || k === "p" || k === "P") {
+    if (k === "?" || k === "h" || k === "H" || k === "t" || k === "T" || k === "m" || k === "M" || k === "p" || k === "P") {
       closeOverlays();
       e.preventDefault();
     }
@@ -776,7 +773,6 @@ function onKey(e) {
   else if (k >= "1" && k <= "4" && !$("choice").hidden && $("choice").dataset.kind === "predict") D.pick(parseInt(k, 10) - 1);
   else if (k === "n" || k === "N") UI.toggleNotes();
   else if (k === "r" || k === "R") D.nav.replay();
-  else if (k === "o" || k === "O") UI.toggleOverview();
   else if ((k === "m" || k === "M") && D.map && D.map.on) D.map.toggleBig();
   else if ((k === "t" || k === "T") && DECK.terms.length) UI.toggleTerms();
   else if ((k === "p" || k === "P") && $("b-practice")) UI.togglePracticeHome(); // (D141)
@@ -806,30 +802,27 @@ function closeOverlays() {
   if (trainingOpen()) return void closeTraining();
   if (practiceOpen()) return void closePracticeHome(); // (D141)
   // (D141) "Review a chapter", opened from Practice or the final card: the keyboard goes back there
-  if (!$("overview").hidden && (OV.from || OV.review)) return void closeReview();
+  if (!$("overview").hidden) return void closeReview();
   const back = !$("terms").hidden ? termsBack : null;
   termsBack = null;
-  const from = !$("terms").hidden ? termsOpener() : !$("help").hidden ? $("b-help") : $("b-over");
+  const from = !$("terms").hidden ? termsOpener() : $("b-help");
   // (D54) the bigger map closes itself and gives the keyboard back to the small map
   if (D.map && D.map.bigOpen && D.map.bigOpen()) return void D.map.closeBig();
-  $("overview").hidden = true;
   $("help").hidden = true;
   $("terms").hidden = true;
   if ($("b-terms")) $("b-terms").setAttribute("aria-expanded", "false");
   if (back && UI.trainingBack) return void UI.trainingBack(back);
-  (from || $("b-over")).focus({ preventScroll: true });
+  (from || $("b-help")).focus({ preventScroll: true });
 }
 
-// (D141) "Review a chapter" (Practice and the final card): the same list, under its own title, where a stop
+// (D141) "Review a chapter" (Practice and the final card): every stop by chapter, where a stop
 // opens as a look-up (your place is kept, and Back to your place returns), as Look it up's steps do.
 // OV.from: the control that opened it, which gets the keyboard back on Close (Practice, opened again,
-// when it came from there). Opened from the bar, the list is as it was: a stop is gone to
+// when it came from there). Nothing else opens the list
 const OV = { from: null, review: false, draw: null, drawn: "" };
 function reviewMode(on) {
-  const ov = $("overview");
   OV.review = !!on;
-  if (OV.draw) OV.draw(!!on); // (D142) its title, its line and which stops it offers, drawn as it opens
-  if (ov) ov.setAttribute("aria-label", on ? "Review a chapter" : "All slides");
+  if (on && OV.draw) OV.draw(); // (D142) its line and which stops it offers, drawn as it opens
 }
 // (D142) how far the learner has been, as a place in the story: the place a look-up keeps (or would keep),
 // the step on screen when moving through the deck, and every step learned (this visit's and those kept in
@@ -846,11 +839,19 @@ function reviewReach() {
 UI.openReview = function (from) {
   const ov = $("overview");
   if (!ov) return;
+  $("help").hidden = true;
+  $("terms").hidden = true;
+  hideTraining();
   hidePracticeHome();
-  ov.hidden = true;
   reviewMode(true);
   OV.from = from || null;
-  UI.toggleOverview(true);
+  ov.hidden = false;
+  const cur = D.current();
+  ov.querySelectorAll("button[data-id]").forEach((b) => b.setAttribute("aria-current", b.dataset.id === cur.id ? "true" : "false"));
+  // (D141) Review a chapter opens at its top: its title and line, then chapter 1's first stop
+  ov.scrollTop = 0;
+  const first = ov.querySelector("button[data-id]");
+  if (first) first.focus({ preventScroll: true });
 };
 function closeReview() {
   const from = OV.from;
@@ -858,33 +859,9 @@ function closeReview() {
   $("overview").hidden = true;
   reviewMode(false);
   if (homeBackTo(from, "review-a-chapter")) return;
-  const to = from && document.contains(from) && from.getClientRects().length ? from : $("b-over");
+  const to = from && document.contains(from) && from.getClientRects().length ? from : $("b-practice") || $("b-help");
   if (to) to.focus({ preventScroll: true });
 }
-UI.toggleOverview = function (keep) {
-  const ov = $("overview");
-  $("help").hidden = true;
-  $("terms").hidden = true;
-  hideTraining();
-  hidePracticeHome();
-  // the bar's own (O, the button): the plain list, as always
-  if (keep !== true && (OV.review || OV.from)) (OV.from = null), reviewMode(false);
-  ov.hidden = !ov.hidden;
-  if (ov.hidden && OV.review) (OV.from = null), reviewMode(false);
-  if (!ov.hidden) {
-    const cur = D.current();
-    ov.querySelectorAll("button[data-id]").forEach((b) => b.setAttribute("aria-current", b.dataset.id === cur.id ? "true" : "false"));
-    // (D141) Review a chapter opens at its top: its title and line, then chapter 1's first stop
-    if (OV.review) {
-      ov.scrollTop = 0;
-      const first = ov.querySelector("button[data-id]");
-      if (first) first.focus({ preventScroll: true });
-      return;
-    }
-    const here = ov.querySelector('button[aria-current="true"]') || ov.querySelector("button");
-    if (here) here.focus({ preventScroll: false });
-  }
-};
 
 UI.toggleHelp = function () {
   $("overview").hidden = true;
@@ -899,7 +876,7 @@ UI.toggleHelp = function () {
   }
 };
 
-// "All slides": every stop of the path as a card (its picture, its name, its first words). A deck
+// "Review a chapter"'s list: every stop of the path as a card (its picture, its name, its first words). A deck
 // that still has more than one chapter gets one section per chapter, headed by the chapter's name;
 // detail pages, in a deck that has them, come last.
 function buildOverview() {
@@ -947,36 +924,34 @@ function buildOverview() {
       '<span class="t">' + esc(sc.title) + '</span><span class="w">Not reached yet</span></div></li>'
     );
   };
-  // (D141) "Review a chapter": the same list, each stop opened as a look-up. (D142) Its line promises a kept
+  // (D141) "Review a chapter": each stop opened as a look-up. (D142) Its line promises a kept
   // place only when the look-up will keep one (there is a place to go back to)
-  OV.draw = (review) => {
-    const far = review ? reviewReach() : Infinity;
+  OV.draw = () => {
+    const far = reviewReach();
     const reached = (sc) => {
       const story = sc.act === "detail" ? D.byId[(D.stations[sc.station] || {}).story] : sc;
       return !story || (DECK.startOf[story.id] || 0) <= far;
     };
-    const place = review && D.lookup && D.lookup.place ? D.lookup.place() : "";
-    const key = review ? "r" + far + ":" + place : "all";
+    const place = D.lookup && D.lookup.place ? D.lookup.place() : "";
+    const key = "r" + far + ":" + place;
     if (OV.drawn === key) return;
     OV.drawn = key;
     const item = (sc) => (reached(sc) ? card(sc) : shut(sc));
     ov.innerHTML =
-      '<div class="ov-in"><header><h2>' + (review ? "Review a chapter" : "All slides") + '</h2><button type="button" id="ov-close">Close</button></header>' +
-      (review ? '<p class="ov-review">Tap a stop to read it again.' + (place ? " Your place is kept: Back to your place returns there." : "") + "</p>" : "") +
+      '<div class="ov-in"><header><h2>Review a chapter</h2><button type="button" id="ov-close">Close</button></header>' +
+      '<p class="ov-review">Tap a stop to read it again.' + (place ? " Your place is kept: Back to your place returns there." : "") + "</p>" +
       groups.map((x) => "<section>" + (groups.length > 1 ? "<h3>" + esc(x.c.name) + (x.c.blurb ? " · " + esc(x.c.blurb) : "") + "</h3>" : "") + "<ol>" + x.list.map(item).join("") + "</ol></section>").join("") +
       (detail.length ? "<section><h3>Behind each stop: the files and the output (press Down at a stop)</h3><ol>" + detail.map(item).join("") + "</ol></section>" : "") +
       "</div>";
   };
   OV.drawn = "";
-  OV.draw(false);
   ov.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-id]");
     if (b) {
       ov.hidden = true;
-      const look = OV.review;
       OV.from = null;
       reviewMode(false);
-      if (look && D.lookup) D.lookup.go(b.dataset.id, 0); // (D141) your place is kept
+      if (D.lookup) D.lookup.go(b.dataset.id, 0); // (D141) your place is kept
       else D.nav.goto(b.dataset.id);
     } else if (e.target.id === "ov-close") closeOverlays();
   });
@@ -1026,8 +1001,7 @@ function buildHelp() {
     rows.push(["M", "The bigger map: where things are, and a jump to a chapter or a mistake"]);
     touch.push(["Tap the map", "The bigger map: where things are, and a jump to a chapter or a mistake"]);
   }
-  rows.push(["O or Esc", "All slides"], ["F", "Full screen"], ["Home, End", "First and last step"]);
-  touch.push(["Tap the grid, bottom right", "All slides"]);
+  rows.push(["Esc", "Close what is open"], ["F", "Full screen"], ["Home, End", "First and last step"]);
   if (hasStrip) touch.push(["Tap the stop's name, top right", "The platform so far, and the stops"]);
   const dl = (list) => "<dl>" + list.map((r) => "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>").join("") + "</dl>";
   // keys and colours side by side on a wide screen, so the whole key fits without scrolling; on a
@@ -1778,7 +1752,7 @@ function endingName(ch) {
   const st = D.story.filter((s) => s.practice && DECK.startOf[s.id] >= ch.from && DECK.startOf[s.id] <= ch.to);
   return st.length ? (st[0].stationName || "A ticket of your own") + ", then Mission complete" : "Mission complete";
 }
-// the chapters the codex groups its terms by (as "All slides" names them): [{ name, from, to }]
+// the chapters the codex groups its terms by (as "Review a chapter" names them): [{ name, from, to }]
 function codexGroups() {
   const gl = DECK.gl, N = gl ? gl.goals.length : 0;
   if (!gl || gl.chapters.length < 2) return [{ name: "", from: 0, to: Infinity }];
@@ -2328,7 +2302,7 @@ function closeTraining() {
     // (D130) opened over the final check, and done: its line is gone, so the question has the keyboard
     // (D141) opened from a card's own row (the final card's Keep practising): back to that row
     const mine = from && document.contains(from) && from.getClientRects().length ? from : null;
-    const to = mine || document.querySelector("#card:not([hidden]) .tr-line button") || document.querySelector("#card:not([hidden]) .ck .ck-q") || $("b-over");
+    const to = mine || document.querySelector("#card:not([hidden]) .tr-line button") || document.querySelector("#card:not([hidden]) .ck .ck-q") || $("b-practice") || $("b-help");
     if (to) to.focus({ preventScroll: false });
     return;
   }
@@ -2340,7 +2314,7 @@ function closeTraining() {
     if (row) row.focus({ preventScroll: false });
     return;
   }
-  const to = from && document.contains(from) ? from : $("b-over");
+  const to = from && document.contains(from) ? from : $("b-practice") || $("b-help");
   if (to) to.focus({ preventScroll: true });
 }
 UI.closeTraining = () => trainingOpen() && closeTraining();
@@ -3277,7 +3251,7 @@ UI.show = function (sc, b, o) {
   fillLadder(detail ? null : beat, sc.id + "." + b);
 
   // Version 7: a card step (the mission, a chapter, the final card) shows its card; its words are
-  // the page's headline for All slides and links, not drawn while the card shows
+  // the page's headline for Review a chapter and links, not drawn while the card shows
   const cardDef = !detail && beat.card && typeof beat.card === "object" ? beat.card : null;
   showCard(cardDef, sc, b, o);
   // a prediction: choices under the words; a move: its chip; an act: one button that does the next step

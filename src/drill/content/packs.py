@@ -11,7 +11,8 @@ A pack's lessons become ordinary modules and lessons in :func:`drill.content.bui
 with a ``practice`` block (an interactive exercise, see :data:`PRACTICE_KINDS`) in place of the
 Python exercise. Nothing loads a pack unless asked: the server reads ``DRILL_CONTENT_PACKS``
 (folders, separated by ``:``), and ``drill build-page`` only with ``--pack``. So the public page
-never contains a pack. A folder named in ``DRILL_CONTENT_PACKS`` that is not there is skipped
+never contains a pack. A pack may also carry one sign-in helper for the page (``sign_in_script:
+<file>.js`` in pack.yaml, see :func:`sign_in_script`); only the server puts it into a page. A folder named in ``DRILL_CONTENT_PACKS`` that is not there is skipped
 with one log line, so a deployment can name a pack by default without every checkout carrying it;
 a folder that is there but broken stops the server with a :class:`PackError` naming each problem.
 
@@ -114,6 +115,7 @@ class Pack:
     guests: list[dict] = field(default_factory=list, repr=False)
     hidden: list[str] = field(default_factory=list)  # lesson ids not shown: slots, and drafts when not previewing
     assets: dict[str, str] = field(default_factory=dict)  # asset path in the pack -> file on disk
+    sign_in_script: str = ""  # the text of the pack's sign-in helper for the served page ("sign_in_script" in pack.yaml)
 
 
 def pack_dirs(env: str | None = None) -> list[Path]:
@@ -194,6 +196,9 @@ def load_pack(root: Path, drafts: bool | None = None, taken: set[str] | None = N
     pack = Pack(str(manifest.get("id", "")), str(manifest.get("title", "")), str(manifest.get("version", "")),
                 str(manifest.get("phase") or manifest.get("track") or ""), root)
 
+    if manifest.get("sign_in_script") is not None:
+        pack.sign_in_script = _read_sign_in_script(root, manifest["sign_in_script"], str(where), problems)
+
     seen: dict[str, str] = {}
     taken = set(taken or ())
     module_ids = set(core.ORDER)
@@ -240,6 +245,49 @@ def load_pack(root: Path, drafts: bool | None = None, taken: set[str] | None = N
             pack.assets[asset] = str((root / asset).resolve())
     pack.modules = [by_journey[j["id"]] for j in manifest["journeys"] if j["id"] in by_journey]
     return pack
+
+
+def _read_sign_in_script(root: Path, rel: Any, where: str, problems: list[str]) -> str:
+    """The text of the JavaScript file ``sign_in_script`` names, or "" with the reason added to ``problems``.
+
+    The server puts this text into the page it sends, in a ``<script>`` block of its own
+    (:func:`drill.content.build.with_sign_in`), where it runs with the page's full rights for every
+    learner. So it is held to the same confinement as a pack's other files, and to two more rules:
+    it is a ``.js`` file, and it may not hold ``</script`` or ``<!--``, the two sequences that would
+    end or change the block it is pasted into.
+    """
+    w = f"{where}: sign_in_script"
+    if not isinstance(rel, str) or not rel.strip():
+        problems.append(f"{w} must be the path of one .js file inside the pack")
+        return ""
+    full = (root / rel).resolve()  # resolve() also catches a symlink that leads outside
+    if Path(rel).is_absolute() or not full.is_relative_to(root.resolve()):
+        problems.append(f"{w}: '{rel}' points outside the pack folder")
+    elif full.suffix != ".js" or not full.is_file():
+        problems.append(f"{w}: '{rel}' must be a .js file in the pack")
+    else:
+        try:
+            text = full.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as exc:
+            problems.append(f"{w}: '{rel}' could not be read as UTF-8 text ({type(exc).__name__})")
+            return ""
+        lowered = text.lower()
+        if "</script" in lowered or "<!--" in lowered:
+            problems.append(f"{w}: '{rel}' may not contain '</script' or '<!--' (write \"<\" + \"/script\" if the text is needed)")
+        elif not text.strip():
+            problems.append(f"{w}: '{rel}' is empty")
+        else:
+            return text
+    return ""
+
+
+def sign_in_script(packs: list[Pack]) -> str:
+    """The one sign-in helper among ``packs``, or "" when none carries one. Two is a :class:`PackError`:
+    the page has one sign-in, and which of two scripts should win is not something to guess."""
+    having = [p for p in packs if p.sign_in_script]
+    if len(having) > 1:
+        raise PackError([f"only one content pack may carry a sign_in_script; found one in each of: {', '.join(p.id for p in having)}"])
+    return having[0].sign_in_script if having else ""
 
 
 def load_packs(dirs: list[Path] | None = None, taken: set[str] | None = None, drafts: bool | None = None) -> list[Pack]:
