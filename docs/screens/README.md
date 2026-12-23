@@ -526,6 +526,29 @@ escape everything from a lesson or a pack, and keep him out of the lesson's reco
 `tests/test_coach.py` checks all three. Nothing of his may lie over a primary button; the bottom
 bar's height lifts him above it (`--coach-lift`).
 
+## An honoured guest
+
+| The welcome with a gift (desktop, Dusk) | The same on a phone (Light) |
+|---|---|
+| ![The hero holds out a plate to an honoured guest](guest-welcome-desktop-dusk.webp) | ![The honoured guest's welcome on a phone](guest-welcome-phone-light.webp) |
+
+**What the learner sees.** Nothing, unless a pack names them an honoured guest and they are signed
+in ([../CONTENT_PACKS.md](../CONTENT_PACKS.md), "Honoured guests"). The guest sees hearts rising
+beside the hero, a warm rim, an orb that beats like a heart and a fond greeting with their name
+(the person in the pictures is made up). With a gift the hero holds out a plate, which is a button:
+a press makes it bounce and changes the line above the greeting. A right answer in Check pops three
+small hearts from the tick, and hearts rise on the done screen's banner. The lesson title, its
+line and the one primary button are where they always are. **Hearts and fond lines** in the
+coach's drawer turns all of it off.
+
+**What draws it.** `page/guest.js` and `page/guest.css`: `guestSay` puts the words into Home's
+own, `guestScene` adds the hearts and the plate. See "An honoured guest" in
+[../FRONTEND.md](../FRONTEND.md).
+
+**Change it safely.** Nothing here may lie on the face, the words or the button: the two shots
+measure the plate against them and fail if it does. Keep every word going in as text, and keep the
+part from saving or sending anything: `tests/test_guests.py` checks both.
+
 ## The leaderboard
 
 | Invited on Home | Joined, on Home | The board |

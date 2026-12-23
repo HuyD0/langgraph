@@ -369,6 +369,23 @@ const SHOTS = [
      openLesson("use_case_score", 1);
      for (let n = 0; n < 2; n++) { [...document.querySelectorAll("#paneText .opt:not([disabled])")].find(o => +o.dataset.opt !== LESSONS.use_case_score.check[2]).click(); await new Promise(r => setTimeout(r, 400)); }
      if ($("coachSay").hidden || !$("coachSay").classList.contains("in-lesson")) throw Error("The second wrong answer brings the coach's line");`],
+  // An honoured guest (page/guest.js): a made-up person, told to the page the way the server would tell it. Their own
+  // lines are given so the picture does not change with the day, and the arrival is skipped so nothing is mid-flight.
+  ["guest-welcome-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; lp("use_case_score").opened = true; lp("use_case_score").step = 3; progress.days = [today()];
+     store.remove("drill-guest"); guestArrived = true;
+     guestArrive({ name: "Avery", style: "hearts", gift: "cheesecake", lines: [{ offer: "I saved you the last slice. I had to fight for it, and I never lose.", greeting: "For you, Avery.", warm: "Eat first. Your lesson will wait for you." }] });
+     goHome();
+     const plate = document.querySelector(".gs-plate").getBoundingClientRect(), hits = r => r.width && r.left < plate.right && plate.left < r.right && r.top < plate.bottom && plate.top < r.bottom;
+     for (const el of document.querySelectorAll(".wl-say > *")) { const words = document.createRange(); words.selectNodeContents(el); if (hits(el.matches("button") ? el.getBoundingClientRect() : words.getBoundingClientRect())) throw Error("The plate lies over " + el.textContent.trim()); }
+     if (hits(document.querySelector(".wl-blink").getBoundingClientRect())) throw Error("The plate lies over the hero's face");
+     if (document.querySelectorAll("#home .btn.primary").length !== 1) throw Error("Home keeps one primary button");`],
+  ["guest-welcome-phone-light", PHONE, "light", `progress.focus = "ai"; lp("use_case_score").opened = true; lp("use_case_score").step = 3; progress.days = [today()];
+     store.remove("drill-guest"); guestArrived = true;
+     guestArrive({ name: "Avery", style: "hearts", gift: "cheesecake", lines: [{ offer: "I saved you the last slice. I had to fight for it, and I never lose.", greeting: "For you, Avery.", warm: "Eat first. Your lesson will wait for you." }] });
+     goHome();
+     const plate = document.querySelector(".gs-plate").getBoundingClientRect(), hits = r => r.width && r.left < plate.right && plate.left < r.right && r.top < plate.bottom && plate.top < r.bottom;
+     for (const el of document.querySelectorAll(".wl-say > *")) { const words = document.createRange(); words.selectNodeContents(el); if (hits(el.matches("button") ? el.getBoundingClientRect() : words.getBoundingClientRect())) throw Error("The plate lies over " + el.textContent.trim()); }
+     if (document.documentElement.scrollWidth > innerWidth) throw Error("Home must not scroll sideways");`],
   ["sticker-phone-light", PHONE, "light", `progress.solved.field_status = true; lp("field_status").filled = 3;
      openLesson("field_status", 3); goNext(); at(".newstk");`],
   ["walkthrough-phone-dusk", PHONE, "dusk", `openLesson("read_a_run", 0); at(".walk figure:nth-of-type(2)");`],
