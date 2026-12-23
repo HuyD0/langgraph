@@ -224,7 +224,7 @@ async function inspect(name, cities, before, after) {
     const card = document.querySelector("#card");
     const answers = [...card.querySelectorAll(".cd-review .ck-opts button")];
     const plan = name.startsWith("review-plan-");
-    if (!visible("#returnCourse span") || !visible("#b-prev") || !visible("#b-terms") || !visible("#b-over"))
+    if (!visible("#returnCourse span") || !visible("#b-prev") || !visible("#b-terms"))
       errors.push("Missing review navigation");
     if (plan && (card.querySelectorAll(".ck-spot button code").length !== 5 ||
         [...card.querySelectorAll(".cd-review,.ck-code,.ck-spot,button code")].some(el => el.scrollWidth > el.clientWidth)))

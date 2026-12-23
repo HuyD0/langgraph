@@ -1368,7 +1368,7 @@ for (const s of Deck.scenes) {
         else {
           // R12: the mission card may carry the deck's first term (it enters the Terms list; nothing draws it)
           for (const k of ["note", "caption", "predict", "doit", "explore", "term", "act", "ask"]) if (b[k] !== undefined && !(k === "term" && c && c.kind === "mission")) newError(`${where}: a card step has no ${k} (the card is all it says; ROUND8-V7-PLAN 2.1)`);
-          if (!isWord(b.words)) newError(`${where}: a card step still needs words (its headline, for All slides and links; not drawn while the card shows)`);
+          if (!isWord(b.words)) newError(`${where}: a card step still needs words (its headline, for Review a chapter and links; not drawn while the card shows)`);
           if (c.kind === "mission") {
             // (D179, the opening plan's E4) the journey: `lead` over the three chapters' titles (the page draws them from
             // the chapter cards), then `after`, what comes after them. `how` is optional and left out: the stop line
@@ -3000,7 +3000,7 @@ for (const k of Object.keys(sources).sort()) {
   for (const f of ["title", "short", "tag", "cmd", "range"]) if (src[f] !== undefined) rec[f] = src[f];
   embedded[k] = rec;
 }
-// Thumbnails for "All slides": thumbs/<scene id>.jpg, made by tools/thumbs.mjs (they show the
+// Thumbnails for the cards of "Review a chapter": thumbs/<scene id>.jpg, made by tools/thumbs.mjs (they show the
 // default words; a scene's hash is of its file as written, so the words never change a match). Only a picture
 // whose scene is in this build is embedded. When thumbs/thumbs.json is there (thumbs.mjs writes
 // it), a picture made from another scene file or another number of steps is left out: an old
