@@ -389,7 +389,7 @@ async function inspect(name, cities, before, after) {
       if (!visible("#night canvas.reaction.pass")) errors.push("Missing guide nod");
       pick("exit");
       document.querySelector('#card [data-act="start"]').click();
-      has("Deletion removed"); pick("apply"); has("Check the result"); pick("verify"); has("Timer confirmed");
+      has("Deletion removed"); pick("merge"); has("Unconfirmed"); pick("apply"); has("Check the result"); pick("verify"); has("Timer confirmed");
       pick("next"); has("Shift complete");
     }
     pick("exit");

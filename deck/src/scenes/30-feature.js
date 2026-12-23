@@ -293,7 +293,7 @@
           // databricks-service/versions.tf 4-9), so each run takes the newest 1.x (C2.12's case) and a 2.0, which may
           // break code, waits until a pull request moves the range: an upgrade made on purpose
           // (D170) said with no version numbers, which job.9 teaches, and with why a pull request: it may break code
-          means: "Terraform's plugin for Databricks; its page lists every setting. Runs take its newest version; one that may break code waits for a pull request",
+          means: "Terraform's plugin for Databricks; its page lists every setting. With no lock file, runs take the newest version your code allows",
         }, {
           word: "resource",
           means: "one thing Terraform makes and tracks, like one warehouse; the provider names each kind, like `databricks_sql_endpoint`",
@@ -369,7 +369,7 @@
         term: [{
           // (D121) the word gains its why: they stay, and `terraform test` runs them all before each later change merges (the example has no job that runs them by itself)
           word: "test",
-          means: "a small check you write once. Tests stay in the repo: run them all with `terraform test` before a pull request, so a break is caught before merging",
+          means: "a small check you write once and keep in the repo. Run them all with `terraform test` before a pull request (these need Terraform 1.7 or newer)",
         }, {
           word: "stand-in",
           means: "a fake Databricks that tests talk to, so a run touches nothing real and costs nothing. Without one, a test makes real, billed resources by default",
@@ -606,7 +606,7 @@
         // Discard is said as what to do if the run waits (40 words, 3 sentences)
         // (D154) "press Trigger": "trigger, read the plan" left out what is triggered. "Runbook pull requests"
         // gives the word back (40 words, 3 sentences, as before)
-        note: "Runbook pull requests get no plan: no stack watches that repo. On __DECK_ENV_DEV__'s service stack, set `RUNBOOK_REF` to your branch, press Trigger, read the plan. If the run waits, Discard it, as Confirm would apply unmerged code; set `RUNBOOK_REF` back.", // (D177) why Discard: "as your branch isn't merged" skipped what Confirm would do
+        note: "Runbook pull requests get no plan, so use this shared stack: set `RUNBOOK_REF` to your branch, trigger a run and read its plan. If it waits, Discard it, as Confirm would apply unmerged code. Then set `RUNBOOK_REF` back to `__DECK_BRANCH__`.", // (D177) why Discard: "as your branch isn't merged" skipped what Confirm would do
         mood: "spacelift",
         cam: "branchIn", // (D53) where its cutscene comes to rest
         zone: "spacelift",

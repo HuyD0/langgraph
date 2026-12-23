@@ -655,8 +655,9 @@ body.station-lesson:not(.at-desk):not(.station-route) #hud::before {
 body.station-lesson #choice .dz-done .reaction { width:38px; height:38px; margin:0; }
 body.station-lesson #choice .dz-done:has(.reaction) .dz-tick { display:none; }
 body.station-lesson #choice .doit button { min-height:44px; }
-body.station-lesson #choice .doit .dz-say { background:var(--accent); color:var(--accent-ink); border:none; }
-body.station-lesson #choice .doit .dz-say svg { color:inherit; }
+/* On your own ticket the move is a sentence, not a button: only a real button is painted blue. */
+body.station-lesson #choice .doit button.dz-say { background:var(--accent); color:var(--accent-ink); border:none; }
+body.station-lesson #choice .doit button.dz-say svg { color:inherit; }
 body.station-route :is(#words,#boards), body.at-desk :is(#words,#boards,#rail,#note) { display:none !important; }
 body.at-desk:not(.peeking) #notes { display:none; }
 body.station-route .stop-detail { max-width:32ch; font:500 19px/1.5 var(--body); }

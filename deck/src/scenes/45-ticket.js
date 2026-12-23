@@ -191,6 +191,8 @@
           target: "plan-name",
           say: "Your move: find what it would make",
           clue: "Your entry asks for one warehouse: tap the line with that warehouse's name.",
+          also: ["plan-made"],
+          miss: { "plan-sum": "That line counts the changes. Which line names what would be made?" },
           // (D164) "the name the reports team asked for" took it past 60 characters: the ticket's card says the name
           done: "✓ `dev-reports`, the name the ticket asks for: `2 to add`.",
         },
@@ -246,6 +248,8 @@
           target: "plan-change",
           say: "Your move: find the line not yours",
           clue: "Start with the summary, `1 to change`: your entry only adds, so find the line that changes something.",
+          also: ["plan-changed", "plan-whose"],
+          miss: { "plan-sum": "That line counts the changes. Which line shows the change?", "plan-mine": "That warehouse is yours: you asked for it. What else would change?" },
           // (D154) with its verb: it read "auto stop, 0 back to 10"
           done: "✓ It puts `dev-shared`'s auto stop back to 10: not yours.",
         },
@@ -369,7 +373,7 @@
         o.nameTag(p > 0.3 ? "dev-reports" : null, "spare", U.seq(p, 0.3, 0.4));
         if (p > 0.3) o.units.spare.name("planned, not made");
         o.screen.show(SCR.run({ kind: "Proposed run", title: TITLE, by: "your pull request", state: "Finished", head: { by: false, pill: true }, buttons: null,
-          plan: { source: "plan-practice-proposed", lines: [[20], [34], [62]], phone: [[34], [62]], hot: d ? 34 : undefined, band: "plain", ids: { 34: "plan-name" } },
+          plan: { source: "plan-practice-proposed", lines: [[20], [34], [62]], phone: [[34], [62]], hot: d ? 34 : undefined, band: "plain", ids: { 20: "plan-made", 34: "plan-name", 62: "plan-sum" } },
           phone: ["head", "plan"] })).from("dev");
         shown(o, s, AT, "plan-name", after);
         return;
@@ -403,7 +407,7 @@
         const fin = d && after >= 0.6;
         o.screen.show(tracked(fin ? "Finished" : d && after >= 0.3 ? "Applying" : "Unconfirmed", {
           buttons: fin || (d && after >= 0.3) ? null : "dim", confirmedBy: fin ? "a teammate" : undefined, ctlSay: fin || (d && after >= 0.3) ? undefined : "you said: not yet",
-          plan: { lines: [[63], [65], [73]], phone: [[35], [65], [67], [73]], hot: d ? 65 : undefined, ids: { 65: "plan-change" } } })).from(null);
+          plan: { lines: [[63], [65], [73]], phone: [[35], [65], [67], [73]], hot: d ? 65 : undefined, ids: { 35: "plan-mine", 63: "plan-changed", 65: "plan-change", 67: "plan-whose", 73: "plan-sum" } } })).from(null);
         shown(o, s, AT, "plan-change", after);
         return;
       }

@@ -25,7 +25,7 @@ evidence. After that, ask them to practise explaining an edit to a reviewer.
 ## What changed
 
 - **Start with one request.** Follow an existing warehouse from 20 to 10 idle minutes.
-  Compare the requested value with the input the run saw, then inspect a plan with an
+  Fix a key the config check does not know, then inspect a plan with an
   unexpected deletion. Explain how to check the actual setting and use the example pull
   request note as a model. All four decisions are simulated.
 - **Keep the evidence visible.** The [desktop ticket](screens/ticket-desktop-dusk.webp)

@@ -80,7 +80,7 @@
           // (D137) "can": Monday's merge cost nothing yet (a later run could carry it unread); and every
           // "it" names its thing (D113: "learn to prevent it" stood after "a failed run's log"). "Its fix"
           // is Friday's word ("four problems, four fixes")
-          youll: "A mistake can cost money or harm a warehouse; a red creature marks it. You'll read a failed run's log, and find each problem's layer and its fix.",
+          youll: "A mistake can cost money or harm a warehouse; a red signal marks it. You'll read a failed run's log, and find each problem's layer and its fix.",
         },
         // (D152) the card says what the chapter will do, in words the chapter then teaches
         taughtLater: {
@@ -121,7 +121,7 @@
         },
         map: ["go runbook", "ping runbook", "reach prod~unchecked"], // the minimap (34-map.js, D54)
         // (D154) "The change is small": it read "A small change; what matters is what follows."
-        note: "You tag each warehouse in the runbook code: a label, `warehouse = <its name>`. The change is small; what matters is what follows. You merge, then go to lunch.",
+        note: "You tag each warehouse in the runbook code: a label, `warehouse = <its name>`. The change is small; what matters is what follows. You merge it.",
         mood: "github",
         cam: "codeMerge",
         zone: "github",
@@ -202,7 +202,7 @@
         // (D149) what to tell them. "whoever confirms", as merge.1 says: DevOps confirm prod's runs, but the
         // deck does not name who confirms UAT's (the team page's second row asks)
         prevent: "Start your run when you merge; tell whoever confirms UAT and prod your lines.",
-        note: "A teammate merged runbook tags and went to lunch, as you nearly did. Your own lines are fine. Ask the teammate to read this plan: Confirm if they say it's right, otherwise Discard, and they fix their code.",
+        note: "Later you start a run for another change, and its plan holds a teammate's lines too: they merged runbook code and started no run. Ask them to read it: Confirm if they say it's right, otherwise Discard.",
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
@@ -435,7 +435,7 @@
         // (D171) which stack, in the first sentence a phone shows, and 10 of what: the file's
         // (D172) the first sentence, all a phone shows before More, in one row: at 390x690 its two rows lay on the move's
         // chip. Which stack it planned is the second sentence's
-        note: "Drift detection flagged `dev-data-science`. It planned __DECK_ENV_DEV__'s service stack overnight: ask who changed the warehouse (the audit log says) and why. If it was a mistake, a run puts the file's 10 back; if wanted, change the file.",
+        note: "Drift detection flagged `dev-data-science`. It planned __DECK_ENV_DEV__'s service stack overnight: ask who changed it (the audit log says) and why. A run undoes a mistake; a wanted change goes in the file, within the module's rule.",
         mood: "crosswind",
         cam: "catch",
         zone: "spacelift",
@@ -679,7 +679,7 @@
         caption: "For each problem, you first found its layer: Spacelift, Module, State.",
         // (D132) the run that failed was that afternoon's pull request run (merge.3); the run started after
         // the merge was read and confirmed (merge.1)
-        note: "Monday, your runbook merge started no run, and that afternoon your next pull request's run failed. Tuesday, a click in the UI turned off auto stop. Thursday, a rename nearly deleted `dev-data-science`.",
+        note: "Monday, your runbook merge started no run; then a pull request's run failed. Tuesday, a click turned off auto stop; Thursday, a rename nearly deleted a warehouse. The team keeps 10 minutes, so you close Monday's request for 5.",
         mood: "review",
         cam: "fix",
         zone: false,
