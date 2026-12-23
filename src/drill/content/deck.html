@@ -35675,11 +35675,18 @@ function nowIndex() {
   const sc = D.current && D.order ? D.current() : null;
   return !sc || sc.act === "detail" ? -1 : (DECK.startOf[sc.id] || 0) + D.state.beat;
 }
+// The step an item opens at was reached. An optional part opens its items only from its own steps: Go deeper
+// comes after the next level in the order, and choosing it is not doing the next level
+function homeReached(it) {
+  const n = nowIndex(), sc = D.byId[it.at.split(".")[0]], now = D.current && D.current();
+  if (n < 0 || n < stepIndex(it.at)) return false;
+  return !sc || !sc.optional || (!!now && !!now.optional && now.level === sc.level);
+}
 function homeIsOpen(it) {
   homeLoad();
   const S = D.state;
   if (HOME.all || (S.lookup && S.lookup.all) || HOME.open.has(it.id) || (S.learned && S.learned[it.at])) return true;
-  return !S.lookup && nowIndex() >= 0 && nowIndex() >= stepIndex(it.at);
+  return !S.lookup && homeReached(it);
 }
 const homeIsNew = (it) => (homeLoad(), !HOME.all && HOME.open.has(it.id) && !HOME.seen.has(it.id));
 // its state, in words: Trace the change and your own ticket from what this browser keeps; the steps from their ticks
@@ -35875,10 +35882,9 @@ UI.practiceOnShow = function () {
   homeLoad();
   const S = D.state;
   if (!S.still && !S.lookup) {
-    const n = nowIndex();
     let changed = false;
     for (const it of homeItems())
-      if (!HOME.open.has(it.id) && ((n >= 0 && n >= stepIndex(it.at)) || (S.learned && S.learned[it.at]))) {
+      if (!HOME.open.has(it.id) && (homeReached(it) || (S.learned && S.learned[it.at]))) {
         HOME.open.add(it.id);
         changed = true;
       }

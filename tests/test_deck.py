@@ -266,3 +266,11 @@ def test_the_finish_keeps_the_keyboard_and_the_screen_reader():
     assert '<h2 class="cd-title" tabindex="-1">' in ui and ".cd-title[tabindex]" in check
     forget = check.split("UI.checksForget = function", 1)[1].split("\n  };", 1)[0]
     assert "UI.finalAsked = false" in forget
+
+
+def test_an_optional_practice_item_opens_only_from_its_own_part():
+    """Go deeper comes after the next level in the order, so its steps opened the next level's checklist."""
+    ui = (DECK / "src/engine/30-ui.js").read_text(encoding="utf-8")
+    reached = ui.split("function homeReached(it)", 1)[1].split("\n}", 1)[0]
+    assert "now.level === sc.level" in reached
+    assert ui.count("homeReached(it)") == 3, "both places that open an item ask the same question"
