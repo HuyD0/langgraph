@@ -1711,10 +1711,23 @@ def dev_release_check_cmd(
 
 
 @cloud_app.command("requirements")
-def cloud_requirements_cmd() -> None:
+def cloud_requirements_cmd(
+    check: bool = typer.Option(
+        False, "--check", help="Only compare requirements.txt with uv.lock. Writes nothing; fails if they differ."),
+) -> None:
     """Rewrite requirements.txt from uv.lock. Run it after changing dependencies, before deploying."""
     from drill import cloud
 
+    if check:
+        drift = _cloud(cloud.requirements_drift)
+        if not drift:
+            console.print("requirements.txt matches uv.lock.")
+            return
+        console.print("requirements.txt does not match uv.lock (- is in the file, + is what uv.lock says):")
+        for line in drift:
+            console.print(f"  {line}", markup=False, highlight=False, soft_wrap=True)
+        console.print(f"Fix it with: {cloud.REQUIREMENTS_FIX}", markup=False)
+        raise typer.Exit(1)
     path = _cloud(cloud.requirements)
     console.print(f"Wrote {path.relative_to(PROJECT_ROOT)}")
 

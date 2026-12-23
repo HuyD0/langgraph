@@ -273,7 +273,10 @@ Keep the same folder in deployment. The app and the standalone deck share the pa
 An old interview practice file should disappear with the patch. Existing lesson IDs and
 saved progress stay in place. The optional classic link in a lesson response is now null.
 
-**Check the deployable files.** Install the server from `requirements.txt` or use
+**Check the deployable files.** Run `uv run drill cloud requirements --check` first. It compares
+`requirements.txt` with `uv.lock` line for line, changes nothing, and fails with the differing
+lines if a merge left the two out of step (`uv run drill cloud requirements` rewrites the file).
+Install the server from `requirements.txt` or use
 `uv sync --locked --no-dev --extra lakebase` in the runtime image. This keeps the MLflow
 tracking client and retrieval dependencies. Use the development group for local model
 training, the MLflow UI and notebooks. Scan the lockfiles as well as the installed image.
