@@ -22,7 +22,7 @@ const remote = deepFreeze({
     only_there: { step: 1, checked: 0, done: true, checks: { at: 1, solved: [true, true], tried: [[2]], help: [0, 2], marks: [] } },
     both: { step: 3, checked: 1, done: true, checks: { at: 0, solved: [true], tried: [], help: [], marks: [] } },
   },
-  solved: { p1: true }, days: ["2026-10-01"], gotchas: {}, mine: { updatedAt: 5, text: "account" },
+  solved: { p1: true }, days: ["2026-10-01"], gotchas: {}, mine: { updatedAt: 5, text: "account", feedback: [{ at: 1, name: "resolved" }] },
   board: { on: true, snooze: "2026-10-05", asked: { "2026-10-01": 3 }, trial: { "2026-10-01": { id: "x", marks: ["sign"] } } },
 });
 const local = { lessons: { both: { step: 1, checked: null, done: false } }, solved: {}, days: ["2026-10-02"], gotchas: {}, mine: {},
@@ -32,18 +32,20 @@ const st = p.lessons.only_there.checks;
 st.at = Math.min(st.at + 1, 2);                                 // Next question
 p.lessons.both.checks = { at: 0, solved: [], tried: [], help: [], marks: [] };  // Try the check again
 p.lessons.only_there.step = 2;
+p.mine.feedback.push({ at: 2, name: "resolved" });              // a new rating
 p.board.trial["2026-10-01"].marks.push("knot");                 // the next trial question
 console.log(JSON.stringify({
   at: st.at, retried: p.lessons.both.checks.solved.length, step: p.lessons.only_there.step,
-  done: p.lessons.both.done, days: p.days, mine: p.mine.text, remoteAt: remote.lessons.only_there.checks.at,
+  done: p.lessons.both.done, days: p.days, mine: p.mine.text, ratings: p.mine.feedback.length, remoteAt: remote.lessons.only_there.checks.at,
   board: p.board,
 }));
 """
 
 
 def merge_function() -> str:
-    """The progress merger and its helpers for board counts and practice examples."""
-    found = [re.search(rf"^function {name}\(.*?^}}\n", page_source(), re.S | re.M) for name in ("mergeProgress", "mergeBoard", "practiceIds")]
+    """The progress merger and its helpers for board counts, practice examples and your own use case."""
+    found = [re.search(rf"^function {name}\(.*?^}}\n", page_source(), re.S | re.M) for name in ("mergeProgress", "mergeMine", "mergeBoard", "practiceIds")]
+    found.append(re.search(r"^const sameJson = .*\n", page_source(), re.M))
     assert all(found), "page.html is missing a progress merge function"
     return "".join(m.group(0) for m in found)
 
@@ -60,7 +62,7 @@ def test_a_frozen_account_copy_is_cloned_so_lessons_stay_editable():
     assert out["retried"] == 0, "trying the check again was lost"
     assert out["step"] == 2
     assert out["done"] is True and out["days"] == ["2026-10-01", "2026-10-02"]
-    assert out["mine"] == "account"
+    assert out["mine"] == "account" and out["ratings"] == 2, "a rating can be added after the merge"
     assert out["remoteAt"] == 1, "the account's own copy is never changed in place"
     board = out["board"]
     assert board["on"] is True, "joined on another device: still joined here"
