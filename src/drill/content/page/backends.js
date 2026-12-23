@@ -62,6 +62,8 @@ const ownAddress = host => host === "localhost" || host === "127.0.0.1" || host 
 let auth = null;       // the sign-in helper, once api/health has asked for a token and the page carries one
 let signingIn = null;  // one sign-in at a time, shared by every request that was refused meanwhile
 let signInAt = 0;      // when the last sign-in was started, or 0 once a sign-in has worked since
+let authUser = null;   // the id api/health gave the person this page started as: their progress is on screen
+let sameCheck = null;  // one check of who signed in, shared like the sign-in itself
 const API_PATH = /^api\/[^\\?#]*$/, SIGN_IN_REST = 15000, SIGN_IN_KEY = "drill-signin";
 const lastSignIn = () => { try { return Math.max(signInAt, Number(sessionStorage.getItem(SIGN_IN_KEY)) || 0); } catch { return signInAt; } };
 const noteSignIn = at => { signInAt = at; try { if (at) sessionStorage.setItem(SIGN_IN_KEY, String(at)); else sessionStorage.removeItem(SIGN_IN_KEY); } catch {} };
@@ -74,6 +76,24 @@ const signInOnce = () => {
   noteSignIn(Date.now());
   return signingIn = Promise.resolve().then(() => auth.signIn()).catch(() => {}).then(() => true).finally(() => { signingIn = null; });
 };
+// After a sign-in part-way through a visit, ask the server who is signed in now, before anything is sent
+// again. The page holds the progress and the document names of the person it started as, so if a
+// different person has signed in (a shared computer, a token that ran out), sending the waiting request
+// with their token would write the first person's work into the second person's rows. Then the page
+// stays signed out until it is reloaded, and the refusal goes back to the caller. An answer that
+// cannot be read, or that names nobody, also sends nothing again.
+const samePerson = async () => {
+  try {
+    const token = await authToken();
+    const res = await fetch("api/health", { cache: "no-store", headers: token ? { Authorization: "Bearer " + token } : {} });
+    const health = res.ok ? await res.json() : null;
+    if (!health || !health.ok || health.owner == null) return false;
+    if (health.user === authUser) return true;
+    auth = null;  // someone else: no more tokens from this page
+    return false;
+  } catch { return false; }
+};
+const signInAsSame = () => sameCheck || (sameCheck = signInOnce().then(ran => ran ? samePerson() : false).finally(() => { sameCheck = null; }));
 async function apiFetch(path, init) {
   if (typeof path !== "string" || !API_PATH.test(path) || path.split("/").includes(".."))
     throw new TypeError("apiFetch takes a path under api/, beside the page");
@@ -84,7 +104,8 @@ async function apiFetch(path, init) {
   };
   const res = await send();
   if (res.status !== 401) return res;
-  if (!await signInOnce()) return res;  // a sign-in just failed to help: the caller says "not signed in"
+  if (!await signInAsSame()) return res;  // no sign-in, one that did not help, or another person: the caller says "not signed in"
+  if (!auth) return res;
   const again = await send();  // once more and no further: a second 401 goes back to the caller too
   if (again.status !== 401 && signInAt) noteSignIn(0);
   return again;
@@ -108,6 +129,7 @@ async function localBackend() {
         // Still nobody: this page stays signed out until it is reloaded. It saves progress under the id
         // this answer gave, so a sign-in later on would save a person's work under the wrong name.
         if (health && health.ok && health.owner == null) auth = null;
+        else if (health && health.ok) authUser = health.user;
       } else console.warn("This server asks for a sign-in token, but this page carries no sign-in helper.");
     }
   } catch { return null; }

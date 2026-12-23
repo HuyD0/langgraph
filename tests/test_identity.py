@@ -324,7 +324,9 @@ def test_the_pages_name_the_server_by_relative_paths_only():
     assert page_paths() == ["api/ask", "api/board", "api/collections", "api/docs", "api/health", "api/me"]
     assert "fetch('api/health'" in blueprint and "fetch('api/blueprint'" in blueprint
     code = re.sub(r"^\s*//.*$", "", (PAGE_PARTS / "backends.js").read_text(encoding="utf-8"), flags=re.M)
-    assert len(re.findall(r"(?<![A-Za-z])fetch\(", code)) == 2, "only apiFetch itself calls fetch: once plain, once with a token"
+    assert len(re.findall(r"(?<![A-Za-z])fetch\(", code)) == 3, \
+        "only the wrapper calls fetch: once plain, once with a token, and once to ask api/health who signed in"
+    assert code.count('fetch("api/health"') == 1, "the wrapper's own request names its path outright"
 
 
 def test_the_whole_app_works_under_a_prefix(store, bank, monkeypatch):
@@ -435,12 +437,51 @@ def test_a_refused_request_signs_in_once_and_is_sent_once_more_never_in_a_loop()
       const mark3 = sent.length, signIns3 = log.length;
       await Promise.allSettled([b.db.doc("a").get(), b.db.doc("b").get(), b.db.doc("c").get()]);
       return {{ retried, shared, second, failure, later: {{ sends: sent.length - mark3, signIns: log.length - signIns3 }} }};""")
+    # Between the sign-in and the second try, the page asks the server once who is signed in now.
     assert sorted(got["retried"]) == sorted([["api/docs/a", "Bearer first"], ["api/docs/b", "Bearer first"],
+                                             ["api/health", "Bearer second"],
                                              ["api/docs/a", "Bearer second"], ["api/docs/b", "Bearer second"]])
     assert got["shared"] == 1
-    assert got["second"] == {"sends": 2, "signIns": 1}, "each request is sent twice at most"
+    assert got["second"] == {"sends": 3, "signIns": 1}, "the request is sent twice at most, with one look at who signed in"
     assert got["failure"] == {"code": "signed_out", "server": True}, "a second refusal goes back to the page as 'not signed in'"
     assert got["later"] == {"sends": 3, "signIns": 0}, "a sign-in that did not help is not tried again straight away"
+
+
+def test_a_different_person_signing_in_part_way_through_gets_nothing_sent_again():
+    """The page holds the first person's progress and document names. If the sign-in after a refusal
+    comes back as someone else, sending the waiting save with their token would write the first
+    person's work into the second person's rows. So nothing is sent again, and the page stays signed
+    out until it is reloaded."""
+    got = run_backends(RECORD + f"""
+      let n = 0;
+      const who = {{ "Bearer first": ["sam@example.com", "u-sam"], "Bearer second": ["kim@example.com", "u-kim"] }};
+      globalThis.drillAuth = {{ token: async () => tokens[n], signIn: async () => {{ log.push("signIn"); n += 1; }} }};
+      let expired = false;
+      answer = async (path, init) => {{
+        sent.push([path, bearer(init), init && init.method || "GET"]);
+        if (path === "api/health") {{
+          const [owner, user] = who[bearer(init)] || [null, "local"];
+          return reply(200, {{ ...{HEALTH}, auth: {{ kind: "token" }}, owner, user }});
+        }}
+        if (!bearer(init) || (expired && bearer(init) === "Bearer first")) return reply(401, {{ detail: {{ code: "signed_out", text: "You're not signed in." }} }});
+        return reply(200, {{ ok: true }});
+      }};
+      const b = await localBackend();
+      const started = await b.user.id();
+      expired = true;  // Sam's token runs out; the sign-in that follows is Kim's
+      const mark = sent.length;
+      let failure = null;
+      try {{ await b.db.doc("data/users/u-sam/progress").set({{ solved: {{ a: 1 }} }}); }} catch (e) {{ failure = e.code; }}
+      const after = sent.slice(mark);
+      // From here on the page sends no token at all, so every personal request is refused until a reload.
+      const mark2 = sent.length;
+      await Promise.allSettled([b.db.doc("data/users/u-sam/progress").set({{}}), b.board.save({{}})]);
+      return {{ started, failure, after, later: sent.slice(mark2), signIns: log.length, auth: auth === null }};""")
+    assert got["started"] == "u-sam"
+    assert got["after"] == [["api/docs/data/users/u-sam/progress", "Bearer first", "PUT"], ["api/health", "Bearer second", "GET"]], \
+        "the save is never sent with the second person's token"
+    assert got["failure"] == "signed_out" and got["signIns"] == 1 and got["auth"]
+    assert all(token is None for _path, token, _method in got["later"]) and len(got["later"]) == 2
 
 
 STORAGE = """

@@ -401,6 +401,11 @@ once more. Two limits protect the token and the identity provider:
 - A page that starts with nobody signed in (the sign-in was closed, or did not help) stays signed out
   until it is reloaded. The page saves progress under the id the server gave when it started, so a
   sign-in later on would save that person's work under the wrong name.
+- After a sign-in part-way through a visit (a token ran out and a request was refused), the page asks
+  `api/health` who is signed in now, before it sends the refused request again. If it is the same
+  person, the request goes out with the new token. If it is someone else, as on a shared computer,
+  nothing is sent again and the page stays signed out until it is reloaded: it still holds the first
+  person's progress, which must not be saved into the second person's rows.
 
 The helper is three functions:
 

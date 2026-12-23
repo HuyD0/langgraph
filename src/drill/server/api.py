@@ -52,7 +52,7 @@ from drill.server.router import PAGE_TIERS, ModelRouter, NoModelAvailable, Promp
 from drill.server import activity, team
 from drill.server import retrieve
 from drill.server.retrieve import Retriever
-from drill.server.identity import SIGNED_OUT, behind_login, owner_for, signed_in, user_id  # noqa: F401 - who is asking lives there
+from drill.server.identity import behind_login, owner_for, signed_in, user_id  # who is asking lives there
 from drill.server.store import DocStore, open_store
 from drill.server.wrapper import whole_page  # the doctype and viewport wrapper; the deck's image uses it too
 
