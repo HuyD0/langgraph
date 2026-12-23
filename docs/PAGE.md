@@ -101,8 +101,14 @@ The AI engineering map has six phase tabs. Platform opens its own map.
   look different from its neighbours. Until it has one, its sticker shows the module's icon and
   `tests/test_content.py` fails to remind you.
 - **Order**: each sticker carries its place, like 2.11 (phase 2, lesson 11), and fine lines with a central diamond
-  connect the lessons in a row. A check marks each completed lesson. The first lesson not yet done
-  is tagged Next. Opening a lesson further on shows a gentle note naming the next one in order,
+  connect the lessons in a row. The first lesson not yet done is tagged Next.
+- **States**: a done lesson is filled with the colour of its path (violet for the AI path, teal for the
+  Platform track) and carries a tick on its lower right corner. The current lesson has a thicker blue
+  border, and the one tagged Next also has a ring and a glow that breathe. Lessons not started yet
+  have a paler fill and border so the current one stands out; their picture, name and whole outline
+  stay, and they open with one tap like any other. A planned lesson that cannot be opened yet has a
+  broken outline and is faded. The line after a done lesson is in the path's colour and glows; the
+  lines ahead are quiet. `sticker()` adds the tick and asks `stickerSvg()` for the ring and glow layer. The lesson tagged Next always gets the current look from `sticker()`, even when a later lesson is the one open. On a phone's rows `page/city.css` moves the tick onto the smaller sticker. The done screen's sticker is teal for a Platform lesson (`showDone` adds `track`). Opening a lesson further on shows a gentle note naming the next one in order,
   with "Go to the next one" and "Stay here"; it never blocks.
 - **Hover card**: hovering a sticker, or reaching it with the keyboard, shows its place, a one-line
   idea from its first Learn paragraph, the function you build, and where you are with it. On a
@@ -611,7 +617,7 @@ a tunnel) may be on another device, so it gets the third sentence and never the 
 "This app doesn't show it to other learners" is said only where people sign in: `signIn` is true
 only when `/api/health` says `app` is `true`. Signed in, each person reads and writes their own
 progress and nobody else's. With no sign-in every visitor is the same person to the server
-(`owner_for` in `src/drill/server/api.py`), so whoever opens the page reads the same progress,
+(`owner_for` in `src/drill/server/identity.py`), so whoever opens the page reads the same progress,
 and the note leaves that sentence out.
 
 A form drawn before the answer arrives shows the last sentence, and the note is put right when
@@ -654,6 +660,10 @@ With nothing typed it offers the six phases to jump to, the lessons you're in th
 and a few example searches. Enter opens the first lesson; Escape or Close goes back to where
 you were, including the phase, expanded modules and scroll position.
 
+When nothing matches, one card says so: the paper crane, "No results for" and the words typed, a
+line suggesting fewer words or a function name, and a **Clear the search** button that empties the
+box and brings back the phases and the lessons to pick up.
+
 ## The study list
 
 Select any text in a lesson, or a line of your code, to save it to the study list. It stays out
@@ -681,6 +691,11 @@ you remembered. Remembering stamps a seal (and a spark) and pushes the next revi
 (3, 10, 30, 90 days); forgetting puts it back on Learning. It ends with how many you sealed.
 
 The search button in the tray looks through the text, your notes, the explanations and the lesson names.
+
+With nothing saved, the tray shows the same card as an empty search: the paper crane, "Nothing is
+saved yet.", how to save something, and a **Go to today's lesson** button (**Back to Home** when
+every lesson is done). This shows only after the last saved item is removed with the tray open,
+because the Home row and the header chip are hidden while the list is empty.
 
 **Two copies.** On claude.ai the list lives in the artifact's database; served by `drill-server`
 it lives in `.drill/drill.db`. The two cannot reach each other, so they don't sync by themselves.

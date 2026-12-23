@@ -131,6 +131,7 @@ def test_the_sprite_keeps_one_symbol_per_line():
 # Ceilings in bytes, each set on 2026-12-22 from the measured size plus about a tenth, rounded up.
 # Measured that day: the CSS without its pictures 250,716; tokens.css 14,247; the main script without
 # the lessons 581,759; the thirteen picture sheets 1,709,258; the whole built page 8,621,962.
+# The same day the two paper crane pictures for the empty screens added 84,364 bytes of pictures, inside the ceiling.
 # To raise one on purpose: measure again (the failure message prints the size), set the ceiling to
 # that plus about a tenth, and say in the pull request what the new weight buys the learner.
 # Lessons are meant to grow, so the whole-page ceiling is the one that will need raising most often.

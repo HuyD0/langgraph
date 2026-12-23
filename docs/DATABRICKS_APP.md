@@ -60,6 +60,9 @@ To share the deck without starting the app, host it on its own:
   it, because this repository is public.
 - **`requirements.txt`** is generated from `uv.lock` (`uv run drill cloud requirements`), so the
   app installs the exact versions the tests ran. Its last line, `-e .`, installs this repo.
+  `uv run drill cloud requirements --check` compares the file with `uv.lock` line for line and
+  writes nothing: it prints the lines that differ and fails when there are any. The same
+  comparison is a test in `tests/test_cloud.py`, so `make check` and CI fail while the two disagree.
 - **`src/drill/content/blueprint.html`** is the Unity Gateway blueprint, a second page the server
   serves at `/blueprint.html` (the Platform track room on Home links to it). It ships with the app
   like the page does, so people without claude.ai can open it. What people do on it (opened, each

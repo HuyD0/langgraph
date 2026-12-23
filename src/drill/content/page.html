@@ -594,7 +594,7 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 /* the track's paper: a blueprint, fine squares inside bigger ones, for building infrastructure */
 .book.paper6::before { background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 48px 48px, linear-gradient(color-mix(in srgb, var(--line) 45%, transparent) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, color-mix(in srgb, var(--line) 45%, transparent) 1px, transparent 1px) 0 0 / 12px 12px; opacity: .3; }
 .book.track > .btn { justify-self: start; }
-.stk.soon { cursor: default; opacity: .55; }
+.stk.soon { cursor: default; opacity: .45; }
 .stk.soon .sh { fill: none; stroke: var(--muted); stroke-dasharray: 2 4; }
 .soonn { font-size: 12px; color: var(--muted); white-space: nowrap; }
 /* Home's phase tabs and the room under them: one piece. The strip is the path, in violet; the
@@ -778,19 +778,36 @@ p.checked .ic { width: 15px; height: 15px; }
 .stk { display: grid; justify-items: center; align-content: start; gap: 4px; background: none; border: 0; border-radius: 10px; padding: 4px 2px 6px; cursor: pointer; color: var(--fg); min-height: 44px; }
 .stk svg { width: 56px; height: 56px; overflow: visible; }
 .stk .lbl { font-size: 13px; line-height: 1.3; text-align: center; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; color: var(--muted); }
-/* The lesson seals keep their phase shapes. Only upcoming lessons have a broken outline. */
-.stk, .smini { --seal: var(--path-ink); --enamel: var(--path-bg); }
-.track .stk, .smini.track { --seal: var(--track-ink); --enamel: var(--track-soft); }
+/* The lesson seals keep their phase shapes. Only upcoming lessons have a broken outline.
+   --map is the colour of the path the map is showing: violet for the AI path, teal for the Platform track. */
+.stk, .smini { --map: var(--path); --seal: var(--path-ink); --enamel: var(--path-bg); }
+.track .stk, .smini.track { --map: var(--track); --seal: var(--track-ink); --enamel: var(--track-soft); }
 .stk .sh { stroke-width: 1.5; fill: var(--enamel); stroke: var(--seal); }
 .stk .rim { fill: none; stroke: var(--seal); stroke-width: .8; opacity: .52; }
 .stk .ico { fill: none; stroke: var(--fg); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.stk.done { --seal: var(--pass); --enamel: var(--pass-bg); }
-.stk.done .ico { stroke: var(--pass); }
+/* The map's states. Done: the path's colour as a soft fill, a thin border and a tick badge. Current: a thicker
+   border in the colour for what's next, and on the one Next lesson a ring and a glow that breathe. Not started:
+   a quieter fill and border so the current lesson stands out; its picture and its name stay at full strength,
+   and its outline stays whole, so it never looks locked. */
+.stk.done { --seal: var(--map); --enamel: color-mix(in srgb, var(--map) 22%, var(--surface)); }
+.stk.done .ico { stroke: var(--map); }
 .stk.done .lbl { color: var(--fg); }
 .stk.now { --seal: var(--accent); --enamel: var(--accent-soft); }
+.stk.now .sh { stroke-width: 2; }
 .stk.now .ico { stroke: var(--accent); }
 .stk.now .lbl { color: var(--accent); font-weight: 600; }
 .stk.ahead .ico { stroke: var(--seal); }
+.stk.ahead .sh { fill: color-mix(in srgb, var(--enamel) 45%, var(--surface)); stroke: color-mix(in srgb, var(--seal) 45%, transparent); }
+.stk.ahead .rim { opacity: .24; }
+/* The Next lesson's ring and glow are a layer under its sticker, drawn in the sticker's own shape. Only the
+   layer's opacity moves, so the browser never redraws a glow while it breathes. */
+.stk .halo { pointer-events: none; animation: map-breathe 2.4s ease-in-out infinite; }
+.stk .halo .ring { fill: none; stroke: color-mix(in srgb, var(--accent) 14%, transparent); stroke-width: 12; }
+.stk .halo .glow { fill: var(--accent); stroke: none; filter: drop-shadow(0 0 24px color-mix(in srgb, var(--accent) 38%, transparent)); }
+@keyframes map-breathe { 50% { opacity: .5; } }
+/* The tick sits on the sticker's lower right corner, clear of the picture in the middle. */
+.stk .tick { position: absolute; top: 46px; left: calc(50% + 16px); z-index: 2; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: var(--map); color: var(--surface); box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
+.stk .tick::before { content: "✓"; font: 700 11px/1 var(--body); }
 .stickers button.stk svg { transition: transform .18s ease-out; }
 @media (hover: hover) {
   .stickers button.stk:hover svg { transform: translateY(-3px); }
@@ -801,11 +818,12 @@ p.checked .ic { width: 15px; height: 15px; }
 .stk.done:nth-child(3n+2) svg { transform: rotate(2deg); }
 .stk { position: relative; -webkit-touch-callout: none; user-select: none; }
 .stk .no { position: absolute; top: -4px; left: 50%; transform: translateX(-50%); z-index: 2; font: 600 11px/1 var(--mono); padding: 2px 5px; border-radius: 999px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
-.stk.done .no { color: var(--pass); background: var(--pass-bg); }
-.stk.done .no::before { content: "✓ "; }
 .stk.next .no { background: var(--accent); color: var(--accent-ink); font-family: var(--body); letter-spacing: .02em; }
-.stk.link::after { content: ""; position: absolute; top: 32px; left: calc(50% + 30px); width: calc(100% - 54px); height: 1px; background: linear-gradient(90deg, transparent, var(--seal) 30%, var(--seal) 70%, transparent); opacity: .52; pointer-events: none; }
-.stk.link::before { content: ""; position: absolute; top: 30px; right: -6px; width: 5px; height: 5px; transform: rotate(45deg); background: var(--seal); box-shadow: 0 0 0 3px var(--surface); pointer-events: none; }
+/* The lines between lessons: quiet ahead, and in the path's colour with a soft glow after a lesson that is done. */
+.stk.link::after { content: ""; position: absolute; top: 31px; left: calc(50% + 30px); width: calc(100% - 54px); height: 2px; border-radius: 1px; background: color-mix(in srgb, var(--map) 28%, transparent); pointer-events: none; }
+.stk.link::before { content: ""; position: absolute; top: 30px; right: -6px; z-index: 1; width: 5px; height: 5px; transform: rotate(45deg); background: color-mix(in srgb, var(--map) 45%, var(--surface)); box-shadow: 0 0 0 3px var(--surface); pointer-events: none; }
+.stk.done.link::after { background: var(--map); box-shadow: 0 0 6px color-mix(in srgb, var(--map) 70%, transparent); }
+.stk.done.link::before { background: var(--map); }
 .stktip { position: fixed; z-index: 40; width: min(280px, calc(100vw - 16px)); background: var(--pop-bg); border: 1px solid var(--pop-line); box-shadow: var(--pop-shadow); backdrop-filter: var(--pop-blur); -webkit-backdrop-filter: var(--pop-blur); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; pointer-events: none; font-size: 14px; }
 .stktip b { font-weight: 600; line-height: 1.3; }
 .stktip p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
@@ -1107,6 +1125,23 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 ; }
 /*INCLUDE page/quick.css*/
 /*INCLUDE page/project.css*/
+/* ---------- empty screens: one centred glass card with the paper crane ---------- */
+/* Search with no results and a Study list with nothing saved both draw this card, through emptyState() in
+   page/empty.js. The surface is the card tokens, so Dusk gets its glass and Light its lift from one rule.
+   The rules live here, not in a part, because a part cannot include the two pictures. */
+.emptycard { display: grid; justify-items: center; gap: 10px; min-width: 0; padding: 36px 24px; text-align: center; border-radius: 14px;
+  background: var(--card-bg); border: 1px solid var(--card-line); box-shadow: var(--card-shadow);
+  backdrop-filter: var(--aside-blur); -webkit-backdrop-filter: var(--aside-blur); }
+/* The crane is decoration: a background, so only the look in use is fetched where pictures are served one by one. */
+.emptycard .empty-art { width: 120px; height: 120px; opacity: .9; background-position: center; background-size: contain; background-repeat: no-repeat; background-image:
+/*INCLUDE page/empty-crane-dusk.webp*/
+; }
+:root[data-theme="light"] .emptycard .empty-art { background-image:
+/*INCLUDE page/empty-crane-light.webp*/
+; }
+.emptycard .empty-h { margin: 0; max-width: 100%; font: 600 17px/1.3 var(--body); color: var(--fg); overflow-wrap: anywhere; text-wrap: balance; }
+.emptycard .empty-line { margin: 0; max-width: 44ch; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.emptycard .empty-go { min-height: 48px; max-width: 100%; margin-top: 8px; border-radius: 12px; }
 </style>
 <script>/* the look, applied before the page draws: Dusk unless Light was chosen on this device */
 {  // in a block, so the name stays in here: every script on the page shares one set of top-level names
@@ -1282,6 +1317,7 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 </aside>
 <div class="toast" id="toast" hidden role="status"></div>
 
+<!--SIGN_IN_SCRIPT-->
 <script>
 const D = /*DATA*/{};
 const BANK = D.bank, LEARN = D.learn, LESSONS = D.lessons;
@@ -1951,10 +1987,10 @@ function stickerState(id) {
 }
 // Lessons with their own picture have a sprite symbol "s-<id>"; the rest show their module's icon.
 const LESSON_PIC = new Set([...document.querySelectorAll('symbol[id^="s-"]')].map(x => x.id.slice(2)));
-function stickerSvg(id, st, r) {
+function stickerSvg(id, st, r, halo = false) {
   const k = shapeOf(id), own = LESSON_PIC.has(id), size = r * (own ? 1.15 : .95);
   const pic = own ? `<use class="ico" href="#s-${esc(id)}" x="${-size / 2}" y="${-size / 2}" width="${size}" height="${size}"/>` : shIcon(MOD_ICON[modOf[id].id] || "book", size);
-  return `<svg viewBox="${-r - 4} ${-r - 4} ${2 * r + 8} ${2 * r + 8}" aria-hidden="true"><g class="stg">${phShape(k, r)}${phShape(k, r - 3).replace('class="sh"', 'class="rim"')}${pic}</g></svg>`;
+  return `<svg viewBox="${-r - 4} ${-r - 4} ${2 * r + 8} ${2 * r + 8}" aria-hidden="true">${halo ? `<g class="halo">${phShape(k, r).replace('class="sh"', 'class="glow"')}${phShape(k, r).replace('class="sh"', 'class="ring"')}</g>` : ""}<g class="stg">${phShape(k, r)}${phShape(k, r - 3).replace('class="sh"', 'class="rim"')}${pic}</g></svg>`;
 }
 // A lesson's place on the path: phase number, then its position in the phase, like 2.11.
 const lessonNo = id => {
@@ -1963,9 +1999,10 @@ const lessonNo = id => {
 };
 const undoneBefore = id => { const o = orderFor(id); return o.slice(0, o.indexOf(id)).filter(x => !isDoneL(x)).length; };
 function sticker(id, preview = false) {
-  const st = preview ? "ahead" : stickerState(id), t = LESSONS[id].title, isNext = !preview && id === nextFor(id), no = lessonNo(id);
+  // The lesson tagged Next always has the current look, even when the learner has opened a later lesson.
+  const isNext = !preview && id === nextFor(id), st = preview ? "ahead" : isNext ? "now" : stickerState(id), t = LESSONS[id].title, no = lessonNo(id);
   const say = st === "done" ? "done" : started(id) ? "in progress" : isNext ? "next" : "not started";
-  return `<button class="stk ${st}${isNext ? " next" : ""}" data-open="${esc(id)}" data-tip="${esc(id)}" aria-label="Lesson ${no}, ${esc(t)}, ${say}"><span class="no">${isNext ? "Next" : no}</span>${stickerSvg(id, st, 24)}<span class="lbl">${esc(t)}</span></button>`;
+  return `<button class="stk ${st}${isNext ? " next" : ""}" data-open="${esc(id)}" data-tip="${esc(id)}" aria-label="Lesson ${no}, ${esc(t)}, ${say}"><span class="no">${isNext ? "Next" : no}</span>${stickerSvg(id, st, 24, isNext)}${st === "done" ? '<span class="tick" aria-hidden="true"></span>' : ""}<span class="lbl">${esc(t)}</span></button>`;
 }
 // Only join neighbors in the same row. Each link ends before the next sticker.
 function markTrails() {
@@ -2680,11 +2717,14 @@ function renderSearch() {
   }).join("");
   const noteHtml = notes.map(it => `<button class="shit snote" data-snote="${esc(it.id)}"><span class="mt"><b>${hiTerms(it.text.length > 140 ? it.text.slice(0, 138) + "…" : it.text, terms)}</b><span>${it.status === "got" ? "Got it" : "To learn"}${it.note ? " · " + hiTerms(it.note, terms) : ""}</span></span></button>`).join("");
   const total = words.length + scored.length + notes.length;
-  out.innerHTML = total ? `
+  if (!total) {  // the words the learner typed go in as text, never as markup
+    out.replaceChildren(emptyState({ title: `No results for “${q}”.`, line: "Try fewer words, or a function name like retrieve.", label: "Clear the search", go: "clear" }));
+    return;
+  }
+  out.innerHTML = `
     ${words.length ? `<section class="sgrp"><h3>Words · ${words.length}</h3>${wordHtml}</section>` : ""}
     ${scored.length ? `<section class="sgrp"><h3>Lessons · ${scored.length}</h3><div class="slist">${scored.slice(0, 20).map(x => lessonHit(x.id, terms)).join("")}</div>${scored.length > 20 ? `<p class="meta">Showing 20. Add a word to narrow it down.</p>` : ""}</section>` : ""}
-    ${notes.length ? `<section class="sgrp"><h3>Your study list · ${notes.length}</h3><div class="slist">${noteHtml}</div></section>` : ""}`
-    : `<p class="empty">Nothing matches “${esc(q)}”. Try fewer words, or a function name like <code>retrieve</code>.</p>`;
+    ${notes.length ? `<section class="sgrp"><h3>Your study list · ${notes.length}</h3><div class="slist">${noteHtml}</div></section>` : ""}`;
 }
 function openSearch() {
   if ($("search").hidden) {
@@ -2947,6 +2987,7 @@ function showDone(id, after, fresh) {
     uiNode("p", "", `${modOf[id].title}, in the ${ph.name}${trackOf[id] ? "" : " phase"}. Every sticker in ${ph.name} has this shape.`),
     uiNode("p", "", doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson.")),
     fromHtml(res ? resultHtml(res) : ""));
+  if (trackOf[id]) screen.querySelector(".newstk").classList.add("track");  // a Platform lesson's sticker is teal here too
   if (after) {
     screen.append(uiNode("section", "next", uiNode("span", "eyebrow", "Next time · about 20 min"),
       uiNode("h2", "", LESSONS[after].title), uiNode("span", "meta", `${phaseOf[modOf[after].id].name}, ${modOf[after].title}.`)));
@@ -3521,6 +3562,8 @@ function insertSnippet(t) {
   ed.dispatchEvent(new Event("input"));
 }
 
+/*INCLUDE page/empty.js*/
+
 /*INCLUDE page/notebook.js*/
 
 /*INCLUDE page/study-list.js*/
@@ -3764,6 +3807,7 @@ document.addEventListener("click", async e => {
   const bill = t.closest("[data-mine-bill]"); if (bill) { mine().costs = mine().costs || {}; mine().costs.billing = bill.dataset.mineBill; saveMine(); renderMine(); return; }
   if (t.closest("#searchBtn")) { openSearch(); return; }
   if (t.closest("#searchClose")) { closeSearch(); return; }
+  const eg = t.closest("[data-empty-go]"); if (eg) { emptyGo(eg.dataset.emptyGo); return; }
   const tr = t.closest("[data-try]"); if (tr) { $("searchIn").value = tr.dataset.try; renderSearch(); $("searchIn").focus(); return; }
   const wd = t.closest("[data-word]"); if (wd) { wordOpen = wordOpen === wd.dataset.word ? null : wd.dataset.word; renderSearch(); return; }
   if (t.closest("[data-study-open]")) { openPocket(); return; }
@@ -3941,7 +3985,7 @@ show("home"); renderHome();
   // Served by drill-server, the app may stop itself after a quiet spell, and reading or coding in
   // the browser makes no request. While a lesson is open and the tab is showing, a tiny request
   // every 10 minutes says someone is still here.
-  if (backend.local) setInterval(() => { if (cur && !document.hidden) fetch("/api/me", { cache: "no-store" }).catch(() => {}); }, 600000);
+  if (backend.local) setInterval(() => { if (cur && !document.hidden) apiFetch("api/me", { cache: "no-store" }).catch(() => {}); }, 600000);
   const { s, db, user } = backend;
   sample = s; sampleOff = !sample; document.body.classList.toggle("no-ai", !sample); updateHintBtn(); renderStudy();
   aiOff = !!(backend.local && !s); aiOffApp = !!backend.app; feedbackTo = backend.feedback || null; servedTo = backend.served || null;

@@ -135,7 +135,7 @@ async function inspect(name, cities, before, after) {
     if (atlas.height && (!document.querySelector(".titlecard .eyebrow")?.textContent.includes(city) ||
         !visible(`.emblem[data-place="${index}"]`) || !visible(`[data-city="${index}"] .scenery`))) errors.push("City or emblem");
     if (wide && index !== "t" && [...document.querySelectorAll(".city-label")].map(e => e.innerText).join() !== cities.join()) errors.push("Route");
-    if ([...document.querySelectorAll("button.stk .sh")].some(s => getComputedStyle(s).strokeDasharray !== "none")) errors.push("Available lessons look unavailable");
+    if ([...document.querySelectorAll("button.stk .sh")].some(s => getComputedStyle(s).strokeDasharray !== "none" || getComputedStyle(s.closest("button")).opacity !== "1")) errors.push("Available lessons look unavailable");
     for (const b of document.querySelectorAll(".map-switch button,.rail button,button.stk,.fcard,.path-edit,.pick-head button,.drawing,#mapJump,.tour-open,.outline button,.map-stories a")) {
       const r = b.getBoundingClientRect();
       if (r.height && Math.min(r.width, r.height) < 44) errors.push("Small target: " + (b.getAttribute("aria-label") || b.textContent));
