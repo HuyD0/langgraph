@@ -36,6 +36,21 @@ a connection for the build tools and dependencies.
   the app removes local data. A swipe from the left goes back through page history.
   External reading links open in the default browser and need a connection.
 
+## Greet yourself (optional)
+
+The hero can greet one person on this phone by name, with hearts and a gift
+([Honoured guests](../docs/CONTENT_PACKS.md#honoured-guests)). Make `ios/Guest.json`:
+
+```json
+{ "name": "Avery", "style": "hearts", "gift": "cheesecake" }
+```
+
+The keys and limits are those of a pack's guest, without `who`: the app has no sign-in, so whoever
+opens this copy is greeted. Git ignores the file. `ios/install.sh` and `ios/sim.sh` use it. A TestFlight
+build leaves it out, because every tester gets the same app; `DRILL_IOS_GUEST=1 ios/testflight.sh --upload`
+puts it in on purpose. `DRILL_IOS_GUEST=0` leaves it out of any build. The switch **Hearts and fond
+lines** in the coach's drawer turns it off on the phone.
+
 ## Optional AI coach
 
 The iPhone coach uses [Claude for Foundation Models](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/apple-foundation-models)

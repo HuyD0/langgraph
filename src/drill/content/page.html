@@ -4154,6 +4154,7 @@ document.body.classList.add("no-ai");
 // Explicit navigation wins during sync.
 // A learner with nothing saved on this device may still have progress in an account: Home holds its shape
 // for it (renderWaiting) until progressKnown(), which the timer below calls at the latest.
+guestArrive(guestInBundle());  // the iPhone app: this phone's own guest, before the first drawing (page/guest.js)
 show("home"); renderHome();
 setTimeout(progressKnown, PROGRESS_WAIT);
 const booted = (async () => {

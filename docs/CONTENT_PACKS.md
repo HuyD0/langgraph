@@ -208,7 +208,8 @@ reports or the managers' view; `tests/test_guests.py` holds each of these. The g
 of their own, **Hearts and fond lines**, in the coach's drawer: off gives the plain app, and the
 choice is kept on their device only.
 
-With no sign-in (your own computer, the claude.ai page) there is no guest. To look at a greeting
+With no sign-in (your own computer, the claude.ai page) there is no guest. The iPhone app can name one of
+its own when you build it ([ios/README.md](../ios/README.md), "Greet yourself"). To look at a greeting
 on your own computer, set `DRILL_GUEST_PREVIEW` to an address in the pack ([SERVER.md](SERVER.md),
 "Knobs").
 

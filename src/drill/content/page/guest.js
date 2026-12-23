@@ -5,6 +5,8 @@
 // What the guest gets: hearts, a warm rim and a beating orb on the welcome, the hero's fond greeting, with a
 // gift a plate that takes a press, a few hearts from the tick of a right answer in Check, and hearts on the
 // done screen. page/guest.css draws and loops all of it.
+// The iPhone app has no server: a build for one's own phone can carry that phone's guest in the page itself
+// (guestInBundle, ios/prepare.py). It is checked by the same rules.
 // Three promises this file keeps:
 // - Nothing about a guest leaves this device. No request, event, trace, saved progress or leaderboard row
 //   is made or changed here; the guest's own switch is kept on this device only (GUEST_KEY).
@@ -81,6 +83,10 @@ function guestArrive(raw) {
   guest = guestClean(raw);
   guestSettle(false);
   return !!guest;
+}
+// The guest written into this copy of the page (<html data-bundled-guest>, the iPhone app only), or null.
+function guestInBundle() {
+  try { return JSON.parse(document.documentElement.getAttribute("data-bundled-guest") || "null"); } catch { return null; }
 }
 // The switch shows what is true; with redraw, the screen on show is drawn again with or without the hearts.
 function guestSettle(redraw) {

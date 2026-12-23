@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import html
 import json
+import os
 import re
 import shutil
 from pathlib import Path
 
-from drill.content import build
+from drill.content import build, packs
 from drill.server.wrapper import whole_page
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,14 +35,31 @@ def coach_config(client: str, lessons: dict) -> dict:
     }}
 
 
-def package(out: Path, skulpt: Path, *, client: str = "") -> None:
+def own_guest(text: str) -> dict:
+    """The person this copy of the app greets (ios/Guest.json), checked like a pack's guest but with no address:
+    on a phone there is no sign-in. A problem names the place and never repeats what was typed."""
+    try:
+        entry = json.loads(text)
+    except ValueError:
+        raise ValueError("Guest.json is not valid JSON.") from None
+    if not isinstance(entry, dict) or "who" in entry:
+        raise ValueError("Guest.json holds one guest: name, style and optionally gift, lines and tap. Leave out who.")
+    problems: list[str] = []
+    found = packs.check_guests([{**entry, "who": "phone@example.com"}], "Guest.json", problems)
+    if problems:
+        raise ValueError("; ".join(problems))
+    return {key: value for key, value in found[0].items() if key != "who"}
+
+
+def package(out: Path, skulpt: Path, *, client: str = "", guest: dict | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     data = build.build_data()
     config = out.parent / "Coach.json"
     config.unlink(missing_ok=True)
     if client:
         config.write_text(json.dumps(coach_config(client, data["lessons"]), ensure_ascii=False), encoding="utf-8")
-    home = whole_page(build.build_page(data)).replace('<html lang="en">', '<html lang="en" data-bundled-deck>', 1)
+    own = f' data-bundled-guest="{html.escape(json.dumps(guest, ensure_ascii=False))}"' if guest else ""
+    home = whole_page(build.build_page(data)).replace('<html lang="en">', f'<html lang="en" data-bundled-deck{own}>', 1)
     deck = (build.HERE / "deck.html").read_text(encoding="utf-8")
     pages = {"index.html": home,
              "deck.html": whole_page(deck.replace('"./#track-platform"', '"index.html#track-platform"')),
@@ -54,8 +73,9 @@ def package(out: Path, skulpt: Path, *, client: str = "") -> None:
 
 
 if __name__ == "__main__":
-    import os
-
     path = ROOT / "ios/CoachClient.txt"
     enabled = path.is_file() and os.getenv("DRILL_IOS_OFFLINE") != "1"
-    package(ROOT / "dist/ios/Course", SKULPT, client=path.read_text(encoding="utf-8").strip() if enabled else "")
+    named = ROOT / "ios/Guest.json"
+    guest = own_guest(named.read_text(encoding="utf-8")) if named.is_file() and os.getenv("DRILL_IOS_GUEST") != "0" else None
+    package(ROOT / "dist/ios/Course", SKULPT, client=path.read_text(encoding="utf-8").strip() if enabled else "", guest=guest)
+    print("This copy greets the guest in ios/Guest.json." if guest else "This copy greets nobody by name.")
