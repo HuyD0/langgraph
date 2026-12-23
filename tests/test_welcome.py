@@ -33,7 +33,7 @@ const document = { createElement: el, createElementNS: (_, tag) => el(tag) };
 const all = (node, out = []) => { if (node && typeof node === "object") { out.push(node); (node.children || []).forEach(c => all(c, out)); } return out; };
 const text = node => typeof node === "string" ? node : (node.children || []).map(text).join("");
 const performance = { now: () => 1234 };
-const PATH_NAMES = { ai: "AI engineering", platform: "Platform", both: "Both" };
+const PATH_NAMES = { ai: "AI engineering", platform: "AI/ML platform", both: "Mix both" };
 const ic = name => `<svg data-ic="${name}"></svg>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 """
@@ -70,6 +70,7 @@ def test_the_welcome_says_the_right_thing_in_each_moment():
       return {{ returning: welcomeWords({{ ...base, go: true, step: 3, stepName: "Explain" }}),
         first: welcomeWords({{ ...base, fresh: true, focus: undefined }}),
         both: welcomeWords({{ ...base, fresh: true, focus: "both" }}),
+        mixing: welcomeWords({{ ...base, plat: true, focus: "both" }}),
         done: welcomeWords({{ ...base, dawn: true, lesson: "Write the use case down", module: "Use case and fit · Lesson 2 of 7" }}),
         newDay: welcomeWords(base),
         platform: welcomeWords({{ ...base, plat: true, go: true, step: 1, stepName: "Check", focus: "platform" }}),
@@ -77,19 +78,19 @@ def test_the_welcome_says_the_right_thing_in_each_moment():
         onePath: welcomeWords({{ ...base, canChange: false }}) }};
     """, "welcomeWords")
     r = got["returning"]
-    assert (r["eyebrow"], r["greeting"], r["label"], r["change"]) == ("AI · Step 4 of 4", "Welcome back.", "Continue at Explain", "Change path")
+    assert (r["eyebrow"], r["greeting"], r["label"], r["change"]) == ("AI · Step 4 of 4", "Welcome back.", "Continue at Explain", "Change what’s next")
     assert r["lesson"] == "Is this a good AI use case?" and r["meta"] == "Use case and fit · Lesson 1 of 7" and "warm" not in r
     f = got["first"]
-    assert (f["eyebrow"], f["greeting"], f["label"], f["change"]) == ("Path: AI", "Welcome to Daily Drill.", "Start lesson 1", "Change")
+    assert (f["eyebrow"], f["greeting"], f["label"], f["change"]) == ("Learning: AI", "Welcome to Daily Drill.", "Start lesson 1", "Change what’s next")
     assert f["warm"] == "You learn by doing. One short lesson a day takes about 20 minutes."
-    assert f["changeSay"] == "Change daily path. Current path: AI engineering", "a first visit is on the AI path until another is picked"
-    assert got["both"]["eyebrow"] == "Path: Both" and got["both"]["warm"].endswith("You will take turns between AI and the platform.")
+    assert f["changeSay"] == "Change what’s next. Now: AI engineering", "a first visit is on AI until another choice is made"
+    assert got["both"]["eyebrow"] == "Mix both · AI" and got["mixing"]["eyebrow"] == "Mix both · AI/ML platform" and got["both"]["warm"].endswith("You will do a few AI lessons, then a few platform lessons.")
     d = got["done"]
     assert (d["eyebrow"], d["greeting"], d["label"]) == ("AI · All 4 steps done", "Done for today.", "Keep going")
     assert d["lesson"] == "Next: Write the use case down" and d["warm"] == "You finished today’s lesson. You can stop here, or start the next one now."
     n = got["newDay"]
     assert (n["eyebrow"], n["greeting"], n["label"]) == ("AI · About 20 minutes", "Tuesday’s lesson.", "Start today’s lesson")
-    assert got["platform"]["eyebrow"] == "Platform · Step 2 of 4" and got["platform"]["label"] == "Continue at Check"
+    assert got["platform"]["eyebrow"] == "AI/ML platform · Step 2 of 4" and got["platform"]["label"] == "Continue at Check"
     assert got["complete"]["greeting"] == "Path complete." and "label" not in got["complete"], "with no lesson left there is no button to press"
     assert got["onePath"]["change"] == "", "a course with one path offers no path to change to"
     for state in got.values():  # plain words in full sentences: every warm line ends a sentence
@@ -174,14 +175,57 @@ def test_a_first_visit_starts_on_the_ai_path_and_can_change_it():
       for (const focus of [undefined, "platform", "__proto__"]) { progress.focus = focus; changePath({ focus() {} }); shown.push(picker.html); }
       return shown;
     """, "pathChoices", "changePath", before="""
+      const LESSONS = { a: { title: "An <AI> lesson" }, p: { title: "A platform lesson" } }, started = id => id === "p";
+      const todayLesson = f => ({ ai: "a", platform: "p", both: null })[f];
       const progress = {}, quiet = {}, picker = { html: "", set innerHTML(v) { this.html = v; }, querySelector: sel => sel === ".quiet" ? quiet : { focus() {} }, showModal() {}, open: true };
       const $ = () => picker;
     """)
     new, chosen, odd = got
-    assert "Choose your daily path" in new and "You can switch anytime and keep your progress." in new, "the first visit's own picker, behind Change"
+    for shown in got:
+        assert "What should Home show next?" in shown
+        assert "This only changes your next lesson. Every lesson stays open, and your progress is kept." in shown, "the picker says what a choice does"
+        for name in ("AI engineering", "AI/ML platform", "Mix both"):
+            assert f"<b>{name}</b>" in shown
+        # each card names the lesson it leads to: a new one, one already started, and none left
+        assert "Next: An &lt;AI&gt; lesson" in shown and "Continue: A platform lesson" in shown and "Every lesson is done." in shown
     assert new.count("data-focus-pick=") == 3 and re.search(r'data-focus-pick="ai" data-arrival="0" aria-current="true"', new)
-    assert "Change daily path" in chosen and re.search(r'data-focus-pick="platform" data-arrival="t" aria-current="true"', chosen)
-    assert "Choose your daily path" in odd, "a saved path that is not one of the three counts as none"
+    assert re.search(r'data-focus-pick="platform" data-arrival="t" aria-current="true"', chosen)
+    assert re.search(r'data-focus-pick="ai" data-arrival="0" aria-current="true"', odd), "a saved choice that is not one of the three counts as none"
+
+
+def test_mix_both_stays_on_one_subject_for_a_few_lessons():
+    """Up to five lessons on one path, then up to five on the other, turning sooner when a topic is finished."""
+    got = run("""
+      const walk = n => { const out = []; for (let k = 0; k < n; k++) { const id = todayLesson("both"); if (!id) break; out.push(id); finish(id); } return out.join(" "); };
+      const fresh = walk(22);
+      reset(); ["a1", "a2"].forEach(finish); progress.lessons.a1.first.again = true; progress.lastKind = "platform";   // an old Platform lesson done again
+      const redone = todayLesson("both");
+      reset(); ["a1", "a2", "a3", "a4", "a5", "a6"].forEach(finish);
+      const chosenLate = [todayLesson("both"), todayLesson("ai"), todayLesson("platform")];
+      reset(); finish("a1"); progress.lessons.p1 = { opened: true }; progress.current = "p1";
+      const open = todayLesson("both");
+      reset(); progress.lessons = { a1: { done: true }, a2: { done: true } }; progress.lastKind = "ai";   // finished before the times were saved
+      const untimed = todayLesson("both");
+      reset(); progress.lessons = { a1: { done: true, first: { date: "2026-12-20" } }, p1: { done: true, first: { date: "2026-12-21" } } };
+      const dated = todayLesson("both");
+      return { fresh, redone, chosenLate, open, untimed, dated };
+    """, "MIX_RUN", "mixNext", "todayLesson", before="""
+      const MOD = { A: { id: "A", lessons: ["a1","a2","a3","a4","a5","a6","a7"] }, B: { id: "B", lessons: ["b1","b2"] }, P: { id: "P", lessons: ["p1","p2","p3"] }, Q: { id: "Q", lessons: ["q1","q2","q3","q4","q5","q6"] } };
+      const modOf = {}; Object.values(MOD).forEach(m => m.lessons.forEach(id => { modOf[id] = m; }));
+      const AI = [...MOD.A.lessons, ...MOD.B.lessons], PL = [...MOD.P.lessons, ...MOD.Q.lessons], ALL_LESSONS = [...AI, ...PL];
+      const trackOf = Object.fromEntries(PL.map(id => [id, {}])), TRACKS = [{}], progress = {};
+      let clock; const reset = () => { clock = 0; Object.assign(progress, { lessons: {}, current: null, focus: "both", lastKind: null }); }; reset();
+      const lp = id => progress.lessons[id] || {}, isDoneL = id => !!lp(id).done, started = id => !!lp(id).opened, knownLesson = id => id;
+      const nextLesson = () => AI.find(id => !isDoneL(id)) || null, trackNext = () => PL.find(id => !isDoneL(id)) || null;
+      const finish = id => { progress.lessons[id] = { done: true, first: { date: "2026-12-22", at: ++clock } }; progress.lastKind = trackOf[id] ? "platform" : "ai"; };
+    """)
+    # five of topic A; topic P (three) ends early; the rest of A; five of Q; topic B; the last of Q
+    assert got["fresh"] == "a1 a2 a3 a4 a5 p1 p2 p3 a6 a7 q1 q2 q3 q4 q5 b1 b2 q6"
+    assert got["redone"] == "a3", "doing an old lesson again does not change the turn"
+    assert got["chosenLate"] == ["p1", "a7", "p1"], "someone who has done plenty of AI starts on the platform; each choice can be asked about"
+    assert got["open"] == "p1", "a lesson already started is finished first"
+    assert got["untimed"] == "p1", "progress from before the times were saved keeps its old turn"
+    assert got["dated"] == "p2", "a finish with only a date still counts"
 
 
 def test_every_way_off_home_is_still_there():
@@ -322,7 +366,7 @@ def test_narrow_windows_keep_the_words_whole():
 
 def test_choose_a_daily_path_in_quick_practice_opens_the_path_picker():
     quick = (PAGE_PARTS / "quick.js").read_text(encoding="utf-8")
-    assert '${progress.focus || progress.current ? "Back to lessons" : "Choose a daily path"}' in quick
+    assert '${progress.focus || progress.current ? "Back to lessons" : "Choose what’s next"}' in quick
     click = quick[quick.index("function quickClick("):]
     opens = 'const change = quick === "path" && !(progress.focus || progress.current) && $("home").querySelector("[data-change-path]");\n    if (change) changePath(change);'
-    assert opens in click and click.index("goHome(") < click.index(opens), "the button that says Choose a daily path goes Home and opens the picker there"
+    assert opens in click and click.index("goHome(") < click.index(opens), "the button that says Choose what’s next goes Home and opens the picker there"

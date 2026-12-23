@@ -88,7 +88,7 @@ related lessons. Keep only one question visible. The city illustration and stati
 |---|---|
 | ![Done for today on a desktop](home-done-desktop-dusk.webp) | ![Done for today on a phone](home-done-phone-dusk.webp) |
 
-| A first visit after choosing Both | Returning at Check on a phone |
+| A first visit after choosing Mix both | Returning at Check on a phone |
 |---|---|
 | ![First lesson preview](first-lesson-phone-dusk.webp) | ![Returning in Dusk](resume-phone-dusk.webp) |
 
@@ -98,7 +98,8 @@ related lessons. Keep only one question visible. The city illustration and stati
 
 **What the learner sees.** The welcome: a rainy city at night with the hero on the right, and on
 its dark side the path, a greeting, today's lesson and one button. A first visit says "Welcome to
-Daily Drill." and **Start lesson 1** on the AI path; **Change** opens the three paths. On later
+Daily Drill." and **Start lesson 1** on the AI path; **Change what’s next** opens the three choices,
+each naming the lesson it leads to. On later
 visits the greeting is "Welcome back." and the button names the saved step. When a lesson was
 finished today the scene turns to first light, says "Done for today." and offers the next lesson with
 **Keep going**. Under the welcome, today's four steps light up as they are done, three picture
@@ -111,10 +112,10 @@ On desktop the lesson map sits under the welcome. During a saved lesson the map 
 **Browse lessons** opens it. Switching maps leaves the daily choice alone. Where available,
 the Platform deck stays in the desktop header or on a card under the cities on mobile.
 
-**Where the old parts of Home went.** The path name above the lesson title is **Change path** in
+**Where the old parts of Home went.** The path name above the lesson title is **Change what’s next** in
 the welcome. The lesson card's title, time and button are the welcome's words and button; its four
 bars are today's steps under the scene. The three pills are the three picture cards. The
-first-visit path picker is behind **Change**. Reviews due, **Browse lessons**, the film poster, the
+first-visit picker is behind the same link. Reviews due, **Browse lessons**, the film poster, the
 Platform deck card, the Study list row and the leaderboard card follow under the city strip, in
 that order. The top bar (week dots, Map, Platform deck, Search, Notebook) is unchanged.
 
@@ -621,7 +622,7 @@ finished, sparks, the day streak) and the key to the marks, then one row per fin
 newest first: its sticker, the lesson number and title, when it was finished ("Today",
 "Yesterday", or the date), "7 of 8 on your own", and the marks themselves; the share button on a
 row copies that result's picture. Settings has two choices, each a segmented control: the Look
-(Dusk or Light) and What to practise (AI, Platform or Both). Lessons finished before results
+(Dusk or Light) and What Home shows next (AI, AI/ML platform or Mix both). Lessons finished before results
 began are not listed, and the empty tab says so.
 
 **What draws it.** The drawer is `<aside class="drawer" id="drawer">` in `page.html`, opened by

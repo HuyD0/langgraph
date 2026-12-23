@@ -17,10 +17,10 @@ def run(body: str):
         pytest.skip("node is not installed")
     page = page_source()
     code = []
-    for name in ("PLACES", "lp", "started", "isDoneL", "trackNext", "orderFor", "knownLesson", "stepNames", "STEP_ICON", "checkQs", "checkDone", "savedCount"):
+    for name in ("MIX_RUN", "PLACES", "lp", "started", "isDoneL", "trackNext", "orderFor", "knownLesson", "stepNames", "STEP_ICON", "checkQs", "checkDone", "savedCount"):
         i = page.index(f"const {name} = ")
         code.append(page[i:page.index("\n", i)])
-    for name in ("nextLesson", "todayLesson", "lessonSteps", "stepDone", "goNext", "lessonCoach",
+    for name in ("nextLesson", "mixNext", "todayLesson", "lessonSteps", "stepDone", "goNext", "lessonCoach",
                  "learnParagraph", "showCheckSkip", "showPracticeSkip", "visibleMap", "cityPanel", "cityFire", "cityOffset", "swipedPhase",
                  "landmarkMesh", "tourProject",
                  "checkOrder", "checkClue", "checkState", "checkHelp", "checkSolve", "timerComparison", "openSearch", "closeSearch"):
@@ -32,8 +32,8 @@ def run(body: str):
     const progress = {lessons:{}, solved:{}, focus:"both", current:null};
     const STEPS = ["Learn","Check","Build","Explain"], byId = {a:{practice:{}}}, packOf = () => false;
     const LESSONS = {a:{check:["Question",["one","two","three"],1,"why"]}};
-    let cur = {kind:"lesson", id:"a", step:3}, offered, searchFrom, searchY, wordOpen;
-    const noop = () => {}, saveProgress = noop, markDay = noop, finishMarks = noop, fxScreen = noop,
+    let clock = 0, cur = {kind:"lesson", id:"a", step:3}, offered, searchFrom, searchY, wordOpen;
+    const noop = () => {}, saveProgress = noop, markDay = noop, finishMarks = id => { lp(id).first ||= { date: "2026-12-22", at: ++clock }; }, fxScreen = noop,
       setStep = noop, firstMarks = noop, askGaveUp = noop, revealFeedback = noop, doneBloom = noop,
       showDone = (_, after) => offered = after, building = () => false, canFinish = () => true,
       phaseOf = {m:{modules:["m"]}}, MOD = {m:{lessons:ALL_LESSONS}}, modOf = {a:{id:"m"},t:{id:"m"}},
@@ -65,13 +65,13 @@ def test_learn_resumes_on_either_path_but_a_changed_preference_takes_precedence(
     """) == [False, False, "u", "a", "u", "t"]
 
 
-def test_finish_and_home_offer_the_same_next_lesson_when_taking_turns():
+def test_finish_and_home_offer_the_same_next_lesson_when_mixing_both():
     assert run("""
       progress.current = "a"; lp("a").opened = true; goNext();
       const first = [offered, progress.current, todayLesson()];
       cur.id = "t"; lp("t").opened = true; goNext();
       return [first, offered, progress.current, todayLesson()];
-    """) == [["t", "t", "t"], "b", "b", "b"]
+    """) == [["b", "b", "b"], "u", "u", "u"], "one lesson in, Mix both stays on the same subject, on the finish screen and on Home"
 
 
 def test_redoing_an_early_lesson_never_offers_a_finished_one_next():

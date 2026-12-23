@@ -112,10 +112,10 @@ final class LessonJourney: XCTestCase {
     }
 
     func testLessonAndResume() {
-        tap("Change daily path")
-        XCTAssertTrue(button("Alternate lessons").waitForExistence(timeout: 15))
+        tap("Change what’s next")
+        XCTAssertTrue(button("Up to five AI lessons").waitForExistence(timeout: 15))
         capture("Welcome")
-        tap("Alternate lessons")
+        tap("Up to five AI lessons")
         tap("Start lesson 1")
         tap("Next: Check")
         XCTAssertTrue(button("Give me a clue").waitForExistence(timeout: 5))
@@ -156,18 +156,18 @@ final class LessonJourney: XCTestCase {
     }
 
     func testChangeDailyPathAndResume() {
-        tap("Change daily path")
+        tap("Change what’s next")
         tap("Decide when AI helps")
         tap("Start lesson 1")
         tap("Next: Check")
         tap("Back to the path")
-        tap("Change daily path")
-        tap("Close without changing path")
+        tap("Change what’s next")
+        tap("Close without changing")
         XCTAssertTrue(button("Continue at Check").waitForExistence(timeout: 5))
-        tap("Change daily path")
+        tap("Change what’s next")
         tap("Set up Databricks")
         XCTAssertTrue(button("Start today’s lesson").waitForExistence(timeout: 5))
-        tap("Change daily path")
+        tap("Change what’s next")
         tap("Decide when AI helps")
         tap("Continue at Check")
         XCTAssertTrue(button("Give me a clue").waitForExistence(timeout: 5))
@@ -236,14 +236,14 @@ final class LessonJourney: XCTestCase {
         XCTAssertTrue(app.webViews.switches["10 min"].firstMatch.waitForExistence(timeout: 10))
         tap("Back to map")
         tap("View lessons")
-        XCTAssertTrue(app.webViews.switches["Platform"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.webViews.switches["AI/ML platform"].firstMatch.waitForExistence(timeout: 5))
         tap("Back to Home")
-        XCTAssertTrue(button("Change daily path. Current path: AI engineering").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("Change what’s next. Now: AI engineering").waitForExistence(timeout: 5))
         XCTAssertTrue(button("Start lesson 1").exists)
     }
 
     func testBundledDeckAndReturn() {
-        tap("Change daily path")
+        tap("Change what’s next")
         tap("Set up Databricks")
         let deck = app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Platform deck")).firstMatch
         XCTAssertTrue(deck.waitForExistence(timeout: 10))
@@ -323,8 +323,8 @@ final class LessonJourney: XCTestCase {
 
     #if LESSON_COACH && targetEnvironment(simulator)
     func testCoachRequiresExplicitSendAndFallsBack() {
-        tap("Change daily path")
-        tap("Alternate lessons")
+        tap("Change what’s next")
+        tap("Up to five AI lessons")
         tap("Start lesson 1")
         tap("AI coach")
         let send = app.buttons["Send to Haiku"].firstMatch

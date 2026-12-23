@@ -98,8 +98,9 @@ html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
 .map-switch [data-map="platform"][aria-pressed="true"] { color: var(--track-ink); border-color: var(--track); }
 @media (max-width: 560px) {
   .map-heading .meta { font-size: 12px; text-wrap: balance; }
-  .map-heading { flex: 1; min-width: 112px; }
+  .map-heading, .map-switch { flex: 1 1 100%; }  /* the heading, then the two maps side by side under it */
   .map-switch { gap: 1px; }
+  .map-switch button { flex: 1; }
 }
 .map-switch button:hover { color: var(--fg); }
 .back-today { justify-self: start; }

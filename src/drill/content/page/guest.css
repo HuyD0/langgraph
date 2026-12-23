@@ -112,6 +112,7 @@
   .gs-hearts { mask: linear-gradient(180deg, var(--sky) 188px, transparent 206px); }
   .gs-hearts, .gs-gift { animation: wl-sway calc(var(--dur-drift) * .55) var(--ease-drift) var(--since, 0ms) infinite alternate; }
   .wl-hero.gs-words .wl-say .wl-eyebrow { max-width: 296px; line-height: 1.45; text-wrap: balance; }
+  .wl-meta .wl-change { display: block; margin: -10px 0 -14px -6px; }  /* on its own line, where the words start */
   .wl-hero.gs-words .wl-say .wl-warm { line-height: 1.4; }
   .gs-bob { animation-name: gs-bob-s; }
   .donehead > .gs-up { inset: 0 0 auto 50%; height: clamp(128px, 38vw, 180px); }

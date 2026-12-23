@@ -194,7 +194,7 @@ than a guess, and never a spark.
 lesson finished since results began, newest first: its sticker, when ("Today", "Mon 12 Oct"), a
 score in words ("6 of 8 on your own") and its marks. Its Share button copies the picture there and
 then. Opening a row shows its done screen with the marks expanded (`renderResults`, `openResult` in `page/share.js`).
-The Notebook's tabs are Glossary, Results, Speed and Settings (Look, What to practise).
+The Notebook's tabs are Glossary, Results, Speed and Settings (Look, What Home shows next).
 
 ## Practice on real evidence (judgement lessons)
 
@@ -321,18 +321,21 @@ build refuses both).
 ## What you practise: AI, the platform, or both
 
 A first visit opens on the welcome with the AI path chosen: **Start lesson 1** starts learning in
-one tap, and **Change** beside the path's name opens the three choices first.
+one tap, and **Change what’s next** opens the three choices first.
 From its card on Home, **Quick practice** opens one short example. **Theory & code** adds a
 Python exercise. **On the job** offers a decision based on sample evidence. The answers
 stay in memory. Only the ids of completed examples and passed Python exercises appear
 in saved progress. They are separate from lessons and daily counts.
-**Choose a daily path**, at the foot of Quick practice before a path is saved, goes Home and opens the three choices: AI engineering, The platform and Both.
-The choice is saved with progress as `progress.focus`. On Home, select **Change path**
-above the greeting to switch, or use the Notebook. The current choice has a check.
+**Choose what’s next**, at the foot of Quick practice before a choice is saved, goes Home and opens the three choices: AI engineering, AI/ML platform and Mix both.
+Each card names the lesson it leads to, because the choice only decides which lesson Home offers next: nothing is locked, and progress is kept.
+The choice is saved with progress as `progress.focus`. On Home, select
+**Change what’s next** above the greeting to switch, or use the Notebook. A short message says what Home shows now. The current choice has a check.
 Closing the picker keeps that choice. Browsing the underlined map tabs changes only the view.
 
 - **Today follows it** (`todayLesson()`): the AI path's next lesson, the platform track's, or with
-  Both, taking turns. The next lesson on the done screen follows the same rule.
+  Mix both, up to five lessons on one path and then up to five on the other (`mixNext()`), turning
+  sooner when a topic is finished. The turn is worked out from when lessons were first finished, so
+  nothing extra is saved. A lesson already started is finished first. The next lesson on the done screen follows the same rule.
   On one path alone it is the first lesson after this one that is not done yet, so redoing an early
   lesson never offers a finished one; after the last one there is no "Next time".
 - **The first lesson** shows its title, the time to allow and the four steps. The third step
