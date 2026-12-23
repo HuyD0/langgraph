@@ -18,7 +18,7 @@ dependencies = [
     # The deployed server uses the MLflow client, SQL tracking and vector retrieval.
     "mlflow-skinny>=3.18,<4",
     "alembic>=1.9,<2",
-    "sqlparse>=0.4",
+    "sqlparse>=0.6.1",
     "numpy>=1.26,<3",
     # CLI
     "typer>=0.12",
@@ -69,6 +69,11 @@ dev = [
     # Claude API client stays out of what the app installs (requirements.txt and `-e .`).
     "anthropic>=2.6.0",
 ]
+
+[tool.uv.dependency-groups]
+# Jupyter's exporter needs soupsieve 4, the release with its security fixes, and that needs Python
+# 3.11.5. Only the developer tools use it, so the app itself still installs on any 3.11.
+dev = { requires-python = ">=3.11.5" }
 
 [build-system]
 requires = ["hatchling"]

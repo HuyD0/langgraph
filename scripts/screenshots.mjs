@@ -359,6 +359,10 @@ const SHOTS = [
   ["study-list-phone-dusk", PHONE, "dusk", `${STUDY} goHome(); openPocket();`],
   ["search-landing-phone-dusk", PHONE, "dusk", `goHome(); openSearch();`],
   ["search-phone-dusk", PHONE, "dusk", `goHome(); openSearch(); $("searchIn").value = "leakage"; renderSearch();`],
+  ["search-empty-phone-dusk", PHONE, "dusk", `goHome(); openSearch(); $("searchIn").value = "zzzz"; renderSearch();
+    if (!document.querySelector("#search .emptycard")) throw Error("Missing empty search card");`],
+  ["study-empty-desktop-light", DESKTOP, "light", `goHome(); studyItems = []; openPocket();  // earlier shots saved items: empty the list for this picture only
+    if (!document.querySelector(".emptycard")) throw Error("Missing empty study list card");`],
   ["notebook-results-phone-dusk", PHONE, "dusk", `${RESULTS} openNotebook("results");`],
   ["notebook-settings-phone-light", PHONE, "light", `openNotebook("settings");`],
   ["board-invite-phone-dusk", PHONE, "dusk", `progress.board = {}; boardApi = { list: async () => ({ me: "me", rows: [] }), save: async () => {}, leave: async () => {} };

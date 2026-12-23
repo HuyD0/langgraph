@@ -107,7 +107,7 @@ today; nothing promises any of it yet.
 
 | Kind | Paths | Why |
 |---|---|---|
-| Surfaces others rely on: change with care and say so | Lesson `id`s in `src/drill/content/modules/` and packs (progress is saved under them; pack lessons name core ids in `prerequisites`); the pack format and `content-packs/PUBLIC` ([CONTENT_PACKS.md](CONTENT_PACKS.md)); `/api/*` routes and MCP tools ([SERVER.md](SERVER.md)); `drill` commands and flags; variables in `app.yaml` and `databricks.yml`; `tests/test_scrub.py` and its denylist settings; `templates/enterprise/overlay.yml`; `scripts/hooks/pre-push` | A downstream copy, a deployed app or a learner's saved progress depends on the name or shape |
+| Surfaces others rely on: change with care and say so | Lesson `id`s in `src/drill/content/modules/` and packs (progress is saved under them; pack lessons name core ids in `prerequisites`); the pack format and `content-packs/PUBLIC` ([CONTENT_PACKS.md](CONTENT_PACKS.md)); `/api/*` routes and MCP tools ([SERVER.md](SERVER.md)); the sign-in plug point ([below](#sign-in-from-your-own-identity-provider)); `drill` commands and flags; variables in `app.yaml` and `databricks.yml`; `tests/test_scrub.py` and its denylist settings; `templates/enterprise/overlay.yml`; `scripts/hooks/pre-push` | A downstream copy, a deployed app or a learner's saved progress depends on the name or shape |
 | Generated: regenerate, never hand-edit | `dist/` and `docs/tutor/CURRICULUM_MAP.md` (both git-ignored), `requirements.txt` (`uv run drill cloud requirements`, from `uv.lock`), `docs/screens/` (`node scripts/screenshots.mjs`), `src/drill/content/prepared/` (`uv run drill tutor prepare`, which calls a paid model) | A downstream copy can regenerate them instead of merging them |
 | Examples and learning material | `notebooks/`, `ai-starter/`, `docs/course/`, `docs/proposals/`, `docs/research/` | Self-contained; safe to skip or take as they are |
 | Implementation details: expected to change often | `src/drill/content/page.html`, `page/`, `tokens.css`, lesson wording, server internals behind the routes | Change freely, as long as the surfaces above keep working |
@@ -134,12 +134,58 @@ today; nothing promises any of it yet.
 | CI, `.github/workflows/test.yml` (every push and pull request, and weekly) | `uv sync --dev`, then the full `uv run pytest -q` (with the `slow` notebook tests) on Python 3.12 with no cloud credentials; `make check` on Windows; a job that fails if a `notebooks/m*.ipynb` has no `NotImplementedError` left |
 | CI, `.github/workflows/codeql.yml` | CodeQL `security-and-quality` on Python and JavaScript, pull requests to `main` and weekly |
 | CI, `.github/workflows/deck-image.yml` (only when the deck's page, its wrapper `src/drill/server/wrapper.py` or `deploy/deck/` changes) | Builds the deck's container image and reads the page back from it (`deploy/deck/check.sh`); from `main` in the public repository it also publishes the image to ghcr.io. A work copy never publishes |
-| GitHub settings | Secret scanning and push protection are on |
+| Before a release is tagged, by hand | `make release` (`uv run drill dev release-check`): every package pinned in `uv.lock` against known security advisories (below) |
+| CI, `.github/workflows/release-check.yml` (only when a `v0.*` tag is pushed, or started by hand from the Actions tab) | The same release check. Never on a pull request or a push to a branch |
+| GitHub settings | Secret scanning and push protection are on. Dependency alerts are off (a repository setting only the owner can change) |
 | Dependabot, `.github/dependabot.yml` | Monthly update pull requests: Python (uv) minor and patch grouped, majors one each; GitHub Actions grouped; the two base images of the deck's container image grouped |
 
 **Releases are tags.** Each time `main` is published to the claude.ai page as version N, that commit
 is tagged `v0.N`, so a tag is a build someone has looked at. `git tag` lists them; the work copy merges
 tags, never `main`.
+
+**Before tagging, run the release check:** `make release` (`uv run drill dev release-check`). A
+downstream copy may have its own dependency review, which stops a release that pins a package
+with a known security advisory. This finds that here first. It reads `uv.lock`, sends each
+package's name and version (nothing else) to the public [OSV database](https://osv.dev), and
+prints one line for each advisory:
+
+```text
+pillow 13.0.0  GHSA-rr9w-vmjp-9cg9 (also CVE-2026-137940)  severity MODERATE  no fixed version yet  development only: dev group -> mlflow -> matplotlib -> pillow
+```
+
+- **Where it is installed** is the part to read first. `deployed app` means the package is in
+  `requirements.txt`, so the running app has it. `project dependency` and `optional extra` mean
+  the project asks for it but the deployed app does not install it. `development only` means it
+  arrives only with the development group (tests, notebooks, the local MLflow), and the chain
+  shows what brings it in.
+- **It ends with 0, 1 or 2:** 0 when nothing was found, 1 when something was, 2 when the check
+  could not be completed (no network, an answer that made no sense). A 2 is not a pass: run it again.
+  It also ends with 2 when a package was left out: only packages from PyPI itself (`pypi.org`) are
+  asked about, so one from a git source or from another package index is printed as `not checked`
+  and its name is not sent anywhere. A lock file with no PyPI package in it ends with 2 as well.
+- **A finding with a fixed version:** update the package in its own pull request
+  (`uv lock --upgrade-package <name>`, then `uv run drill cloud requirements`, then `make check`),
+  merge it, and run the release check again.
+- **A finding with no fixed version yet, or one you have read and accept for this release:** pass
+  it by name with `uv run drill dev release-check --allow GHSA-xxxx-xxxx-xxxx` (repeat `--allow`
+  for more than one). It is still printed, marked `ALLOWED`. There is no saved list of allowed
+  advisories on purpose: each release names them again, and the release notes should say which
+  and why. `--json` prints the findings in a form to paste into a request.
+- **It runs only at release time.** It is not part of `make check`, the tests or any pull
+  request, because a new advisory is published on its own day and would turn an unrelated change
+  red. `.github/workflows/release-check.yml` can be started by hand from the Actions tab before
+  tagging; type the advisories you pass by name into its `allow` box, separated by spaces. That
+  run is the record that the release was checked, and it shows what was allowed.
+- **The same workflow runs again when a `v0.*` tag is pushed, and that run may be red.** A pushed
+  tag cannot carry the `allow` list, so the run on the tag reports everything open on that day and
+  fails whenever any advisory is open, even one you allowed. Read it as a report, not as a verdict
+  on the release. The tag already exists by then, so it stops nothing.
+
+What it does not cover: it reads this repository's `uv.lock` (and `requirements.txt`) only. The
+separate lock files under `ai-starter/` and `notebooks/learning/` are not read, and neither are the
+deck's container image or the iPhone app. It knows only what OSV has published so far, so it does
+not replace GitHub's dependency alerts, which keep watching between releases; those are off today,
+and turning them on is a repository setting only the owner can change.
 
 **Not automated, on purpose.** A sync script, a path manifest or a workflow that labels pull
 requests by surface would need to know which paths each downstream actually takes, how it
@@ -227,7 +273,10 @@ Keep the same folder in deployment. The app and the standalone deck share the pa
 An old interview practice file should disappear with the patch. Existing lesson IDs and
 saved progress stay in place. The optional classic link in a lesson response is now null.
 
-**Check the deployable files.** Install the server from `requirements.txt` or use
+**Check the deployable files.** Run `uv run drill cloud requirements --check` first. It compares
+`requirements.txt` with `uv.lock` line for line, changes nothing, and fails with the differing
+lines if a merge left the two out of step (`uv run drill cloud requirements` rewrites the file).
+Install the server from `requirements.txt` or use
 `uv sync --locked --no-dev --extra lakebase` in the runtime image. This keeps the MLflow
 tracking client and retrieval dependencies. Use the development group for local model
 training, the MLflow UI and notebooks. Scan the lockfiles as well as the installed image.
@@ -315,12 +364,153 @@ For a separately hosted copy with those same words, use the
 Check the full app at `/`, the deck at `/deck.html` and the standalone deck at `/` before promotion.
 Verify the internal words appear on both decks. A working page alone can hide a fallback to the public deck.
 
+## Sign-in from your own identity provider
+
+By default the server learns who is asking from a header that a login proxy in front of it sets
+(`x-forwarded-email`; a Databricks App does this by itself). That needs no code, and it stays the
+simplest choice wherever a login proxy fits.
+
+Some deployments sign people in another way: the page gets a signed **token** (a short text the
+identity provider gives a signed-in person, which the server can check) from an identity provider,
+for example an OpenID Connect one, and sends it with every request. For that there is one plug
+point with three parts. None of them needs an edit to `src/`, and this repository holds no code
+for any particular provider.
+
+| Part | Where it lives downstream | What names it |
+|---|---|---|
+| The check on the server | a small Python package of your own, installed beside the app | `DRILL_IDENTITY=package.module:function` in the deployment's settings |
+| The settings the page needs | an `auth` dict on that function | `/api/health` passes it on as `auth` |
+| The sign-in helper in the page | one `.js` file in your content pack | `sign_in_script:` in the pack's `pack.yaml` |
+
+**1. The check on the server.** `drill/server/identity.py` is the only place that decides who is
+asking; every route goes through it. `DRILL_IDENTITY` swaps its rule for a function of yours:
+
+```python
+# my_signin/provider.py: the whole contract, with a made-up token check
+from drill.server.identity import Identity, SignedOut
+
+def who(request):
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        return None                       # nobody: the personal routes answer 401
+    claims = check_signature(token)       # yours: with keys you already hold, no network call
+    if claims is None:
+        raise SignedOut()                 # expired or not ours: also 401
+    return Identity(key=claims["email"], name=claims.get("name", ""))  # or just the email as text
+
+who.auth = {"audience": "your-app-id", "authority": "https://login.example"}  # public values for the page's helper
+```
+
+- Return **the same email the header gave before** (any case; the server trims and lowercases it).
+  Progress, the study list, the leaderboard row and the managers' reports are all saved under that
+  text, so a different one (a user id, another address) starts everyone from empty.
+- Take the key from a part of the token **the identity provider vouches for** (a verified email),
+  never from a name people choose for themselves: whoever can choose that text can choose to be
+  someone else.
+- `None`, empty text or `SignedOut` means nobody. Any other error also counts as nobody, never as a
+  pass, and only the error's type is logged.
+- Three answers count as nobody whatever the function meant: the name of the app's own account
+  (`local`, or the value of `DRILL_OWNER`), which holds the shared answer cache and the team's daily
+  count; a key longer than 320 characters; and one with a line break or another control character.
+  So do not set `DRILL_OWNER` to a learner's email on a server with a provider.
+- Write it as a plain `def`. An `async def` stops the server when it starts: the server would never
+  wait for its answer.
+- It runs once per request, sometimes on the server's event loop: keep it quick, and fetch signing
+  keys in the background or at start, not while a request waits.
+- With `DRILL_IDENTITY` set the server counts as behind a login: the identity header is not read
+  at all, per-person tutor limits are on, and the MCP door at `/mcp` is left out. A value that is
+  not `package.module:function`, cannot be imported or is not a function **stops the server when it
+  starts**; it never falls back to the header or to "everyone is the owner". The server keeps to
+  the setting it started with: if `DRILL_IDENTITY` changes or disappears while it runs, every
+  request counts as nobody until the setting is put back or the server restarts.
+- `/api/health` and the pages themselves answer without a token (the page must load and read
+  `/api/health` before anyone can sign in). Health shows nothing personal to a request that names
+  nobody: `owner` is null and `user` is `local`.
+
+**2. The settings.** If the function carries an `auth` dict, `/api/health` gains
+`"auth": {"kind": "token", "settings": {...}}`. Its presence tells the page "send a token"; the
+settings go to your helper untouched, so the page never knows which provider is behind them.
+`/api/health` answers anyone: **public values only**, never a client secret. A provider with no
+`auth` (say, one that reads a header your own gateway sets) adds nothing to health and needs no helper.
+
+**3. The helper in the page.** Every request the page makes goes through one function, `apiFetch`
+in `src/drill/content/page/backends.js`. When health has `auth` and the page carries a helper at
+`globalThis.drillAuth`, `apiFetch` waits for the helper's token, sends it as
+`Authorization: Bearer <token>`, and on a 401 asks the helper to sign in once and sends the request
+once more. Two limits protect the token and the identity provider:
+
+- `apiFetch` only takes a path under `api/` beside the page. A whole address, a path from the top of
+  the site or one with `..` in it is refused, so the token never goes anywhere but this server's API.
+- A sign-in that did not help is not started again for 15 seconds. A helper that signs in by sending
+  the browser to the identity provider and back loads the page again; if the server still refuses
+  the token it returns with, signing in on every load would go round for ever. The page keeps the
+  time it last started a sign-in (a number, in the tab's `sessionStorage`, key `drill-signin`) and
+  forgets it once a sign-in has worked: the server names the person when the page starts, or accepts
+  a request sent again after signing in. Until then the learner reads "You're not signed in".
+- A page that starts with nobody signed in (the sign-in was closed, or did not help) stays signed out
+  until it is reloaded. The page saves progress under the id the server gave when it started, so a
+  sign-in later on would save that person's work under the wrong name.
+- After a sign-in part-way through a visit (a token ran out and a request was refused), the page asks
+  `api/health` who is signed in now, before it sends the refused request again. If it is the same
+  person, the request goes out with the new token. If it is someone else, as on a shared computer,
+  nothing is sent again and the page stays signed out until it is reloaded: it still holds the first
+  person's progress, which must not be saved into the second person's rows.
+
+The helper is three functions:
+
+```js
+// content-packs/internal/signin/helper.js
+globalThis.drillAuth = {
+  start: async settings => { /* optional: called once with health's auth.settings */ },
+  token: async () => "...",   // the current token, or null; refresh it here when it is about to expire
+  signIn: async () => { /* sign the person in: resolve when done, or send the browser to the login page */ },
+};
+```
+
+```yaml
+# content-packs/internal/pack.yaml
+sign_in_script: signin/helper.js
+```
+
+The server pastes that file into the pages it sends (`/` and `/blueprint.html`), in a `<script>`
+block of its own before the page's script. Rules for the file: it stays inside the pack folder,
+ends in `.js`, and may not contain `</script` or `<!--`; only one loaded pack may carry one.
+`drill build-page` never includes it, with or without `--pack`, so a page built for publishing
+cannot carry a sign-in script. The blueprint page does not use `apiFetch`: it sends the helper's
+token with each action it records and never starts a sign-in itself, so when `token()` gives none
+there, that visit is not recorded and nothing else changes. It runs with the page's full rights for every learner, so review a
+change to it as you would a change to the server. Keep tokens in memory: never in the address, in
+`localStorage` or in the console. If the provider returns to the page with an answer in the
+address, take it from the query string and clean the address afterwards; the page reads the `#`
+part itself to open a lesson. The server sends `frame-ancestors 'none'`, so a silent renewal that
+loads the app's own address in a hidden frame will not work; use a redirect or a refresh token.
+
+**Under a path prefix.** The pages name everything by relative paths (`api/health`, `art/...`,
+`deck.html`), so the app works at `/` or at `/drill/` with **no setting**: there is no base path to
+keep in step with the proxy. Two rules for the proxy in front: strip the prefix before passing the
+request on, and send `/drill` (no last slash) on to `/drill/`, because a relative path is worked
+out from the last slash of the address.
+
+**What the public tests hold still for you.** `tests/test_identity.py` runs a fake provider
+(`tests/fake_signin.py`) through `DRILL_IDENTITY`, a fake helper through `apiFetch`, and the whole
+app under `/drill`; `tests/test_packs.py` covers the pack's script. A change here that would break
+your sign-in fails there first.
+
+**Compatibility:** none for existing deployments. With `DRILL_IDENTITY` unset, the header rule,
+every saved key, the 401 answer and `/api/health` are as they were. New surfaces, all optional:
+the `DRILL_IDENTITY` setting and its provider contract (`drill.server.identity`), the `auth` key in
+`/api/health`, `globalThis.drillAuth` and `apiFetch` in the page, and `sign_in_script` in
+`pack.yaml`. One change of form: the pages now call `api/...` relative to their own address instead
+of `/api/...`; at the top of a site that is the same address.
+
 ## Found something while at work
 
 A bug, a wrong fact, better wording: the fix goes to the public repository **first** and flows
 down with the next merge. It is never retyped into the public copy from internal text, and never
 fixed only at work. Security findings are the same: CodeQL and dependency alerts in the work
-repository show up on code it did not write, so they are fixed here and flow down.
+repository show up on code it did not write, so they are fixed here and flow down. A package
+with a security advisory is the same: it is updated here first, the release check above
+(`make release`) is run again, and the fix flows down with the next release.
 
 1. Write it down as a note with no internal names: what, where, how to see it.
 2. In the public clone, make the change, run `make check` (it runs the

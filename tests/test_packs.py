@@ -206,6 +206,89 @@ def test_the_public_repository_holds_no_real_content():
             assert yaml.safe_load(f.read_text(encoding="utf-8"))["status"] == "slot", f"{f} is filled in; keep real lessons private"
         for f in pack.glob("assets/*"):
             assert f.name == "README.md", f"{f}: keep screenshots and diagrams in the private copy"
+        assert "sign_in_script" not in yaml.safe_load((pack / "pack.yaml").read_text(encoding="utf-8")), f"{pack}: a sign-in script belongs to a private copy"
+        assert not list(pack.rglob("*.js")), f"{pack}: no scripts in a shared pack"
+
+
+HELPER = 'globalThis.drillAuth = { token: async () => null, signIn: async () => {} };  // a made-up helper\n'
+
+
+def with_script(copy, text=HELPER, name="signin/helper.js"):
+    """The example pack with a sign-in script named in its pack.yaml."""
+    if text is not None:
+        (copy / name).parent.mkdir(parents=True, exist_ok=True)
+        (copy / name).write_text(text, encoding="utf-8")
+    with (copy / "pack.yaml").open("a", encoding="utf-8") as f:
+        f.write(f"\nsign_in_script: {name}\n")
+    return copy
+
+
+def test_a_pack_can_carry_one_sign_in_script_and_only_the_server_puts_it_in_a_page(copy, tmp_path, monkeypatch):
+    from drill.server.api import create_app
+    from drill.server.bank import Bank
+    from drill.server.router import ModelRouter
+    from drill.server.store import DocStore
+
+    assert packs.load_pack(with_script(copy)).sign_in_script == HELPER
+    monkeypatch.setenv("DRILL_CONTENT_PACKS", str(copy))
+    bank = Bank.load()
+    store = DocStore(f"sqlite:///{tmp_path / 'd.db'}")
+    client = TestClient(create_app(store=store, router=ModelRouter(None, None, store), bank=bank, with_mcp=False))
+    for path in ("/", "/blueprint.html"):
+        page = client.get(path).text
+        assert page.count("<script>\n" + HELPER.strip() + "\n</script>\n<script>") == 1, f"{path}: in a block of its own, just before the page's script"
+        assert build.SIGN_IN_MARK not in page
+    # The build never does, with the pack configured or even named: a page that is built can be published.
+    monkeypatch.chdir(ROOT)
+    for args in ([], ["--pack", str(copy)]):
+        out = tmp_path / ("built" + str(len(args)))
+        assert build.main(["--out", str(out), *args]) == 0
+        for name in ("daily-drill.html", "blueprint.html"):
+            built = (out / name).read_text(encoding="utf-8")
+            assert "drillAuth = {" not in built and build.SIGN_IN_MARK not in built, name
+
+
+def test_a_page_with_no_sign_in_script_has_nothing_in_its_place(core):
+    plain = build.render_page(build.build_data(core))
+    assert build.SIGN_IN_MARK not in plain and build.SIGN_IN_MARK not in build.blueprint_source()
+    assert page_source().count(build.SIGN_IN_MARK + "\n<script>\n") == 1, "the marker sits on its own line, just before the page's script"
+    assert plain.count("<script>") == page_source().count("<script>"), "no block was added"
+    with pytest.raises(AssertionError):
+        build.with_sign_in(page_source(), "x = '</SCRIPT>'")
+
+
+@pytest.mark.parametrize("text, name, says", [
+    (HELPER, "../outside.js", "outside the pack"),
+    (HELPER, "signin/helper.txt", "must be a .js file"),
+    (None, "signin/missing.js", "must be a .js file"),
+    ("a = '</ScRiPt>';", "signin/helper.js", "may not contain"),
+    ("a = '<!-- x';", "signin/helper.js", "may not contain"),
+    ("  \n", "signin/helper.js", "is empty"),
+], ids=["outside", "not_js", "missing", "ends_the_block", "comment", "empty"])
+def test_a_sign_in_script_that_is_not_safe_to_paste_stops_the_pack(copy, text, name, says):
+    with pytest.raises(packs.PackError) as stopped:
+        packs.load_pack(with_script(copy, text, name))
+    assert "sign_in_script" in str(stopped.value) and says in str(stopped.value)
+
+
+def test_a_sign_in_script_may_not_be_a_link_that_leads_outside_the_pack(copy, tmp_path):
+    outside = tmp_path / "elsewhere.js"
+    outside.write_text(HELPER, encoding="utf-8")
+    (copy / "signin").mkdir()
+    try:
+        (copy / "signin" / "helper.js").symlink_to(outside)
+    except OSError:
+        pytest.skip("this system does not allow links here")
+    with pytest.raises(packs.PackError, match="outside the pack"):
+        packs.load_pack(with_script(copy, None))
+
+
+def test_two_packs_may_not_both_carry_a_sign_in_script(copy, tmp_path):
+    one = packs.load_pack(with_script(copy))
+    assert packs.sign_in_script([]) == "" and packs.sign_in_script([one]) == HELPER
+    other = packs.Pack("other", "Other", "1", "Ship", tmp_path, sign_in_script="x = 1;")
+    with pytest.raises(packs.PackError, match="only one content pack"):
+        packs.sign_in_script([one, other])
 
 
 def test_the_server_serves_a_pack_and_only_its_named_files(tmp_path, monkeypatch):

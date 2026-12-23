@@ -19,7 +19,9 @@ In a Databricks App the server listens on every address, because the platform re
 outside; the platform picks the port (``DATABRICKS_APP_PORT``) and signs people in
 before they reach us, saying who they are in ``x-forwarded-email``; each request then reads
 and writes that person's progress. The header is only believed behind such a login
-(:func:`behind_login`), so nobody on the home Wi-Fi can claim to be someone else.
+(``behind_login``), so nobody on the home Wi-Fi can claim to be someone else. Who is asking is
+decided in one place, :mod:`drill.server.identity`, which ``DRILL_IDENTITY`` can point at a
+sign-in check of your own.
 """
 
 from __future__ import annotations
@@ -44,11 +46,13 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from drill.config import PROJECT_ROOT
 from drill.server.bank import Bank, deck_title
+from drill.server import identity
 from drill.server.guard import LimitReached, PersonLimits, is_off_topic, with_rules
 from drill.server.router import PAGE_TIERS, ModelRouter, NoModelAvailable, PromptTooLong, estimate_tokens, parse_json, to_messages
 from drill.server import activity, team
 from drill.server import retrieve
 from drill.server.retrieve import Retriever
+from drill.server.identity import behind_login, owner_for, signed_in, user_id  # who is asking lives there
 from drill.server.store import DocStore, open_store
 from drill.server.wrapper import whole_page  # the doctype and viewport wrapper; the deck's image uses it too
 
@@ -100,8 +104,14 @@ class BodyLimit:
     def limit_for(self, path: str) -> int | None:
         return next((n for prefix, n in self.limits.items() if path.startswith(prefix)), None)
 
+    @staticmethod
+    def route_path(scope) -> str:
+        """The path as the routes see it: without the prefix the app is mounted under, if any (``root_path``)."""
+        path, root = scope.get("path", ""), scope.get("root_path", "")
+        return path[len(root):] if root and path.startswith(root + "/") else path
+
     async def __call__(self, scope, receive, send):
-        limit = self.limit_for(scope.get("path", "")) if scope["type"] == "http" else None
+        limit = self.limit_for(self.route_path(scope)) if scope["type"] == "http" else None
         if limit is None:
             await self.app(scope, receive, send)
             return
@@ -213,25 +223,6 @@ class AskBody(BaseModel):
     trace: dict[str, Any] | None = None
 
 
-def user_id(request: Request) -> str:
-    """Who is asking. Locally everyone is ``local``; behind a login proxy, a short hash of the identity header."""
-    header = os.getenv("DRILL_USER_HEADER", "x-forwarded-email")
-    value = request.headers.get(header, "").strip().lower()
-    if not value:
-        return "local"
-    return hashlib.sha1(value.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]  # a short id, not a secret
-
-
-def signed_in(request: Request) -> bool:
-    """Does this request say who is asking? Always true without a login (everyone is the computer's owner)."""
-    return not behind_login() or bool(request.headers.get(os.getenv("DRILL_USER_HEADER", "x-forwarded-email"), "").strip())
-
-
-def behind_login() -> bool:
-    """Is a login proxy in front of us? Always in a Databricks App; elsewhere only if ``DRILL_TRUST_USER_HEADER=1``."""
-    return bool(os.getenv("DATABRICKS_APP_NAME", "").strip()) or os.getenv("DRILL_TRUST_USER_HEADER", "") == "1"
-
-
 def listen_host() -> str:
     """The address the server listens on: ``DRILL_HOST`` if set; else 0.0.0.0 (every address this computer has) in
     a Databricks App, where the platform reaches the server from outside and signs people in first; else 127.0.0.1,
@@ -273,23 +264,6 @@ def blueprint_layer_names(source: str) -> list[str]:
     return re.findall(r"\{ slug: '[a-z]+',[^{}]*?\bname: '([^']+)'", source or "")
 
 
-SIGNED_OUT = {"code": "signed_out", "text": "You're not signed in. Reload the page to sign in again."}
-
-
-def owner_for(request: Request, default: str) -> str:
-    """Whose rows this request reads and writes: the signed-in person behind a login, else ``default``.
-
-    Behind a login, a request that says nobody is refused (401): ``default`` there is the app's own account,
-    which holds the team's daily count and the shared answer cache, and no learner may act as it.
-    """
-    if not behind_login():
-        return default
-    value = request.headers.get(os.getenv("DRILL_USER_HEADER", "x-forwarded-email"), "").strip().lower()
-    if not value:
-        raise HTTPException(401, SIGNED_OUT)
-    return value
-
-
 # The server's own records in a person's rows: ``usage/<date>`` counts the day's tutor tokens (drill.server.guard)
 # and ``cache/`` holds kept answers (drill.server.router). The page never writes them, so the documents routes
 # refuse to change them: otherwise a learner could reset their own daily allowance.
@@ -313,7 +287,7 @@ BOARD_TRIAL = 3  # the daily trial's questions (TRIAL_QS)
 
 def board_id(owner: str) -> str:
     """The id a leaderboard row goes by: a short hash, so nobody's email reaches anyone else's page."""
-    return hashlib.sha1(owner.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]  # a short id, not a secret
+    return identity.short_id(owner)
 
 
 def board_name(owner: str) -> str:
@@ -493,6 +467,9 @@ def create_app(
 ) -> FastAPI:
     store = store or open_store()
     bank = bank or Bank.load()
+    # Who is asking (drill.server.identity): the provider DRILL_IDENTITY names is loaded here, once, so a
+    # setting that cannot be used stops the server now instead of refusing (or worse, passing) every request.
+    identity.start()
     router = router or ModelRouter.from_env(store)
     # Finding the right lesson for a question that comes with none (drill.server.retrieve).
     retriever = retriever or Retriever.from_env(bank.data)
@@ -544,6 +521,7 @@ def create_app(
 
     app = FastAPI(title="Daily Drill", lifespan=lifespan)
     app.state.store, app.state.router, app.state.bank, app.state.retriever = store, router, bank, retriever
+    identity.pin(app, store.owner)  # this app answers by the setting it started with, and nobody becomes its own account
     app.add_middleware(BodyLimit, limits=BODY_LIMITS)
     # Text responses benefit from gzip. Large HTML responses are compressed once at startup.
     app.add_middleware(GZipMiddleware, minimum_size=1000)
@@ -639,7 +617,9 @@ def create_app(
 
     @app.get("/api/health")
     def health(request: Request) -> dict:
-        return {
+        # Answers anyone, signed in or not: the page reads it first, to learn whether a token is needed,
+        # and the deck asks with none. So nothing personal unless the request says who is asking.
+        answer = {
             "ok": True,
             "ai": router.available,
             "user": user_id(request),
@@ -654,6 +634,10 @@ def create_app(
             "deck": bank.deck is not None,  # /deck.html is served: the platform track links to it
             "decks": [{"name": n, "title": deck_title(s, n)} for n, s in bank.decks.items()],  # /decks/<name>.html
         }
+        note = identity.auth_note()
+        if note:  # only when DRILL_IDENTITY names a provider that wants a token from the page
+            answer["auth"] = note
+        return answer
 
     @app.get("/api/me")
     def me(request: Request) -> dict:
