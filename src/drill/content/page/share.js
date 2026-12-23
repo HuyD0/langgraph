@@ -22,7 +22,7 @@ function finishMarks(id) {
     else if (words(s.said) >= SAY_WORDS) f.explain = ["sign"];
   }
   if (f.explain !== undefined) delete f.gaps;
-  if (f.day === undefined) { f.day = progress.days.length; f.date = today(); f.streak = streak(); f.gate = MOD[modOf[id].id].lessons.every(isDoneL); }
+  if (f.day === undefined) { f.day = progress.days.length; f.date = today(); f.at = Date.now(); f.streak = streak(); f.gate = MOD[modOf[id].id].lessons.every(isDoneL); }
 }
 // A row's marks: a list, null (skipped), or "earlier": done before results began, so unknown.
 function resultOf(id) {

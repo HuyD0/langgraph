@@ -1,7 +1,7 @@
 # Shortcuts for working on Daily Drill. Every line is one `uv run drill ...` command, so it behaves the
 # same from PowerShell, Windows Terminal, a Mac or Linux. No make? Type the command after the tab.
 
-.PHONY: help check ui design test page map preview server setup deploy
+.PHONY: help check ui design test release page map preview server setup deploy
 
 help:    ## list these shortcuts
 	@uv run python -c "import re; [print(f'  make {t:<8} {h}') for t, h in re.findall(r'^([a-z]+):.*?## (.*)$$', open('Makefile', encoding='utf-8').read(), re.M)]"
@@ -17,6 +17,9 @@ design:  ## compare the current UI against the reference screens locally
 
 test:    ## every test, including MLflow and notebooks
 	uv run drill dev check --all
+
+release: ## before tagging a release: check the locked packages against known security advisories
+	uv run drill dev release-check
 
 page:    ## build the page only, into dist/
 	uv run drill build-page
