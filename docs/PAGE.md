@@ -555,6 +555,11 @@ idea, ungraded:
   real recorded run (`content/prepared_eval/foundry_batch_demo.json`) unless `RUN_LIVE` is set. The
   endpoint and deployment names come from the environment, never the repo. Its companion,
   `notebooks/learning/evaluating_the_tutor.ipynb`, checks whether a cheaper judge can be trusted.
+  Both notebooks draw their charts with matplotlib, which a plain `uv sync` does not install (it
+  needs Pillow, a picture library the project keeps out of its install). Open them with
+  `uv run --with matplotlib jupyter lab notebooks/learning`: that adds matplotlib for that one
+  session and changes nothing in `uv.lock`. Opened with plain `uv run jupyter lab`, they stop at
+  `import matplotlib`.
 - **Quiet signals on the tutor's answers** (`askSignal` in `page/ask.js`): with no buttons, the page
   notes what the learner did next and sends it as CODE feedback on the latest answer, once each,
   within half an hour on the same lesson: `saved` (to the study list), `asked_again` (nearly the
