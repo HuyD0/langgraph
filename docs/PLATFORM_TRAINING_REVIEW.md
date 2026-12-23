@@ -22,22 +22,28 @@ a 15-minute timer but nobody proceeded with it. Listen for a distinction between
 the team wants, what a tool predicts and what is running. Invite them to point to the
 evidence. After that, ask them to practise explaining an edit to a reviewer.
 
+## The order
+
+The first shift is the one opening. Chapter 1 follows a new entry from a file to a warehouse.
+Chapter 2 is a week on call: a failed run, a change made in the UI, undoing a change that is
+already live, and a rename. Then the learner does a ticket alone. Adding an option across
+three repositories is the next level. It is optional and comes after Mission complete.
+
 ## What changed
 
 - **Start with one request.** Follow an existing warehouse from 20 to 10 idle minutes.
   Fix a key the config check does not know, then inspect a plan with an
   unexpected deletion. Explain how to check the actual setting and use the example pull
-  request note as a model. All four decisions are simulated.
-- **Keep the evidence visible.** The [desktop ticket](screens/ticket-desktop-dusk.webp)
-  puts the request and evidence beside the decision. The [phone ticket](screens/ticket-phone-dusk.webp)
+  request note as a model. All five decisions are simulated.
+- **Keep the evidence visible.** The [desktop shift](screens/night-signal-desktop-dusk.webp)
+  puts the request and evidence beside the decision. The [phone shift](screens/night-signal-phone-dusk.webp)
   stacks them. Each wrong choice gives a specific clue before the answer is available.
   In the longer walkthrough, Hard mode asks for a second look before the clue.
-- **Then follow the 3D walkthrough.** The config repo describes what a team wants. The
+- **Then follow the two chapters.** The config repo describes what a team wants. The
   service code in the runbook reads entries and manages warehouses. The service stack passes the settings to the workspace module. The admin wrapper defines the stacks. A platform change can
   affect many teams. Practise extending the runbook only after the smaller edit.
 - **Keep the two requests separate.** The [first review](screens/review-phone-dusk.webp)
-  asks about production while the original request is still in focus. Finish or skip
-  it before seeing the summary and the new request about performance.
+  looks back on the first entry. Finish or skip it before the week on call begins.
 - **Use the team's process.** An isolated practice stack illustrates a branch test.
   Check the team's preview method, branch and stack before using a shared environment.
   Confirm with a reviewer only after the full plan matches the intent. Check the actual
@@ -53,7 +59,7 @@ evidence. After that, ask them to practise explaining an edit to a reviewer.
 | Which repo and directory a stack watches matters. | [Stack definitions](../deck/example/admin-wrapper/stacks.tf) and [context hooks](../deck/example/admin-wrapper/contexts.tf) |
 | A change to the reusable workspace module needs a release and a reference to that version. | [Module version range](../deck/example/runbook-repo/stack-types/databricks-service/main.tf) |
 
-The four decisions are illustrative. The walkthrough uses a folder per environment with
+The five decisions are illustrative. The walkthrough uses a folder per environment with
 team files read directly by the service code. In a sandbox with a fixed warehouse, the
 admin stack may supply previously synced values. A preview that says *No changes* can
 mean it read the old value. Verify the exact branch and inputs before trusting it.
@@ -75,7 +81,7 @@ editorial judgments, not learner scores.
 alternatives and explanation. **A** means clear and supported. **B** means useful with
 wording or scope to improve. **C** means missing evidence, ambiguity or a risky inference.
 This version covers 67 questions, five in-scene decisions and 15 checklist rows.
-The four decisions in the introductory ticket are separate and unscored. The review
+The five decisions in the first shift are separate and unscored. The review
 records the reason to keep a question or the improvement to check in a future edit.
 
 ### Decisions during the walkthrough

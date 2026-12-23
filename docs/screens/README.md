@@ -186,7 +186,7 @@ on the right to change phase. Tap the landmark or the Quick practice artwork to 
 the cities. When resuming a lesson, choose **Browse lessons** to reach the landmark.
 Inside the tour, drag the miniature or use its two rotation buttons.
 The spirit emblems and arrow keys change cities. **View lessons** shows the selected
-part of the map. In Akihabara, **Platform basics** opens the introductory story.
+part of the map. In Akihabara, **First shift** opens a four-minute simulation.
 **Back to map** returns to that stop, even before the server confirms deck availability.
 Closing the tour keeps the same daily path and lesson. `page/landmarks.js` builds and
 projects the models. `page/tour.js` controls the camera, location and navigation.
@@ -198,12 +198,12 @@ projects the models. `page/tour.js` controls the camera, location and navigation
 ![Akihabara on an iPhone-sized screen](deck-phone-dusk.webp)
 
 The opening shows the mentor offering a ticket on the platform. On a phone the
-briefing sits below the picture. Tap the ticket or choose **3D walkthrough** to start the shift.
-**Start the story** and **Try practice** open the two shorter routes.
+briefing sits below the picture. Tap the ticket or choose **Start your first shift**.
+**I know the basics** goes straight to chapter 1.
 `server/deck-shell.html` supplies the course styles and the return control. Check both the
 first visit and a return visit. Resume and its warm-up question take priority over decoration.
 
-### The 3D walkthrough
+### Your first shift
 
 The same ticket follows a first-time learner through six stops. The guide blinks,
 offers the ticket and waves at sunrise. Tap the face for a nod. Only the ticket
@@ -235,25 +235,15 @@ choose **Check the file**. The glossary and help are under **Tools**.
 | ![The warehouse file](walk-dispatch-file-desktop-dusk.webp) | ![Editor on mobile](walk-dispatch-file-phone-dusk.webp) |
 | ![The running warehouse](walk-dispatch-engine-desktop-dusk.webp) | ![Warehouse and example cost on mobile](walk-dispatch-engine-phone-dusk.webp) |
 | ![A signal at the junction](walk-junction-desktop-dusk.webp) | ![The junction on a phone](walk-junction-phone-dusk.webp) |
-| ![Daybreak above the final check](walk-sunrise-desktop-dusk.webp) | ![The final check on mobile](walk-sunrise-phone-dusk.webp) |
+| ![Daybreak above Mission complete, the celebration](walk-sunrise-desktop-dusk.webp) | ![Mission complete on mobile](walk-sunrise-phone-dusk.webp) |
+| ![The last five questions, after the celebration](final-check-desktop-dusk.webp) | ![The last questions on mobile](final-check-phone-dusk.webp) |
 
-The engine hall also appears in the [chapter review](#chapter-review).
+The signal at the junction also appears in the [chapter review](#chapter-review).
 `deck/src/engine/40-journey.js` selects the art on each working step.
 Check each location, the editor, the live cost and the return from Look around.
 On the pull request step, **Next** and its arrow stay side by side as the
 scene finishes. On phones under 360px, Previous uses just the back arrow.
 The questions and controls remain ordinary HTML.
-
-### Platform basics
-
-| Desktop | Phone |
-|---|---|
-| ![Compare idle timers](basics-idle-desktop-dusk.webp) | ![Choose an idle timer](basics-idle-phone-dusk.webp) |
-| ![Read the preview](basics-plan-desktop-dusk.webp) | ![Check the preview](basics-plan-phone-dusk.webp) |
-
-Compare 10 and 20 minutes. The white marker stays at 15 minutes. The teal marker follows the timer.
-Continue to the plan. A wrong answer offers a clue and an option to see the answer.
-The last scene shows how to verify the result. The daily path stays saved.
 
 ### Chapter review
 
@@ -268,17 +258,6 @@ Each numbered plan line is a single choice, even when it wraps. **Previous** sta
 in the walkthrough. **Daily Drill** at the top returns to the course.
 After an answer, **Review the steps** opens the related examples.
 
-### Practice ticket
-
-| Desktop | Phone |
-|---|---|
-| ![Review on desktop](ticket-desktop-dusk.webp) | ![Review on a phone](ticket-phone-dusk.webp) |
-
-Choose **Try practice** on the opening screen or **Try the practice ticket**
-at the end of the story. The first two answers lead to a plan with an unexpected deletion. Check the
-team request, the short plan and all three options together. `deck/src/engine/35-ticket.js`
-owns the simulation. See the [training review](../PLATFORM_TRAINING_REVIEW.md).
-
 ## The Platform track
 
 | Phone, Dusk | Desktop, Light |
@@ -286,7 +265,7 @@ owns the simulation. See the [training review](../PLATFORM_TRAINING_REVIEW.md).
 | ![The Platform track on a phone](track-phone-dusk.webp) | ![The Platform track on a desktop](track-desktop-light.webp) |
 
 **What the learner sees.** The Platform tab opens an underground server room in Akihabara.
-Use **Platform basics** for a short introduction or **Follow a change** to enter the platform deck.
+Use **First shift** for a short introduction or **Follow a change** to enter the platform deck.
 The map groups the lessons into four stages. Choose a stage for its topics, or **All topics**
 for the complete index. Expand a topic to see lesson titles and octagons numbered P1.1 and
 onward. Only upcoming lessons say “Soon”. Browsing keeps the daily path and progress intact.
@@ -316,7 +295,7 @@ teal comes from the `--track*` tokens.
 
 **What the learner sees.** Back, the sticker and module, then the city, phase and lesson title
 beside a small landscape. The four steps stay in order above the lesson text and its example.
-On a phone the first platform lesson links to the three-minute introduction.
+On a phone the first platform lesson links to the four-minute first shift.
 
 **What draws it.** `openLesson()` → `lessonBar()` for the line, then `setStep(0)` → `learnPane()`;
 the stepper and bottom bar are `setStep()` and `renderFoot()`. Styles `.lessonbar`, `.lb-shape`,
