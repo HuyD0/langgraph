@@ -378,7 +378,7 @@ P.keyHtml = function () {
   // one line: "dot: a part of the platform · tick: a mistake caught" (and, where the story has
   // them, the blue dot and the last mark)
   const rows = P.KEYS.filter((r) => !r[0].startsWith("tick") || (TICKS && !RINGS));
-  if (RINGS) rows.unshift(["ring", "rings: your three goals"]);
+  if (RINGS) rows.unshift(["ring", "rings: your two goals"]);
   if (M.parts.some((p) => p.blue)) rows.push(P.KEY_BLUE);
   if (HAS_YOU) rows.push(P.KEY_YOU);
   // (the " · " between two of them is drawn by the style sheet, and not at the start of a row)

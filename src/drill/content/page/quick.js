@@ -77,7 +77,10 @@ function renderQuick() {
     <div id="jobPanel" hidden></div>
     <footer>${projectLink()}<button class="linkbtn" data-quick="path">${ic("compass")} ${progress.focus || progress.current ? "Back to lessons" : "Choose a daily path"} ${ic("arrowr")}</button></footer>
   `;
+  const held = !!document.querySelector("#home > .daily.waiting");  // Home was holding its shape for saved progress (renderWaiting)
   $("home").replaceChildren(practice);
+  homeAt = null;  // Home itself is off screen now: its next draw is an arrival (mountHome)
+  if (held) fxMove(practice, [{ opacity: 0 }, { opacity: 1 }], "--dur-tap", "--ease-swap");
   practice.addEventListener("click", quickClick);
   practice.addEventListener("input", event => {
     if (event.target.id === "quickRange") updateQuickTimer(+event.target.value);
@@ -238,7 +241,7 @@ function drawQuickTimer() {
     <section class="quick-draft"><h2>${ic("power")} Stop automatically after</h2>${[30,10].map(stop =>
       `<div class="quick-timer" data-stop="${stop}"><span>${stop} min</span><i><b></b></i><strong></strong></div>`).join("")}
       <small>Practice only. No live settings change.</small></section>`;
-  $("quickActions").innerHTML = `<a class="btn" id="quickTicket" href="${deckLink("deck.html?from=drill&amp;basics=map")}"${deckOn ? "" : " hidden"}>Platform basics ${ic("arrowr")}</a>`;
+  $("quickActions").innerHTML = `<a class="btn" id="quickTicket" href="${deckLink("deck.html?from=drill&amp;basics=map")}"${deckOn ? "" : " hidden"}>First shift ${ic("arrowr")}</a>`;
   updateQuickTimer(quickState.minutes);
 }
 function timerComparison(minutes) {
@@ -272,7 +275,10 @@ function quickClick(event) {
   if (quick === "back") { backToPractice(); return; }
   if (quick === "lessons" || quick === "path") {
     goHome(quick === "lessons" ? (trackOf[todayLesson()] ? "platform" : "ai") : null);
-    $("home").querySelector(".next button")?.focus({preventScroll:true});
+    $("home").querySelector(".hello .primary, .wl-card")?.focus({preventScroll:true});
+    // "Choose a daily path" does what it says: with no path saved yet, Home's path picker opens (behind "Change" on the welcome).
+    const change = quick === "path" && !(progress.focus || progress.current) && $("home").querySelector("[data-change-path]");
+    if (change) changePath(change);
     return;
   }
   quickMode = true;

@@ -1,0 +1,218 @@
+/* ---------- the welcome: Home's top ----------
+   The banner (".hello" in page.html) grown into a night scene, back to front: the city (the banner's own
+   ::before), the band of light, neon patches, haze, far rain, the dark side for the words, the hero, mist,
+   near rain, motes and the rim (the banner's own ::after). Under it: today's four steps, three picture
+   cards and the six cities. welcome.js builds it; renderHome fills in the words. Every loop moves
+   transform and opacity only and starts from "--since", so a redraw of Home carries on where it was.
+   A desktop pointer shifts the layers a little through the separate "translate" property (--mx, --my). */
+.hello.wl-hero {
+  --mx: 0; --my: 0; display: block; padding: 0; gap: 0; min-height: 0; height: clamp(420px, 46vh, 540px); border-radius: 16px;
+  background: var(--fx-veil); max-width: var(--workspace); width: 100%; margin-inline: auto;
+}
+.wl-hero.dawn { --rim: var(--sky-dawn); }
+.wl-hero::before { z-index: 0; inset: -10px -14px; opacity: .86; background-position: 50% 50%; translate: calc(var(--mx) * -6px) calc(var(--my) * -3.3px); transition: translate var(--dur-moment) var(--ease-out); }
+/* on the wide scene the rim breathes a little slower than the old banner's did, and the band of light is paler and crosses less often */
+.wl-hero::after { z-index: 3; border-radius: inherit; animation-duration: calc(var(--dur-breathe) * 1.25); }
+.wl-hero .hello-sweep { z-index: 0; mask-image: none; }
+.wl-hero .hello-sweep::before { background: linear-gradient(90deg, transparent, var(--fx-core), transparent); animation-duration: calc(var(--dur-sweep) * 1.53); }
+.wl-scene, .wl-layer { position: absolute; inset: 0; pointer-events: none; }
+.wl-scene { border-radius: inherit; overflow: hidden; }
+.wl-par { translate: calc(var(--mx) * var(--amp) * -1) calc(var(--my) * var(--amp) * -.55); transition: translate var(--dur-moment) var(--ease-out); will-change: transform; }
+.wl-neons { --amp: 6px; inset: -10px -14px; }
+.wl-neon { position: absolute; border-radius: 50%; opacity: .75; mix-blend-mode: screen; will-change: opacity; }
+.wl-neon.n1 { left: 49%; top: 44%; width: 6%; height: 12%; background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-mix) 80%, var(--fx-core)), transparent); animation: wl-flick-a var(--dur-neon) steps(1) var(--since, 0ms) infinite; }
+.wl-neon.n2 { left: 49%; top: 25%; width: 6%; height: 9%; background: radial-gradient(closest-side, var(--fx-cyan), transparent); animation: wl-flick-b calc(var(--dur-neon) * 1.52) steps(1) var(--since, 0ms) infinite; }
+.wl-neon.n3 { left: 95%; top: 38%; width: 4%; height: 26%; background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-mix) 70%, var(--fx-red)), transparent); animation: wl-flick-c calc(var(--dur-neon) * .81) steps(1) var(--since, 0ms) infinite; }
+@keyframes wl-flick-a { 0% { opacity: .75 } 41% { opacity: .15 } 42.5% { opacity: .8 } 44% { opacity: .2 } 45% { opacity: .75 } 83% { opacity: .5 } 90% { opacity: .75 } }
+@keyframes wl-flick-b { 0% { opacity: .75 } 17% { opacity: .15 } 18% { opacity: .75 } 62% { opacity: .45 } 63.5% { opacity: .8 } 65% { opacity: .15 } 66% { opacity: .75 } }
+@keyframes wl-flick-c { 0% { opacity: .7 } 28% { opacity: .8 } 71% { opacity: .15 } 72% { opacity: .75 } 73.5% { opacity: .2 } 75% { opacity: .7 } }
+.wl-haze { --amp: 10px; inset: -12px -20px; }
+.wl-haze::before { content: ""; position: absolute; left: 34%; right: -4%; top: 38%; bottom: 8%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--rim) 20%, transparent), color-mix(in srgb, var(--fx-mix) 9%, transparent) 55%, transparent); animation: wl-haze var(--dur-haze) var(--ease-breathe) var(--since, 0ms) infinite alternate; will-change: opacity, transform; }
+@keyframes wl-haze { from { opacity: .55; transform: translate3d(-2%, 0, 0) scale(1) } to { opacity: 1; transform: translate3d(2%, -2%, 0) scale(1.05) } }
+
+/* rain: one coloured sheet, cut to streaks by a tiling mask, falling by exactly one tile */
+.wl-rain { inset: -30% -10%; }
+.wl-rain > span { position: absolute; inset: 0; transform: rotate(9deg); }
+.wl-rain i { position: absolute; left: 0; right: 0; bottom: 0; will-change: transform; }
+.wl-rain.back { --amp: 10px; opacity: .5; }
+.wl-rain.back i { top: -240px; background: color-mix(in srgb, var(--sky-text) 70%, transparent); mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNDAiIGhlaWdodD0iMjQwIj48cmVjdCB4PSI3Ny43IiB5PSIzNi4yIiB3aWR0aD0iMC44IiBoZWlnaHQ9IjI3LjAiIHJ4PSIwLjQiIGZpbGwtb3BhY2l0eT0iMC43NCIvPjxyZWN0IHg9Ijc3LjciIHk9Ii0yMDMuOCIgd2lkdGg9IjAuOCIgaGVpZ2h0PSIyNy4wIiByeD0iMC40IiBmaWxsLW9wYWNpdHk9IjAuNzQiLz48cmVjdCB4PSI4Ny44IiB5PSIxMy45IiB3aWR0aD0iMC44IiBoZWlnaHQ9IjI0LjEiIHJ4PSIwLjQiIGZpbGwtb3BhY2l0eT0iMC42OSIvPjxyZWN0IHg9Ijg3LjgiIHk9Ii0yMjYuMSIgd2lkdGg9IjAuOCIgaGVpZ2h0PSIyNC4xIiByeD0iMC40IiBmaWxsLW9wYWNpdHk9IjAuNjkiLz48cmVjdCB4PSIxNi44IiB5PSIyMS44IiB3aWR0aD0iMS4xIiBoZWlnaHQ9IjIyLjUiIHJ4PSIwLjYiIGZpbGwtb3BhY2l0eT0iMC41MiIvPjxyZWN0IHg9IjE2LjgiIHk9Ii0yMTguMiIgd2lkdGg9IjEuMSIgaGVpZ2h0PSIyMi41IiByeD0iMC42IiBmaWxsLW9wYWNpdHk9IjAuNTIiLz48cmVjdCB4PSI1My42IiB5PSIxNTAuNiIgd2lkdGg9IjEuMCIgaGVpZ2h0PSIzMy4wIiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuNjciLz48cmVjdCB4PSI1My42IiB5PSItODkuNCIgd2lkdGg9IjEuMCIgaGVpZ2h0PSIzMy4wIiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuNjciLz48cmVjdCB4PSIyMzQuMyIgeT0iMTEuMiIgd2lkdGg9IjAuOSIgaGVpZ2h0PSIzMS4yIiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuNTMiLz48cmVjdCB4PSIyMzQuMyIgeT0iLTIyOC44IiB3aWR0aD0iMC45IiBoZWlnaHQ9IjMxLjIiIHJ4PSIwLjUiIGZpbGwtb3BhY2l0eT0iMC41MyIvPjxyZWN0IHg9IjI4LjMiIHk9Ijc0LjAiIHdpZHRoPSIwLjkiIGhlaWdodD0iMzAuMyIgcng9IjAuNCIgZmlsbC1vcGFjaXR5PSIwLjc3Ii8+PHJlY3QgeD0iMjguMyIgeT0iLTE2Ni4wIiB3aWR0aD0iMC45IiBoZWlnaHQ9IjMwLjMiIHJ4PSIwLjQiIGZpbGwtb3BhY2l0eT0iMC43NyIvPjxyZWN0IHg9IjE1My4zIiB5PSI4OS40IiB3aWR0aD0iMC44IiBoZWlnaHQ9IjI1LjAiIHJ4PSIwLjQiIGZpbGwtb3BhY2l0eT0iMC40OCIvPjxyZWN0IHg9IjE1My4zIiB5PSItMTUwLjYiIHdpZHRoPSIwLjgiIGhlaWdodD0iMjUuMCIgcng9IjAuNCIgZmlsbC1vcGFjaXR5PSIwLjQ4Ii8+PHJlY3QgeD0iNDkuNCIgeT0iMTYzLjMiIHdpZHRoPSIwLjkiIGhlaWdodD0iMjIuNiIgcng9IjAuNSIgZmlsbC1vcGFjaXR5PSIwLjc3Ii8+PHJlY3QgeD0iNDkuNCIgeT0iLTc2LjciIHdpZHRoPSIwLjkiIGhlaWdodD0iMjIuNiIgcng9IjAuNSIgZmlsbC1vcGFjaXR5PSIwLjc3Ii8+PHJlY3QgeD0iMTA4LjgiIHk9IjcxLjkiIHdpZHRoPSIxLjEiIGhlaWdodD0iMjkuOSIgcng9IjAuNSIgZmlsbC1vcGFjaXR5PSIwLjU4Ii8+PHJlY3QgeD0iMTA4LjgiIHk9Ii0xNjguMSIgd2lkdGg9IjEuMSIgaGVpZ2h0PSIyOS45IiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuNTgiLz48cmVjdCB4PSIxMzcuOSIgeT0iMTI2LjAiIHdpZHRoPSIxLjEiIGhlaWdodD0iMzEuNSIgcng9IjAuNSIgZmlsbC1vcGFjaXR5PSIwLjYxIi8+PHJlY3QgeD0iMTM3LjkiIHk9Ii0xMTQuMCIgd2lkdGg9IjEuMSIgaGVpZ2h0PSIzMS41IiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuNjEiLz48cmVjdCB4PSIyMzUuMiIgeT0iMjguMyIgd2lkdGg9IjEuMSIgaGVpZ2h0PSIyMi40IiByeD0iMC42IiBmaWxsLW9wYWNpdHk9IjAuNTMiLz48cmVjdCB4PSIyMzUuMiIgeT0iLTIxMS43IiB3aWR0aD0iMS4xIiBoZWlnaHQ9IjIyLjQiIHJ4PSIwLjYiIGZpbGwtb3BhY2l0eT0iMC41MyIvPjxyZWN0IHg9IjExNy40IiB5PSI5LjQiIHdpZHRoPSIxLjEiIGhlaWdodD0iMjcuNCIgcng9IjAuNiIgZmlsbC1vcGFjaXR5PSIwLjc3Ii8+PHJlY3QgeD0iMTE3LjQiIHk9Ii0yMzAuNiIgd2lkdGg9IjEuMSIgaGVpZ2h0PSIyNy40IiByeD0iMC42IiBmaWxsLW9wYWNpdHk9IjAuNzciLz48cmVjdCB4PSIyMTAuMSIgeT0iNzUuMyIgd2lkdGg9IjEuMCIgaGVpZ2h0PSIyNy45IiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuNzciLz48cmVjdCB4PSIyMTAuMSIgeT0iLTE2NC43IiB3aWR0aD0iMS4wIiBoZWlnaHQ9IjI3LjkiIHJ4PSIwLjUiIGZpbGwtb3BhY2l0eT0iMC43NyIvPjxyZWN0IHg9IjEwOS41IiB5PSIyMDEuNiIgd2lkdGg9IjEuMCIgaGVpZ2h0PSIzMi45IiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuODIiLz48cmVjdCB4PSIxMDkuNSIgeT0iLTM4LjQiIHdpZHRoPSIxLjAiIGhlaWdodD0iMzIuOSIgcng9IjAuNSIgZmlsbC1vcGFjaXR5PSIwLjgyIi8+PHJlY3QgeD0iMTQuNiIgeT0iMTY4LjQiIHdpZHRoPSIxLjIiIGhlaWdodD0iMjYuOSIgcng9IjAuNiIgZmlsbC1vcGFjaXR5PSIwLjkwIi8+PHJlY3QgeD0iMTQuNiIgeT0iLTcxLjYiIHdpZHRoPSIxLjIiIGhlaWdodD0iMjYuOSIgcng9IjAuNiIgZmlsbC1vcGFjaXR5PSIwLjkwIi8+PHJlY3QgeD0iNjguMyIgeT0iOTIuNiIgd2lkdGg9IjAuOCIgaGVpZ2h0PSIyNy40IiByeD0iMC40IiBmaWxsLW9wYWNpdHk9IjAuNzAiLz48cmVjdCB4PSI2OC4zIiB5PSItMTQ3LjQiIHdpZHRoPSIwLjgiIGhlaWdodD0iMjcuNCIgcng9IjAuNCIgZmlsbC1vcGFjaXR5PSIwLjcwIi8+PHJlY3QgeD0iNDAuMyIgeT0iMjguMSIgd2lkdGg9IjEuMSIgaGVpZ2h0PSIxNS4yIiByeD0iMC42IiBmaWxsLW9wYWNpdHk9IjAuNTIiLz48cmVjdCB4PSI0MC4zIiB5PSItMjExLjkiIHdpZHRoPSIxLjEiIGhlaWdodD0iMTUuMiIgcng9IjAuNiIgZmlsbC1vcGFjaXR5PSIwLjUyIi8+PHJlY3QgeD0iNTkuNCIgeT0iOTMuOCIgd2lkdGg9IjAuOCIgaGVpZ2h0PSIzMS40IiByeD0iMC40IiBmaWxsLW9wYWNpdHk9IjAuNzAiLz48cmVjdCB4PSI1OS40IiB5PSItMTQ2LjIiIHdpZHRoPSIwLjgiIGhlaWdodD0iMzEuNCIgcng9IjAuNCIgZmlsbC1vcGFjaXR5PSIwLjcwIi8+PHJlY3QgeD0iMTMxLjkiIHk9IjIxMi4wIiB3aWR0aD0iMS4xIiBoZWlnaHQ9IjMwLjQiIHJ4PSIwLjYiIGZpbGwtb3BhY2l0eT0iMC42MCIvPjxyZWN0IHg9IjEzMS45IiB5PSItMjguMCIgd2lkdGg9IjEuMSIgaGVpZ2h0PSIzMC40IiByeD0iMC42IiBmaWxsLW9wYWNpdHk9IjAuNjAiLz48cmVjdCB4PSI5OS43IiB5PSI4Ni4xIiB3aWR0aD0iMS4yIiBoZWlnaHQ9IjMxLjciIHJ4PSIwLjYiIGZpbGwtb3BhY2l0eT0iMC41MyIvPjxyZWN0IHg9Ijk5LjciIHk9Ii0xNTMuOSIgd2lkdGg9IjEuMiIgaGVpZ2h0PSIzMS43IiByeD0iMC42IiBmaWxsLW9wYWNpdHk9IjAuNTMiLz48cmVjdCB4PSI0Mi4zIiB5PSI1NS43IiB3aWR0aD0iMS4wIiBoZWlnaHQ9IjE4LjciIHJ4PSIwLjUiIGZpbGwtb3BhY2l0eT0iMC43NyIvPjxyZWN0IHg9IjQyLjMiIHk9Ii0xODQuMyIgd2lkdGg9IjEuMCIgaGVpZ2h0PSIxOC43IiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuNzciLz48cmVjdCB4PSI2My4xIiB5PSIxLjAiIHdpZHRoPSIwLjkiIGhlaWdodD0iMjIuNCIgcng9IjAuNSIgZmlsbC1vcGFjaXR5PSIwLjc2Ii8+PHJlY3QgeD0iNjMuMSIgeT0iLTIzOS4wIiB3aWR0aD0iMC45IiBoZWlnaHQ9IjIyLjQiIHJ4PSIwLjUiIGZpbGwtb3BhY2l0eT0iMC43NiIvPjxyZWN0IHg9IjIyOC43IiB5PSIxNjUuNyIgd2lkdGg9IjEuMCIgaGVpZ2h0PSIyNC4zIiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuODIiLz48cmVjdCB4PSIyMjguNyIgeT0iLTc0LjMiIHdpZHRoPSIxLjAiIGhlaWdodD0iMjQuMyIgcng9IjAuNSIgZmlsbC1vcGFjaXR5PSIwLjgyIi8+PHJlY3QgeD0iMTMuMCIgeT0iMjE1LjkiIHdpZHRoPSIxLjEiIGhlaWdodD0iMjkuNiIgcng9IjAuNiIgZmlsbC1vcGFjaXR5PSIwLjg5Ii8+PHJlY3QgeD0iMTMuMCIgeT0iLTI0LjEiIHdpZHRoPSIxLjEiIGhlaWdodD0iMjkuNiIgcng9IjAuNiIgZmlsbC1vcGFjaXR5PSIwLjg5Ii8+PHJlY3QgeD0iOTQuMiIgeT0iOTUuOCIgd2lkdGg9IjEuMSIgaGVpZ2h0PSIxNi4xIiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuNDgiLz48cmVjdCB4PSI5NC4yIiB5PSItMTQ0LjIiIHdpZHRoPSIxLjEiIGhlaWdodD0iMTYuMSIgcng9IjAuNSIgZmlsbC1vcGFjaXR5PSIwLjQ4Ii8+PHJlY3QgeD0iMTYuMiIgeT0iNTAuMSIgd2lkdGg9IjAuOSIgaGVpZ2h0PSIxNy4yIiByeD0iMC41IiBmaWxsLW9wYWNpdHk9IjAuNDgiLz48cmVjdCB4PSIxNi4yIiB5PSItMTg5LjkiIHdpZHRoPSIwLjkiIGhlaWdodD0iMTcuMiIgcng9IjAuNSIgZmlsbC1vcGFjaXR5PSIwLjQ4Ii8+PC9zdmc+") 0 0 / 240px 240px; animation: wl-fall-back calc(var(--dur-rain) * 1.12) linear var(--since, 0ms) infinite; }
+/* the near streaks stay off the words: they fade out before the dark side */
+.wl-rain.front { --amp: 22px; opacity: .6; mask: linear-gradient(90deg, transparent 36%, var(--sky) 58%); }
+.wl-rain.front i { top: -460px; background: var(--fx-core); mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0NjAiIGhlaWdodD0iNDYwIj48cmVjdCB4PSIxMDkuNSIgeT0iMjUwLjMiIHdpZHRoPSIxLjciIGhlaWdodD0iNzIuMiIgcng9IjAuOSIgZmlsbC1vcGFjaXR5PSIwLjc5Ii8+PHJlY3QgeD0iMTA5LjUiIHk9Ii0yMDkuNyIgd2lkdGg9IjEuNyIgaGVpZ2h0PSI3Mi4yIiByeD0iMC45IiBmaWxsLW9wYWNpdHk9IjAuNzkiLz48cmVjdCB4PSIzMC4xIiB5PSI2LjEiIHdpZHRoPSIxLjUiIGhlaWdodD0iMTAwLjIiIHJ4PSIwLjciIGZpbGwtb3BhY2l0eT0iMC41OCIvPjxyZWN0IHg9IjMwLjEiIHk9Ii00NTMuOSIgd2lkdGg9IjEuNSIgaGVpZ2h0PSIxMDAuMiIgcng9IjAuNyIgZmlsbC1vcGFjaXR5PSIwLjU4Ii8+PHJlY3QgeD0iNDU4LjAiIHk9IjIxNi4zIiB3aWR0aD0iMS42IiBoZWlnaHQ9IjEwMC4yIiByeD0iMC44IiBmaWxsLW9wYWNpdHk9IjAuODAiLz48cmVjdCB4PSI0NTguMCIgeT0iLTI0My43IiB3aWR0aD0iMS42IiBoZWlnaHQ9IjEwMC4yIiByeD0iMC44IiBmaWxsLW9wYWNpdHk9IjAuODAiLz48cmVjdCB4PSI2OS4zIiB5PSIyOTIuMCIgd2lkdGg9IjEuNyIgaGVpZ2h0PSIxMDIuMSIgcng9IjAuOCIgZmlsbC1vcGFjaXR5PSIwLjg2Ii8+PHJlY3QgeD0iNjkuMyIgeT0iLTE2OC4wIiB3aWR0aD0iMS43IiBoZWlnaHQ9IjEwMi4xIiByeD0iMC44IiBmaWxsLW9wYWNpdHk9IjAuODYiLz48cmVjdCB4PSIzMDguOCIgeT0iMjkuNSIgd2lkdGg9IjEuNyIgaGVpZ2h0PSI5NS41IiByeD0iMC45IiBmaWxsLW9wYWNpdHk9IjAuNjIiLz48cmVjdCB4PSIzMDguOCIgeT0iLTQzMC41IiB3aWR0aD0iMS43IiBoZWlnaHQ9Ijk1LjUiIHJ4PSIwLjkiIGZpbGwtb3BhY2l0eT0iMC42MiIvPjxyZWN0IHg9IjE0LjMiIHk9IjM5OC4xIiB3aWR0aD0iMS44IiBoZWlnaHQ9Ijc4LjQiIHJ4PSIwLjkiIGZpbGwtb3BhY2l0eT0iMC45MyIvPjxyZWN0IHg9IjE0LjMiIHk9Ii02MS45IiB3aWR0aD0iMS44IiBoZWlnaHQ9Ijc4LjQiIHJ4PSIwLjkiIGZpbGwtb3BhY2l0eT0iMC45MyIvPjxyZWN0IHg9IjMyOC41IiB5PSI0MjMuNyIgd2lkdGg9IjEuOSIgaGVpZ2h0PSI3My43IiByeD0iMC45IiBmaWxsLW9wYWNpdHk9IjAuNjkiLz48cmVjdCB4PSIzMjguNSIgeT0iLTM2LjMiIHdpZHRoPSIxLjkiIGhlaWdodD0iNzMuNyIgcng9IjAuOSIgZmlsbC1vcGFjaXR5PSIwLjY5Ii8+PHJlY3QgeD0iNDMwLjQiIHk9IjQwNC4zIiB3aWR0aD0iMS40IiBoZWlnaHQ9IjU1LjgiIHJ4PSIwLjciIGZpbGwtb3BhY2l0eT0iMC41NyIvPjxyZWN0IHg9IjQzMC40IiB5PSItNTUuNyIgd2lkdGg9IjEuNCIgaGVpZ2h0PSI1NS44IiByeD0iMC43IiBmaWxsLW9wYWNpdHk9IjAuNTciLz48cmVjdCB4PSI0NDQuMSIgeT0iMjAwLjYiIHdpZHRoPSIxLjUiIGhlaWdodD0iODcuNiIgcng9IjAuOCIgZmlsbC1vcGFjaXR5PSIwLjczIi8+PHJlY3QgeD0iNDQ0LjEiIHk9Ii0yNTkuNCIgd2lkdGg9IjEuNSIgaGVpZ2h0PSI4Ny42IiByeD0iMC44IiBmaWxsLW9wYWNpdHk9IjAuNzMiLz48cmVjdCB4PSIxNzcuNSIgeT0iMTYxLjQiIHdpZHRoPSIxLjciIGhlaWdodD0iODUuMSIgcng9IjAuOSIgZmlsbC1vcGFjaXR5PSIwLjk1Ii8+PHJlY3QgeD0iMTc3LjUiIHk9Ii0yOTguNiIgd2lkdGg9IjEuNyIgaGVpZ2h0PSI4NS4xIiByeD0iMC45IiBmaWxsLW9wYWNpdHk9IjAuOTUiLz48cmVjdCB4PSIzMTMuNyIgeT0iNDI3LjMiIHdpZHRoPSIyLjAiIGhlaWdodD0iMTAxLjQiIHJ4PSIxLjAiIGZpbGwtb3BhY2l0eT0iMC44MiIvPjxyZWN0IHg9IjMxMy43IiB5PSItMzIuNyIgd2lkdGg9IjIuMCIgaGVpZ2h0PSIxMDEuNCIgcng9IjEuMCIgZmlsbC1vcGFjaXR5PSIwLjgyIi8+PC9zdmc+") 0 0 / 460px 460px; animation: wl-fall-front calc(var(--dur-rain) * .88) linear var(--since, 0ms) infinite; }
+@keyframes wl-fall-back { to { transform: translate3d(0, 240px, 0) } }
+@keyframes wl-fall-front { to { transform: translate3d(0, 460px, 0) } }
+
+/* the hero, exactly as painted: he breathes, blinks (a patch of closed eyes laid over the picture), and the orb in his hand glows */
+.wl-figure { --amp: 14px; inset: auto 0 -19% auto; height: 122%; aspect-ratio: 1; }
+/* a pool of night behind him, so the bright signs drop back and he stands in the scene */
+.wl-figure-in::before { content: ""; position: absolute; inset: 4% -6% 0 -6%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--sky) 72%, transparent), transparent 78%); }
+.wl-figure-in, .wl-breathe { position: absolute; inset: 0; }
+.wl-breathe { transform-origin: 50% 100%; animation: wl-breathe calc(var(--dur-breathe) * 1.08) var(--ease-breathe) var(--since, 0ms) infinite; will-change: transform; }
+@keyframes wl-breathe { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.012) } }
+.wl-cut, .wl-blink { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; }
+.wl-cut { inset: 0; mask: linear-gradient(180deg, var(--sky) 70%, transparent 85%); }
+.wl-blink { left: 45.56%; top: 37.06%; width: 26.76%; height: 15.87%; opacity: 0; animation: wl-blink var(--dur-blink) linear var(--since, 0ms) infinite; will-change: opacity; }
+/* closed for about 130ms twice in each round, with a double blink the second time */
+@keyframes wl-blink { 0%, 32.3% { opacity: 0 } 32.4%, 33.1% { opacity: 1 } 33.2%, 68.1% { opacity: 0 } 68.2%, 68.9% { opacity: 1 } 69%, 70% { opacity: 0 } 70.1%, 70.8% { opacity: 1 } 70.9%, 100% { opacity: 0 } }
+.wl-orb { position: absolute; left: 23.6%; top: 50.9%; width: 11.4%; aspect-ratio: 1; mix-blend-mode: screen; }
+.wl-orb b, .wl-orb u { position: absolute; inset: 0; border-radius: 50%; }
+.wl-orb b { background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-core) 85%, transparent), color-mix(in srgb, var(--fx-glow) 55%, transparent) 38%, transparent 72%); animation: wl-orb-pulse var(--dur-orb) var(--ease-breathe) var(--since, 0ms) infinite; will-change: transform, opacity; }
+.wl-orb u { inset: -22%; background: conic-gradient(from 0deg, transparent, color-mix(in srgb, var(--fx-cyan) 75%, transparent) 22%, transparent 40%, color-mix(in srgb, var(--fx-mix) 70%, transparent) 68%, transparent 86%); mask: radial-gradient(closest-side, transparent 52%, var(--sky) 62%, transparent 96%); animation: wl-turn calc(var(--dur-orb) * 2.5) linear var(--since, 0ms) infinite; will-change: transform; }
+@keyframes wl-orb-pulse { 0%, 100% { transform: scale(.86); opacity: .7 } 50% { transform: scale(1.12); opacity: 1 } }
+@keyframes wl-turn { to { transform: rotate(360deg) } }
+.wl-glint { position: absolute; left: 55.6%; top: 44.2%; width: 7%; height: 4%; overflow: hidden; border-radius: 50%; }
+.wl-glint::before { content: ""; position: absolute; inset: 0 30%; background: linear-gradient(90deg, transparent, var(--fx-core), transparent); transform: translate3d(-260%, 0, 0) skewX(-24deg); animation: wl-glint var(--dur-glint) var(--ease-breathe) var(--since, 0ms) infinite; will-change: transform; }
+@keyframes wl-glint { 0%, 55% { transform: translate3d(-260%, 0, 0) skewX(-24deg) } 60%, 100% { transform: translate3d(260%, 0, 0) skewX(-24deg) } }
+
+/* spirit motes and mist */
+.wl-motes { --amp: 22px; }
+.wl-mote { position: absolute; bottom: -12px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, var(--fx-core), color-mix(in srgb, var(--c, var(--fx-cyan)) 70%, transparent) 45%, transparent); animation: wl-mote calc(var(--dur-mote) * var(--k)) linear calc(var(--since, 0ms) + var(--dl)) infinite; will-change: transform, opacity; }
+@keyframes wl-mote { 0% { transform: translate3d(0, 0, 0); opacity: 0 } 12% { opacity: .9 } 55% { transform: translate3d(var(--dx), -190px, 0); opacity: .7 } 100% { transform: translate3d(calc(var(--dx) * -.6), -400px, 0); opacity: 0 } }
+.wl-mist { --amp: 14px; inset: auto -10% -6% -10%; height: 38%; }
+.wl-mist::before { content: ""; position: absolute; inset: 0 -20%; background: radial-gradient(ellipse 34% 60% at 58% 100%, color-mix(in srgb, var(--rim) 16%, transparent), transparent), radial-gradient(ellipse 28% 80% at 88% 100%, color-mix(in srgb, var(--sky-text) 17%, transparent), transparent); animation: wl-mist var(--dur-mist) var(--ease-drift) var(--since, 0ms) infinite alternate; will-change: transform; }
+@keyframes wl-mist { from { transform: translate3d(-6%, 0, 0) } to { transform: translate3d(6%, 0, 0) } }
+
+/* the dark side for the words, the vignette, and now and then a faint brightening of the whole scene */
+.wl-scrim { background:
+  linear-gradient(90deg, color-mix(in srgb, var(--sky) 90%, transparent) 0, color-mix(in srgb, var(--sky) 74%, transparent) 26%, color-mix(in srgb, var(--sky) 34%, transparent) 42%, transparent 56%),
+  radial-gradient(ellipse 120% 100% at 60% 40%, transparent 55%, color-mix(in srgb, var(--fx-veil) 70%, transparent)); }
+.wl-shade { display: none; }
+.wl-flash { background: var(--fx-core); opacity: 0; animation: wl-flash var(--dur-flash) linear var(--since, 0ms) infinite; will-change: opacity; }
+@keyframes wl-flash { 0%, 91% { opacity: 0 } 93% { opacity: .07 } 94% { opacity: .02 } 95.5% { opacity: .06 } 100% { opacity: 0 } }
+
+/* the words, on the dark side */
+.wl-say { position: relative; z-index: 2; height: 100%; max-width: 588px; padding: 44px 0 44px 48px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+.wl-say :is(h1, h2, p) { margin: 0; }
+.wl-say .wl-eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; text-shadow: 0 1px 8px var(--sky); color: var(--rim); font: 600 13px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .1em; }
+.wl-pathdot { width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg); background: var(--path); box-shadow: 0 0 8px var(--path); flex: none; }
+.wl-track .wl-pathdot { background: var(--track); box-shadow: 0 0 8px var(--track); }
+.wl-change { min-height: 44px; margin-block: -14px; padding: 0 6px; background: none; border: 0; cursor: pointer; color: var(--sky-text); font: 500 13px var(--body); text-transform: none; letter-spacing: 0; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--sky-text) 45%, transparent); text-underline-offset: 3px; border-radius: 8px; white-space: nowrap; }
+.wl-change:hover { color: var(--sky-title); }
+.wl-change:focus-visible, .wl-card:focus-visible, .wl-stop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wl-say h1 { font: 800 48px/1.04 var(--display); letter-spacing: -.035em; color: var(--sky-title); text-shadow: 0 2px 10px var(--sky); text-wrap: balance; }
+.wl-say .wl-warm { margin-top: 8px; text-shadow: 0 1px 8px var(--sky); color: var(--sky-text); font-size: 16px; line-height: 1.45; max-width: 460px; text-wrap: pretty; }
+.wl-say .wl-lesson { max-width: 100%; overflow-wrap: anywhere; margin-top: 20px; font: 600 22px/1.25 var(--display); letter-spacing: -.01em; color: var(--sky-title); text-shadow: 0 2px 10px var(--sky); text-wrap: balance; }
+.wl-say .wl-meta { max-width: 100%; overflow-wrap: anywhere; margin-top: 4px; color: var(--sky-text); font-size: 14px; line-height: 1.45; text-shadow: 0 1px 8px var(--sky); }
+.wl-go { position: relative; margin-top: 24px; min-height: 48px; width: 100%; max-width: 320px; font-size: 16px; border-radius: 12px; transition: transform var(--dur-tap) var(--ease-out); }
+.wl-go .ic { transition: transform var(--dur-tap) var(--ease-out); }
+/* the slow pulse on the one button: a ring that swells and fades */
+.wl-go::before { content: ""; position: absolute; inset: -4px; border-radius: 16px; border: 1px solid var(--sky-rim); opacity: 0; animation: wl-pulse var(--dur-pulse) var(--ease-out) var(--since, 0ms) infinite; pointer-events: none; will-change: transform, opacity; }
+@keyframes wl-pulse { 0% { opacity: 0; transform: scale(.98) } 15% { opacity: .6 } 70%, 100% { opacity: 0; transform: scale(1.06) } }
+.wl-hero.dawn .wl-go::before { display: none; }
+@media (hover: hover) { .wl-go:hover { transform: translate3d(0, -2px, 0); } .wl-go:hover .ic { transform: translate3d(3px, 0, 0); } }
+.wl-go:active { transform: translate3d(0, 1px, 0) scale(.985); }
+
+/* ---------- today's four steps: the lesson's own step bars, on glass. They show where you are; the button above opens the lesson ---------- */
+.wl-glass { position: relative; background: var(--card-bg); border: 1px solid var(--card-line); box-shadow: var(--card-shadow); backdrop-filter: var(--aside-blur); border-radius: 14px; }
+/* a bright top edge, as if lit from the scene above */
+.wl-glass::before { content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--sky-rim) 70%, transparent) 30%, color-mix(in srgb, var(--sky-rim) 70%, transparent) 70%, transparent); opacity: .55; pointer-events: none; }
+.wl-route, .wl-cards, .wl-cities { max-width: var(--workspace); width: 100%; margin-inline: auto; }
+.wl-route { min-height: 68px; padding: 0 20px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 24px; }
+.wl-route-label { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); white-space: nowrap; }
+.wl-route .stepper { gap: 10px; margin: 0; padding: 0; list-style: none; }
+.wl-route .stepbtn { font-size: 14px; cursor: default; }
+.wl-route .stepbtn.done { color: var(--fg); }
+.wl-route .stepbtn.done .ic { color: var(--pass); }
+.wl-route .stepbtn[aria-current="step"] .ic { color: var(--accent); }
+.wl-route .stepbtn i { overflow: visible; transform-origin: 0 50%; }
+/* a light that runs along the stretch you are on */
+.wl-route .stepbtn[aria-current="step"] i::after { content: ""; position: absolute; left: 0; top: -1px; width: 22%; height: 6px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--fx-core), transparent); opacity: .9; animation: wl-run var(--dur-run) var(--ease-out) var(--since, 0ms) infinite; will-change: transform, opacity; }
+:root[data-theme="light"] .wl-route .stepbtn[aria-current="step"] i::after { background: linear-gradient(90deg, transparent, var(--surface), transparent); opacity: .7; height: 4px; top: 0; }
+@keyframes wl-run { 0% { transform: translate3d(-20%, 0, 0); opacity: 0 } 20% { opacity: .9 } 80% { opacity: .9 } 100% { transform: translate3d(360%, 0, 0); opacity: 0 } }
+
+/* ---------- three picture cards: Quick practice, On the job, Explore projects ---------- */
+.wl-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.wl-card { height: 112px; overflow: hidden; display: flex; align-items: flex-start; padding: 24px 20px 0; color: var(--fg); font: inherit; text-align: left; cursor: pointer; transition: transform var(--dur-slide) var(--ease-out), border-color var(--dur-slide); }
+.wl-card-pic { position: absolute; inset: 0 0 0 50%; border-radius: 0 13px 13px 0; background-size: cover; background-position: 100% 50%; opacity: .82; mask: linear-gradient(90deg, transparent, var(--sky) 58%); transition: opacity var(--dur-slide), transform var(--dur-step) var(--ease-out); transform-origin: 100% 50%; }
+/* in Light a night painting cannot fade into a white card, so it sits there as a framed picture */
+:root[data-theme="light"] .wl-card-pic { inset: 8px 8px 8px auto; width: 40%; background-size: auto 128%; background-position: 100% 62%; border-radius: 10px; opacity: 1; mask: none; box-shadow: inset 0 0 0 1px var(--card-line); }
+:root[data-theme="light"] .wl-card-txt { max-width: 54%; }
+/* a slow sheen crossing the glass */
+.wl-card::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fx-core) 9%, transparent), transparent); transform: translate3d(-120%, 0, 0) skewX(-16deg); animation: wl-sheen var(--dur-sheen) linear calc(var(--since, 0ms) + var(--sd, 0ms)) infinite; pointer-events: none; will-change: transform; }
+.wl-card:nth-child(2) { --sd: calc(var(--dur-sheen) * -.33); } .wl-card:nth-child(3) { --sd: calc(var(--dur-sheen) * -.66); }
+@keyframes wl-sheen { 0%, 70% { transform: translate3d(-120%, 0, 0) skewX(-16deg) } 100% { transform: translate3d(460%, 0, 0) skewX(-16deg) } }
+.wl-card-txt { position: relative; z-index: 1; display: grid; gap: 4px; max-width: 62%; }
+.wl-card-t { display: flex; align-items: center; gap: 8px; font: 800 18px/1.2 var(--display); letter-spacing: -.01em; }
+.wl-card-t .ic { color: var(--accent); }
+.wl-card.wl-ai .wl-card-t .ic { color: var(--path); }
+.wl-card.wl-track .wl-card-t .ic { color: var(--track); }
+.wl-card-d { color: var(--muted); font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@media (hover: hover) { .wl-card:hover { transform: translate3d(0, -3px, 0); border-color: color-mix(in srgb, var(--sky-rim) 50%, var(--card-line)); } .wl-card:hover .wl-card-pic { opacity: 1; transform: scale(1.04); } }
+.wl-card:active { transform: translate3d(0, 0, 0) scale(.99); }
+
+/* ---------- the six cities of the path, quiet; each opens its phase on the map ---------- */
+.wl-cities { margin-top: 4px; min-height: 52px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: relative; }
+.wl-cities::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--line) 12%, var(--line) 88%, transparent); }
+.wl-stop { display: flex; align-items: center; justify-content: flex-start; padding: 0 0 0 20px; gap: 8px; min-height: 44px; color: var(--muted); background: none; border: 0; font: inherit; text-align: left; cursor: pointer; border-radius: 10px; transition: opacity var(--dur-tap), color var(--dur-tap); }
+:root[data-theme="dusk"] .wl-stop { opacity: .85; }
+.wl-stop svg { flex: none; overflow: visible; }
+.wl-stop > span { display: grid; line-height: 1.2; }
+.wl-stop b { font: 600 14px var(--body); }
+.wl-stop small { font-size: 12px; }
+.wl-stop.now, :root[data-theme="dusk"] .wl-stop.now { opacity: 1; color: var(--fg); }
+/* the current city: the map's own shape and colours, but its glow here is a still pool of light and a ring that swells */
+:root .wl-stop.now .bdg.now { filter: none; }
+.wl-stop.now svg { background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 34%, transparent), transparent); }
+.wl-stop.now .halo { transform-box: fill-box; transform-origin: center; animation: wl-halo var(--dur-orb) var(--ease-breathe) var(--since, 0ms) infinite; will-change: transform, opacity; }
+@keyframes wl-halo { 0%, 100% { transform: scale(.92); opacity: .25 } 50% { transform: scale(1.1); opacity: .7 } }
+.wl-stop.now b { color: var(--accent); }
+.wl-stop:hover, :root[data-theme="dusk"] .wl-stop:hover { opacity: 1; color: var(--fg); }
+
+/* the quiet links under the cities: reviews that are due on the left, Browse lessons on the right */
+.resume-nav { max-width: var(--workspace); width: 100%; margin-inline: auto; }
+.resume-nav .reviewline { margin-left: 0; margin-right: auto; }
+/* what a new learner should know before starting: a quiet note under the cities */
+.wl-notes { max-width: var(--workspace); width: 100%; margin-inline: auto; padding: 14px 20px; display: grid; gap: 8px; font-size: 14px; color: var(--muted); }
+.wl-notes p, .wl-notes ul { margin: 0; }
+.wl-notes ul { padding: 0; list-style: none; display: grid; gap: 6px; }
+
+/* ---------- done for today: first light, and the rain easing off ---------- */
+.wl-hero.dawn .wl-rain.front, .wl-hero.dawn .wl-flash { display: none; }
+.wl-hero.dawn .wl-rain.back { opacity: .16; }
+/* first light low over the city, in the open middle of the scene */
+.wl-hero.dawn .wl-scrim::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 30% 52% at 58% 70%, color-mix(in srgb, var(--sky-dawn) 30%, transparent), color-mix(in srgb, var(--sky-dawn) 10%, transparent) 55%, transparent); }
+.wl-hero.dawn::after { animation-duration: calc(var(--dur-breathe) * 2.1); }
+.wl-hero.dawn .wl-neons { opacity: .55; }
+.wl-hero.dawn .wl-haze::before { left: 20%; top: 18%; bottom: 20%; background: radial-gradient(closest-side, color-mix(in srgb, var(--sky-dawn) 42%, transparent), color-mix(in srgb, var(--sky-dawn) 14%, transparent) 55%, transparent); }
+
+/* ---------- phones: their own layout. The hero stands above the words, and the layers sway slowly because there is no pointer to follow ---------- */
+/* a narrow window that is not a phone: three cards side by side would cut their words short, so they stack */
+@media (max-width: 999px) { .wl-cards { grid-template-columns: minmax(0, 1fr); } }
+/* between a phone and the wide page the column is narrow: the hero stands further right and the words keep to their side, so neither covers the other */
+@media (min-width: 701px) and (max-width: 999px) { .wl-figure { right: -16%; } .wl-say { max-width: 54%; } }
+@media (max-width: 700px) {
+  .hello.wl-hero { height: auto; min-height: 372px; display: flex; }
+  .wl-hero::before { inset: -10px -30px; background-position: 90% 55%; background-size: auto 135%; translate: none; }
+  .wl-par { translate: none; }
+  .wl-figure { inset: 8px -52px auto auto; height: auto; width: 290px; }
+  .wl-cut { mask: none; }
+  .wl-neons { display: none; }
+  .wl-rain.front { mask: linear-gradient(180deg, var(--sky) 35%, transparent 52%); }
+  .wl-motes { mask: linear-gradient(180deg, var(--sky) 150px, transparent 215px); }
+  .wl-figure, .wl-haze, .wl-motes, .wl-rain.front { animation: wl-sway calc(var(--dur-drift) * .55) var(--ease-drift) var(--since, 0ms) infinite alternate; }
+  .wl-haze::before { left: -10%; top: 20%; bottom: 30%; }
+  .wl-scrim { background: linear-gradient(0deg, var(--sky) 0, color-mix(in srgb, var(--sky) 96%, transparent) 44%, color-mix(in srgb, var(--sky) 55%, transparent) 60%, transparent 78%), linear-gradient(90deg, color-mix(in srgb, var(--sky) 35%, transparent), transparent 45%); }
+  /* the hero stands above the words, so the dark goes over his coat, under the words */
+  .wl-shade { display: block; background: linear-gradient(180deg, transparent 176px, color-mix(in srgb, var(--sky) 85%, transparent) 214px, var(--sky) 246px); }
+  .wl-say { max-width: none; width: 100%; height: auto; align-self: flex-end; padding: 212px 18px 18px; justify-content: flex-end; }
+  .wl-say h1 { font-size: 28px; line-height: 1.08; }
+  .wl-say .wl-eyebrow { flex-wrap: wrap; gap: 2px 8px; margin-bottom: 8px; font-size: 12px; letter-spacing: .08em; }
+  .wl-say .wl-lesson { font-size: 18px; margin-top: 12px; }
+  .wl-say .wl-warm { font-size: 15px; }
+  .wl-go { max-width: none; margin-top: 16px; }
+  .wl-route { min-height: 60px; padding: 4px 14px; grid-template-columns: minmax(0, 1fr); }
+  .wl-route-label { display: none; }
+  .wl-route .stepper { gap: 6px; }
+  .wl-route .stepbtn { font-size: 13px; }
+  .wl-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .wl-card { height: 84px; padding: 14px 16px 0; }
+  .wl-card-pic { left: 56%; }
+  .wl-card-txt { max-width: 60%; }
+  .wl-card-t { font-size: 17px; }
+  .wl-card-d { font-size: 13px; }
+  /* the strip scrolls sideways inside itself, never the page */
+  .wl-cities { display: flex; overflow-x: auto; scrollbar-width: none; gap: 4px; padding-top: 4px; scroll-snap-type: x proximity; }
+  .wl-cities::-webkit-scrollbar { display: none; }
+  .wl-stop { flex: none; min-width: 118px; min-height: 48px; padding: 0 8px; scroll-snap-align: start; }
+}
+@keyframes wl-sway { from { transform: translate3d(calc(var(--amp) * -.5), 0, 0) } to { transform: translate3d(calc(var(--amp) * .5), 0, 0) } }

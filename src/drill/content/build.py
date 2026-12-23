@@ -42,9 +42,27 @@ BLUEPRINT = HERE / "blueprint.html"  # the Unity Gateway blueprint, a page of it
 _INCLUDE = re.compile(r"^/\*INCLUDE (page/[A-Za-z0-9_.-]+)\*/$", re.M)
 
 
-def blueprint_source() -> str:
+SIGN_IN_MARK = "<!--SIGN_IN_SCRIPT-->"  # a line of its own in page.html and blueprint.html, just before the page's script
+
+
+def with_sign_in(template: str, script: str = "") -> str:
+    """``template`` with its sign-in marker replaced: by nothing, or by ``script`` in a ``<script>`` block of its own.
+
+    The script is a content pack's sign-in helper (``sign_in_script`` in pack.yaml, read and checked by
+    :func:`drill.content.packs.sign_in_script`). Only the server passes one, for the packs it was started
+    with; ``drill build-page`` never does, so no page that is built to be published can carry one. It gets
+    a block of its own, before the page's script: the helper is there when the page starts, and a mistake
+    in it cannot stop the page's own script from running.
+    """
+    assert template.count(SIGN_IN_MARK) == 1, "the page needs its <!--SIGN_IN_SCRIPT--> marker exactly once"
+    lowered = script.lower()
+    assert "</script" not in lowered and "<!--" not in lowered, "a sign-in script may not hold </script or <!--"
+    return template.replace(SIGN_IN_MARK + "\n", "<script>\n" + script.strip() + "\n</script>\n" if script.strip() else "", 1)
+
+
+def blueprint_source(sign_in_script: str = "") -> str:
     """The Unity Gateway blueprint page, as one text (it has no parts and no content to embed)."""
-    return BLUEPRINT.read_text(encoding="utf-8")
+    return with_sign_in(BLUEPRINT.read_text(encoding="utf-8"), sign_in_script)
 
 
 # -- the films ("The Watch"): an overview cutscene and one short film per phase -------------------
@@ -339,9 +357,12 @@ def _inert_json(value: object) -> str:
     return text
 
 
-def render_page(data: dict) -> str:
-    """page.html with the design tokens and the content embedded: still one HTML file."""
-    template = page_source()
+def render_page(data: dict, sign_in_script: str = "") -> str:
+    """page.html with the design tokens and the content embedded: still one HTML file.
+
+    ``sign_in_script`` is for the server alone (see :func:`with_sign_in`); a built page never has one.
+    """
+    template = with_sign_in(page_source(), sign_in_script)
     assert "/*DATA*/{}" in template, "page.html has lost its /*DATA*/{} marker"
     assert "/*TOKENS*/" in template, "page.html has lost its /*TOKENS*/ marker"
     assert template.count("/*PREPARED*/{}") == 1, "page.html needs its /*PREPARED*/{} marker exactly once"

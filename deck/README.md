@@ -32,8 +32,8 @@ over stops the build. With `--words` the denylist is not used: an overlay is whe
 
 ## Arriving from Daily Drill
 
-Daily Drill opens the deck with `?from=drill` (and `&basics=map` or `&basics=tour` for the short
-story, `&ticket=...` for the practice ticket). Where a file gets only its name and a plain `#name`
+Daily Drill opens the deck with `?from=drill` (and `&basics=map` or `&basics=tour` for the first
+shift; the older `&ticket=...` opens it too). Where a file gets only its name and a plain `#name`
 (claude.ai), the same is said in the hash: `#drill`, `#drill-basics-map`, `#drill-basics-tour`,
 `#drill-ticket-map`, `#drill-ticket-tour`. `Deck.entry` in `src/engine/00-core.js` reads both, the
 query first, and takes a hash it read off the address. It keeps that `#name` for the tab
@@ -44,7 +44,8 @@ before the next export, or the export will undo it.
 
 ## Thumbnails
 
-`thumbs/` holds the "All slides" pictures. They are made where the deck is authored and show the
+`thumbs/` holds the pictures on the cards of "Review a chapter" (a row of Practice and of the final
+card). They are made where the deck is authored and show the
 default words; a scene whose steps change loses its picture until they are made again (a note,
 not an error).
 

@@ -136,17 +136,24 @@ class Bank:
         return pack.assets.get(path) if pack else None
 
     @property
+    def sign_in_script(self) -> str:
+        """The one sign-in helper a loaded pack carries for the pages this server sends, or "" (the usual case)."""
+        from drill.content.packs import sign_in_script
+
+        return sign_in_script(self.packs)
+
+    @property
     def page(self) -> str:
         """The page with this content embedded, rendered once."""
         if self._page is None:
-            self._page = render_page(self.data)
+            self._page = render_page(self.data, self.sign_in_script)
         return self._page
 
     @property
     def blueprint(self) -> str:
         """The Unity Gateway blueprint, a second page served next to the first, read once."""
         if self._blueprint is None:
-            self._blueprint = blueprint_source()
+            self._blueprint = blueprint_source(self.sign_in_script)
         return self._blueprint
 
     @property

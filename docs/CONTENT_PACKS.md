@@ -50,6 +50,13 @@ one exercise (below) in place of the Python editor. Each lesson has a `status`:
 
 A journey with nothing to show is left off the path, so learners never meet an empty page.
 
+A pack may also carry **one sign-in script** for a deployment whose people sign in with a token:
+`sign_in_script: signin/helper.js` in `pack.yaml`. The server pastes it into the pages it sends;
+`drill build-page` never does. It must be a `.js` file inside the pack with no `</script` or
+`<!--` in it, and only one loaded pack may have one. What goes in it is in
+[PORTING.md](PORTING.md#sign-in-from-your-own-identity-provider). The shared packs in this
+repository never carry one (a test checks).
+
 ## Fill in a lesson
 
 1. **Copy the template** over the slot, keeping the slot's `id` (the first time, create the
@@ -147,6 +154,64 @@ the pack and deploy as usual (`uv run drill cloud deploy --target work`, or
 The pack's lessons are part of the page the server sends, so **everyone who can open the app can
 read them**: who can use the app is the access control (`uv run drill cloud share`). Screenshots are
 served at `pack-assets/<pack>/<file>` by the same app, and only files a lesson names.
+
+## Honoured guests
+
+A pack can name a few people the hero greets specially. Each of them, and nobody else, sees hearts
+on the welcome and a fond greeting with their name, and with a gift a plate the hero holds out. It
+is a small kindness for a deployment's own people, and it changes nothing in any lesson.
+
+Add `guests` to `pack.yaml`. These two people are made up:
+
+```yaml
+guests:
+  - who: avery@example.com        # the address this person signs in with
+    name: Avery                   # the short name the hero says
+    style: hearts                 # the only style for now
+    gift: cheesecake              # optional; the only gift for now
+  - who: blake@example.com
+    name: Blake
+    style: hearts
+    lines:                        # optional: your own words, 1 to 8 sets; each set needs all three
+      - offer: "I kept your seat."            # the line above the greeting
+        greeting: "There you are, Blake."     # the big line
+        warm: "Your lesson is ready."         # the line under it
+```
+
+| Key | What it is | Limit |
+|---|---|---|
+| `who` | The sign-in address, compared trimmed and in lower case | One address in plain letters, at most 254 characters, once in the list |
+| `name` | The name the hero says | At most 40 characters |
+| `style` | How the welcome is dressed | `hearts` |
+| `gift` | What the hero holds out (left out: no gift) | `cheesecake` |
+| `lines` | Your own sets of `offer`, `greeting` and `warm` (left out: the built-in lines, with the name put in) | 1 to 8 sets, each line at most 120 characters |
+| `tap` | The line shown when the gift is pressed (left out: the built-in one); it needs `gift` | At most 120 characters |
+
+A pack holds at most 20 guests. A line may not hold a line break, a tab, a hidden character, `<`
+or `>`, or more than two accent marks in a row. Any other key is refused. The check runs when the
+pack loads (`drill content check`, and the server's start): one problem stops the pack, and the
+message names `pack.yaml` and the place (`guests[0].name`) but never repeats what was typed, because
+it may be a person's name or address.
+
+With a gift, your own `lines` are the hero's offers and show together with the plate. Between 701
+and 1179px wide the plate has no room beside the words, so it is hidden there and the built-in fond
+lines show instead.
+
+**Who sees it, and what is kept.** `pack.yaml` then holds real sign-in addresses and names, so a
+list of real people belongs only in a private pack (`content-packs/internal` in the work copy),
+never in the public repository. The list stays on the server: it is not part of the page, and a
+static page built with `--pack` does not hold it. When the person asking is signed in with one of
+the addresses, the server adds a small `guest` object (name, style, gift, lines, tap; no address)
+to that one answer of `/api/health`, which is never cached. For everyone else the field is absent.
+Nothing about a guest is written to events, traces, logs, the leaderboard, the insights layer,
+reports or the managers' view; `tests/test_guests.py` holds each of these. The guest has a switch
+of their own, **Hearts and fond lines**, in the coach's drawer: off gives the plain app, and the
+choice is kept on their device only.
+
+With no sign-in (your own computer, the claude.ai page) there is no guest. The iPhone app can name one of
+its own when you build it ([ios/README.md](../ios/README.md), "Greet yourself"). To look at a greeting
+on your own computer, set `DRILL_GUEST_PREVIEW` to an address in the pack ([SERVER.md](SERVER.md),
+"Knobs").
 
 ## Update a lesson without losing progress
 

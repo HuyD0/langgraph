@@ -48,6 +48,98 @@ def test_requirements_match_the_lock_file():
     assert "fastapi==" in text and "psycopg==" in text
 
 
+def test_requirements_are_exactly_what_the_lock_file_exports():
+    """requirements.txt must be, line for line, what `uv export` writes from uv.lock today.
+
+    The test above only looks at the pins already in the file, so it misses a package that uv.lock gained
+    through another package, a pin that should have gone, and a changed environment marker (the part after
+    `;` that says which systems install the package). This one compares the whole file. Fix a failure with
+    `uv run drill cloud requirements`; see the difference first with `uv run drill cloud requirements --check`.
+
+    It needs `uv` on PATH, which CI installs. Without uv it skips and says so (it does not pass quietly);
+    on CI a missing uv is a failure, so the check can never be switched off there by accident. The export
+    runs with --frozen, so the test never rewrites uv.lock and never goes online.
+    """
+    import os
+    import shutil
+
+    if not shutil.which("uv"):
+        if os.environ.get("CI"):
+            pytest.fail("uv is not on PATH on CI, so requirements.txt can't be compared with uv.lock")
+        pytest.skip("uv is not on PATH, so requirements.txt can't be compared with a fresh export of uv.lock")
+    lock = (PROJECT_ROOT / "uv.lock").read_bytes()
+    drift = cloud.requirements_drift()
+    assert (PROJECT_ROOT / "uv.lock").read_bytes() == lock, "the check changed uv.lock"
+    assert not drift, (
+        f"requirements.txt does not match uv.lock; run `{cloud.REQUIREMENTS_FIX}`:\n" + "\n".join(drift)
+    )
+
+
+def _run_requirements_check(monkeypatch, tmp_path, committed: str, exported: str):
+    from typer.testing import CliRunner
+
+    from drill.cli import app
+
+    asked = []
+
+    def fake_text(*, frozen: bool = False) -> str:
+        asked.append(frozen)
+        return exported
+
+    (tmp_path / "requirements.txt").write_text(committed, encoding="utf-8")
+    monkeypatch.setattr(cloud, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(cloud, "requirements_text", fake_text)
+    result = CliRunner().invoke(app, ["cloud", "requirements", "--check"])
+    assert asked == [True], "the check must read uv.lock as it is (--frozen)"
+    assert (tmp_path / "requirements.txt").read_text(encoding="utf-8") == committed, "--check wrote the file"
+    return result
+
+
+def test_requirements_check_passes_when_the_file_matches(monkeypatch, tmp_path):
+    result = _run_requirements_check(monkeypatch, tmp_path, "a==1\n-e .\n", "a==1\n-e .\n")
+    assert result.exit_code == 0, result.output
+    assert "matches uv.lock" in result.output
+
+
+def test_requirements_check_names_a_package_that_came_in_through_another_and_a_changed_marker(monkeypatch, tmp_path):
+    committed = "a==1\nc==3 ; sys_platform == 'win32'\n-e .\n"
+    exported = "a==1\nb==2\nc==3 ; sys_platform != 'win32'\n-e .\n"
+    result = _run_requirements_check(monkeypatch, tmp_path, committed, exported)
+    assert result.exit_code == 1, result.output
+    output = " ".join(result.output.split())
+    assert "+b==2" in output
+    assert "-c==3 ; sys_platform == 'win32'" in output and "+c==3 ; sys_platform != 'win32'" in output
+    assert cloud.REQUIREMENTS_FIX in output
+
+
+def test_requirements_check_reports_a_line_that_starts_with_two_dashes(monkeypatch, tmp_path):
+    """An option line added by hand (it starts with `--`) is a difference too; with a `-` in front it looks
+    like the header of a diff, so a check that drops header lines would pass while the file differs."""
+    result = _run_requirements_check(monkeypatch, tmp_path, "--index-url https://example.test/simple\na==1\n-e .\n", "a==1\n-e .\n")
+    assert result.exit_code == 1, result.output
+    assert "---index-url https://example.test/simple" in " ".join(result.output.split())
+    monkeypatch.setattr(cloud, "requirements_text", lambda *, frozen=False: "++odd\na==1\n-e .\n")
+    assert cloud.requirements_drift() == ["---index-url https://example.test/simple", "+++odd"]
+
+
+def test_requirements_check_reads_the_lock_file_frozen(monkeypatch):
+    """--frozen is what stops the check from rewriting uv.lock or going online; plain writing leaves it out."""
+    import subprocess
+    import types
+
+    commands = []
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        assert kwargs.get("encoding") == "utf-8" and not kwargs.get("shell")
+        return types.SimpleNamespace(stdout="a==1\n    # via b\n")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert cloud.requirements_text(frozen=True).endswith("a==1\n-e .\n")
+    cloud.requirements_text()
+    assert "--frozen" in commands[0] and "--frozen" not in commands[1]
+
+
 def test_requirements_pin_every_package_the_app_needs():
     """A dependency added to pyproject.toml but not to requirements.txt would still be installed at deploy, by
     `-e .`, at whatever version is newest that day. Add it, then run `uv run drill cloud requirements`; or, if

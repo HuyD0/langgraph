@@ -47,7 +47,7 @@ of screenshots. The interaction checks used the app itself.
 
 | Finding | Decision | What to watch with a new learner |
 |---|---|---|
-| A single narrow column put the map below the first screen. | [Desktop Home](screens/home-desktop-dusk.webp) puts today’s action beside the map. On a phone the action comes first. | Can the learner find both the next lesson and the rest of the path? |
+| A single narrow column put the map below the first screen. | [Desktop Home](screens/home-desktop-dusk.webp) first put today’s action beside the map. Since the welcome, today’s action is on top at the full width and the map sits under it (see "The welcome" below). On a phone the action comes first. | Can the learner find both the next lesson and the rest of the path? |
 | The first redesign had two similar path selectors. | Use **Choose your daily path** for the saved choice and **Browse lessons** for exploration. The first visit shows Preview and withholds Next until a choice. Keep the tab strip in place when visiting a later phase. | Does someone expect browsing Platform to change tomorrow’s lesson? |
 | The deck card disappeared after a visit. The iPhone package left the deck out. Reinstating every link made three visible on the same desktop screen. | Keep [one header link](screens/platform-desktop-dusk.webp) on desktop, a permanent card on mobile Home and a pointer in the first mobile platform lesson. Bundle the deck with a return link. | Open the deck twice and resume a lesson afterward. |
 | Code and its instructions took turns being visible. Wrapped configuration examples could suggest incorrect indentation. | [Build](screens/build-code-desktop-dusk.webp) puts the editor beside the brief. Long code samples pan inside their frame. Keep the one-question steps narrow. | Can a learner compare an example while editing and find Run tests? |
@@ -72,7 +72,7 @@ current flow. The mockups and interaction checks here use the local app.
   without changing the daily recommendation.
 - The city appears beside the [lesson title](screens/lesson-learn-desktop-light.webp).
   The spirit stays on the map. The sticker now sits beside the lesson number. On a phone
-  the [three-minute introduction](screens/lesson-platform-phone-light.webp) fits on one line.
+  the [four-minute first shift](screens/lesson-platform-phone-light.webp) fits on one line.
 
 A useful check is to leave an AI lesson at Check, browse Platform, change the daily
 choice to Platform, then change back and resume. A separate check is whether a new
@@ -100,14 +100,14 @@ and a timer comparison with the clock held at 15 minutes. The phone version stac
 the two and keeps the main action at the bottom. The opening team scene comes first
 so the learner sees what a warehouse does before trying to save idle time.
 
-The [timer comparison](screens/basics-idle-desktop-dusk.webp) and
-[plan check](screens/basics-plan-phone-dusk.webp) use the same example. A static plan
+The [timer comparison](screens/night-hall-desktop-dusk.webp) and
+[plan check](screens/night-signal-phone-dusk.webp) use the same example. A static plan
 is a proposal. The last step shows the separate confirmation, apply and verification.
 Practice remains optional. No technical permissions or cloud account are required.
 
-### The 3D walkthrough in Akihabara
+### Your first shift in Akihabara
 
-The [guided shift](screens/README.md#the-3d-walkthrough) starts with one request.
+The [guided shift](screens/README.md#your-first-shift) starts with one request.
 Read the task, compare two timers at the same point in time, propose the edit, catch
 a deletion, verify the result and finish at sunrise. The shift is a rehearsal. The full
 training and its checks keep their own progress.
@@ -153,14 +153,14 @@ file changes. The next step checks the settings before the team reviews the chan
 Keep one primary action visible. On a phone the scene sits above the work, with
 Tools and Previous within reach. On desktop the text sits to the left of the scene.
 The guide reacts alongside a written clue or confirmation. Check that the learner
-can still find the evidence, retry and move on without interpreting a gesture. See the [paired views](screens/README.md#the-3d-walkthrough).
+can still find the evidence, retry and move on without interpreting a gesture. See the [paired views](screens/README.md#your-first-shift).
 
 ### Practising a first platform change
 
 Gemini reviewed the assessment bank and checklist, then critiqued the map navigation
 from a description of the implemented route. The two specific follow-up requests for
 visual feedback on the new map did not produce usable critiques. The earlier reviews
-above used screenshots. **Platform basics** uses a consistent label and secondary
+above used screenshots. **First shift** uses a consistent label and secondary
 teal style across the [tour](screens/tour-phone-light.webp) and [platform map](screens/track-desktop-light.webp).
 The 3D tour combines seven rotating landmark models with illustrated backgrounds,
 a station panorama and a small atlas. The models are landmarks, not full city streets.
@@ -193,6 +193,7 @@ to read or decode before making a choice. The following changes are ready for a 
 | Moment | Change | What to observe |
 |---|---|---|
 | [Returning](screens/resume-phone-dusk.webp) | Shorten the skyline and keep the saved step and button together. | After an interruption, can someone resume without scrolling? |
+| [The welcome](screens/home-desktop-dusk.webp) | Home's top is one scene with today's lesson and one button. A first visit starts on the AI path in one tap. On desktop the map now sits under the welcome, not beside it. | Does a new learner start without choosing first? Does a desktop learner still find the map under the welcome? |
 | [Learning new terms](screens/learn-stops-phone-dusk.webp) | Give each definition a row. Keep the original words, example and picture. | Ask the learner to find the part that supplies a missing value. |
 | [Getting stuck](screens/lesson-check-phone-dusk.webp) | Show Skip in the footer after a try or a clue. Keep every step reachable at the top. | Can a learner find a clue without revealing the answer? |
 | [Finishing](screens/done-screen-phone-dusk.webp) | Show the same plain score as the Notebook. Put the marks, key and sharing actions inside one disclosure. | Can someone explain the result and name the next lesson without opening the key? |

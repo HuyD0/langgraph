@@ -131,10 +131,18 @@ def test_the_sprite_keeps_one_symbol_per_line():
 # Ceilings in bytes, each set on 2026-12-22 from the measured size plus about a tenth, rounded up.
 # Measured that day: the CSS without its pictures 250,716; tokens.css 14,247; the main script without
 # the lessons 581,759; the thirteen picture sheets 1,709,258; the whole built page 8,621,962.
+# The same day the two paper crane pictures for the empty screens added 84,364 bytes of pictures, inside the ceiling.
 # To raise one on purpose: measure again (the failure message prints the size), set the ceiling to
 # that plus about a tenth, and say in the pull request what the new weight buys the learner.
 # Lessons are meant to grow, so the whole-page ceiling is the one that will need raising most often.
-BUDGET = {"css": 280_000, "tokens": 16_000, "script": 640_000, "pictures": 1_880_000, "page": 9_500_000}
+# Raised since: tokens.css to 18,000 (measured 16,358) for the twelve durations of the welcome's scene,
+# so that every loop on Home's top takes its time from a token.
+# The script to 710,000 (measured 644,160): page/coach.js, the coach on Home, the map, Quick practice and the done screen.
+# Then to 735,000 (measured 664,639): page/guest.js, which greets an honoured guest. Every learner downloads its
+# 19,600 bytes and only a guest's page runs it; it is in the page so the one file stays whole on every host.
+# Pictures to 2,090,000 (measured 1,891,488): the empty screens' cranes and the welcome's six pictures were
+# each inside the old ceiling and went 11,488 bytes over it together.
+BUDGET = {"css": 280_000, "tokens": 18_000, "script": 735_000, "pictures": 2_090_000, "page": 9_500_000}
 
 
 def test_the_page_stays_inside_its_weight_budget():

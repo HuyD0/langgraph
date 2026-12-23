@@ -11,6 +11,7 @@ Every command runs from the repository's root. Why it works this way, with the r
 |---|---|---|
 | Databricks changes | The tutor's model is retired or renamed; Lakebase, MLflow tracing or the Apps runtime change; a permission is removed | `uv run drill cloud check` (every permission and connection the app needs) |
 | Libraries age | `uv.lock` pins exact versions, so nothing moves until you update, but security fixes pile up | Dependabot opens update pull requests each month (`.github/dependabot.yml`) |
+| A library gets a security advisory | A flaw is found in a version `uv.lock` pins. Nothing here changes, so no test goes red, but a downstream copy's dependency review can stop the release | `make release` before each tag (below). GitHub's dependency alerts would also tell you between releases, but they are off: Dependabot alerts is a repository setting that only you can turn on |
 | Something outside drifts | A library or platform change breaks a test even though nothing was pushed | The weekly scheduled test run goes red (`.github/workflows/test.yml`) |
 | Lessons go stale | Product names and steps move on | The page warns on a lesson whose sources are over 180 days old |
 | Security | A new CodeQL query, or a new finding | CodeQL runs weekly and on every pull request; GitHub emails you |
@@ -23,7 +24,10 @@ Every command runs from the repository's root. Why it works this way, with the r
 1. `uv run drill cloud start`, then `uv run drill cloud check`. Every row should say ✓.
 2. Look at the Actions tab. The weekly test run and CodeQL should both be green.
 3. Merge the Dependabot pull requests that are green. A red one, or a major version: ask
-   Claude Code to explain the failure before changing anything.
+   Claude Code to explain the failure before changing anything. One failure is expected: a pull
+   request that changes `uv.lock` is red until `requirements.txt` is written again from it
+   (`uv run drill cloud requirements`, then commit the file), because a test compares the two
+   line for line. `uv run drill cloud requirements --check` shows the lines that differ.
 4. Open the app at phone size: one lesson, the Notebook and the platform deck.
 5. `uv run drill cloud stop`.
 6. If you host the deck on its own ([deploy/deck/README.md](../deploy/deck/README.md)): open its
@@ -34,8 +38,13 @@ Every command runs from the repository's root. Why it works this way, with the r
 - Look at the lessons that show the "may have moved on" warning, and refresh the ones that matter.
 - Check whether the model gateway offers a newer model, and switch `model` in `databricks.yml`
   if it does (a pull request, tests, deploy, then a lesson tried by hand).
-- Release for the work copy: publish the page to its artifact as version N, then tag `v0.N`
-  (AGENTS.md, step 6).
+- Release for the work copy: publish the page to its artifact as version N, run `make release`,
+  then tag `v0.N` (AGENTS.md, step 6). `make release` asks a public database whether any package
+  pinned in `uv.lock` has a known security advisory, and says for each one whether the deployed
+  app installs it or only the development tools do. It needs the network and ends with 0 (nothing
+  found), 1 (something found) or 2 (it could not finish, which is not a pass). What to do with a
+  finding: [PORTING.md](PORTING.md), "Releases are tags". It reads this repository's `uv.lock`
+  only, not the separate ones under `ai-starter/` and `notebooks/learning/`.
 
 ## When something is red
 

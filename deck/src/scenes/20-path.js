@@ -118,7 +118,7 @@
           // them (STORY.md rule 7): "entry" was never said plainly in sight. (D182) "a few lines in a file that ask for it,
           // called an entry" left it open whether the file or the lines are the entry: the lines are named where they end
           // their clause, and the watching is a sentence of its own (176 characters, of 200)
-          quest: true,
+          quest: "Your first ticket.",
           // (D184) she writes the lines; the data scientist did the asking ("ask for it in a file": ask whom?). The lines get
           // their name in a sentence of their own, and "each step" (the deck's, or the change's?) is the entry, followed
           youll: "A data scientist asked for a SQL warehouse. You'll write a few lines in a file to ask for it. Those lines are called an entry. Then you'll follow your entry until the warehouse exists in Databricks.",
@@ -606,7 +606,7 @@
             "`2 to add` counts what Terraform would add: the warehouse and who may use it. Neither exists before a teammate confirms the plan.",
             // (D184) the bridge back to the pull request said ("a plan too"), and the name where its clause ends
             "Nothing has changed: the tracked run waits at Unconfirmed. Your pull request's preview was a plan too, from a plan-only run called a proposed run.",
-            "No warehouse exists yet, running or not: the outline in the picture is planned, not made.",
+            "No warehouse exists yet, running or not: the plan lists it, but nothing has been made yet.",
           ],
         },
         term: [{
@@ -633,7 +633,7 @@
         // final card's F15 turns on it), now in sight on the warehouse's callout too. "Its name is dev plus the entry's
         // name." went: path.4's and path.12's glosses say it in sight (40 words)
         // (D184) the word, then a colon and another fact: the cost is a sentence of its own, behind More
-        note: "Terraform then carries out the plan, which is called applying it. `dev-data-science` now exists, at an example cost of $3.00 an hour. The run signs in to Databricks as the stacks' own account, not as a person.",
+        note: "Terraform then carries out the plan, which is called applying it. `dev-data-science` now exists: while it runs, it costs $3.00 an hour in this example. The run signs in to Databricks as the stacks' own account, not as a person.",
         mood: "build",
         cam: "newOne",
         zone: "databricks",

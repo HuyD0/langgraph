@@ -101,8 +101,14 @@ The AI engineering map has six phase tabs. Platform opens its own map.
   look different from its neighbours. Until it has one, its sticker shows the module's icon and
   `tests/test_content.py` fails to remind you.
 - **Order**: each sticker carries its place, like 2.11 (phase 2, lesson 11), and fine lines with a central diamond
-  connect the lessons in a row. A check marks each completed lesson. The first lesson not yet done
-  is tagged Next. Opening a lesson further on shows a gentle note naming the next one in order,
+  connect the lessons in a row. The first lesson not yet done is tagged Next.
+- **States**: a done lesson is filled with the colour of its path (violet for the AI path, teal for the
+  Platform track) and carries a tick on its lower right corner. The current lesson has a thicker blue
+  border, and the one tagged Next also has a ring and a glow that breathe. Lessons not started yet
+  have a paler fill and border so the current one stands out; their picture, name and whole outline
+  stay, and they open with one tap like any other. A planned lesson that cannot be opened yet has a
+  broken outline and is faded. The line after a done lesson is in the path's colour and glows; the
+  lines ahead are quiet. `sticker()` adds the tick and asks `stickerSvg()` for the ring and glow layer. The lesson tagged Next always gets the current look from `sticker()`, even when a later lesson is the one open. On a phone's rows `page/city.css` moves the tick onto the smaller sticker. The done screen's sticker is teal for a Platform lesson (`showDone` adds `track`). Opening a lesson further on shows a gentle note naming the next one in order,
   with "Go to the next one" and "Stay here"; it never blocks.
 - **Hover card**: hovering a sticker, or reaching it with the keyboard, shows its place, a one-line
   idea from its first Learn paragraph, the function you build, and where you are with it. On a
@@ -314,13 +320,15 @@ build refuses both).
 
 ## What you practise: AI, the platform, or both
 
-On a first visit, **Quick practice** opens one short example. **Theory & code** adds a
+A first visit opens on the welcome with the AI path chosen: **Start lesson 1** starts learning in
+one tap, and **Change** beside the path's name opens the three choices first.
+From its card on Home, **Quick practice** opens one short example. **Theory & code** adds a
 Python exercise. **On the job** offers a decision based on sample evidence. The answers
 stay in memory. Only the ids of completed examples and passed Python exercises appear
 in saved progress. They are separate from lessons and daily counts.
-**Choose a daily path** opens the course with AI engineering, The platform and Both.
-The choice is saved with progress as `progress.focus`. On Home, select the path name
-above the lesson title to switch or use the Notebook. The current choice has a check.
+**Choose a daily path**, at the foot of Quick practice before a path is saved, goes Home and opens the three choices: AI engineering, The platform and Both.
+The choice is saved with progress as `progress.focus`. On Home, select **Change path**
+above the greeting to switch, or use the Notebook. The current choice has a check.
 Closing the picker keeps that choice. Browsing the underlined map tabs changes only the view.
 
 - **Today follows it** (`todayLesson()`): the AI path's next lesson, the platform track's, or with
@@ -360,7 +368,7 @@ reads spirit sightings at night, one wrong answer, and the six phases that stop 
 (`the-watch.html`, about two and a half minutes) shows each phase once; each phase also has its own
 film (`the-watch-<phase>.html`, under a minute) with one real term, an "At work" example and the
 phase's modules. Home shows them twice, never as the primary button: every phase room's banner carries a small play button (round on a phone, "▶ 1 min" on wider screens) that glows with the banner's blue energy until that film has been watched on this device (`drill-films-seen`) (`filmOf`, the first word of the phase's
-name, as `build.film_key` does), and a first visit shows a poster under the first lesson preview, **Watch the whole
+name, as `build.film_key` does), and a first visit shows a poster under the welcome, **Watch the whole
 path** (`filmPoster`; not for the platform focus). Like the blueprint they are pages of their own, built from `story/` and served
 or published beside this one; they keep no progress, and their **Start** button opens the lesson here
 by its deep link (`./#use_case_score`). They always play in Dusk, and they tell the core path: a content
@@ -561,6 +569,11 @@ idea, ungraded:
   real recorded run (`content/prepared_eval/foundry_batch_demo.json`) unless `RUN_LIVE` is set. The
   endpoint and deployment names come from the environment, never the repo. Its companion,
   `notebooks/learning/evaluating_the_tutor.ipynb`, checks whether a cheaper judge can be trusted.
+  Both notebooks draw their charts with matplotlib, which a plain `uv sync` does not install (it
+  needs Pillow, a picture library the project keeps out of its install). Open them with
+  `uv run --with matplotlib jupyter lab notebooks/learning`: that adds matplotlib for that one
+  session and changes nothing in `uv.lock`. Opened with plain `uv run jupyter lab`, they stop at
+  `import matplotlib`.
 - **Quiet signals on the tutor's answers** (`askSignal` in `page/ask.js`): with no buttons, the page
   notes what the learner did next and sends it as CODE feedback on the latest answer, once each,
   within half an hour on the same lesson: `saved` (to the study list), `asked_again` (nearly the
@@ -623,7 +636,7 @@ a tunnel) may be on another device, so it gets the third sentence and never the 
 "This app doesn't show it to other learners" is said only where people sign in: `signIn` is true
 only when `/api/health` says `app` is `true`. Signed in, each person reads and writes their own
 progress and nobody else's. With no sign-in every visitor is the same person to the server
-(`owner_for` in `src/drill/server/api.py`), so whoever opens the page reads the same progress,
+(`owner_for` in `src/drill/server/identity.py`), so whoever opens the page reads the same progress,
 and the note leaves that sentence out.
 
 A form drawn before the answer arrives shows the last sentence, and the note is put right when
@@ -666,6 +679,10 @@ With nothing typed it offers the six phases to jump to, the lessons you're in th
 and a few example searches. Enter opens the first lesson; Escape or Close goes back to where
 you were, including the phase, expanded modules and scroll position.
 
+When nothing matches, one card says so: the paper crane, "No results for" and the words typed, a
+line suggesting fewer words or a function name, and a **Clear the search** button that empties the
+box and brings back the phases and the lessons to pick up.
+
 ## The study list
 
 Select any text in a lesson, or a line of your code, to save it to the study list. It stays out
@@ -693,6 +710,11 @@ you remembered. Remembering stamps a seal (and a spark) and pushes the next revi
 (3, 10, 30, 90 days); forgetting puts it back on Learning. It ends with how many you sealed.
 
 The search button in the tray looks through the text, your notes, the explanations and the lesson names.
+
+With nothing saved, the tray shows the same card as an empty search: the paper crane, "Nothing is
+saved yet.", how to save something, and a **Go to today's lesson** button (**Back to Home** when
+every lesson is done). This shows only after the last saved item is removed with the tray open,
+because the Home row and the header chip are hidden while the list is empty.
 
 **Two copies.** On claude.ai the list lives in the artifact's database; served by `drill-server`
 it lives in `.drill/drill.db`. The two cannot reach each other, so they don't sync by themselves.
@@ -729,7 +751,7 @@ the films (`the-watch*.html`) and the platform deck (`deck.html`) from `dist/` a
 names beside it: Home links to the blueprint and the films, so a publish without them leaves those
 links with nowhere to go. The deck is different: the page looks for `deck.html` before it offers it,
 so a publish without it only hides the deck (the top bar's button, the card on Home, the story row
-above the Platform lessons and the **Platform basics** links). The build writes those files as
+above the Platform lessons and the **First shift** links). The build writes those files as
 whole documents (doctype, charset, viewport), because claude.ai serves a file beside the page exactly as given.
 `dist/deck.html` is the page `/deck.html` serves, deck and course shell together (about 7 MB; a file of
 an artifact may be 32 MiB), and a plain build always writes the committed deck: like the lessons, the deck in `dist/` never
@@ -792,13 +814,16 @@ They decorate what already happened and never change a lesson's order, wording o
 | 14 | Done tick | The done screen opens: the tick writes itself, a ring draws round it, then one ring pulses out. The score's pills arrive one after another, and the sticker lands | about 1.1 s | `showDone` (`.donecheck`, `.dring`), `resultPills` (`.respills`), `.newstk svg` |
 | 15 | Placed word | You pick the right word in Explain: it settles into its gap with a small bounce (the spark still plays on it) | 0.16 s | `clozePick` → `fxMove` |
 | 16 | Clue | You ask for a clue in Check, Practice or Explain: it slides down into place under the verdict | 0.26 s | `revealFeedback(pane, true)` → `clueIn` → `fxMove` |
+| 17 | Hearts | For an honoured guest only ([CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"): hearts jump out once when the welcome first shows the guest, and when the gift is pressed; three small hearts pop from the tick of a right answer in Check | 1.6 s, 1.3 s and 1.4 s | `guestOpen`, `guestTake` → `guestBurst`; `guestRight` → `fxOn(verdict, "love")` in `page/guest.js` |
 
 Grades are worked out from lessons done, so nothing new is saved and they can't disagree with progress.
 
 Two things loop while their screen is open, outside the effects above: the soft ring round the gap you are
 filling in Explain (`gap-pulse`), and Light's ink flame on the primary button (`ink-flame`). A loop may only
 change opacity and transform, which the browser draws without repainting; `tests/test_page_feel.py` checks
-these two. The older glows that still animate a shadow or a filter are listed in
+these two. Home's welcome has more loops under the same rule (its picture drifts, its rim
+light breathes, a band of light crosses the picture, rain falls, the hero breathes and blinks), and Home's parts arrive in order when it opens:
+see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "Home's opening"; `tests/test_home_opening.py` and `tests/test_welcome.py` check them. An honoured guest's hearts, beating orb and gift loop under the same rule (`page/guest.css`; `tests/test_guests.py` checks them). The older glows that still animate a shadow or a filter are listed in
 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "The looks".
 
 **How it's built.** Timings (`--dur-*`), curves (`--ease-*`) and effect colours (`--fx-*`) are
@@ -809,9 +834,10 @@ and `/* fx: end */` in `page.html`. Every effect is played by one of three funct
   `cover`, only over the part of `at` you can see). One at a time: a new one replaces the last.
 - `fxOn(el, name, html, at)`: inside one element, clipped to its box; with `at`, centred on that
   element (`--x`, `--y` in the effect's own box).
-- `fxMove(el, frames, dur, ease)`: the element itself moves, with the Web Animations API, and is left as it
+- `fxMove(el, frames, dur, ease, delay)`: the element itself moves, with the Web Animations API, and is left as it
   was. `dur` and `ease` name tokens (`--dur-step` and `--ease-out` if left out); `dur` may be a number of
-  milliseconds where no token is close.
+  milliseconds where no token is close. With a `delay` in milliseconds the element waits in its first frame;
+  a delay below zero starts part-way through (Home's opening uses both).
 
 **The promises,** checked by `tests/test_content.py`:
 

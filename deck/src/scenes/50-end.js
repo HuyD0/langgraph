@@ -27,7 +27,7 @@
     stationName: "Mission complete",
     title: "Mission complete",
     zone: "github",
-    model: [{ at: 0, pulse: ["goal:1", "goal:2~0.4", "goal:3~0.8"] }],
+    model: [{ at: 0, pulse: ["goal:1", "goal:2~0.4"] }],
     cams: CAMS,
     beats: [
       {
@@ -45,8 +45,8 @@
         // it (a stack with autodeploy on), which check catches what, prod
         // (D175) so the five are: who talks to Databricks when a teammate confirms (a new case), how far a change reaches,
         // where a person can still stop it, which check catches what, prod. The three repos' order (F13, retired) is Hard's H21
-        check: ["F15", "F10", "F14", "F11", "F2"], // (D117) F13, the three-repo order, in F12's place; (D175) F15 in F13's
-        checkHard: ["H21", "H22", "H24", "H23", "H25"],
+        check: ["C1.1", "F14", "F11", "F15", "D5"],
+        checkHard: ["H23", "F14", "H19", "F15", "D5"],
         // (D139) Trace the change, the exercise that stood here (D129, D130), is your own ticket's opening
         // task now (45-ticket.js, ticket.0's card): you put the stages in order, then meet each yourself
         // (D131) what the questions are about (the line over the first, 33-check.js), not a third ticket.
@@ -55,19 +55,23 @@
         // (D142) the line is headed "Final check" on a phone, never "Practice"; on a wide screen it is these
         // words alone. (D143) So they open "questions on", as the chapter cards' lines do: a sentence there
         // (D163) F14 (a teammate's change to UAT's `env.yml`) is no team's option: the line says a change and its stacks
-        ticket: "questions on a change, from the ask to prod, and the stacks it runs on.",
+        ticket: "questions on a change, from the ask to Databricks.",
         card: {
           kind: "final",
           title: "Mission complete.",
+          // the first moment, the celebration: her own ticket done by hand, or mostly watched (Deck.practiceMine)
+          celebrate: "You took a whole ticket from GitHub to Databricks, and you stopped at a line that was not yours.",
+          watched: "You followed a whole ticket from GitHub to Databricks. You can do it yourself any time.",
+          nextLevel: "Change the code every team uses, so a busy warehouse can grow.",
           // (deck 7 round 2) the mission's two tasks are said done, before what you can now do
           // (D117) what you can now do alone: carry a change through all three repos
           // (D131) the main quest's two tickets done, said for whom: the data science team, which the data scientist is on
           // (D139) and the practice ticket, said as done: the reports team's warehouse, from the ask to its page
           // (D151) the team by its one name, as the rest of the deck says it; the data scientist (D164: no
           // name) stays the asker on chapter 2's card and in job.14's note ("as the data scientist asked")
-          last: "The data science team has its warehouse, and it adds clusters when it's busy. You took the reports team's ticket from the ask to its page. Now you can carry a change through all three repos, safely.",
+          last: "You can now ask for a warehouse in a file, read its plan, stop when something looks wrong, and prove the result.",
           // (Version 12, D51 point 3) the way into Go deeper (60-deeper.js); its minutes are computed
-          deeper: "What the provider sends to Databricks, and how to read a run. Optional, about 3 minutes.",
+          deeper: "See what Terraform sends to Databricks.",
         },
       },
     ],
@@ -75,7 +79,7 @@
       const p = s.p;
       o.units.analytics.set(MADE);
       o.units.shared.set({ state: "running" });
-      o.tags(1, 0, false);
+      o.units.spare.set(MADE).name("dev-reports"); // the learner's own ticket, made
       // the whole road, from the two halves to the warehouse: your entry and the code ride once more
       // and meet at the service stack (path.5's picture, small), then the way out to dev-data-science
       o.focus({ github: 1, spacelift: 1, databricks: 0.7, azure: 0.4 });
@@ -84,11 +88,10 @@
       const e1 = U.seq(p, 0.05, 0.25), e2 = U.seq(p, 0.25, 0.4), ck = U.seq(p, 0.12, 0.4);
       // (V9, D56) the entry rides the line the service stack watches, not through the admin stack
       o.entry(e1 < 1 ? { ride: "watched.service", k: e1 } : e2 < 1 ? { from: { ride: "watched.service", k: 1 }, to: "service.entry", k: e2, hop: 0.3 } : "service.entry", { s: 0.9 });
-      o.codeCard(ck < 1 ? { ride: "code.service", k: ck } : "service.code", { s: 0.9, sockets: { size: 1, auto_stop_mins: 1, max_clusters: 1 } });
+      o.codeCard(ck < 1 ? { ride: "code.service", k: ck } : "service.code", { s: 0.9, sockets: { size: 1, auto_stop_mins: 1, max_clusters: 0 } });
       if (p > 0.4) {
         o.pin(1, "size", U.seq(p, 0.4, 0.5));
         o.pin(2, "auto_stop_mins", U.seq(p, 0.45, 0.55));
-        o.pin(3, "max_clusters", U.seq(p, 0.5, 0.6));
       }
       // (Version 12) the way out to dev-data-science, then the provider's plug last: it lights and stays
       // lit a moment, the thing Go deeper opens

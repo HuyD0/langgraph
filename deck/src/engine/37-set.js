@@ -188,7 +188,7 @@ function create(index,view) {
       time+=dt;
       const w=innerWidth,h=innerHeight;
       const rect=region||(view?view.getBoundingClientRect():w<=760?
-        {x:0,y:0,width:w,height:h*.51}:{x:index===5?0:w*.36,y:0,width:w*.64,height:h});
+        {x:0,y:0,width:w,height:h*.51}:{x:w*.36,y:0,width:w*.64,height:h});
       const span=Math.max(1,rect.width,rect.height);
       focus=T.MathUtils.damp(focus,state.focus||0,4.9,dt);
       const x=rect.x+rect.width/2-(index===2?.29*span:0),y=rect.y+rect.height/2-span*.034*focus;

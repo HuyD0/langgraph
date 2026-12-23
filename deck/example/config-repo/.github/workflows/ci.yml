@@ -1,6 +1,6 @@
-# Checks on every pull request to the __DECK_REPO_CONFIG_TITLE__. The check reads the YAML in
-# the pull request itself. The Spacelift plan on the same pull request cannot
-# do that: it still uses the settings the admin stack made last time.
+# Checks on every pull request to the __DECK_REPO_CONFIG_TITLE__. The check looks for
+# keys no code reads. The Spacelift plan reads the same files, but Terraform
+# skips a key like that with no error, so only this check names it.
 
 name: ci
 

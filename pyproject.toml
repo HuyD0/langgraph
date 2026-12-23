@@ -18,7 +18,7 @@ dependencies = [
     # The deployed server uses the MLflow client, SQL tracking and vector retrieval.
     "mlflow-skinny>=3.18,<4",
     "alembic>=1.9,<2",
-    "sqlparse>=0.4",
+    "sqlparse>=0.6.1",
     "numpy>=1.26,<3",
     # CLI
     "typer>=0.12",
@@ -48,9 +48,13 @@ drill-server = "drill.server.api:main"
 drill-mcp = "drill.server.mcp:main"
 
 [dependency-groups]
+# The dev group uses mlflow-skinny, like the app: the full `mlflow` package is not installed, because
+# it brings matplotlib and with it Pillow. tests/test_dependencies.py fails if either comes back.
+# MLflow's tracking UI and server are only in the full package; `uv run drill tracing ui` runs
+# them apart from this project, at the installed mlflow-skinny version.
+# Two notebooks in notebooks/learning draw charts with matplotlib (which needs Pillow), so they are
+# opened with `uv run --with matplotlib jupyter lab notebooks/learning`: see docs/PAGE.md.
 dev = [
-    # Local tracking UI, model training, evaluation and the teaching notebooks.
-    "mlflow>=3.18,<4",
     "ipytest>=0.14.2",
     "jupyterlab>=4.6.4",
     "pytest>=8.0",
@@ -61,6 +65,12 @@ dev = [
     "ipykernel>=6.29",
     "nbclient>=0.10",
     "nbformat>=5.10",
+    # notebooks/m11_vet_a_use_case.ipynb imports cohen_kappa_score from scikit-learn. It used to
+    # arrive with the full `mlflow` package; the notebook uses it directly, so it is declared here.
+    "scikit-learn>=1.6",
+    # The milestone 9 and 10 notebooks import pandas, and mlflow.genai.evaluate, log_table and
+    # search_traces need it. It also arrives with databricks-agents; declared, not relied on.
+    "pandas>=2.2",
     # tests/test_store.py drives a real Postgres connection attempt (refused on port 1) to
     # check the Lakebase sign-in and fallback, so the driver from the lakebase extra is needed.
     "psycopg[binary]>=3.2,<4",
@@ -69,6 +79,11 @@ dev = [
     # Claude API client stays out of what the app installs (requirements.txt and `-e .`).
     "anthropic>=2.6.0",
 ]
+
+[tool.uv.dependency-groups]
+# Jupyter's exporter needs soupsieve 4, the release with its security fixes, and that needs Python
+# 3.11.5. Only the developer tools use it, so the app itself still installs on any 3.11.
+dev = { requires-python = ">=3.11.5" }
 
 [build-system]
 requires = ["hatchling"]

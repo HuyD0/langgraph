@@ -341,12 +341,12 @@ def test_a_reload_of_the_deck_alone_still_knows_the_way_back():
 
 def test_every_reader_in_the_deck_uses_the_one_answer():
     engine = ROOT / "deck" / "src" / "engine"
-    ticket, boot = ((engine / name).read_text(encoding="utf-8") for name in ("35-ticket.js", "90-boot.js"))
-    assert 'const origin = Deck.entry.from === "drill" ? Deck.entry.basics || Deck.entry.ticket : null;' in ticket
+    shift, boot = ((engine / name).read_text(encoding="utf-8") for name in ("39-shift.js", "90-boot.js"))
+    assert 'const origin=Deck.entry.from==="drill"?Deck.entry.basics||Deck.entry.ticket:null;' in shift
     assert 'if (!still && D.entry.from === "drill") {' in boot
-    assert 'if (["map", "tour"].includes(D.entry.basics)) UI.openBasics();' in boot
-    for text in (ticket, boot, DECK_CORE):
-        assert 'get("from") === "drill"' not in text
+    assert 'if (["map", "tour"].includes(D.entry.basics || D.entry.ticket)) D.shift.open();' in boot
+    for text in (shift, boot, DECK_CORE):
+        assert 'get("from")==="drill"' not in text.replace(" ", "")
     # a first visit still gets the deck's own short tour when it arrived by the plain #name
     assert "!(location.hash.length > 1 && !(D.entry.hash && /^#drill(-|$)/.test(location.hash)))" in boot
     built = (ROOT / "src" / "drill" / "content" / "deck.html").read_text(encoding="utf-8")
@@ -359,8 +359,8 @@ def test_the_return_links_work_without_a_query():
     assert 'new URLSearchParams(location.search).get("from") === "drill"' in line, "the server's query, as before"
     assert "/^#drill(-|$)/.test(location.hash)" in line, "and the plain #name"
     assert 'back.href = location.protocol === "file:" ? "index.html" : "./";' in SHELL
-    ticket = (ROOT / "deck" / "src" / "engine" / "35-ticket.js").read_text(encoding="utf-8")
-    assert '(location.protocol === "file:" ? "index.html" : "./") + (origin === "tour" ? "#tour-platform" : "#track-platform")' in ticket
+    shift = (ROOT / "deck" / "src" / "engine" / "39-shift.js").read_text(encoding="utf-8")
+    assert '(location.protocol==="file:"?"index.html":"./")+(origin==="tour"?"#tour-platform":"#track-platform")' in shift
     engine = (build.STORY / "engine.js").read_text(encoding="utf-8")
     assert 'href="${APP_URL}#${esc(B.start.lesson)}"' in engine and 'const APP_URL = "./"' in "".join(build.story_sources().values())
     page = page_source()

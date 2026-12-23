@@ -248,7 +248,7 @@ Deck.allowedBy = function (hit, text, allows) {
 //               segments: the lamp entries in deck order; steps: the steps after the card up to and
 //               including the one that reaches it (the card's "7 steps")
 //     mission   { scene, beat, index } of the mission card, or null; final: the final card's
-//     chapters  [{ n, from, to, title }]: what "All slides" groups by. n 0 is what comes before the
+//     chapters  [{ n, from, to, title }]: what "Review a chapter" groups by. n 0 is what comes before the
 //               first chapter card (the mission), n = goals.length + 1 what comes after the last
 //               goal is reached (the ending); from and to are step indexes
 //     problems  [string]: what the build reports (a goal with no card or no step that reaches it,
@@ -292,7 +292,7 @@ Deck.stepList = function (story) {
   const out = [];
   for (const sc of story || []) {
     if (!sc || sc.act === "detail") continue;
-    (sc.beats || []).forEach((b, i) => out.push({ scene: sc.id, beat: i, index: out.length, def: b || {}, optional: !!sc.optional }));
+    (sc.beats || []).forEach((b, i) => out.push({ scene: sc.id, beat: i, index: out.length, def: b || {}, optional: !!sc.optional, level: sc.level }));
   }
   return out;
 };
@@ -355,7 +355,7 @@ Deck.goalList = function (story) {
       g.steps = Math.max(0, g.reached.index - g.card.index);
     }
   }
-  // the chapters, for "All slides": the mission, each goal's chapter, the ending
+  // the chapters, for "Review a chapter": the mission, each goal's chapter, the ending
   const chapters = [];
   const firstCard = goals.map((g) => g.card).filter(Boolean).sort((a, b) => a.index - b.index);
   if (steps.length && goals.length && firstCard.length) {

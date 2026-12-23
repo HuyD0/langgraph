@@ -1,14 +1,19 @@
 """The iPhone build should work from the bundle, even without a server or Wi-Fi."""
 
 import base64
+import html
 import json
 import re
 import runpy
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
 
-from drill.content.build import PAGE_PARTS, story_sources
+from drill.content.build import PAGE_PARTS, page_source, story_sources
+
+IOS = Path(__file__).resolve().parents[1] / "ios"
 
 
 def test_offline_course_bundles_the_public_page_and_its_dependencies(tmp_path):
@@ -23,7 +28,7 @@ def test_offline_course_bundles_the_public_page_and_its_dependencies(tmp_path):
     home = (out / "index.html").read_text(encoding="utf-8")
     assert 'name="viewport"' in home and '"use_case_score"' in home
     assert (out / "Skulpt-LICENSE.txt").read_text() == "licence"
-    for sheet in ("book", "skyline", "dawn", "portraits", "emblems", "districts", "crossings", "platform", "atlas", "station", "arrivals", "sapporo-window", "station-seals"):
+    for sheet in ("book", "welcome-city", "welcome-hero", "welcome-blink", "welcome-quick", "welcome-job", "welcome-projects", "dawn", "portraits", "emblems", "districts", "crossings", "platform", "atlas", "station", "arrivals", "sapporo-window", "station-seals"):
         data = base64.b64encode((PAGE_PARTS / f"{sheet}.webp").read_bytes()).decode("ascii")
         assert home.count("data:image/webp;base64," + data) == 1
     for script in scripts:  # the page fetches Python the first time it is needed, by a name beside itself in the bundle
@@ -36,8 +41,8 @@ def test_offline_course_bundles_the_public_page_and_its_dependencies(tmp_path):
     deck = (out / "deck.html").read_text(encoding="utf-8")
     assert 'id="stage"' in deck and 'window.__DECK_SOURCES=' in deck
     assert "basics=map" in home and "basics=tour" in home
-    assert "Meet Azure Databricks" in deck and "Has the live timer changed yet?" in deck
-    assert "Try the practice ticket" in deck and "deck.platformBasics.v1" in deck
+    assert "Start your first shift" in deck and "Has the live timer changed yet?" in deck
+    assert "deck.shift.v1" in deck and "deck.platformBasics.v1" not in deck and "deck.firstTicket.v1" not in deck
     assert "Back to Daily Drill" in deck and '"index.html#track-platform"' in deck
     assert "PLATFORM_ART" not in deck and "EMBLEMS_ART" not in deck and "/*COURSE_TOKENS*/" not in deck
     for sheet in ("emblems", "platform"):
@@ -99,3 +104,54 @@ def test_bundle_review_rejects_key_files_and_embedded_credentials_without_printi
             path.unlink()
         else:
             path.write_text("clean")
+
+
+def test_a_phones_own_guest_is_in_its_copy_only_when_named(tmp_path):
+    prepare = runpy.run_path(str(IOS / "prepare.py"))
+    skulpt = tmp_path / "skulpt"
+    (skulpt / "dist").mkdir(parents=True)
+    (skulpt / "LICENSE").write_text("licence")
+    for name in ("skulpt.min.js", "skulpt-stdlib.js"):
+        (skulpt / "dist" / name).write_text(name)
+    guest = prepare["own_guest"]('{"name": "Avery \\"A\\" & Co", "style": "hearts", "gift": "cheesecake"}')
+    assert guest == {"name": 'Avery "A" & Co', "style": "hearts", "gift": "cheesecake", "lines": [], "tap": None}, "no address"
+    prepare["package"](tmp_path / "Course", skulpt, guest=guest)
+    home = (tmp_path / "Course/index.html").read_text(encoding="utf-8")
+    found = re.search(r'<html lang="en" data-bundled-deck data-bundled-guest="([^"]*)">', home)
+    assert found and json.loads(html.unescape(found.group(1))) == guest, "one attribute, closed where it should be"
+    for page in ("deck.html", "blueprint.html"):
+        assert "Avery" not in (tmp_path / "Course" / page).read_text(encoding="utf-8")
+    prepare["package"](tmp_path / "Course", skulpt)
+    plain = (tmp_path / "Course/index.html").read_text(encoding="utf-8")
+    assert "data-bundled-guest=" not in plain and "Avery" not in plain
+
+
+@pytest.mark.parametrize("text", ["not json Zelda", "[]", '{"name": "Zelda"}', '{"name": "<b>Zelda", "style": "hearts"}',
+                                  '{"name": "Zelda", "style": "hearts", "who": "zelda@example.com"}', '{"name": "Zelda", "style": "stars"}'])
+def test_a_bad_guest_stops_the_build_without_repeating_it(text):
+    prepare = runpy.run_path(str(IOS / "prepare.py"))
+    with pytest.raises(ValueError) as error:
+        prepare["own_guest"](text)
+    assert "Guest.json" in str(error.value) and "zelda" not in str(error.value).lower()
+
+
+def test_the_guest_file_stays_out_of_git_and_out_of_shared_builds():
+    assert "Guest.json" in (IOS / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert 'DRILL_IOS_GUEST="${DRILL_IOS_GUEST:-0}" ios/prepare.sh' in (IOS / "testflight.sh").read_text(encoding="utf-8")
+    assert "--test ]]; then export DRILL_IOS_GUEST=0; fi" in (IOS / "sim.sh").read_text(encoding="utf-8")
+
+
+def test_the_page_reads_its_own_guest_before_the_first_drawing_and_survives_a_bad_one():
+    page = page_source()
+    assert page.index("guestArrive(guestInBundle());") < page.index('show("home"); renderHome();\nsetTimeout(progressKnown')
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    start = page.index("function guestInBundle() {")
+    js = page[start:page.index("\n}\n", start) + 2] + """
+      let value; const document = { documentElement: { getAttribute: () => value } }, out = [];
+      for (value of [null, "", "{broken", '{"name":"Avery"}']) out.push(guestInBundle());
+      console.log(JSON.stringify(out));"""
+    out = subprocess.run([node, "-"], input=js, capture_output=True, text=True, encoding="utf-8", timeout=30)
+    assert out.returncode == 0, out.stderr[-500:]
+    assert json.loads(out.stdout) == [None, None, None, {"name": "Avery"}]

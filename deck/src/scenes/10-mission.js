@@ -24,7 +24,7 @@
         // first ticket") and the person who asks, named once here and on each chapter card
         // (D132) a quest you are given, not two tickets in hand on day one: the second's cause comes a week later
         // (D177) a sentence with its verb: it read "Your main quest: two tickets."
-        words: "You join the team. Your main quest has two tickets.",
+        words: "You join the team. Your first ticket is waiting.",
         mood: "morning",
         cam: "missionDesk",
         camFrom: "above",
@@ -46,8 +46,7 @@
         // longer drawn here, so their two entries went, and chapter 2's title came
         // (D180) "add an option for more" left with the cluster sentence (the opening plan 2.1, row 9): job.0 says it
         taughtLater: {
-          "Add a new option teams can ask for": "Chapter 2's title, said on the card that names the journey's chapters; job.1, the chapter's first step, teaches the word",
-          "a failed run": "Chapter 3's title, said on the card that names the journey's chapters; a run is taught in chapter 1, long before chapter 3",
+          "a plan surprises you": "Chapter 2's title, on the card that names the journey's chapters: a plan is plain English here, and path.13 teaches Terraform's plan long before chapter 2",
           "a warehouse · running": "Running is the warehouse's own state in Databricks, shown on its name: it is on",
         },
         card: {
@@ -78,15 +77,15 @@
             // cluster and its option went to chapter 2's card (job.0), which says "cluster" with its cause
             // (D184) the owner's example of a roundabout phrase: "each an ask for work" had no verb and said less than "ticket"
             // did. What a ticket is, after the colon; who sends both, so "he" has its man in the sentence before
-            "**Your main quest has two tickets: two written requests for work from a data scientist.** In the first, he asks for a SQL warehouse. In the second, a week later, he says the warehouse is slow when it is busy.",
+            "**Your first ticket is a written request for work from a data scientist, who asks for a SQL warehouse.** Once it exists, your team looks after it. So you then spend a week on call, when problems with it come to you.",
           ],
           // (D179, the opening plan's E4 and the owner's decision 4) the journey: the page draws the three chapters'
           // titles under this lead, then `after`. The long goals ("By the end you'll know") wait for their chapters and the
           // final card. The "how" row went: Next shows its word on every finished step, the first move's chip names its
           // line, and the coach mark on the first ⊕ says what it marks
-          lead: "**Your journey has three chapters:**",
+          lead: "**Your journey has two chapters:**",
           // (D184) "them" was the chapters, two lines up past their titles: named
-          after: "After the three chapters, you take a ticket of your own.",
+          after: "After the two chapters, you take a ticket of your own.",
           button: "Start",
         },
       },

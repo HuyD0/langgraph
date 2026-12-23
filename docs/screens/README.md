@@ -47,9 +47,9 @@ Choose a goal, solve one problem per phase and take the tested Python into a not
 
 ![Notebook handoff in Dusk](project-finish-desktop-dusk.webp)
 
-## First visit and quick practice
+## Quick practice
 
-A new learner can fix one fact before picking a path. **Theory & code** opens the same
+The **Quick practice** card on Home opens one short example. **Theory & code** opens the same
 problem in Python. **On the job** gives one decision with evidence. **Browse tasks** opens
 the other examples on demand. The map and the daily path stay available throughout.
 
@@ -84,7 +84,11 @@ related lessons. Keep only one question visible. The city illustration and stati
 |---|---|
 | ![Home on a desktop in Dusk](home-desktop-dusk.webp) | ![Home on a desktop in Light](home-desktop-light.webp) |
 
-| After choosing Both | Returning at Check on a phone |
+| Today's lesson done, on a desktop | Today's lesson done, on a phone |
+|---|---|
+| ![Done for today on a desktop](home-done-desktop-dusk.webp) | ![Done for today on a phone](home-done-phone-dusk.webp) |
+
+| A first visit after choosing Both | Returning at Check on a phone |
 |---|---|
 | ![First lesson preview](first-lesson-phone-dusk.webp) | ![Returning in Dusk](resume-phone-dusk.webp) |
 
@@ -92,22 +96,35 @@ related lessons. Keep only one question visible. The city illustration and stati
 
 ![Resume a lesson at Check on desktop in Light](resume-desktop-light.webp)
 
-**What the learner sees.** Pick AI engineering, the platform or both. The next card names the
-lesson, its four steps and the time to allow. One button starts the lesson. On later visits the
-button names the saved step. Selecting the path above the title opens the same three choices,
-with a check on the current one. The skyline changes to dawn when the day's lesson is finished.
-On phones, **Map** replaces the daily card with the lesson map. **Home** returns to the daily card.
-On desktop they sit side by side. During a saved lesson, a line under the card names the step after
-the saved one ("After Check: Practice") and **Browse lessons** opens the map. Below it, Quick
-practice, On the job and Explore projects sit in one row of equal pills.
-Switching maps leaves the daily choice alone. A preview appears before path selection. Where available,
-the Platform deck stays in the desktop header or on a card beneath the lesson on mobile.
+**What the learner sees.** The welcome: a rainy city at night with the hero on the right, and on
+its dark side the path, a greeting, today's lesson and one button. A first visit says "Welcome to
+Daily Drill." and **Start lesson 1** on the AI path; **Change** opens the three paths. On later
+visits the greeting is "Welcome back." and the button names the saved step. When a lesson was
+finished today the scene turns to first light, says "Done for today." and offers the next lesson with
+**Keep going**. Under the welcome, today's four steps light up as they are done, three picture
+cards open Quick practice, On the job and Explore projects, and a strip of the six cities opens
+any phase on the map. A first visit also gets a short note on how a lesson works and where
+progress is kept.
+On phones, **Map** replaces all of this with the lesson map and **Home** returns; the button is on
+screen without scrolling, and the city strip scrolls sideways inside itself.
+On desktop the lesson map sits under the welcome. During a saved lesson the map is put away and
+**Browse lessons** opens it. Switching maps leaves the daily choice alone. Where available,
+the Platform deck stays in the desktop header or on a card under the cities on mobile.
+
+**Where the old parts of Home went.** The path name above the lesson title is **Change path** in
+the welcome. The lesson card's title, time and button are the welcome's words and button; its four
+bars are today's steps under the scene. The three pills are the three picture cards. The
+first-visit path picker is behind **Change**. Reviews due, **Browse lessons**, the film poster, the
+Platform deck card, the Study list row and the leaderboard card follow under the city strip, in
+that order. The top bar (week dots, Map, Platform deck, Search, Notebook) is unchanged.
 
 **What draws it.** `renderHome()` in `home: the learning path` calls `todayLesson()` and
-`lessonSteps()`. The greeting is `.hello`, the card is `.next` and `railHtml(null, viewing, preview)`
+`lessonSteps()`. The welcome is `.hello.wl-hero`, drawn by `page/welcome.js` and styled by
+`page/welcome.css` ([FRONTEND.md](../FRONTEND.md), "The welcome"); `railHtml(null, viewing, preview)`
 draws the phase tabs. The artwork uses the same `--sky*` tokens in both looks.
 
-**Change it safely.** Keep one primary button. Put daily actions in `.daily` and lesson browsing
+**Change it safely.** Keep one primary button, in the welcome, and keep nothing over it or the
+lesson title. Put daily actions in `.daily` and lesson browsing
 in `.atlas` inside `renderHome()`. Phase text comes from `D.lifecycle`.
 
 ## A phase room
@@ -144,9 +161,9 @@ three seconds end with the banner still on screen (`horizonFinaleEnd`): if Home 
 and if you leave before the end it plays on your next visit. Changing phase reshapes the hills; tapping the banner strikes the
 spirit. The current phase's landmark is lit in blue. Then its emblem in the title card, what
 you come out with, then one scene per module. A small play button on the banner's top right, ringed in blue energy until watched, opens the phase's film (`the-watch-<phase>.html`). The scene with the next lesson is open; the
-others fold to a topic title and one completion count.
+others fold to a topic title and one completion count. On the stickers, a done lesson is filled with the path's colour and has a tick on its corner, the Next lesson has a ring and a glow that breathe, and lessons not started yet are quieter but open with one tap. The line after a done lesson glows.
 
-**What draws it.** `phasePage()` (scenes and `sticker()`), `.book.room`, `.paperN` (each
+**What draws it.** `phasePage()` (scenes and `sticker()`, which adds the tick and the ring and glow layer), `.book.room`, `.paperN` (each
 phase has its own paper), `emblem()` for the chapter icon and `cityPanel()` for the painting.
 `page/city.css` positions each crop and the lights. The alternate view is `horizonHtml()` /
 `horizonDraw()` in `page/horizon.js`, styles in `page/horizon.css`.
@@ -169,7 +186,7 @@ on the right to change phase. Tap the landmark or the Quick practice artwork to 
 the cities. When resuming a lesson, choose **Browse lessons** to reach the landmark.
 Inside the tour, drag the miniature or use its two rotation buttons.
 The spirit emblems and arrow keys change cities. **View lessons** shows the selected
-part of the map. In Akihabara, **Platform basics** opens the introductory story.
+part of the map. In Akihabara, **First shift** opens a four-minute simulation.
 **Back to map** returns to that stop, even before the page knows the deck is available (the server's answer, or on claude.ai the file found beside the page).
 Closing the tour keeps the same daily path and lesson. `page/landmarks.js` builds and
 projects the models. `page/tour.js` controls the camera, location and navigation.
@@ -181,12 +198,12 @@ projects the models. `page/tour.js` controls the camera, location and navigation
 ![Akihabara on an iPhone-sized screen](deck-phone-dusk.webp)
 
 The opening shows the mentor offering a ticket on the platform. On a phone the
-briefing sits below the picture. Tap the ticket or choose **3D walkthrough** to start the shift.
-**Start the story** and **Try practice** open the two shorter routes.
+briefing sits below the picture. Tap the ticket or choose **Start your first shift**.
+**I know the basics** goes straight to chapter 1.
 `server/deck-shell.html` supplies the course styles and the return control. Check both the
 first visit and a return visit. Resume and its warm-up question take priority over decoration.
 
-### The 3D walkthrough
+### Your first shift
 
 The same ticket follows a first-time learner through six stops. The guide blinks,
 offers the ticket and waves at sunrise. Tap the face for a nod. Only the ticket
@@ -210,7 +227,7 @@ Step 3 starts with a team request. Pick a location to explore it, then choose
 **Follow the change**. See the route and find the right environment before
 editing the warehouse file. **See an example** previews
 the indentation without completing the task. Add the entry on line 7, then
-choose **Check the file**. The glossary, step list and help are under **Tools**.
+choose **Check the file**. The glossary and help are under **Tools**.
 
 | Desktop | Phone |
 |---|---|
@@ -218,25 +235,15 @@ choose **Check the file**. The glossary, step list and help are under **Tools**.
 | ![The warehouse file](walk-dispatch-file-desktop-dusk.webp) | ![Editor on mobile](walk-dispatch-file-phone-dusk.webp) |
 | ![The running warehouse](walk-dispatch-engine-desktop-dusk.webp) | ![Warehouse and example cost on mobile](walk-dispatch-engine-phone-dusk.webp) |
 | ![A signal at the junction](walk-junction-desktop-dusk.webp) | ![The junction on a phone](walk-junction-phone-dusk.webp) |
-| ![Daybreak above the final check](walk-sunrise-desktop-dusk.webp) | ![The final check on mobile](walk-sunrise-phone-dusk.webp) |
+| ![Daybreak above Mission complete, the celebration](walk-sunrise-desktop-dusk.webp) | ![Mission complete on mobile](walk-sunrise-phone-dusk.webp) |
+| ![The last five questions, after the celebration](final-check-desktop-dusk.webp) | ![The last questions on mobile](final-check-phone-dusk.webp) |
 
-The engine hall also appears in the [chapter review](#chapter-review).
+The signal at the junction also appears in the [chapter review](#chapter-review).
 `deck/src/engine/40-journey.js` selects the art on each working step.
 Check each location, the editor, the live cost and the return from Look around.
 On the pull request step, **Next** and its arrow stay side by side as the
 scene finishes. On phones under 360px, Previous uses just the back arrow.
 The questions and controls remain ordinary HTML.
-
-### Platform basics
-
-| Desktop | Phone |
-|---|---|
-| ![Compare idle timers](basics-idle-desktop-dusk.webp) | ![Choose an idle timer](basics-idle-phone-dusk.webp) |
-| ![Read the preview](basics-plan-desktop-dusk.webp) | ![Check the preview](basics-plan-phone-dusk.webp) |
-
-Compare 10 and 20 minutes. The white marker stays at 15 minutes. The teal marker follows the timer.
-Continue to the plan. A wrong answer offers a clue and an option to see the answer.
-The last scene shows how to verify the result. The daily path stays saved.
 
 ### Chapter review
 
@@ -251,17 +258,6 @@ Each numbered plan line is a single choice, even when it wraps. **Previous** sta
 in the walkthrough. **Daily Drill** at the top returns to the course.
 After an answer, **Review the steps** opens the related examples.
 
-### Practice ticket
-
-| Desktop | Phone |
-|---|---|
-| ![Review on desktop](ticket-desktop-dusk.webp) | ![Review on a phone](ticket-phone-dusk.webp) |
-
-Choose **Try practice** on the opening screen or **Try the practice ticket**
-at the end of the story. The first two answers lead to a plan with an unexpected deletion. Check the
-team request, the short plan and all three options together. `deck/src/engine/35-ticket.js`
-owns the simulation. See the [training review](../PLATFORM_TRAINING_REVIEW.md).
-
 ## The Platform track
 
 | Phone, Dusk | Desktop, Light |
@@ -269,7 +265,7 @@ owns the simulation. See the [training review](../PLATFORM_TRAINING_REVIEW.md).
 | ![The Platform track on a phone](track-phone-dusk.webp) | ![The Platform track on a desktop](track-desktop-light.webp) |
 
 **What the learner sees.** The Platform tab opens an underground server room in Akihabara.
-Use **Platform basics** for a short introduction or **Follow a change** to enter the platform deck.
+Use **First shift** for a short introduction or **Follow a change** to enter the platform deck.
 The map groups the lessons into four stages. Choose a stage for its topics, or **All topics**
 for the complete index. Expand a topic to see lesson titles and octagons numbered P1.1 and
 onward. Only upcoming lessons say “Soon”. Browsing keeps the daily path and progress intact.
@@ -299,7 +295,7 @@ teal comes from the `--track*` tokens.
 
 **What the learner sees.** Back, the sticker and module, then the city, phase and lesson title
 beside a small landscape. The four steps stay in order above the lesson text and its example.
-On a phone the first platform lesson links to the three-minute introduction.
+On a phone the first platform lesson links to the four-minute first shift.
 
 **What draws it.** `openLesson()` → `lessonBar()` for the line, then `setStep(0)` → `learnPane()`;
 the stepper and bottom bar are `setStep()` and `renderFoot()`. Styles `.lessonbar`, `.lb-shape`,
@@ -480,6 +476,58 @@ and a recap. “Done for today” stays primary. “See each step and share” o
 **What draws it.** `showDone()` in `views`, reached from `goNext()` on the last step; the result
 card is `resultHtml()` in `page/share.js`.
 
+## The coach, everywhere
+
+| Drawer (desktop, Dusk) | Sheet (phone, Light) |
+|---|---|
+| ![The coach's drawer on Home](coach-drawer-desktop-dusk.webp) | ![The coach's sheet on the lesson map](coach-drawer-phone-light.webp) |
+
+| Back after days away (desktop, Light) | Second wrong answer (phone, Dusk) |
+|---|---|
+| ![The coach says welcome back](coach-back-desktop-light.webp) | ![The coach offers a clue in Check](coach-clue-phone-dusk.webp) |
+
+**What the learner sees.** A round portrait button on Home, the lesson map, Quick practice and the
+done screen: in the bottom-right corner when the window is at least 1340px wide and 860px tall,
+else at the end of the top bar. It opens a drawer (a sheet on a phone) with one or two questions
+for that screen. Each answer is ready at once, with **Got it** and **Still stuck** under it, and
+**Mute coach** stops him speaking first. He says one line on his own in three moments only: a
+second wrong answer to one Check question, coming back after five or more days, and finishing a
+lesson for the first time. Inside a lesson there is no button; the line sits above the bottom bar.
+"Welcome back" sits under the top bar at every width. The button waits until saved progress is
+known, so it is not there while Home says "Looking for your saved progress."
+
+**What draws it.** `page/coach.js` and `page/coach.css`: `coachSync` places the button,
+`coachChips` writes the questions and answers from saved progress, `coachMaySpeak` decides
+whether he may speak. See "The coach, everywhere" in [../FRONTEND.md](../FRONTEND.md).
+
+**Change it safely.** Keep the answers true for the learner's state (they reuse `welcomeWords`),
+escape everything from a lesson or a pack, and keep him out of the lesson's record:
+`tests/test_coach.py` checks all three. Nothing of his may lie over a primary button; the bottom
+bar's height lifts him above it (`--coach-lift`).
+
+## An honoured guest
+
+| The welcome with a gift (desktop, Dusk) | The same on a phone (Light) |
+|---|---|
+| ![The hero holds out a plate to an honoured guest](guest-welcome-desktop-dusk.webp) | ![The honoured guest's welcome on a phone](guest-welcome-phone-light.webp) |
+
+**What the learner sees.** Nothing, unless a pack names them an honoured guest and they are signed
+in ([../CONTENT_PACKS.md](../CONTENT_PACKS.md), "Honoured guests"). The guest sees hearts rising
+beside the hero, a warm rim, an orb that beats like a heart and a fond greeting with their name
+(the person in the pictures is made up). With a gift the hero holds out a plate, which is a button:
+a press makes it bounce and changes the line above the greeting. A right answer in Check pops three
+small hearts from the tick, and hearts rise on the done screen's banner. The lesson title, its
+line and the one primary button are where they always are. **Hearts and fond lines** in the
+coach's drawer turns all of it off.
+
+**What draws it.** `page/guest.js` and `page/guest.css`: `guestSay` puts the words into Home's
+own, `guestScene` adds the hearts and the plate. See "An honoured guest" in
+[../FRONTEND.md](../FRONTEND.md).
+
+**Change it safely.** Nothing here may lie on the face, the words or the button: the two shots
+measure the plate against them and fail if it does. Keep every word going in as text, and keep the
+part from saving or sending anything: `tests/test_guests.py` checks both.
+
 ## The leaderboard
 
 | Invited on Home | Joined, on Home | The board |
@@ -556,7 +604,10 @@ spaced review. A saved sentence shows two lines and says its review count in wor
 items come from the backend (`study` docs).
 
 **Change it safely.** Keep it out of the lesson screens: it appears when asked for. The row is
-hidden when nothing is saved.
+hidden when nothing is saved. A sheet left open with nothing saved shows the shared empty card
+(`emptyState()` in `page/empty.js`), whose button opens today's lesson:
+
+![The study list with nothing saved, in Light](study-empty-desktop-light.webp)
 
 ## The Notebook
 
@@ -611,4 +662,8 @@ with "Where it's taught", then the lessons that use it.
 
 **What draws it.** `renderSearch()` in `search: lessons, glossary words and the study list`; the
 index is `SEARCH_INDEX`, rows are `lessonHit()`, matches are marked by `hiTerms()`. Styles `.sgrp`,
-`.slist`, `.shit`, `.sword`.
+`.slist`, `.shit`, `.sword`. A search that finds nothing draws the shared empty card
+(`emptyState()` in `page/empty.js`, styles `.emptycard`): the paper crane, the words typed, and a
+Clear the search button:
+
+![A search that finds nothing](search-empty-phone-dusk.webp)

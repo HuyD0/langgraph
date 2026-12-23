@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 
+from drill.content.build import PAGE_PARTS
 from drill.server import mcp as mcp_door
 from drill.server.api import create_app
 from drill.server.bank import Bank
@@ -495,6 +496,17 @@ def test_web_art_is_addressed_by_content_and_cached_separately(store, bank):
         assert "immutable" in image.headers["cache-control"]
         assert hashlib.sha256(image.content).hexdigest() == key
     assert client.get("/art/unknown.webp").status_code == 404
+
+
+def test_the_welcomes_pictures_are_served_as_files_beside_the_page(store, bank):
+    """On a server the welcome's six pictures are files the browser fetches after the words and the button are drawn."""
+    client = client_with(store, bank, "unused")
+    page = client.get("/").text
+    for name in ("welcome-city", "welcome-hero", "welcome-blink", "welcome-quick", "welcome-job", "welcome-projects"):
+        image = (PAGE_PARTS / f"{name}.webp").read_bytes()
+        key = hashlib.sha256(image).hexdigest()
+        assert page.count(f'url("art/{key}.webp")') == 1, name
+        assert client.get(f"/art/{key}.webp").content == image, name
 
 
 def test_health_says_where_work_is_saved_and_who_signs_in(store, bank, monkeypatch):
@@ -1019,6 +1031,66 @@ def test_feedback_is_accepted_and_logged_as_activity(store, bank):
     r = client.post("/api/feedback", json={"request": "abc123def", "name": "useful", "value": True})
     assert r.status_code == 200 and r.json()["ok"]
     assert client.post("/api/feedback", json={"request": "x", "name": "n" * 61, "value": 1}).status_code == 422
+
+
+def test_using_the_coach_is_traced_but_never_written_as_activity(store, bank):
+    """The coach (the round button outside a lesson) is never a learning action: a question typed to it, a
+    prepared answer shown and a Got it are traced like any other, and leave no row in the activity log, so
+    they cannot count as work on a lesson or make a weekly note due. The same requests from a lesson do."""
+    from drill.server.observe import RecordingObserver
+
+    observer = RecordingObserver()
+    router = ModelRouter(Route("local", "fake", fake("Try a dict.", "Try a dict.")), None, store, observer=observer)
+    client = TestClient(create_app(store=store, router=router, bank=bank, with_mcp=False))
+    coach = {"feature": "coach", "lesson_id": "resolve_prompt", "step": "home", "question": "What is today?", "request": "coach-req01"}
+    assert client.post("/api/ask", json={"prompt": "p", "trace": coach}).text == "Try a dict."
+    assert client.post("/api/served", json={"answer": "a", "trace": coach}).status_code == 200
+    assert client.post("/api/feedback", json={"request": "coach-req01", "feature": "coach", "name": "resolved", "value": True}).status_code == 200
+    assert store.events() == []
+    assert observer.records[0]["context"]["feature"] == "coach"  # still traced
+    lesson = {**coach, "feature": "ask_lesson", "request": "ask-req0001"}
+    client.post("/api/ask", json={"prompt": "p2", "trace": lesson})
+    client.post("/api/feedback", json={"request": "ask-req0001", "feature": "ask_lesson", "name": "resolved", "value": True})
+    assert [e["kind"] for e in store.events()] == ["asked", "feedback"]
+    long = {"request": "x", "feature": "c" * 41, "name": "resolved", "value": True}
+    assert client.post("/api/feedback", json=long).status_code == 422  # the new field is size-limited like the rest
+
+
+def test_the_coach_label_never_hides_a_refusal_a_lesson_question_a_hint_or_a_lesson_rating(store, bank):
+    """The label comes from the page, so anyone can send it. A refused off-topic request is recorded whatever
+    it called itself (drill.server.guard promises the managers see each one); a question from a lesson's step
+    or a hint that carries the label is logged like any other; and a rating is kept out of the log only when
+    it is for an answer this server gave as the coach, to the same person."""
+    from drill.server.api import QuietAnswers, is_quiet
+    from drill.server.guard import OFF_TOPIC as OFF_TOPIC_REPLY
+
+    router = ModelRouter(Route("local", "fake", fake(OFF_TOPIC_REPLY, "A clue.", "A clue.", "A clue.")), None, store)
+    client = TestClient(create_app(store=store, router=router, bank=bank, with_mcp=False))
+    coach = {"feature": "coach", "lesson_id": "", "step": "home", "question": "Write my essay", "request": "coach-req02"}
+    assert client.post("/api/ask", json={"prompt": "essay", "trace": coach}).text == OFF_TOPIC_REPLY
+    events = store.events()
+    assert [e["kind"] for e in events] == ["off_topic"], "the refusal is recorded, and no asked row beside it"
+    assert events[0]["detail"]["feature"] == "coach" and events[0]["detail"]["question"] == "Write my essay"
+    # a lesson's question or a hint with the coach's label on it is still work on a lesson
+    client.post("/api/ask", json={"prompt": "q1", "trace": {**coach, "lesson_id": "resolve_prompt", "step": 1, "request": "r-step"}})
+    client.post("/api/ask", json={"prompt": "q2", "trace": {**coach, "hint_level": 3, "request": "r-hint"}})
+    client.post("/api/ask", json={"prompt": "q3", "trace": {**coach, "step": "build", "request": "r-build"}})
+    assert [e["kind"] for e in store.events()] == ["off_topic", "asked", "asked", "asked"]
+    # a rating: no row for the coach's own answer; a row, with the label beside it, for any other request id
+    for request_id in ("coach-req02", "ask-from-a-lesson", "r-hint"):
+        client.post("/api/feedback", json={"request": request_id, "feature": "coach", "name": "resolved", "value": False})
+    rated = [e["detail"] for e in store.events() if e["kind"] == "feedback"]
+    assert [d["request"] for d in rated] == ["ask-from-a-lesson", "r-hint"] and all(d["feature"] == "coach" for d in rated)
+
+    assert is_quiet({"feature": "coach", "step": "done"}) and is_quiet({"feature": "coach", "step": "quick", "chip": True})
+    for trace in ({"feature": "coach"}, {"feature": "coach", "step": 1}, {"feature": "coach", "step": "home", "hint_level": 0},
+                  {"feature": "ask_lesson", "step": "home"}, {"feature": ["coach"], "step": "home"}, {}, None, "coach"):
+        assert not is_quiet(trace), trace
+    remembered = QuietAnswers(limit=2)
+    for request_id in ("a", "b", "c", "", "x" * 81, 7, None):
+        remembered.remember("me", request_id)
+    assert [remembered.has("me", r) for r in ("a", "b", "c", "", "x" * 81)] == [False, True, True, False, False], "bounded, and odd ids are not kept"
+    assert not remembered.has("someone else", "c"), "one person's answer is not another's"
 
 
 

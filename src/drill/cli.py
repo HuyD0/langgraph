@@ -259,7 +259,7 @@ def start_cmd(
 
     if setup_tracing(settings):
         console.print(f"[dim]tracing to MLflow experiment '{settings.mlflow_experiment}' "
-                      f"— view with: uv run mlflow ui[/dim]")
+                      f"— view with: uv run drill tracing ui[/dim]")
 
     def on_event(kind: str, payload: dict) -> None:
         if kind == "problem":
@@ -1095,6 +1095,29 @@ def tracing_use_cmd(
     console.print("Restart drill-server to pick it up.")
 
 
+@tracing_app.command("ui", context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
+def tracing_ui_cmd(ctx: typer.Context) -> None:
+    """Start MLflow's page of traces and runs (the tracking UI) on this computer. Stop it with Ctrl+C.
+
+    Anything after `ui` goes to MLflow as it is, for example `--port 5050` or
+    `--backend-store-uri sqlite:///.drill/mlflow.db`. The page and its server are only in the full
+    `mlflow` package, which this project does not install, so `uvx` runs that package apart from
+    the project, at the same version as the MLflow installed here.
+    """
+    from drill.tracking import tracking_ui_command
+
+    command = tracking_ui_command(*ctx.args)
+    console.print(f"[dim]{' '.join(command)}[/dim]")
+    try:
+        code = subprocess.call(command)
+    except FileNotFoundError:
+        console.print("[red]`uvx` was not found. It comes with uv; run the line above once uv is on your PATH.[/red]")
+        raise typer.Exit(1) from None
+    except KeyboardInterrupt:
+        code = 0
+    raise typer.Exit(code)
+
+
 @tracing_app.command("check")
 def tracing_check_cmd(
     experiment: str = typer.Option(None, "--experiment", "-e", help="Experiment to check (default DRILL_MLFLOW_EXPERIMENT or daily-drill)."),
@@ -1694,11 +1717,40 @@ def dev_check_cmd(
     raise typer.Exit(subprocess.run(tests, cwd=PROJECT_ROOT, check=False).returncode)
 
 
+@dev_app.command("release-check")
+def dev_release_check_cmd(
+    allow: list[str] = typer.Option([], "--allow", help="An advisory id you have already reviewed (GHSA-..., CVE-...). It is still printed, marked ALLOWED, and does not fail the run. Repeat for more than one."),
+    as_json: bool = typer.Option(False, "--json", help="Print the findings as JSON, for pasting into a request."),
+) -> None:
+    """Before tagging a release: check every package in uv.lock against known security advisories.
+
+    Asks the public OSV database (only package names and versions are sent). Exits 0 when nothing
+    is found, 1 when something is, and 2 when the check could not be completed. Not part of
+    `drill dev check` or the tests: it needs the network, and a new advisory is not a broken change.
+    """
+    from drill import release_check
+
+    raise typer.Exit(release_check.run(PROJECT_ROOT, allow=allow, as_json=as_json, echo=typer.echo))
+
+
 @cloud_app.command("requirements")
-def cloud_requirements_cmd() -> None:
+def cloud_requirements_cmd(
+    check: bool = typer.Option(
+        False, "--check", help="Only compare requirements.txt with uv.lock. Writes nothing; fails if they differ."),
+) -> None:
     """Rewrite requirements.txt from uv.lock. Run it after changing dependencies, before deploying."""
     from drill import cloud
 
+    if check:
+        drift = _cloud(cloud.requirements_drift)
+        if not drift:
+            console.print("requirements.txt matches uv.lock.")
+            return
+        console.print("requirements.txt does not match uv.lock (- is in the file, + is what uv.lock says):")
+        for line in drift:
+            console.print(f"  {line}", markup=False, highlight=False, soft_wrap=True)
+        console.print(f"Fix it with: {cloud.REQUIREMENTS_FIX}", markup=False)
+        raise typer.Exit(1)
     path = _cloud(cloud.requirements)
     console.print(f"Wrote {path.relative_to(PROJECT_ROOT)}")
 

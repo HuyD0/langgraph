@@ -96,7 +96,7 @@ function tools(bar){
   tools.setAttribute("aria-label","Lesson tools");
   more.setAttribute("aria-controls",tools.id);
   more.setAttribute("aria-expanded","false");
-  for(const button of bar.querySelectorAll("#b-notes,#b-terms,#b-over,#b-help")) tools.append(button);
+  for(const button of bar.querySelectorAll("#b-notes,#b-terms,#b-help")) tools.append(button);
   const demo=document.createElement("button");
   demo.type="button";
   demo.className="demonstrate";

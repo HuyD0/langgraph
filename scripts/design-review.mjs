@@ -15,16 +15,15 @@ export const reference = new Set([
   "phase-room-phone-dusk", "design-phone-light", "build-map-desktop-light",
   "evaluate-desktop-dusk", "ship-desktop-dusk", "monitor-phone-dusk", "platform-desktop-dusk",
   "track-phone-dusk", "track-desktop-light",
-  "deck-desktop-dusk", "deck-phone-dusk", "ticket-desktop-dusk", "ticket-phone-dusk",
+  "deck-desktop-dusk", "deck-phone-dusk",
   ...["guide","hall","file","signal","verify","dawn"].flatMap(stop =>
     ["desktop","phone"].map(size => "night-" + stop + "-" + size + "-dusk")),
   "walk-dispatch-desktop-dusk", "walk-dispatch-phone-dusk",
   "walk-dispatch-file-desktop-dusk", "walk-dispatch-file-phone-dusk",
   "walk-dispatch-engine-desktop-dusk", "walk-dispatch-engine-phone-dusk",
   "walk-junction-desktop-dusk", "walk-junction-phone-dusk",
-  "walk-sunrise-desktop-dusk", "walk-sunrise-phone-dusk",
+  "walk-sunrise-desktop-dusk", "walk-sunrise-phone-dusk", "final-check-desktop-dusk", "final-check-phone-dusk",
   "review-desktop-dusk", "review-phone-dusk", "review-plan-desktop-dusk", "review-plan-phone-dusk",
-  "basics-idle-desktop-dusk", "basics-idle-phone-dusk", "basics-plan-desktop-dusk", "basics-plan-phone-dusk",
   "tour-desktop-dusk", "tour-phone-dusk", "tour-desktop-light", "tour-phone-light",
   "switch-path-phone-light", "lesson-learn-phone-dusk", "lesson-learn-desktop-light",
   "lesson-platform-desktop-dusk", "lesson-platform-phone-light",
@@ -107,17 +106,28 @@ async function inspect(name, cities, before, after) {
       if (!visible("#track-platform .stage-row")) errors.push("Cannot reach Platform from the tour");
     }
   } else if (visible(".resume-only")) {
-    if (visible("#lessonMap") || !visible("[data-browse-lessons]") || !visible(".next .primary"))
+    if (visible("#lessonMap") || !visible("[data-browse-lessons]") || !visible(".hello .primary"))
       errors.push("Resume should lead with one lesson");
     document.querySelector("[data-browse-lessons]").click();
     if (!visible("#lessonMap") || !visible(".map-head")) errors.push("Cannot browse after resuming");
   } else if (visible("#home")) {
     const daily = rect(".daily"), atlas = rect(".atlas");
-    if (wide ? atlas.left < daily.right : !!atlas.height === !!daily.height) errors.push("Home layout");
+    // Desktop: the welcome on top, the lesson map under it. Phone: today's action or the map, never both.
+    if (wide ? atlas.top < rect(".wl-cities").bottom : !!atlas.height === !!daily.height) errors.push("Home layout");
+    if (daily.height) {
+      const primary = [...document.querySelectorAll("#home .btn.primary")].filter(b => b.offsetHeight), go = primary[0]?.getBoundingClientRect();
+      if (primary.length !== 1 || !primary[0].closest(".wl-say")) errors.push("One primary button, in the welcome");
+      else if (go.bottom > innerHeight || go.height < 44) errors.push("The primary button needs scrolling, or is too small");
+      if (!["wl-hero::before", "wl-cut", "wl-blink", "wl-card-pic.quick", "wl-card-pic.job", "wl-card-pic.projects"].every(sel => {
+        const [cls, pseudo] = sel.split("::"), el = document.querySelector("." + cls);
+        return el && getComputedStyle(el, pseudo ? "::" + pseudo : null).backgroundImage.includes("webp");
+      })) errors.push("Welcome pictures");
+      if (document.querySelectorAll("#home .wl-card").length !== 3 || document.querySelectorAll("#home .wl-stop").length !== 6) errors.push("Welcome cards or cities");
+    }
     if (visible("#mapJump") === wide) errors.push("Map shortcut");
     if (visible("#deckNav") !== wide || visible(".deckstart") !== (!wide && !!daily.height)) errors.push("Deck access");
-    if (name.startsWith("home-") && (document.querySelectorAll(".fcard").length !== 3 || visible(".stk.next"))) errors.push("First visit");
-    if (name.startsWith("home-") || name.startsWith("switch-path-")) {
+    if (name.startsWith("home-") && (!visible("#home [data-first-path]") || !visible("#home [data-change-path]") || visible(".stk.next"))) errors.push("First visit");
+    if (name.startsWith("switch-path-")) {
       const choices = [...document.querySelectorAll(".fcard .arrival")];
       if (choices.length !== 3 || choices.some(el => !getComputedStyle(el).backgroundImage.includes("webp")) ||
           new Set(choices.map(el => getComputedStyle(el).backgroundPosition)).size !== 3) errors.push("Path artwork");
@@ -131,21 +141,21 @@ async function inspect(name, cities, before, after) {
     const index = document.querySelector(".phasebox")?.dataset.showing ?? "t";
     const city = index === "t" ? "Akihabara" : cities[index];
     if (atlas.height && index === "t" && (!visible('.map-ticket[href*="basics=map"]') || rect(".map-ticket").height < 44))
-      errors.push("Missing practice ticket");
+      errors.push("Missing first shift link");
     if (atlas.height && (!document.querySelector(".titlecard .eyebrow")?.textContent.includes(city) ||
         !visible(`.emblem[data-place="${index}"]`) || !visible(`[data-city="${index}"] .scenery`))) errors.push("City or emblem");
     if (wide && index !== "t" && [...document.querySelectorAll(".city-label")].map(e => e.innerText).join() !== cities.join()) errors.push("Route");
-    if ([...document.querySelectorAll("button.stk .sh")].some(s => getComputedStyle(s).strokeDasharray !== "none")) errors.push("Available lessons look unavailable");
-    for (const b of document.querySelectorAll(".map-switch button,.rail button,button.stk,.fcard,.path-edit,.pick-head button,.drawing,#mapJump,.tour-open,.outline button,.map-stories a")) {
+    if ([...document.querySelectorAll("button.stk .sh")].some(s => getComputedStyle(s).strokeDasharray !== "none" || getComputedStyle(s.closest("button")).opacity !== "1")) errors.push("Available lessons look unavailable");
+    for (const b of document.querySelectorAll(".map-switch button,.rail button,button.stk,.fcard,.wl-change,.wl-card,.wl-stop,.pick-head button,.drawing,#mapJump,.tour-open,.outline button,.map-stories a")) {
       const r = b.getBoundingClientRect();
       if (r.height && Math.min(r.width, r.height) < 44) errors.push("Small target: " + (b.getAttribute("aria-label") || b.textContent));
     }
     if (!wide && name.startsWith("home-")) {
       const jump = document.querySelector("#mapJump");
       jump.click();
-      if (!visible(".atlas") || visible(".daily") || jump.innerText !== "Home") errors.push("Open map");
+      if (!visible(".atlas") || visible(".daily") || jump.textContent.trim() !== "Home") errors.push("Open map");
       jump.click();
-      if (visible(".atlas") || !visible(".daily") || jump.innerText !== "Map") errors.push("Return home");
+      if (visible(".atlas") || !visible(".daily") || jump.textContent.trim() !== "Map") errors.push("Return home");
     }
     if (name.startsWith("track-") || name.startsWith("phase-room-")) {
       const canvas = document.querySelector(".tour-open canvas");
@@ -184,9 +194,9 @@ async function inspect(name, cities, before, after) {
     if (visible(".deckpoint") !== (platform && !wide) || rect(".deckpoint")?.height > 0 && rect(".deckpoint").height < 44)
       errors.push("Platform introduction");
   }
-  if (/^(deck|walk|review)-/.test(name)) {
+  if (/^(deck|walk|review|final-check)-/.test(name)) {
     const uniforms = window.Deck?.world?.sky?.material.uniforms;
-    const expected = name.startsWith("deck-") ? "signal" : name.startsWith("review-") ? "vault" : name.split("-")[1];
+    const expected = name.startsWith("deck-") ? "signal" : name.startsWith("review-") ? "junction" : name.startsWith("final-check-") ? "sunrise" : name.split("-")[1];
     const view = uniforms?.uViewB?.value?.image;
     if (!view?.naturalWidth || view.dataset.view !== expected || uniforms.uBlend.value !== 1 ||
         !view.dataset.stations.split(" ").includes(Deck.current().station) || Deck.test.state().errors.length)
@@ -213,6 +223,13 @@ async function inspect(name, cities, before, after) {
     if (name.includes("-engine-") && !visible("#journey .warehouse-state")) errors.push("Missing warehouse state");
   }
   if (name.startsWith("walk-sunrise-")) {
+    const card = document.querySelector("#card"), primary = [...card.querySelectorAll(".cd-btns .primary")];
+    const r = primary[0]?.getBoundingClientRect();
+    if (card.querySelector(".cd-title")?.textContent !== "Mission complete." || card.querySelectorAll(".cd-goals.done .cd-tick").length !== 2 ||
+        card.querySelector(".cd-review") || primary.length !== 1 || r.height < 44 || r.bottom > innerHeight || r.right > innerWidth)
+      errors.push("The celebration comes first, by itself");
+  }
+  if (name.startsWith("final-check-")) {
     const card = document.querySelector("#card");
     const options = [...card.querySelectorAll(".cd-review .ck-opts button")];
     if (card.ariaLabel !== "Final review" || options.length !== 3 ||
@@ -224,7 +241,7 @@ async function inspect(name, cities, before, after) {
     const card = document.querySelector("#card");
     const answers = [...card.querySelectorAll(".cd-review .ck-opts button")];
     const plan = name.startsWith("review-plan-");
-    if (!visible("#returnCourse span") || !visible("#b-prev") || !visible("#b-terms") || !visible("#b-over"))
+    if (!visible("#returnCourse span") || !visible("#b-prev") || !visible("#b-terms"))
       errors.push("Missing review navigation");
     if (plan && (card.querySelectorAll(".ck-spot button code").length !== 5 ||
         [...card.querySelectorAll(".cd-review,.ck-code,.ck-spot,button code")].some(el => el.scrollWidth > el.clientWidth)))
@@ -237,33 +254,6 @@ async function inspect(name, cities, before, after) {
     }
     if (!wide && answers[1].getBoundingClientRect().top < answers[0].getBoundingClientRect().bottom)
       errors.push("Phone answers need their own rows");
-  }
-  if (name.startsWith("basics-")) {
-    const art = rect(".bs-visual"), copy = rect(".bs-copy"), scroller = document.querySelector(".bs-scroll");
-    if (!art || !copy || scroller.scrollWidth > scroller.clientWidth ||
-        (wide ? art.right > copy.left : art.bottom > copy.top)) errors.push("Story layout");
-    if (!getComputedStyle(document.querySelector("#first-ticket"), "::before").backgroundImage.includes("webp"))
-      errors.push("Missing Akihabara art");
-    const expected = name.startsWith("basics-plan-") ? "junction" : "vault";
-    const artSource = document.querySelector('img[data-view="' + expected + '"]').src;
-    if (!getComputedStyle(document.querySelector("#first-ticket"), "::before").backgroundImage.includes(artSource))
-      errors.push("Wrong scene in the rail story");
-    for (const b of document.querySelectorAll("#first-ticket button")) {
-      const r = b.getBoundingClientRect();
-      if (r.height < 44 || r.bottom > innerHeight || r.right > innerWidth) errors.push("Story control");
-    }
-  }
-  if (name.startsWith("ticket-")) {
-    const task = rect(".ft-task"), ask = rect("#ft-title"), box = document.querySelector("#first-ticket");
-    if (!box?.open || box.scrollWidth > box.clientWidth || !task || !ask ||
-        (wide ? task.right > ask.left : task.bottom > ask.top) ||
-        !box.textContent.includes("Read the whole plan")) errors.push("First ticket review");
-    if (!box.querySelector("mark")?.textContent.includes("will be destroyed") ||
-        ![...box.querySelectorAll(".ft-options button")].every(b => b.getBoundingClientRect().bottom <= innerHeight))
-      errors.push("Practice evidence and decisions");
-    for (const b of document.querySelectorAll("#first-ticket button")) {
-      if (b.getBoundingClientRect().height < 44) errors.push("Small ticket control");
-    }
   }
   if (name.startsWith("deck-")) {
     if (getComputedStyle(document.querySelector("#labels")).visibility !== "hidden")
@@ -368,7 +358,7 @@ async function inspect(name, cities, before, after) {
       has("Still running"); pick("short"); has("Stopped 5 minutes ago"); pick("long"); has("Still running");
     }
     if (name.startsWith("night-file-")) {
-      has("auto_stop_mins"); pick("propose"); has("20 → 10"); has("still uses 20");
+      has("auto_stop_mins"); pick("propose"); has("no code reads auto_stop_min"); pick("fix"); has("20 → 10"); has("still uses 20");
     }
     if (name.startsWith("night-signal-")) {
       has("1 deletion"); has("− Delete"); pick("run"); has("What else");
@@ -378,7 +368,7 @@ async function inspect(name, cities, before, after) {
       if (!visible("#night canvas.reaction.pass")) errors.push("Missing guide nod");
       pick("exit");
       document.querySelector('#card [data-act="start"]').click();
-      has("Deletion removed"); pick("apply"); has("Check the result"); pick("verify"); has("Timer confirmed");
+      has("Deletion removed"); pick("merge"); has("Unconfirmed"); pick("notyet"); pick("apply"); has("Check the result"); pick("verify"); has("Timer confirmed");
       pick("next"); has("Shift complete");
     }
     pick("exit");
@@ -394,29 +384,6 @@ async function inspect(name, cities, before, after) {
     const shift = document.querySelector("#night[open]");
     if (!shift || !shift.innerText.includes("Take the ticket")) errors.push("Ticket shortcut");
     shift?.querySelector('[data-shift="exit"]').click();
-  }
-  if (name.startsWith("basics-idle-")) {
-    const meter = document.querySelector(".bs-visual");
-    for (const [minutes, result] of [[20,"15 minutes of idle time"],[10,"You saved 5 minutes"]]) {
-      const btn = meter.querySelector('[data-ticket="' + minutes + '"]');
-      btn?.click();
-      if (btn?.getAttribute("aria-pressed") !== "true" ||
-          !meter.querySelector(".bs-state").innerText.includes(result)) errors.push("Idle feedback");
-    }
-  }
-  // Having captured the visual, finish the story and check that the first edit only
-  // appears after the learner chooses to practise. Use this tab's disposable storage.
-  if (name.startsWith("basics-plan-")) {
-    const box = document.querySelector("#first-ticket");
-    const pick = act => box.querySelector('[data-ticket="' + act + '"]').click();
-    pick("yes");
-    if (!box.innerText.includes("Clue") || !visible('[data-ticket="answer"]')) errors.push("Missing plan clue");
-    pick(wide ? "no" : "answer");
-    if (!box.innerText.includes("still uses 20")) errors.push("Missing plan explanation");
-    pick("forward");
-    if (!box.innerText.includes("applies") || box.innerText.includes("auto_stop_mins")) errors.push("Early code");
-    pick("practice");
-    if (!box.innerText.includes("auto_stop_mins") || !visible('[data-ticket="map"]')) errors.push("Practice link");
   }
   if (/^walk-dispatch-(desktop|phone)-/.test(name)) {
     const stations = [...document.querySelectorAll("#journey li button")];
@@ -533,7 +500,7 @@ export async function checkChapterReview() {
   expect(!find('[data-ck="take"]'), "Review forgot an answer");
   find(".cd-btns .primary").click();
   const state = Deck.test.state();
-  expect(state.id === "job" && state.beat === 1 && !state.errors.length, "Chapter 2 did not start");
+  expect(state.id === "failed" && state.beat === 0 && !state.errors.length, "Chapter 2 did not start");
 }
 
 export async function compare(send, gallery, name, data) {

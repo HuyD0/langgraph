@@ -248,7 +248,8 @@ def test_every_look_has_the_motion_tokens():
         assert tokens.count(name + ":") == 4, name
     for name in ("--path", "--path-bg", "--path-line", "--path-ink"):
         assert tokens.count(name + ":") == 4, name
-    for name in ("--dur-tap", "--dur-step", "--dur-moment", "--dur-big", "--dur-slide", "--ease-out", "--ease-in", "--ease-pop"):
+    for name in ("--dur-tap", "--dur-step", "--dur-moment", "--dur-big", "--dur-slide", "--ease-out", "--ease-in", "--ease-pop",
+                 "--dur-enter", "--dur-swap-out", "--dur-drift", "--dur-breathe", "--dur-sweep", "--ease-enter", "--ease-swap", "--ease-drift", "--ease-breathe"):
         assert tokens.count(name + ":") == 1, name
 
 

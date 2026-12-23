@@ -73,11 +73,12 @@
     stationName: "Add an option",
     title: "Add an option",
     zone: "databricks",
+    optional: true,
+    level: "next",
     model: [
       { at: 2, add: ["workspace"] }, // (D180) the workspace, where the story first needs it (it was path.1's)
       { at: 3, add: ["provider"] },
       { at: 11, add: ["you"], label: "added: your branch's plan" },
-      { at: 14, goal: 2 },
     ],
     cams: CAMS,
     beats: [
@@ -87,7 +88,7 @@
         // no option")
         // (D184) the chapter's title says what an option is for ("to the code": the mission card names no code, and path.12
         // said you change only the entry)
-        words: "Chapter 2: add a new option teams can ask for.",
+        words: "Next level: add a new option teams can ask for.",
         mood: "desk",
         cam: "queueCardIn", // (D53) where its cutscene comes to rest
         // (D53) a title card: bars throughout, one slow push on the queue
@@ -99,11 +100,8 @@
         // check reads, after H12, whose config check passed while its plan failed)
         // (D162) seven: C1.11, a merge that changes no environment's folder (a new case), after how far a
         // change reaches; Hard's H35 in H1's place (an access list the example never had)
-        check: ["C1.1", "C1.10", "C1.3", "C1.2", "C1.8", "C1.11", "C1.9"],
-        checkHard: ["H16", "H12", "H26", "H35", "H17", "H3"], // (D98) Hard mode's
         // (D180, the owner's decision 2) the questions' mode, under the first look-back question's choices (moment 1,
         // 30-ui.js): where the choice first matters, never between the learner and the question. Also under "?"
-        modeSwitch: "check",
         // (D94) one ticket the chapter's questions follow
         // (D112) dated: on a phone it stands straight under "A week later, ... slow when busy", and read
         // as a second ask of the same day. It is week one's, which also gives prod's entry (F2) a cause
@@ -117,31 +115,27 @@
         // question (lookBack: 33-check.js draws the line over each, not only the first), in the same words each time.
         // One row at 390 wide over the first question too, headed "Check yourself" there on a phone ("looking back:
         // chapter 1, your first entry." took two, and left 213px of picture on a 400px phone, where 230 is the least)
-        ticket: "looking back on your first entry.",
-        lookBack: true,
         // (D152) the chapter's card names its subject before job.1 teaches the word, and says what it is for
         taughtLater: {
           option: "The card says what the option is for, more clusters, and the top line names the chapter by it; job.1, next, teaches the word",
         },
         card: {
           kind: "chapter",
-          goal: 2,
+          optional: true,
+          header: "NEXT LEVEL · OPTIONAL",
           title: "Add a new option teams can ask for",
           // (D131) what the last chapter did, one line, above the title (30-ui.js: "Last chapter:")
-          recap: "your entry became a warehouse.",
           // (D180, the opening plan 5) moment 1's line, under its head: what the questions are and that Skip goes on
-          lookIntro: "Here are questions on chapter 1, one at a time. They're optional: Skip goes straight to chapter 2.",
           // (D117) the card promises the path the chapter now walks: three repos, from the far end back
           // (D131) the main quest's second ticket, asked by the same requester
           // (D132) its label "Main quest, ticket 2." is the page's (quest: true), so the line keeps to 150
-          quest: true,
           // (D164) the same requester, with no name, "finds ... slow" as the mission card says it; "a new option",
           // the chapter's title's words, for "No code has an option ..., so you'll add one"
           // (D180, the opening plan 5) the cause, from the mission card: the warehouse runs on one group of machines,
           // called a cluster (plain words first, the term after them, STORY.md rule 7). "all three repos" rests on
           // path.5's map (180 characters, of 200)
           // (D184) the cause joined as a cause ("because"), not glued on with a colon as a second fact
-          youll: "A week later, the data scientist finds the warehouse slow when it is busy, because it runs on only one group of machines, called a cluster. You'll add an option for more clusters, in all three repos.",
+          youll: "The data scientist's warehouse is slow when busy: it has one group of machines, called a cluster. You'll let teams ask for more. This uses a practice copy of __DECK_ENV_DEV__, without `dev-reports`.",
         },
       },
       {
@@ -257,7 +251,7 @@
           means: "the way a setting travels: the entry, the config check, the runbook code that reads it, the module, the provider, Databricks. Walk it when one is lost",
           // (D152) reported and left: the path is said whole where chapter 2 starts to walk it
           taughtLater: {
-            "the provider": "Named here as one stop of the whole path, which chapter 2 walks from this step; job.3, next, teaches it",
+            "the provider": "Named here as one stop of the whole path, which the next level walks from this step; job.3, next, teaches it",
           },
         }],
       },
@@ -293,7 +287,7 @@
           // databricks-service/versions.tf 4-9), so each run takes the newest 1.x (C2.12's case) and a 2.0, which may
           // break code, waits until a pull request moves the range: an upgrade made on purpose
           // (D170) said with no version numbers, which job.9 teaches, and with why a pull request: it may break code
-          means: "Terraform's plugin for Databricks; its page lists every setting. Runs take its newest version; one that may break code waits for a pull request",
+          means: "Terraform's plugin for Databricks; its page lists every setting. With no lock file, runs take the newest version your code allows",
         }, {
           word: "resource",
           means: "one thing Terraform makes and tracks, like one warehouse; the provider names each kind, like `databricks_sql_endpoint`",
@@ -343,9 +337,6 @@
           word: "input",
           means: "a value a module accepts from the code that uses it, listed in its `__DECK_FILE_MODULE_INPUTS__`; a value it does not list never reaches the module",
           taughtLater: { reaches: "The plain verb, gets to; the codex's reach, taught at job.9, is how far a change goes" },
-        }, {
-          word: "rule",
-          means: "a check written in the code: it stops the plan, with its own message, when a value is outside what is allowed, like 1 to 4 clusters",
         }],
       },
       {
@@ -369,7 +360,7 @@
         term: [{
           // (D121) the word gains its why: they stay, and `terraform test` runs them all before each later change merges (the example has no job that runs them by itself)
           word: "test",
-          means: "a small check you write once. Tests stay in the repo: run them all with `terraform test` before a pull request, so a break is caught before merging",
+          means: "a small check you write once and keep in the repo. Run them all with `terraform test` before a pull request (these need Terraform 1.7 or newer)",
         }, {
           word: "stand-in",
           means: "a fake Databricks that tests talk to, so a run touches nothing real and costs nothing. Without one, a test makes real, billed resources by default",
@@ -606,7 +597,7 @@
         // Discard is said as what to do if the run waits (40 words, 3 sentences)
         // (D154) "press Trigger": "trigger, read the plan" left out what is triggered. "Runbook pull requests"
         // gives the word back (40 words, 3 sentences, as before)
-        note: "Runbook pull requests get no plan: no stack watches that repo. On __DECK_ENV_DEV__'s service stack, set `RUNBOOK_REF` to your branch, press Trigger, read the plan. If the run waits, Discard it, as Confirm would apply unmerged code; set `RUNBOOK_REF` back.", // (D177) why Discard: "as your branch isn't merged" skipped what Confirm would do
+        note: "Runbook pull requests get no plan, so use this shared stack: set `RUNBOOK_REF` to your branch, trigger a run and read its plan. If it waits, Discard it, as Confirm would apply unmerged code. Then set `RUNBOOK_REF` back to `__DECK_BRANCH__`.", // (D177) why Discard: "as your branch isn't merged" skipped what Confirm would do
         mood: "spacelift",
         cam: "branchIn", // (D53) where its cutscene comes to rest
         zone: "spacelift",
@@ -642,6 +633,9 @@
       },
       {
         words: "Your runbook merge starts no run, so you start one.",
+        check: ["F3", "C2.12", "C2.8", "C2.15", "C2.14", "C3.8", "C2.9"],
+        checkHard: ["H5", "H6", "H29", "H18", "H22", "H7"],
+        ticket: "questions on changing the code every team uses.",
         objective: "Watch: a run started after your runbook merge",
         map: ["go service", "plan yard", "reach prod~nochange"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.5 and D) the shared code's reach, on screen (C2.2, F4)
@@ -741,15 +735,12 @@
         // page; C2.14 (an option read with no default) in C2.11's place, the runbook code's step
         // (D169) C2.15 in C2.10's place (job.9's release): why a module is taken by release, not from a branch (a new
         // case; C2.10 asked back job.9's caption)
-        check: ["F3", "C2.12", "C2.8", "C2.15", "C2.14", "C2.9", "C2.3"],
         // (D147) H4 last: what it needs (a setting's own `~`, `-/+`) is taught at job.13, the chapter's last
         // step, so it comes after the questions on job.3 to job.11, in the story's order (same ids, same picks)
-        checkHard: ["H5", "H6", "H18", "H7", "H29", "H4"], // (D118) H29 in H27's place
         // (D112) "a new setting": Hard's first question here was a workspace's setting (H4), Normal's a warehouse's (F3).
         // (D147) H4 is no longer first, and it is a teammate's change to a setting the workspace has, not a new one
         // (D131) "Practice", never a second ticket: what the questions are about (F3 says the new setting)
         // (D132) tied to the ask it practises: the data scientist's second (D164: no name)
-        ticket: "questions on adding a new option, as you did for the data scientist.",
       },
     ],
     update(s, o) {

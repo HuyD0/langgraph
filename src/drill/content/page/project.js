@@ -34,9 +34,12 @@ function saveProject() {
   if ($("projectStorage")) $("projectStorage").textContent = projectStorage();
 }
 const projectStorage = () => projectSaved ? "Project progress stays on this device." : "Storage unavailable. Keep this tab open to save your place.";
-function projectLink() {
+function projectResumes() {  // the project you were last in, while it still has steps left; otherwise null
   const last = PROJECTS.find(p => p.id === projectBook.last);
-  const resume = last && projectBook[last.id].count < last.stages.length;
+  return last && projectBook[last.id].count < last.stages.length ? last : null;
+}
+function projectLink() {
+  const last = projectResumes(), resume = !!last;
   return `<button class="quick-return" data-projects="${resume ? last.id : ""}">${ic("layers")}<span>${resume ? "Resume · " + esc(last.goal) : "Explore projects"}</span>${ic("arrowr")}</button>`;
 }
 function projectView() {

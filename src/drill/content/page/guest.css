@@ -1,0 +1,119 @@
+/* ---------- an honoured guest ----------
+   A deployment can name a few people the hero greets specially (docs/CONTENT_PACKS.md, "Honoured guests").
+   Only that person's page is told, so everything here stays unused for everyone else. On the welcome:
+   hearts that rise from his hand (some pass behind him), a warm rim, an orb that beats like a heart, and,
+   with a gift, a plate that rests above his fingertips and takes a press. A few hearts also pop from the
+   tick of a right answer in Check, and rise on the done screen. page/guest.js builds all of it.
+   The guest's own switch in the coach's drawer takes every part away. Every loop moves transform and opacity
+   only and starts from "--since". Nothing here is over the face, the words or the one button: the
+   hearts fade out before the words (the masks below), and the plate hides at widths where it would lie
+   on them (guestGiftFits in page/guest.js). Every size is a share of the hero's own box (.gs-figbox). */
+.wl-hero.gs-on { --rim: color-mix(in srgb, var(--sky-rim) 48%, var(--love)); }
+.wl-hero.gs-on.dawn { --rim: color-mix(in srgb, var(--sky-dawn) 48%, var(--love)); }
+.gs-front { position: absolute; inset: 0; z-index: 1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.gs-hearts, .gs-gift { --amp: 14px; }
+/* like the near rain, the hearts fade out before the words: they live on the picture's side only. The words
+   are a column of fixed width, so on a narrow scene the fade starts after that column, not at half the scene. */
+.gs-hearts { mask: linear-gradient(90deg, transparent max(50%, 520px), var(--sky) max(57%, 580px)); }
+/* the same box as the hero (.wl-figure in page/welcome.css), so a heart's place and the plate's are given
+   the way his orb's is: as a share of him */
+.gs-figbox { --far: 1; position: absolute; inset: auto 0 -19% auto; height: 122%; aspect-ratio: 1; }
+.gs-drift { position: absolute; inset: 0; }
+/* one heart: the outer box rises and fades, the inner one leans from side to side */
+.gs-heart { position: absolute; inset: 0; opacity: 0; animation: gs-rise calc(var(--dur-heart) * var(--k)) linear calc(var(--since, 0ms) + var(--dl)) infinite; will-change: transform, opacity; }
+.gs-heart i { position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); color: var(--c); animation: gs-sway calc(var(--dur-heart-sway) * var(--j)) var(--ease-drift) calc(var(--since, 0ms) + var(--dl)) infinite alternate; will-change: transform; }
+.gs-heart svg, .gs-pop svg, .gs-eye svg, .gs-up svg, .fx-love svg { display: block; width: 100%; height: 100%; fill: currentColor; stroke: none; overflow: visible; }
+/* depth: the hearts behind him are faint and a little soft (a still blur, never animated); the ones in front are bright, with a pale core, as if lit */
+.gs-hearts.back .gs-heart i { filter: blur(.6px); }
+.gs-core { fill: var(--love-pale); opacity: .92; }
+/* a still pool of the heart's own colour behind it, so it reads against the bright signs */
+.gs-heart i::before, .gs-pop i::before { content: ""; position: absolute; inset: -70%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, currentColor 42%, transparent), transparent); }
+@keyframes gs-rise { 0% { transform: translate3d(0, 0, 0); opacity: 0 } 7% { opacity: var(--o) } 72% { opacity: var(--o) } 100% { transform: translate3d(var(--dx), var(--dy), 0); opacity: 0 } }
+@keyframes gs-sway { from { transform: translate3d(calc(var(--w) * -1), 0, 0) rotate(-11deg) } to { transform: translate3d(var(--w), 0, 0) rotate(11deg) } }
+/* the arrival's burst and a press on the plate: hearts that jump out once, moved by guestBurst (they are not on show until then) */
+.gs-pop { position: absolute; left: 29.3%; top: 56.6%; width: 0; height: 0; }
+.gs-pop i { position: absolute; left: calc(var(--s) / -2); top: calc(var(--s) / -2); width: var(--s); height: var(--s); color: var(--c); opacity: 0; }
+/* the orb glows warm pink and beats like a heart: two quick beats, then a rest. The glow around it carries
+   the beat; its core only swells a little, so its swirl stays visible at the peak. */
+.wl-hero.gs-on .wl-orb { mix-blend-mode: normal; }
+.wl-hero.gs-on .wl-orb::before { content: ""; position: absolute; inset: -70%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--love) 50%, transparent), color-mix(in srgb, var(--love-deep) 24%, transparent) 50%, transparent 78%); animation: gs-beat var(--dur-heartbeat) var(--ease-breathe) var(--since, 0ms) infinite; will-change: transform, opacity; }
+.wl-hero.gs-on .wl-orb b { background: radial-gradient(closest-side, var(--love-pale) 10%, color-mix(in srgb, var(--love) 70%, transparent) 32%, color-mix(in srgb, var(--love-dusk) 50%, transparent) 54%, transparent 78%); animation: gs-beat-core var(--dur-heartbeat) var(--ease-breathe) var(--since, 0ms) infinite; }
+.wl-hero.gs-on .wl-orb u { background: conic-gradient(from 0deg, transparent, color-mix(in srgb, var(--love) 85%, transparent) 22%, transparent 40%, color-mix(in srgb, var(--love-dusk) 75%, transparent) 68%, transparent 86%); }
+@keyframes gs-beat { 0%, 46%, 100% { transform: scale(.88); opacity: .68 } 8% { transform: scale(1.12); opacity: .9 } 17% { transform: scale(.95); opacity: .78 } 27% { transform: scale(1.08); opacity: .9 } }
+@keyframes gs-beat-core { 0%, 46%, 100% { transform: scale(.94); opacity: .8 } 8% { transform: scale(1.06); opacity: .95 } 17% { transform: scale(.98); opacity: .85 } 27% { transform: scale(1.04); opacity: .95 } }
+/* now and then the glint in his eye is a tiny pale heart (wide screens only: on a phone it is too small to read as one) */
+.gs-eye { position: absolute; left: 57.2%; top: 44.15%; width: 2.5%; aspect-ratio: 1; color: var(--love-pale); opacity: 0; animation: gs-eye var(--dur-glint) var(--ease-breathe) var(--since, 0ms) infinite; will-change: transform, opacity; }
+@keyframes gs-eye { 0%, 60% { opacity: 0; transform: scale(.4) } 64% { opacity: .85; transform: scale(1.25) } 68%, 76% { opacity: .85; transform: scale(1) } 82%, 100% { opacity: 0; transform: scale(.6) } }
+
+/* the guest's words: the line above the greeting is the hero speaking, so it is a sentence, not a label, and the
+   path control moves to the end of the lesson's line */
+.wl-hero.gs-words .wl-say .wl-eyebrow { display: block; max-width: 460px; text-transform: none; letter-spacing: 0; font: 500 15px/1.4 var(--body); color: var(--sky-text); text-wrap: pretty; overflow-wrap: anywhere; }
+.wl-hero.gs-words .wl-pathdot { display: none; }
+.wl-hero.gs-words .wl-say h1 { overflow-wrap: anywhere; }
+.wl-meta .wl-change { margin-left: 6px; }
+
+/* ---------- the guest's gift: a plate that rests above the hero's raised fingertips ---------- */
+/* the words' box takes no taps for itself (its children still do), so a tap reaches the plate under its empty part on a phone */
+.wl-hero.gs-gifted .wl-say { pointer-events: none; }
+.wl-hero.gs-gifted .wl-say > * { pointer-events: auto; }
+/* --tipx, --tipy: where the plate rests (the fingertips), as a share of the hero. --cw: the picture's width. */
+.gs-plate-at { --tipx: 13%; --tipy: 46.6%; --cw: 27%; position: absolute; left: calc(var(--tipx) - var(--cw) * .5); top: calc(var(--tipy) - var(--cw) * .843); width: var(--cw); aspect-ratio: 1; }
+.gs-plate-in { position: absolute; inset: 0; }
+/* the orb is painted into the hero's picture, so it stays where it is and keeps a fainter glow: he holds the plate up with it */
+.wl-hero.gs-gifted .wl-orb { opacity: .55; }
+/* a thin streak of light follows the plate up, once (guestOpen) */
+.gs-streak { position: absolute; left: 29.3%; top: 38.6%; width: 2px; height: 18%; margin-left: -1px; border-radius: 1px; background: linear-gradient(0deg, transparent, color-mix(in srgb, var(--love) 55%, var(--fx-core))); opacity: 0; transform-origin: 50% 100%; transform: rotate(-40deg) scaleY(0); }
+/* a soft amber glow behind the plate, breathing slowly: its edge fades out over the last 24px */
+.gs-halo { position: absolute; inset: -24px; border-radius: 50%; mix-blend-mode: screen; background: radial-gradient(closest-side, var(--gift-warm) 30%, color-mix(in srgb, var(--gift-warm) 45%, transparent) 62%, transparent); opacity: .2; animation: gs-halo var(--dur-gift-halo) var(--ease-breathe) var(--since, 0ms) infinite; will-change: transform, opacity; }
+@keyframes gs-halo { 0%, 100% { transform: scale(.95); opacity: .16 } 50% { transform: scale(1.06); opacity: .28 } }
+/* a still, soft shadow under the plate, on the fingertips: its edge fades out over 18px */
+.gs-shadow { position: absolute; left: calc(26% - 18px); right: calc(14% - 18px); top: calc(76% - 18px); height: calc(11% + 36px); border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-veil) 45%, transparent) 25%, transparent); }
+.gs-plate { position: absolute; inset: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+.gs-plate:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* two still edge lights, cyan from the left and violet from the right: the same light that falls on the hero */
+.gs-bob { position: absolute; inset: 0; background-position: 50% 50%; background-size: contain; background-repeat: no-repeat; filter: drop-shadow(-2px 0 3px color-mix(in srgb, var(--fx-cyan) 55%, transparent)) drop-shadow(2px 1px 4px color-mix(in srgb, var(--fx-mix) 45%, transparent)); animation: gs-bob var(--dur-gift-bob) var(--ease-breathe) var(--since, 0ms) infinite; will-change: transform; }
+@keyframes gs-bob { 0%, 100% { transform: translate3d(0, 0, 0) } 50% { transform: translate3d(0, -5px, 0) } }
+/* a press: one ring opens once behind the plate (guestTake) */
+.gs-ring { position: absolute; inset: 14% 8% 10% 8%; border-radius: 50%; border: 1px solid var(--love); opacity: 0; }
+.gs-pop.take { left: 48%; top: 34%; }
+/* with the plate there, the arrival's burst and the steady hearts come from it: each heart starts higher and
+   further left (on the plate) and rises about half as far, so it ends in the same sky and never reaches the face */
+.gs-gifted .gs-pop.arrive { left: 13%; top: 35%; }
+.gs-gifted .gs-heart { animation-name: gs-rise-gift; }
+.gs-gifted .gs-heart i { left: calc(var(--x) - 12%); top: calc(var(--y) - 19%); }
+@keyframes gs-rise-gift { 0% { transform: translate3d(0, 0, 0); opacity: 0 } 7% { opacity: var(--o) } 72% { opacity: var(--o) } 100% { transform: translate3d(calc(var(--dx) * .55), calc(var(--dy) * .5), 0); opacity: 0 } }
+
+/* ---------- the other moments: a right answer in Check, and the done screen ---------- */
+/* a few hearts pop up and to the right of the tick, once (guestRight). In Light the pink leans to violet,
+   so it cannot be read as the red that means a wrong answer. */
+.fx-love { --hold: calc(var(--dur-moment) * 1.5); overflow: visible; contain: none; color: var(--love); }
+:root[data-theme="light"] .fx-love { color: color-mix(in srgb, var(--love-deep) 72%, var(--fx-mix)); }
+.fx-love i { left: calc(var(--x) - var(--s) / 2); top: calc(var(--y) - var(--s) / 2); width: var(--s); height: var(--s); opacity: 0; animation: gs-pop calc(var(--dur-moment) * 1.5) var(--ease-out) var(--bd) both; }
+@keyframes gs-pop { 0% { opacity: 0; transform: rotate(var(--a)) translate3d(10px, 0, 0) rotate(calc(var(--a) * -1)) scale(.3) } 18% { opacity: 1; transform: rotate(var(--a)) translate3d(calc(10px + (var(--r) - 10px) * .6), 0, 0) rotate(calc(var(--a) * -1)) scale(1.15) } 68% { opacity: .9 } 100% { opacity: 0; transform: rotate(var(--a)) translate3d(var(--r), 0, 0) rotate(calc(var(--a) * -1)) scale(.9) } }
+/* hearts rising over the picture side of the done screen's banner, behind its words */
+.donehead > .gs-up { position: absolute; z-index: 0; inset: 0 0 0 52%; overflow: hidden; pointer-events: none; mask: linear-gradient(180deg, transparent, var(--sky) 30%); }
+.gs-up i { position: absolute; left: var(--x); bottom: -16px; width: var(--s); height: var(--s); color: var(--c); opacity: 0; animation: gs-up calc(var(--dur-heart) * var(--k)) linear calc(var(--since, 0ms) + var(--dl)) infinite; will-change: transform, opacity; }
+@keyframes gs-up { 0% { transform: translate3d(0, 0, 0) rotate(-8deg); opacity: 0 } 15% { opacity: var(--o) } 50% { transform: translate3d(var(--w), -90px, 0) rotate(8deg); opacity: var(--o) } 100% { transform: translate3d(calc(var(--w) * -1), -180px, 0) rotate(-8deg); opacity: 0 } }
+
+/* the guest's own switch, in the coach's drawer: the same row as "Mute coach", under it */
+.coach-mute.gs-own { margin-top: 8px; }
+.coach-mute.gs-own[hidden] { display: none; }
+
+/* between a phone and the wide page the hero stands right beside the words, so there is no clear sky for
+   hearts: the beating orb, the warm rim and the fond words carry it there */
+@media (min-width: 701px) and (max-width: 999px) { .gs-figbox { right: -16%; } }
+@media (min-width: 701px) and (max-width: 960px) { .gs-hearts { display: none; } }
+@media (max-width: 700px) {
+  .gs-figbox { --far: .58; inset: 8px -52px auto auto; height: auto; width: 290px; }
+  .gs-eye { display: none; }
+  /* the hero is smaller on a phone, so the hearts are a little smaller too: 8 to 10px */
+  .gs-heart i, .gs-pop i { width: clamp(8px, calc(var(--s) * .72), 10px); height: clamp(8px, calc(var(--s) * .72), 10px); }
+  /* on a phone the words are below the hero, so the hearts fade out before they could reach them */
+  .gs-hearts { mask: linear-gradient(180deg, var(--sky) 188px, transparent 206px); }
+  .gs-hearts, .gs-gift { animation: wl-sway calc(var(--dur-drift) * .55) var(--ease-drift) var(--since, 0ms) infinite alternate; }
+  .wl-hero.gs-words .wl-say .wl-eyebrow { max-width: 296px; line-height: 1.45; text-wrap: balance; }
+  .wl-hero.gs-words .wl-say .wl-warm { line-height: 1.4; }
+  .gs-bob { animation-name: gs-bob-s; }
+  .donehead > .gs-up { inset: 0 0 auto 50%; height: clamp(128px, 38vw, 180px); }
+}
+@keyframes gs-bob-s { 0%, 100% { transform: translate3d(0, 0, 0) } 50% { transform: translate3d(0, -3px, 0) } }

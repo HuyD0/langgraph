@@ -1,0 +1,138 @@
+/* ---------- the coach, everywhere: one round portrait button, a one-line speech bubble, a drawer of answers ----------
+   page/coach.js decides when each shows. Everything here uses the app's tokens, and the loops
+   (the blink, the ring when he speaks) change opacity only. */
+/* the portrait: the hero's own cut-out (the welcome's picture, not a second copy), moved so only the face shows,
+   with the blink patch laid over the eyes */
+.coach-pic { --cs: 48px; position: relative; display: block; flex: none; width: var(--cs); height: var(--cs); border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--fx-mix) 22%, var(--sky)), var(--sky) 70%); }
+.coach-fig { position: absolute; left: -73%; top: -46%; width: 205%; aspect-ratio: 1; }
+.coach-fig i { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; }
+.coach-cut { inset: 0; }
+/* a calm blink: closed for about 140ms, once in eleven seconds */
+.coach-blink { left: 45.56%; top: 37.06%; width: 26.76%; height: 15.87%; opacity: 0; animation: coach-blink var(--dur-coach-blink) linear infinite; will-change: opacity; }
+@keyframes coach-blink { 0%, 62% { opacity: 0 } 62.1%, 63.3% { opacity: 1 } 63.4%, 100% { opacity: 0 } }
+/* the rim: a 1px ring in the "what's next" blue. It is quiet, and brightens once when he speaks first. */
+.coach-pic::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid var(--accent); opacity: .35; }
+/* a thin gap in the page colour just inside the ring, so the dark portrait has a clean edge on a pale page */
+.coach-pic::before { content: ""; position: absolute; z-index: 1; inset: 1px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--bg); }
+
+/* the button. In the corner when the window leaves an empty strip beside the page (coachPlace sets data-coach),
+   else at the end of the top bar, where it covers nothing. --coach-lift is the height of the bottom bar when
+   one is on screen (the done screen), so nothing of the coach ever lies over that bar's button. */
+.coach-btn { position: fixed; z-index: 30; right: 24px; bottom: calc(24px + var(--coach-lift, 0px)); width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.coach-btn[hidden], .coach-say[hidden], .coach-drawer[hidden], .coach-dim[hidden], .coach-form[hidden], .coach-type[hidden] { display: none; }
+.coach-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.coach-btn.spoke .coach-pic::after { animation: coach-ring var(--dur-step) var(--ease-out) 1 both; }
+@keyframes coach-ring { from { opacity: .35 } to { opacity: .8 } }
+.coach-btn.top { position: relative; flex: none; width: 44px; height: 44px; right: auto; bottom: auto; }
+.coach-btn.top .coach-pic { --cs: 44px; }
+:root[data-coach="top"] .coach-btn.corner, :root[data-coach="corner"] .coach-btn.top { display: none; }
+/* its name, on hover and on keyboard focus: a round portrait could be taken for an account button */
+.coach-btn::after { content: "Ask the coach"; position: absolute; z-index: 2; right: 0; bottom: calc(100% + 8px); padding: 4px 10px; white-space: nowrap; pointer-events: none; font: 500 13px/1.4 var(--body); color: var(--fg); background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 8px; box-shadow: var(--card-shadow); opacity: 0; transition: opacity var(--dur-tap) var(--ease-out); }
+.coach-btn.top::after { bottom: auto; top: calc(100% + 8px); }
+.coach-btn:focus-visible::after { opacity: 1; }
+@media (hover: hover) { .coach-btn:hover::after { opacity: 1; } }
+.coach-btn[aria-expanded="true"]::after { opacity: 0; }
+
+/* he speaks first: one line, one chip and a close button, on the app's card glass, with a small notch toward the button.
+   The line and the drawer float over the page, so their shadow is the one the app's other floating boxes use (--pop-shadow). */
+@keyframes coach-in { from { opacity: 0; transform: translate3d(0, 6px, 0) } }
+.coach-say { position: fixed; z-index: 35; right: 82px; bottom: calc(10px + var(--coach-lift, 0px)); display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 98px); padding: 3px 6px 3px 14px; font: 13px/1.35 var(--body); color: var(--fg); background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 12px; box-shadow: var(--pop-shadow); -webkit-backdrop-filter: var(--aside-blur); backdrop-filter: var(--aside-blur); animation: coach-in var(--dur-tap) var(--ease-enter) both; }
+.coach-say::after { content: ""; position: absolute; right: -5px; top: 1px; width: 10px; height: 10px; background: var(--card-bg); border: solid var(--card-line); border-width: 1px 1px 0 0; border-top-right-radius: 3px; transform: rotate(10deg) skewX(-20deg); }
+.coach-say > .coach-pic { display: none; --cs: 28px; }
+.coach-line { white-space: nowrap; }
+/* the chip is quieter than the line: an outline in the card's line colour, with the words in the "what's next" blue.
+   The chip and the close button look small but take a 44px tap. */
+.coach-say .chipbtn { position: relative; flex: none; min-height: 28px; padding: 2px 10px; font: 500 13px var(--body); color: var(--accent); background: transparent; border: 1px solid var(--card-line); white-space: nowrap; }
+.coach-say .chipbtn::after { content: ""; position: absolute; inset: -8px 0; }
+.coach-x { position: relative; flex: none; width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.coach-x::after { content: ""; position: absolute; inset: -8px; }
+.coach-x .ic { width: 16px; height: 16px; }
+.coach-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+/* with the button in the top bar the line drops under the bar: 12px below it, over the page, never pushing it down */
+:root[data-coach="top"] .coach-say { top: calc(var(--toph, 64px) + 12px); bottom: auto; right: max(24px, calc((100vw - 1248px) / 2 + 24px)); }
+:root[data-coach="top"] .coach-say::after { top: -6px; right: 17px; transform: rotate(-58deg) skewX(14deg); }
+/* "Welcome back" on Home goes under the bar at every width: in the corner it would lie over Home's last row
+   (the "Browse lessons" link). With the button in the corner there is nothing under the bar to point at, so no notch. */
+.coach-say.under-bar { top: calc(var(--toph, 64px) + 12px); bottom: auto; right: max(24px, calc((100vw - 1248px) / 2 + 24px)); }
+:root[data-coach="corner"] .coach-say.under-bar::after { display: none; }
+/* in a lesson there is no button to point at: the line sits just above the bottom bar with his face on it, clear of
+   the lesson's title at the top and the main button in the bar */
+:root .coach-say.in-lesson { top: auto; right: max(16px, calc((100vw - var(--workspace)) / 2)); bottom: calc(var(--coach-lift, 0px) + 12px); max-width: calc(100vw - 32px); padding-left: 6px; }
+.coach-say.in-lesson::after { display: none; }
+.coach-say.in-lesson > .coach-pic { display: block; }
+/* while his line is there, the verdict scrolls a little further up, so the lesson's own "Give me a clue" stays in view above it */
+:root:has(.coach-say.in-lesson:not([hidden])) #lesson .hcoach { scroll-margin-bottom: calc(216px + env(safe-area-inset-bottom, 0px)); }
+:root:has(.coach-say.in-lesson:not([hidden])) #paneText { margin-bottom: 64px; }  /* room to scroll that far at the end of the page */
+
+/* the drawer: the app's card glass, 340px wide. It opens by the button; its own close button, Escape
+   and a press outside close it. */
+.coach-dim { position: fixed; z-index: 45; inset: 0; }
+.coach-drawer { position: fixed; z-index: 46; right: 24px; bottom: calc(24px + var(--coach-lift, 0px)); width: 340px; max-height: min(440px, calc(100vh - 48px - var(--coach-lift, 0px))); display: flex; flex-direction: column; overflow: hidden; color: var(--fg); background: var(--card-bg); border: 1px solid var(--card-line); border-radius: 16px; box-shadow: var(--pop-shadow); -webkit-backdrop-filter: var(--aside-blur); backdrop-filter: var(--aside-blur); animation: coach-in var(--dur-tap) var(--ease-enter) both; }
+:root[data-coach="top"] .coach-drawer { top: calc(var(--toph, 64px) + 12px); bottom: auto; max-height: min(440px, calc(100vh - var(--toph, 64px) - 36px - var(--coach-lift, 0px))); right: max(24px, calc((100vw - 1248px) / 2 + 24px)); }
+.coach-head { flex: none; display: grid; grid-template-columns: 56px minmax(0, 1fr) 44px; gap: 12px; align-items: center; padding: 14px 12px 12px 16px; }
+.coach-pic.big { --cs: 56px; }
+.coach-name { display: grid; gap: 2px; }
+.coach-name strong { font: 800 20px/1.1 var(--display); letter-spacing: -.01em; }
+.coach-name small { font-size: 12.5px; color: var(--muted); }
+.coach-mute { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: center; margin: 0 16px; padding: 4px 6px 8px 12px; background: var(--aside-bg); border: 1px solid var(--aside-line); border-radius: 12px; box-shadow: var(--aside-shadow); }
+.coach-mute b { font: 600 14px/1.3 var(--body); }
+.coach-mute p { grid-column: 1 / -1; margin: -4px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.coach-switch { position: relative; flex: none; width: 52px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.coach-switch::before { content: ""; position: absolute; left: 4px; top: 9px; width: 44px; height: 26px; border-radius: 13px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); transition: background var(--dur-tap); }
+.coach-switch i { position: absolute; left: 7px; top: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: transform var(--dur-tap) var(--ease-out), background var(--dur-tap); }
+.coach-switch[aria-checked="true"]::before { background: var(--accent); box-shadow: none; }
+.coach-switch[aria-checked="true"] i { transform: translate3d(18px, 0, 0); background: var(--accent-ink); }
+.coach-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
+.coach-scroll { position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.coach-body { display: grid; gap: 10px; padding: 14px 16px 16px; }
+.coach-chips, .coach-fb { display: flex; flex-wrap: wrap; gap: 8px; }
+.coach-chips:empty { display: none; }
+.coach-drawer .chipbtn { min-height: 44px; padding: 8px 14px; font-size: 14px; text-align: left; }
+.coach-drawer .chipbtn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.coach-form .btn, .coach-form .field { min-height: 44px; }
+.coach-type { margin: 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.coach-answer:empty { display: none; }
+.coach-answer { padding-top: 10px; border-top: 1px solid var(--line); }
+.coach-answer:focus { outline: none; }
+.coach-handle { display: none; }
+.coach-q { margin: 0; font: 600 14px/1.35 var(--body); color: var(--muted); overflow-wrap: anywhere; }
+.coach-a { margin: 4px 0 10px; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.coach-a p { margin: 0 0 8px; }
+.coach-a pre { white-space: pre-wrap; }
+.coach-more { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+@media (max-width: 700px) {
+  /* 40px to look at, 44px to tap */
+  .coach-btn .coach-pic, .coach-btn.top .coach-pic { --cs: 40px; }
+  /* the line drops just under the bar's rule, on one row when it fits */
+  :root[data-coach="top"] .coach-say { left: auto; right: 8px; max-width: calc(100vw - 16px); flex-wrap: wrap; gap: 2px 8px; padding: 4px 6px 4px 12px; }
+  :root[data-coach="top"] .coach-say::after { right: 22px; transform: rotate(-52deg) skewX(10deg); }
+  .coach-line { flex: 1 1 auto; white-space: normal; }
+  /* under the bar the words take the first row, and the chip and the close button share the second */
+  .coach-say:not(.in-lesson) .coach-line { flex-basis: 100%; }
+  .coach-x { order: 3; }
+  .coach-say:not(.in-lesson) .coach-x { margin-left: auto; }
+  :root .coach-say.in-lesson { left: 8px; right: 8px; max-width: none; flex-wrap: nowrap; padding-left: 6px; }
+  /* with the coach in the top bar, the Map button keeps its picture (or its arrow back) and drops its word, so the bar still fits */
+  .top:has(.coach-btn.top:not([hidden])) #mapJump { min-width: 44px; padding-inline: 0; justify-content: center; }
+  .top:has(.coach-btn.top:not([hidden])) #mapJump > span { display: none; }
+  .top:has(.coach-btn.top:not([hidden])) #mapJump:not(.at-map) .ic { display: block; }
+  .top:has(.coach-btn.top:not([hidden])) #mapJump.at-map::before { display: inline; }
+  /* the sheet: over the page, with a dim layer behind it that closes it on a tap */
+  .coach-dim { background: var(--scrim); animation: coach-fade var(--dur-tap) var(--ease-out) both; }
+  .coach-drawer, :root[data-coach="top"] .coach-drawer { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 44vh; border-radius: 16px 16px 0 0; border-width: 1px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .coach-handle { display: block; flex: none; width: 36px; height: 4px; margin: 6px auto 0; border-radius: 2px; background: var(--card-line); }
+  .coach-head { padding: 4px 10px 6px 14px; }
+  .coach-mute { margin: 0 12px; }
+  .coach-body { padding: 10px 12px 14px; }
+  .coach-a { font-size: 14px; line-height: 1.45; }
+  .coach-chips .chipbtn { padding: 8px 12px; font-size: 13px; }
+}
+/* The done screen's bar on a narrow phone holds the week's dots (or the study list chip) as well as his button.
+   So the dots are never squeezed, and there the app's name keeps its picture and drops its words (the button
+   still has its name for a screen reader). Home and the map keep the words: they show the Map button instead. */
+.week i { flex: none; }
+@media (max-width: 440px) {
+  .top:has(.coach-btn.top:not([hidden])):has(#mapJump[hidden]) .brand { gap: 0; font-size: 0; }
+  .top:has(.coach-btn.top:not([hidden])):has(#mapJump[hidden]) .brand::before { display: block; width: 30px; }
+}
+@keyframes coach-fade { from { opacity: 0 } }
