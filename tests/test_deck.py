@@ -197,3 +197,16 @@ def test_the_work_copys_deck_is_what_its_words_make():
     """After an upstream merge that touches deck/ or horizon.js, the overlay page is built again."""
     r = build("--words", str(OVERLAY / "words.json"), "--out", str(OVERLAY / "deck.html"), "--verify")
     assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
+
+
+def test_your_own_ticket_knows_every_line_it_answers():
+    """A right line it does not accept, or a hint for a line that is not there, would mislead a learner."""
+    ticket = (DECK / "src/scenes/45-ticket.js").read_text(encoding="utf-8")
+    on_screen = set(re.findall(r'\d+: "(plan-[a-z]+)"', ticket))
+    named = set(re.findall(r'target: "(plan-[a-z]+)"', ticket))
+    for more in re.findall(r"also: \[(.*?)\]", ticket):
+        named.update(re.findall(r'"(plan-[a-z]+)"', more))
+    for hints in re.findall(r"miss: \{(.*?)\}", ticket):
+        named.update(re.findall(r'"(plan-[a-z]+)":', hints))
+    assert {"plan-made", "plan-changed", "plan-sum", "plan-mine"} <= named
+    assert named == on_screen

@@ -630,6 +630,14 @@ UI.init = function () {
     else if (Math.abs(dy) > 60 && DECK.details) dy < 0 ? D.nav.dig() : D.nav.up(); // only a deck with detail pages has an up and a down
   });
   window.addEventListener("pointercancel", () => (down = null));
+  // Your own ticket on a phone: the screen itself takes the tap, and the right line's 44px of room
+  // reaches over the lines beside it. The line under the finger decides, not the room around it
+  window.addEventListener("click", (e) => {
+    if (e.target.id === "stage" || !e.target.closest?.(".pp") || e.target.closest("button, a")) return;
+    if (!UI.practiceMiss(e)) return;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
   // any touch or key: the idle clocks start again; a tap outside an open ⊕ line closes it
   window.addEventListener(
     "pointerdown",
@@ -4129,7 +4137,7 @@ UI.practiceClued = (key) => !!PRACTICE.clued[key];
 UI.practiceMiss = function (e) {
   const sc = D.current && D.order ? D.current() : null, b = beatOf();
   if (!sc || !sc.practice || !b || !b.doit || b.card || D.state.still || D.didIt() !== null) return false;
-  if (!e || !e.target || e.target.id !== "stage") return false;
+  if (!e || !e.target) return false;
   const x = e.clientX, y = e.clientY;
   const onScreen = !!D.kit && D.kit._panels().some((P) => {
     const r = P.el.getBoundingClientRect();
@@ -4137,8 +4145,21 @@ UI.practiceMiss = function (e) {
   });
   const box = document.querySelector("#choice .doit.is-practice"), line = box && box.querySelector(".dz-miss");
   if (!onScreen || !line) return false;
+  // A plan can show the right thing on more than one line: its `#` line as well as the setting. Each one
+  // makes the move. A line that only looks right says why it is not the one
+  const on = (id) => D.kit._panels().some((P) => {
+    const el = P.find(id), r = el && el.getBoundingClientRect();
+    return !!r && r.width > 2 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  });
+  if (on(b.doit.target) && e.target.id !== "stage") return false; // the control answers its own tap
+  if ((b.doit.also || []).some(on)) {
+    tapMove();
+    return true;
+  }
+  const why = Object.keys(b.doit.miss || {}).find(on);
+  if (!why && e.target.closest(".tap-me")) return false; // in the room around the right line: its own tap
   const asked = !!PRACTICE.clued[sc.id + "." + D.state.beat];
-  line.textContent = asked ? "That is not the one to tap. The clue says which." : "That is not the one to tap. A clue can help.";
+  line.textContent = why ? b.doit.miss[why] : asked ? "That is not the one to tap. The clue says which." : "That is not the one to tap. A clue can help.";
   line.hidden = false;
   const btn = box.querySelector(".dz-clue");
   if (btn && !btn.hidden) {

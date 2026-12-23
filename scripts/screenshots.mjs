@@ -279,7 +279,7 @@ const SHOTS = [
       document.querySelector('#card [data-act="start"]').click();
       const shift = document.querySelector("#night[open]");
       const pick = act => shift.querySelector('[data-shift="' + act + '"]').click();
-      const path = [["next"],["short","next"],["propose","next"],["pause","apply","verify"],["next"]];
+      const path = [["next"],["short","next"],["propose","next"],["pause","merge","apply","verify"],["next"]];
       for (const action of path.slice(0,${n}).flat()) pick(action);
       if (shift.dataset.stop !== "${n}") throw Error("Shift stopped at " + shift.dataset.stop);
       sessionStorage.removeItem("deck.shift.v1");`, "deck.html?from=drill"

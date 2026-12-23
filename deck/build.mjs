@@ -1467,10 +1467,16 @@ for (const s of Deck.scenes) {
         else {
           // (D139) clue: on your own ticket (a practice stop) every move has one, shown only when asked for
           // (nothing glows before it); a chapter's move has none (its control glows at the hold)
-          const dk = s.practice ? ["at", "target", "say", "done", "clue"] : ["at", "target", "say", "done"];
+          const dk = s.practice ? ["at", "target", "say", "done", "clue", "also", "miss"] : ["at", "target", "say", "done"];
           for (const k of Object.keys(d)) if (!dk.includes(k)) newError(`${where}: doit has an unknown key "${k}". It takes ${dk.join(", ")}`);
           if (s.practice && (!isWord(d.clue) || d.clue.length > 110 || (d.clue.match(/[.!?](\s|$)/g) || []).length > 2)) newError(`${where}: doit.clue is the clue a practice move gives when asked: one or two sentences, 110 characters at most`);
           textOk("doit.clue", d.clue);
+          // also: other lines that are right too; miss: { "<line id>": "why it is not the one" }
+          if (d.also !== undefined && !(Array.isArray(d.also) && d.also.every(isWord))) newError(`${where}: doit.also is a list of ids of the lines that are right too`);
+          for (const [id, t] of Object.entries(d.miss || {})) {
+            if (!isWord(t) || t.length > 90) newError(`${where}: doit.miss "${id}" is one line, 90 characters at most`);
+            textOk(`doit.miss "${id}"`, t);
+          }
           if (typeof d.clue === "string") for (const p of vagueIn(d.clue)) newError(`${where}: doit.clue has ${p}`); // (D144)
           if (!(typeof d.at === "number" && d.at >= 0.15 && d.at <= 0.6)) newError(`${where}: doit.at is the step's progress where it holds, 0.15 to 0.6, not ${JSON.stringify(d.at)}`);
           if (!isWord(d.target) || !/^[a-z0-9][a-z0-9_-]*$/i.test(d.target)) newError(`${where}: doit.target is the id of a control on the step's screen ("trigger", "row-44"), not ${JSON.stringify(d.target)}`);

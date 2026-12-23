@@ -444,7 +444,7 @@
     if (!fin.length) return "";
     const answered = fin.filter((x) => CK.picks[x] != null);
     if (!answered.length) return '<p class="ck-score"><span>Final check: skipped.</span><button type="button" data-ck="take">Take it</button></p>';
-    if (answered.length < fin.length) return '<p class="ck-score"><span>Final check: not finished.</span><button type="button" data-ck="take">Take it</button></p>';
+    if (answered.length < fin.length) return '<p class="ck-score"><span>Your review questions are ready when you want them.</span><button type="button" data-ck="take">Take it</button></p>';
     const misses = fin.filter((x) => CK.picks[x] !== D.checks.byId(x).answer);
     if (!misses.length) return '<p class="ck-score"><b>Final check: done.</b> Nothing to look at again.</p>';
     // (D112) the steps alone, each once, by its number and headline, as the heading says. A row also

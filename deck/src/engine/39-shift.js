@@ -6,8 +6,8 @@ let dialog, stage, view, state;
 function restore() {
   let data;
   try { data=JSON.parse(sessionStorage.getItem(key)); } catch {}
-  if(!Number.isInteger(data?.at)||data.at<0||data.at>=stops.length) return {at:0,short:false,proposed:false,reviewed:false,verified:false};
-  return {at:data.at,short:!!data.short,proposed:!!data.proposed,reviewed:!!data.reviewed,verified:!!data.verified};
+  if(!Number.isInteger(data?.at)||data.at<0||data.at>=stops.length) return {at:0,short:false,proposed:false,reviewed:false,merged:false,verified:false};
+  return {at:data.at,short:!!data.short,proposed:!!data.proposed,reviewed:!!data.reviewed,merged:!!data.merged,verified:!!data.verified};
 }
 function remember() {
   try {
@@ -21,7 +21,7 @@ function button(act,title,cls="") {
 const next=title=>button("next",title,"primary");
 const primary=(act,title)=>button(act,title,"primary");
 const term=key=>`<code>${key}</code>`;
-const shared=term("__DECK_ENV_DEV__-shared"), reports=term("__DECK_ENV_DEV__-reports");
+const shared=term("__DECK_ENV_DEV__-shared"), finance=term("__DECK_ENV_DEV__-finance");
 function content() {
   switch(state.at) {
     case 0:
@@ -41,31 +41,32 @@ function content() {
         state.proposed?"A pull request asks the team to review your edit in GitHub. The live warehouse still uses 20 minutes.":
           "Managing computers with settings files is called infrastructure as code. In GitHub, edit only the idle timer for "+shared+".",
         `<div class="evidence"><b>warehouses.yml · ${state.proposed?"Proposed":"Current"}</b>
-          <p><span>${term("auto_stop_mins")}<small>Idle minutes before shutoff</small></span><span>${state.proposed?"20 → 10 min":"20 min"}</span></p><p>${term("size")}<span>2X-Small</span></p></div>`,
+          <p><span>${term("auto_stop_mins")}<small>Idle minutes before shutoff</small></span><span>${state.proposed?"20 → 10 min":"20 min"}</span></p><p>${term("cluster_size")}<span>2X-Small</span></p></div>`,
         state.proposed?next("Read the plan"):primary("propose","Propose 10 minutes")];
     case 3: {
       const safe=state.reviewed;
-      const hint=state.answer?"Pause for review. The extra deletion would remove the reports warehouse.":state.clue?"The ticket asks for one timer change. What else would this plan do?":"";
-      return [safe?"Deletion removed":"Does the plan match?",
-        safe?"The team put the reports entry back. Check the revised plan before you apply it in this simulation.":
+      const hint=state.answer?"Pause for review. The extra deletion would remove the finance warehouse.":state.clue?"The ticket asks for one timer change. What else would this plan do?":"";
+      return [state.merged?"Waiting for a teammate":safe?"Deletion removed":"Does the plan match?",
+        state.merged?"Your merge started a new run. Its plan is the same, and nothing changes until a teammate confirms it.":
+        safe?"The finance entry had been dropped from the file by mistake. It is back, so the new plan changes only the timer.":
           "Spacelift runs Terraform to preview the change. This preview is the plan.",
         `${safe?"":'<p class="request"><strong>Request</strong> Set '+shared+' to 10 min. Keep everything else.</p>'}
-          <div class="evidence"><b>${safe?"Revised plan":"Terraform plan"} <span class="signal ${safe?"clear":"warn"}">${safe?"0 deletions":"1 deletion"}</span></b>
-          <p>${shared}<span>20 → 10 min</span></p><p class="${safe?"":"danger"}">${reports}<span>${safe?"Keep":"− Delete"}</span></p></div>
+          <div class="evidence"><b>${state.merged?"Spacelift run · Unconfirmed":safe?"New plan":"Terraform plan"} <span class="signal ${safe?"clear":"warn"}">${safe?"0 deletions":"1 deletion"}</span></b>
+          <p>${shared}<span>20 → 10 min</span></p><p class="${safe?"":"danger"}">${finance}<span>${safe?"Keep":"− Delete"}</span></p></div>
           ${hint?'<p class="clue">'+hint+(state.answer?"":button("answer","Show the answer","link"))+"</p>":""}`,
-        safe?primary("apply","Apply corrected plan"):button("run","Run as shown")+button("pause","Pause for review")];
+        state.merged?primary("apply","Ask a teammate to confirm"):safe?primary("merge","Merge the change"):button("run","Run as shown")+button("pause","Pause for review")];
     }
     case 4:
       return [state.verified?"Timer confirmed":"Check the result",
-        state.verified?"In Azure Databricks, the timer matches the request and the reports warehouse is still there.":
-          "Spacelift says the run finished. Open Azure Databricks to check whether the warehouse now stops after 10 idle minutes.",
-        state.verified?`<div class="evidence"><b>SQL warehouses</b><p>${shared}<span>Auto Stop · 10 min</span></p><p>${reports}<span>Present</span></p></div>`:
+        state.verified?"In Azure Databricks, the timer matches the request and the finance warehouse is still there.":
+          "Your teammate confirmed, and the run finished. Open Azure Databricks to check whether the warehouse now stops after 10 idle minutes.",
+        state.verified?`<div class="evidence"><b>SQL warehouses</b><p>${shared}<span>Auto Stop · 10 min</span></p><p>${finance}<span>Present</span></p></div>`:
           '<div class="evidence"><b>Spacelift run · Finished</b><p>1 changed, 0 destroyed</p></div>',
         state.verified?next("Finish the shift"):primary("verify","Open SQL warehouses")];
     case 5:
       return ["Shift complete",
         "You caught an extra deletion and verified the new timer. The warehouse will stop after 10 idle minutes instead of 20.",
-        '<p class="order"><b>Next time</b>Propose the edit in GitHub. Check the whole plan in Spacelift. Verify the result in Databricks.</p>',
+        '<p class="order"><b>Next time</b>Propose the edit in GitHub. Read the whole plan. Merge, and a teammate confirms the run. Check the result in Databricks.</p>',
         primary("training",ui.resumeAt>1?"Resume full training":"Start full training")+button("exit","Done","link")];
   }
 }
@@ -113,7 +114,7 @@ function act(action) {
     case "back":
       state.at=Math.max(0,before-1);
       state.clue=state.answer=false;
-      if(state.at<=3) state.reviewed=false;
+      if(state.at<=3) state.reviewed=state.merged=false;
       if(state.at<=2) state.proposed=false;
       state.verified=false;
       break;
@@ -122,7 +123,8 @@ function act(action) {
     case "propose": state.proposed=true;break;
     case "run": state.clue=true;break;
     case "answer": state.answer=true;break;
-    case "pause": state.reviewed=true;break;
+    case "pause": state.reviewed=true;state.clue=state.answer=false;break;
+    case "merge": state.merged=true;break;
     case "apply": state.at=4;break;
     case "verify": state.verified=true;break;
     default: return;
