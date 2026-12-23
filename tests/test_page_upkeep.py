@@ -137,9 +137,10 @@ def test_the_sprite_keeps_one_symbol_per_line():
 # Lessons are meant to grow, so the whole-page ceiling is the one that will need raising most often.
 # Raised since: tokens.css to 18,000 (measured 16,358) for the twelve durations of the welcome's scene,
 # so that every loop on Home's top takes its time from a token.
+# The script to 710,000 (measured 644,160): page/coach.js, the coach on Home, the map, Quick practice and the done screen.
 # Pictures to 2,090,000 (measured 1,891,488): the empty screens' cranes and the welcome's six pictures were
 # each inside the old ceiling and went 11,488 bytes over it together.
-BUDGET = {"css": 280_000, "tokens": 18_000, "script": 640_000, "pictures": 2_090_000, "page": 9_500_000}
+BUDGET = {"css": 280_000, "tokens": 18_000, "script": 710_000, "pictures": 2_090_000, "page": 9_500_000}
 
 
 def test_the_page_stays_inside_its_weight_budget():
