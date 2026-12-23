@@ -494,6 +494,63 @@ def test_a_sign_in_that_worked_is_forgotten_so_the_next_one_is_not_held_back():
     assert got == {"signIns": 2, "after": 0, "docs": 4}
 
 
+def test_a_page_that_starts_with_nobody_signed_in_stays_signed_out_until_it_is_reloaded():
+    """The page saves progress under the id the server gave when it started ("local" for nobody). A sign-in
+    that only works later on must not save a person's work under that name: the learner reloads instead."""
+    got = run_backends(RECORD + STORAGE + f"""
+      let now = 1000000, good = false; Date.now = () => now;
+      globalThis.drillAuth = {{ token: async () => (good ? "second" : "first"), signIn: async () => {{ log.push("signIn"); }} }};
+      answer = async (path, init) => {{
+        sent.push([path, bearer(init)]);
+        if (path === "api/health") return reply(200, {{ ...{HEALTH}, auth: {{ kind: "token" }} }});   // owner: null
+        return bearer(init) === "Bearer second" ? reply(200, {{ exists: false, data: null }}) : reply(401, {{ detail: {{ code: "signed_out", text: "no" }} }});
+      }};
+      const b = await localBackend();               // one sign-in, which does not help
+      const user = await b.user.id(), mark = sent.length;
+      now += 60000; good = true;                    // much later the helper could sign the person in
+      let failure = null;
+      try {{ await b.db.doc("data/users/" + user + "/progress").set({{ a: 1 }}); }} catch (e) {{ failure = e.code; }}
+      return {{ user, signIns: log.length, later: sent.slice(mark), failure }};""")
+    assert got == {"user": "local", "signIns": 1, "later": [["api/docs/data/users/local/progress", None]], "failure": "signed_out"}
+
+
+def test_the_blueprint_sends_the_helpers_token_and_never_signs_in_itself():
+    """The blueprint page has its own few lines for this (it does not carry apiFetch). They are run here as
+    they are written in blueprint.html: with a helper each recorded action carries the token, with none
+    the request is the plain one it was, and no sign-in is ever started from this page."""
+    blueprint = BLUEPRINT.read_text(encoding="utf-8")
+    lines = blueprint.split("  var visit = null, server = null, auth = null;", 1)[1].split("  function startVisit()", 1)[0]
+    run = f"""
+      const out = {{}};
+      for (const [name, health, helper] of [
+        ["plain", {HEALTH}, undefined],
+        ["helper", {{ ...{HEALTH}, auth: {{ kind: "token", settings: {{ audience: "x" }} }} }}, {{ start: async s => {{ log.push(["start", s]); }}, token: async () => "first", signIn: async () => {{ log.push("signIn"); }} }}],
+        ["no_token", {{ ...{HEALTH}, auth: {{ kind: "token" }} }}, {{ token: async () => null, signIn: async () => {{ log.push("signIn"); }} }}],
+        ["helper_not_asked_for", {HEALTH}, {{ token: async () => "first", signIn: async () => {{ log.push("signIn"); }} }}],
+      ]) {{
+        sent.length = 0;
+        answer = async (path, init) => {{ sent.push([path, bearer(init), init.method || init.cache]); return reply(path === "api/health" ? 200 : 401, health); }};
+        await (async () => {{
+          const window = {{ drillAuth: helper }}, history = {{ state: null, replaceState() {{}} }};
+          var visit = {{ id: "bp-test", seen: {{}} }}, server = null, auth = null;
+          {lines}
+          report({{ action: "finished", seen: 1 }});
+          await new Promise(done => setTimeout(done, 20));
+        }})();
+        out[name] = sent.slice();
+      }}
+      return {{ out, log }};"""
+    got = run_backends(RECORD + run)
+    plain = [["api/health", None, "no-store"], ["api/blueprint", None, "POST"]]
+    assert got["out"] == {
+        "plain": plain,
+        "helper": [["api/health", None, "no-store"], ["api/blueprint", "Bearer first", "POST"]],
+        "no_token": plain,               # the server refuses it (401): the visit is not recorded, and nothing else happens
+        "helper_not_asked_for": plain,   # the server's health answer has no "auth": the helper is left alone
+    }
+    assert got["log"] == [["start", {"audience": "x"}]], "the helper gets the settings; a refusal never starts a sign-in here"
+
+
 @pytest.mark.parametrize("path", ["https://elsewhere.example/api/docs/x", "//elsewhere.example/api/docs/x", "/api/docs/x",
                                   "api/docs/../../other/x", "api\\\\docs", "apiary/x", ""])
 def test_a_request_and_its_token_only_ever_go_to_this_servers_own_api(path):

@@ -396,7 +396,11 @@ once more. Two limits protect the token and the identity provider:
   the browser to the identity provider and back loads the page again; if the server still refuses
   the token it returns with, signing in on every load would go round for ever. The page keeps the
   time it last started a sign-in (a number, in the tab's `sessionStorage`, key `drill-signin`) and
-  forgets it once a request succeeds. Until then the learner reads "You're not signed in".
+  forgets it once a sign-in has worked: the server names the person when the page starts, or accepts
+  a request sent again after signing in. Until then the learner reads "You're not signed in".
+- A page that starts with nobody signed in (the sign-in was closed, or did not help) stays signed out
+  until it is reloaded. The page saves progress under the id the server gave when it started, so a
+  sign-in later on would save that person's work under the wrong name.
 
 The helper is three functions:
 
@@ -418,7 +422,9 @@ The server pastes that file into the pages it sends (`/` and `/blueprint.html`),
 block of its own before the page's script. Rules for the file: it stays inside the pack folder,
 ends in `.js`, and may not contain `</script` or `<!--`; only one loaded pack may carry one.
 `drill build-page` never includes it, with or without `--pack`, so a page built for publishing
-cannot carry a sign-in script. It runs with the page's full rights for every learner, so review a
+cannot carry a sign-in script. The blueprint page does not use `apiFetch`: it sends the helper's
+token with each action it records and never starts a sign-in itself, so when `token()` gives none
+there, that visit is not recorded and nothing else changes. It runs with the page's full rights for every learner, so review a
 change to it as you would a change to the server. Keep tokens in memory: never in the address, in
 `localStorage` or in the console. If the provider returns to the page with an answer in the
 address, take it from the query string and clean the address afterwards; the page reads the `#`

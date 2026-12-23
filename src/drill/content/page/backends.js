@@ -58,10 +58,10 @@ const ownAddress = host => host === "localhost" || host === "127.0.0.1" || host 
 // A sign-in that did not help is not started again straight away (SIGN_IN_REST). A helper may sign in
 // by sending the browser to the identity provider and back, which loads the page again: if the server
 // still refuses the token, signing in on every load would go round for ever. So the time a sign-in was
-// last started is kept, in memory and in this tab (a number, nothing else), until a request succeeds.
+// last started is kept, in memory and in this tab (a number, nothing else), until a sign-in has worked.
 let auth = null;       // the sign-in helper, once api/health has asked for a token and the page carries one
 let signingIn = null;  // one sign-in at a time, shared by every request that was refused meanwhile
-let signInAt = 0;      // when the last sign-in was started, or 0 once a request has succeeded since
+let signInAt = 0;      // when the last sign-in was started, or 0 once a sign-in has worked since
 const API_PATH = /^api\/[^\\?#]*$/, SIGN_IN_REST = 15000, SIGN_IN_KEY = "drill-signin";
 const lastSignIn = () => { try { return Math.max(signInAt, Number(sessionStorage.getItem(SIGN_IN_KEY)) || 0); } catch { return signInAt; } };
 const noteSignIn = at => { signInAt = at; try { if (at) sessionStorage.setItem(SIGN_IN_KEY, String(at)); else sessionStorage.removeItem(SIGN_IN_KEY); } catch {} };
@@ -105,6 +105,9 @@ async function localBackend() {
         health = await readHealth();
         if (health && health.ok && health.owner == null && await signInOnce()) health = await readHealth();
         if (health && health.ok && health.owner != null && lastSignIn()) noteSignIn(0);
+        // Still nobody: this page stays signed out until it is reloaded. It saves progress under the id
+        // this answer gave, so a sign-in later on would save a person's work under the wrong name.
+        if (health && health.ok && health.owner == null) auth = null;
       } else console.warn("This server asks for a sign-in token, but this page carries no sign-in helper.");
     }
   } catch { return null; }
