@@ -569,7 +569,7 @@ def test_a_rating_in_a_tab_that_is_behind_does_not_wipe_a_use_case_typed_elsewhe
       b.mine().usecase = "new words, typed on the other device"; b.saveMine(); await b.saveProgress();
       const stale = a.mine().usecase;
       a.sendFeedback("", "coach", "resolved", true, "What am I learning today?"); await a.saveProgress();   // the tab that is behind
-      const out = { stale, account: doc.now().mine.usecase, here: a.progress.mine.usecase, timers: timers.length };
+      const out = { stale, account: doc.now().mine.usecase, here: a.progress.mine.usecase, timers: timers.length, rated: doc.now().mine.feedback.length };
       // on one device with nothing newer elsewhere, the rating is kept and saved
       const solo = account(), c = tab();
       await c.connectProgress(solo);
@@ -582,8 +582,42 @@ def test_a_rating_in_a_tab_that_is_behind_does_not_wipe_a_use_case_typed_elsewhe
     assert got["stale"] == "old words"
     assert got["account"] == "new words, typed on the other device", "a rating pressed in the older tab wiped the newer use case"
     assert got["here"] == "new words, typed on the other device"
+    assert got["rated"] == 1, "the rating is kept beside the newer use case"
     assert got["timers"] >= 1, "the rating is still saved shortly after, like every change to `mine`"
     assert got["solo"] == {"kept": [["ask_lesson", "req-1", "resolved", False]], "usecase": "mine", "sameTime": True}
+
+
+def test_ratings_given_in_two_tabs_are_all_kept_once_each_oldest_first():
+    """Ratings leave the use case's `updatedAt` alone, so two copies can hold different ratings under the same time.
+    Every merge joins them: a later save of ordinary progress never drops a rating, and none is doubled."""
+    got = run("""
+      const notes = d => (d.mine.feedback || []).map(f => f.rationale);
+      const doc = account(), a = tab(), b = tab();
+      a.mine().usecase = "words"; a.saveMine(); await a.connectProgress(doc); await b.connectProgress(doc);
+      a.sendFeedback("", "coach", "resolved", true, "one"); await a.saveProgress();
+      b.lp("x").opened = true; await b.saveProgress();                               // only lesson progress, in the other tab
+      const kept = notes(doc.now());
+      b.sendFeedback("", "coach", "resolved", false, "two"); await b.saveProgress();
+      a.sendFeedback("", "coach", "resolved", true, "three"); await a.saveProgress();
+      await b.saveProgress(); await a.saveProgress();
+      const all = notes(doc.now()), usecase = doc.now().mine.usecase;
+      // a first merge between copies with no time stamps (mergeProgress), and one with nothing under `mine`
+      const old = account({ solved: {}, days: [], lessons: {}, gotchas: {}, mine: { usecase: "there", updatedAt: 5, feedback: [{ at: 1, rationale: "there" }] } });
+      const c = tab(new Map([["drill-progress", JSON.stringify({ solved: {}, days: [], lessons: {}, gotchas: {}, mine: { feedback: [{ at: 2, rationale: "here" }] } })]]));
+      await c.connectProgress(old);
+      const bare = account({ solved: {}, days: [], lessons: {}, gotchas: {}, stamps: { focus: 1 } }), d = tab(); await d.connectProgress(bare);
+      // the list stays at 300, and the oldest go first
+      const many = n => Array.from({ length: 200 }, (_, i) => ({ at: 2 * i + n, rationale: String(2 * i + n) }));
+      const full = account({ solved: {}, days: [], lessons: {}, gotchas: {}, stamps: { focus: 1 }, mine: { feedback: many(0) } }), e = tab();
+      e.mine().feedback = many(1); await e.connectProgress(full);
+      const list = notes(full.now());
+      return { kept, all, usecase, old: [notes(old.now()), old.now().mine.usecase], bare: "mine" in bare.now(), full: [list.length, list[0], list[299]] };
+    """)
+    assert got["kept"] == ["one"], "a save of lesson progress in the other tab dropped the rating"
+    assert got["all"] == ["one", "two", "three"] and got["usecase"] == "words"
+    assert got["old"] == [["there", "here"], "there"]
+    assert got["bare"] is False, "a learner with nothing under `mine` still saves nothing there"
+    assert got["full"] == [300, "100", "399"]
 
 
 def test_a_merge_tells_the_coach_and_a_pressed_setting_is_the_newest_change_in_a_tab_that_is_behind():

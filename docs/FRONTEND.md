@@ -352,8 +352,8 @@ button: "Ask about this lesson" is the way in there.
 - **What is recorded.** Got it / Still stuck goes through `sendFeedback(request, "coach",
   "resolved", value, note)`: one entry in the learner's own `progress.mine.feedback`. Adding a
   rating does not set `mine.updatedAt` (for Ask's ratings too), so a press in a tab that is
-  behind never counts as a newer edit of the learner's use case; the newer copy from elsewhere
-  wins and that one entry is what is lost. An answer
+  behind never counts as a newer edit of the learner's use case; the newer use case
+  wins, and every merge joins the ratings of both copies (`mergeMine`), so none is lost. An answer
   written ahead has no request id, so nothing is sent to a server for it (the note is the
   question). A typed question is traced like Ask's, with `feature: "coach"`, and its verdict is
   attached to that trace; the server writes no `asked` or `feedback` row for it, and does

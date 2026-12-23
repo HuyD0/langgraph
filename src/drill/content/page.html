@@ -1622,6 +1622,13 @@ function practiceIds(...copies) {
   return [...new Set(copies.flatMap(p => Array.isArray(p?.examples) ? p.examples : [])
     .filter(id => typeof id === "string" && /^(reply[0-2]|invite[0-2]|code[0-2]|timer)$/.test(id)))].sort();
 }
+// Your own use case and numbers: the newer copy wins, as a whole. The ratings kept beside them only ever get
+// added to, so both copies' are kept, whichever use case wins (the newest 300, as sendFeedback keeps).
+function mergeMine(here, there) {
+  const newer = ((here || {}).updatedAt || 0) >= ((there || {}).updatedAt || 0) ? (here || there) : there;
+  const rated = new Map([...((there || {}).feedback || []), ...((here || {}).feedback || [])].map(f => [sameJson(f), f]));
+  return rated.size ? Object.assign({}, newer, { feedback: [...rated.values()].sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-300) }) : newer;
+}
 // Your progress from the account, merged with this device's. The account's copy arrives frozen (the
 // runtime freezes what it delivers), so it is cloned first: a frozen lesson would quietly ignore
 // every later change, such as moving on to the next check question or trying the check again.
@@ -1640,8 +1647,7 @@ function mergeProgress(local, remote) {
     // when each changeable value last changed (mergeSince): the later of the two
     stamps: Object.fromEntries([...new Set([...Object.keys(r.stamps || {}), ...Object.keys(local.stamps || {})])].map(k => [k, Math.max((r.stamps || {})[k] || 0, (local.stamps || {})[k] || 0)])),
     focus: local.focus || r.focus || null, lastKind: local.lastKind || r.lastKind || null,
-    // your own use case and numbers: the newer copy wins
-    mine: ((local.mine || {}).updatedAt || 0) >= ((r.mine || {}).updatedAt || 0) ? (local.mine || r.mine || {}) : r.mine,
+    mine: mergeMine(local.mine, r.mine) || {},
     board: mergeBoard(local.board, r.board),  // the leaderboard switch and this week's counts (page/board.js)
     ...(local.coach || r.coach ? { coach: local.coach || r.coach } : {}),  // the coach's mute switch and his quiet spell (page/coach.js)
   };
@@ -1660,7 +1666,7 @@ function mergeProgress(local, remote) {
 //   behind still counts as later after it has seen the other's change, and one whose clock is ahead can't
 //   win for ever). This device remembers what it last stamped (`stamped`, kept beside its progress), so an old
 //   copy here only claims what really changed here. (The use case under `mine` keeps the newer copy by its
-//   own `updatedAt`.)
+//   own `updatedAt`, and the ratings beside it are joined: mergeMine.)
 // In one tab, saves run one at a time, and a save asked for while one is running runs once more after it.
 let synced = null;  // the account copy as of our last read or save, or null before the first read
 const STAMPED = "drill-progress-stamped";
@@ -1705,7 +1711,7 @@ function mergeSince(mine, theirs) {
     solved: Object.assign({}, theirs.solved, mine.solved),
     days: [...new Set([...(theirs.days || []), ...(mine.days || [])])].sort().slice(-400),
     board: Object.assign(mergeBoard(mine.board, theirs.board), { on: !!either("board.on", mb.on, tb.on), snooze: either("board.snooze", mb.snooze, tb.snooze) || null }),
-    mine: ((mine.mine || {}).updatedAt || 0) >= ((theirs.mine || {}).updatedAt || 0) ? (mine.mine || theirs.mine) : theirs.mine,  // the newer copy
+    mine: mergeMine(mine.mine, theirs.mine),
   });
   for (const k of PLACE) out[k] = orNull(either(k, mine[k], theirs[k]));
   // the coach's mute switch and his quiet spell: each is the newer change, like the leaderboard switch
@@ -2547,9 +2553,9 @@ let lastDraft = null;  // { feature, request, before }: to notice when a draft c
 function sendFeedback(request, feature, name, value, rationale, source) {  // source "code": a signal the page noticed
   const list = mine().feedback = (mine().feedback || []).slice(-299);  // the tutor's answers add more: room for a few weeks
   list.push({ at: Date.now(), feature, request, name, value, ...(rationale ? { rationale } : {}), ...(source ? { source } : {}) });
-  // Saved like saveMine, but without its new updatedAt: `mine` merges as a whole and the newer copy wins, so a
-  // rating pressed in a tab that is behind must not count as a newer edit and wipe a use case typed elsewhere
-  // since. (That newer copy wins instead, and this one entry is what is lost.)
+  // Saved like saveMine, but without its new updatedAt: the use case under `mine` keeps the newer copy, so a
+  // rating pressed in a tab that is behind must not count as a newer edit and wipe what was typed elsewhere
+  // since. The rating itself is kept either way (mergeMine joins them).
   saveLocal(); clearTimeout(mineTimer); mineTimer = setTimeout(saveProgress, 700);
   // The server gets it for the answer's trace. An answer with no request id has no trace (the coach's answers written ahead), so it stays here.
   if (feedbackTo && request) feedbackTo({ request, feature, name, value, rationale, ...(source ? { source } : {}) }).catch(() => {});
