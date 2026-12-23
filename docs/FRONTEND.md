@@ -40,6 +40,12 @@ page.html (template) ────────────────┘    /*DA
 - The same file runs in two places. `claudeBackend()` (claude.ai: the `sample` and `db`
   capabilities) and `localBackend()` (`drill-server`: `/api/*`) give it one interface, chosen at
   boot. A feature that saves or asks a model goes through that interface, never `fetch` directly.
+  Inside `localBackend()` every request to the server goes through one function, `apiFetch`, with a
+  **relative** path (`api/health`, never `/api/health`), so the page works at `/` or under a prefix
+  such as `/drill/`. `apiFetch` is a plain `fetch` unless the server asks for a sign-in token and the
+  served page carries a helper (`globalThis.drillAuth`); then it adds the token and signs in once on a
+  401 ([PORTING.md](PORTING.md#sign-in-from-your-own-identity-provider)). Links and pictures are
+  relative for the same reason; `tests/test_identity.py` fails on one that starts with `/`.
 
 ### Check the assembled page
 
@@ -119,6 +125,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `your own use case: the thread through Frame` | The own-idea panels (`MINE_PANELS`, `renderMine`), and the note under each form on who can read it (`privateLine`, from the backend's `shared` and `signIn`; set right by `whereKnown` when the backend answers) |
 | `feedback on drafted reviews and challenges` | Thumbs and reasons on AI drafts |
 | `search: lessons, glossary words and the study list` | The search view |
+| `empty screens: one card for every "nothing here"` | `emptyState({ title, line, label, go })` returns the card as nodes, with every word set as text (so typed or saved words are never markup); `emptyGo(go)` is what its button does (`clear` empties the search box, `today` closes the Study list and opens today's lesson). Search with no results and the Study list with nothing saved use it. **In `page/empty.js`** (its styles sit in `page.html`, last in the main `<style>`: they include the two crane pictures, and a part cannot include another part) |
 | `views` | `show(view)`, `openLesson`, `setStep`, the bottom bar `renderFoot`, `goNext`; `lessonLine` fills the 3px progress line under the top bar inside a lesson; `openHashLesson` opens the lesson a link names (`#<lesson id>`), or Home at a track's room (`#track-<id>`) |
 | `walkthrough: a tool's screens, redrawn with numbered callouts` | `walkHtml`, `SL_VIEW`: Spacelift run screens drawn from lesson data (`screen(...)`) **In `page/walkthrough.js`** (styles: `page/walkthrough.css`) |
 | `picture cards: a lesson's Learn step as short cards` | `cardsLearnPane`, `PC_PIC` (one function per kind of picture), drawn from lesson data (`card(...)`); `learnPane` hands over when a lesson has `cards` **In `page/cards.js`** (styles: `page/cards.css`) |
@@ -142,7 +149,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `selection toolbar` | Save or explain selected text. **In `page/selection.js`** (its styles sit in `page/study-list.css`: the toolbar saves to the study list) |
 | `editor` | Auto-indent, Tab, the symbol keys on phones |
 | `events` | The one delegated click handler |
-| `backends` | `claudeBackend()` and `localBackend()`, each saying `shared` (can anyone but the learner read what is saved here; a server's answer is `sharedServer()`, from `/api/health`, and `ownAddress()`: was the page opened at the computer's own address), a server also saying `signIn` (do people sign in before they reach it), and `tutorSays()`: what a tutor error says (the server's own words for a limit or the day's allowance, never claude.ai's partial answer) **In `page/backends.js`** |
+| `backends` | `claudeBackend()` and `localBackend()`, each saying `shared` (can anyone but the learner read what is saved here; a server's answer is `sharedServer()`, from `/api/health`, and `ownAddress()`: was the page opened at the computer's own address), a server also saying `signIn` (do people sign in before they reach it), `apiFetch()` (every request to the server, by a relative path; adds a sign-in token when the server asks for one and the page carries a helper), and `tutorSays()`: what a tutor error says (the server's own words for a limit or the day's allowance, never claude.ai's partial answer) **In `page/backends.js`** |
 | `content packs: practice exercises and investigation views` | A pack lesson's Practice step (`PX_SHAPE`, `practicePane`), its views and guided tour (`viewHtml`, `tourHtml`), `packOf`, `migrateAliases`. **In `page/packs.js`** (styles: `page/packs.css`). See [CONTENT_PACKS.md](CONTENT_PACKS.md) |
 | `boot` | Load data and progress, pick the look, first render, then the `#<lesson id>` deep link and its `hashchange` listener |
 
@@ -258,6 +265,9 @@ as one page.
   starting with Sapporo and Tokyo. Nara and Osaka follow, then Kobe and Kyoto, with
   Akihabara and the combined path on the last row. `lessonBar()` sets `data-arrival`
   on the lesson heading. `pathChoices()` reuses the same sheet for the three options.
+  `empty-crane-dusk.webp` and `empty-crane-light.webp` are the paper crane on the empty
+  screens, one for each look. The base rule uses the Dusk one and `:root[data-theme="light"]`
+  swaps in the Light one, so a browser asks `drill-server` only for the look in use.
   The single file and the iPhone package embed these images. At startup `drill-server`
   changes the image URLs to private, cacheable `art/<digest>.webp` paths on the same host.
   Rebuild and restart to change them. `page/city.css` controls the crops, the light effects

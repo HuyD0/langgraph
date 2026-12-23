@@ -1,0 +1,68 @@
+name: release check
+
+# Before a release is tagged for a downstream copy: asks the public OSV database whether any
+# package pinned in uv.lock is named in a known security advisory (docs/PORTING.md, "Releases
+# are tags"). Only package names and versions are sent.
+#
+# On purpose this never runs on a pull request or on a push to a branch: a new advisory is
+# published on its own day, and it must not turn an unrelated change red. Run it by hand from the
+# Actions tab before tagging (Run workflow). An advisory that was read and accepted for this
+# release (one with no fixed version yet, for example) is typed into "allow" there; it is still
+# printed, marked ALLOWED. That run by hand is the record that the release was checked.
+#
+# The run on the tag itself cannot take "allow" (a pushed tag carries no inputs), so it is a plain
+# report of what is open on that day: it goes red whenever any advisory is open, allowed or not.
+# It reads and reports only: nothing is published or deployed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      allow:
+        description: "Advisory ids already reviewed for this release, separated by spaces (GHSA-... CVE-...)"
+        required: false
+        default: ""
+        type: string
+  push:
+    tags: ["v0.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    env:
+      PYTHON: "3.12"
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Set up Python ${{ env.PYTHON }}
+        run: uv python install ${{ env.PYTHON }}
+
+      - name: Install dependencies
+        # The command needs only what the app itself installs, not the development group.
+        run: uv sync --no-dev --python ${{ env.PYTHON }}
+
+      - name: Check the locked packages against known advisories
+        # Exit 0: nothing found. 1: something found (each line says where it is installed).
+        # 2: the check could not be completed, which is not a pass.
+        # The typed ids arrive as an environment variable and are split into words here; they are
+        # never written into this script, so nothing typed can run as a command.
+        env:
+          ALLOW: ${{ inputs.allow }}
+        run: |
+          allow=()
+          read -r -a ids <<< "$ALLOW" || true
+          for id in "${ids[@]}"; do allow+=(--allow "$id"); done
+          uv run --no-dev --python "$PYTHON" drill dev release-check "${allow[@]}"

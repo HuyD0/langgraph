@@ -227,7 +227,11 @@ function renderStudy() {
     + `<button class="pk-tab srch" data-ptab="search" aria-label="Search your study list" aria-pressed="${pkSearch}">${ic("search")}</button>`;
   $("studySearch").hidden = !pkSearch || !!open;
   if (open) { box.innerHTML = pkDetail(open); return; }
-  if (!studyItems.length) { box.innerHTML = `<p class="pk-empty">Nothing saved yet. Select any text in a lesson, or a line of your code, and choose <b>Save to study list</b>.</p>`; return; }
+  if (!studyItems.length) {
+    box.replaceChildren(emptyState({ title: "Nothing is saved yet.", line: "Select any text in a lesson, or a line of your code, and choose Save to study list.",
+      label: todayLesson() ? "Go to today’s lesson" : "Back to Home", go: "today" }));
+    return;
+  }
   const q = studyQuery.trim().toLowerCase();
   const list = q ? studyItems.filter(it => studyMatches(it, q)) : lists[pkTab];
   if (!list.length) { box.innerHTML = `<p class="pk-empty">${q ? `Nothing matches "${esc(studyQuery.trim())}".` : pkTab === "due" ? "Nothing due. Items you've got come back after 3, 10, 30 and 90 days." : "Nothing here yet."}</p>`; return; }

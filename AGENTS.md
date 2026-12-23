@@ -43,6 +43,8 @@ make ui                                  # fast page, navigation, progress and o
 make design                              # local visual comparison before refreshing the gallery
 make check                               # build + fast tests without notebooks or MLflow integrations
                                          #   (no make? uv run drill dev check; `make check` does the same)
+make release                             # before tagging a release only: locked packages against known security
+                                         #   advisories (uv run drill dev release-check; needs the network)
 make help                                # every shortcut; each is one `uv run drill ...` line, so it works on Windows too
 uv run drill build-page                  # page only -> dist/daily-drill.html
 uv run pytest -q -m "not slow and not mlflow"           # fast tests (the full suite also runs notebooks)
@@ -65,7 +67,9 @@ CI (`.github/workflows/`) runs on every pull request: `test.yml` runs the **full
 credentials, and checks every `notebooks/m*.ipynb` still has its unsolved exercises; `codeql.yml`
 scans the Python and the JavaScript. `deck-image.yml` runs only when the deck's page, its wrapper
 (`src/drill/server/wrapper.py`) or `deploy/deck/` changes: it builds the deck's container image and reads the page back from it. GitHub's secret
-scanning and push protection are on.
+scanning and push protection are on. `release-check.yml` runs the release check (`make release`) only when
+a `v0.*` tag is pushed or when started by hand, never on a pull request. The run on a tag cannot
+pass an advisory by name, so it is red whenever one is open.
 
 ## Done means
 
@@ -86,9 +90,12 @@ scanning and push protection are on.
    you change a pattern it teaches (how screens render, events, saving, tokens, the build),
    update that lesson's snippet and its `anchors` entry, then republish it to its artifact
    (https://claude.ai/artifact/TYnPBikbTkiCJoGLdkQ9Ws; read the live one first).
-6. Publishing the page: after `main` is published to the claude.ai artifact as version N, tag the
+6. Publishing the page: after `main` is published to the claude.ai artifact as version N, run the
+   release check (`make release`: every package in `uv.lock` against known security advisories;
+   0 nothing found, 1 something found, 2 could not finish, which is not a pass), then tag the
    commit `v0.N` (`git tag -a v0.N -m "page version N" && git push origin v0.N`). The work copy
-   merges tags, never `main` ([docs/PORTING.md](docs/PORTING.md)).
+   merges tags, never `main`. What to do with a finding, and what the check does not cover:
+   [docs/PORTING.md](docs/PORTING.md), "Releases are tags". It is not part of `make check`.
 
 ## House rules
 
@@ -100,7 +107,8 @@ scanning and push protection are on.
 
 **For the design** (read [the art direction and reference screens](docs/DESIGN_SYSTEM.md#daily-drill-art-direction) before a visible change)
 - Keep the supernatural Japanese anime world, the six city and spirit pairings, and the platform
-  deck in Akihabara. Preserve the phase shapes and live text. Only unavailable lessons look unavailable.
+  deck in Akihabara. Preserve the phase shapes and live text. On the lesson map, lessons not started yet are quieter so
+  the current one stands out, but they stay readable and tappable. Only unavailable lessons look unavailable.
 - Design desktop first and give phones their own interaction model. Keep the daily action beside
   the map on desktop, and the Map shortcut and horizontal scene swipe on phones.
 - Run `make design` before regenerating screenshots. Inspect flagged pairs in

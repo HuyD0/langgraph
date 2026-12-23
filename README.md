@@ -189,12 +189,16 @@ make ui                            # page, progress, navigation and offline iPho
 make design                        # compare 16 screens locally, without changing the gallery
 make check                         # local checks without MLflow integrations or notebooks
 make test                          # everything, including MLflow and notebook executions
+make release                       # before tagging a release: locked packages against known security advisories
 uv run jupyter lab notebooks/      # the milestone track (tests run inside each notebook)
 ```
 
 For the [visual comparison](docs/DESIGN_SYSTEM.md#daily-drill-art-direction), use `uv run python scripts/design_review.py`.
 For the test suites without Make use `uv run drill dev check --ui`, `uv run drill dev check` or
-`uv run drill dev check --all`. CI continues to run `uv run pytest -q`. To exercise
+`uv run drill dev check --all`. CI continues to run `uv run pytest -q`. `make release`
+(`uv run drill dev release-check`) is not a test: it asks the public OSV database about the
+packages in `uv.lock`, needs the network, and runs only before a release is tagged
+([docs/PORTING.md](docs/PORTING.md), "Releases are tags"). To exercise
 just the MLflow integration tests use `uv run pytest -q -m mlflow`. For a design preview,
 `make preview` disables tracing and retrieval and uses a separate database on port 8788.
 

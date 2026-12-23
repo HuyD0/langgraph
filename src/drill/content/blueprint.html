@@ -538,6 +538,7 @@ svg.bp{display:block;width:100%;height:100%;background:var(--sheet)}
 </div>
 </div>
 
+<!--SIGN_IN_SCRIPT-->
 <script>
 (function () {
   'use strict';
@@ -676,13 +677,22 @@ svg.bp{display:block;width:100%;height:100%;background:var(--sheet)}
   // the layer from its own copy of this page. See BlueprintBody in drill.server.api.
   // A reload, or Back from a lesson, carries on the same visit instead of counting a new one: the visit is
   // kept in this page's own history entry, so going Back to an older blueprint page finds that page's visit.
-  var visit = null, server = null;
+  // Paths are relative ('api/health'), so the page works under any prefix. Where people sign in with a token
+  // (the server's health answer has "auth" and its copy of this page carries a helper at window.drillAuth, as
+  // on the main page: see page/backends.js), each row is sent with the helper's token. This page never starts
+  // a sign-in itself: with no token the row is simply not recorded.
+  var visit = null, server = null, auth = null;
   function saveVisit() { try { history.replaceState(Object.assign({}, history.state || {}, { bpVisit: visit }), ''); } catch (e) {} }
   function hasServer() {
     if (server) return server;
     server = /^https?:$/.test(location.protocol)
-      ? fetch('/api/health', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (h) { return !!(h && h.ok); }).catch(function () { return false; })
+      ? fetch('api/health', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (h) {
+            var helper = window.drillAuth;
+            if (!(h && h.ok && h.auth && helper && typeof helper.token === 'function')) return !!(h && h.ok);
+            return Promise.resolve(typeof helper.start === 'function' ? helper.start(h.auth.settings || {}) : null)
+              .then(function () { auth = helper; return true; });
+          }).catch(function () { return false; })
       : Promise.resolve(false);
     return server;
   }
@@ -691,7 +701,14 @@ svg.bp{display:block;width:100%;height:100%;background:var(--sheet)}
       if (!ok) return;
       body.visit = visit.id;
       // keepalive: a lesson link leaves the page straight after, and the row must still arrive
-      try { fetch('/api/blueprint', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(function () {}); } catch (e) {}
+      var headers = { 'Content-Type': 'application/json' };
+      var send = function () {
+        try { fetch('api/blueprint', { method: 'POST', headers: headers, body: JSON.stringify(body), keepalive: true }).catch(function () {}); } catch (e) {}
+      };
+      if (!auth) return send();
+      Promise.resolve().then(function () { return auth.token(); })
+        .then(function (token) { if (typeof token === 'string' && token) headers.Authorization = 'Bearer ' + token; }, function () {})
+        .then(send);
     });
   }
   function startVisit() {
