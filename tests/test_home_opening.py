@@ -24,12 +24,12 @@ function node(className, text = "", children = []) {
   return { name: className.split(" ")[0], get className() { return className; }, children, hidden: false, isConnected: true,
     get innerHTML() { return text + children.map(c => c.className + c.innerHTML).join(""); },
     classList: { contains: c => className.split(" ").includes(c), add: c => { className += " " + c; } },
-    querySelectorAll: () => children.filter(c => c.name === "h1" || c.name === "p") };
+    querySelectorAll: sel => children.filter(c => sel.split(", ").some(s => s.replace(".", "") === c.name)) };
 }
 const home = { children: [], hidden: false, replaceChildren(...kids) { this.children = kids; for (const k of kids) if (k.name === "atlas") k.children.push(node("trail", "drawn after"));  } };
 const $ = () => home;
 const draw = ({ title = "Welcome back.", lesson = "First lesson" } = {}) => [
-  node("daily", "", [node("hello returning", "", [node("hello-sweep"), node("h1", title), node("p", "Lesson 1 of 7")]), node("next", lesson),
+  node("daily", "", [node("hello returning", "", [node("hello-sweep"), node("wl-eyebrow", "AI"), node("h1", title), node("wl-lesson", lesson), node("wl-meta", "Lesson 1 of 7"), node("primary", "Start")]), node("next", lesson),
     node("resume-nav", "Browse lessons"), node("quick-links", "", [node("pill-a", "a"), node("pill-b", "b"), node("pill-c", "c")]), node("studyrow", "study")]),
   node("atlas", "map")];
 const took = () => moves.splice(0);
@@ -78,8 +78,8 @@ def test_late_progress_fades_in_only_what_changed_and_never_the_banners_picture(
       return { same, changed: took() };
     """)
     assert got["same"] == [], "progress that changes nothing on Home moves nothing"
-    assert got["changed"] == [[name, "--dur-tap", "--ease-swap", 0, False] for name in ("h1", "p", "next")], \
-        "the banner's words and the card fade in; the banner itself (its picture) and everything unchanged stay put"
+    assert got["changed"] == [[name, "--dur-tap", "--ease-swap", 0, False] for name in ("h1", "wl-meta", "next")], \
+        "the greeting, the line under the title and the card fade in; the lesson title, the button, the banner itself (its picture) and everything unchanged stay put"
 
 
 WAITING = r"""
@@ -112,7 +112,7 @@ def test_a_returning_learner_is_never_shown_the_first_visit_while_progress_is_on
     first visit (the welcome with "Start lesson 1") is only drawn once progress is known."""
     page = page_source()
     home = page[page.index("function renderHome("):]
-    wait, quick = "if (preview && progressDue && quickMode === null && !mapView) { renderWaiting(); return; }", "if (quickMode) {"
+    wait, quick = "if (homeWaits(preview)) { renderWaiting(); return; }", "if (quickMode) {"
     assert wait in home and home.index(wait) < home.index(quick) < home.index("welcomeWords("), "the wait is decided before the first visit is"
     assert re.search(r"let progressDue = !!window\.claude \|\| /\^https\?:\$/\.test\(location\.protocol\);", page), \
         "opened as a file with no backend, nothing can arrive: Home opens as it always did"
@@ -121,7 +121,7 @@ def test_a_returning_learner_is_never_shown_the_first_visit_while_progress_is_on
     assert '"Looking for your saved progress."' in waiting
     boot = page[page.index("// ---------- boot ----------"):]
     assert 'show("home"); renderHome();\nsetTimeout(progressKnown, PROGRESS_WAIT);' in boot, "the wait always ends"
-    assert "})().finally(progressKnown);" in boot, "no backend, no account or a failed read ends it at once"
+    assert "})().finally(() => { accountKnown(); return progressKnown(); });" in boot, "no backend, no account or a failed read ends it at once"
     assert "await connectProgress(db.doc(\"data/users/\" + id + \"/progress\"), () => { known = progressKnown(); });" in boot
     quick_js = (PAGE_PARTS / "quick.js").read_text(encoding="utf-8")
     assert "homeAt = null;" in quick_js, "leaving Quick practice for Home is an arrival"
@@ -140,3 +140,24 @@ def test_the_banners_loops_only_move_transform_and_opacity_and_keep_their_place_
     rules = page[page.index(".hello-sweep::before"):page.index("@keyframes hello-drift")]
     assert "width: 38%" in rules and "var(--accent)" in rules and "pointer-events: none" in page[page.index(".hello-sweep {"):page.index(".hello-sweep::before")]
     assert sweep and "prefers-reduced-motion" not in page[page.index("/* home */"):page.index(".next {")]
+
+
+def test_home_asked_for_again_during_the_wait_still_waits():
+    """The Home button, the phone's Map shortcut back to Home and a redraw all set quickMode to false. That must
+    not end the wait and show the first visit early; opening the map or Quick practice does leave it."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    page = page_source()
+    i = page.index("const homeWaits = ")
+    script = "let progressDue = true, quickMode = null, mapView = null;\n" + page[i:page.index(";\n", i) + 1] + """
+      const out = { boot: homeWaits(true) };
+      quickMode = false; out.homeAgain = homeWaits(true);
+      quickMode = true; out.quick = homeWaits(true); quickMode = false;
+      mapView = "ai"; out.map = homeWaits(true); mapView = null;
+      out.somethingSaved = homeWaits(false);
+      progressDue = false; out.known = homeWaits(true);
+      console.log(JSON.stringify(out));"""
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr[-1500:]
+    assert json.loads(out.stdout) == {"boot": True, "homeAgain": True, "quick": False, "map": False, "somethingSaved": False, "known": False}

@@ -1686,12 +1686,34 @@ async function connectProgress(doc, merged) {  // merged() is called as soon as 
       keepStamped();
       migrateAliases();
       progressWaiting = null; progressDoc = doc;
+      firstPathSettle();  // a first press of "Start lesson 1" that was waiting for this copy (firstPath)
       if (merged) merged();
     } catch { progressWaiting = doc; saveFailed(true); return false; }
     await saveProgress();
     return true;
   })().finally(() => { connecting = null; });
   return connecting;
+}
+// "Start lesson 1" on a first visit that has not picked a path saves the AI path, the one the welcome showed.
+// But nothing saved on this device may only mean a new device: the account may hold a path chosen earlier.
+// So until the account copy is merged in (progressDoc), or is known not to be coming (accountKnown, when
+// boot ends), the press only asks for the AI path (firstPathPending), and a path saved in the account is kept.
+// Home shows the AI path meanwhile either way (todayLesson treats no path as AI).
+let accountSettled = false, firstPathPending = false;
+const DAILY_PATHS = ["ai", "platform", "both"];
+function firstPath() {
+  if (DAILY_PATHS.includes(progress.focus)) return;
+  if (progressDoc || (accountSettled && !progressWaiting)) progress.focus = "ai"; else firstPathPending = true;
+}
+function firstPathSettle() {
+  const set = firstPathPending && !DAILY_PATHS.includes(progress.focus);
+  if (set) progress.focus = "ai";
+  firstPathPending = false;
+  return set;
+}
+function accountKnown() {  // no backend, no account, or the first read is over
+  accountSettled = true;
+  if (!progressWaiting && firstPathSettle()) saveProgress();
 }
 let fxNewDay = false;  // the next renderTop lights today's dot
 function markDay() { const t = today(); if (!progress.days.includes(t)) { progress.days.push(t); progress.days = progress.days.slice(-400); fxNewDay = true; } }
@@ -2183,7 +2205,7 @@ function mountHome(daily, atlas, late) {
   for (const [i, [el, wait, rise]] of parts.entries()) {
     if (el.classList.contains("wl-hero") && since < WELCOME_OPEN) welcomeOpen(el, since);  // the scene opens in its own stages and is never hidden
     else if (since < wait + enter) fxMove(el, [rise ? { opacity: 0, transform: `translateY(${rise}px)` } : { opacity: 0 }, rise ? { opacity: 1, transform: "none" } : { opacity: 1 }], "--dur-enter", "--ease-enter", wait - since);
-    else if (was && !was.has(keys[i])) for (const part of el.classList.contains("hello") ? el.querySelectorAll("h1, h2, p") : [el]) fxMove(part, [{ opacity: 0 }, { opacity: 1 }], "--dur-tap", "--ease-swap");
+    else if (was && !was.has(keys[i])) for (const part of el.classList.contains("hello") ? el.querySelectorAll("h1, .wl-warm, .wl-meta") : [el]) fxMove(part, [{ opacity: 0 }, { opacity: 1 }], "--dur-tap", "--ease-swap");
   }
 }
 // The banner for Home, which is the welcome's scene: its light and its layers, where its loops are by
@@ -2197,6 +2219,9 @@ function helloNode(cls) {
 // Nothing is saved on this device, and an account may still answer with saved progress: hold Home's shape
 // (the welcome's scene and an empty box) instead of showing a first visit that a returning learner would see
 // flash by. progressKnown() ends the wait, at the latest after PROGRESS_WAIT.
+// Plain Home waits, also when it is asked for again during the wait (the Home button, a path picked);
+// the lesson map and Quick practice, once asked for, do not.
+const homeWaits = preview => !!(preview && progressDue && !quickMode && !mapView);
 function renderWaiting() {
   if (document.querySelector("#home > .daily.waiting")) return;
   setMapJump(false);
@@ -2221,6 +2246,16 @@ async function progressKnown() {
   }
   if (!cur && held.isConnected) renderHome(true);
 }
+// The last lesson finished today, if any. A study day alone is not one: a review, Quick practice or a pack
+// exercise marks the day too (markDay).
+const finishedToday = () => ALL_LESSONS.filter(id => isDoneL(id) && lp(id).first && lp(id).first.date === today()).pop();
+// What kind of day Home shows. "Done for today" (dawn) needs a lesson finished today and the next one not
+// started, or no lesson left at all. The steps are today's: after a finished lesson they stay lit (at 4) for
+// the lesson that was done (route), not the one that comes next, and the eyebrow names that lesson's path.
+function welcomeDay(tid, go, step, finished) {
+  const dawn = !tid || (!!finished && !go);
+  return { dawn, route: (dawn ? finished : tid) || null, at: dawn ? 4 : step, donePlat: dawn && finished ? !!trackOf[finished] : undefined };
+}
 function renderHome(late = false) {
   stopMapTour();
   renderTop();
@@ -2228,22 +2263,22 @@ function renderHome(late = false) {
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === (progress.focus || "ai"))));
   const nid = nextLesson(), tid = todayLesson(), plat = !!(tid && trackOf[tid]);
   if (!openMods) openMods = new Set([nid ? phaseOf[modOf[nid].id].key : PHASES[0].key]);
-  const doneToday = progress.days.includes(today()), wd = WEEKDAYS[new Date().getDay()];
+  const wd = WEEKDAYS[new Date().getDay()];
   const fresh = !progress.days.length && !Object.keys(progress.solved).length && !ALL_LESSONS.some(started);
   const preview = fresh && !progress.focus;
-  if (preview && progressDue && quickMode === null && !mapView) { renderWaiting(); return; }
+  if (homeWaits(preview)) { renderWaiting(); return; }
   if (quickMode) {
     renderQuick();
     return;
   }
   const go = tid && started(tid), resume = go && !mapView;
   const step = go ? savedCount(lp(tid).step, 3) : 0;
-  const dawn = !tid || (doneToday && !go);
+  const { dawn, route, at, donePlat } = welcomeDay(tid, go, step, finishedToday());
   const hello = helloNode("hello" + (fresh ? "" : " returning") + (dawn ? " dawn" : "") + (plat ? " wl-track" : ""));
   const daily = uiNode("div", resume ? "daily resume-only" : "daily", hello);
   daily.style.setProperty("--since", hello.style.getPropertyValue("--since"));  // the loops under the scene keep their place across redraws too
   const names = tid ? stepNames(tid) : STEPS, m = tid && modOf[tid];
-  const say = welcomeWords({ fresh, go, dawn, plat, step, weekday: wd, focus: progress.focus, canChange: TRACKS.length > 0, stepName: names[step],
+  const say = welcomeWords({ fresh, go, dawn, plat, donePlat, step, weekday: wd, focus: progress.focus, canChange: TRACKS.length > 0, stepName: names[step],
     lesson: tid ? LESSONS[tid].title : "", module: tid ? `${m.title} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}` : "" });
   if (say.label) {  // the one primary button on Home
     const label = say.label;
@@ -2253,9 +2288,7 @@ function renderHome(late = false) {
     say.start = start;
   }
   hello.append(welcomeSay(say));
-  // The steps are today's: after a finished day they stay lit for the lesson that was done, not the one that comes next.
-  const finished = dawn && ALL_LESSONS.filter(id => isDoneL(id) && lp(id).first && lp(id).first.date === today()).pop();
-  if (tid || finished) daily.append(welcomeRoute(dawn ? finished || tid : tid, dawn ? 4 : step));
+  if (route) daily.append(welcomeRoute(route, at));
   daily.append(welcomeCards(), welcomeCities(!plat));
   const due = fresh ? 0 : dueList().length;
   if (due || resume) {
@@ -3890,8 +3923,9 @@ document.addEventListener("click", async e => {
     return;
   }
   if (t.closest("[data-aihide]")) { try { sessionStorage.setItem("drill-aihide", "1"); } catch {} t.closest(".aioff").remove(); return; }
-  // "Start lesson 1" on a first visit that has not picked a path: the welcome showed the AI path, so that is the path saved (openLesson, next, saves).
-  if (t.closest("[data-first-path]") && !Object.hasOwn(PATH_NAMES, progress.focus)) progress.focus = "ai";
+  // "Start lesson 1" on a first visit that has not picked a path: the welcome showed the AI path, so that is the path saved
+  // (openLesson, next, saves), unless the account may still answer with a path chosen earlier (firstPath).
+  if (t.closest("[data-first-path]")) firstPath();
   const open = t.closest("[data-open]"); if (open) { openLesson(knownLesson(open.dataset.open)); return; }
   const bld = t.closest("[data-build]"); if (bld) { openLesson(knownLesson(bld.dataset.build), 2); return; }
   const aq = t.closest("[data-askq]"); if (aq) { const c = askChipList[+aq.dataset.askq]; if (!aq.disabled && c) askLesson(c.q, c.how, undefined, c.key); return; }
@@ -3996,7 +4030,7 @@ measureTop(); addEventListener("resize", measureTop);
 loadLocal(); loadStudyLocal();
 renderStudy();  // the Notebook's glossary and growth chart are drawn when it first opens (openNotebook)
 document.body.classList.add("no-ai");
-// Only the initial visit opens practice automatically. Explicit navigation wins during sync.
+// Explicit navigation wins during sync.
 // A learner with nothing saved on this device may still have progress in an account: Home holds its shape
 // for it (renderWaiting) until progressKnown(), which the timer below calls at the latest.
 show("home"); renderHome();
@@ -4034,7 +4068,7 @@ setTimeout(progressKnown, PROGRESS_WAIT);
       }
     } catch {}
   }
-})().finally(progressKnown);  // no backend, no account, or a failed read: nothing more is coming
+})().finally(() => { accountKnown(); return progressKnown(); });  // no backend, no account, or a failed read: nothing more is coming
 openHashLesson(); addEventListener("hashchange", openHashLesson);
 // The tutor's prepared answers arrive after this script (the block below, read by prepAnswers in page/ask.js).
 // A lesson opened before then has drawn its step without Ask, so Ask alone is added when they are in (askArrives).

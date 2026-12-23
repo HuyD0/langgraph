@@ -99,8 +99,8 @@ related lessons. Keep only one question visible. The city illustration and stati
 **What the learner sees.** The welcome: a rainy city at night with the hero on the right, and on
 its dark side the path, a greeting, today's lesson and one button. A first visit says "Welcome to
 Daily Drill." and **Start lesson 1** on the AI path; **Change** opens the three paths. On later
-visits the greeting is "Welcome back." and the button names the saved step. When today's lesson is
-finished the scene turns to first light, says "Done for today." and offers the next lesson with
+visits the greeting is "Welcome back." and the button names the saved step. When a lesson was
+finished today the scene turns to first light, says "Done for today." and offers the next lesson with
 **Keep going**. Under the welcome, today's four steps light up as they are done, three picture
 cards open Quick practice, On the job and Explore projects, and a strip of the six cities opens
 any phase on the map. A first visit also gets a short note on how a lesson works and where

@@ -39,7 +39,7 @@ function tab(saved) {
   const toast = msg => toasts.push(msg);
   /*CODE*/
   if (saved) loadLocal();  // as the page does when it opens
-  return { get progress() { return progress; }, lp, saveProgress, connectProgress, saved: () => JSON.parse(store.get("drill-progress") || "null"),
+  return { get progress() { return progress; }, lp, saveProgress, connectProgress, firstPath, accountKnown, saved: () => JSON.parse(store.get("drill-progress") || "null"),
            reopen: () => tab(new Map(store)) };  // the same browser opening the page again: its saved copies, a fresh page
 }
 """
@@ -485,3 +485,40 @@ def test_an_answer_in_check_saves_once_and_opening_a_step_always_saves():
     redraws = [line for line in page.splitlines() if "setStep(1, true)" in line]
     assert len(redraws) == 4 and all("saveProgress(); setStep(1, true)" in line for line in redraws), \
         "every redraw of Check after an answer must save first: setStep(1, true) does not"
+
+
+def test_start_lesson_1_never_replaces_a_path_saved_in_the_account():
+    """A returning learner on a new device can be shown the first visit (the wait for the account ran out, or
+    the first read failed). Pressing "Start lesson 1" then must not write the default AI path over the path
+    their account holds, whether or not that copy has time stamps."""
+    got = run("""
+      const out = {};
+      const press = async (start, slow) => {
+        const doc = account(start), a = tab();
+        a.firstPath(); a.progress.current = "l1"; a.lp("l1").step = 0; await a.saveProgress();  // pressed before the account answered
+        const before = a.progress.focus || null;
+        if (slow) { doc.fail.get = true; await a.connectProgress(doc); a.accountKnown(); doc.fail.get = false; await a.saveProgress(); }
+        else { await a.connectProgress(doc); a.accountKnown(); }
+        return { before, here: a.progress.focus, account: doc.now().focus };
+      };
+      const base = { solved: {}, days: ["2026-10-01"], lessons: { p9: { step: 2, checked: null } }, gotchas: {}, current: "p9" };
+      out.stamped = await press({ ...base, focus: "platform", stamps: { focus: 500, current: 500 } });
+      out.otherStamps = await press({ ...base, focus: "platform", stamps: { "L:p9": 500 } });
+      out.noStamps = await press({ ...base, focus: "both" });
+      out.failedRead = await press({ ...base, focus: "both" }, true);
+      out.newLearner = await press(undefined);          // an account with nothing saved: the default is saved
+      out.emptyPath = await press({ ...base });         // an account that never picked a path
+      const alone = tab(); alone.firstPath(); const waiting = alone.progress.focus || null; alone.accountKnown();
+      out.noAccount = [waiting, alone.progress.focus, (alone.saved() || {}).focus];
+      const late = tab(); late.accountKnown(); late.firstPath(); out.afterBoot = late.progress.focus;
+      const joined = tab(); await joined.connectProgress(account()); joined.firstPath(); out.afterJoin = joined.progress.focus;
+      return out;
+    """)
+    for case in ("stamped", "otherStamps"):
+        assert got[case] == {"before": None, "here": "platform", "account": "platform"}, case
+    for case in ("noStamps", "failedRead"):
+        assert got[case] == {"before": None, "here": "both", "account": "both"}, case
+    assert got["newLearner"] == {"before": None, "here": "ai", "account": "ai"}, "with nothing in the account, the AI path the welcome showed is saved"
+    assert got["emptyPath"] == {"before": None, "here": "ai", "account": "ai"}
+    assert got["noAccount"] == [None, "ai", "ai"], "with no account, the path is saved on this device as soon as that is known"
+    assert got["afterBoot"] == "ai" and got["afterJoin"] == "ai", "once the account is in, or is not coming, the press saves at once"

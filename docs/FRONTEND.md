@@ -207,7 +207,11 @@ And these keep a press from redoing work:
 During boot, `renderHome()` draws the welcome for everyone, a first visit included: its one button
 says **Start lesson 1**, and Quick practice opens from its card (`quickMode`). When nothing is saved on this device but an account may still answer (`progressDue`: the
 page runs on claude.ai, or was opened over http and may have a server), Home first holds its shape
-with `renderWaiting()`, so a returning learner never sees the first visit flash by.
+with `renderWaiting()`, so a returning learner never sees the first visit flash by; asking for
+Home again during the wait keeps waiting (`homeWaits`). If the first visit is shown anyway (the wait
+ran out, or the first read failed), **Start lesson 1** does not save the AI path until the account
+copy is merged in or is known not to be coming (`firstPath`, `accountKnown`), so a path saved in the
+account is never replaced by the default.
 `progressKnown()` ends the wait: `connectProgress()` calls it as soon as the account copy is merged,
 boot calls it when there is no backend, no account or a failed read, and a timer calls it after
 `PROGRESS_WAIT` (2.5 seconds) at the latest. Opened as a file, nothing can arrive and Home opens as
@@ -238,7 +242,12 @@ still holds.
   on. On a desktop the layers lean a few pixels with the pointer (`--mx`, `--my`, through the CSS
   `translate` property so it adds to the loops); on a phone the scene sways slowly instead.
 - **The opening** (`welcomeOpen`) fades in scenery only. The words and the button are never faded
-  or hidden: they settle a few pixels, and can be pressed from the first frame.
+  or hidden: they settle a few pixels, and can be pressed from the first frame. When saved progress
+  arrives late, the greeting and the lines under it fade in; the lesson title and the button never do.
+- **Done for today** needs a lesson finished today (`finishedToday`, `welcomeDay`). A study day
+  alone does not count: a review, Quick practice or a pack exercise marks the day too, and Home then
+  shows the ordinary day. After a finished lesson the steps stay lit for that lesson, and the eyebrow
+  names its path.
 - **Pictures.** Six WebP parts (`welcome-city`, `welcome-hero`, `welcome-blink`, `welcome-quick`,
   `welcome-job`, `welcome-projects`) are CSS backgrounds, so the words and the button never wait for
   them. `drill-server` sends them as files (`art/<digest>.webp`); the single file carries them inside.

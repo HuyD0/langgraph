@@ -21,7 +21,7 @@ without the captions. The spirits are fictional. Give each one a single clear fo
 | Monitor | Kyoto, pagoda at night | Moon moth | Pentagon | [Map](screens/monitor-phone-dusk.webp) |
 | Platform | Akihabara, underground server room | Cable spirit | Octagon | [Map](screens/track-phone-dusk.webp) and [tour](screens/deck-desktop-dusk.webp) |
 
-- [Desktop](screens/home-desktop-dusk.webp) puts the daily action first and the map beside it.
+- [Desktop](screens/home-desktop-dusk.webp) puts the welcome (today's action) first and the map under it.
   [Mobile](screens/home-phone-light.webp) keeps Home and Map one tap apart. Show one at a time.
   Keep the next Platform lesson and four stages in view at 375 × 812. Every gesture has a button alternative.
 - Keep recognizable artwork at decision points and milestones. Use one small expression for
@@ -184,7 +184,7 @@ them before making a new one; a new one gets a row here.
 | Home and finish | `.hello`, `.hello.dawn`, `.donehead` | Home, done screen | Keep type on the dark side. Dawn (a warm rim, less rain) after finishing |
 | The welcome | `.hello.wl-hero` (`.dawn`, `.wl-track`), `.wl-scene`, `.wl-say`, `.wl-go`, `.wl-change` | Top of Home | One scene, 16px corners, `clamp(420px, 46vh, 540px)` tall on a desktop. The words and the one primary button (at most 320px wide; full width on a phone) sit on the dark side, above every layer. The hero is used exactly as painted. Nothing in the scene takes a tap or covers the lesson title or the button |
 | Today's steps | `.wl-route`, `.stepper`, `.stepbtn` | Home, under the welcome | The lesson's four steps with their real names: done in green, the current one in the accent with a light running along it. A list to read, not buttons |
-| Picture cards | `.wl-cards`, `.wl-card`, `.wl-card-pic` | Home | Quick practice, On the job, Explore projects. Glass cards (`.wl-glass`: `card-bg`, `card-line`, `card-shadow`, `aside-blur`), never primary. Three in a row on a desktop, one per row at 900px and narrower |
+| Picture cards | `.wl-cards`, `.wl-card`, `.wl-card-pic` | Home | Quick practice, On the job, Explore projects. Glass cards (`.wl-glass`: `card-bg`, `card-line`, `card-shadow`, `aside-blur`), never primary. Three in a row on a desktop, one per row under 1000px |
 | City strip | `.wl-cities`, `.wl-stop` | Home | The six phases with their cities, the current one ringed. A stop opens its phase on the map. On a phone the strip scrolls sideways inside itself |
 | Path choices | `.fcard` | Choose a daily path | The violet eye, mint servers and paired flames distinguish the three choices. Each has a plain text label |
 | Lesson replies | `.hcoach .portrait`, `.withclue` | Check, Practice, Explain, Ask, daily trial | One decorative still per reply. Use text and an icon for the verdict. Keep a clue with the preceding wrong try |
@@ -333,7 +333,8 @@ order is `homeParts()` in `page.html`.
 
 - **Arriving.** The top bar stays still. The welcome is there from the first frame: its words and
   its button are never faded, they settle 8px, 40ms apart, while the scenery behind them fades in
-  (neon, haze, rain, the hero, motes) inside 900ms (`welcomeOpen`, `WELCOME_OPEN`). Under it, today's
+  (neon, haze, rain, the hero, motes) inside 900ms (`welcomeOpen`, `WELCOME_OPEN`). Between 701px and
+  999px wide the hero stands further right and the words keep to 54% of the scene, so neither covers the other. Under it, today's
   steps come 60ms in, the text links at 110ms and the three cards at 150ms, 180ms and 210ms. Each
   fades in and rises 10px over `dur-enter` on `ease-enter`. Anything else under the welcome arrives
   with the last card, and the map arrives with the steps and only fades.
@@ -341,7 +342,8 @@ order is `homeParts()` in `page.html`.
   came on screen, so a redraw part-way through carries on, and a later redraw moves nothing. It plays
   when the page opens and when you come back to Home from another screen.
 - **Saved progress that arrives late.** Only the parts whose content changed fade in (`dur-tap` on
-  `ease-swap`); in the banner that is its words, never its picture. When nothing is saved on this
+  `ease-swap`); in the banner that is its greeting and the lines under it, never its picture, the
+  lesson title or the button. When nothing is saved on this
   device and an account may still answer, Home holds its shape instead of showing a first visit: the
   welcome's scene and an empty card (`.daily.waiting`), with the words "Looking for your saved progress."
   appearing only after `dur-step`. When the answer comes, the held words fade out over
@@ -353,6 +355,8 @@ order is `homeParts()` in `page.html`.
   (`hello-sweep`, at most 0.14, once per `dur-sweep`); a mask keeps it off the dark side, so the words
   stay on a solid ground. The loops start from `--since` (the time since the page opened), so a
   redrawn banner carries on where it was. The picture itself is never recoloured or filtered.
+  On the welcome's wide scene the rim takes a quarter longer for each breath, and the band is paler
+  (the core colour) and crosses about half as often.
 - **The welcome's scene** adds more loops over the same picture, under the same rule (transform and
   opacity only, a token for every duration, starting from `--since`): rain in front of and behind the
   hero, three neon signs flickering, haze, mist, motes rising, the hero breathing and blinking, the

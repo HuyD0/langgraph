@@ -39,9 +39,11 @@ $("home").addEventListener("pointermove", e => {
 // What the welcome says, as plain text. One of four moments: every lesson done (no lesson), a first visit
 // (fresh), today's lesson done (dawn), or a lesson to start or carry on (go: it is started; step: where).
 // label is the one primary button's words; no label means no button.
-// t: { fresh, go, dawn, plat, step, weekday, focus, canChange, stepName, lesson, module }
+// On a done day the eyebrow is about the lesson that was finished (donePlat: it was a Platform lesson),
+// which on the Both path is not the path of the lesson that comes next (plat).
+// t: { fresh, go, dawn, plat, donePlat, step, weekday, focus, canChange, stepName, lesson, module }
 function welcomeWords(t) {
-  const route = t.plat ? "Platform" : "AI", both = t.focus === "both";
+  const route = (t.dawn && t.donePlat !== undefined ? t.donePlat : t.plat) ? "Platform" : "AI", both = t.focus === "both";
   const say = { lesson: t.lesson, meta: t.module, change: t.canChange ? (t.fresh ? "Change" : "Change path") : "",
     changeSay: "Change daily path. Current path: " + (Object.hasOwn(PATH_NAMES, t.focus) ? PATH_NAMES[t.focus] : PATH_NAMES.ai) };
   if (!t.lesson) return Object.assign(say, { eyebrow: "Every lesson done", greeting: "Path complete.", warm: "You have finished every lesson. You can open any of them again on the map." });

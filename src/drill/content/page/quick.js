@@ -276,6 +276,9 @@ function quickClick(event) {
   if (quick === "lessons" || quick === "path") {
     goHome(quick === "lessons" ? (trackOf[todayLesson()] ? "platform" : "ai") : null);
     $("home").querySelector(".hello .primary, .wl-card")?.focus({preventScroll:true});
+    // "Choose a daily path" does what it says: with no path saved yet, Home's path picker opens (behind "Change" on the welcome).
+    const change = quick === "path" && !(progress.focus || progress.current) && $("home").querySelector("[data-change-path]");
+    if (change) changePath(change);
     return;
   }
   quickMode = true;

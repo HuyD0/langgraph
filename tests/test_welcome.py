@@ -167,7 +167,7 @@ def test_a_first_visit_starts_on_the_ai_path_and_can_change_it():
     assert "if (quickMode) {\n    renderQuick();" in home, "a first visit sees the welcome; Quick practice opens when it is asked for"
     assert 'if (preview) start.dataset.firstPath = "";' in home
     events = page[page.index("// ---------- events ----------"):]
-    first = 'if (t.closest("[data-first-path]") && !Object.hasOwn(PATH_NAMES, progress.focus)) progress.focus = "ai";'
+    first = 'if (t.closest("[data-first-path]")) firstPath();'
     assert first in events and events.index(first) < events.index('const open = t.closest("[data-open]")'), "the path is settled before the lesson opens and saves"
     got = run("""
       const shown = [];
@@ -270,3 +270,52 @@ def test_the_scenes_opening_never_hides_the_words_or_the_button():
     css = (PAGE_PARTS / "welcome.css").read_text(encoding="utf-8")
     assert ".wl-scene, .wl-layer { position: absolute; inset: 0; pointer-events: none; }" in css, "the scene never takes a tap meant for the button"
     assert ".wl-say { position: relative; z-index: 2;" in css, "the words sit above every layer of the scene"
+
+
+def test_done_for_today_needs_a_lesson_finished_today():
+    """A study day alone is not a finished lesson: a review, Quick practice or a pack exercise marks the day
+    too. Home then shows the ordinary day, and never ticks the steps of a lesson that was not opened."""
+    got = run("""
+      const day = (tid, go, step, lessons) => { saved = lessons; return welcomeDay(tid, go, step, finishedToday()); };
+      const words = d => welcomeWords({ fresh: false, go: false, dawn: d.dawn, plat: true, donePlat: d.donePlat, step: 0, weekday: "Tuesday", focus: "both",
+        canChange: true, stepName: "Learn", lesson: "The next lesson", module: "Module · Lesson 2 of 7" });
+      const practised = day("l2", false, 0, { l1: { done: true, first: { date: "2026-12-21" } } });  // yesterday's lesson; today only practice
+      const finished = day("p1", false, 0, { l1: { done: true, first: { date: "2026-12-22" } } });   // on Both: an AI lesson done, a Platform one next
+      const kept = day("l2", true, 2, { l1: { done: true, first: { date: "2026-12-22" } }, l2: {} }); // pressed Keep going and started the next
+      const complete = day(null, false, 0, {});
+      return { practised, practisedSays: words(practised), finished, finishedSays: words(finished), kept, complete };
+    """, "finishedToday", "welcomeDay", "welcomeWords", before="""
+      let saved = {};
+      const ALL_LESSONS = ["l1", "l2", "p1"], trackOf = { p1: "platform" }, today = () => "2026-12-22";
+      const lp = id => saved[id] || {}, isDoneL = id => !!lp(id).done;
+    """)
+    assert got["practised"] == {"dawn": False, "route": "l2", "at": 0}, "no lesson finished today: the ordinary day, steps of today's lesson not ticked"
+    assert (got["practisedSays"]["greeting"], got["practisedSays"]["label"]) == ("Tuesday’s lesson.", "Start today’s lesson")
+    assert "finished" not in json.dumps(got["practisedSays"])
+    assert got["finished"] == {"dawn": True, "route": "l1", "at": 4, "donePlat": False}, "the steps stay lit for the lesson that was done"
+    assert got["finishedSays"]["greeting"] == "Done for today." and got["finishedSays"]["eyebrow"] == "AI · All 4 steps done", \
+        "the eyebrow names the path of the finished lesson, not of the next one"
+    assert got["kept"] == {"dawn": False, "route": "l2", "at": 2}
+    assert got["complete"] == {"dawn": True, "route": None, "at": 4}
+    page = page_source()
+    home = page[page.index("function renderHome("):page.index("// ---------- build it for real")]
+    assert "welcomeDay(tid, go, step, finishedToday())" in home and "if (route) daily.append(welcomeRoute(route, at));" in home
+    assert "progress.days.includes(today())" not in home, "a study day alone never decides what Home says"
+
+
+def test_narrow_windows_keep_the_words_whole():
+    css = (PAGE_PARTS / "welcome.css").read_text(encoding="utf-8")
+    assert "@media (max-width: 999px) { .wl-cards { grid-template-columns: minmax(0, 1fr); } }" in css, "under the wide page the cards stack, so their sentences are not cut"
+    assert "@media (min-width: 701px) and (max-width: 999px) { .wl-figure { right: -16%; } .wl-say { max-width: 54%; } }" in css, "the hero does not stand on the words"
+    for rule in (".wl-say .wl-lesson {", ".wl-say .wl-meta {"):
+        body = css[css.index(rule):css.index("}", css.index(rule))]
+        assert "overflow-wrap: anywhere" in body and "max-width: 100%" in body, f"{rule} one long unbroken word wraps instead of being cut off"
+    assert not re.search(r"--sd: -?\d", css), "the cards' sheens are spaced by shares of --dur-sheen, not by bare times"
+
+
+def test_choose_a_daily_path_in_quick_practice_opens_the_path_picker():
+    quick = (PAGE_PARTS / "quick.js").read_text(encoding="utf-8")
+    assert '${progress.focus || progress.current ? "Back to lessons" : "Choose a daily path"}' in quick
+    click = quick[quick.index("function quickClick("):]
+    opens = 'const change = quick === "path" && !(progress.focus || progress.current) && $("home").querySelector("[data-change-path]");\n    if (change) changePath(change);'
+    assert opens in click and click.index("goHome(") < click.index(opens), "the button that says Choose a daily path goes Home and opens the picker there"
