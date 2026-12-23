@@ -14,7 +14,8 @@ if [[ ! -f ios/Local.xcconfig ]]; then
   exit 1
 fi
 node deck/build.mjs --verify
-ios/prepare.sh
+# Every tester gets the same app, so your own guest (ios/Guest.json) stays out unless you ask with DRILL_IOS_GUEST=1.
+DRILL_IOS_GUEST="${DRILL_IOS_GUEST:-0}" ios/prepare.sh
 mkdir -p .drill/testflight
 out=$(mktemp -d "$PWD/.drill/testflight/release-XXXXXX")
 archive="$out/DailyDrill.xcarchive"

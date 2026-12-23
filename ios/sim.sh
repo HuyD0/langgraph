@@ -9,6 +9,8 @@ if [[ $# -gt 1 || ( $# -eq 1 && "$1" != --test ) ]]; then
   echo 'Usage: ios/sim.sh [--test]' >&2
   exit 2
 fi
+# The UI tests read the plain welcome, so they leave your own guest (ios/Guest.json) out.
+if [[ "${1:-}" == --test ]]; then export DRILL_IOS_GUEST=0; fi
 ios/prepare.sh
 sim="${DRILL_SIMULATOR_ID:-}"
 if [[ -z "$sim" ]]; then
