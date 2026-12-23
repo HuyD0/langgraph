@@ -224,8 +224,11 @@ how to add a lesson. The classic problems on the page are the same bank track A 
 Every session is traced. Once you have a week of practice:
 
 ```bash
-uv run mlflow ui     # then open http://localhost:5000
+uv run drill tracing ui     # then open http://localhost:5000
 ```
+
+(The tracking UI is in the full `mlflow` package, which this project does not install. The
+command runs it apart from the project: the [README](../README.md#on-mlflow) says why.)
 
 Two things worth doing there.
 

@@ -300,7 +300,8 @@ def use_mlflow(name: str) -> str:
     """Point MLflow at a local store for the milestone 9 notebooks and return its URI.
 
     Under the test suite (DRILL_NOTEBOOK_OFFLINE=1) it uses a fresh temporary folder;
-    otherwise ``.drill/m9/mlflow.db`` in the repo, which you can browse with ``mlflow ui``.
+    otherwise ``.drill/m9/mlflow.db`` in the repo, which you can browse with MLflow's tracking UI
+    (``uv run drill tracing ui``; the notebook has the full line).
     """
     import mlflow
 

@@ -45,7 +45,7 @@
 //   order; a move's step plays them after its hold; a question's step after the pick)
 //
 // The map at a step is the sum of every step before it, in rail order (as the strip), plus the
-// step's own beats as they land: a deep link, Back and the overview always show the right map.
+// step's own beats as they land: a deep link, Back and Review a chapter always show the right map.
 // Still pictures and reduced motion show each beat's end.
 //
 // Production is always drawn (D54: still, never changed in the story). ?prod=0 draws the map

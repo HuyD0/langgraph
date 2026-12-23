@@ -139,6 +139,22 @@ def test_the_training_review_covers_the_questions_and_every_practice_step():
     assert len(links) == 10 and set(links) <= set(checks)
 
 
+def test_the_deck_has_no_list_of_all_slides_and_still_reviews_a_chapter():
+    """The bar's grid button, its O key and its help rows are gone; Practice still opens the chapters."""
+    page = PAGE.read_text(encoding="utf-8")
+    shell = (ROOT / "src/drill/server/deck-shell.html").read_text(encoding="utf-8")
+    for gone in ("All slides", "b-over", "toggleOverview", "Tap the grid", "O or Esc"):
+        assert gone not in page, gone
+    assert "b-over" not in shell
+    # No key opens a list: O is not read anywhere, and Esc only closes what is open.
+    assert 'k === "o"' not in page and 'k === "O"' not in page and 'get("overview")' not in page
+    # Review a chapter is a row of Practice and of the final card, and draws the same list of stops.
+    assert '<div id="overview" role="dialog" aria-label="Review a chapter" hidden></div>' in page
+    assert 'opens: "review"' in page and "UI.openReview = function" in page
+    assert "<h2>Review a chapter</h2>" in page and "window.__DECK_THUMBS" in page
+    assert '["Esc", "Close what is open"]' in page
+
+
 def test_a_canary_set_of_words_replaces_every_word_a_viewer_reads(tmp_path):
     """Every value a made-up code, so any default word left in a file's title or path was never a token.
     (``main.tf`` and the ``file.*`` words are file names: a file's own title keeps its real name.)"""

@@ -1413,7 +1413,6 @@ async function boot() {
   goto(idx, beat, { instant: true, p });
   step(0);
   if (still && q.get("peek") && UI.peekKey) UI.peekKey(q.get("peek"));
-  if (still && q.get("overview") === "1") UI.toggleOverview();
   UI.ready();
   // (D133) "#codex/<word>": the codex opens at that word or page
   if (S.openWord && UI.openTermAt) UI.openTermAt(S.openWord);

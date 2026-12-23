@@ -227,7 +227,7 @@ Step 3 starts with a team request. Pick a location to explore it, then choose
 **Follow the change**. See the route and find the right environment before
 editing the warehouse file. **See an example** previews
 the indentation without completing the task. Add the entry on line 7, then
-choose **Check the file**. The glossary, step list and help are under **Tools**.
+choose **Check the file**. The glossary and help are under **Tools**.
 
 | Desktop | Phone |
 |---|---|
