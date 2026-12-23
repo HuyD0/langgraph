@@ -329,7 +329,8 @@ def run(js: str) -> object:
         pytest.skip("node is not installed")
     script = (HARNESS + GUEST_JS.read_text(encoding="utf-8")
               + "\n(async () => { const out = await (async () => { " + js + " })(); console.log(JSON.stringify(out)); })();")
-    out = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8")
+    # sent on standard input: Windows allows a command line only about 32,000 characters
+    out = subprocess.run([node, "-"], input=script, capture_output=True, text=True, encoding="utf-8")
     assert out.returncode == 0, out.stderr[-1500:]
     return json.loads(out.stdout)
 
