@@ -989,7 +989,7 @@ SC.pullRequest = function (o) {
   const m = o.merge || (merged ? "merged" : "off");
   rows.push(
     m === "merged"
-      ? { row: "ctl", t: "merged by you", id: "merged", minRows: 1, _part: "merge" }
+      ? Object.assign({ row: "ctl", t: "merged by you", id: "merged", minRows: 1, _part: "merge" }, o.revert ? { buttons: [{ t: "Revert", pressed: o.revert === "pressed", id: "revert" }] } : {})
       : { row: "ctl", buttons: [{ t: "Merge pull request", primary: m !== "off", off: m === "off", pressed: m === "pressed", id: "merge" }], _part: "merge" }
   );
   const checkDone = checks.every((c) => c.state === "passed" || c.state === "failed");

@@ -937,6 +937,8 @@ const sentenceCount = (s) => {
 const used = new Set();
 // A capture may be named without its folder ("plan-create", as a screen builder's plan.source):
 // the key it stands for, or the name as given.
+// a stop whose steps are held to the story's rules: every main stop, and the next level (optional: true, level: "next")
+const teaches = (s) => !s.optional || s.level === "next";
 const keyOf = (k) => (typeof k === "string" && !sources[k] && !k.includes("/") && sources["captured-r8/" + k.replace(/\.txt$/, "")] ? "captured-r8/" + k.replace(/\.txt$/, "") : k);
 const checkedSources = new Set(); // "key lines" already checked from a scene's data: the code is not checked again for it
 // Checks { source, lines } and returns the ranges on show, or null when the source is unknown.
@@ -1008,7 +1010,7 @@ const moodNames = Object.keys(Deck.moods || {}), zoneNames = Object.keys(Deck.zo
 const MODEL_KEYS = ["at", "tile", "add", "lamp", "note", "label", "you", "hold", "pulse", "land", "goal"];
 const placed = new Map(), lit = new Map(), noted = new Map(), taught = new Map(), goalAt = new Map();
 // Version 7: the moves, cards and ⊕ names of the whole build (design/ROUND8-V7-PLAN.md 2.1)
-const moves = [], cardSteps = [], practiceMoves = [];
+const nextMoves = [], moves = [], cardSteps = [], practiceMoves = [];
 // (D179) the steps that place the questions' mode switch (modeSwitch): one in a whole deck
 const modeSteps = [];
 const PLACE_KEYS = Deck.place && Array.isArray(Deck.place.keys) ? new Set(Deck.place.keys) : null;
@@ -1224,7 +1226,7 @@ for (const s of Deck.scenes) {
     }
     for (const [i, b] of s.beats.entries()) {
       const where = `${at} step ${i}`;
-      if (s.optional) for (const k of ["doit", "predict", "explore", "ask", "act", "coach"]) if (b[k] !== undefined) newError(`${where}: an optional stop's step has no ${k} (Go deeper: watched steps and one check; ROUND8-INTERACTION 11)`);
+      if (!teaches(s)) for (const k of ["doit", "predict", "explore", "ask", "act", "coach"]) if (b[k] !== undefined) newError(`${where}: an optional stop's step has no ${k} (Go deeper: watched steps and one check; ROUND8-INTERACTION 11)`);
       if (b.recap !== undefined) {
         if (!s.optional || i !== s.beats.length - 1 || !Array.isArray(b.check)) newError(`${where}: recap is the Done row of an optional stop's last step, under its check`);
         if (!isWord(b.recap) || b.recap.length > 150) newError(`${where}: recap is one Done row, 150 characters or fewer`);
@@ -1350,7 +1352,7 @@ for (const s of Deck.scenes) {
       // (D82) an encounter is a mistake's question: true, on a question step of the story
       if (b.encounter !== undefined) {
         if (b.encounter !== true) newError(`${where}: encounter is true or left out`);
-        else if (!b.predict || b.card || s.optional) newError(`${where}: encounter marks a mistake's question: a story step with predict`);
+        else if (!b.predict || b.card || !teaches(s)) newError(`${where}: encounter marks a mistake's question: a story step with predict`);
       }
       if (b.act && typeof b.act !== "string") errors.push(`${where}: act must be the button's text, a short imperative like "Open the pull request"`);
       if (b.act && i === s.beats.length - 1) errors.push(`${where}: an act step cannot be the last step; its result is the next step`);
@@ -1390,7 +1392,7 @@ for (const s of Deck.scenes) {
             if (!s.optional || i !== 0) newError(`${where}: an optional chapter card is the first step of an optional stop (optional: true)`);
             if (!isWord(c.header)) newError(`${where}: card.header is its own header line ("GO DEEPER · OPTIONAL")`);
             if (!isWord(c.title) || c.title.length > 40) newError(`${where}: card.title is the chapter's title, 40 characters or fewer`);
-            if (!isWord(c.youll) || c.youll.length > 150) newError(`${where}: card.youll is its "You'll" line, 150 characters or fewer`);
+            if (!isWord(c.youll) || c.youll.length > (s.level === "next" ? 200 : 150)) newError(`${where}: card.youll is its "You'll" line, ${s.level === "next" ? 200 : 150} characters or fewer`);
             textOk("card.header", c.header);
           } else if (c.kind === "chapter") {
             // (D131) recap: the "Last chapter:" line, one line of what the chapter before did (every chapter
@@ -1423,11 +1425,12 @@ for (const s of Deck.scenes) {
             // (D179, the opening plan 1.5) 200: chapter 1's line says what an entry is, and chapter 2's what a cluster is
             else if (c.youll.length > 200) newError(`${where}: card.youll is ${c.youll.length} characters; at most 200`);
           } else if (c.kind === "final") {
-            const allowed = ["kind", "title", "last", "header", "deeper"];
+            const allowed = ["kind", "title", "last", "header", "deeper", "celebrate", "watched", "nextLevel"];
             for (const k of Object.keys(c)) if (!allowed.includes(k)) newError(`${where}: card (final) has an unknown key "${k}". It takes ${allowed.join(", ")} (the rows come from Deck.goals; the buttons are the engine's)`);
             if (!isWord(c.title)) newError(`${where}: card.title is "Mission complete."`);
             if (!isWord(c.last)) newError(`${where}: card.last is the final card's last line`);
             // (Version 12) the line into an optional stop (Go deeper), its minutes computed
+            for (const [k, cap] of [["celebrate", 200], ["watched", 200], ["nextLevel", 100]]) if (!isWord(c[k]) || c[k].length > cap) newError(`${where}: card.${k} is needed, ${cap} characters or fewer`);
             if (c.deeper !== undefined && (!isWord(c.deeper) || c.deeper.length > 100)) newError(`${where}: card.deeper is one line, 100 characters or fewer`);
             if (i !== s.beats.length - 1) newError(`${where}: the final card is the last step of its stop`);
           } else if (c.kind === "ticket") {
@@ -1445,7 +1448,7 @@ for (const s of Deck.scenes) {
             textOk("card.quest", c.quest);
             textOk("card.ask", c.ask);
           } else newError(`${where}: card.kind must be "mission", "chapter", "ticket" or "final", not ${JSON.stringify(c.kind)}`);
-          for (const k of ["title", "youll", "how", "last", "lead", "deeper", "recap"]) textOk("card." + k, c[k]);
+          for (const k of ["title", "youll", "how", "last", "lead", "deeper", "recap", "celebrate", "watched", "nextLevel"]) textOk("card." + k, c[k]);
           for (const r of Array.isArray(c.rows) ? c.rows : []) textOk("card.rows", r);
         }
       }
@@ -1461,7 +1464,7 @@ for (const s of Deck.scenes) {
       if (b.doit !== undefined) {
         const d = b.doit;
         // (D139) your own ticket's moves are its own: the chapters keep their seven (below)
-        if (!s.practice) moves.push(stepId);
+        if (!s.practice) (s.level === "next" ? nextMoves : moves).push(stepId);
         else practiceMoves.push(stepId);
         if (!d || typeof d !== "object" || Array.isArray(d)) newError(`${where}: doit must be { at, target, say, done }`);
         else {
@@ -1825,7 +1828,8 @@ if (anyModel && !arg("only", "")) {
   // D94 adds a fifth, a reading one: tap the line that drifted in a plan; D109 a sixth, a reading one
   // too: tap the runbook code's line that reads your entry's key, to look the keys up)
   // (D125) seven: merge.3's tap on the line that says what to fix is the skill chapter 3 adds
-  if (moves.length > 7) newError(`the deck has ${moves.length} moves (doit): at most 7 (${moves.join(", ")})`);
+  if (moves.length > 7) newError(`the main path has ${moves.length} moves (doit): at most 7 (${moves.join(", ")})`);
+  if (nextMoves.length > 3) newError(`the next level has ${nextMoves.length} moves (doit): at most 3 (${nextMoves.join(", ")})`);
   // (D139) your own ticket: one practice stop, after the last chapter's goal and before the final card; its
   // moves are its stages (at most 8), each with a clue
   {
@@ -1872,7 +1876,7 @@ if (anyModel && !arg("only", "")) {
         if (!g.reached) newError(`goals: goal ${g.n} is never reached (a model entry { at, goal: ${g.n} })`);
       }
       const lens = gl.goals.map((g) => g.steps);
-      const want = [15, 14, 11]; // (D180: the opening plan, chapter 1's 15 steps, one idea and at most two new words each)
+      const want = [15, 11]; // (D180: the opening plan, chapter 1's 15 steps, one idea and at most two new words each)
       // was [8, 14, 11]: (D173: chapter 2 gains job.8, the module's numbered versions, before the release)
       // was [8, 13, 11]: (D131: chapter 3 ends with Friday's look back, rename.3)
       // was [8, 13, 10]: (D125: chapter 3's failed run gets two steps, merge.3 the log and merge.4 what to do)
@@ -1881,7 +1885,7 @@ if (anyModel && !arg("only", "")) {
       // was [8, 10, 9]: (D109: chapter 1 gains path.3, how you know the entry is right)
       // was [7, 10, 9]: (D72, D74: chapter 3 gains merge.2, the plan lines that are not yours, and merge.3, a failed run)
       // was [7, 10, 7]: // (Version 8: chapter 2 has the map of where a feature goes and the growth as steps of their own)
-      if (gl.goals.length === 3 && gl.goals.every((g) => g.card && g.reached) && lens.some((n, k) => n !== want[k])) warn("other", `goals: the chapters are ${lens.join(", ")} steps after their cards; OUTLINE.md's are ${want.join(", ")}`);
+      if (gl.goals.length === 2 && gl.goals.every((g) => g.card && g.reached) && lens.some((n, k) => n !== want[k])) warn("other", `goals: the chapters are ${lens.join(", ")} steps after their cards; OUTLINE.md's are ${want.join(", ")}`);
       if (Deck.minutes) {
         const m = Deck.minutes(real);
         // (Version 8) the mission card's figure is computed (30-ui.js howMinutes): only a deck far
@@ -2006,7 +2010,7 @@ if (anyModel && !arg("only", "")) {
       // (D107) a card of the story asks five or six, the final card five (one sitting is enough for a
       // learner with little to spare); Go deeper's own check is its own. (D162) A chapter's, five to seven:
       // room for two new cases on each, and never more than seven in one sitting
-      if (!st.optional) for (const [k, list] of [["check", b.check], ["checkHard", b.checkHard]]) {
+      if (teaches(st)) for (const [k, list] of [["check", b.check], ["checkHard", b.checkHard]]) {
         if (!Array.isArray(list)) continue;
         const fin = b.card && b.card.kind === "final";
         if (fin ? list.length !== 5 : list.length < 5 || list.length > 7) newError(`${where}: ${k} asks ${list.length} questions; ${fin ? "the final card asks five" : "a chapter's check asks five to seven"}`);
@@ -2034,10 +2038,11 @@ if (anyModel && !arg("only", "")) {
       if (b.lookBack !== undefined && (b.lookBack !== true || !/^looking back\b/i.test(String(b.ticket || "")))) newError(`${where}: lookBack is true or absent, and its ticket says which work the questions look back on ("looking back on ...")`);
       // (D98) Hard mode's questions (checkHard) follow the same rules; a spot question's options are
       // lines of a plan, a log or a file (3 to 8 of them, 72 characters at most, not counting the indent: D147)
-      for (const id of b.check.concat(Array.isArray(b.checkHard) ? b.checkHard : [])) {
+      for (const l of [b.check, b.checkHard]) if (Array.isArray(l) && new Set(l).size !== l.length) newError(`${where}: a check list names a question twice`);
+      for (const id of new Set(b.check.concat(Array.isArray(b.checkHard) ? b.checkHard : []))) {
         const c = Deck.checks.byId(id);
         if (!c) { newError(`${where}: check "${id}" is not defined (Deck.checks.define in 05-place.js)`); continue; }
-        if (used.has(id)) newError(`${where}: check "${id}" is used twice (first at ${used.get(id)})`);
+        if (used.has(id) && used.get(id) !== where) newError(`${where}: check "${id}" is used twice (first at ${used.get(id)})`);
         used.set(id, where);
         if (c.final && !(b.card && b.card.kind === "final")) newError(`${where}: check "${id}" is the final check's: it goes on the final card`);
         lintQuestion(c, id, i, b, where);
@@ -2057,7 +2062,7 @@ if (anyModel && !arg("only", "")) {
         const cs = list.map((x) => Deck.checks.byId(x));
         const kinds = cs.map((c) => (c ? c.kind || "pick" : "?")).join(" ");
         // (D130) an order task may follow the sort (Hard: chapter 2's route after chapter 1's stages are sorted)
-        if (!/^(order )+sort (order )*(pick ){3,4}$/.test(kinds + " ")) newError(`${where}: ${k} holds its order task(s), one sort task (an order task may follow it), then three or four where-to-look cases (got ${kinds})`);
+        if (!/^(order )+sort (order )*(pick ){2,4}$/.test(kinds + " ")) newError(`${where}: ${k} holds its order task(s), one sort task (an order task may follow it), then two to four where-to-look cases (got ${kinds})`);
         for (const id of list) {
           const c = Deck.checks.byId(id);
           if (!c) { newError(`${where}: ${k}: "${id}" is not defined (Deck.checks.define in 05-place.js)`); continue; }
@@ -2071,6 +2076,17 @@ if (anyModel && !arg("only", "")) {
       }
     });
     for (const st of steps) for (const id of [].concat(st.def.check || [], st.def.checkHard || [])) if (Deck.checks.byId(id) && Deck.checks.byId(id).kind) newError(`${st.scene}.${st.beat}: check "${id}" is a Trace the change task: it goes in trace, not check`);
+    const tt = Deck.trainingTrace, ttAt = tt ? idx(tt.at) : -1;
+    if (whole && tt) {
+      if (ttAt < 0) newError(`training: Deck.trainingTrace's "at" must be a story step; "${tt.at}" is not one`);
+      else for (const id of new Set([].concat(tt.tasks || [], tt.tasksHard || []))) {
+        const c = Deck.checks.byId(id), w = "training's trace";
+        if (!c || c.kind !== "order") { newError(`${w}: "${id}" is not an order task of the bank`); continue; }
+        if (used.has(id)) newError(`${w}: "${id}" also stands at ${used.get(id)}`);
+        used.set(id, w);
+        lintQuestion(c, id, ttAt, {}, w);
+      }
+    }
     if (whole) for (const c of Deck.checks.list) if (!used.has(c.id)) newError(`check ${c.id} is defined but on no step`);
     // (D162) understanding, not recall: how many of each card's Normal questions are new cases (level 3), in
     // play order; each chapter's card or sheet holds two or more. The final card, your own ticket's Trace the
@@ -2086,9 +2102,9 @@ if (anyModel && !arg("only", "")) {
         const n3 = cs.filter((c) => c.level === 3).length;
         const by = [1, 2, 3].map((l) => cs.filter((c) => c.level === l).length).join("/");
         const fin = b.card && b.card.kind === "final";
-        const name = st.optional ? "Go deeper" : fin ? "the final card" : b.trace ? "your own ticket's Trace the change" : `chapter ${++ch}`;
+        const name = !teaches(st) ? "Go deeper" : st.optional ? "the next level" : fin ? "the final card" : b.trace ? "your own ticket's Trace the change" : `chapter ${++ch}`;
         rows.push(`${name} (${where}): ${n3} of ${cs.length} Normal questions are new cases (levels 1/2/3: ${by})`);
-        if (!st.optional && !fin && !b.trace && n3 < 2) newError(`${where}: chapter ${ch}'s Normal questions hold ${n3} new case(s) (level 3); two or more, so a learner carries each chapter's ideas to a case the deck never shows (D162)`);
+        if (teaches(st) && !fin && !b.trace && n3 < 2) newError(`${where}: ${name}'s Normal questions hold ${n3} new case(s) (level 3); two or more, so a learner carries each chapter's ideas to a case the deck never shows (D162)`);
       });
       const all = Deck.checks.list.filter((c) => !c.hard);
       levelReport = `question levels (D162), Normal questions: ${all.filter((c) => c.level === 1).length} recall, ${all.filter((c) => c.level === 2).length} the deck's own example, ${all.filter((c) => c.level === 3).length} new cases; Hard: ${Deck.checks.list.filter((c) => c.hard && c.level === 3).length} of ${Deck.checks.list.filter((c) => c.hard).length} new cases\n` + rows.map((r) => "  " + r).join("\n");
@@ -2112,7 +2128,7 @@ if (anyModel && !arg("only", "")) {
             for (const h of bannedIn(r[k])) newError(`${w}: ${k} contains ${sayBanned(h)}`);
           }
         }
-        if (!r || !story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === r.at))) newError(`${w}: "at" must be a story step ("path.3"); "${r && r.at}" is not one`);
+        if (!r || !story.filter(teaches).some((s) => s.beats.some((_, j) => s.id + "." + j === r.at))) newError(`${w}: "at" must be a story step ("path.3"); "${r && r.at}" is not one`);
       }
     const note = Deck.safetyNetNote;
     if (note !== undefined) {
@@ -2120,7 +2136,7 @@ if (anyModel && !arg("only", "")) {
       else for (const h of bannedIn(note)) newError(`safety net: its note contains ${sayBanned(h)}`);
       // (D153) the step it shows from, read by the check of words taught before use against it
       const at = Deck.safetyNetNoteAt;
-      if (!story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === at))) newError(`safety net: its note's step (Deck.safetyNetNoteAt) must be a story step ("job.6"); "${at}" is not one`);
+      if (!story.filter(teaches).some((s) => s.beats.some((_, j) => s.id + "." + j === at))) newError(`safety net: its note's step (Deck.safetyNetNoteAt) must be a story step ("job.6"); "${at}" is not one`);
     }
   }
 }
@@ -2129,7 +2145,7 @@ if (anyModel && !arg("only", "")) {
 if (!arg("only", "")) {
   const M = Deck.repoMap;
   if (M) {
-    const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
+    const isStep = (id) => story.filter(teaches).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
     const at = Deck.stepList ? Deck.stepList(story.filter((s) => !isStandIn(s))).map((x) => x.scene + "." + x.beat) : [];
     if (!isStep(M.at)) newError(`repo map: "at" must be a story step; "${M.at}" is not one`);
     if (!Array.isArray(M.repos) || M.repos.length !== 3) newError("repo map: Deck.repoMap.repos lists the three repos");
@@ -2168,7 +2184,7 @@ if (!arg("only", "")) {
 if (!arg("only", "")) {
   const F = Deck.repoFiles;
   if (F) {
-    const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
+    const isStep = (id) => story.filter(teaches).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
     const order = Deck.stepList ? Deck.stepList(story.filter((s) => !isStandIn(s))).map((x) => x.scene + "." + x.beat) : [];
     const sentences = (t) => (String(t).replace(/`[^`]*`/g, "x").match(/[.!?](\s|$)/g) || []).length;
     const lit = (w, at) => {
@@ -2220,7 +2236,7 @@ if (!arg("only", "")) {
 // story step after the page's own. The checklist (Deck.checklist): chapter 1's stages in Trace the
 // change's own words (T1's), each with one line of what you do. Deck.linksFrom: a step-moves number
 if (!arg("only", "")) {
-  const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
+  const isStep = (id) => story.filter(teaches).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
   const anyStep = (id) => story.some((s) => s.beats.some((_, j) => s.id + "." + j === id));
   const order = Deck.stepList ? Deck.stepList(story.filter((s) => !isStandIn(s))).map((x) => x.scene + "." + x.beat) : [];
   const PAGES = ["how it connects", "what's in each repo", "how spacelift runs your change", "reading a plan's symbols", "a good change", "the safety net", "before you merge", "checklist for a change", "where is the problem?", "check how your team does it", "words"];
@@ -2312,6 +2328,7 @@ if (!arg("only", "")) {
     if (!Array.isArray(T.groups) || !T.groups.length) newError("team check: Deck.teamCheck.groups lists the groups of questions");
     else if (!Array.isArray(T.groups[0].rows) || T.groups[0].rows.length !== 5) newError(`team check: the first group (what to ask in your first week) has exactly five rows; it has ${(T.groups[0].rows || []).length}`);
     for (const g of T.groups || []) {
+      if (g && g.at !== undefined && !isStep(g.at)) newError(`team check: the group "${g.title}" has "at" "${g.at}", which is not a story step`);
       if (!g || !isWord(g.title) || g.title.length > 40) newError("team check: a group needs a title, 40 characters or fewer");
       for (const r of (g && g.rows) || []) {
         const w = `team check, "${String(r && r.t).slice(0, 48)}..."`;
@@ -2319,7 +2336,7 @@ if (!arg("only", "")) {
         else for (const h of bannedIn(r.t)) newError(`${w}: contains ${sayBanned(h)}`);
         if (r && r.from !== undefined) {
           if (!isStep(r.from)) newError(`${w}: "from" must be a story step; "${r.from}" is not one`);
-          else if (order.indexOf(r.from) > order.indexOf(T.at)) newError(`${w}: its step ${r.from} comes after the page is planted (${T.at}), so its link would not show`);
+          else if (order.indexOf(r.from) > order.indexOf(g.at || T.at)) newError(`${w}: its step ${r.from} comes after the page is planted (${T.at}), so its link would not show`);
         }
       }
     }
@@ -2407,7 +2424,7 @@ if (!arg("only", "")) {
     }
     for (const x of SR.notes || []) rowOk(x, `${w0}, a note "${quote(String((x && x.t) || ""))}"`, false);
     // the links to it: a term's see (at the term's step) and a question's see (at its step)
-    for (const s of story.filter((sc) => !sc.optional && !isStandIn(sc)))
+    for (const s of story.filter((sc) => teaches(sc) && !isStandIn(sc)))
       s.beats.forEach((b, j) => {
         const here = s.id + "." + j;
         const links = [].concat(b.term || []).filter((t) => t && t.see !== undefined).map((t) => [`term "${t.word}"`, t.see]).concat(b.predict && b.predict.see !== undefined ? [["predict.see", b.predict.see]] : []);
@@ -2416,7 +2433,7 @@ if (!arg("only", "")) {
           else if (order.indexOf(ids.get(id)) > order.indexOf(here)) newError(`${here}: ${what}'s see "${id}" is a row lit at ${ids.get(id)}, after this step: the link would open a row not met yet`);
         }
       });
-    for (const s of story.filter((sc) => sc.optional))
+    for (const s of story.filter((sc) => !teaches(sc)))
       s.beats.forEach((b, j) => { if ([].concat(b.term || []).some((t) => t && t.see !== undefined) || (b.predict && b.predict.see !== undefined)) newError(`${s.id}.${j}: see belongs on a main-path step`); });
   }
   // (D175) "How Terraform makes a change" (Deck.terraformModel): the Spacelift page's rules (planted at a story step; a
@@ -2493,7 +2510,7 @@ if (!arg("only", "")) {
 if (!arg("only", "")) {
   const L = Deck.ladder;
   if (L) {
-    const isStep = (id) => story.filter((s) => !s.optional).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
+    const isStep = (id) => story.filter(teaches).some((s) => s.beats.some((_, j) => s.id + "." + j === id));
     if (!isStep(L.at)) newError(`ladder: "at" must be a story step; "${L.at}" is not one`);
     const ids = new Set();
     for (const r of L.rows || []) {
@@ -2528,9 +2545,9 @@ if (!arg("only", "")) {
   else for (const c of cards) {
     if (!c || !c.name || !c.zone) { newError("tool cards: a card needs a name and a zone"); continue; }
     // (ROUND8.md D84) the step that lights the card: a story step, as a term's is
-    if (c.at != null && !story.filter((s) => !s.optional).some((s) => s.beats.some((_, i) => s.id + "." + i === c.at))) newError(`tool card ${c.name}: "at" must be a story step ("path.5"); "${c.at}" is not one`);
+    if (c.at != null && !story.filter(teaches).some((s) => s.beats.some((_, i) => s.id + "." + i === c.at))) newError(`tool card ${c.name}: "at" must be a story step ("path.5"); "${c.at}" is not one`);
     // (D106) the step whose mistake lights the "Watch for" row: a story step too
-    if (c.watchAt != null && !story.filter((s) => !s.optional).some((s) => s.beats.some((_, i) => s.id + "." + i === c.watchAt))) newError(`tool card ${c.name}: "watchAt" must be a story step ("merge.0"); "${c.watchAt}" is not one`);
+    if (c.watchAt != null && !story.filter(teaches).some((s) => s.beats.some((_, i) => s.id + "." + i === c.watchAt))) newError(`tool card ${c.name}: "watchAt" must be a story step ("merge.0"); "${c.watchAt}" is not one`);
     // (D160) kindLine: what kind of tool it is, one line under its name, as short as a row
     if (c.kindLine !== undefined) {
       if (!isWord(c.kindLine) || c.kindLine.length > 70 || /[.!?]$/.test(c.kindLine)) newError(`tool card ${c.name}: its kindLine is one line, 70 characters or fewer, no full stop`);
@@ -2552,7 +2569,7 @@ if (!arg("only", "")) {
 // the story step that taught it
 if (!arg("only", "")) {
   const list = Deck.training;
-  const stepIds = new Set(story.filter((s) => !s.optional).flatMap((s) => s.beats.map((_, i) => s.id + "." + i)));
+  const stepIds = new Set(story.filter(teaches).flatMap((s) => s.beats.map((_, i) => s.id + "." + i)));
   if (!Array.isArray(list) || list.length < 6) newError(`training: Deck.training must list the real steps of a first feature (at least 6); it lists ${Array.isArray(list) ? list.length : "none"}`);
   else {
     const ids = new Set();
@@ -2601,7 +2618,7 @@ if (!arg("only", "")) {
 if (!arg("only", "")) {
   const P = Deck.practice;
   if (P !== undefined) {
-    const stepList = story.filter((s) => !s.optional).flatMap((s) => s.beats.map((_, i) => s.id + "." + i));
+    const stepList = story.filter(teaches).flatMap((s) => s.beats.map((_, i) => s.id + "." + i));
     const stepIds = new Set(stepList);
     const sentences = (t) => (String(t).replace(/`[^`]*`/g, "x").match(/[.!?](\s|$)/g) || []).length;
     if (!P || typeof P.lead !== "string" || !P.lead.trim() || P.lead.length > 130 || sentences(P.lead) > 2) newError("practice: its lead is one or two sentences, 130 characters or fewer");
@@ -2845,7 +2862,7 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
   };
   for (const st of steps) {
     const where = `${st.scene}.${st.beat}`;
-    if (st.optional) {
+    if (!teaches(st)) {
       if (st.def.taughtLater !== undefined) newError(`${where}: taughtLater is for a main-path step; Go deeper comes after the whole codex`);
       continue;
     }
@@ -2906,12 +2923,14 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
   // first step whose card asks a question with a role, as the page's rolesAt() finds it)
   const rolesAt = (() => {
     const cats = new Set((Deck.roles || []).map((r) => r.cat));
-    const st = steps.find((x) => !x.optional && [].concat(x.def.check || [], x.def.checkHard || []).some((id) => { const c = Deck.checks && Deck.checks.byId && Deck.checks.byId(id); return !!(c && cats.has(c.cat)); }));
+    const st = steps.find((x) => teaches(x) && [].concat(x.def.check || [], x.def.checkHard || []).some((id) => { const c = Deck.checks && Deck.checks.byId && Deck.checks.byId(id); return !!(c && cats.has(c.cat)); }));
     return st ? st.scene + "." + st.beat : null;
   })();
   const PAGES = { "look it up": Deck.lookItUp, "check how your team does it": Deck.teamCheck, "checklist for a change": Deck.checklist, "tool cards": Deck.toolCards, "the safety net": Deck.safetyNet, "how it connects": Deck.repoMap, "what's in each repo": Deck.repoFiles, "how terraform makes a change": Deck.terraformModel, "how spacelift runs your change": Deck.spaceliftRun, "reading a plan's symbols": Deck.planSymbols, "a good change": Deck.goodChange, "where is the problem?": Deck.ladder,
     "the safety net's note": Deck.safetyNetNote && { at: Deck.safetyNetNoteAt, t: Deck.safetyNetNote },
-    "the checklist's last line": Deck.trainingAfter && Deck.checklist && { at: Deck.checklist.at, t: Deck.trainingAfter },
+    "your first real ticket": Deck.firstTicket && { at: "end.0", t: [Deck.firstTicket.title, ...Deck.firstTicket.rows, Deck.firstTicket.note].join(" ") },
+    "the checklist's last line": Deck.checklistAfter && Deck.checklist && { at: Deck.checklist.at, t: Deck.checklistAfter },
+    "training's last line": Deck.trainingAfter && { at: "merge.2", t: Deck.trainingAfter },
     "your roles": Array.isArray(Deck.roles) && { at: rolesAt, lead: Deck.rolesLead, rows: Deck.roles.map((r) => ({ name: r.name, cat: r.cat })) } };
   // (D156) f: a file's name, std: names a line calls standard (a name is not a word to teach)
   const PAGE_NOT = new Set(["at", "id", "test", "link", "layer", "replay", "kind", "key", "to", "icon", "mark", "steps", "zone", "taughtLater", "f", "d", "std", "source", "lines", "find"]); // (D175) a code part: its file, its lines, the piece of them a reading names
@@ -2939,7 +2958,7 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
   const asked = [];
   if (flag("taught") && Deck.checks && Deck.checks.byId)
     for (const st of steps) {
-      if (st.optional) continue;
+      if (!teaches(st)) continue;
       for (const id of [].concat(st.def.check || [], st.def.checkHard || [], st.def.trace || [], st.def.traceHard || [])) {
         const c = Deck.checks.byId(id);
         if (!c) continue;
@@ -2958,8 +2977,9 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
 // (D60) The cap counts the story the viewer must walk; an optional stop (Go deeper) has its own cap of 8.
 if (!arg("only", "")) {
   const count = (list) => list.filter((s) => !isStandIn(s)).reduce((n, s) => n + s.beats.length, 0);
-  const steps = count(story.filter((s) => !s.optional)), extra = count(story.filter((s) => s.optional));
+  const steps = count(story.filter((s) => !s.optional)), extra = count(story.filter((s) => !teaches(s))), next = count(story.filter((s) => s.level === "next"));
   if (steps > 36) warn("other", `the deck has ${steps} story steps; one overview is about 34 and never more than 36 (ROUND8.md D16 and D18)`);
+  if (next > 18) warn("other", `the next level has ${next} steps; at most 18`);
   if (extra > 8) warn("other", `the optional stops have ${extra} steps; at most 8 (ROUND8.md D60)`);
 }
 

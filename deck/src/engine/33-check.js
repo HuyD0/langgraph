@@ -202,6 +202,7 @@
     for (const k of Object.keys(CK.picks)) delete CK.picks[k];
     for (const k of Object.keys(CK.done)) delete CK.done[k];
     for (const k of Object.keys(CK.pos)) delete CK.pos[k];
+    UI.finalAsked = false;
     CK.replayFrom = null;
     CK.offered = null; // (D104) a fresh visit: a card's untouched check is offered again
     CK.miss = null; // (D108) and no first miss, no sheet brought up early, is left from before
@@ -823,7 +824,7 @@
   // button or Next (Training's own block leaves it where it is)
   function focusWayOn(key) {
     if (still() || key.indexOf("train.") === 0) return;
-    const b = document.querySelector("#card:not([hidden]) .cd-btns button.primary") || document.getElementById("b-next");
+    const b = document.querySelector("#card:not([hidden]) :is(.cd-btns button.primary, .cd-title[tabindex])") || document.getElementById("b-next");
     if (b) b.focus({ preventScroll: true });
   }
   function redraw() {
@@ -990,7 +991,7 @@
       save();
       redraw();
       // (D180) from the look-back, the keyboard goes to the chapter's start's Go on (the question it was on is gone)
-      if (look) focusWayOn(keyOf(sc, b));
+      if (look || sc.beats[b].card) focusWayOn(keyOf(sc, b));
       return true;
     }
     const st = sheetStep();
@@ -1103,6 +1104,14 @@
     CK.replayFrom = null;
   };
   // for tools/walk.mjs and the audit: the block on show
+  // Mission complete's celebration has been seen and the last questions asked for. Kept as a mark of its own: some of
+  // those questions were asked elsewhere before, so an answer kept for one says nothing about the celebration
+  const ASKED = "final-asked";
+  UI.finalSeen = () => !!CK.done[ASKED];
+  UI.finalSeenNow = function () {
+    CK.done[ASKED] = true;
+    save();
+  };
   UI.checkState = function () {
     const card = document.querySelector('#card:not([hidden]) .ck:not(.tr-box):not([data-block^="trace:"])'), sh = document.querySelector("#cksheet:not([hidden]) .ck");
     const box = card || sh;
@@ -1135,16 +1144,18 @@
       for (const sc of D.order || []) for (const [b, bt] of (sc.beats || []).entries()) if (Array.isArray(bt.trace)) return sc.id + "." + b;
       return "";
     };
-    const ids = () => {
-      const bt = home();
+    // the ticket card's tasks, or the extra exercise under the Training list (Deck.trainingTrace)
+    const extra = (host) => (D.trainingTrace && host === "train." + D.trainingTrace.id ? D.trainingTrace : null);
+    const ids = (host) => {
+      const T = extra(host), bt = T ? { trace: T.tasks, traceHard: T.tasksHard } : home();
       if (!bt) return [];
       const list = UI.mode && UI.mode() === "hard" && Array.isArray(bt.traceHard) ? bt.traceHard : bt.trace;
       return list.filter((id) => D.checks.byId(id));
     };
-    const tasks = () => ids().filter((id) => D.checks.byId(id).kind);
-    const picks = () => ids().filter((id) => !D.checks.byId(id).kind);
+    const tasks = (host) => ids(host).filter((id) => D.checks.byId(id).kind);
+    const picks = (host) => ids(host).filter((id) => !D.checks.byId(id).kind);
     // the screens: each task, then the where-to-look cases together
-    const screens = () => tasks().concat(picks().length ? ["where"] : []);
+    const screens = (host) => tasks(host).concat(picks(host).length ? ["where"] : []);
     function fresh() {
       // (D130) redo: moved since the last check (its marks stay where nothing moved, and the clue stays)
       return { i: 0, done: "", arr: {}, sort: {}, solved: {}, shown: {}, sel: {}, marks: {}, tries: {}, redo: {} };
@@ -1212,11 +1223,11 @@
       } catch (e) {}
     }
     const whereKey = (host) => "trace:" + host;
-    const whereIds = (host) => picks().map((id) => (kept(host) ? id : "W." + id));
+    const whereIds = (host) => picks(host).map((id) => (kept(host) ? id : "W." + id));
     // where the learner is: the screen kept, never past the last
-    const at = (host) => Math.min(state(host).i, Math.max(0, screens().length - 1));
+    const at = (host) => Math.min(state(host).i, Math.max(0, screens(host).length - 1));
     const finished = (host, id) => !!(state(host).solved[id] || state(host).shown[id]);
-    const allDone = (host) => tasks().every((id) => finished(host, id)) && whereIds(host).every((id) => CK.picks[id] != null);
+    const allDone = (host) => tasks(host).every((id) => finished(host, id)) && whereIds(host).every((id) => CK.picks[id] != null);
     const sayIt = (t) => UI.say && UI.say(t);
     // a drag only where there is a mouse: a finger's touch on a draggable tile can start the browser's
     // own drag, and a tap is all a finger needs
@@ -1266,8 +1277,8 @@
     }
     // (D130) why before how: the first screen says what tracing a change is for, before its ask.
     // (D140) and, plainly, that this warm-up shows which answers are right, as your ticket's stages never do
-    const valueHtml = (k) =>
-      k === 0 ? '<p class="tr-value">When something goes wrong, knowing the stages in order tells you where to look first.</p><p class="tr-marks">Unlike your ticket\'s own stages, this warm-up shows which answers are right.</p>' : "";
+    const valueHtml = (host, k) =>
+      k === 0 ? '<p class="tr-value">When something goes wrong, knowing the stages in order tells you where to look first.</p>' + (extra(host) ? "" : '<p class="tr-marks">Unlike your ticket\'s own stages, this warm-up shows which answers are right.</p>') : "";
     // (D140) the head names the task, never "N OF M": it is your own ticket's opening task, where nothing is counted
     // (D168) a task may name itself and what it orders (T11: "A SETTING'S PATH", a place), so a setting's path never
     // reads as the stages task again
@@ -1299,7 +1310,7 @@
       const check = !done && !pool.length && (!marks || st.redo[c.id]) ? '<p class="ck-go"><button type="button" class="ck-next" data-tr="check">Check my order</button></p>' : "";
       return (
         headHtml(host, c) +
-        valueHtml(k) +
+        valueHtml(host, k) +
         '<p class="ck-lead">' + richQ(c.lead) + "</p>" +
         '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
         (done ? "" : '<p class="tr-how">Tap a ' + item(c) + ' to add it to your order. To swap two, tap one, then the other; tap one twice to take it out.</p>') +
@@ -1323,7 +1334,7 @@
       const check = !done && on.length && (!marks || st.redo[c.id]) ? '<p class="ck-go"><button type="button" class="ck-next" data-tr="check">Check my picks</button></p>' : "";
       return (
         headHtml(host, c) +
-        valueHtml(k) +
+        valueHtml(host, k) +
         '<p class="ck-lead">' + richQ(c.lead) + "</p>" +
         '<p class="ck-q" tabindex="-1">' + richQ(c.q) + "</p>" +
         feedback(host, c, k === n - 1) +
@@ -1334,7 +1345,7 @@
     // count: not begun, not finished, skipped, or done (and Do it again)
     const begunAt = (host) => {
       const st = state(host);
-      return tasks().some((id) => finished(host, id) || (st.arr[id] || []).length || (st.sort[id] || []).length) || whereIds(host).some((id) => CK.picks[id] != null);
+      return tasks(host).some((id) => finished(host, id) || (st.arr[id] || []).length || (st.sort[id] || []).length) || whereIds(host).some((id) => CK.picks[id] != null);
     };
     // (D141) Practice's words for it: "none" (not begun, or skipped with nothing done), "part" or "done"
     // (D142) a new try with no move made yet is still done
@@ -1348,29 +1359,29 @@
       // as a warm-up: it shows which answers are right (its first screen says so), the ticket's stages never do
       // (D142) the words, then the way in on a row of its own, a 44px quiet button (as Keep practising's rows
       // are): a "·" joined them, and on a phone it ended one line with the button alone on the next
-      const [words, btn] = phase(host) === "done" ? ["✓ Trace the change · done", "Do it again"] : st.done === "skipped" ? ["Trace the change · skipped", "Take it"] : begun ? ["Trace the change · not finished", "Go on with it"] : ["Before you start, a warm-up: the stages in order, and a setting's path.", "Trace the change"];
+      const [words, btn] = phase(host) === "done" ? ["✓ Trace the change · done", "Do it again"] : st.done === "skipped" ? ["Trace the change · skipped", "Take it"] : begun ? ["Trace the change · not finished", "Go on with it"] : ["Before you start, a warm-up: a change's stages, in order.", "Trace the change"];
       return '<p class="ck-doneline has-take tr-line"><span>' + words + '</span><button type="button" data-tr="open">' + btn + "</button></p>";
     }
     // the panel's last view: done, and the way back to the card
     // (D141) its way back says where it goes: Practice, Mission complete or your ticket's card
     const endHtml = () =>
-      '<div class="tr-box ck tr-end"><p class="ck-why pass"><b>Done.</b> You put a change\'s stages in order, found the one that changes the real warehouse, traced a setting\'s path, and chose where to look first.</p>' +
+      '<div class="tr-box ck tr-end"><p class="ck-why pass"><b>Done.</b> You put a change\'s stages in order, found the one that changes the real warehouse, and chose where to look first.</p>' +
       '<p class="ck-go"><button type="button" class="ck-next" data-tr="close">' + esc((UI.traceBackSay && UI.traceBackSay()) || "Back to your ticket") + "</button></p></div>";
     // html(host, where): where "card", the final card's line; "gate", the same line over the final
     // check's first question, while the exercise is neither skipped nor done (D130); "panel", the
     // exercise in the Training panel (then its last view); anything else, Training's line: the
     // exercise, or "" once closed
     function html(host, where) {
-      const list = screens();
+      const list = screens(host);
       if (!list.length) return "";
       if (where === "card") return cardLine(host);
       const st = state(host);
       if (where === "gate") return st.done ? "" : cardLine(host).replace('class="', 'class="tr-gate ');
-      if (st.done) return where === "panel" ? endHtml() : "";
+      if (st.done) return where === "panel" ? endHtml() : extra(host) ? '<p class="ck-doneline">✓ Done. You put a setting\'s path in order.</p>' : "";
       const k = at(host), scr = list[k];
       if (scr === "where") {
         const ids = whereIds(host), key = whereKey(host);
-        if (!ids.length || CK.done[key]) return where === "panel" ? endHtml() : "";
+        if (!ids.length || CK.done[key]) return where === "panel" ? endHtml() : extra(host) ? '<p class="ck-doneline">✓ Done. You put a setting\'s path in order.</p>' : "";
         return '<div class="tr-wrap" data-tr-host="' + esc(host) + '">' + blockHtml(key, ids, false) + "</div>";
       }
       const c = D.checks.byId(scr);
@@ -1407,7 +1418,7 @@
     // its way in, from the ticket card's line or (D141) from Practice: done, Do it again starts it afresh;
     // skipped or not finished, on from the first task left. `from`: the control that opened it
     function go(host, from) {
-      const st = state(host), list = screens();
+      const st = state(host), list = screens(host);
       const open = () => UI.openTrace && UI.openTrace(from && from.closest && from.closest("#card .tr-line") ? null : from);
       // (D142) a new try with no move made yet, opened again: as it is
       if (again[host]) return void open();
@@ -1429,7 +1440,7 @@
       open();
     }
     function act(host, t, e) {
-      const st = state(host), list = screens(), k = at(host), c = D.checks.byId(list[k]);
+      const st = state(host), list = screens(host), k = at(host), c = D.checks.byId(list[k]);
       const a = t.dataset.tr;
       const panel = !!t.closest(".train-trace");
       // (D142) Skip on a new try with no move made: it is done as it was
@@ -1649,7 +1660,7 @@
       // (D112) a double tap never takes back what the first tap did. (D130) Except the one the screen
       // asks for: "tap one twice to take it out", the second tap on the stage the first picked up
       const on = "tr:" + host + ":" + at(host) + ":" + (t.dataset.k || t.dataset.j || t.dataset.tr);
-      const cur = D.checks.byId(screens()[at(host)] || ""), meant = !!cur && t.dataset.tr === "slot" && state(host).sel[cur.id] === parseInt(t.dataset.k, 10);
+      const cur = D.checks.byId(screens(host)[at(host)] || ""), meant = !!cur && t.dataset.tr === "slot" && state(host).sel[cur.id] === parseInt(t.dataset.k, 10);
       if (!meant && UI.tapTwice(e, on)) return;
       UI.tapNote(e, on);
       act(host, t, e);
@@ -1661,7 +1672,7 @@
       phase: () => (homeKey() && screens().length ? phase(homeKey()) : "none"),
       go: (from) => {
         const host = homeKey();
-        if (host && screens().length) go(host, from);
+        if (host && screens(host).length) go(host, from);
         return !!host;
       },
       where: (host) => whereIds(host),
@@ -1709,7 +1720,7 @@
       },
       load,
       state: (host) => {
-        const list = screens(), st = state(host), k = at(host), id = list[k], c = id && id !== "where" ? D.checks.byId(id) : null;
+        const list = screens(host), st = state(host), k = at(host), id = list[k], c = id && id !== "where" ? D.checks.byId(id) : null;
         return { host, screens: list, at: k, task: id || "", kind: c ? c.kind : id === "where" ? "where" : "", arr: c ? (st.arr[c.id] || []).slice() : [], sort: c ? (st.sort[c.id] || []).slice() : [], sel: c ? st.sel[c.id] : null, marks: c ? st.marks[c.id] : null, solved: c ? finished(host, c.id) : false, done: st.done, tries: c ? st.tries[c.id] || 0 : 0 };
       },
     };

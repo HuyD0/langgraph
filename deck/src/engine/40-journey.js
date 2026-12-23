@@ -12,7 +12,7 @@ const sets={
   path:[2,0,4,2,2,2,2,2,2,2,2,4,4,4,1,2],
   job:[1,2,2,4,1,2,2,2,2,2,0,4,4,2,1],
   ticket:[0,2,2,2,4,4,4,1,5],
-  merge:[0,4,3,3,2],manual:[1,3],rename:[0,3,2,5],deep:[4,4,1,4,1,2,2,4]
+  merge:[0,4,3],failed:[3,2],manual:[1,3],undo:[1,2,4],rename:[0,3,2,5],deep:[4,4,1,4,1,2,2,4]
 };
 const hints={
   "path.11":["Admin stack","admin"],

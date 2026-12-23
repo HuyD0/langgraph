@@ -210,3 +210,67 @@ def test_your_own_ticket_knows_every_line_it_answers():
         named.update(re.findall(r'"(plan-[a-z]+)":', hints))
     assert {"plan-made", "plan-changed", "plan-sum", "plan-mine"} <= named
     assert named == on_screen
+
+
+ORDER = ["mission", "path", "trouble", "failed", "manual", "undo", "rename", "ticket", "end", "job", "merge", "deep"]
+
+
+def _stops():
+    """Every stop in the order the page plays them: the scene files by name, then the stops in each."""
+    text = "\n".join(f.read_text(encoding="utf-8") for f in sorted((DECK / "src/scenes").glob("*.js")))
+    return re.findall(r"Deck\.place\.stop\(\{\s*id: \"([a-z]+)\"", text), text
+
+
+def test_the_story_keeps_its_order_and_ends_before_the_next_level():
+    """A file renamed in deck/src/scenes changes the story's order, so the order is pinned here."""
+    stops, text = _stops()
+    assert stops == ORDER
+    assert re.findall(r'level: "(\w+)"', text) == ["next", "next"], "job and merge are the next level"
+
+
+def test_saved_places_follow_the_steps_that_moved():
+    """merge.3 and merge.4 became failed.0 and failed.1; a place kept under an old name still opens its step."""
+    _, text = _stops()
+    assert '{ v: 6, was: { merge: 5 }, map: { "merge.3": "failed.0", "merge.4": "failed.1" } }' in text
+    boot = (DECK / "src/engine/90-boot.js").read_text(encoding="utf-8")
+    assert '{ "job.0": "trouble.0", "job.14": "job.12" }' in boot
+
+
+def test_the_undo_plan_is_its_capture_with_one_value_changed():
+    """The one sample output written by hand differs from the captured plan in its title line and one number."""
+    folder = DECK / "content/captured-r8"
+    sample = (folder / "sample-plan-undo.txt").read_text(encoding="utf-8").splitlines()
+    capture = (folder / "plan-hand-change-analytics.txt").read_text(encoding="utf-8").splitlines()
+    assert len(sample) == len(capture) and sample[0].startswith("SAMPLE OUTPUT: written by hand")
+    changed = [(a, b) for a, b in zip(capture[1:], sample[1:], strict=True) if a != b]
+    assert len(changed) == 1 and changed[0][1] == changed[0][0].replace("0 -> 10", "5 -> 10")
+
+
+def test_the_celebration_is_remembered_by_its_own_mark():
+    """Its last questions were asked elsewhere before, so a kept answer must never hide Mission complete,
+    and an old link into the next level must not use it up for someone who has not finished."""
+    ui = (DECK / "src/engine/30-ui.js").read_text(encoding="utf-8")
+    at_start = ui.split("UI.finalAtStart = function", 1)[1].split("\n};", 1)[0]
+    assert "UI.finalSeen()" in at_start and "picks" not in at_start
+    back = ui.split("UI.backToFinal = function", 1)[1].split("\n};", 1)[0]
+    assert back.index("UI.finalReached()") < back.index("UI.checkSkip")
+
+
+def test_the_finish_keeps_the_keyboard_and_the_screen_reader():
+    """Space on the folded list opened the next level; skipping the questions said "Chapter undefined starts" and
+    dropped the keyboard; starting again never showed the celebration a second time."""
+    ui = (DECK / "src/engine/30-ui.js").read_text(encoding="utf-8")
+    check = (DECK / "src/engine/33-check.js").read_text(encoding="utf-8")
+    assert 'tag === "SUMMARY"' in ui
+    assert 'if (was && moved && beat.card.kind === "final") UI.say("Mission complete. What to do next.")' in ui
+    assert '<h2 class="cd-title" tabindex="-1">' in ui and ".cd-title[tabindex]" in check
+    forget = check.split("UI.checksForget = function", 1)[1].split("\n  };", 1)[0]
+    assert "UI.finalAsked = false" in forget
+
+
+def test_an_optional_practice_item_opens_only_from_its_own_part():
+    """Go deeper comes after the next level in the order, so its steps opened the next level's checklist."""
+    ui = (DECK / "src/engine/30-ui.js").read_text(encoding="utf-8")
+    reached = ui.split("function homeReached(it)", 1)[1].split("\n}", 1)[0]
+    assert "now.level === sc.level" in reached
+    assert ui.count("homeReached(it)") == 3, "both places that open an item ask the same question"

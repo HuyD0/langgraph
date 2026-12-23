@@ -41,8 +41,8 @@ def test_offline_course_bundles_the_public_page_and_its_dependencies(tmp_path):
     deck = (out / "deck.html").read_text(encoding="utf-8")
     assert 'id="stage"' in deck and 'window.__DECK_SOURCES=' in deck
     assert "basics=map" in home and "basics=tour" in home
-    assert "Meet Azure Databricks" in deck and "Has the live timer changed yet?" in deck
-    assert "Try the practice ticket" in deck and "deck.platformBasics.v1" in deck
+    assert "Start your first shift" in deck and "Has the live timer changed yet?" in deck
+    assert "deck.shift.v1" in deck and "deck.platformBasics.v1" not in deck and "deck.firstTicket.v1" not in deck
     assert "Back to Daily Drill" in deck and '"index.html#track-platform"' in deck
     assert "PLATFORM_ART" not in deck and "EMBLEMS_ART" not in deck and "/*COURSE_TOKENS*/" not in deck
     for sheet in ("emblems", "platform"):

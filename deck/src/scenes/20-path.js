@@ -118,7 +118,7 @@
           // them (STORY.md rule 7): "entry" was never said plainly in sight. (D182) "a few lines in a file that ask for it,
           // called an entry" left it open whether the file or the lines are the entry: the lines are named where they end
           // their clause, and the watching is a sentence of its own (176 characters, of 200)
-          quest: true,
+          quest: "Your first ticket.",
           // (D184) she writes the lines; the data scientist did the asking ("ask for it in a file": ask whom?). The lines get
           // their name in a sentence of their own, and "each step" (the deck's, or the change's?) is the entry, followed
           youll: "A data scientist asked for a SQL warehouse. You'll write a few lines in a file to ask for it. Those lines are called an entry. Then you'll follow your entry until the warehouse exists in Databricks.",

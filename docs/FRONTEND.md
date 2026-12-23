@@ -540,7 +540,7 @@ prepared answers in `page/ask.js` independent of the native coach.
 which is committed. `deck/` is a copy of a deck authored elsewhere, so change it there and copy it
 again ([deck/README.md](../deck/README.md)). Check the exporter's dry run
 against the current copy before replacing it. If an older checkout would remove
-the practice ticket or revert the reviewed questions, bring those sources into the
+the first shift or revert the reviewed questions, bring those sources into the
 authoring checkout first. The guide uses the sections between `// BEGIN deck drawing`
 and `// END deck drawing` in `page/horizon.js` and the shared `page/horizon.css`.
 Keep all drawing dependencies inside those sections. Rebuild after changes.
@@ -551,13 +551,11 @@ shows the new deck by itself, after its next sleep.
 
 The wrapper in `server/wrapper.py` adds `server/deck-shell.html` to the exported 3D deck.
 It reads the shared tokens and embeds the server room painting, emblem sheet and
-the WebP art from `server/scenes/`. The story and practice share six of these
-paintings. Five also map station names to a texture using `data-stations`. The shell also supplies the horizontal focal point
+the WebP art from `server/scenes/`. Five of these paintings map station names to a texture using `data-stations`. The shell also supplies the horizontal focal point
 for a phone and the rain intensity for outdoor shots. The 3D engine in
 `deck/src/engine/20-world.js` samples the same image in the sky and floor shaders.
 The camera moves the horizon slightly and the previous view fades out over 1.2 seconds.
 A plain export or a missing texture keeps the original procedural sky and grid.
-The short story uses CSS to show the same images, including without WebGL.
 
 The opening pairs `handoff.webp` with `handoff.bin`. The latter is a 129 × 129
 grid of unsigned depth samples, row-major from the top left, near = 255. A local
@@ -567,9 +565,10 @@ camera and lights the eye and ticket. This angle is deliberately narrow. If
 replacing the portrait, regenerate the grid and check the eye and hit coordinates
 against the new art. Keep markers and keyboard actions in the document.
 
-The default walkthrough uses `deck/src/engine/39-shift.js` for six simulated stops.
-The unscored choices live in `deck.shift.v1` in session storage, separate from practice
-and chapter progress. The deck pauses its regular animation loop while the dialog is
+The first shift, `deck/src/engine/39-shift.js`, is the deck's one opening: six simulated
+stops, about four minutes. Each decision is one plain question, with a clue before the
+answer. The unscored choices live in `deck.shift.v1` in session storage, separate from
+chapter progress. The deck pauses its regular animation loop while the dialog is
 open. `37-set.js` uses the same renderer and releases each set of buffers on exit.
 The same locations continue through the chapter introductions, working steps,
 optional chapter and final review. In the Daily Drill shell, `40-journey.js` selects
@@ -607,14 +606,22 @@ Keep the images out of the main course page. Add a new image to the wrapper, she
 Dockerfile and Dockerfile.dockerignore together. Only a visit with
 `?from=drill` gets the return link. Keep the same inputs in the standalone container and in
 the offline bundle. On phones the opening card folds its tasks and goals behind one
-button so the mentor and ticket remain visible above it. Desktop shows all three goals. `deck/src/engine/36-basics.js` introduces the platform through a rail report.
-It shares the dialog with `deck/src/engine/35-ticket.js` but keeps its own position.
-The map and tour use `?from=drill&basics=map` or `?from=drill&basics=tour`.
-The first-ticket interaction remains available from the opening card or the story.
-Its four simulated decisions use their own session storage key. Direct links use
-`?from=drill&ticket=map` or `?from=drill&ticket=tour` and return to that stop.
+button so the mentor and ticket remain visible above it. Desktop shows both goals.
+The map and tour use `?from=drill&basics=map` or `?from=drill&basics=tour`. Both open the
+first shift, and **Back to map** returns to that stop. The older `ticket=map` and
+`ticket=tour` links do the same.
+
+The order of the story is the order of the files in `deck/src/scenes/`, then of the stops in
+each file: the mission, from a file to a warehouse, your week on call, your own ticket and
+Mission complete. After it come two optional parts. The next level (`level: "next"`, the stops
+`job` and `merge`) follows the story's own rules for questions and moves. Go deeper (`deep`)
+does not. `tests/test_deck.py` pins the order. Step names such as `failed.0` are saved in
+learners' browsers, so a step that moves needs an entry in `Deck.stepMoves` (`05-place.js`).
+Mission complete is one step with three moments: the celebration, five questions, then what to
+do next (two optional ways on, and a folded list for a first real ticket). `UI.finalSeen()`
+remembers the celebration with its own mark, never by looking at kept answers.
 The regular link opens the mission or resume card. Keep the resume and chapter
-cards independent. The first chapter review shares a story step with the next
+cards independent. The first chapter review (`trouble.0`) shares a story step with the next
 chapter. While the check is open, `33-check.js` tells `30-ui.js` to show only the
 review. Finishing or skipping reveals the new request. Plan lines wrap inside
 numbered buttons. The course link stays above the scroll area on phones. It

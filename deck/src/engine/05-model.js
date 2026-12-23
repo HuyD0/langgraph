@@ -292,7 +292,7 @@ Deck.stepList = function (story) {
   const out = [];
   for (const sc of story || []) {
     if (!sc || sc.act === "detail") continue;
-    (sc.beats || []).forEach((b, i) => out.push({ scene: sc.id, beat: i, index: out.length, def: b || {}, optional: !!sc.optional }));
+    (sc.beats || []).forEach((b, i) => out.push({ scene: sc.id, beat: i, index: out.length, def: b || {}, optional: !!sc.optional, level: sc.level }));
   }
   return out;
 };

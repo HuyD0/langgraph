@@ -224,7 +224,7 @@ function prepare() {
       }
       // loud: a plan on this step is what shows its mistake (the ping's rings); otherwise it lands quietly
       const loud = beats.some((x) => x.verb === "plan" && x.place !== "none");
-      const row = { before: cur, beats, kind, loud, final: !!(b.card && b.card.kind === "final"), optional: !!sc.optional, key: sc.id + "." + i, litBefore, litAfter: lit };
+      const row = { before: cur, beats, kind, loud, final: !!(b.card && b.card.kind === "final"), optional: !!sc.optional && sc.level !== "next", key: sc.id + "." + i, litBefore, litAfter: lit };
       for (const bt of beats) cur = fold(cur, bt);
       row.after = cur;
       rows.push(row);
@@ -688,8 +688,8 @@ function fillBig() {
   const gl = D.goalList ? D.goalList(story) : null;
   const steps = D.stepList ? D.stepList(story) : [];
   const rows = [];
-  const mistakes = spots.filter((s) => !s.optional);
-  const WHY = { runbook: "unrun merge", analytics: "drift", config: "the rename" };
+  const WHY = { failed: "a failed run", manual: "drift", undo: "an undo", rename: "the rename" };
+  const mistakes = Object.keys(WHY).map((id) => steps.find((s) => s.scene === id)).filter(Boolean);
   if (gl)
     for (const ch of gl.chapters) {
       const first = steps[ch.from];
@@ -698,7 +698,7 @@ function fillBig() {
         if (!(D.ui && D.ui.isReached && D.stations[D.byId[first.scene].station] && D.ui.isReached(D.stations[D.byId[first.scene].station]))) continue;
         rows.push('<li><button type="button" data-go="' + first.scene + "." + first.beat + '"><b>+</b><span>' + esc(ch.title || "Go deeper") + "</span></button></li>");
       } else if (ch.n >= 1 && ch.n <= gl.goals.length) {
-        const sub = ch.n === gl.goals.length && mistakes.length ? '<span class="mb-sub">' + mistakes.map((m) => '<button type="button" data-go="' + m.scene + "." + m.beat + '"><i class="pm" aria-hidden="true"></i>' + esc(WHY[m.place] || m.place) + "</button>").join("") + "</span>" : "";
+        const sub = ch.n === gl.goals.length && mistakes.length ? '<span class="mb-sub">' + mistakes.map((m) => '<button type="button" data-go="' + m.scene + "." + m.beat + '"><i class="pm" aria-hidden="true"></i>' + esc(WHY[m.scene]) + "</button>").join("") + "</span>" : "";
         rows.push('<li><button type="button" data-go="' + first.scene + "." + first.beat + '"><b>' + ch.n + "</b><span>" + esc(ch.title || gl.goals[ch.n - 1].short) + "</span></button>" + sub + "</li>");
       }
     }

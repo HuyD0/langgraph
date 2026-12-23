@@ -85,7 +85,7 @@
         // (D155) as far as it is true: a create sends its POST, then reads the warehouse until it is `RUNNING`
         // (deep.2), so "takes one API call" and "sends one web request" said more than happens
         caption: "Each create, read, edit or delete starts with one API request.",
-        note: "Each time Terraform makes, reads, edits or deletes a warehouse, the provider sends web requests. They go to Databricks' API, the web addresses a program calls; its style is REST, with one address for each kind of thing.",
+        note: "The provider is Terraform's plugin for Databricks. To make, read, edit or delete a warehouse, it sends web requests to Databricks' API, the web addresses a program calls. Its style is REST: one address for each kind of thing.",
         mood: "hood",
         cam: "apiGate",
         zone: false,
@@ -123,8 +123,8 @@
       {
         words: "The apply's edit request carries every setting.",
         objective: "Watch: the edit request for more clusters",
-        caption: "Chapter 2's `~ max_num_clusters = 1 -> 3` went as one edit request.",
-        note: "For the entry's `max_clusters: 3`, the apply sent one edit request with every value your code sets, not only the new `max_num_clusters` 3. Databricks answered with an empty `{}`. An edit changes the same warehouse in place.",
+        caption: "A change in place, such as `1 -> 3`, goes as one edit request.",
+        note: "In the next level, a team asks for up to 3 clusters, the groups of machines a warehouse runs on. The apply sends every value your code sets, not only the new one. Databricks answers with an empty `{}`.",
         mood: "hood",
         cam: "apiGateEdit",
         zone: false,
@@ -134,7 +134,7 @@
       {
         words: "When the provider lacks a resource, try these in order.",
         objective: "Watch: what to try when a resource is missing",
-        caption: "Look inside the Databricks provider before using other tools.",
+        caption: "A resource is one kind of thing the provider can make. Look inside the Databricks provider before using other tools.",
         note: "First, search a newer provider version's changelog for the setting. Then look for another resource that covers it, or a data source if you only read it. If none fits, ask in a feature request on the provider's project.",
         mood: "hood",
         cam: "lacks",
@@ -179,16 +179,16 @@
         words: "A run's status says what it is waiting for.",
         objective: "Read what a run is waiting for",
         caption: "Queued, Unconfirmed, Failed: what each means, and what to do.",
-        note: "A run is Queued behind another run, on its stack or the foundation stack, often left Unconfirmed. Unconfirmed waits for a teammate's Confirm. Failed: its log names the step, and the error or the policy that stopped it.",
+        note: "A run is Queued behind another run on its stack, or on the foundation stack, which makes the workspace first. Unconfirmed waits for a teammate. Failed: its log names the step, and the error or the policy that stopped it.",
         mood: "spacelift",
         cam: "readRun",
         zone: "spacelift",
         dur: 12,
-        check: ["C3.2", "F6", "D1", "D2", "D3", "D4", "D5"], // (D125) C3.2 and F6 from chapter 3's sheet (it keeps six)
-        checkHard: ["H19", "H15", "H11", "H36"], // (D125) from chapter 3's Hard sheet. (D162) H20 retired; H36 in H34's place
+        check: ["D1", "D2", "D3", "D4", "T10"],
+        checkHard: ["H11", "H36", "H37"],
         // (D171) the sheet's line over its first question, as every other sheet has: its questions look back on Go
         // deeper, the week on call (D1's Tuesday) and your own ticket (H19), which the step's headline does not say
-        ticket: "questions on Go deeper, your week on call and your ticket.",
+        ticket: "questions on Go deeper and on runs that wait.",
         recap: "The provider turns each resource into API calls. A plan reads every resource first, so it finds drift. A run's status says what it waits for.",
       },
     ],
@@ -200,7 +200,6 @@
       // the world as Mission complete left it: both warehouses running, tagged, on record
       o.units.analytics.set(MADE);
       o.units.shared.set({ state: "running" });
-      o.tags(1, 0, false);
       o.focus({ spacelift: 1, databricks: 1, azure: 0.45, github: 0.2 });
       o.change.record({ shared: 1, analytics: 1 });
 

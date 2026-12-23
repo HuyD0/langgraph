@@ -258,28 +258,13 @@ const SHOTS = [
   // Sample the same instant of the opening animation, then test the live controls.
   ["deck-desktop-dusk", DESKTOP, "dusk", 'await Deck.test.still("mission", 0);', "deck.html?from=drill"],
   ["deck-phone-dusk", PHONE, "dusk", 'await Deck.test.still("mission", 0);', "deck.html?from=drill"],
-  ...[["desktop", DESKTOP], ["phone", PHONE]].flatMap(([device, size]) => ["idle","plan"].map(stage => [
-    "basics-" + stage + "-" + device + "-dusk", size, "dusk", `
-      const box = document.querySelector("#first-ticket");
-      const pick = act => box.querySelector('[data-ticket="' + act + '"]').click();
-      const has = words => { if (!box.innerText.includes(words)) throw Error("Expected " + words); };
-      has("How many trains ran late?");
-      pick("forward"); has("Still running"); has("15 minutes of idle time");
-      pick("10"); has("Stopped"); has("You saved 5");
-      pick("20"); has("Still running"); pick("10");
-      if ("${stage}" === "plan") {
-        pick("forward"); has("infrastructure as code");
-        pick("forward"); has("Has the live timer changed yet?");
-      }
-      sessionStorage.removeItem("deck.platformBasics.v1");`, "deck.html?from=drill&basics=map"
-  ])),
   ...["guide","hall","file","signal","verify","dawn"].flatMap((stop,n) => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
     "night-" + stop + "-" + device + "-dusk", size, "dusk", `
       sessionStorage.removeItem("deck.shift.v1");
       document.querySelector('#card [data-act="start"]').click();
       const shift = document.querySelector("#night[open]");
       const pick = act => shift.querySelector('[data-shift="' + act + '"]').click();
-      const path = [["next"],["short","next"],["propose","next"],["pause","merge","apply","verify"],["next"]];
+      const path = [["next"],["short","next"],["propose","fix","next"],["pause","merge","notyet","apply","verify"],["next"]];
       for (const action of path.slice(0,${n}).flat()) pick(action);
       if (shift.dataset.stop !== "${n}") throw Error("Shift stopped at " + shift.dataset.stop);
       sessionStorage.removeItem("deck.shift.v1");`, "deck.html?from=drill"
@@ -294,21 +279,12 @@ const SHOTS = [
   ["walk-junction-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=trouble.0"],
   ["walk-sunrise-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=end.0"],
   ["walk-sunrise-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=end.0"],
-  ["review-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=job.0&check=open"],
-  ["review-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=job.0&check=open"],
-  ["review-plan-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&mode=hard&still=job.0&check=open"],
-  ["review-plan-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&mode=hard&still=job.0&check=open"],
-  ...[["desktop", DESKTOP], ["phone", PHONE]].map(([device, size]) => [
-    "ticket-" + device + "-dusk", size, "dusk", `
-      sessionStorage.removeItem("deck.firstTicket.v1");
-      document.querySelector('[data-act="ticket"]').click();
-      const ticket = document.querySelector("#first-ticket");
-      const pick = action => ticket.querySelector('[data-ticket="' + action + '"]').click();
-      pick("1"); pick("next"); pick("0"); pick("next");
-      if (!ticket.open || !ticket.innerText.includes("Read the whole plan")) throw Error("First ticket did not reach plan review");
-      if (ticket.scrollWidth > ticket.clientWidth) throw Error("Ticket is too wide");
-      sessionStorage.removeItem("deck.firstTicket.v1");`, "deck.html?from=drill"
-  ]),
+  ["final-check-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=end.0&check=open"],
+  ["final-check-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=end.0&check=open"],
+  ["review-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=trouble.0&check=open"],
+  ["review-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=trouble.0&check=open"],
+  ["review-plan-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&mode=hard&still=trouble.0&check=open"],
+  ["review-plan-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&mode=hard&still=trouble.0&check=open"],
   ["tour-desktop-dusk", DESKTOP, "dusk", `goHome(); document.querySelector("[data-tour]").click();`],
   ["tour-phone-dusk", PHONE, "dusk", `goHome(); openCityTour(2);`],
   ["tour-desktop-light", DESKTOP, "light", `goHome(); openCityTour(5);`],
@@ -486,8 +462,8 @@ async function main() {
         } else if (name.startsWith("walk-")) {
           const scene = new URL(path, BASE).searchParams.get("still").split(".")[0];
           ready = 'window.Deck?.test.state().webgl && Deck.current().id === ' + JSON.stringify(scene);
-        } else if (name.startsWith("basics-")) {
-          ready = '!!document.querySelector("#first-ticket.basics[open]")';
+        } else if (name.startsWith("final-check-")) {
+          ready = '!!document.querySelector("#card.k-final .cd-review .ck-q")';
         } else if (name.startsWith("review-")) {
           ready = '!!document.querySelector("#card.k-chapter .cd-review .ck-q") && !document.querySelector("#card .cd-youll, #card .cd-done")';
         }
@@ -528,7 +504,7 @@ async function main() {
       for (const size of [DESKTOP, PHONE]) for (const mode of ["normal", "hard"]) {
         const label = "Chapter review · " + size.width + "px · " + mode;
         await send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 2 });
-        const url = new URL("deck.html?from=drill&mode=" + mode + "#job", BASE);
+        const url = new URL("deck.html?from=drill&mode=" + mode + "#trouble", BASE);
         await send("Page.navigate", { url: url.href });
         const ready = 'location.href === ' + JSON.stringify(url.href) + ' && !!document.querySelector(".cd-review .ck-q")';
         for (let i = 0; i < 150; i++) {
