@@ -26,8 +26,7 @@ const primary=(act,title)=>button(act,title,"primary");
 const term=key=>`<code>${key}</code>`;
 const shared=term("__DECK_ENV_DEV__-shared"), finance=term("__DECK_ENV_DEV__-finance");
 // From Daily Drill's map or its tour, the way out is back there
-const params=new URLSearchParams(location.search);
-const origin=params.get("from")==="drill"?params.get("basics")||params.get("ticket"):null;
+const origin=Deck.entry.from==="drill"?Deck.entry.basics||Deck.entry.ticket:null;
 const fromMap=origin==="map"||origin==="tour";
 function returnToMap() {
   location.href=(location.protocol==="file:"?"index.html":"./")+(origin==="tour"?"#tour-platform":"#track-platform");

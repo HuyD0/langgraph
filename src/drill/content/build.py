@@ -25,6 +25,7 @@ import hashlib
 import json
 import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -86,6 +87,26 @@ def standalone(page: str) -> str:
         line, _, rest = rest.partition("\n")
         head.append(line)
     return _STANDALONE_HEAD + "".join(head) + "</head><body>" + rest + "</body></html>"
+
+
+def deck_page(packs: Iterable[Path] = ()) -> str | None:
+    """The platform deck as a whole document, the page drill-server sends at ``/deck.html``; ``None``
+    when there is no usable deck.
+
+    ``packs`` are the content pack folders this build was given (``--pack``). With none, the deck is
+    the committed ``deck.html`` and nothing else: like :func:`build_data`, nothing here reads the
+    environment, so ``DRILL_CONTENT_PACKS`` can't put a pack's own deck into the public output. With
+    some, a pack's ``deck/deck.html`` wins, as it does on the server.
+
+    Both halves are the server's own: which file wins is :func:`drill.content.deck_file.read_deck`, and the
+    wrapper (doctype, viewport, the course's styles, art and return link) is
+    :func:`drill.server.wrapper.whole_page`. So the file to publish can't drift from the served one.
+    """
+    from drill.content import deck_file
+    from drill.server.wrapper import whole_page  # imports nothing of ours, so no import loop
+
+    deck = deck_file.read_deck(list(packs))
+    return None if deck is None else whole_page(deck)
 
 
 def film_key(phase_name: str) -> str:
@@ -421,8 +442,10 @@ def check_exercises(loaded: list[Module] | None = None) -> int:
 
 # -- writing the files ----------------------------------------------------------
 
-def write(out_dir: Path, data: dict | None = None) -> tuple[Path, Path]:
-    """Write ``daily-drill.html`` (to publish) and ``data.json`` (the same content as data)."""
+def write(out_dir: Path, data: dict | None = None, packs: Iterable[Path] = ()) -> tuple[Path, Path]:
+    """Write ``daily-drill.html`` (to publish) and ``data.json`` (the same content as data).
+
+    ``packs`` are the ``--pack`` folders, so a pack build writes that pack's own deck (:func:`deck_page`)."""
     data = data or build_data()
     out_dir.mkdir(parents=True, exist_ok=True)
     page, as_json = out_dir / "daily-drill.html", out_dir / "data.json"
@@ -433,6 +456,14 @@ def write(out_dir: Path, data: dict | None = None) -> tuple[Path, Path]:
     (out_dir / "blueprint.html").write_text(standalone(blueprint_source()), encoding="utf-8")
     for name, text in story_sources().items():
         (out_dir / name).write_text(standalone(text), encoding="utf-8")
+    # The platform deck too, when there is one: published beside the page as deck.html, the page finds
+    # it there and offers it (fileBeside in page/backends.js). With no deck, one left by an earlier
+    # build is taken away, so it can't be published by mistake.
+    deck = deck_page(packs)
+    if deck is not None:
+        (out_dir / "deck.html").write_text(deck, encoding="utf-8")
+    else:
+        (out_dir / "deck.html").unlink(missing_ok=True)
     return page, as_json
 
 
@@ -464,7 +495,7 @@ def main(argv: list[str] | None = None) -> int:
     leftovers = big_o_leftovers(data)
     for path, text in leftovers:
         print("BIG-O:", path, text, file=sys.stderr)
-    page, _ = write(out, data)
+    page, _ = write(out, data, args.pack)
     print(f"checked {checked} exercises; {len(data['lessons'])} lessons, {len(data['bank'])} problems -> {page}")
     if packs:
         print(f"Includes {', '.join(p.id for p in packs)}: this page holds private content. Don't publish it to a public place.")

@@ -13,6 +13,50 @@ D.SPACING = 30; // world units between two stations on the path
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 D.esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ESC[c]);
 
+// How this visit arrived from Daily Drill, read once. Its server opens the deck with a query
+// (?from=drill, with &basics=map, &basics=tour or &ticket=...). A host that passes a file only its
+// name and a plain #name says the same in the hash: #drill, #drill-basics-map, #drill-basics-tour,
+// #drill-ticket-map, #drill-ticket-tour. The query wins; the hash is read only without ?from=drill.
+// A hash read this way is taken off the address at once (it names no step of the deck), and
+// D.entry.hash stays true so a host that refuses that change still counts as an address with no link.
+// The server's query stays in the address, so a reload there still knows the way back. The #name does
+// not, so it is kept for this tab (sessionStorage "deck.entry", the same key the course's shell reads
+// for its return link) and read again when the deck is loaded with neither. Without storage a reload
+// only loses the way back.
+D.entry = (() => {
+  const e = { from: null, basics: null, ticket: null, hash: false };
+  const KEY = "deck.entry", NAME = /^#drill(?:-(basics|ticket)-(map|tour))?$/;
+  try {
+    const q = new URLSearchParams(location.search);
+    e.from = q.get("from");
+    e.basics = q.get("basics");
+    e.ticket = q.get("ticket");
+  } catch (err) {}
+  if (e.from === "drill") return e;
+  try {
+    let m = NAME.exec(location.hash);
+    if (m) {
+      e.hash = true;
+      try {
+        sessionStorage.setItem(KEY, m[0]);
+      } catch (err) {}
+      try {
+        history.replaceState(history.state, "", location.pathname + location.search);
+      } catch (err) {}
+    } else {
+      try {
+        m = NAME.exec(sessionStorage.getItem(KEY) || "");
+      } catch (err) {}
+    }
+    if (!m) return e;
+    e.from = "drill";
+    e.basics = e.ticket = null;
+    if (m[1] === "basics") e.basics = m[2];
+    else if (m[1] === "ticket") e.ticket = m[2];
+  } catch (err) {}
+  return e;
+})();
+
 D.scenes = [];
 D.byId = Object.create(null);
 

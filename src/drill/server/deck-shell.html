@@ -937,7 +937,15 @@ document.addEventListener("DOMContentLoaded", () => {
   phone.addEventListener("change", fitMission);
   fitCard();
 });
-if (new URLSearchParams(location.search).get("from") === "drill" || location.protocol === "file:") {
+// A visit from Daily Drill says so in the query (its server) or, where a file is opened by its name and
+// a plain #name only, in the hash (#drill, #drill-basics-map: Deck.entry in the deck reads the same).
+// The deck takes that #name off the address and keeps it for this tab (sessionStorage "deck.entry"),
+// so a reload of the deck alone still has its way back.
+const fromCourse = () => {
+  if (new URLSearchParams(location.search).get("from") === "drill" || /^#drill(-|$)/.test(location.hash) || location.protocol === "file:") return true;
+  try { return /^#drill(-|$)/.test(sessionStorage.getItem("deck.entry") || ""); } catch (e) { return false; }
+};
+if (fromCourse()) {
   document.addEventListener("DOMContentLoaded", () => {
     const back = document.createElement("a");
     back.id = "returnCourse";

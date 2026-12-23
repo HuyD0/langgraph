@@ -187,7 +187,7 @@ the cities. When resuming a lesson, choose **Browse lessons** to reach the landm
 Inside the tour, drag the miniature or use its two rotation buttons.
 The spirit emblems and arrow keys change cities. **View lessons** shows the selected
 part of the map. In Akihabara, **First shift** opens a four-minute simulation.
-**Back to map** returns to that stop, even before the server confirms deck availability.
+**Back to map** returns to that stop, even before the page knows the deck is available (the server's answer, or on claude.ai the file found beside the page).
 Closing the tour keeps the same daily path and lesson. `page/landmarks.js` builds and
 projects the models. `page/tour.js` controls the camera, location and navigation.
 

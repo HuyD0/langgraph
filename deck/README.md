@@ -1,7 +1,8 @@
 # The platform deck
 
 A self-contained 3D deck, "The platform, one ticket at a time", served by the app at
-`/deck.html`. This folder is its source. It is a copy: the deck is authored elsewhere and copied
+`/deck.html` and published beside the page on claude.ai as `deck.html` (`uv run drill build-page`
+writes that file to `dist/`; [docs/PAGE.md](../docs/PAGE.md), "Build and publish"). This folder is its source. It is a copy: the deck is authored elsewhere and copied
 here by an export script, so change it there, not here.
 
 ## Build
@@ -28,6 +29,19 @@ row of Practice and of the final card's Keep practising, shown only where `./api
 
 An unknown key, a value of the wrong shape (a title is 16 characters or fewer) or a token left
 over stops the build. With `--words` the denylist is not used: an overlay is where real names go.
+
+## Arriving from Daily Drill
+
+Daily Drill opens the deck with `?from=drill` (and `&basics=map` or `&basics=tour` for the first
+shift; the older `&ticket=...` opens it too). Where a file gets only its name and a plain `#name`
+(claude.ai), the same is said in the hash: `#drill`, `#drill-basics-map`, `#drill-basics-tour`,
+`#drill-ticket-map`, `#drill-ticket-tour`. `Deck.entry` in `src/engine/00-core.js` reads both, the
+query first, and takes a hash it read off the address. It keeps that `#name` for the tab
+(sessionStorage `deck.entry`, which the course's shell also reads for its return link), so a reload of
+the deck alone still knows the way back. The first shift opens by itself only when the address names no
+other place: a link to a step, a word or Practice, or a reload further on, goes there. Every reader uses `Deck.entry`, never
+`location.search`. This was added in this copy: make the same change where the deck is authored
+before the next export, or the export will undo it.
 
 ## Thumbnails
 

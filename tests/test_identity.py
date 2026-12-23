@@ -324,6 +324,12 @@ def test_the_pages_name_the_server_by_relative_paths_only():
     assert page_paths() == ["api/ask", "api/board", "api/collections", "api/docs", "api/health", "api/me"]
     assert "fetch('api/health'" in blueprint and "fetch('api/blueprint'" in blueprint
     code = re.sub(r"^\s*//.*$", "", (PAGE_PARTS / "backends.js").read_text(encoding="utf-8"), flags=re.M)
+    # One helper stands apart: on claude.ai, where nobody signs in, the page looks for a file published beside it.
+    beside = re.search(r"^async function fileBeside\(.*?^\}\n", code, flags=re.M | re.S)[0]
+    assert "api/" not in beside and beside.count("fetch(name, ") == beside.count("fetch(") == 2
+    assert [ln for ln in page_source().replace(beside, "").splitlines() if "fileBeside(" in ln] == [
+        '  if (window.claude && !deckOn) fileBeside("deck.html").then(there => { if (there) deckFound(); });'], "used only there"
+    code = code.replace(beside, "")
     assert len(re.findall(r"(?<![A-Za-z])fetch\(", code)) == 3, \
         "only the wrapper calls fetch: once plain, once with a token, and once to ask api/health who signed in"
     assert code.count('fetch("api/health"') == 1, "the wrapper's own request names its path outright"
