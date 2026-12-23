@@ -2285,7 +2285,10 @@ async function progressKnown() {
 }
 // The last lesson finished today, if any. A study day alone is not one: a review, Quick practice or a pack
 // exercise marks the day too (markDay).
-const finishedToday = () => ALL_LESSONS.filter(id => isDoneL(id) && lp(id).first && lp(id).first.date === today()).pop();
+// The latest by the time it ended (first.at), because the course's own order puts every Platform lesson last.
+// A lesson finished before that time was saved counts as earliest.
+const finishedToday = () => ALL_LESSONS.filter(id => isDoneL(id) && lp(id).first && lp(id).first.date === today())
+  .sort((a, b) => (Number(lp(a).first.at) || 0) - (Number(lp(b).first.at) || 0)).pop();
 // What kind of day Home shows. "Done for today" (dawn) needs a lesson finished today and the next one not
 // started, or no lesson left at all. The steps are today's: after a finished lesson they stay lit (at 4) for
 // the lesson that was done (route), not the one that comes next, and the eyebrow names that lesson's path.
