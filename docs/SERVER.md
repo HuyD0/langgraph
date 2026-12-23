@@ -502,6 +502,14 @@ ask_lesson                 the learner's question, lesson and step in; the answe
 - **Feedback.** `POST /api/feedback` (`request`, `name`, `value`, `rationale`, `source`) attaches
   feedback to the trace with that request id: HUMAN from the learner, or CODE (`source: "code"`,
   from `drill.page.signals`) for what the page saw them do. `uv run drill tutor feedback` reads it back. Search them in the UI, for example `tags.lesson_id = 'claim_gate'`.
+- **The coach outside a lesson.** The page's coach button sends a typed question to `/api/ask`
+  with `feature: "coach"` in its trace. It is traced, guarded and counted against the day's
+  allowance like any other question, but the server writes **no activity row** for it
+  (`QUIET_FEATURES` in `api.py`): no `asked`, `off_topic` or `feedback` event. So using the coach
+  never counts as work on a lesson in the reports and never makes a weekly note due.
+  `/api/feedback` takes an optional `feature` (at most 40 characters) for the same reason, and
+  `/api/served` skips its row for a quiet feature too. The coach's answers written ahead never
+  reach the server at all.
 - **Sessions.** Follow-ups in one Ask thread share a session; so do the questions about one
   study-list item, and every tool call from one Claude Code session.
 - **Versions.** `app_version` is the git commit the server runs, with `-dirty` when tracked

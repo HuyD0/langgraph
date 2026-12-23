@@ -1033,6 +1033,29 @@ def test_feedback_is_accepted_and_logged_as_activity(store, bank):
     assert client.post("/api/feedback", json={"request": "x", "name": "n" * 61, "value": 1}).status_code == 422
 
 
+def test_using_the_coach_is_traced_but_never_written_as_activity(store, bank):
+    """The coach (the round button outside a lesson) is never a learning action: a question typed to it, a
+    prepared answer shown and a Got it are traced like any other, and leave no row in the activity log, so
+    they cannot count as work on a lesson or make a weekly note due. The same requests from a lesson do."""
+    from drill.server.observe import RecordingObserver
+
+    observer = RecordingObserver()
+    router = ModelRouter(Route("local", "fake", fake("Try a dict.", "Try a dict.")), None, store, observer=observer)
+    client = TestClient(create_app(store=store, router=router, bank=bank, with_mcp=False))
+    coach = {"feature": "coach", "lesson_id": "resolve_prompt", "step": "home", "question": "What is today?", "request": "coach-req01"}
+    assert client.post("/api/ask", json={"prompt": "p", "trace": coach}).text == "Try a dict."
+    assert client.post("/api/served", json={"answer": "a", "trace": coach}).status_code == 200
+    assert client.post("/api/feedback", json={"request": "coach-req01", "feature": "coach", "name": "resolved", "value": True}).status_code == 200
+    assert store.events() == []
+    assert observer.records[0]["context"]["feature"] == "coach"  # still traced
+    lesson = {**coach, "feature": "ask_lesson", "request": "ask-req0001"}
+    client.post("/api/ask", json={"prompt": "p2", "trace": lesson})
+    client.post("/api/feedback", json={"request": "ask-req0001", "feature": "ask_lesson", "name": "resolved", "value": True})
+    assert [e["kind"] for e in store.events()] == ["asked", "feedback"]
+    long = {"request": "x", "feature": "c" * 41, "name": "resolved", "value": True}
+    assert client.post("/api/feedback", json=long).status_code == 422  # the new field is size-limited like the rest
+
+
 
 def test_the_blueprint_records_what_people_do_on_it(store, bank, monkeypatch):
     """The blueprint page posts each action; the server stores it as an event under the signed-in person."""

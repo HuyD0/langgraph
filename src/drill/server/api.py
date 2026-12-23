@@ -162,6 +162,18 @@ def no_model(reason: str) -> dict:
     return {"code": "unavailable", "text": NO_MODEL_TEXT.get(reason, NO_MODEL_TEXT["upstream"])}
 
 
+# Features whose requests are traced and counted against the day's allowance like any other, but written
+# nowhere in the activity log. The coach (the round button outside a lesson) is one: using it is never
+# a learning action, so it never counts as work on a lesson, never makes someone an active learner and
+# never makes a weekly note due.
+QUIET_FEATURES = frozenset({"coach"})
+
+
+def is_quiet(feature: Any) -> bool:
+    """True for a feature that leaves no row in the activity log (``QUIET_FEATURES``)."""
+    return isinstance(feature, str) and feature in QUIET_FEATURES
+
+
 class ServedBody(BaseModel):
     """A prepared answer the page showed (no model asked): ``trace`` as in /api/ask, and the answer."""
 
@@ -191,6 +203,7 @@ class FeedbackBody(BaseModel):
     """A person's feedback on one answer: ``request`` is the id the page sent with it."""
 
     request: str
+    feature: str = Field(default="", max_length=40)  # what the answer was for; "coach" leaves no activity row
     name: str = Field(max_length=60)
     value: bool | int | float | str
     rationale: str | None = Field(default=None, max_length=1000)
@@ -697,13 +710,15 @@ def create_app(
             messages, found = await find_for(messages, str(trace.get("question") or ""))
             detail.update(found.detail())
             context["retrieval"] = found.trace()
-        await asyncio.to_thread(docs.log, "asked", lesson_id, **detail)
+        quiet = is_quiet(trace.get("feature"))  # the coach: traced below, never an activity row
+        if not quiet:
+            await asyncio.to_thread(docs.log, "asked", lesson_id, **detail)
 
         async def answered(text: str, cached: bool) -> None:
             """Count a fresh answer against the person's day, and note an off-topic request."""
             if limits and not cached:
                 await asyncio.to_thread(limits.spend, docs, estimate_tokens(messages, text)["total_tokens"])
-            if is_off_topic(text):
+            if is_off_topic(text) and not quiet:
                 await asyncio.to_thread(docs.log, "off_topic", lesson_id, **detail)
 
         if body.json_mode:
@@ -772,7 +787,8 @@ def create_app(
         detail = {k: body.trace[k] for k in ("feature", "step", "chip") if body.trace.get(k) is not None}
         if body.trace.get("question"):
             detail["question"] = str(body.trace["question"])[:500]
-        await asyncio.to_thread(mine(request).log, "asked", str(body.trace.get("lesson_id") or ""), prepared=True, **detail)
+        if not is_quiet(body.trace.get("feature")):
+            await asyncio.to_thread(mine(request).log, "asked", str(body.trace.get("lesson_id") or ""), prepared=True, **detail)
         observer = router.observer if hasattr(router.observer, "served") else default_observer()
         logged = bool(observer and await asyncio.to_thread(observer.served, trace, body.answer, body.model))
         return {"ok": True, "logged": logged}
@@ -782,7 +798,8 @@ def create_app(
         from drill.server.observe import default_observer
 
         user = owner_for(request, "local")
-        await asyncio.to_thread(mine(request).log, "feedback", "", name=body.name, value=str(body.value)[:60], request=body.request)
+        if not is_quiet(body.feature):
+            await asyncio.to_thread(mine(request).log, "feedback", "", name=body.name, value=str(body.value)[:60], request=body.request)
         # The router's own observer: the one that wrote the trace this feedback is about.
         observer = router.observer if hasattr(router.observer, "human_feedback") else default_observer()
         logged = bool(observer and observer.human_feedback(body.request, body.name, body.value, body.rationale, user, signal=body.source == "code"))
