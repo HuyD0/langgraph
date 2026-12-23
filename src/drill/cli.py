@@ -1694,6 +1694,22 @@ def dev_check_cmd(
     raise typer.Exit(subprocess.run(tests, cwd=PROJECT_ROOT, check=False).returncode)
 
 
+@dev_app.command("release-check")
+def dev_release_check_cmd(
+    allow: list[str] = typer.Option([], "--allow", help="An advisory id you have already reviewed (GHSA-..., CVE-...). It is still printed, marked ALLOWED, and does not fail the run. Repeat for more than one."),
+    as_json: bool = typer.Option(False, "--json", help="Print the findings as JSON, for pasting into a request."),
+) -> None:
+    """Before tagging a release: check every package in uv.lock against known security advisories.
+
+    Asks the public OSV database (only package names and versions are sent). Exits 0 when nothing
+    is found, 1 when something is, and 2 when the check could not be completed. Not part of
+    `drill dev check` or the tests: it needs the network, and a new advisory is not a broken change.
+    """
+    from drill import release_check
+
+    raise typer.Exit(release_check.run(PROJECT_ROOT, allow=allow, as_json=as_json, echo=typer.echo))
+
+
 @cloud_app.command("requirements")
 def cloud_requirements_cmd() -> None:
     """Rewrite requirements.txt from uv.lock. Run it after changing dependencies, before deploying."""
