@@ -123,23 +123,25 @@ def test_floating_boxes_take_their_surface_from_the_pop_tokens():
         assert not LITERAL_COLOUR.search(box), start
 
 
-def test_home_shortcuts_are_one_row_of_pills_and_the_resume_line_names_both_steps():
+def test_home_shortcuts_are_three_picture_cards_and_the_steps_name_what_comes_next():
     page = page_source()
     assert ".resume-nav, .job-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }" in page, \
         "the task panel's heading keeps its own layout"
-    assert ".quick-links { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }" in page, "one row, equal widths, never wrapping"
-    pill = cut(page, ".quick-links .quick-return {", "}")
-    for want in ("border-radius: 22px", "background: var(--card-bg)", "border: 1px solid var(--card-line)", "box-shadow: var(--aside-shadow)"):
-        assert want in pill, want
+    assert ".wl-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }" in page, "one row of three equal cards on a desktop"
+    phone = page[page.index("@media (max-width: 700px) {\n  .hello.wl-hero"):page.index("@keyframes wl-sway")]
+    assert ".wl-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }" in phone, "one card per row on a phone"
+    glass = rule(page, ".wl-glass {")
+    for want in ("background: var(--card-bg)", "border: 1px solid var(--card-line)", "box-shadow: var(--card-shadow)"):
+        assert want in glass, want
     assert "#quickPractice :is(button,summary,a), .quick-log :is(summary,button), .quick-return { cursor: pointer; min-height: 44px; }" in page
-    assert ".quick-return { color: var(--path-ink);" in page, "the shortcuts keep the path's violet ink"
-    assert "-webkit-line-clamp: 2" in rule(page, ".quick-links .quick-return span {"), "a long project goal takes two lines, then ends in dots"
-    for label in ('${ic("sparkle")}<span>Quick practice</span>', '${ic("briefcase")}<span>On the job</span>', '${ic("briefcase")}<span>Resume task</span>',
-                  '${ic("layers")}<span>${resume ? "Resume · " + esc(last.goal) : "Explore projects"}</span>'):
-        assert label in page, label
+    assert ".quick-return { color: var(--path-ink);" in page, "the shortcuts inside Quick practice keep the path's violet ink"
+    assert "-webkit-line-clamp: 2" in rule(page, ".wl-card-d {"), "a long project goal takes two lines, then ends in dots"
+    cards = cut(page, "function welcomeCards(", "function welcomeCities(")
+    for label in ('"Quick practice"', '"On the job"', '"Resume task"', '"Resume project" : "Explore projects"'):
+        assert label in cards, label
     assert "Up next ·" not in page, "it read like the name of a lesson"
-    # Home is built from nodes (tests/test_page_safety.py), so the line is a text node made from the step names
-    assert 'if (names[step + 1]) nav.append(uiNode("span", "", `After ${names[step]}: ${names[step + 1]}`));' in page
+    # The step after the saved one is named by today's steps under the welcome, so the old "After Check: Practice" line is gone.
+    assert "daily.append(welcomeRoute(" in page and "`After ${names[step]}" not in page
     assert 'const browse = uiNode("button", "linkbtn", "Browse lessons ", uiIcon("arrowr"));' in page and 'browse.dataset.browseLessons = "";' in page, \
         "Browse lessons stays reachable when resuming"
 

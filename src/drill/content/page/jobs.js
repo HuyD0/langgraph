@@ -59,11 +59,7 @@ const workCases = {
 };
 const jobDrafts = new Map();
 let lastJob = null;
-function jobShortcut() {
-  return jobDrafts.get(lastJob)?.trim()
-    ? `<button class="quick-return" data-resume-job>${ic("briefcase")}<span>Resume task</span></button>`
-    : `<button class="quick-return" data-pick-job>${ic("briefcase")}<span>On the job</span></button>`;
-}
+const jobResumes = () => !!jobDrafts.get(lastJob)?.trim();  // a task with a draft in this tab: Home offers to resume it
 function pickJob(trigger) {
   const picker = $("jobPicker");
   picker.innerHTML = `<div class="pick-head"><h2 id="jobPickerTitle">What do you want to try?</h2>

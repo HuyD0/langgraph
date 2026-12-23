@@ -115,6 +115,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `Python literals and test harness` | Running the learner's code with Skulpt and checking the cases. `loadPython()` fetches Skulpt's two files the first time Python is needed (Run tests, a quick code task, a project step), never while the page opens. A fetch that fails or takes longer than `PY_WAIT` gives the buttons back and shows `PY_MISSING`; the next press tries again |
 | `progress (account when signed in, this browser otherwise)` | `progress`, `lp`, saving, streak days |
 | `home: the learning path` | `renderHome`, `todayLesson`, `lessonSteps`, phases, stickers, hover card and the platform track |
+| `the welcome` (`page/welcome.js`, `page/welcome.css`) | The top of Home: the layered scene (`welcomeScene`, `WL_SCENE`), its words (`welcomeWords` decides them, `welcomeSay` draws them), today's four steps (`welcomeRoute`), the three picture cards (`welcomeCards`), the six cities (`welcomeCities`), the scene leaning with the pointer (`welcomeLean`) and its opening (`welcomeOpen`). See "The welcome" below |
 | `build it for real` | The "with the real libraries" notebook panel |
 | `your own use case: the thread through Frame` | The own-idea panels (`MINE_PANELS`, `renderMine`), and the note under each form on who can read it (`privateLine`, from the backend's `shared` and `signIn`; set right by `whereKnown` when the backend answers) |
 | `feedback on drafted reviews and challenges` | Thumbs and reasons on AI drafts |
@@ -203,8 +204,8 @@ And these keep a press from redoing work:
 
 ### Practice and the full course
 
-During boot, `renderHome()` offers `renderQuick()` to learners without a path or started
-lessons. When nothing is saved on this device but an account may still answer (`progressDue`: the
+During boot, `renderHome()` draws the welcome for everyone, a first visit included: its one button
+says **Start lesson 1**, and Quick practice opens from its card (`quickMode`). When nothing is saved on this device but an account may still answer (`progressDue`: the
 page runs on claude.ai, or was opened over http and may have a server), Home first holds its shape
 with `renderWaiting()`, so a returning learner never sees the first visit flash by.
 `progressKnown()` ends the wait: `connectProgress()` calls it as soon as the account copy is merged,
@@ -213,6 +214,39 @@ boot calls it when there is no backend, no account or a failed read, and a timer
 before. A later account sync can restore the saved course. After an explicit choice,
 `quickMode` keeps a refresh from replacing the active task. A saved, unfinished lesson
 gets a single resume card until the learner opens the map. `goHome()` returns to the course.
+
+### The welcome
+
+The top of Home is one scene with the words and the one primary button on its dark side. It is the
+greeting banner (`.hello`) with more layers, so everything "Home's opening" says about the banner
+still holds.
+
+- **Who makes what.** `renderHome()` works out the moment (first visit, a lesson to start or carry
+  on, today's lesson done, every lesson done), asks `welcomeWords()` for the words, and makes the one
+  primary button itself (`start.dataset.open = tid;`). `welcomeSay()` puts the words in as text.
+  Under the scene come `welcomeRoute()` (today's four steps, from `lessonSteps()`), `welcomeCards()`
+  (Quick practice, On the job, Explore projects: the same `data-quick-open`, `data-pick-job` or
+  `data-resume-job`, and `data-projects` the old pills had) and `welcomeCities()` (one stop per
+  phase, from `PHASES` and `PLACES`; a stop opens that phase on the map with `data-phase-go`).
+- **A first visit starts on the AI path.** The button carries `data-first-path`; pressing it saves
+  `progress.focus = "ai"` and opens lesson 1. **Change** opens the path picker (`changePath`), which
+  on a first visit is headed "Choose your daily path".
+- **The scene** is fixed markup (`WL_SCENE`), all of it decoration (`aria-hidden`, no pointer
+  events). The city is `.hello::before`, the hero is a cut-out over it (`.wl-cut`) with a blink patch
+  (`.wl-blink`), and rain, haze, neon, mist and motes are layers between. Every loop changes only
+  transform and opacity, takes its time from a token and starts from `--since`, so a redraw carries
+  on. On a desktop the layers lean a few pixels with the pointer (`--mx`, `--my`, through the CSS
+  `translate` property so it adds to the loops); on a phone the scene sways slowly instead.
+- **The opening** (`welcomeOpen`) fades in scenery only. The words and the button are never faded
+  or hidden: they settle a few pixels, and can be pressed from the first frame.
+- **Pictures.** Six WebP parts (`welcome-city`, `welcome-hero`, `welcome-blink`, `welcome-quick`,
+  `welcome-job`, `welcome-projects`) are CSS backgrounds, so the words and the button never wait for
+  them. `drill-server` sends them as files (`art/<digest>.webp`); the single file carries them inside.
+- **Phones** (700px and narrower) get their own layout: the hero above, the words under it, a
+  full-width button that is on screen without scrolling at 375×812, cards one per row, and the
+  cities in a strip that scrolls sideways inside itself.
+
+`tests/test_welcome.py` holds these in place.
 
 - `page/quick.js` renders the three practice topics and the Notebook summaries.
   `practiceIds()` unions fixed example ids across devices. Examples never increment lesson

@@ -67,40 +67,30 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 
 /* home */
 #home { padding-block: 16px 48px; }
-/* The left half of the skyline carries the greeting. On phones the description
-   goes under the portrait, so long track names never push the face out of view. */
+/* The banner at the top of Home is the welcome: a night scene with the greeting, today's lesson and the one
+   button on its dark side. Its layers, the steps, the cards and the cities are in page/welcome.css. */
 .hello, .donehead {
   --rim: var(--sky-rim);
   border: 1px solid color-mix(in srgb, var(--rim) 42%, var(--sky));
 }
-.hello.dawn, .donehead { --rim: var(--sky-dawn); }
+.donehead { --rim: var(--sky-dawn); }
 .hello {
-  position: relative; isolation: isolate; overflow: hidden; border-radius: 14px;
-  background: var(--sky); color: var(--sky-title); box-shadow: var(--card-shadow-stack), 0 0 26px color-mix(in srgb, var(--rim) 9%, transparent);
-  display: grid; align-content: center; gap: 12px; min-height: clamp(200px, 33vw, 248px);
-  padding: 24px 54% 24px 28px;
+  position: relative; isolation: isolate; overflow: hidden;
+  color: var(--sky-title); box-shadow: var(--card-shadow-stack), 0 0 26px color-mix(in srgb, var(--rim) 9%, transparent);
 }
 .hello::before, .donehead::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
   background-size: cover; background-position: center 37%; background-repeat: no-repeat;
-  background-image: linear-gradient(90deg, color-mix(in srgb, var(--sky) 90%, transparent), color-mix(in srgb, var(--sky) 68%, transparent) 38%, transparent 59%),
-/*INCLUDE page/skyline.webp*/
-  ;
 }
-.hello.dawn::before, .donehead::before, [data-city="dawn"] {
+.donehead::before, [data-city="dawn"] {
   background-image: linear-gradient(90deg, var(--sky), color-mix(in srgb, var(--sky) 82%, transparent) 40%, transparent 67%),
 /*INCLUDE page/dawn.webp*/
   ;
 }
-.hello.returning { min-height: 126px; padding: 20px 45% 20px 24px; gap: 6px; }
-.hello.returning::before {
-  background-size: 100% 100%, 54% auto; background-position: right 36%;
-  mask-image: linear-gradient(to left, var(--sky) 25%, transparent 53%);
-}
 /* The banner's picture is alive, quietly: the whole picture drifts (a little larger than its box, so no
    edge ever shows), the rim light breathes, and now and then a band of light crosses the picture's side.
    Only transform and opacity move. Each loop starts from "--since" (the time since the page opened, set
-   by renderHome), so a redraw of Home carries on where the picture was instead of jumping back. */
+   by helloNode), so a redraw of Home carries on where the picture was instead of jumping back. */
 .hello::before { transform: scale(1.06); animation: hello-drift var(--dur-drift) var(--ease-drift) var(--since, 0ms) infinite alternate; }
 .hello::after {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: .35;
@@ -116,33 +106,33 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 @keyframes hello-drift { from { transform: scale(1.06) translate(-1.2%, -.8%); } to { transform: scale(1.06) translate(1.2%, .8%); } }
 @keyframes hello-rim { 0%, 100% { opacity: .35; } 50% { opacity: .72; } }
 @keyframes hello-sweep { 0% { opacity: 0; transform: translateX(-110%) skewX(-18deg); } 8% { opacity: .14; } 36%, 100% { opacity: 0; transform: translateX(290%) skewX(-18deg); } }
-/* While saved progress may still be on its way (renderWaiting): the banner and an empty card hold the
+/* While saved progress may still be on its way (renderWaiting): the scene and an empty box hold the
    layout, and the words only appear if the answer is slow. */
 .daily.waiting .hello :is(h1, p) { animation: home-wait var(--dur-enter) var(--ease-swap) var(--dur-step) backwards; }
-.next.waiting { min-height: 148px; }
+.next.waiting { min-height: 68px; max-width: var(--workspace); width: 100%; margin-inline: auto; }
 .daily.waiting.leaving :is(.hello h1, .hello p, .next) { opacity: 0; transition: opacity var(--dur-swap-out) var(--ease-swap); }
 @keyframes home-wait { from { opacity: 0; } }
-.hello h1 { font: 800 clamp(28px, 5.3vw, 40px)/1.06 var(--display); margin: 0; letter-spacing: -0.035em; text-wrap: balance; text-shadow: 0 2px 10px var(--sky); }
-.hello.returning h1 { font-size: 28px; }
-.hello .welcome { display: block; color: var(--rim); font: 600 14px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 4px; }
-.hello p { color: var(--sky-text); line-height: 1.5; text-wrap: pretty; }
-@media (max-width: 560px) {
-  .hello, .hello.returning { min-height: 0; padding: 16px; gap: 8px; align-content: start; }
-  .hello::before { height: clamp(136px, 40vw, 205px); mask-image: linear-gradient(to bottom, var(--sky) 60%, transparent); }
-  .hello h1 { max-width: 55%; min-height: clamp(90px, 27vw, 138px); display: grid; align-content: center; font-size: clamp(22px, 7.6vw, 36px); }
-  .hello .welcome { font-size: 12px; }
-  .hello.returning { padding: 14px 42% 14px 16px; min-height: 102px; gap: 4px; align-content: center; }
-  .hello.returning::before { height: auto; background-size: 100% 100%, clamp(240px, 72%, 316px) auto; }
-  .hello.returning h1 { max-width: none; min-height: 0; font-size: clamp(20px, 5.8vw, 26px); }
-  .hello.returning p { font-size: 13px; line-height: 1.35; }
-  .hello-sweep { bottom: auto; height: clamp(136px, 40vw, 205px); }  /* the light stays on the picture, off the words under it */
-  .hello.returning .hello-sweep { bottom: 0; height: auto; }
-}
+/*INCLUDE page/welcome.css*/
+/* The welcome's six pictures. A part cannot include another part, so the picture files come in here. */
+.wl-hero::before { background-image:
+/*INCLUDE page/welcome-city.webp*/
+  ; }
+.wl-cut { background-image:
+/*INCLUDE page/welcome-hero.webp*/
+  ; }
+.wl-blink { background-image:
+/*INCLUDE page/welcome-blink.webp*/
+  ; }
+.wl-card-pic.quick { background-image:
+/*INCLUDE page/welcome-quick.webp*/
+  ; }
+.wl-card-pic.job { background-image:
+/*INCLUDE page/welcome-job.webp*/
+  ; }
+.wl-card-pic.projects { background-image:
+/*INCLUDE page/welcome-projects.webp*/
+  ; }
 .next { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 10px; }
-.hello + .next {
-  background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 6%, transparent), transparent 48%, color-mix(in srgb, var(--path) 5%, transparent)), var(--card-bg);
-  border-color: color-mix(in srgb, var(--accent) 24%, var(--card-line)); box-shadow: var(--card-shadow); backdrop-filter: var(--aside-blur);
-}
 .eyebrow { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
 .next h2 { font: 800 22px/1.2 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.02em; }
 .next .btn { justify-self: start; }
@@ -236,8 +226,6 @@ table.dt tr.empty td { color: var(--muted); font: 13px var(--body); white-space:
 
 /*INCLUDE page/pocket.css*/
 /* first visit */
-.focuspick { gap: 10px; }
-.focuspick .meta { margin: -4px 0 4px; }
 .fcard {
   --route: var(--path);
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: center;
@@ -273,8 +261,6 @@ table.dt tr.empty td { color: var(--muted); font: 13px var(--body); white-space:
 .fcard::before { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--route) 45%, transparent)); }
 .fcard:active, .fcard:focus-visible { box-shadow: var(--glow-current); }
 @media (max-width: 560px) {
-  .hello + .next { padding: 16px; }
-  .focuspick h2 { font-size: 20px; }
   .fcard { padding: 12px; gap: 3px 10px; }
   .fcard::before { width: 42px; }
 }
@@ -283,11 +269,6 @@ table.dt tr.empty td { color: var(--muted); font: 13px var(--body); white-space:
 .next.track { border-color: color-mix(in srgb, var(--track) 55%, var(--line)); }
 .next.track .eyebrow { color: var(--track); }
 .next p { margin: 0; }
-.next .howto { font-size: 15px; }
-.next .first-notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.next .steps { margin: 4px 0; padding: 0; list-style: none; font: 600 13px var(--body); color: var(--muted); }
-.next .steps i { display: block; margin-bottom: 6px; }
-.next .steps [aria-current] { color: var(--fg); }
 /* no model running */
 .aioff p { color: var(--muted); }
 .aioff .linkbtn { justify-self: start; padding: 0; }
@@ -519,19 +500,14 @@ details.quiet[open] > summary::after { content: "−"; }
 details.quiet > div { display: grid; gap: 14px; padding-top: 8px; }
 
 /* home, today first: one lesson, what is due, then the path as six phases */
-.next .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.next .steps i { height: 4px; border-radius: 2px; background: var(--line); }
-.next .steps i.done { background: var(--pass); }
-.next .steps i.now { background: var(--accent); box-shadow: var(--glow-current); }
 /* The four segments are also the tap targets' progress indicators. A single
    light runs to the current stop when the next step opens. */
-.stepbtn i, .next .steps i { position: relative; margin: 0 4px; }
-.next .steps i { margin-bottom: 9px; }
-.stepbtn i::before, .next .steps i::before {
+.stepbtn i { position: relative; margin: 0 4px; }
+.stepbtn i::before {
   content: ""; position: absolute; left: -3px; top: -4px; width: 13px; height: 12px;
   background: inherit; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
 }
-.stepper.entering .stepbtn[aria-current="step"] i::after, .next .steps i.now::after {
+.stepper.entering .stepbtn[aria-current="step"] i::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: var(--sky-title); box-shadow: var(--glow-current);
   transform-origin: left; animation: rail-light .72s ease-out both;
@@ -2106,10 +2082,11 @@ function setFocus(f) {
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === f)));
   if (!$("home").hidden) renderHome();
 }
-// The preview names the actual four steps, including lessons with practice questions.
+// Today's four steps on Home, with the lesson's own step names (a lesson with practice questions says
+// Practice). `step` is the one you are on; 4 means the lesson is finished and every step is behind you.
 function lessonSteps(id, step) {
-  return `<ol class="steps" aria-label="Lesson steps">${stepNames(id).map((name, k) =>
-    `<li${k === step ? ' aria-current="step"' : ""}><i class="${k === step ? "now" : k < step && stepDone(k, id) ? "done" : ""}"></i>${name}</li>`).join("")}</ol>`;
+  return `<ol class="stepper" aria-label="The four steps of the lesson">${stepNames(id).map((name, k) =>
+    `<li class="stepbtn${k < step && (step > 3 || stepDone(k, id)) ? " done" : ""}"${k === step ? ' aria-current="step"' : ""}><i></i><span>${ic(STEP_ICON[k])}${name}</span></li>`).join("")}</ol>`;
 }
 // Browsing a map never changes the daily path or the saved step.
 function visibleMap(view, platformLesson, hasTracks) {
@@ -2129,9 +2106,11 @@ function pathChoices(current) {
 }
 function changePath(trigger) {
   const picker = $("pathPicker");
-  picker.innerHTML = `<div class="pick-head"><h2 id="pickerTitle">Change daily path</h2>
+  // Before a path is saved, the daily path is AI engineering (todayLesson), so that choice carries the tick.
+  const first = !Object.hasOwn(PATH_NAMES, progress.focus);
+  picker.innerHTML = `<div class="pick-head"><h2 id="pickerTitle">${first ? "Choose your daily path" : "Change daily path"}</h2>
     <button class="btn quiet" type="button" aria-label="Close without changing path">${ic("x")}</button></div>
-    <p class="meta">Your progress stays saved on both paths.</p>${pathChoices(progress.focus)}`;
+    <p class="meta">${first ? "You can switch anytime and keep your progress." : "Your progress stays saved on both paths."}</p>${pathChoices(first ? "ai" : progress.focus)}`;
   picker.querySelector(".quiet").onclick = () => picker.close();
   picker.onclose = () => { if (!picker.open) picker.replaceChildren(); };
   // Pointer activation on a phone may leave focus on the previous control.
@@ -2163,10 +2142,13 @@ function uiIcon(name) {
   icon.append(use);
   return icon;
 }
+/*INCLUDE page/welcome.js*/
 // ---------- Home's opening ----------
-// Home arrives in order: the banner, the next-lesson card, the text link, then the three pills one after
-// another (anything else on the left arrives with the last pill, the map with the card). Each part fades
-// in and rises a little, and every part can be pressed from the first frame. The order is worked out from
+// Home arrives in order: the welcome's scene, today's steps, the text links, then the three picture cards
+// one after another (anything else arrives with the last card, the map with the steps). Each part fades
+// in and rises a little, and every part can be pressed from the first frame. The scene itself never
+// fades: its words and its button only settle, while its lights and the hero arrive behind them
+// (welcomeOpen). The order is worked out from
 // the time since Home came on screen (homeAt), so a redraw part-way through carries on where it was, and a
 // redraw after it moves nothing. A redraw for progress that arrived late (`late`) fades in only the parts
 // whose content changed; in the banner that is its words, never its picture.
@@ -2183,7 +2165,7 @@ function homeParts(daily, atlas) {  // [element, the wait before it arrives in m
   const has = (el, name) => el.classList.contains(name), parts = [];
   for (const el of daily ? daily.children : []) {
     if (has(el, "hello")) parts.push([el, 0, 8]);
-    else if (has(el, "next")) parts.push([el, 60, 10]);
+    else if (has(el, "next") || has(el, "wl-route")) parts.push([el, 60, 10]);
     else if (has(el, "resume-nav")) parts.push([el, 110, 10]);
     else if (has(el, "quick-links")) [...el.children].forEach((pill, i) => parts.push([pill, 150 + 30 * Math.min(i, 2), 10]));
     else parts.push([el, 210, 10]);
@@ -2199,24 +2181,27 @@ function mountHome(daily, atlas, late) {
   if (homeAt === null) homeAt = now;
   const since = now - homeAt, enter = tokenMs("--dur-enter");
   for (const [i, [el, wait, rise]] of parts.entries()) {
-    if (since < wait + enter) fxMove(el, [rise ? { opacity: 0, transform: `translateY(${rise}px)` } : { opacity: 0 }, rise ? { opacity: 1, transform: "none" } : { opacity: 1 }], "--dur-enter", "--ease-enter", wait - since);
-    else if (was && !was.has(keys[i])) for (const part of el.classList.contains("hello") ? el.querySelectorAll("h1, p") : [el]) fxMove(part, [{ opacity: 0 }, { opacity: 1 }], "--dur-tap", "--ease-swap");
+    if (el.classList.contains("wl-hero") && since < WELCOME_OPEN) welcomeOpen(el, since);  // the scene opens in its own stages and is never hidden
+    else if (since < wait + enter) fxMove(el, [rise ? { opacity: 0, transform: `translateY(${rise}px)` } : { opacity: 0 }, rise ? { opacity: 1, transform: "none" } : { opacity: 1 }], "--dur-enter", "--ease-enter", wait - since);
+    else if (was && !was.has(keys[i])) for (const part of el.classList.contains("hello") ? el.querySelectorAll("h1, h2, p") : [el]) fxMove(part, [{ opacity: 0 }, { opacity: 1 }], "--dur-tap", "--ease-swap");
   }
 }
-// The banner for Home: its light, and where its loops are by now (see the rules beside ".hello").
+// The banner for Home, which is the welcome's scene: its light and its layers, where its loops are by
+// now (see the rules beside ".hello"), and which way a desktop pointer has its layers leaning.
 function helloNode(cls) {
-  const hello = uiNode("div", cls, uiNode("span", "hello-sweep"));
+  const hello = uiNode("div", cls + " wl-hero", uiNode("span", "hello-sweep"), welcomeScene());
   hello.style.setProperty("--since", -Math.round(performance.now()) + "ms");
+  welcomeLean(hello);
   return hello;
 }
 // Nothing is saved on this device, and an account may still answer with saved progress: hold Home's shape
-// (the banner and an empty card) instead of showing a first visit that a returning learner would see
+// (the welcome's scene and an empty box) instead of showing a first visit that a returning learner would see
 // flash by. progressKnown() ends the wait, at the latest after PROGRESS_WAIT.
 function renderWaiting() {
   if (document.querySelector("#home > .daily.waiting")) return;
   setMapJump(false);
   const hello = helloNode("hello returning");
-  hello.append(uiNode("h1", "", "Daily Drill."), uiNode("p", "meta", "Looking for your saved progress."));
+  hello.append(uiNode("div", "wl-say", uiNode("h1", "", "Daily Drill."), uiNode("p", "wl-warm", "Looking for your saved progress.")));
   const card = uiNode("section", "next waiting");
   card.setAttribute("aria-hidden", "true");
   const daily = uiNode("div", "daily waiting", hello, card);
@@ -2247,85 +2232,57 @@ function renderHome(late = false) {
   const fresh = !progress.days.length && !Object.keys(progress.solved).length && !ALL_LESSONS.some(started);
   const preview = fresh && !progress.focus;
   if (preview && progressDue && quickMode === null && !mapView) { renderWaiting(); return; }
-  if (quickMode ?? (preview && !mapView)) {
+  if (quickMode) {
     renderQuick();
     return;
   }
   const go = tid && started(tid), resume = go && !mapView;
   const step = go ? savedCount(lp(tid).step, 3) : 0;
-  const daily = uiNode("div", resume ? "daily resume-only" : "daily");
-  const hello = helloNode("hello" + (fresh ? "" : " returning") + (!tid || (doneToday && !go) ? " dawn" : ""));
-  daily.append(hello);
-  const greet = (title, line) => hello.append(uiNode("h1", "", title), uiNode("p", "meta", line));
-  if (!tid) {
-    greet("Path complete.", "You’ve finished every lesson. Revisit any of them on the map.");
-  } else if (preview) {
-    hello.insertAdjacentHTML("beforeend", `<h1><span class="welcome">Welcome to</span> Daily Drill.</h1><p class="meta">Learn by doing on Databricks. One short lesson a day, about 20 minutes.</p>`);
-    const picker = uiNode("section", "next focuspick");
-    picker.innerHTML = `<h2>Choose your daily path</h2>
-      <span class="meta">You can switch anytime and keep your progress.</span>${pathChoices(null)}`;
-    daily.append(picker);
-  } else {
-    const m = modOf[tid], names = stepNames(tid);
-    if (fresh) greet("Let’s begin.", (progress.focus === "both" ? "You’ll take turns between AI and the platform." : "Everything runs right here.") + " You can ask for a clue before seeing the answer.");
-    else if (doneToday && !go) greet("Done for today.", "Come back tomorrow, or keep going if you have time.");
-    else greet(go ? "Welcome back." : wd + "’s lesson.", `${m.title} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}`);
-    const line = uiNode("div", "daily-line");
-    const selected = Object.hasOwn(PATH_NAMES, progress.focus) ? PATH_NAMES[progress.focus] : "";
-    if (TRACKS.length) {
-      const path = uiNode("button", "linkbtn path-edit");
-      path.dataset.changePath = "";
-      path.setAttribute("aria-controls", "pathPicker");
-      path.setAttribute("aria-label", selected ? "Change daily path. Current path: " + selected : "Choose your daily path");
-      if (selected) path.append(uiNode("span", "", "Daily path"), " " + selected);
-      else path.append("Choose daily path");
-      path.append(" ", uiIcon("chevron"));
-      line.append(path);
-    }
-    const route = plat ? "platform" : "ai";
-    const prefix = progress.focus === route ? "" : (plat ? "Platform · " : "AI · ");
-    line.append(uiNode("span", "eyebrow", prefix + (go ? "Step " + (step + 1) + " of 4" : "About 20 min")));
-    const card = uiNode("section", plat ? "next track" : "next", line, uiNode("h2", "", LESSONS[tid].title));
-    if (fresh || go) {
-      const steps = document.createElement("template");
-      steps.innerHTML = lessonSteps(tid, step);
-      card.append(steps.content);
-    }
-    if (fresh) {
-      const activity = names[2] === "Practice" ? "try it on an example" : "write a little Python";
-      const notes = uiNode("ul", "meta first-notes", uiNode("li", "", "Select a sentence to save it to your Study list."));
-      if (location.protocol === "file:") notes.append(uiNode("li", "", "Progress stays on this device."));
-      if (teamOn) notes.append(uiNode("li", "", uiNode("b", "", "Who sees it:"), " " + TEAM_LINE));
-      card.append(uiNode("p", "howto", `Learn the idea, answer a few questions, ${activity}, then explain it in one sentence.`), notes);
-    }
-    const label = fresh ? "Start the first lesson" : go ? "Continue at " + names[step] : doneToday ? "Start the next lesson" : "Start today’s lesson";
-    const start = uiNode("button", "btn primary", label, uiIcon("arrowr"));
+  const dawn = !tid || (doneToday && !go);
+  const hello = helloNode("hello" + (fresh ? "" : " returning") + (dawn ? " dawn" : "") + (plat ? " wl-track" : ""));
+  const daily = uiNode("div", resume ? "daily resume-only" : "daily", hello);
+  daily.style.setProperty("--since", hello.style.getPropertyValue("--since"));  // the loops under the scene keep their place across redraws too
+  const names = tid ? stepNames(tid) : STEPS, m = tid && modOf[tid];
+  const say = welcomeWords({ fresh, go, dawn, plat, step, weekday: wd, focus: progress.focus, canChange: TRACKS.length > 0, stepName: names[step],
+    lesson: tid ? LESSONS[tid].title : "", module: tid ? `${m.title} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}` : "" });
+  if (say.label) {  // the one primary button on Home
+    const label = say.label;
+    const start = uiNode("button", "btn primary wl-go", label, uiIcon("arrowr"));
     start.dataset.open = tid;
-    card.append(start);
-    const due = fresh ? 0 : dueList().length;
+    if (preview) start.dataset.firstPath = "";
+    say.start = start;
+  }
+  hello.append(welcomeSay(say));
+  // The steps are today's: after a finished day they stay lit for the lesson that was done, not the one that comes next.
+  const finished = dawn && ALL_LESSONS.filter(id => isDoneL(id) && lp(id).first && lp(id).first.date === today()).pop();
+  if (tid || finished) daily.append(welcomeRoute(dawn ? finished || tid : tid, dawn ? 4 : step));
+  daily.append(welcomeCards(), welcomeCities(!plat));
+  const due = fresh ? 0 : dueList().length;
+  if (due || resume) {
+    const nav = uiNode("div", "resume-nav");
     if (due) {
       const review = uiNode("button", "linkbtn reviewline", uiIcon("clock"),
         `${due} quick review${due === 1 ? "" : "s"} · about ${Math.max(1, Math.round(due * .7))} min`);
       review.dataset.reviewStart = "";
-      card.append(review);
+      nav.append(review);
     }
-    daily.append(card);
     if (resume) {
-      const nav = uiNode("div", "resume-nav");
-      if (names[step + 1]) nav.append(uiNode("span", "", `After ${names[step]}: ${names[step + 1]}`));
       const browse = uiNode("button", "linkbtn", "Browse lessons ", uiIcon("arrowr"));
       browse.dataset.browseLessons = "";
       nav.append(browse);
-      daily.append(nav);
     }
+    daily.append(nav);
+  }
+  if (tid && fresh) {
+    const activity = names[2] === "Practice" ? "try it on an example" : "write a little Python";
+    const notes = uiNode("ul", "first-notes", uiNode("li", "", "You can ask for a clue before you see an answer."),
+      uiNode("li", "", "Select a sentence to save it to your Study list."));
+    if (location.protocol === "file:") notes.append(uiNode("li", "", "Progress stays on this device."));
+    if (teamOn) notes.append(uiNode("li", "", uiNode("b", "", "Who sees it:"), " " + TEAM_LINE));
+    daily.append(uiNode("section", "wl-notes wl-glass", uiNode("p", "howto", `In each lesson you learn the idea, answer a few questions, ${activity}, then explain it in one sentence.`), notes));
   }
   const extras = document.createElement("template");
-  extras.innerHTML = `${tid && fresh && !preview && !plat ? filmPoster() : ""}
-    <div class="quick-links">
-      <button class="quick-return" data-quick-open>${ic("sparkle")}<span>Quick practice</span></button>
-      ${jobShortcut()}
-      ${projectLink()}
-    </div>
+  extras.innerHTML = `${tid && fresh && !plat ? filmPoster() : ""}
     ${deckStartHtml()}
     ${aiOffNote()}
     ${studyRowHtml()}
@@ -3876,7 +3833,7 @@ document.addEventListener("click", async e => {
   if (t.closest("[data-resume-job]")) { openJob(lastJob); return; }
   const pick = t.closest("[data-pick-job]");
   if (pick) { pickJob(pick); return; }
-  if (t.closest("[data-browse-lessons]")) { $("mapJump").click(); return; }
+  if (t.closest("[data-browse-lessons]")) { $("mapJump").click(); document.querySelector("#lessonMap .map-head")?.scrollIntoView({ block: "start", behavior: motionOn() ? "smooth" : "auto" }); return; }
   const quick = t.closest("[data-quick-open]");
   if (quick) {
     if (!$("drawer").hidden) closeNotebook();
@@ -3933,6 +3890,8 @@ document.addEventListener("click", async e => {
     return;
   }
   if (t.closest("[data-aihide]")) { try { sessionStorage.setItem("drill-aihide", "1"); } catch {} t.closest(".aioff").remove(); return; }
+  // "Start lesson 1" on a first visit that has not picked a path: the welcome showed the AI path, so that is the path saved (openLesson, next, saves).
+  if (t.closest("[data-first-path]") && !Object.hasOwn(PATH_NAMES, progress.focus)) progress.focus = "ai";
   const open = t.closest("[data-open]"); if (open) { openLesson(knownLesson(open.dataset.open)); return; }
   const bld = t.closest("[data-build]"); if (bld) { openLesson(knownLesson(bld.dataset.build), 2); return; }
   const aq = t.closest("[data-askq]"); if (aq) { const c = askChipList[+aq.dataset.askq]; if (!aq.disabled && c) askLesson(c.q, c.how, undefined, c.key); return; }
@@ -3952,7 +3911,7 @@ document.addEventListener("click", async e => {
     const picking = fp.classList.contains("fcard");
     if ($("pathPicker").open) $("pathPicker").close();
     setFocus(fp.dataset.focusPick);
-    if (picking) { window.scrollTo(0, 0); $("home").querySelector(".next .primary")?.focus({ preventScroll: true }); }
+    if (picking) { window.scrollTo(0, 0); $("home").querySelector(".hello .primary")?.focus({ preventScroll: true }); }
     return;
   }
   const cz = t.closest("[data-clz]"); if (cz) { clozePick(cz.dataset.clz); return; }

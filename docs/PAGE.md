@@ -314,13 +314,15 @@ build refuses both).
 
 ## What you practise: AI, the platform, or both
 
-On a first visit, **Quick practice** opens one short example. **Theory & code** adds a
+A first visit opens on the welcome with the AI path chosen: **Start lesson 1** starts learning in
+one tap, and **Change** beside the path's name opens the three choices first.
+From its card on Home, **Quick practice** opens one short example. **Theory & code** adds a
 Python exercise. **On the job** offers a decision based on sample evidence. The answers
 stay in memory. Only the ids of completed examples and passed Python exercises appear
 in saved progress. They are separate from lessons and daily counts.
 **Choose a daily path** opens the course with AI engineering, The platform and Both.
-The choice is saved with progress as `progress.focus`. On Home, select the path name
-above the lesson title to switch or use the Notebook. The current choice has a check.
+The choice is saved with progress as `progress.focus`. On Home, select **Change path**
+above the greeting to switch, or use the Notebook. The current choice has a check.
 Closing the picker keeps that choice. Browsing the underlined map tabs changes only the view.
 
 - **Today follows it** (`todayLesson()`): the AI path's next lesson, the platform track's, or with
@@ -360,7 +362,7 @@ reads spirit sightings at night, one wrong answer, and the six phases that stop 
 (`the-watch.html`, about two and a half minutes) shows each phase once; each phase also has its own
 film (`the-watch-<phase>.html`, under a minute) with one real term, an "At work" example and the
 phase's modules. Home shows them twice, never as the primary button: every phase room's banner carries a small play button (round on a phone, "▶ 1 min" on wider screens) that glows with the banner's blue energy until that film has been watched on this device (`drill-films-seen`) (`filmOf`, the first word of the phase's
-name, as `build.film_key` does), and a first visit shows a poster under the first lesson preview, **Watch the whole
+name, as `build.film_key` does), and a first visit shows a poster under the welcome, **Watch the whole
 path** (`filmPoster`; not for the platform focus). Like the blueprint they are pages of their own, built from `story/` and served
 or published beside this one; they keep no progress, and their **Start** button opens the lesson here
 by its deep link (`./#use_case_score`). They always play in Dusk, and they tell the core path: a content
@@ -778,9 +780,9 @@ Grades are worked out from lessons done, so nothing new is saved and they can't 
 Two things loop while their screen is open, outside the effects above: the soft ring round the gap you are
 filling in Explain (`gap-pulse`), and Light's ink flame on the primary button (`ink-flame`). A loop may only
 change opacity and transform, which the browser draws without repainting; `tests/test_page_feel.py` checks
-these two. Home's greeting banner has three more loops under the same rule (its picture drifts, its rim
-light breathes, a band of light crosses the picture), and Home's parts arrive in order when it opens:
-see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "Home's opening"; `tests/test_home_opening.py` checks them. The older glows that still animate a shadow or a filter are listed in
+these two. Home's welcome has more loops under the same rule (its picture drifts, its rim
+light breathes, a band of light crosses the picture, rain falls, the hero breathes and blinks), and Home's parts arrive in order when it opens:
+see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "Home's opening"; `tests/test_home_opening.py` and `tests/test_welcome.py` check them. The older glows that still animate a shadow or a filter are listed in
 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "The looks".
 
 **How it's built.** Timings (`--dur-*`), curves (`--ease-*`) and effect colours (`--fx-*`) are

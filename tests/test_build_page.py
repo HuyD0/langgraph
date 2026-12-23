@@ -81,7 +81,7 @@ def test_a_prepared_answer_cannot_end_its_block(data):
 
 def test_single_file_page_embeds_the_art_once_without_requiring_an_image_route(data):
     html = build_page(data)
-    for name in ("skyline", "dawn", "portraits", "book", "emblems", "districts", "crossings", "platform", "atlas", "station", "arrivals", "sapporo-window", "station-seals"):
+    for name in ("welcome-city", "welcome-hero", "welcome-blink", "welcome-quick", "welcome-job", "welcome-projects", "dawn", "portraits", "book", "emblems", "districts", "crossings", "platform", "atlas", "station", "arrivals", "sapporo-window", "station-seals"):
         image = (PAGE_PARTS / f"{name}.webp").read_bytes()
         assert image.startswith(b"RIFF") and image[8:12] == b"WEBP"
         assert html.count("data:image/webp;base64," + base64.b64encode(image).decode("ascii")) == 1

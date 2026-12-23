@@ -193,6 +193,7 @@ to read or decode before making a choice. The following changes are ready for a 
 | Moment | Change | What to observe |
 |---|---|---|
 | [Returning](screens/resume-phone-dusk.webp) | Shorten the skyline and keep the saved step and button together. | After an interruption, can someone resume without scrolling? |
+| [The welcome](screens/home-desktop-dusk.webp) | Home's top is one scene with today's lesson and one button. A first visit starts on the AI path in one tap. On desktop the map now sits under the welcome, not beside it. | Does a new learner start without choosing first? Does a desktop learner still find the map under the welcome? |
 | [Learning new terms](screens/learn-stops-phone-dusk.webp) | Give each definition a row. Keep the original words, example and picture. | Ask the learner to find the part that supplies a missing value. |
 | [Getting stuck](screens/lesson-check-phone-dusk.webp) | Show Skip in the footer after a try or a clue. Keep every step reachable at the top. | Can a learner find a clue without revealing the answer? |
 | [Finishing](screens/done-screen-phone-dusk.webp) | Show the same plain score as the Notebook. Put the marks, key and sharing actions inside one disclosure. | Can someone explain the result and name the next lesson without opening the key? |

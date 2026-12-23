@@ -91,6 +91,19 @@
   --ease-swap: cubic-bezier(.4, 0, .2, 1);        /* one thing giving way to another */
   --ease-drift: cubic-bezier(.45, 0, .55, 1);     /* slow at both ends, for a move that turns round */
   --ease-breathe: cubic-bezier(.37, 0, .63, 1);   /* a light swelling and fading */
+  /* the welcome's scene (page/welcome.css): one round of each loop; a rule may take a share of one for a near neighbour */
+  --dur-rain: 700ms;       /* a rain streak falling one tile */
+  --dur-neon: 7300ms;      /* a neon sign's flickers */
+  --dur-haze: 9000ms;      /* the haze swelling one way */
+  --dur-blink: 17000ms;    /* from one pair of blinks to the next */
+  --dur-orb: 2800ms;       /* the hero's orb and the current city's ring, one pulse */
+  --dur-glint: 9400ms;     /* a glint in the hero's eye */
+  --dur-mote: 12000ms;     /* a mote of light rising */
+  --dur-mist: 22000ms;     /* the mist sliding one way */
+  --dur-flash: 23000ms;    /* a faint brightening of the scene */
+  --dur-pulse: 3400ms;     /* the ring swelling from the one button */
+  --dur-sheen: 11000ms;    /* a sheen crossing a picture card */
+  --dur-run: 2600ms;       /* the light running along your step */
 
   /* effect colours: a hot core, the energy, the dark of a closed space, and the red that meets the
      energy to make the mix colour; cyan is the hero's own energy (his rings, galaxies and eyes in the

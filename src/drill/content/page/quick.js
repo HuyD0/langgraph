@@ -275,7 +275,7 @@ function quickClick(event) {
   if (quick === "back") { backToPractice(); return; }
   if (quick === "lessons" || quick === "path") {
     goHome(quick === "lessons" ? (trackOf[todayLesson()] ? "platform" : "ai") : null);
-    $("home").querySelector(".next button")?.focus({preventScroll:true});
+    $("home").querySelector(".hello .primary, .wl-card")?.focus({preventScroll:true});
     return;
   }
   quickMode = true;

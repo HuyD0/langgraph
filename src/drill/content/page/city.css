@@ -56,17 +56,7 @@
 .map-head, .atlas, .outline-head { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + var(--toph, 61px) + 10px); }
 .map-head h2 { margin: 0; font: 800 22px/1.15 var(--display); letter-spacing: -.02em; }
 /* Path choices save a preference. The map has lighter, underlined navigation. */
-.daily-line, .pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: -8px; }
-.path-edit {
-  flex: none; min-height: 44px; gap: 5px; padding-inline: 5px;
-  font-size: 14px; color: var(--path-ink);
-}
-.path-edit span { font-weight: 400; color: var(--muted); margin-right: 3px; }
-.daily-line .eyebrow { font-size: 11px; text-align: right; }
-@media (max-width: 369px) { .path-edit span { display: none; } }
-.track .path-edit { color: var(--track-ink); }
-.path-edit:hover { text-decoration: underline; }
-.path-edit:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
+.pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: -8px; }
 html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
 :is(#pathPicker, #jobPicker) {
   width: min(510px,calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 64px);
@@ -95,7 +85,6 @@ html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
   .fcard .arrival { min-height: 96px; right: -12px; mask-image: linear-gradient(to left, var(--sky) 52px, transparent 87px); }
   .fcard .ic { width: 26px; height: 26px; padding: 5px; }
   .fcard span { padding-right: 0; }
-  .daily-line { margin-block: -6px; }
 }
 .map-heading .meta { display: block; margin-top: 3px; font-size: 13px; }
 .map-heading .back-today { min-height: 44px; }
@@ -320,18 +309,12 @@ html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
 .qf-ev pre { min-width: 0; }
 @media (min-width: 1000px) {
   #home, .top .wrap { max-width: var(--workspace); }
-  #home { grid-template-columns: minmax(0, .84fr) minmax(0, 1fr); align-items: start; gap: 28px; padding-block-start: 28px; }
+  #home { gap: 28px; padding-block-start: 20px; }  /* one column: the welcome on top, the lesson map under it */
   .deckstart, .callout.deckpoint, .rail.phtabs .cnt { display: none; }
   .rail.phtabs .city-label { display: block; color: var(--path-ink); font: 12px/1.3 var(--body); }
   .rail.phtabs .nm { font-size: 14px; font-weight: 600; }
   #deckNav:not([hidden]), .week-label, .search-label { display: inline-flex; align-items: center; gap: 10px; }
   .top .wrap { padding-block: 14px; }
-  .daily .hello { min-height: 216px; padding-left: 22px; padding-right: 51%; }
-  .daily .hello h1 { font-size: clamp(30px, 2.8vw, 36px); }
-  .daily .hello.returning { min-height: 154px; padding-right: 46%; }
-  .daily .hello.returning h1 { font-size: 28px; }
-  .daily .hello.returning::before { background-size: 100% 100%, auto 100%; mask-image: linear-gradient(to left, var(--sky) 22%, transparent 52%); }
-  .daily .next .btn.primary { justify-self: stretch; }
   .daily .fcard { padding: 12px 14px; }
   .daily .fcard::before { width: 46px; }
   .atlas .stickers { grid-template-columns: repeat(4,minmax(0,1fr)); }

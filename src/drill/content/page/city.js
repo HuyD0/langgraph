@@ -48,7 +48,7 @@ function setMapJump(browsing) {
 $("mapJump").onclick = () => {
   const home = $("mapJump").classList.contains("at-map");
   goHome(home ? null : trackOf[todayLesson()] ? "platform" : "ai");
-  const target = home ? "#home .next .primary, #home .fcard, #home .deckstart" : "#lessonMap .map-switch [aria-pressed=true], #lessonMap [aria-selected=true]";
+  const target = home ? "#home .hello .primary, #home .wl-card, #home .deckstart" : "#lessonMap .map-switch [aria-pressed=true], #lessonMap [aria-selected=true]";
   document.querySelector(target)?.focus({ preventScroll: true });
 };
 

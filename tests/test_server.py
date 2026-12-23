@@ -20,6 +20,7 @@ from fastapi.testclient import TestClient
 from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 
+from drill.content.build import PAGE_PARTS
 from drill.server import mcp as mcp_door
 from drill.server.api import create_app
 from drill.server.bank import Bank
@@ -495,6 +496,17 @@ def test_web_art_is_addressed_by_content_and_cached_separately(store, bank):
         assert "immutable" in image.headers["cache-control"]
         assert hashlib.sha256(image.content).hexdigest() == key
     assert client.get("/art/unknown.webp").status_code == 404
+
+
+def test_the_welcomes_pictures_are_served_as_files_beside_the_page(store, bank):
+    """On a server the welcome's six pictures are files the browser fetches after the words and the button are drawn."""
+    client = client_with(store, bank, "unused")
+    page = client.get("/").text
+    for name in ("welcome-city", "welcome-hero", "welcome-blink", "welcome-quick", "welcome-job", "welcome-projects"):
+        image = (PAGE_PARTS / f"{name}.webp").read_bytes()
+        key = hashlib.sha256(image).hexdigest()
+        assert page.count(f'url("art/{key}.webp")') == 1, name
+        assert client.get(f"/art/{key}.webp").content == image, name
 
 
 def test_health_says_where_work_is_saved_and_who_signs_in(store, bank, monkeypatch):

@@ -107,17 +107,28 @@ async function inspect(name, cities, before, after) {
       if (!visible("#track-platform .stage-row")) errors.push("Cannot reach Platform from the tour");
     }
   } else if (visible(".resume-only")) {
-    if (visible("#lessonMap") || !visible("[data-browse-lessons]") || !visible(".next .primary"))
+    if (visible("#lessonMap") || !visible("[data-browse-lessons]") || !visible(".hello .primary"))
       errors.push("Resume should lead with one lesson");
     document.querySelector("[data-browse-lessons]").click();
     if (!visible("#lessonMap") || !visible(".map-head")) errors.push("Cannot browse after resuming");
   } else if (visible("#home")) {
     const daily = rect(".daily"), atlas = rect(".atlas");
-    if (wide ? atlas.left < daily.right : !!atlas.height === !!daily.height) errors.push("Home layout");
+    // Desktop: the welcome on top, the lesson map under it. Phone: today's action or the map, never both.
+    if (wide ? atlas.top < rect(".wl-cities").bottom : !!atlas.height === !!daily.height) errors.push("Home layout");
+    if (daily.height) {
+      const primary = [...document.querySelectorAll("#home .btn.primary")].filter(b => b.offsetHeight), go = primary[0]?.getBoundingClientRect();
+      if (primary.length !== 1 || !primary[0].closest(".wl-say")) errors.push("One primary button, in the welcome");
+      else if (go.bottom > innerHeight || go.height < 44) errors.push("The primary button needs scrolling, or is too small");
+      if (!["wl-hero::before", "wl-cut", "wl-blink", "wl-card-pic.quick", "wl-card-pic.job", "wl-card-pic.projects"].every(sel => {
+        const [cls, pseudo] = sel.split("::"), el = document.querySelector("." + cls);
+        return el && getComputedStyle(el, pseudo ? "::" + pseudo : null).backgroundImage.includes("webp");
+      })) errors.push("Welcome pictures");
+      if (document.querySelectorAll("#home .wl-card").length !== 3 || document.querySelectorAll("#home .wl-stop").length !== 6) errors.push("Welcome cards or cities");
+    }
     if (visible("#mapJump") === wide) errors.push("Map shortcut");
     if (visible("#deckNav") !== wide || visible(".deckstart") !== (!wide && !!daily.height)) errors.push("Deck access");
-    if (name.startsWith("home-") && (document.querySelectorAll(".fcard").length !== 3 || visible(".stk.next"))) errors.push("First visit");
-    if (name.startsWith("home-") || name.startsWith("switch-path-")) {
+    if (name.startsWith("home-") && (!visible("#home [data-first-path]") || !visible("#home [data-change-path]") || visible(".stk.next"))) errors.push("First visit");
+    if (name.startsWith("switch-path-")) {
       const choices = [...document.querySelectorAll(".fcard .arrival")];
       if (choices.length !== 3 || choices.some(el => !getComputedStyle(el).backgroundImage.includes("webp")) ||
           new Set(choices.map(el => getComputedStyle(el).backgroundPosition)).size !== 3) errors.push("Path artwork");
@@ -136,7 +147,7 @@ async function inspect(name, cities, before, after) {
         !visible(`.emblem[data-place="${index}"]`) || !visible(`[data-city="${index}"] .scenery`))) errors.push("City or emblem");
     if (wide && index !== "t" && [...document.querySelectorAll(".city-label")].map(e => e.innerText).join() !== cities.join()) errors.push("Route");
     if ([...document.querySelectorAll("button.stk .sh")].some(s => getComputedStyle(s).strokeDasharray !== "none")) errors.push("Available lessons look unavailable");
-    for (const b of document.querySelectorAll(".map-switch button,.rail button,button.stk,.fcard,.path-edit,.pick-head button,.drawing,#mapJump,.tour-open,.outline button,.map-stories a")) {
+    for (const b of document.querySelectorAll(".map-switch button,.rail button,button.stk,.fcard,.wl-change,.wl-card,.wl-stop,.pick-head button,.drawing,#mapJump,.tour-open,.outline button,.map-stories a")) {
       const r = b.getBoundingClientRect();
       if (r.height && Math.min(r.width, r.height) < 44) errors.push("Small target: " + (b.getAttribute("aria-label") || b.textContent));
     }

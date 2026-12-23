@@ -162,7 +162,8 @@ const SHOTS = [
     if (!$("projectExport").value.includes("mlflow.log_metric") || JSON.stringify(progress) !== JSON.stringify(prior)) throw Error("Project handoff or lesson drift");
   `],
   ...[["desktop", DESKTOP], ["phone", PHONE]].flatMap(([device, size]) => ["dusk", "light"].map(look => ["quick-" + device + "-" + look, size, look, `
-      if (!$("quickPractice")) throw Error("The first visit should offer a short task.");
+      goHome(); document.querySelector("#home .wl-card[data-quick-open]").click();
+      if (!$("quickPractice")) throw Error("The Quick practice card should open a short task.");
     `])),
   ["quick-code-desktop-light", DESKTOP, "light", `
     document.querySelector('[data-quick="code"]').click();
@@ -236,20 +237,24 @@ const SHOTS = [
   ["home-desktop-dusk", DESKTOP, "dusk", `goHome();`],
   ["home-phone-light", PHONE, "light", `goHome();`],
   ["home-desktop-light", DESKTOP, "light", `goHome();`],
+  // Today's lesson finished: the welcome turns to first light and offers the next lesson.
+  ...[["desktop", DESKTOP], ["phone", PHONE]].map(([device, size]) => ["home-done-" + device + "-dusk", size, "dusk", `
+    progress.focus = "ai"; Object.assign(lp("use_case_score"), { opened: true, step: 3, done: true, first: { date: today(), day: 1 } }); progress.days = [today()]; goHome();
+    if (document.querySelector("#home .wl-say h1").textContent !== "Done for today." || document.querySelectorAll("#home .wl-route .stepbtn.done").length !== 4) throw Error("Done for today");`]),
   ["switch-path-phone-light", PHONE, "light", `progress.focus = "both"; goHome(); document.querySelector("[data-change-path]").click();`],
   ["first-lesson-phone-dusk", PHONE, "dusk", `progress.focus = "both"; goHome();`],
   // The resume fixture has a tutor regardless of the local model service.
   ["resume-phone-dusk", PHONE, "dusk", `aiOff = false; progress.focus = "ai"; progress.current = "use_case_score";
     const lesson = LESSONS[progress.current], original = lesson.title;
     lesson.title = '<em>Sample & "text"</em>'; lp(progress.current).step = 1; goHome();
-    const title = document.querySelector("#home .next h2");
-    if (title.childElementCount || title.textContent !== lesson.title || document.querySelector("#home .next [data-open]").dataset.open !== progress.current)
+    const title = document.querySelector("#home .wl-lesson");
+    if (title.childElementCount || title.textContent !== lesson.title || document.querySelector("#home .hello [data-open]").dataset.open !== progress.current)
       throw Error("Resume must display the literal title and open the saved lesson");
     lesson.title = original; goHome();`],
   ["resume-desktop-light", DESKTOP, "light", `aiOff = false; progress.focus = "ai"; progress.current = "use_case_score"; lp(progress.current).step = 1; goHome();`],
   ["phase-room-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("ai"); at(".map-head");`],
   ["track-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("platform"); at(".map-head");`],
-  ["track-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome("platform");`],
+  ["track-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome("platform"); at(".map-head");`],
   // Sample the same instant of the opening animation, then test the live controls.
   ["deck-desktop-dusk", DESKTOP, "dusk", 'await Deck.test.still("mission", 0);', "deck.html?from=drill"],
   ["deck-phone-dusk", PHONE, "dusk", 'await Deck.test.still("mission", 0);', "deck.html?from=drill"],
@@ -308,11 +313,11 @@ const SHOTS = [
   ["tour-phone-dusk", PHONE, "dusk", `goHome(); openCityTour(2);`],
   ["tour-desktop-light", DESKTOP, "light", `goHome(); openCityTour(5);`],
   ["tour-phone-light", PHONE, "light", `goHome("platform"); document.querySelector("[data-tour]").click();`],
-  ["platform-desktop-dusk", DESKTOP, "dusk", `progress.focus = "platform"; goHome();`],
-  ["evaluate-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="3"]').click();`],
+  ["platform-desktop-dusk", DESKTOP, "dusk", `progress.focus = "platform"; goHome(); at(".map-head");`],
+  ["evaluate-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="3"]').click(); at(".map-head");`],
   ["design-phone-light", PHONE, "light", `progress.focus = "ai"; goHome("ai"); document.querySelector('[data-phase="1"]').click(); at(".map-head");`],
-  ["build-map-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="2"]').click();`],
-  ["ship-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="4"]').click();`],
+  ["build-map-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="2"]').click(); at(".map-head");`],
+  ["ship-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="4"]').click(); at(".map-head");`],
   ["monitor-phone-dusk", PHONE, "dusk", `progress.focus = "ai"; goHome("ai"); document.querySelector('[data-phase="5"]').click(); at(".map-head");`],
   ["lesson-learn-phone-dusk", PHONE, "dusk", `openLesson("use_case_score", 0);`],
   ["lesson-learn-desktop-light", DESKTOP, "light", `openLesson("use_case_score", 0);`],
@@ -350,7 +355,7 @@ const SHOTS = [
   ["walkthrough-phone-dusk", PHONE, "dusk", `openLesson("read_a_run", 0); at(".walk figure:nth-of-type(2)");`],
   ["practice-phone-dusk", PHONE, "dusk", `openLesson("folder_access", 2); at(".shead");`],
   ["practice-clue-phone-light", PHONE, "light", `openLesson("folder_access", 2); qfHelp(); at(".qfbox .q");`],
-  ["study-row-phone-dusk", PHONE, "dusk", `${STUDY} goHome(); at(".next");`],
+  ["study-row-phone-dusk", PHONE, "dusk", `${STUDY} goHome(); at(".resume-nav");`],
   ["study-list-phone-dusk", PHONE, "dusk", `${STUDY} goHome(); openPocket();`],
   ["search-landing-phone-dusk", PHONE, "dusk", `goHome(); openSearch();`],
   ["search-phone-dusk", PHONE, "dusk", `goHome(); openSearch(); $("searchIn").value = "leakage"; renderSearch();`],
@@ -427,6 +432,7 @@ async function main() {
       await sleep(900);  // boot: progress and data
       const page = `(async () => { const at = sel => { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ block: "start" }); if (sel !== ".map-head") scrollBy(0, -70); } };
         ${name.startsWith("quick-") || name.startsWith("project-") ? "progressDoc = null;" : ""}
+        ${name.startsWith("quick-") ? 'openQuick("");' : ""}
         ${script}
         ${name.startsWith("project-") ? "store.remove(projectKey); progress = prior; saveLocal();" : ""}
         ${name.startsWith("quick-") ? "delete progress.examples; saveLocal();" : ""} })()`;

@@ -17,7 +17,7 @@ def run(body: str):
         pytest.skip("node is not installed")
     page = page_source()
     code = []
-    for name in ("PLACES", "lp", "started", "isDoneL", "trackNext", "orderFor", "knownLesson", "stepNames", "checkQs", "checkDone", "savedCount"):
+    for name in ("PLACES", "lp", "started", "isDoneL", "trackNext", "orderFor", "knownLesson", "stepNames", "STEP_ICON", "checkQs", "checkDone", "savedCount"):
         i = page.index(f"const {name} = ")
         code.append(page[i:page.index("\n", i)])
     for name in ("nextLesson", "todayLesson", "lessonSteps", "stepDone", "goNext", "lessonCoach",
@@ -86,10 +86,11 @@ def test_redoing_an_early_lesson_never_offers_a_finished_one_next():
 
 
 def test_preview_has_the_right_step_name_and_skipped_checks_stay_unmarked():
-    preview, code = run('lp("a").step = 2; return [lessonSteps("a", 2), lessonSteps("b", 0)];')
-    assert 'aria-current="step"><i class="now"></i>Practice' in preview
-    assert preview.count('class="done"') == 1 and 'class=""></i>Check' in preview
+    preview, code, finished = run('lp("a").step = 2; return [lessonSteps("a", 2), lessonSteps("b", 0), lessonSteps("a", 4)];')
+    assert '<li class="stepbtn" aria-current="step"><i></i><span>Practice' in preview
+    assert preview.count('class="stepbtn done"') == 1 and '<li class="stepbtn"><i></i><span>Check' in preview
     assert "Build" in code and "Practice" not in code
+    assert finished.count('class="stepbtn done"') == 4 and "aria-current" not in finished, "after a finished day every step is behind you"
 
 
 def test_help_retains_authored_clues_and_never_rules_out_the_answer():

@@ -134,7 +134,9 @@ def test_the_sprite_keeps_one_symbol_per_line():
 # To raise one on purpose: measure again (the failure message prints the size), set the ceiling to
 # that plus about a tenth, and say in the pull request what the new weight buys the learner.
 # Lessons are meant to grow, so the whole-page ceiling is the one that will need raising most often.
-BUDGET = {"css": 280_000, "tokens": 16_000, "script": 640_000, "pictures": 1_880_000, "page": 9_500_000}
+# Raised since: tokens.css to 18,000 (measured 16,358) for the twelve durations of the welcome's scene,
+# so that every loop on Home's top takes its time from a token.
+BUDGET = {"css": 280_000, "tokens": 18_000, "script": 640_000, "pictures": 1_880_000, "page": 9_500_000}
 
 
 def test_the_page_stays_inside_its_weight_budget():
