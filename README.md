@@ -162,6 +162,16 @@ couple of weeks you have an honest chart of what you are still bad at.
 uv run drill tracing ui     # http://localhost:5000
 ```
 
+**If you installed this project before it moved to `mlflow-skinny`,** run this once after updating:
+
+```bash
+uv sync --reinstall-package mlflow-skinny
+```
+
+Both packages keep their files in one `mlflow` folder, so removing the full package also removes
+files that `mlflow-skinny` needs, and you would see `No module named 'mlflow'`. A new install
+doesn't need this.
+
 `uv run mlflow ui` does not work here, and neither does `uv run mlflow server`. The tracking UI
 and its server are part of the full `mlflow` package, and this project installs only
 `mlflow-skinny`, so the full package and the picture library it brings (Pillow) stay out of the
