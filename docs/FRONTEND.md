@@ -132,6 +132,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `spot the gotcha` | The gotcha challenge in Explain **In `page/gotcha.js`** (styles: `page/gotcha.css`) |
 | `ask about this lesson` | The tutor chips and answers: the hero's portrait beside each answer, Got it / Still stuck (`askGot`, `askStuck`), the quiet signals (`askSignal`), and prepared answers served with no model (`prepAnswers`, `prepFor`, read from the `#prepData` block on first use; keys from `askChips`, matched by `drill.tutor_prepared.chips`). **In `page/ask.js`** (styles: `page/ask.css`) |
 | `the coach, everywhere` (`page/coach.js`, `page/coach.css`) | The coach outside a lesson: where his round button sits (`coachScreen`, `coachPlace`, `coachSync`), the questions for each screen and their answers written from saved progress (`coachChips`, `coachDay`), the drawer (`coachOpen`, `coachAsk`, `coachVerdict`, `coachAskLive` for a typed question), and the three moments he may speak first (`coachMaySpeak`, `coachSpeak`). See "The coach, everywhere" below |
+| `an honoured guest` (`page/guest.js`, `page/guest.css`) | What one named person sees, and nobody else: the check of what the server sent (`guestClean`), the words on the welcome (`guestWords`, `guestSay`), the hearts, the plate and their arrival (`guestScene`, `guestOpen`, `guestTake`), the other moments (`guestRight`, `guestDone`, `guestLine`) and the guest's own switch (`guestSettle`). See "An honoured guest" below |
 | `build step` | `loadProblem`, the editor area, running tests |
 | `practice questions` | Build as a decision or reading real evidence: YAML, plans, runs, traces (`QF`, `qfRender`). Options are shuffled in a fixed order per question with the Check step's `checkOrder`; a lesson with practice questions calls the step Practice (`stepNames`). **In `page/practice.js`** (styles: `page/practice.css`) |
 | `tables of rows` | `isRows`, `rowsTable`: an example's list of rows shown as a table, and after a run your result beside the expected rows |
@@ -354,6 +355,44 @@ button: "Ask about this lesson" is the way in there.
   coach button.
 
 `tests/test_coach.py` runs the whole part in node against stand-in elements.
+
+### An honoured guest
+
+A pack can name people the hero greets specially ([CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured
+guests"). The page learns of it from one place: `localBackend()` passes on the `guest` field of
+`/api/health`, and the boot code calls `guestArrive(backend.guest)`. With no such field (everyone
+else, your own computer, the claude.ai page) `guest` stays `null` and every function in
+`page/guest.js` returns at its first line, so the page is the plain app.
+
+- **Checked again.** `guestClean` keeps only a name of at most 40 characters and lines of at most
+  120, with no hidden characters, and looks the style and the gift up in two fixed lists
+  (`GUEST_STYLES`, `GUEST_GIFTS`): a value that is not in the list picks nothing.
+- **Written as text.** The words go into `renderHome`'s `say` (`guestSay`) and `welcomeSay` writes
+  them with `uiNode`, as text. The tap line is set with `textContent`. The part never builds
+  markup from data: its one markup string, for the hearts beside a right answer, is fixed numbers.
+- **The welcome.** `guestScene` adds two layers of hearts to the scene (five behind the hero, seven
+  in front), a heart in his eye, and classes on the banner: `gs-on` (warm rim, beating orb),
+  `gs-words` (the line above the greeting is a sentence, so "Change path" moves to the lesson's
+  line) and `gs-gifted` (the plate). The plate is a real button, so it sits outside the
+  `aria-hidden` scene, after the words in the page's order. `guestGiftFits()` hides it from 701 to
+  1179px wide, where it would lie on the words; the hearts are masked out before the words at every
+  width. The arrival (`guestOpen`) plays once in a page load.
+- **Which words.** Home keeps its own words on a first visit, on a finished day and when every
+  lesson is done. Otherwise the guest gets one set a day: the offers with the plate, the fond lines
+  without it, and after five days away the "I missed you" line under the greeting.
+- **One line a visit.** The fond greeting is the hero's one unprompted line: `guestSay` calls
+  `coachSpent()`, so the coach says nothing more in that visit, and a muted coach means no fond
+  words either. Where Home did not speak (a lesson opened by its link), `coachSpeak` asks
+  `guestLine(kind)` and the done moment is said in the fond words instead of the coach's own.
+- **The other moments.** A right answer in Check: `page/guest.js` listens for the press on
+  `#paneText`, lets the lesson's own code run first, and only then, if the pressed option is the
+  right one, plays three hearts from the tick (`guestRight`). The Check code itself does not know
+  about guests. The done screen: `showDone` calls `guestDone(header)`, which adds hearts behind the
+  banner's words.
+- **The guest's own switch.** "Hearts and fond lines" is a row in the coach's drawer
+  (`#guestOwn`), hidden for everyone else. Off is kept as `drill-guest` in the device's storage
+  and nowhere else: saved progress, events and the leaderboard never say who is a guest, and
+  `tests/test_guests.py` fails if this part starts to save, send or count anything.
 
 ### Projects
 

@@ -774,6 +774,7 @@ They decorate what already happened and never change a lesson's order, wording o
 | 14 | Done tick | The done screen opens: the tick writes itself, a ring draws round it, then one ring pulses out. The score's pills arrive one after another, and the sticker lands | about 1.1 s | `showDone` (`.donecheck`, `.dring`), `resultPills` (`.respills`), `.newstk svg` |
 | 15 | Placed word | You pick the right word in Explain: it settles into its gap with a small bounce (the spark still plays on it) | 0.16 s | `clozePick` → `fxMove` |
 | 16 | Clue | You ask for a clue in Check, Practice or Explain: it slides down into place under the verdict | 0.26 s | `revealFeedback(pane, true)` → `clueIn` → `fxMove` |
+| 17 | Hearts | For an honoured guest only ([CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"): hearts jump out once when the welcome first shows the guest, and when the gift is pressed; three small hearts pop from the tick of a right answer in Check | 1.6 s, 1.3 s and 1.4 s | `guestOpen`, `guestTake` → `guestBurst`; `guestRight` → `fxOn(verdict, "love")` in `page/guest.js` |
 
 Grades are worked out from lessons done, so nothing new is saved and they can't disagree with progress.
 
@@ -782,7 +783,7 @@ filling in Explain (`gap-pulse`), and Light's ink flame on the primary button (`
 change opacity and transform, which the browser draws without repainting; `tests/test_page_feel.py` checks
 these two. Home's welcome has more loops under the same rule (its picture drifts, its rim
 light breathes, a band of light crosses the picture, rain falls, the hero breathes and blinks), and Home's parts arrive in order when it opens:
-see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "Home's opening"; `tests/test_home_opening.py` and `tests/test_welcome.py` check them. The older glows that still animate a shadow or a filter are listed in
+see [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "Home's opening"; `tests/test_home_opening.py` and `tests/test_welcome.py` check them. An honoured guest's hearts, beating orb and gift loop under the same rule (`page/guest.css`; `tests/test_guests.py` checks them). The older glows that still animate a shadow or a filter are listed in
 [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), "The looks".
 
 **How it's built.** Timings (`--dur-*`), curves (`--ease-*`) and effect colours (`--fx-*`) are

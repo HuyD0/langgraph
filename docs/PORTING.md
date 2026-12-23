@@ -61,6 +61,12 @@ uv run drill cloud port --target work --catalog <team catalog> --model <catalog.
   progress, where they're stuck, their study list, their questions and a weekly note.
 - Tell learners up front that their manager can see this.
 
+**Honoured guests.** A deployment can name a few people the hero greets specially
+([CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"). The list is a `guests` key in the
+deployment's own private pack (`content-packs/internal/pack.yaml`), and nothing else changes: no
+setting, no table, no grant. Only the named person sees their greeting; managers and other
+learners do not, and nothing about it reaches the dashboard or the reports.
+
 ## What it costs
 
 The app bills about 0.5 DBU an hour while it runs and stops itself after 30 idle minutes

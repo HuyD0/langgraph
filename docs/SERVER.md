@@ -609,6 +609,19 @@ warehouse with a short auto-stop, so reading traces costs cents, not dollars.
   `MLFLOW_TRACKING_URI` to your local server again.
 - The notebooks always use their own local stores, whatever `.env` says.
 
+## The honoured guest's field
+
+`GET /api/health` is the answer that tells the page who is asking (`owner`, `user`). Behind a
+login, when that person's address is in a loaded pack's `guests` list, the same answer carries one
+more field, `guest`: `{ name, style, gift, lines, tap }`, the words for that person's own page and
+no address. For every other person, and for a request that says nobody, the field is absent. The
+list is read once when the server starts (`guest_list`), only `/api/health` reads it
+(`guest_for`), and the answer is sent with `Cache-Control: no-store`, so no browser or proxy keeps
+one person's answer for the next. Nothing about a guest is logged or stored. The page checks the
+field again before it draws anything (`guestClean` in `page/guest.js`). The pack side is in
+[CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"; the preview setting is `DRILL_GUEST_PREVIEW`
+below.
+
 ## Knobs
 
 | Variable | Default | What it does |
@@ -641,6 +654,7 @@ warehouse with a short auto-stop, so reading traces costs cents, not dollars.
 | `DRILL_TRUST_USER_HEADER` | `0` | `1` makes the server believe that header outside a Databricks App (where it is always believed). **Only behind a login proxy that sets the header itself**: otherwise anyone who can reach the port can send the header and read or write any person's rows |
 | `DRILL_DB_SCHEMA` | *(the database's default)* | The Postgres schema the tables live in (`drill` in the app); lowercase letters, digits and underscores |
 | `DRILL_CONTENT_PACKS` | *(unset)* | Content pack folders to load, separated by `:` (`content-packs/internal` in `app.yaml`); a folder that doesn't exist is skipped ([CONTENT_PACKS.md](CONTENT_PACKS.md)) |
+| `DRILL_GUEST_PREVIEW` | *(unset: off)* | An address from a pack's `guests` list ([CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"): the page is greeted as that guest, so the pack's owner can look at it with no sign-in. For your own computer only: it is ignored behind a login (a Databricks App, or `DRILL_TRUST_USER_HEADER=1`) and when the server listens beyond this computer, with one warning that does not repeat the address. Everyone who can reach the page sees the greeting, so switch it off before you put a tunnel or a proxy in front |
 | `DRILL_SHOW_DRAFTS` | `0` | `1` shows a pack's draft lessons, marked Draft (`drill content preview` sets it) |
 | `DRILL_TEAM_SUMMARIES` | *(on with a shared database, off with SQLite)* | `1` or `0` forces the managers' weekly notes on or off |
 | `DRILL_IDLE_STOP_MINUTES` | `0` | In a Databricks App only: stop the app after this many minutes with no requests (`30` in `app.yaml`); `0` keeps it running |
