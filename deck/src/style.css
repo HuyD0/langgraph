@@ -2053,10 +2053,8 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 
 /* (Version 12, ROUND8.md D51 point 3) Go deeper: the final card's line into it, and the recap row
    with its two buttons on its last step's sheet (as a chapter card's Done row and buttons) */
-#card .cd-deeper { flex: none; margin: 10px 24px 0; }
 /* (D61) the final card's link on to Daily Drill: (D141) a row of Keep practising now (.pr-drill), shown only
    where the Daily Drill app answers beside the deck */
-.cd-deeper { margin: 0; padding: 9px 12px; border-radius: 10px; border: 1px dashed rgba(140, 207, 197, 0.45); font: 400 15px/1.45 var(--body); color: var(--fg); }
 /* (D80) save points: a quiet line above a chapter card's and the final card's buttons, never a button */
 #card .cd-save { flex: none; margin: 10px 24px 0; display: flex; align-items: center; gap: 7px; font: 400 14px/1.35 var(--body); color: var(--muted); }
 #card .cd-save svg { flex: none; }
@@ -2077,8 +2075,8 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 .cd-lasttime { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(91, 140, 255, 0.1); font: 400 15px/1.4 var(--body); color: var(--fg); }
 .cd-lasttime b { font-weight: 600; color: var(--accent); }
 .cd-lasttime code { font: 500 0.92em/1 var(--mono); }
-#card .cd-btns button.cd-link { flex: none; min-height: 44px; padding: 0 6px; border: 0; background: none; font: 500 15px/1.2 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
-#card .cd-btns button.cd-link:hover { color: var(--fg); }
+#card :is(.cd-btns, .cd-row) button.cd-link { flex: none; min-height: 44px; padding: 0 6px; border: 0; background: none; font: 500 15px/1.2 var(--body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+#card :is(.cd-btns, .cd-row) button.cd-link:hover { color: var(--fg); }
 .ck-recap { display: grid; gap: 10px; padding: 12px 14px 14px; }
 .ck-recap .cd-done { font-size: 15px; }
 .ck-recap .ck-btns { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -2089,8 +2087,6 @@ body[data-card="final"] #controls #b-next.again { visibility: hidden; }
 .ck-recap .ck-btns button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .ck-recap .ck-btns button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; box-shadow: var(--focus-halo); }
 @media (max-width: 760px) {
-  .cd-deeper { font-size: 14px; line-height: 1.4; padding: 7px 10px; }
-  #card .cd-deeper { margin: 8px 16px 0; }
   #card .cd-save { margin: 8px 16px 0; font-size: 14px; }
   #card .cd-btns .cd-save { margin: 0; flex: 1 1 0; }
   #card.k-chapter .cd-btns button.primary { flex: none; }
@@ -2842,146 +2838,16 @@ body.doit-wait #ladder, body.doit-wait #guard { display: none; } /* (D126) the l
 #card.k-chapter .is-look .cd-head span { white-space: nowrap; }
 #card.k-chapter .cd-lookin { margin-top: 10px; }
 
-/* One request and one decision. Code and choices fit together at desktop sizes. */
-#first-ticket {
-  width: min(920px, 95vw); max-width: none; max-height: 92dvh; margin: auto; padding: clamp(16px, 3vw, 32px);
-  box-sizing: border-box; overflow: auto; overscroll-behavior: contain; color: var(--fg); background: var(--surface);
-  border: 1px solid var(--track-line); border-radius: 24px; box-shadow: var(--card-shadow, var(--tool-frame));
-  font: 400 16px/1.5 var(--body); overflow-wrap: anywhere;
-}
-#first-ticket::backdrop { background: var(--shade); backdrop-filter: blur(9px); }
-#first-ticket :is(header,footer) { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-#first-ticket header b, .ft-caption, #first-ticket figcaption {
-  text-transform: uppercase; letter-spacing: .075em; font: 600 12px/1.5 var(--mono); color: var(--track-ink);
-}
-#first-ticket footer { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 10px; color: var(--muted); font-size: 14px; }
-#first-ticket footer span { margin-left: auto; }
-#first-ticket ol { display: flex; gap: 6px; list-style: none; margin: 16px 0 26px; padding: 0; }
-#first-ticket li { flex: 1; border-top: 3px solid var(--line); color: var(--muted); padding-top: 7px; font-weight: 600; }
-#first-ticket li[aria-current] { color: var(--accent); border-color: currentColor; }
-#first-ticket li.done { color: var(--pass); border-color: currentColor; }
-.ft-body { display: grid; grid-template-columns: 44% 1fr; gap: 32px; }
-.ft-body section { min-width: 0; }
-.ft-task { align-self: start; padding: 20px; background: linear-gradient(130deg,var(--track-soft,var(--track-line)),var(--sunk)); border: 1px solid var(--track-line); border-radius: 16px; }
-.ft-body h2 { margin: 0; outline: none; font: 750 26px/1.2 var(--body); }
-.ft-body p { margin: 8px 0 0; }
-.ft-body :is(h3,figure) { margin: 20px 0 10px; font: 650 17px/1.35 var(--body); }
-.ft-body figure { margin-bottom: 0; padding: 14px; border-radius: 12px; background: var(--code-bg); }
-.ft-body figure p { font: 400 15px/1.5 var(--body); }
-.ft-body pre { white-space: pre-wrap; font: 500 14px/1.65 var(--mono); margin: 9px 0 0; color: var(--fg); }
-.ft-options { display: grid; gap: 8px; }
-#first-ticket button, .train-ticket {
-  background: var(--sunk); border-radius: 11px; border: 1px solid var(--line); padding: 10px 14px;
-  min-height: 46px; text-align: left; cursor: pointer; color: var(--fg); font: 550 16px/1.35 var(--body);
-}
-#first-ticket :is(header,footer) button { background: none; }
-#first-ticket button:enabled:hover, .train-ticket:hover { border-color: var(--accent); }
-#first-ticket button:focus-visible, .train-ticket:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#first-ticket button:disabled { color: var(--muted); cursor: auto; }
-#first-ticket button.correct { color: var(--pass); border-color: var(--pass); background: var(--pass-bg); }
-#first-ticket button.primary, .train-ticket { color: var(--accent-ink); background: var(--accent); border: 0; font-weight: 700; text-align: center; }
-.ft-why, .ft-clue, .ft-actions:not(:empty) { margin-top: 14px; }
-.ft-clue { color: var(--hint); }
-.ft-actions { scroll-margin-bottom: 15px; }
-.train-intro { padding: 15px; background: var(--sunk); border: 1px solid var(--track-line); border-radius: 12px; }
 .train-list h3 { margin: 18px 0 0; font: 650 18px/1.35 var(--body); }
-.train-intro h3 { margin-top: 0; color: var(--track-ink); }
-.train-intro p, .train-brief { font: 400 15px/1.4 var(--body); margin: 6px 0 12px; }
 @media (max-width: 800px) {
-  #first-ticket { width: calc(100vw - 16px); max-height: calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)); padding: 12px 15px; font-size: 15px; line-height: 1.38; }
-  #first-ticket ol { font-size: 13px; margin: 8px 0 14px; }
-  #first-ticket li { padding-top: 4px; }
-  #first-ticket footer { margin-top: 12px; font-size: 12px; }
-  .ft-body { grid-template-columns: minmax(0,1fr); gap: 14px; }
-  .ft-body h2 { font-size: 21px; }
-  .ft-body p { margin-top: 4px; }
-  .ft-body h3 { font-size: 16px; margin: 12px 0 8px; }
-  .ft-task { padding: 10px 12px; }
-  .ft-body figure { margin: 8px -5px -4px; padding: 9px; }
-  .ft-body pre { margin-top: 5px; line-height: 1.35; }
-  .ft-options { gap: 6px; }
-  #first-ticket button { padding: 8px 10px; min-height: 44px; font-size: 15px; }
-  .ft-actions button { width: 100%; }
   #card.k-mission .cd-btns button { padding-inline: 10px; font-size: 15px; }
 }
-
-/* Platform basics. The illustration carries state. The explanation stays readable without it. */
-#first-ticket.basics[open] {
-  display: flex; flex-direction: column; width: min(1000px, 95vw);
-  padding: 20px 28px 16px; background: var(--surface); overflow: hidden;
-}
-#first-ticket.basics :is(header,footer,ol) { flex: none; }
-#first-ticket.basics footer { margin-top: 16px; }
-#first-ticket.basics footer .primary { min-height: 52px; padding-inline: 22px; }
-.bs-scroll { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
-.bs-content { display: grid; grid-template-columns: 45% minmax(0,1fr); gap: clamp(18px,3vw,44px); }
-.bs-visual {
-  position: relative; isolation: isolate; overflow: hidden; min-height: 338px; display: flex;
-  flex-direction: column; justify-content: end; padding: 26px; border-radius: 18px;
-  background: radial-gradient(ellipse at 60% 5%,var(--track-line),var(--sunk) 80%);
-  border: 1px solid var(--track-line);
-}
-.bs-visual::before, .bs-visual::after { content: ""; position: absolute; inset: 0; z-index: -1; }
-.bs-visual::after { background: linear-gradient(transparent, var(--sunk) 62%); }
-.bs-place { font: 650 12px/1.45 var(--mono); letter-spacing: .07em; color: var(--track-ink); text-transform: uppercase; }
-.bs-visual .bs-place { background: var(--card-bg); border-radius: 8px; width: fit-content; padding: 5px 8px; margin: 0 0 10px -8px; }
-.bs-copy { align-self: center; padding: 10px 3px; }
-.bs-copy h2 { margin: 8px 0 14px; font: 750 clamp(26px,2.5vw,34px)/1.12 var(--body); letter-spacing: -.025em; outline: none; }
-.bs-copy h3 { font-size: 17px; margin: 18px 0 10px; }
-.bs-copy p { margin: 12px 0 0; line-height: 1.6; }
-.bs-copy strong { color: var(--track-ink); }
-.bs-train { width: 100%; color: var(--track); }
-.bs-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); }
-.bs-line strong { white-space: nowrap; }
-.bs-visual small { font-size: 14px; color: var(--track-ink); }
-.bs-split { display: flex; justify-content: space-between; gap: 10px; }
-.bs-split .bs-line { display: grid; gap: 0; border: 0; padding-bottom: 0; color: var(--muted); }
-.bs-split strong { font-size: 32px; color: var(--fg); }
-.bs-state { font-size: 15px; }
-.bs-state strong { display: block; font-size: 32px; color: var(--track); }
-.bs-state strong::before {
-  content: ""; width: 11px; height: 11px; margin: 0 12px 5px 0; border-radius: 50%; display: inline-block;
-  background: currentColor; box-shadow: 0 0 16px currentColor; animation: bs-pulse 1.7s ease-in-out infinite;
-}
-@keyframes bs-pulse { 50% { opacity: .55; } }
-.bs-off .bs-state strong { color: var(--fg); }
-.bs-off .bs-state strong::before { animation: none; box-shadow: none; background: var(--muted); }
-.bs-scale { position: relative; height: 7px; margin: 28px 6px 32px; border-radius: 8px; background: var(--line); }
-.bs-scale i { display: block; height: 100%; width: 75%; border-radius: inherit; background: var(--track); transition: width .35s ease; }
-.bs-off .bs-scale i { width: 50%; }
-.bs-scale::after { content: ""; position: absolute; top: -6px; left: 75%; height: 19px; border-left: 3px solid var(--fg); }
-.bs-scale span { position: absolute; top: 18px; font: 550 14px var(--mono); color: var(--muted); }
-.bs-scale span:nth-of-type(2) { left: 50%; transform: translateX(-50%); }
-.bs-scale span:nth-of-type(3) { left: 75%; transform: translateX(-50%); color: var(--fg); }
-.bs-scale span:last-child { right: 0; }
-.bs-switch, .bs-question div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.bs-switch { margin-top: 18px; }
-#first-ticket .bs-copy button { text-align: center; min-height: 46px; }
-#first-ticket .bs-switch [aria-pressed=true] { background: var(--track-line); border-color: var(--track); color: var(--fg); }
-.bs-switch [aria-pressed=true]::before { content: "✓ "; }
-.bs-question [role=status] { color: var(--track-ink); outline: none; }
-.bs-question [role=status]:has(+ button) { color: var(--hint); margin-bottom: 10px; }
-#card.k-mission .cd-btns:has([data-act="basics"]) button { flex: 1; padding-inline: 9px; font-size: 15px; text-align: center; }
-@media (max-width: 760px) {
-  #card.k-mission .cd-btns [data-act="basics"] { flex-basis: 100% !important; }
-  #first-ticket.basics[open] { padding: 10px 14px; max-height: min(94dvh,calc(100dvh - 30px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))); }
-  #first-ticket.basics ol { margin: 8px 0 10px; gap: 4px; }
-  #first-ticket.basics li { font-size: 12px; font-weight: 550; padding-top: 4px; }
-  .bs-content { display: block; }
-  .bs-visual { min-height: 166px; padding: 14px; border-radius: 13px; }
-  .bs-visual .bs-place { margin-bottom: 4px; font-size: 11px; }
-  .bs-visual::after { background: linear-gradient(transparent, var(--sunk) 52%); }
-  .bs-state strong, .bs-split strong { font-size: 24px; }
-  .bs-scale { margin-block: 16px 28px; }
-  .bs-train { height: 60px; }
-  .bs-line { font-size: 14px; padding: 6px 0; }
-  .bs-copy { padding: 14px 3px 4px; }
-  .bs-copy h2 { font-size: 23px; margin: 5px 0 8px; }
-  .bs-copy p { font-size: 15px; line-height: 1.45; margin: 8px 0 0; }
-  .bs-copy h3, .bs-switch { margin-top: 10px; }
-  #first-ticket.basics footer { margin-top: 8px; padding-top: 8px; gap: 8px; }
-  #first-ticket.basics footer .primary { flex: 1; padding: 6px 8px; }
-}
+/* Mission complete's short list for a real first ticket */
+#card .cd-sub { margin: 14px 0 4px; font: 650 18px/1.35 var(--body); }
+#card .cd-first { margin: 0 !important; padding-left: 1.4em; }
+#card .cd-first li { margin: 6px 0; line-height: 1.45; }
+#card .cd-row > button.cd-link { padding-inline: 0; }
+#card .cd-first + .cd-row, #card .cd-first + .cd-row + .cd-row { margin-top: 10px; }
 
 /* One selectable line per button. Keep long resource addresses and values readable
    together, with the line number outside the code so it is never part of the answer. */

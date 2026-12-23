@@ -7,7 +7,6 @@ warehouses:
   data-science:
     cluster_size: 2X-Small
     auto_stop_mins: 10
-    max_clusters: 3
   reports:
     cluster_size: 2X-Small
     auto_stop_mins: 10

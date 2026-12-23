@@ -94,20 +94,20 @@
         // put the stages in order before you meet them (33-check.js draws its line on the card)
         // (D162) T5 and T8 retired (C2.9's and H29's cases again). (D163) T10, a run Queued behind the foundation stack, in T9's place
         // (D167) T11, a setting's path from the YAML to Databricks, after the stages: chapter 2's option, in story order
-        trace: ["T1", "T4", "T11", "T7", "T10", "T6"],
+        trace: ["T1", "T4", "T7", "T6"],
         // (D168) in Hard, T3 (the stages max_clusters met, module first) apart from T11 (its path, entry first): T3 opens,
         // and T2's stages keep their sort, T4, next to them (D130)
-        traceHard: ["T3", "T2", "T4", "T11", "T7", "T10", "T6"],
+        traceHard: ["T2", "T4", "T7", "T6"],
         card: {
           kind: "ticket",
           // "Last chapter:", as at every boundary (D131)
-          recap: "your week on call: four problems, each found by its layer and fixed.",
+          recap: "your week on call: four problems, each one found and fixed.",
           title: "The reports team's own warehouse",
           // a label, quieter than the main quest's blue: this ticket is practice, not a third main ticket
           quest: "A ticket of your own.",
           // who asks, and why now: the week on call's side quest (each warehouse tagged with its name).
           // (D164) Who asks has no name and no job title: "someone from the reports team", then "the reports team"
-          youll: "Since last week's tags, the cost report names each warehouse; `dev-shared` mixes many teams' costs. Someone from the reports team wants their own.",
+          youll: "Many teams share `dev-shared`, so nobody can see what one team's work costs. Someone from the reports team wants a warehouse of their own.",
           ask: "The ticket: `dev-reports` in __DECK_ENV_DEV__, size `2X-Small`, stopping after 10 idle minutes.",
           // why the practice, then how it differs: less help than the chapters
           how: "You've watched each stage; now you do them. Nothing glows or says the next move until you ask for a clue.",
@@ -128,9 +128,9 @@
         dur: 9,
         doit: {
           at: 0.3,
-          target: "row-11",
+          target: "row-10",
           say: "Your move: write the `reports` entry",
-          clue: "Your entry goes under the last entry in the file: tap the first empty line, 11.",
+          clue: "Your entry goes under the last entry in the file: tap the first empty line, 10.",
           done: "✓ `reports`: `2X-Small`, stops after 10 idle minutes.",
         },
       },
@@ -146,7 +146,6 @@
         dur: 8,
         // (D158) before anyone else reads it, the review lens: a quiet button under the move, "Check your change
         // against the six qualities", that opens the codex at A good change (planted at job.1). Nothing is ticked
-        lens: "a good change",
         doit: {
           at: 0.3,
           target: "cmd",
@@ -238,7 +237,7 @@
         // (D171) set it where: a click in the UI ("set" read as a file change, and the reports team had only asked for a
         // warehouse)
         caption: "`dev-shared`'s 0 was a UI click by the reports team; they agree to 10.",
-        note: "Your entry adds only a warehouse and who may use it. Whatever else the plan holds was caused by someone else: find whose it is (the audit log says) before anyone confirms.",
+        note: "Your entry adds only a warehouse and who may use it. Any other line needs a reason: find what caused it and whose it is before anyone confirms. For a click, the audit log says who.",
         mood: "spacelift",
         cam: "stall",
         zone: "spacelift",
@@ -276,6 +275,7 @@
       },
       {
         words: "You did a whole ticket.",
+        taughtLater: { "in order": "Plain English, first to last; job.13, in the next level, teaches order, the rule behind it" },
         objective: "Watch: your own moves, in order",
         map: ["go none"],
         caption: "Next: your team's reference.",
@@ -301,7 +301,6 @@
       SCR = Deck.screens;
       const p = s.p, b = s.beat;
       o.units.analytics.set(MADE);
-      o.tags(1, 0, false);
       // dev-reports stands only once the run has applied (ticket.6's end)
       const made = b >= 7 || (b === 6 && o.didIt() !== null && p >= 0.62);
       o.units.spare.set(made ? MADE : { exist: 0, record: 0 }).name(made ? "dev-reports" : false);
@@ -325,9 +324,9 @@
         if (after > 0) o.entry("config.branch", { a: U.seq(after, 0, 0.06), bars: Math.max(1, Math.ceil(3 * U.seq(after, 0, 0.4) - 0.001)), label: after < 0.9 ? "your entry" : 0 });
         o.nameTag(after > 0.42 ? "dev-reports" : null, "tile", U.seq(after, 0.42, 0.5));
         o.label("code", 0); // (the entry's file is the subject; the runbook repo's plate waits for no step here)
-        o.screen.show(SCR.editor({ source: "warehouses.yml-practice", range: [4, 13], above: false, phone: [4, 5, 6, 11, 12, 13], typed: [11, 12, 13], ghost: true, typing: ty,
-          branch: BRANCH, title: "__DECK_REPO_CONFIG_TITLE__ · __DECK_ENV_DEV__ · warehouses.yml", gloss: after > 0.45 && !o.isPhone() ? { 11: "→ `dev-reports`" } : undefined })).from("repo.config");
-        shown(o, s, AT, "row-11", after);
+        o.screen.show(SCR.editor({ source: "warehouses.yml-practice", range: [4, 12], above: false, phone: [4, 5, 6, 10, 11, 12], typed: [10, 11, 12], ghost: true, typing: ty,
+          branch: BRANCH, title: "__DECK_REPO_CONFIG_TITLE__ · __DECK_ENV_DEV__ · warehouses.yml", gloss: after > 0.45 && !o.isPhone() ? { 10: "→ `dev-reports`" } : undefined })).from("repo.config");
+        shown(o, s, AT, "row-10", after);
         return;
       }
       if (b === 2) {
@@ -340,7 +339,7 @@
         o.entry("config.branch", { a: 1, label: after >= 0.3 ? "your entry · ✓ config check" : "your entry" });
         o.nameTag("dev-reports", "tile", 1); // (the tile's first row is the entry's own name: `reports:`)
         o.label("config", 0).label("code", 0); // (the screen is your computer's: no repo plates beside it, as many-labels asks)
-        o.screen.show(SCR.localCheck({ source: "check-config-practice-pass", typing: 1, out: after >= 0.15 })).from(null);
+        o.screen.show(SCR.localCheck({ source: "check-config-entry-pass", typing: 1, out: after >= 0.15 })).from(null);
         shown(o, s, AT, "cmd", after);
         return;
       }
@@ -357,7 +356,7 @@
         o.entry("config.branch", { a: 1, label: chk >= 1 ? "your entry · ✓ check" : "your entry" });
         o.nameTag("dev-reports", "tile", 1);
         o.screen.show(SCR.pullRequest({ title: TITLE, branch: BRANCH, diff: false, open: opened ? undefined : "wait", state: "Open", review: "waiting",
-          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-practice-pass" }],
+          checks: [{ state: chk > 0.5 ? "passed" : "queued", namePhone: "config check", source: "check-config-entry-pass" }],
           spacelift: { state: run > 0.5 ? "2 to add" : "in progress", dim: true }, phone: ["title", "check", "spacelift", "review"] })).from("dev");
         shown(o, s, AT, "open-pr", after);
         return;

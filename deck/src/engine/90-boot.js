@@ -138,7 +138,14 @@ function bringForward() {
       for (const part of ["picks", "revealed"]) if (picks[part] && typeof picks[part] === "object") picks[part] = rekey(picks[part]);
       localStorage.setItem(STORE.picks, JSON.stringify(picks));
     }
-    if (UI.checksRekey) UI.checksRekey(now);
+    // (6) the course's new order: chapter 1's questions moved from job.0's card to trouble.0's, and job.14's to job.12.
+    // A place kept inside what is now the next level goes to chapter 2, unless Mission complete was already reached
+    const MOVED = { "job.0": "trouble.0", "job.14": "job.12" };
+    if (UI.checksRekey) UI.checksRekey((k) => (had < 6 && MOVED[now(k)]) || now(k));
+    if (had < 6 && at) {
+      UI.placeMoved = true;
+      if (/^(job\.\d+|merge\.[0-2])$/.test(now(at)) && !(done && done["end.0"])) localStorage.setItem(STORE.at, "trouble.0");
+    }
     localStorage.setItem(STEPS_AT, String(latest));
   } catch (e) {}
 }
@@ -884,7 +891,7 @@ function offerResume(at) {
   // (D179) and its name as the top line counts it, "step 4 of chapter 2" (UI.stepLabel)
   UI.resumeLabel = UI.stepLabel ? UI.stepLabel(D.order[i], U.clamp(parseInt(b, 10) || 0, 0, D.order[i].beats.length - 1)) : "";
   // (Version 12) left inside Go deeper: "Pick up in Go deeper"
-  UI.resumeIn = D.order[i].optional ? D.order[i].stationName || D.order[i].title : "";
+  UI.resumeIn = D.order[i].optional ? (D.order[i].level === "next" ? "the next level" : D.order[i].stationName || D.order[i].title) : "";
   S.resumeKey = at; // (deck.at is not written while the card offers it: D133)
   // (D80) "Last time: <that step's headline>." on the mission card, before anything else
   const lb = D.order[i].beats[U.clamp(parseInt(b, 10) || 0, 0, D.order[i].beats.length - 1)] || {};
@@ -1073,6 +1080,7 @@ D.nav = {
   next() {
     const sc = D.current();
     if (UI.unpeek) UI.unpeek();
+    if (UI.finalStart && UI.finalStart()) return;
     // (Version 8, D47) on a replayed step, back to the check; on the final card, past its checks
     if (UI.checkNext && UI.checkNext()) return;
     // a move waiting at its hold plays by itself; a question nobody answered shows its answer.
@@ -1094,6 +1102,8 @@ D.nav = {
       if (si < D.story.length - 1) return goto(si + 1, 0);
       return;
     }
+    // an optional run's last step leads back to Mission complete, never on into the next optional stop
+    if (UI.endIsOptional && UI.atEnd() && UI.endIsOptional()) return void UI.backToFinal();
     if (S.idx < D.order.length - 1) goto(S.idx + 1, 0);
   },
   prev() {
@@ -1103,7 +1113,7 @@ D.nav = {
     const sc = D.current();
     // (Version 12) Back on an optional stop's first step (Go deeper's card): Mission complete, its
     // rows shown, its checks not asked again
-    if (sc.optional && UI.backToFinal && UI.finalStep && UI.finalStep()) return void UI.backToFinal();
+    if (sc.optional && UI.runOf(sc)[0] === sc && UI.backToFinal && UI.finalStep && UI.finalStep()) return void UI.backToFinal();
     if (sc.act === "detail" && S.dug) {
       const st = D.stations[sc.station];
       const pos = st.details.indexOf(sc.id);
@@ -1421,8 +1431,7 @@ async function boot() {
   if (S.openPractice && UI.practiceLink) UI.practiceLink(S.openPractice.item);
   S.openPractice = null;
   if (!still && q.get("from") === "drill") {
-    if (["map", "tour"].includes(q.get("basics"))) UI.openBasics();
-    else if (["map", "tour"].includes(q.get("ticket"))) UI.openTicket();
+    if (["map", "tour"].includes(q.get("basics") || q.get("ticket"))) D.shift.open();
   }
   requestAnimationFrame(frame);
 
