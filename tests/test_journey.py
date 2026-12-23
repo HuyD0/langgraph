@@ -37,7 +37,7 @@ def run(body: str):
       setStep = noop, firstMarks = noop, askGaveUp = noop, revealFeedback = noop, doneBloom = noop,
       showDone = (_, after) => offered = after, building = () => false, canFinish = () => true,
       phaseOf = {m:{modules:["m"]}}, MOD = {m:{lessons:ALL_LESSONS}}, modOf = {a:{id:"m"},t:{id:"m"}},
-      ic = () => "", md = text => text;
+      ic = () => "", md = text => text, coachDone = noop, coachSpeak = noop;
     const window = {scrollY:512, scrollTo:(x,y) => window.scrollY = y};
     let view = "board", focused;
     const document = {querySelector:() => ({id:view})}, show = name => {view = name; window.scrollY = 0;},

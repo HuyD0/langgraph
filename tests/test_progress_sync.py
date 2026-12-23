@@ -522,3 +522,28 @@ def test_start_lesson_1_never_replaces_a_path_saved_in_the_account():
     assert got["emptyPath"] == {"before": None, "here": "ai", "account": "ai"}
     assert got["noAccount"] == [None, "ai", "ai"], "with no account, the path is saved on this device as soon as that is known"
     assert got["afterBoot"] == "ai" and got["afterJoin"] == "ai", "once the account is in, or is not coming, the press saves at once"
+
+
+def test_the_coachs_mute_and_quiet_spell_follow_the_learner_and_each_change_sticks():
+    """progress.coach (page/coach.js) holds the mute switch and when one of his lines was last closed. Each is
+    its own change: muting in one tab and closing a line in another keep both, and unmuting later is not undone
+    by a tab that still holds the older value."""
+    got = run("""
+      const doc = account();
+      const a = tab(), b = tab();
+      await a.connectProgress(doc); await b.connectProgress(doc);
+      const before = "coach" in doc.now();
+      a.progress.coach = { mute: true, quiet: 0 }; await a.saveProgress();        // mute in one tab
+      b.progress.coach = { mute: false, quiet: 5000 }; b.lp("x").opened = true; await b.saveProgress();  // close a line in the other (its mute is the old value)
+      const both = structuredClone(doc.now().coach);
+      const c = tab(); await c.connectProgress(doc);                                 // another device opens later
+      const elsewhere = structuredClone(c.progress.coach);
+      c.progress.coach.mute = false; await c.saveProgress();                         // unmute there
+      a.lp("y").opened = true; await a.saveProgress();                               // the first tab saves something else
+      return { before, both, elsewhere, after: doc.now().coach, lessons: Object.keys(doc.now().lessons).sort() };
+    """)
+    assert got["before"] is False, "a learner who never touched the coach saves nothing about him"
+    assert got["both"] == {"mute": True, "quiet": 5000}
+    assert got["elsewhere"] == {"mute": True, "quiet": 5000}
+    assert got["after"] == {"mute": False, "quiet": 5000}, "unmuting came undone"
+    assert got["lessons"] == ["x", "y"]

@@ -104,6 +104,8 @@
   --dur-pulse: 3400ms;     /* the ring swelling from the one button */
   --dur-sheen: 11000ms;    /* a sheen crossing a picture card */
   --dur-run: 2600ms;       /* the light running along your step */
+  /* the coach's round portrait (page/coach.css) */
+  --dur-coach-blink: 11000ms;   /* from one calm blink to the next */
 
   /* effect colours: a hot core, the energy, the dark of a closed space, and the red that meets the
      energy to make the mix colour; cyan is the hero's own energy (his rings, galaxies and eyes in the

@@ -117,10 +117,10 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .wl-hero::before { background-image:
 /*INCLUDE page/welcome-city.webp*/
   ; }
-.wl-cut { background-image:
+.wl-cut, .coach-cut { background-image:
 /*INCLUDE page/welcome-hero.webp*/
   ; }
-.wl-blink { background-image:
+.wl-blink, .coach-blink { background-image:
 /*INCLUDE page/welcome-blink.webp*/
   ; }
 .wl-card-pic.quick { background-image:
@@ -132,6 +132,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .wl-card-pic.projects { background-image:
 /*INCLUDE page/welcome-projects.webp*/
   ; }
+/*INCLUDE page/coach.css*/
 .next { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 10px; }
 .eyebrow { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
 .next h2 { font: 800 22px/1.2 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.02em; }
@@ -1132,6 +1133,7 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
     <a class="btn" id="deckNav" href="deck.html?from=drill" hidden><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>Platform deck</a>
     <button class="btn" id="searchBtn" aria-label="Search lessons, words and your study list" title="Search ( / )"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="search-label">Search <kbd>/</kbd></span></button>
     <button class="btn" id="nbBtn" aria-controls="drawer"><svg class="ic" aria-hidden="true"><use href="#i-dict"/></svg><span class="nblabel">Notebook</span></button>
+    <button class="coach-btn top" type="button" data-coach-btn aria-label="Ask the coach" aria-haspopup="dialog" aria-expanded="false" aria-controls="coachDrawer" hidden><span class="coach-pic" aria-hidden="true"><span class="coach-fig"><i class="coach-cut"></i><i class="coach-blink"></i></span></span></button>
   </div>
   <span class="lessonline" id="lessonLine" hidden aria-hidden="true"><b></b></span>
 </header>
@@ -1233,6 +1235,36 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 
 <nav class="foot" id="foot" hidden aria-label="Lesson navigation"><div class="wrap"><button class="btn" id="prevBtn">Back</button><span class="grow"></span><button class="btn quiet" id="midBtn" hidden></button><button class="btn primary" id="nextBtn">Next</button></div></nav>
 
+<!-- The coach, everywhere but inside a lesson (page/coach.js): one round button, a one-line speech bubble, and a drawer of answers. -->
+<button class="coach-btn corner" type="button" data-coach-btn aria-label="Ask the coach" aria-haspopup="dialog" aria-expanded="false" aria-controls="coachDrawer" hidden><span class="coach-pic" aria-hidden="true"><span class="coach-fig"><i class="coach-cut"></i><i class="coach-blink"></i></span></span></button>
+<div class="coach-say" id="coachSay" role="status" hidden>
+  <span class="coach-pic" aria-hidden="true"><span class="coach-fig"><i class="coach-cut"></i><i class="coach-blink"></i></span></span>
+  <span class="coach-line" id="coachLine"></span>
+  <button class="chipbtn" id="coachSayChip" type="button"></button>
+  <button class="coach-x" id="coachSayX" type="button" aria-label="Close this line"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+</div>
+<div class="coach-dim" id="coachDim" hidden></div>
+<aside class="coach-drawer" id="coachDrawer" role="dialog" aria-modal="true" aria-labelledby="coachTitle" hidden>
+  <i class="coach-handle" aria-hidden="true"></i>
+  <header class="coach-head">
+    <span class="coach-pic big" aria-hidden="true"><span class="coach-fig"><i class="coach-cut"></i><i class="coach-blink"></i></span></span>
+    <div class="coach-name"><strong id="coachTitle">Coach</strong><small>AI tutor · can be wrong</small></div>
+    <button class="iconbtn" id="coachClose" type="button" aria-label="Close the coach"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </header>
+  <div class="coach-mute">
+    <b id="coachMuteLabel">Mute coach</b>
+    <button class="coach-switch" id="coachMute" type="button" role="switch" aria-checked="false" aria-labelledby="coachMuteLabel" aria-describedby="coachMuteNote"><i aria-hidden="true"></i></button>
+    <p id="coachMuteNote">The coach will not start talking on his own. You can still ask him anything.</p>
+  </div>
+  <div class="coach-scroll">
+    <div class="coach-body">
+      <div class="coach-chips" id="coachChips" role="group" aria-label="Questions for this screen"></div>
+      <form class="ask coach-form" id="coachForm" hidden><input class="field" id="coachInput" maxlength="500" placeholder="Ask your own question" aria-label="Ask the coach your own question" autocomplete="off"><button class="btn" type="submit">Ask</button></form>
+      <p class="coach-type" id="coachType">You can type your own question here when the AI tutor is switched on.</p>
+      <div class="coach-answer" id="coachAnswer" aria-live="polite" tabindex="-1"></div>
+    </div>
+  </div>
+</aside>
 <div class="scrim" id="scrim" hidden></div>
 <div class="pk-scrim" id="pkScrim" hidden></div>
 <section class="pocket" id="pocket" hidden aria-label="Study list">
@@ -1564,6 +1596,7 @@ function mergeProgress(local, remote) {
     // your own use case and numbers: the newer copy wins
     mine: ((local.mine || {}).updatedAt || 0) >= ((r.mine || {}).updatedAt || 0) ? (local.mine || r.mine || {}) : r.mine,
     board: mergeBoard(local.board, r.board),  // the leaderboard switch and this week's counts (page/board.js)
+    ...(local.coach || r.coach ? { coach: local.coach || r.coach } : {}),  // the coach's mute switch and his quiet spell (page/coach.js)
   };
 }
 // Saving to the account. Every save writes the whole record, so if another tab or device wrote since this
@@ -1600,6 +1633,8 @@ function stampChanges(p, base, t) {
   for (const id of new Set([...Object.keys(p.gotchas || {}), ...Object.keys(bg)])) if (!same((p.gotchas || {})[id], bg[id])) st["g:" + id] = t;  // a deleted one too
   for (const k of PLACE) if (!same(orNull(p[k]), orNull(b[k]))) st[k] = t;
   for (const k of ["on", "snooze"]) if (!same(orNull(pb[k]), orNull(bb[k]))) st["board." + k] = t;
+  // unset counts as off, so the first save of one setting is not taken for a change to the other
+  for (const k of ["mute", "quiet"]) if (!same((p.coach || {})[k] || false, (b.coach || {})[k] || false)) st["coach." + k] = t;
 }
 const maxStamps = (a, b) => { const out = Object.assign({}, b); for (const [k, t] of Object.entries(a || {})) out[k] = Math.max(t, out[k] || 0); return out; };
 function mergeSince(mine, theirs) {
@@ -1626,6 +1661,8 @@ function mergeSince(mine, theirs) {
     mine: ((mine.mine || {}).updatedAt || 0) >= ((theirs.mine || {}).updatedAt || 0) ? (mine.mine || theirs.mine) : theirs.mine,  // the newer copy
   });
   for (const k of PLACE) out[k] = orNull(either(k, mine[k], theirs[k]));
+  // the coach's mute switch and his quiet spell: each is the newer change, like the leaderboard switch
+  if (mine.coach || theirs.coach) { const mc = mine.coach || {}, tc = theirs.coach || {}; out.coach = { mute: either("coach.mute", mc.mute, tc.mute) === true, quiet: either("coach.quiet", mc.quiet, tc.quiet) || 0 }; }
   if (!mine.board && !theirs.board) delete out.board;
   if (!mine.mine && !theirs.mine) delete out.mine;
   return out;
@@ -2259,6 +2296,7 @@ function welcomeDay(tid, go, step, finished) {
 function renderHome(late = false) {
   stopMapTour();
   renderTop();
+  coachSync();  // Home, the lesson map and Quick practice are all drawn here, and each has its own questions for the coach
   $("deckNav").hidden = !deckOn;
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === (progress.focus || "ai"))));
   const nid = nextLesson(), tid = todayLesson(), plat = !!(tid && trackOf[tid]);
@@ -2450,7 +2488,8 @@ function sendFeedback(request, feature, name, value, rationale, source) {  // so
   const list = mine().feedback = (mine().feedback || []).slice(-299);  // the tutor's answers add more: room for a few weeks
   list.push({ at: Date.now(), feature, request, name, value, ...(rationale ? { rationale } : {}), ...(source ? { source } : {}) });
   saveMine();
-  if (feedbackTo) feedbackTo({ request, name, value, rationale, ...(source ? { source } : {}) }).catch(() => {});
+  // The server gets it for the answer's trace. An answer with no request id has no trace (the coach's answers written ahead), so it stays here.
+  if (feedbackTo && request) feedbackTo({ request, feature, name, value, rationale, ...(source ? { source } : {}) }).catch(() => {});
 }
 function feedbackBar(feature, request) {
   return `<div class="fbbar" data-fb-request="${request}" data-fb-feature="${feature}"><span>Was this useful?</span>
@@ -2813,6 +2852,7 @@ function show(view) {
   window.scrollTo(0, 0);
   if (pkOpen) { pkOpen = false; pkItem = null; }
   renderPocket();
+  coachSync(view);  // the coach's button belongs to Home, the map, Quick practice and the done screen (page/coach.js)
 }
 function goHome(map = null) {
   if ($("home").hidden) homeAt = null;  // Home is coming back on screen, so this draw is an arrival (mountHome)
@@ -2874,6 +2914,7 @@ function stepDone(i, id = cur && cur.kind === "lesson" && cur.id) {
 }
 function setStep(i, keep) {  // keep: stay where you are on the page (answering a check), instead of going to the top
   const was = cur.step; cur.step = i;
+  coachStep();  // a line the coach said about a Check question goes when that question is left or answered
   // A native client can offer a separate, optional coach. No drafts cross this boundary.
   const coach = $("openCoach");
   if (coach && coach.hasAttribute("data-native")) {
@@ -2977,6 +3018,7 @@ function goNext() {
   progress.current = after || null;
   saveProgress();
   showDone(id, after || null, fresh);
+  coachDone(id, fresh);
   const ph = phaseOf[modOf[id].id];
   if (fresh && ph.modules.flatMap(m => MOD[m].lessons).every(isDoneL)) fxScreen("merge", FX.merge);
   else doneBloom();
@@ -3201,6 +3243,7 @@ function checkPick(k) {
   if (k === ans) checkSolve(id, i, (st.tried[i] || []).length || st.help[i] ? "knot" : "sign");
   else (st.tried[i] = st.tried[i] || []).push(k);
   saveProgress(); setStep(1, true);
+  if (k !== ans) coachSpeak("wrong");  // only the second wrong answer on a question, and only if he may (coachMaySpeak); before the scroll, which leaves room for his line
   revealFeedback($("paneText"));
   checkFeel(k, k === ans);
 }
@@ -3331,6 +3374,7 @@ function anglePane() {
 /*INCLUDE page/gotcha.js*/
 
 /*INCLUDE page/ask.js*/
+/*INCLUDE page/coach.js*/
 
 // ---------- build step ----------
 let hintLevel = 0, solShown = false, lastRun = null, sample = null, sampleOff = true, busy = false, taskFolds = true;
@@ -4035,7 +4079,7 @@ document.body.classList.add("no-ai");
 // for it (renderWaiting) until progressKnown(), which the timer below calls at the latest.
 show("home"); renderHome();
 setTimeout(progressKnown, PROGRESS_WAIT);
-(async () => {
+const booted = (async () => {
   const backend = window.claude ? await claudeBackend() : await localBackend();
   if (!backend) return;
   whereKnown(backend);  // first of all: the note under "your own use case" may already be on screen
@@ -4069,6 +4113,7 @@ setTimeout(progressKnown, PROGRESS_WAIT);
     } catch {}
   }
 })().finally(() => { accountKnown(); return progressKnown(); });  // no backend, no account, or a failed read: nothing more is coming
+booted.then(coachBack, coachBack);  // what is saved is known now: after days away the coach may say one line (page/coach.js)
 openHashLesson(); addEventListener("hashchange", openHashLesson);
 // The tutor's prepared answers arrive after this script (the block below, read by prepAnswers in page/ask.js).
 // A lesson opened before then has drawn its step without Ask, so Ask alone is added when they are in (askArrives).

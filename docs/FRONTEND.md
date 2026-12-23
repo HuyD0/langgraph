@@ -131,6 +131,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `step panes` | `learnPane`, `checkPane` (the Check questions one at a time: `checkQs`, `checkState`, `checkPick`, `checkHelp`), the Explain gaps (`clozeHtml`), `anglePane`. `lessonCoach` places a single still portrait beside the reply in Check, Explain and Practice. Ask uses the same sheet. `checkClue` supplies help for older questions |
 | `spot the gotcha` | The gotcha challenge in Explain **In `page/gotcha.js`** (styles: `page/gotcha.css`) |
 | `ask about this lesson` | The tutor chips and answers: the hero's portrait beside each answer, Got it / Still stuck (`askGot`, `askStuck`), the quiet signals (`askSignal`), and prepared answers served with no model (`prepAnswers`, `prepFor`, read from the `#prepData` block on first use; keys from `askChips`, matched by `drill.tutor_prepared.chips`). **In `page/ask.js`** (styles: `page/ask.css`) |
+| `the coach, everywhere` (`page/coach.js`, `page/coach.css`) | The coach outside a lesson: where his round button sits (`coachScreen`, `coachPlace`, `coachSync`), the questions for each screen and their answers written from saved progress (`coachChips`, `coachDay`), the drawer (`coachOpen`, `coachAsk`, `coachVerdict`, `coachAskLive` for a typed question), and the three moments he may speak first (`coachMaySpeak`, `coachSpeak`). See "The coach, everywhere" below |
 | `build step` | `loadProblem`, the editor area, running tests |
 | `practice questions` | Build as a decision or reading real evidence: YAML, plans, runs, traces (`QF`, `qfRender`). Options are shuffled in a fixed order per question with the Check step's `checkOrder`; a lesson with practice questions calls the step Practice (`stepNames`). **In `page/practice.js`** (styles: `page/practice.css`) |
 | `tables of rows` | `isRows`, `rowsTable`: an example's list of rows shown as a table, and after a run your result beside the expected rows |
@@ -269,6 +270,63 @@ still holds.
   the last draft after studying a lesson in this tab. `data-open` uses the ordinary
   lesson route. Keep one link per lifecycle phase for AI tasks, or relevant modules for Platform.
 
+### The coach, everywhere
+
+Outside a lesson the coach is one round portrait button (the hero's cut-out from the welcome, moved
+so only the face shows; no second picture). Its accessible name is "Ask the coach", and the same
+words show as a small label on hover and on keyboard focus. Inside an open lesson there is no second
+button: "Ask about this lesson" is the way in there.
+
+- **Where the button shows.** `coachScreen(view, quick, map)` names the screen: `home`, `map`,
+  `quick` (Quick practice and an On the job task) or `done`, and `null` everywhere else (a lesson, a
+  project, search, the leaderboard), where both copies of the button are hidden. `show()` and
+  `renderHome()` call `coachSync()`, which also sets `data-coach` on `<html>`: `corner` when the
+  window is at least 1340px wide and 860px tall (there is an empty strip beside the page), else
+  `top`, where the button is the last thing in the top bar. Every phone gets `top`; there the Map
+  button keeps its picture and drops its word so the bar still fits. `--coach-lift` is the height
+  of the bottom bar when one is on screen (the done screen), so the corner button, his line and the
+  drawer all sit above that bar's button.
+- **The drawer.** `coachOpen()` fills `#coachDrawer` (340px of card glass; on a phone a sheet at
+  most 44vh tall over a dim layer) with the screen's one or two questions from `coachChips()`:
+  Home "What am I learning today?" and "Remind me where I was"; the map "What should I learn
+  next?"; Quick practice "Remind me of the idea"; the done screen "What did I just learn?" and "How
+  does this apply at work?". Each answer is written in `coach.js` from the learner's saved progress
+  and the lesson's own text (`coachDay()` works out today the way `renderHome` does and reuses
+  `welcomeWords` for the button's label), so it shows at once with no model, followed by **Got it**
+  and **Still stuck**. Every value from a lesson, a pack or saved progress goes through `esc()` or
+  `md()` first. The box for a typed question shows only where a tutor model runs (`sample`);
+  elsewhere a note says so. A typed question goes through the same `sample()` as Ask, with the
+  same two guards against handing out an exercise, as feature `coach`.
+- **The keyboard.** Opening moves focus to the close button. Tab stays inside the open drawer
+  (`coachTab`), Escape closes it and returns focus to the button, and so does a press outside it.
+  Going to another screen closes it.
+- **When he speaks first.** `coachMaySpeak(kind, now)` is the whole rule, and `coachSpeak` has
+  three callers: `checkPick` on the **second** wrong answer to one Check question ("Try looking at
+  it another way.", chip "Give me a clue", which is the lesson's own `checkHelp()` and never the
+  answer); `coachBack`, once the saved progress is known and 1.6 seconds later, when the last
+  study day was five or more days ago ("Welcome back. Ready when you are.", chip "Remind me where
+  I was"); and `coachDone`, after a lesson is finished for the first time ("That is one more skill
+  you can use.", chip "Why this matters"). One line a visit (`coachSpoke`). He says nothing while
+  the learner is typing, during Build or Explain, on a first wrong answer or a right one, when a
+  clue is already showing, while a drawer, sheet or dialog is open, when muted, and for seven days
+  after the learner closes one of his lines. A line never opens the drawer and never takes focus.
+  In a lesson the line sits just above the bottom bar, and the pane gets room to scroll so the
+  lesson's own "Give me a clue" stays in view above it.
+- **What is saved.** `progress.coach = { mute, quiet }` (the switch, and when a line was last
+  closed), saved and merged with the rest of progress (`stampChanges`, `mergeSince`), so it
+  follows the learner to every device and host. Nothing else: the coach never calls `lp()`,
+  `markDay()` or the leaderboard's counters, so using him is never work on a lesson.
+- **What is recorded.** Got it / Still stuck goes through `sendFeedback(request, "coach",
+  "resolved", value, note)`: one entry in the learner's own `progress.mine.feedback`. An answer
+  written ahead has no request id, so nothing is sent to a server for it (the note is the
+  question). A typed question is traced like Ask's, with `feature: "coach"`, and its verdict is
+  attached to that trace; the server writes no activity row for it ([SERVER.md](SERVER.md),
+  "What gets measured").
+- **Out of scope.** The platform deck and the gateway blueprint are separate pages and have no
+  coach button.
+
+`tests/test_coach.py` runs the whole part in node against stand-in elements.
+
 ### Projects
 
 `page/projects.js` defines six ordered steps per goal. `page/project.js` switches the
@@ -356,6 +414,7 @@ as one page.
 | 4 | walkthrough, trust marks, sticker callbacks, lesson diagrams, spot the gotcha | `walkthrough.js`, `trust.js`, `callbacks.js`, `diagrams.js`, `gotcha.js` and a `.css` for each | **Done.** Each draws one kind of thing in a step |
 | 5 | content packs | `packs.js`, `packs.css` | **Done.** Only used when a pack is loaded |
 | 6 | ask about this lesson, backends | `ask.js`, `ask.css`, `backends.js` | **Done**, with a live check: saving, the study list and asking a real model all work on `drill-server` |
+| 6b | the coach, everywhere | `coach.js`, `coach.css` | **Done.** Written as a part from the start; it only reads the rest of the page (`progress`, `cur`, the welcome's words) and is called from five places |
 | 7 | the SVG sprite: aura filters, icons, lesson stickers | `sprite.svg` | **Done.** One `<symbol>` per line, so lesson pull requests stop colliding on one 20,000-character line |
 | 8 | motion, home, views, step panes, events, boot | stay in `page.html` for now | The spine everything else hangs on |
 
