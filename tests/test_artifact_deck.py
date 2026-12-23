@@ -343,7 +343,7 @@ def test_every_reader_in_the_deck_uses_the_one_answer():
     engine = ROOT / "deck" / "src" / "engine"
     shift, boot = ((engine / name).read_text(encoding="utf-8") for name in ("39-shift.js", "90-boot.js"))
     assert 'const origin=Deck.entry.from==="drill"?Deck.entry.basics||Deck.entry.ticket:null;' in shift
-    assert 'if (!still && D.entry.from === "drill") {' in boot
+    assert 'if (!still && !asked && D.entry.from === "drill") {' in boot
     assert 'if (["map", "tour"].includes(D.entry.basics || D.entry.ticket)) D.shift.open();' in boot
     for text in (shift, boot, DECK_CORE):
         assert 'get("from")==="drill"' not in text.replace(" ", "")
@@ -351,6 +351,22 @@ def test_every_reader_in_the_deck_uses_the_one_answer():
     assert "!(location.hash.length > 1 && !(D.entry.hash && /^#drill(-|$)/.test(location.hash)))" in boot
     built = (ROOT / "src" / "drill" / "content" / "deck.html").read_text(encoding="utf-8")
     assert "D.entry = (() =>" in built or "D.entry = (() =\\u003e" in built or "D.entry=" in built, "node deck/build.mjs, then commit deck.html"
+
+
+def test_the_first_shift_never_opens_over_a_place_the_address_names():
+    """The way back is remembered for the tab, so a later link to a step, a word or Practice, or a
+    reload further on, must not bring the first shift back. The deck's own first step is its start."""
+    boot = (ROOT / "deck/src/engine/90-boot.js").read_text(encoding="utf-8")
+    rule = next(line for line in boot.splitlines() if line.strip().startswith("asked = "))
+    asked = node_run("""
+      const indexOfId = id => ["mission", "job"].indexOf(id);
+      const ask = link => { let asked = false; RULE; return asked; };
+      console.log(JSON.stringify([
+        ask(null), ask({ id: "mission", beat: 0 }), ask({ id: "mission", beat: 1 }), ask({ id: "job", beat: 0 }),
+        ask({ codex: "plan" }), ask({ practice: "" }), ask({ practice: "one" }),
+      ]));
+    """.replace("RULE", rule))
+    assert asked == [False, False, True, True, True, True, True]
 
 
 def test_the_return_links_work_without_a_query():

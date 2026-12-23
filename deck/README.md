@@ -38,7 +38,8 @@ shift; the older `&ticket=...` opens it too). Where a file gets only its name an
 `#drill-ticket-map`, `#drill-ticket-tour`. `Deck.entry` in `src/engine/00-core.js` reads both, the
 query first, and takes a hash it read off the address. It keeps that `#name` for the tab
 (sessionStorage `deck.entry`, which the course's shell also reads for its return link), so a reload of
-the deck alone still knows the way back. Every reader uses `Deck.entry`, never
+the deck alone still knows the way back. The first shift opens by itself only when the address names no
+other place: a link to a step, a word or Practice, or a reload further on, goes there. Every reader uses `Deck.entry`, never
 `location.search`. This was added in this copy: make the same change where the deck is authored
 before the next export, or the export will undo it.
 

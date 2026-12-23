@@ -396,7 +396,8 @@ On claude.ai the links carry a plain `#name` instead of the query, the way the b
 does, because a query may not reach a file there: `deck.html#drill`, `deck.html#drill-basics-map`
 and `deck.html#drill-basics-tour` (`deckLink` in page.html). The deck reads either form
 (`Deck.entry` in `deck/src/engine/00-core.js`) and takes the `#name` off its address at once. It keeps
-the `#name` for the tab (sessionStorage `deck.entry`), so a reload of the deck alone still has its way back. Its
+the `#name` for the tab (sessionStorage `deck.entry`), so a reload of the deck alone still has its way back.
+The first shift never opens over a step, a word or Practice that the address names. Its
 ways back are the films' way: a relative `./` with `#track-platform` or `#tour-platform`.
 The platform track also lists any additional decks returned by the server in
 `decks` with their own titles and links.
