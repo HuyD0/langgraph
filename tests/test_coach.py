@@ -46,12 +46,14 @@ const document = { documentElement: new El("root"), activeElement: null, body: {
   querySelector: sel => sel === "dialog[open]" ? dialogOpen : null,
   addEventListener: (type, f) => { if (type === "keydown") keydown.push(f); } };
 const matchMedia = q => ({ query: q, get matches() { return roomy; }, addEventListener() {} });
-const addEventListener = () => {};
+const windowOn = {};
+const addEventListener = (type, f) => { (windowOn[type] = windowOn[type] || []).push(f); };
 const getComputedStyle = b => ({ display: b.place && b.place !== document.documentElement.dataset.coach ? "none" : "grid", paddingBottom: "16px" });
 const setTimeout = (f, ms) => { timers.push([f, ms]); return timers.length; };
 class DOMParser { parseFromString(html) { return { body: { textContent: html.replace(/<[^>]+>/g, " ") } }; } }
 for (const id of ["drawer", "focus", "search", "selbar", "coachDrawer", "coachDim", "coachSay", "jobPanel"]) $(id).hidden = true;
 $("foot").hidden = true; $("foot").offsetHeight = 69;
+$("coachAnswer").parentElement = $("coachBody");
 
 // The page around the coach: just what he reads.
 const STEPS = ["Learn", "Check", "Build", "Explain"], WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -65,8 +67,14 @@ const phaseOf = { m: { name: "Frame" } }, trackOf = {};
 const byId = { one: { fn: "place_use_cases", realworld: "Teams sort ideas on a **map** like this. " + EVIL, practice: { realworld: "From the practice questions." } }, two: {} };
 const workCases = { release: { title: "Release the new prompt?", context: "You changed the instructions. " + EVIL, answer: "Hold the release." } };
 let progress = { days: [], solved: {}, lessons: {} }, cur = null, quickMode = false, mapView = null, pkOpen = false, lastJob = null, sample = null, sampleOff = true;
+let progressDue = false, tipFor = null, cbOpen = null, trustOpen = null, day = "2026-12-22";
+// This device's storage: one for every tab made by tabs() below, as in a browser.
+const STORAGE = globalThis.STORAGE = globalThis.STORAGE || {};
+const store = { get: k => Object.hasOwn(STORAGE, k) ? STORAGE[k] : null, set: (k, v) => { STORAGE[k] = String(v); }, remove: k => { delete STORAGE[k]; } };
+const stamps = [];
+const stampKeys = keys => stamps.push(...keys);
 const quickState = { task: 0 };
-const today = () => "2026-12-22";
+const today = () => day;
 const started = id => { const s = progress.lessons[id]; return !!(s && (s.opened || s.step > 0 || s.checked !== null || s.done)); };
 const isDoneL = id => !!(progress.lessons[id] && progress.lessons[id].done);
 const todayLesson = () => ALL_LESSONS.find(id => !isDoneL(id)) || null;
@@ -109,6 +117,21 @@ def run(js: str) -> object:
     page = page_source()
     script = (HARNESS + lifted(page, "esc", "inline", "md", "welcomeDay", "welcomeWords") + "\n" + COACH_JS.read_text(encoding="utf-8")
               + "\n(async () => { const out = await (async () => { " + js + " })(); console.log(JSON.stringify(out)); })();")
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr[-1500:]
+    return json.loads(out.stdout)
+
+
+def run_tabs(js: str) -> object:
+    """Like run(), for more than one tab of one browser: makeTab() gives a page of its own (its own progress and
+    variables) over the one storage of the device, and returns a function that runs code inside that page."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    page = page_source()
+    tab = HARNESS + lifted(page, "esc", "inline", "md", "welcomeDay", "welcomeWords") + "\n" + COACH_JS.read_text(encoding="utf-8")
+    script = ("function makeTab() {\n" + tab + "\nreturn src => eval(src);\n}\n"
+              "(async () => { const out = await (async () => { " + js + " })(); console.log(JSON.stringify(out)); })();")
     out = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8")
     assert out.returncode == 0, out.stderr[-1500:]
     return json.loads(out.stdout)
@@ -232,8 +255,8 @@ def test_every_answer_is_escaped_before_it_enters_the_drawer():
     everything = json.dumps(got)
     assert "<img" not in everything and "onerror=\\\"" not in everything, "lesson, pack and typed text never arrives as markup"
     assert "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;" in got["home"][0], "the next lesson's title, escaped"
-    assert "<b>before</b>" in got["why"] and "Here is why, in the lesson’s own words." in got["why"], "the lesson's own bold still shows"
-    assert "Here is its idea in one sentence." in got["done"][0] and "<b>map</b>" in got["done"][1]
+    assert got["why"].startswith("<p>Here is where the lesson says you will use it.</p>") and "<b>map</b>" in got["why"], "the lesson's own bold still shows"
+    assert "Here is its idea, in words you could say out loud." in got["done"][0] and "<b>map</b>" in got["done"][1]
     assert got["practised"] == "<p>From the practice questions.</p>", "the note that goes with what the learner did"
     assert "Here is the situation again." in got["job"] and "Hold the release" not in got["job"], "an open task gets its situation back, never its answer"
     assert len(set(got["quick"][:3])) == 3 and got["quick"][3] == got["quick"][2], "one idea per Quick practice task"
@@ -289,6 +312,104 @@ def test_a_typed_question_goes_to_the_tutor_as_the_coach_with_the_exercise_guard
     assert got["lessons"] == ["one"]
 
 
+def test_no_answer_claims_a_count_its_text_does_not_keep():
+    """A lesson's idea is often several sentences, and its first Learn paragraph is often a definition: the
+    lead-in must be true for every lesson, so it promises neither "one sentence" nor "why"."""
+    js = cut(COACH_JS.read_text(encoding="utf-8"), "// ---- the answers written ahead", "// ---- the button and where it sits")
+    for claim in ("one sentence", "in a sentence", "in two sentences", "Here is why", "in the lesson’s own words"):
+        assert claim not in js, claim
+    got = run("""
+      progress = { days: [today()], solved: {}, lessons: { one: { step: 3, done: true, first: { date: today() } } } };
+      return { why: coachWhy("one"), noNote: coachWhy("two"), learned: coachLearned("two") };
+    """)
+    assert got["why"].startswith("<p>Here is where the lesson says you will use it.</p><p>Teams sort ideas")
+    assert got["noNote"] == got["learned"], "a lesson with no work note gets its idea back, never an untrue lead-in"
+
+
+def test_the_map_answer_names_the_tab_the_lesson_is_on():
+    got = run("""
+      progress = { days: ["2026-12-20"], solved: {}, lessons: {} };
+      const next = () => coachChips("map")[0].a();
+      const out = {};
+      mapView = "ai"; out.aiOnAi = next(); mapView = "platform"; out.aiOnPlatform = next();
+      trackOf.one = true; out.platOnPlatform = next(); mapView = "ai"; out.platOnAi = next();
+      return out;
+    """)
+    assert "You can open it from this map, or" in got["aiOnAi"] and "You can open it from this map, or" in got["platOnPlatform"]
+    assert "You can open it from the map’s AI engineering tab, or" in got["aiOnPlatform"]
+    assert "You can open it from the map’s Platform tab, or" in got["platOnAi"]
+
+
+def test_he_has_no_button_and_no_answers_while_saved_progress_is_still_on_its_way():
+    """Until the account has answered (progressDue), this device's copy may be empty for a learner who is
+    mid-lesson: an answer from it would be untrue, and a press on Mute would be undone by the copy that arrives."""
+    got = run("""
+      progressDue = true; coachSync("home");
+      const waiting = { screen: coachOn(), hidden: [topBtn.hidden, cornerBtn.hidden] };
+      topBtn.fire("click"); coachOpen();
+      waiting.drawer = $("coachDrawer").hidden; waiting.chips = $("coachChips").innerHTML;
+      progress.days = ["2026-12-01"]; waiting.spoke = coachSpeak("back");
+      quickMode = true; coachSync(); waiting.quick = topBtn.hidden; quickMode = false;
+      progressDue = false; coachSync();
+      return { waiting, known: { screen: coachOn(), hidden: [topBtn.hidden, cornerBtn.hidden] }, saves: saves.length };
+    """)
+    assert got["waiting"] == {"screen": None, "hidden": [True, True], "drawer": True, "chips": "", "spoke": False, "quick": True}
+    assert got["known"] == {"screen": "home", "hidden": [False, False]} and got["saves"] == 0
+    known = cut(page_source(), "async function progressKnown(", "\n}\n")
+    assert known.index("progressDue = false;") < known.index("coachSync();") < known.index("const held ="), "the button comes as soon as the wait ends, on every path"
+
+
+def test_a_typed_question_with_no_lesson_left_is_sent_with_a_true_context():
+    got = run("""
+      progress = { days: [today()], solved: {}, lessons: { one: { step: 3, done: true }, two: { step: 3, done: true } } };
+      sample = async (prompt, opts) => { asked.push({ prompt, trace: opts.trace }); return { text: "Pick any lesson." }; };
+      coachSync("home"); coachOpen(); await coachAskLive("What now?");
+      mapView = "ai"; coachSync("home"); coachOpen(); await coachAskLive("And here?");
+      mapView = null; quickMode = true; coachSync("home"); coachOpen(); await coachAskLive("What is this task about?");
+      return asked.map(a => ({ prompt: a.prompt, lesson: a.trace.lesson_id, step: a.trace.step }));
+    """)
+    home, on_map, quick = got
+    assert "They are on Home, with every lesson on their path finished." in home["prompt"] and home["lesson"] == "" and home["step"] == "home"
+    assert "They are on the lesson map, with every lesson on their path finished." in on_map["prompt"]
+    for done in (home, on_map):
+        assert "The task's idea" not in done["prompt"] and "the lesson below" not in done["prompt"] and "Lesson:" not in done["prompt"]
+        assert "They can open any lesson again from the lesson map." in done["prompt"]
+    assert "They are in Quick practice" in quick["prompt"] and "The task's idea:" in quick["prompt"] and "An AI reply can change a detail" in quick["prompt"]
+
+
+def test_a_typed_question_on_its_way_survives_closing_and_opening_the_drawer():
+    got = run(f"""
+      {STARTED}
+      let answer;
+      sample = (prompt, opts) => new Promise(done => {{ answer = () => done({{ text: "A pilot is a small first trial." }}); }});
+      coachSync("home"); coachOpen();
+      const going = coachAskLive("What is a pilot?");
+      coachClose(); coachOpen();
+      const during = {{ busy: coachBusy, q: coachTurn && coachTurn.q, thinking: $("coachAnswer").innerHTML.includes("Thinking") }};
+      answer(); await going;
+      return {{ during, after: {{ busy: coachBusy, a: coachTurn && coachTurn.a, shown: $("coachAnswer").innerHTML.includes("A pilot is a small first trial.") }} }};
+    """)
+    assert got["during"] == {"busy": True, "q": "What is a pilot?", "thinking": True}
+    assert got["after"] == {"busy": False, "a": "A pilot is a small first trial.", "shown": True}, "the answer that was paid for is shown"
+
+
+def test_an_answer_gets_the_whole_scrolling_part_when_the_drawer_is_too_short():
+    got = run(f"""
+      {STARTED}
+      const sc = $("coachScroll"), box = $("coachAnswer");
+      coachSync("home"); coachOpen();
+      sc.scrollHeight = 520; sc.clientHeight = 200; box.offsetTop = 120;
+      coachAsk(coachList[0]);
+      const short = [box.style.minHeight, sc.scrollTop];
+      sc.scrollHeight = 180; coachAsk(coachList[1]);
+      const fits = [box.style.minHeight, sc.scrollTop];
+      sc.scrollHeight = 520; coachAsk(coachList[0]); coachClose(); coachOpen();
+      return {{ short, fits, reopened: [box.style.minHeight, sc.scrollTop] }};
+    """)
+    assert got["short"] == ["184px", 120], "as tall as the scrolling part less its bottom padding, and scrolled to its top: no row cut in half above it"
+    assert got["fits"] == ["", 0] and got["reopened"] == ["", 0]
+
+
 # ---------- when he may speak first, and when he stays silent ----------
 QUIET = "{ spoken: false, muted: false, quiet: false, open: false, typing: false }"
 
@@ -332,7 +453,7 @@ def test_he_speaks_first_in_exactly_three_moments():
     assert page.count("coachSpeak(") == 4, "its definition and three callers"
     assert 'if (k !== ans) coachSpeak("wrong");' in cut(page, "function checkPick(", "\n}\n")
     assert 'coachSpeak("done", { fresh: true })' in cut(page, "function coachDone(", "\n}\n")
-    assert 'setTimeout(() => coachSpeak("back"), COACH_WAIT)' in cut(page, "function coachBack(", "\n")
+    assert 'setTimeout(() => coachSpeak("back"), tokenMs("--dur-big"))' in cut(page, "function coachBack(", "\n")
     assert "booted.then(coachBack, coachBack);" in page, "after the backend has answered, never on Home's first paint"
     assert "coachDone(id, fresh);" in cut(page, "function goNext(", "\n}\n")
 
@@ -389,6 +510,108 @@ def test_at_most_one_line_a_visit_and_a_line_never_opens_the_drawer_itself():
     assert got["again"] is False and got["done"] is False, "one line in a visit, whatever happens next"
     assert got["focus"] == [], "his line never takes the keyboard"
     assert "coachOpen" not in cut(COACH_JS.read_text(encoding="utf-8"), "function coachSpeak(", "\n}\n")
+
+
+def test_a_reload_or_a_second_tab_does_not_bring_his_line_back_the_same_day():
+    """A visit is a page load, and on one device a day: what he said is remembered in the device's storage."""
+    got = run_tabs("""
+      const away = 'progress = { days: ["2026-12-01"], solved: {}, lessons: {} }; coachSync("home");';
+      const a = makeTab(), b = makeTab();
+      a(away); b(away);
+      const out = { first: a('coachSpeak("back")'), secondTab: b('coachSpeak("back")'), secondTabSpoken: b("coachNow().spoken") };
+      a('$("coachSayChip").fire("click")');   // the chip, not the close button: no quiet spell
+      const reloaded = makeTab(); reloaded(away);
+      out.reload = reloaded('coachSpeak("back")');
+      out.doneSameDay = reloaded('cur = { kind: "done", id: "one" }; coachSync("done"); coachSpeak("done", { fresh: true })');
+      out.quiet = reloaded("coachNow().quiet"); out.kept = JSON.parse(STORAGE["drill-coach"]);
+      const tomorrow = makeTab(); tomorrow(away); tomorrow('day = "2026-12-23"');
+      out.nextDay = tomorrow('coachSpeak("back")');
+      return out;
+    """)
+    assert got["first"] is True
+    assert got["secondTab"] is False and got["secondTabSpoken"] is True, "a second tab said it again"
+    assert got["reload"] is False and got["doneSameDay"] is False, "a reload said it again"
+    assert got["quiet"] is False and got["kept"] == {"said": "2026-12-22", "mute": False, "quiet": 0}, "only the day is kept: no quiet spell was started"
+    assert got["nextDay"] is True, "another day is another visit"
+
+
+def test_mute_and_a_closed_line_in_one_tab_hold_in_the_other_at_once():
+    """A tab that is behind saves its whole progress to the device before the coach is asked to speak (checkPick),
+    so the other tab's change is read from the coach's own small key, which only the coach writes."""
+    got = run_tabs("""
+      const lesson = 'progress = { days: [today()], solved: {}, lessons: { one: { step: 1, checks: check } } }; cur = { kind: "lesson", id: "one", step: 1 }; coachSync("lesson");';
+      const out = {};
+      const a = makeTab(), b = makeTab(), c = makeTab();
+      a('progress = { days: [today()], solved: {}, lessons: {} }; coachSync("home"); coachOpen(); $("coachMute").fire("click")');
+      b(lesson);
+      out.muted = { now: b("coachNow().muted"), own: b("coachSaved(progress).mute"), speaks: b('coachSpeak("wrong")') };
+      // the tab that is behind opens the drawer: the switch shows what is true, and its press is a change of its own
+      b('cur = null; coachSync("home"); coachOpen()');
+      out.behind = { shown: b('$("coachMute").attrs["aria-checked"]') };
+      b('$("coachMute").fire("click")');
+      Object.assign(out.behind, { after: b("structuredClone(progress.coach)"), stamped: b("stamps"), kept: JSON.parse(STORAGE["drill-coach"]).mute, first: a("coachNow().muted") });
+      // a line on show in one tab goes when the other tab mutes him, or closes his line
+      b(lesson); out.spoke = b('coachSpeak("wrong")');
+      a('$("coachMute").fire("click")');
+      b('windowOn.storage.forEach(f => f({ key: "some-other-key" }))'); out.otherKey = b('$("coachSay").hidden');
+      b('windowOn.storage.forEach(f => f({ key: "drill-coach" }))'); out.afterMute = b('$("coachSay").hidden');
+      a('$("coachMute").fire("click")'); a('coachSave({ quiet: Date.now() })');
+      out.quiet = { other: c("coachNow().quiet"), own: c("coachSaved(progress).quiet") };
+      // a merge with the account is the newest copy: this device keeps it, also when it unmutes him
+      c('progress.coach = { mute: true, quiet: 0 }; coachSettle(true)');
+      out.merged = { kept: JSON.parse(STORAGE["drill-coach"]), day: JSON.parse(STORAGE["drill-coach"]).said, muted: a("coachNow().muted") };
+      c('progress.coach = { mute: false, quiet: 0 }; coachSettle(true)');
+      out.unmuted = [a("coachNow().muted"), a("coachNow().quiet")];
+      STORAGE["drill-coach"] = "not json"; out.broken = a("coachKept()"); STORAGE["drill-coach"] = "[1]"; out.odd = a("coachKept()"); out.own = a("coachSaved(progress)");
+      return out;
+    """)
+    assert got["muted"] == {"now": True, "own": False, "speaks": False}, "muted in the other tab, and he still spoke"
+    assert got["behind"] == {"shown": "true", "after": {"mute": False, "quiet": 0}, "stamped": ["coach.mute"], "kept": False, "first": False}
+    assert got["spoke"] is True and got["otherKey"] is False and got["afterMute"] is True
+    assert got["quiet"] == {"other": True, "own": 0}
+    assert got["merged"]["kept"]["mute"] is True and got["merged"]["muted"] is True and got["merged"]["day"] == "2026-12-22", "the day he spoke is kept through a merge"
+    assert got["unmuted"] == [False, False]
+    assert got["broken"] == got["odd"] == got["own"], "a key that cannot be read counts as not there: the tab's own copy is used"
+    page = page_source()
+    assert "coachSettle(true);" in cut(page, "async function syncProgress(", "\n}\n") and "coachSettle(true);" in cut(page, "async function connectProgress(", "\n}\n")
+
+
+def test_welcome_back_goes_under_the_bar_and_never_repeats_homes_own_heading():
+    got = run(f"""
+      const out = {{}};
+      progress = {{ days: ["2026-12-01"], solved: {{}}, lessons: {{}} }};
+      coachSync("home"); coachSpeak("back");
+      out.notStarted = [$("coachLine").textContent, $("coachSay").names.has("under-bar"), coachDay().greeting];
+      coachHush(); coachSpoke = false; store.remove("drill-coach");
+      progress.lessons.one = {{ opened: true, step: 2, checked: 1, done: false }};
+      coachSpeak("back");
+      out.started = [$("coachLine").textContent, $("coachSay").names.has("under-bar"), coachDay().greeting, $("coachSayChip").textContent];
+      coachHush(); coachSpoke = false; store.remove("drill-coach");
+      cur = {{ kind: "done", id: "one" }}; coachSync("done"); coachSpeak("done", {{ fresh: true }});
+      out.done = [$("coachLine").textContent, $("coachSay").names.has("under-bar")];
+      return out;
+    """)
+    assert got["notStarted"][:2] == ["Welcome back. Ready when you are.", True] and got["notStarted"][2].endswith("’s lesson.")
+    assert got["started"] == ["Your place is saved. Ready when you are.", True, "Welcome back.", "Remind me where I was"], "the heading above already says Welcome back"
+    assert got["done"] == ["That is one more skill you can use.", False]
+    css = COACH_CSS.read_text(encoding="utf-8")
+    assert ".coach-say.under-bar { top: calc(var(--toph, 64px) + 12px); bottom: auto;" in css and ':root[data-coach="corner"] .coach-say.under-bar::after { display: none; }' in css
+    # on a phone the words take the first row, and the chip and the close button share the second
+    phone = css[css.index("@media (max-width: 700px)"):]
+    assert ".coach-say:not(.in-lesson) .coach-line { flex-basis: 100%; }" in phone and ".coach-say:not(.in-lesson) .coach-x { margin-left: auto; }" in phone
+
+
+def test_the_done_screens_bar_keeps_the_weeks_dots_whole_on_a_narrow_phone():
+    """With his button in the bar the seven dots were squeezed to slivers at 375px. They never shrink now, and
+    the done screen's bar (his button showing, no Map button) drops the app's words and keeps its picture."""
+    css = COACH_CSS.read_text(encoding="utf-8")
+    assert ".week i { flex: none; }" in css
+    narrow = cut(css, "@media (max-width: 440px) {", "@keyframes coach-fade")
+    assert ".top:has(.coach-btn.top:not([hidden])):has(#mapJump[hidden]) .brand { gap: 0; font-size: 0; }" in narrow
+    assert ".top:has(.coach-btn.top:not([hidden])):has(#mapJump[hidden]) .brand::before { display: block; width: 30px; }" in narrow
+    page = page_source()
+    assert '$("mapJump").hidden = view !== "home";' in page, "the Map button shows on Home, the map and Quick practice only, so the rule above is the done screen's"
+    assert '<button class="brand" id="homeBtn" aria-label="Daily Drill: go to your learning path">' in page, "the button keeps its name without its words"
 
 
 def test_closing_a_line_keeps_him_silent_for_seven_days():
@@ -511,10 +734,18 @@ def test_escape_closes_his_line_only_when_nothing_else_is_open():
       coachSync("home"); coachSpeak("back");
       $("drawer").hidden = false; key();
       const withNotebook = { hidden: $("coachSay").hidden, saves: saves.length };
-      $("drawer").hidden = true; key();
-      return { withNotebook, alone: { hidden: $("coachSay").hidden, saves: saves.length, quiet: coachNow().quiet } };
+      $("drawer").hidden = true;
+      const others = {};
+      tipFor = {}; key(); others.tip = [$("coachSay").hidden, saves.length]; tipFor = null;
+      cbOpen = {}; key(); others.callback = [$("coachSay").hidden, saves.length]; cbOpen = null;
+      trustOpen = {}; key(); others.trust = [$("coachSay").hidden, saves.length]; trustOpen = null;
+      $("selbar").hidden = false; key(); others.picked = [$("coachSay").hidden, saves.length]; $("selbar").hidden = true;
+      dialogOpen = {}; key(); others.dialog = [$("coachSay").hidden, saves.length]; dialogOpen = null;
+      key();
+      return { withNotebook, others, alone: { hidden: $("coachSay").hidden, saves: saves.length, quiet: coachNow().quiet } };
     """)
     assert got["withNotebook"] == {"hidden": False, "saves": 0}, "Escape was for the Notebook"
+    assert got["others"] == {name: [False, 0] for name in ("tip", "callback", "trust", "picked", "dialog")}, "Escape was for a tip, a note, picked words or a dialog"
     assert got["alone"] == {"hidden": True, "saves": 1, "quiet": True}
 
 
@@ -535,7 +766,10 @@ def test_using_the_coach_never_touches_a_lesson_a_study_day_or_the_leaderboard()
     feedback = cut(page, "function sendFeedback(", "\n}\n")
     assert "if (feedbackTo && request) feedbackTo({ request, feature, name, value, rationale" in feedback, "no request id, nothing sent"
     # the only thing he saves is his own two settings, and they are merged like the leaderboard switch
-    assert js.count("saveProgress()") == 1 and "function coachSave(change) { progress.coach = Object.assign(coachSaved(progress), change); saveProgress(); }" in js
+    save = cut(js, "function coachSave(", "\n}\n")
+    assert js.count("saveProgress()") == 1 and "progress.coach = Object.assign(coachKept(), change);" in save and "saveProgress();" in save
+    assert 'stampKeys(Object.keys(change).map(k => "coach." + k));' in save, "a press is the newest change, also in a tab that is behind"
+    assert re.findall(r"store\.set\(([^,]+),", js) == ["COACH_KEY"] and 'const COACH_KEY = "drill-coach";' in js, "one small key of his own on this device"
     assert 'st["coach." + k] = t;' in cut(page, "function stampChanges(", "\n}\n")
     assert 'either("coach.mute", mc.mute, tc.mute) === true' in cut(page, "function mergeSince(", "\n}\n")
 

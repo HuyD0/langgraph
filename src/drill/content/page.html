@@ -1672,6 +1672,7 @@ async function syncProgress() {
   if (remote && synced !== null && !same(remote, synced)) {  // another tab or device saved since: keep both
     progress = Object.assign({ solved: {}, days: [], lessons: {}, gotchas: {} }, mergeSince(progress, structuredClone(remote)));
     migrateAliases(); saveLocal(); keepStamped(); renderTop(); if (!cur) renderHome(true);  // the open lesson redraws as you go on
+    coachSettle(true);  // the coach may have been muted, or one of his lines closed, in that other tab or device
   }
   const sending = structuredClone(progress);  // what this write holds; a change made while it is on its way is not in it
   await progressDoc.set(sending);
@@ -1686,13 +1687,16 @@ function saveFailed(failed) {
   clearTimeout(saveRetry); saveRetry = failed ? setTimeout(saveProgress, 30000) : null;
 }
 // Stamp what changed on this device since it last stamped, at the moment the change is saved here.
+const stampTime = () => Math.max(Date.now(), Math.max(0, ...Object.values(progress.stamps || {}).filter(Number.isFinite)) + 1);
 function noteChanges() {
   if (stamped === null) { try { stamped = JSON.parse(localStorage.getItem(STAMPED) || "null"); } catch {} }
   if (stamped === null) { keepStamped(); return; }  // the first visit with stamps: nothing to compare with yet
-  const seen = Math.max(0, ...Object.values(progress.stamps || {}).filter(Number.isFinite));
-  stampChanges(progress, stamped, Math.max(Date.now(), seen + 1));
+  stampChanges(progress, stamped, stampTime());
   keepStamped();
 }
+// A setting the learner has just pressed is the newest change by that press alone. noteChanges would miss it
+// in a tab that is behind (it already held the value another tab changed) and on a device with nothing stamped yet.
+function stampKeys(keys) { const t = stampTime(); progress.stamps = Object.assign({}, progress.stamps, Object.fromEntries(keys.map(k => [k, t]))); }
 function keepStamped() { stamped = structuredClone(progress); try { localStorage.setItem(STAMPED, JSON.stringify(stamped)); } catch {} }
 async function saveProgress() {
   noteChanges();
@@ -1722,6 +1726,7 @@ async function connectProgress(doc, merged) {  // merged() is called as soon as 
         : mergeProgress(progress, snap.data());
       keepStamped();
       migrateAliases();
+      coachSettle(true);  // the coach's saved settings are the account's now (page/coach.js)
       progressWaiting = null; progressDoc = doc;
       firstPathSettle();  // a first press of "Start lesson 1" that was waiting for this copy (firstPath)
       if (merged) merged();
@@ -2275,6 +2280,7 @@ function renderWaiting() {
 async function progressKnown() {
   if (!progressDue) return;
   progressDue = false;
+  coachSync();  // the coach's button waited for this too (coachOn)
   const held = document.querySelector("#home > .daily.waiting");
   if (!held) return;
   if (!$("home").hidden && motionOn() && performance.now() - homeAt > tokenMs("--dur-step")) {  // the words are showing by now
@@ -2487,7 +2493,10 @@ let lastDraft = null;  // { feature, request, before }: to notice when a draft c
 function sendFeedback(request, feature, name, value, rationale, source) {  // source "code": a signal the page noticed
   const list = mine().feedback = (mine().feedback || []).slice(-299);  // the tutor's answers add more: room for a few weeks
   list.push({ at: Date.now(), feature, request, name, value, ...(rationale ? { rationale } : {}), ...(source ? { source } : {}) });
-  saveMine();
+  // Saved like saveMine, but without its new updatedAt: `mine` merges as a whole and the newer copy wins, so a
+  // rating pressed in a tab that is behind must not count as a newer edit and wipe a use case typed elsewhere
+  // since. (That newer copy wins instead, and this one entry is what is lost.)
+  saveLocal(); clearTimeout(mineTimer); mineTimer = setTimeout(saveProgress, 700);
   // The server gets it for the answer's trace. An answer with no request id has no trace (the coach's answers written ahead), so it stays here.
   if (feedbackTo && request) feedbackTo({ request, feature, name, value, rationale, ...(source ? { source } : {}) }).catch(() => {});
 }

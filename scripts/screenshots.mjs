@@ -349,7 +349,9 @@ const SHOTS = [
      lesson.said = previous;
      progress.solved.field_status = true; lp("field_status").filled = 3;
      lp("field_status").first = { check: ["sign"], build: ["sign", "knot", "sign"], explain: ["sign", "sign", "curtain"] };
-     openLesson("field_status", 3); goNext();`],
+     openLesson("field_status", 3); goNext();
+     const dots = [...document.querySelectorAll("#week i")];
+     if (dots.length !== 7 || dots.some(dot => dot.getBoundingClientRect().width < 7.5)) throw Error("The week's seven dots must stay whole beside the coach's button");`],
   // The coach outside a lesson (page/coach.js): his drawer with an answer written ahead, and the two lines he may say first.
   ["coach-drawer-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; lp("use_case_score").opened = true; lp("use_case_score").step = 2; goHome();
      sample = async () => ({ text: "" });  // a tutor model is running here, so the box for a typed question shows
@@ -358,9 +360,12 @@ const SHOTS = [
   ["coach-drawer-phone-light", PHONE, "light", `progress.focus = "ai"; goHome("ai"); sample = null;  // no tutor model: the note shows in place of the box
      coachButton().click(); document.querySelector('[data-coach-ask="0"]').click();`],
   ["coach-back-desktop-light", DESKTOP, "light", `progress.focus = "ai"; lp("use_case_score").opened = true; lp("use_case_score").step = 2;
-     progress.days = [dayKey(new Date(Date.now() - 6 * 86400000))]; progress.coach = { mute: false, quiet: 0 }; goHome(); coachSpoke = false;
-     if (!coachSpeak("back")) throw Error("After six days away the coach says one line");`],
-  ["coach-clue-phone-dusk", PHONE, "dusk", `progress.coach = { mute: false, quiet: 0 }; delete lp("use_case_score").checks; lp("use_case_score").checked = null; coachSpoke = false;
+     progress.days = [dayKey(new Date(Date.now() - 6 * 86400000))]; progress.coach = { mute: false, quiet: 0 }; goHome();
+     coachSpoke = false; store.remove("drill-coach");  // a new visit on this device: he has said nothing yet today
+     if (!coachSpeak("back") || !$("coachSay").classList.contains("under-bar")) throw Error("After six days away the coach says one line, under the top bar");
+     const line = $("coachSay").getBoundingClientRect();
+     for (const el of document.querySelectorAll("#home a, #home button")) { const r = el.getBoundingClientRect(); if (r.width && r.left < line.right && line.left < r.right && r.top < line.bottom && line.top < r.bottom) throw Error("The coach's line lies over " + el.textContent.trim()); }`],
+  ["coach-clue-phone-dusk", PHONE, "dusk", `progress.coach = { mute: false, quiet: 0 }; delete lp("use_case_score").checks; lp("use_case_score").checked = null; coachSpoke = false; store.remove("drill-coach");
      openLesson("use_case_score", 1);
      for (let n = 0; n < 2; n++) { [...document.querySelectorAll("#paneText .opt:not([disabled])")].find(o => +o.dataset.opt !== LESSONS.use_case_score.check[2]).click(); await new Promise(r => setTimeout(r, 400)); }
      if ($("coachSay").hidden || !$("coachSay").classList.contains("in-lesson")) throw Error("The second wrong answer brings the coach's line");`],

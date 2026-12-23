@@ -51,6 +51,10 @@
 /* with the button in the top bar the line drops under the bar: 12px below it, over the page, never pushing it down */
 :root[data-coach="top"] .coach-say { top: calc(var(--toph, 64px) + 12px); bottom: auto; right: max(24px, calc((100vw - 1248px) / 2 + 24px)); }
 :root[data-coach="top"] .coach-say::after { top: -6px; right: 17px; transform: rotate(-58deg) skewX(14deg); }
+/* "Welcome back" on Home goes under the bar at every width: in the corner it would lie over Home's last row
+   (the "Browse lessons" link). With the button in the corner there is nothing under the bar to point at, so no notch. */
+.coach-say.under-bar { top: calc(var(--toph, 64px) + 12px); bottom: auto; right: max(24px, calc((100vw - 1248px) / 2 + 24px)); }
+:root[data-coach="corner"] .coach-say.under-bar::after { display: none; }
 /* in a lesson there is no button to point at: the line sits just above the bottom bar with his face on it, clear of
    the lesson's title at the top and the main button in the bar */
 :root .coach-say.in-lesson { top: auto; right: max(16px, calc((100vw - var(--workspace)) / 2)); bottom: calc(var(--coach-lift, 0px) + 12px); max-width: calc(100vw - 32px); padding-left: 6px; }
@@ -103,7 +107,10 @@
   :root[data-coach="top"] .coach-say { left: auto; right: 8px; max-width: calc(100vw - 16px); flex-wrap: wrap; gap: 2px 8px; padding: 4px 6px 4px 12px; }
   :root[data-coach="top"] .coach-say::after { right: 22px; transform: rotate(-52deg) skewX(10deg); }
   .coach-line { flex: 1 1 auto; white-space: normal; }
+  /* under the bar the words take the first row, and the chip and the close button share the second */
+  .coach-say:not(.in-lesson) .coach-line { flex-basis: 100%; }
   .coach-x { order: 3; }
+  .coach-say:not(.in-lesson) .coach-x { margin-left: auto; }
   :root .coach-say.in-lesson { left: 8px; right: 8px; max-width: none; flex-wrap: nowrap; padding-left: 6px; }
   /* with the coach in the top bar, the Map button keeps its picture (or its arrow back) and drops its word, so the bar still fits */
   .top:has(.coach-btn.top:not([hidden])) #mapJump { min-width: 44px; padding-inline: 0; justify-content: center; }
@@ -119,5 +126,13 @@
   .coach-body { padding: 10px 12px 14px; }
   .coach-a { font-size: 14px; line-height: 1.45; }
   .coach-chips .chipbtn { padding: 8px 12px; font-size: 13px; }
+}
+/* The done screen's bar on a narrow phone holds the week's dots (or the study list chip) as well as his button.
+   So the dots are never squeezed, and there the app's name keeps its picture and drops its words (the button
+   still has its name for a screen reader). Home and the map keep the words: they show the Map button instead. */
+.week i { flex: none; }
+@media (max-width: 440px) {
+  .top:has(.coach-btn.top:not([hidden])):has(#mapJump[hidden]) .brand { gap: 0; font-size: 0; }
+  .top:has(.coach-btn.top:not([hidden])):has(#mapJump[hidden]) .brand::before { display: block; width: 30px; }
 }
 @keyframes coach-fade { from { opacity: 0 } }

@@ -514,6 +514,8 @@ for that screen. Each answer is ready at once, with **Got it** and **Still stuck
 **Mute coach** stops him speaking first. He says one line on his own in three moments only: a
 second wrong answer to one Check question, coming back after five or more days, and finishing a
 lesson for the first time. Inside a lesson there is no button; the line sits above the bottom bar.
+"Welcome back" sits under the top bar at every width. The button waits until saved progress is
+known, so it is not there while Home says "Looking for your saved progress."
 
 **What draws it.** `page/coach.js` and `page/coach.css`: `coachSync` places the button,
 `coachChips` writes the questions and answers from saved progress, `coachMaySpeak` decides

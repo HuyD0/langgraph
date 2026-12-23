@@ -4,26 +4,52 @@
 // here from the learner's own saved progress and the lesson's own text, so they show at once with no
 // model. Where a tutor model is running, a box takes a typed question too. Inside an open lesson
 // there is no second launcher: "Ask about this lesson" (page/ask.js) is the way in.
-// He may speak first, in one line, in three moments only (coachMaySpeak), and at most once a visit.
+// He may speak first, in one line, in three moments only (coachMaySpeak), and at most once a visit: once
+// in a page load, and once in a day on this device, so a reload or a second tab does not bring him back.
 // Using the coach is never a learning action: nothing here opens a lesson's record (it reads
 // progress.lessons, never lp()), marks a day or counts on the leaderboard, and a typed question is
 // sent as feature "coach", which the server traces but keeps out of the activity log.
 const COACH_DAY = 86400000;
 const COACH_QUIET_DAYS = 7;  // after the learner closes one of his lines, he says nothing first for this long
 const COACH_AWAY_DAYS = 5;   // "Welcome back" needs this many days since the last study day
-const COACH_WAIT = 1600;     // ms after the backend has answered before "Welcome back": never on Home's first paint
 const COACH_LINES = {
   wrong: { line: "Try looking at it another way.", chip: "Give me a clue" },
   back: { line: "Welcome back. Ready when you are.", chip: "Remind me where I was" },
   done: { line: "That is one more skill you can use.", chip: "Why this matters" },
 };
+// Home's own heading already says "Welcome back." to a learner with a lesson under way, so there he says this instead.
+const COACH_BACK_SAVED = "Your place is saved. Ready when you are.";
 // What is saved, with the learner's progress (so it follows them to every device and host):
 // progress.coach = { mute: true or false, quiet: when they last closed one of his lines }.
 function coachSaved(p) {
   const c = p && p.coach;
   return { mute: !!(c && c.mute === true), quiet: c && Number.isFinite(c.quiet) && c.quiet > 0 ? c.quiet : 0 };
 }
-function coachSave(change) { progress.coach = Object.assign(coachSaved(progress), change); saveProgress(); }
+// This device keeps its own small copy too (COACH_KEY), which every tab reads: { mute, quiet, said }. Only the
+// coach writes it (a press here, or a merge with the account), so a tab that is behind cannot put an old value
+// back the way its copy of the whole progress could. said is the day he last spoke first on this device.
+const COACH_KEY = "drill-coach";
+function coachDevice() {
+  try { const v = JSON.parse(store.get(COACH_KEY) || "null"); return v && typeof v === "object" && !Array.isArray(v) ? v : null; } catch { return null; }
+}
+function coachKept() { const d = coachDevice(); return d ? coachSaved({ coach: d }) : coachSaved(progress); }
+function coachKeep(saved, more) { store.set(COACH_KEY, JSON.stringify(Object.assign({ said: String((coachDevice() || {}).said || "") }, saved, more))); }
+// A press on the switch or on a line's close button: the newest change, whatever this tab last read (stampKeys).
+function coachSave(change) {
+  progress.coach = Object.assign(coachKept(), change);
+  coachKeep(progress.coach);
+  stampKeys(Object.keys(change).map(k => "coach." + k));
+  saveProgress();
+}
+// His settings may have changed somewhere else: in the account (merged: this tab has just merged it in, so its
+// copy is the newest and this device keeps it), or in another tab here. A line on show goes if he is muted or
+// in a quiet spell now, and the open drawer's switch shows what is true.
+function coachSettle(merged) {
+  if (merged && (progress.coach || coachDevice())) coachKeep(coachSaved(progress));
+  const k = coachKept();
+  if (!$("coachSay").hidden && (k.mute || coachQuiet(k, Date.now()))) coachHush();
+  $("coachMute").setAttribute("aria-checked", String(k.mute));
+}
 // A closing time more than a day ahead of this device's clock is not believed, so a wrong clock cannot silence him for ever.
 function coachQuiet(saved, now) { return saved.quiet > 0 && saved.quiet <= now + COACH_DAY && now < saved.quiet + COACH_QUIET_DAYS * COACH_DAY; }
 // Whole days since the last study day (progress.days holds YYYY-MM-DD); 0 when there is none yet.
@@ -40,7 +66,7 @@ function coachScreen(view, quick, map) { return view === "done" ? "done" : view 
 // smaller, and every phone, gets the button in the top bar, where it covers nothing.
 const coachPlace = roomy => roomy ? "corner" : "top";
 // May he speak first? Three moments, and silence everywhere else. s is what is true right now (coachNow):
-// spoken: he has already spoken in this visit; muted; quiet: inside the 7 days after a line was closed;
+// spoken: he has already spoken in this visit (this page load, or today on this device); muted; quiet: inside the 7 days after a line was closed;
 // open: a drawer, sheet or dialog is open; typing: the keyboard is in a text box; view and screen: where
 // the learner is; step: the lesson's step (1 is Check); wrongs: wrong answers on this Check question so far;
 // clue: its clue or answer is already showing; away: days since the last study day; fresh: the lesson was
@@ -58,13 +84,14 @@ function coachMaySpeak(kind, s) {
 const coachName = t => "“" + esc(t) + "”";
 const coachPara = (...html) => html.filter(Boolean).map(h => `<p>${h}</p>`).join("");
 // Where Home stands today, worked out the way renderHome does, and the words on its one button.
+// greeting is Home's own heading, so his line can avoid saying the same words under it.
 function coachDay() {
   const tid = todayLesson(), go = !!(tid && started(tid)), step = go ? savedCount(progress.lessons[tid].step, 3) : 0;
   const fresh = !progress.days.length && !Object.keys(progress.solved).length && !ALL_LESSONS.some(started);
   const finished = finishedToday() || null, day = welcomeDay(tid, go, step, finished), names = tid ? stepNames(tid) : STEPS, m = tid && modOf[tid];
   const say = welcomeWords({ fresh, go, dawn: day.dawn, plat: !!(tid && trackOf[tid]), donePlat: day.donePlat, step, weekday: WEEKDAYS[new Date().getDay()],
     focus: progress.focus, canChange: false, stepName: names[step], lesson: tid ? LESSONS[tid].title : "", module: "" });
-  return { tid, go, step, fresh, dawn: day.dawn, finished, names, label: say.label || "",
+  return { tid, go, step, fresh, dawn: day.dawn, finished, names, label: say.label || "", greeting: say.greeting || "",
     title: tid ? LESSONS[tid].title : "", module: m ? m.title : "", nth: m ? m.lessons.indexOf(tid) + 1 : 0, of: m ? m.lessons.length : 0,
     done: finished ? LESSONS[finished].title : "" };
 }
@@ -84,8 +111,10 @@ function coachWhere(d) {
 }
 function coachNext(d) {
   if (!d.tid) return coachPara(COACH_ALL_DONE);
-  const ph = phaseOf[modOf[d.tid].id];
-  return coachPara(`Your next lesson is ${coachName(d.title)}, in the ${esc(ph.name)}${trackOf[d.tid] ? "" : " phase"}. You can open it from this map, or with the main button on Home.`);
+  const ph = phaseOf[modOf[d.tid].id], plat = !!trackOf[d.tid];
+  // the map has a tab for each path: the lesson may be on the one that is not showing
+  const from = plat === (mapView === "platform") ? "this map" : `the map’s ${esc(plat ? PATH_NAMES.platform : PATH_NAMES.ai)} tab`;
+  return coachPara(`Your next lesson is ${coachName(d.title)}, in the ${esc(ph.name)}${plat ? "" : " phase"}. You can open it from ${from}, or with the main button on Home.`);
 }
 // Quick practice has three fixed tasks; an open "On the job" task gets its own situation back, never its answer.
 const COACH_IDEAS = [
@@ -98,15 +127,16 @@ function coachIdea() {
   if (job) return coachPara(`This task is ${coachName(job.title)}. Here is the situation again.`, esc(job.context));
   return coachPara(esc(COACH_IDEAS[savedCount(quickState.task, COACH_IDEAS.length - 1)]));
 }
-function coachLearned(id) { const L = LESSONS[id]; return coachPara(`You finished ${coachName(L.title)}. Here is its idea in one sentence.`, md(L.angle[2])); }
+function coachLearned(id) { const L = LESSONS[id]; return coachPara(`You finished ${coachName(L.title)}. Here is its idea, in words you could say out loud.`, md(L.angle[2])); }
 // Where the lesson says its idea is used: the practice questions' note when the learner did those, else the exercise's.
 function coachWork(id) {
   const p = byId[id] || {}, sol = progress.solved[id];
   return (sol && sol.mode === "practice" && p.practice && p.practice.realworld) || p.realworld || "";
 }
+// "Why this matters": where the lesson says its idea is used. A lesson with no such note gets its idea back instead.
 function coachWhy(id) {
-  const L = LESSONS[id], first = Array.isArray(L.learn) && typeof L.learn[0] === "string" ? L.learn[0] : "";
-  return first ? coachPara("Here is why, in the lesson’s own words.", md(first)) : coachLearned(id);
+  const work = coachWork(id);
+  return work ? coachPara("Here is where the lesson says you will use it.", md(work)) : coachLearned(id);
 }
 // The questions for one screen: [{ q, a() }], one or two. a() returns markup made as above.
 function coachChips(screen, id) {
@@ -123,9 +153,11 @@ function coachChips(screen, id) {
 const coachBtns = [...document.querySelectorAll("[data-coach-btn]")];
 const coachRoomy = matchMedia("(min-width: 1340px) and (min-height: 860px)");
 let coachView = "home", coachAt = "";  // the <main> on screen (show), and the view and screen he was last drawn for
-const coachOn = () => coachScreen(coachView, quickMode, mapView);
+// While the page still waits for progress saved in an account (progressDue), he has no button: an answer made
+// from this device's empty copy would be untrue, and a press on Mute would be undone by the copy that arrives.
+const coachOn = () => progressDue ? null : coachScreen(coachView, quickMode, mapView);
 const coachButton = () => coachBtns.find(b => !b.hidden && getComputedStyle(b).display !== "none") || null;
-// Called whenever the screen may have changed (show, renderHome) or the window changed size.
+// Called whenever the screen may have changed (show, renderHome, progressKnown) or the window changed size.
 function coachSync(view) {
   if (view) coachView = view;
   const screen = coachOn(), root = document.documentElement, at = coachView + ":" + screen;
@@ -143,10 +175,10 @@ coachRoomy.addEventListener("change", () => coachSync());
 addEventListener("resize", () => coachSync());
 
 // ---- he speaks first: one line, one chip, a close button ----
-let coachSpoke = false, coachSaid = null;  // one line a visit; the line on show: { kind, id, q }
+let coachSpoke = false, coachSaid = null;  // one line a page load; the line on show: { kind, id, q }
 function coachNow() {
-  const at = document.activeElement, check = cur && cur.kind === "lesson" && cur.step === 1 ? (progress.lessons[cur.id] || {}).checks : null, q = check ? check.at : 0;
-  return { spoken: coachSpoke, muted: coachSaved(progress).mute, quiet: coachQuiet(coachSaved(progress), Date.now()), view: coachView, screen: coachOn(),
+  const kept = coachKept(), at = document.activeElement, check = cur && cur.kind === "lesson" && cur.step === 1 ? (progress.lessons[cur.id] || {}).checks : null, q = check ? check.at : 0;
+  return { spoken: coachSpoke || (coachDevice() || {}).said === today(), muted: kept.mute, quiet: coachQuiet(kept, Date.now()), view: coachView, screen: coachOn(),
     open: !$("coachDrawer").hidden || !$("drawer").hidden || pkOpen || !$("focus").hidden || !$("search").hidden || !!document.querySelector("dialog[open]"),
     typing: !!(at && at.closest && at.closest("input, textarea, select, [contenteditable]")),
     step: cur && cur.kind === "lesson" ? cur.step : null,
@@ -157,10 +189,12 @@ function coachSpeak(kind, more) {
   if (!coachMaySpeak(kind, Object.assign(coachNow(), more))) return false;
   const say = COACH_LINES[kind], box = $("coachSay");
   coachSpoke = true;
+  coachKeep(coachKept(), { said: today() });
   coachSaid = { kind, id: cur ? cur.id : null, q: kind === "wrong" ? progress.lessons[cur.id].checks.at : 0 };
-  $("coachLine").textContent = say.line;
+  $("coachLine").textContent = kind === "back" && coachDay().greeting.startsWith("Welcome back") ? COACH_BACK_SAVED : say.line;
   $("coachSayChip").textContent = say.chip;
   box.classList.toggle("in-lesson", kind === "wrong");
+  box.classList.toggle("under-bar", kind === "back");  // on Home the corner's row holds "Browse lessons": his line goes under the top bar at every width
   coachLift();
   box.hidden = false;
   for (const b of coachBtns) b.classList.add("spoke");
@@ -209,7 +243,7 @@ function coachDone(id, fresh) {
   setTimeout(() => { if (cur && cur.kind === "done" && cur.id === id) coachSpeak("done", { fresh: true }); }, tokenMs("--dur-big"));
 }
 // Coming back after days away: once the backend has said what is saved, and never on Home's first paint.
-function coachBack() { setTimeout(() => coachSpeak("back"), COACH_WAIT); }
+function coachBack() { setTimeout(() => coachSpeak("back"), tokenMs("--dur-big")); }
 
 // ---- the drawer ----
 let coachList = [], coachTurn = null, coachBusy = false;  // this screen's questions; the answer on show; a typed question is on its way
@@ -224,8 +258,9 @@ function coachOpen() {
   $("coachChips").innerHTML = coachList.map((c, i) => `<button class="chipbtn" type="button" data-coach-ask="${i}" aria-pressed="false">${esc(c.q)}</button>`).join("");
   $("coachForm").hidden = !sample;   // typing needs a tutor model; the note says so where there is none
   $("coachType").hidden = !!sample;
-  $("coachMute").setAttribute("aria-checked", String(coachSaved(progress).mute));
-  coachTurn = null; coachShow();
+  $("coachMute").setAttribute("aria-checked", String(coachKept().mute));
+  if (!coachBusy) coachTurn = null;  // a typed question that is still on its way keeps its place, and its answer shows when it comes
+  coachShow();
   if (coachBusy) coachSetBusy(true);  // a typed question from before is still on its way
   coachLift();
   $("coachDrawer").hidden = false; $("coachDim").hidden = false;
@@ -252,9 +287,13 @@ function coachShow() {
   const box = $("coachAnswer"), t = coachTurn, sc = $("coachDrawer").querySelector(".coach-scroll");
   box.innerHTML = coachAnswerHtml(t);
   for (const b of $("coachChips").querySelectorAll("[data-coach-ask]")) b.setAttribute("aria-pressed", String(!!t && coachList[+b.dataset.coachAsk]?.q === t.q));
-  // when the drawer is too short to show it all, it scrolls to the answer (as far as there is to scroll), so the
-  // answer and its two buttons can be read at once
-  sc.scrollTop = t && sc.scrollHeight > sc.clientHeight ? box.offsetTop : 0;
+  // when the drawer is too short to show it all, the answer gets the whole scrolling part to itself: it is made
+  // as tall as that part and scrolled to its top, so no row above it is left cut in half
+  box.style.minHeight = "";
+  if (t && sc.scrollHeight > sc.clientHeight) {
+    box.style.minHeight = Math.max(0, sc.clientHeight - (parseFloat(getComputedStyle(box.parentElement).paddingBottom) || 0)) + "px";
+    sc.scrollTop = box.offsetTop;
+  } else sc.scrollTop = 0;
 }
 // A question with an answer written ahead: shown at once, no model, nothing sent anywhere.
 function coachAsk(chip) {
@@ -265,6 +304,7 @@ function coachAsk(chip) {
 // Got it or Still stuck, kept the way Ask keeps them (sendFeedback, name "resolved", feature "coach"):
 // in the learner's own saved feedback list, and for a model's answer on that answer's trace too.
 // An answer written ahead has no trace, so its question goes in as the note and nothing is sent to a server.
+// Adding to that list never counts as a newer edit of the learner's own use case (sendFeedback).
 function coachVerdict(got) {
   const t = coachTurn;
   if (!t || t.resolved != null || t.streaming || t.failed) return;
@@ -279,8 +319,10 @@ function coachSetBusy(on) {
   coachBusy = on;
   for (const el of $("coachDrawer").querySelectorAll("[data-coach-ask], #coachForm button, #coachInput")) el.disabled = on;
 }
-// The lesson a typed question is about: the one just finished, or today's. Quick practice has none.
+// The lesson a typed question is about: the one just finished, or today's. Quick practice has none, and
+// neither has a learner who has finished every lesson.
 const coachLesson = screen => screen === "done" ? (cur && cur.kind === "done" ? cur.id : null) : screen === "quick" ? null : todayLesson();
+const COACH_ALL_DONE_WHERE = { home: "They are on Home, with every lesson on their path finished.", map: "They are on the lesson map, with every lesson on their path finished." };
 const COACH_WHERE = { home: "They are on Home, before opening today's lesson, which is the lesson below.", map: "They are on the lesson map, choosing what to learn. Their next lesson is the one below.",
   quick: "They are in Quick practice, a two-minute task outside the lessons.", done: "They have just finished the lesson below." };
 // What the tutor is told about that lesson: its own words, the way "Ask about this lesson" tells it (askContext).
@@ -308,8 +350,8 @@ async function coachAskLive(question, opts = {}) {
   coachSetBusy(true); coachShow();
   const prompt = `You are the coach in a learning app for AI engineering: a patient tutor. ${LEARNER()}
 
-${COACH_WHERE[screen]}
-${id ? coachContext(id, p) : "The task's idea: " + said({ html: coachIdea() })}
+${id || !Object.hasOwn(COACH_ALL_DONE_WHERE, screen) ? COACH_WHERE[screen] : COACH_ALL_DONE_WHERE[screen]}
+${id ? coachContext(id, p) : screen === "quick" ? "The task's idea: " + said({ html: coachIdea() }) : "They can open any lesson again from the lesson map."}
 ${last ? "Earlier in this conversation:\nQ: " + last.q + "\nA: " + said(last) + "\n" : ""}
 Their message: ${q}
 ${how ? "How to answer: " + how + "\n" : ""}
@@ -344,8 +386,9 @@ $("coachClose").addEventListener("click", () => coachClose());
 $("coachDim").addEventListener("click", () => coachClose());  // a press outside the drawer
 $("coachSayX").addEventListener("click", coachDismiss);
 $("coachSayChip").addEventListener("click", coachSayChip);
+addEventListener("storage", e => { if (e.key === COACH_KEY) coachSettle(false); });  // another tab muted him, or closed his line
 $("coachMute").addEventListener("click", e => {
-  const on = !coachSaved(progress).mute;
+  const on = !coachKept().mute;
   e.currentTarget.setAttribute("aria-checked", String(on));
   coachSave({ mute: on });
 });
@@ -374,8 +417,10 @@ document.addEventListener("keydown", e => {
   const drawer = $("coachDrawer");
   if (e.key === "Escape") {
     if (!drawer.hidden) { e.stopImmediatePropagation(); coachClose(); }  // the drawer first, and nothing behind it
-    // his line, but only when Escape is not for something else that is open (the Notebook, the study list, a review, search, a dialog)
-    else if (!$("coachSay").hidden && $("drawer").hidden && !pkOpen && $("focus").hidden && $("search").hidden && $("selbar").hidden && !document.querySelector("dialog[open]")) coachDismiss();
+    // his line, but only when Escape is not for something else that is open (the Notebook, the study list, a review,
+    // search, the bar for picked words, a word's tip, a "you met this in" or trust note, a dialog)
+    else if (!$("coachSay").hidden && $("drawer").hidden && !pkOpen && $("focus").hidden && $("search").hidden && $("selbar").hidden
+      && !tipFor && !cbOpen && !trustOpen && !document.querySelector("dialog[open]")) coachDismiss();
     return;
   }
   if (e.key !== "Tab" || drawer.hidden) return;

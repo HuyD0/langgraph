@@ -279,11 +279,16 @@ button: "Ask about this lesson" is the way in there.
 
 - **Where the button shows.** `coachScreen(view, quick, map)` names the screen: `home`, `map`,
   `quick` (Quick practice and an On the job task) or `done`, and `null` everywhere else (a lesson, a
-  project, search, the leaderboard), where both copies of the button are hidden. `show()` and
-  `renderHome()` call `coachSync()`, which also sets `data-coach` on `<html>`: `corner` when the
+  project, search, the leaderboard), where both copies of the button are hidden. While the page
+  still waits for progress saved in an account (`progressDue`, Home's "Looking for your saved
+  progress."), there is no button either: an answer made from this device's empty copy would be
+  untrue, and a press on Mute would be undone by the copy that arrives. `show()`, `renderHome()`
+  and `progressKnown()` call `coachSync()`, which also sets `data-coach` on `<html>`: `corner` when the
   window is at least 1340px wide and 860px tall (there is an empty strip beside the page), else
   `top`, where the button is the last thing in the top bar. Every phone gets `top`; there the Map
-  button keeps its picture and drops its word so the bar still fits. `--coach-lift` is the height
+  button keeps its picture and drops its word so the bar still fits, and on the done screen at
+  440px or narrower the app's name does the same, so the week's seven dots (which never shrink)
+  or the study list chip fit beside his button. `--coach-lift` is the height
   of the bottom bar when one is on screen (the done screen), so the corner button, his line and the
   drawer all sit above that bar's button.
 - **The drawer.** `coachOpen()` fills `#coachDrawer` (340px of card glass; on a phone a sheet at
@@ -293,20 +298,34 @@ button: "Ask about this lesson" is the way in there.
   does this apply at work?". Each answer is written in `coach.js` from the learner's saved progress
   and the lesson's own text (`coachDay()` works out today the way `renderHome` does and reuses
   `welcomeWords` for the button's label), so it shows at once with no model, followed by **Got it**
-  and **Still stuck**. Every value from a lesson, a pack or saved progress goes through `esc()` or
+  and **Still stuck**. A lead-in never promises what a lesson's text may not keep ("in one
+  sentence", "why"): "What did I just learn?" gives the idea "in words you could say out loud",
+  and "Why this matters" gives the lesson's own work note under "Here is where the lesson says
+  you will use it." When the answer does not fit, it gets the whole scrolling part of the drawer
+  (a `min-height`) and is scrolled to its top, so no row above it is cut in half. Every value from a lesson, a pack or saved progress goes through `esc()` or
   `md()` first. The box for a typed question shows only where a tutor model runs (`sample`);
   elsewhere a note says so. A typed question goes through the same `sample()` as Ask, with the
-  same two guards against handing out an exercise, as feature `coach`.
+  same two guards against handing out an exercise, as feature `coach`. The tutor is told the
+  truth about where the learner is: with every lesson finished there is no "lesson below", and
+  only Quick practice sends a task's idea. A question still on its way keeps its place when the
+  drawer is closed and opened again.
 - **The keyboard.** Opening moves focus to the close button. Tab stays inside the open drawer
   (`coachTab`), Escape closes it and returns focus to the button, and so does a press outside it.
-  Going to another screen closes it.
+  Going to another screen closes it. Escape closes his line (and starts the seven quiet days)
+  only when nothing else that Escape is for is open: the Notebook, the study list, a review,
+  search, the bar for picked words, a word's tip, a "you met this in" or trust note, a dialog.
 - **When he speaks first.** `coachMaySpeak(kind, now)` is the whole rule, and `coachSpeak` has
   three callers: `checkPick` on the **second** wrong answer to one Check question ("Try looking at
   it another way.", chip "Give me a clue", which is the lesson's own `checkHelp()` and never the
   answer); `coachBack`, once the saved progress is known and 1.6 seconds later, when the last
-  study day was five or more days ago ("Welcome back. Ready when you are.", chip "Remind me where
-  I was"); and `coachDone`, after a lesson is finished for the first time ("That is one more skill
-  you can use.", chip "Why this matters"). One line a visit (`coachSpoke`). He says nothing while
+  study day was five or more days ago ("Welcome back. Ready when you are.", or "Your place is
+  saved. Ready when you are." when Home's own heading already says "Welcome back."; chip "Remind
+  me where I was"; this line sits under the top bar at every width, because in the corner it
+  would lie over Home's "Browse lessons" link); and `coachDone`, after a lesson is finished for the first time ("That is one more skill
+  you can use.", chip "Why this matters"). **One line a visit.** A visit is one page load
+  (`coachSpoke`) and, on one device, one day: the day he last spoke is kept in the device's
+  storage (`said` in the `drill-coach` key), so a reload or a second tab does not bring him
+  back. It is not carried to other devices. He says nothing while
   the learner is typing, during Build or Explain, on a first wrong answer or a right one, when a
   clue is already showing, while a drawer, sheet or dialog is open, when muted, and for seven days
   after the learner closes one of his lines. A line never opens the drawer and never takes focus.
@@ -314,14 +333,23 @@ button: "Ask about this lesson" is the way in there.
   lesson's own "Give me a clue" stays in view above it.
 - **What is saved.** `progress.coach = { mute, quiet }` (the switch, and when a line was last
   closed), saved and merged with the rest of progress (`stampChanges`, `mergeSince`), so it
-  follows the learner to every device and host. Nothing else: the coach never calls `lp()`,
+  follows the learner to every device and host. A press is stamped by the press itself
+  (`stampKeys`), so it is the newest change even in a tab that is behind. The device also keeps
+  a small copy of its own, `drill-coach` in `localStorage` (`{ mute, quiet, said }`), which only
+  the coach writes: on a press, and after each merge with the account (`coachSettle(true)`, called
+  by `connectProgress` and `syncProgress`). Every tab reads it (`coachKept`), so muting him or
+  closing his line in one tab holds in the others at once, and a line on show there goes (the
+  `storage` event). Where storage is blocked, the tab's own progress is used. Nothing else: the coach never calls `lp()`,
   `markDay()` or the leaderboard's counters, so using him is never work on a lesson.
 - **What is recorded.** Got it / Still stuck goes through `sendFeedback(request, "coach",
-  "resolved", value, note)`: one entry in the learner's own `progress.mine.feedback`. An answer
+  "resolved", value, note)`: one entry in the learner's own `progress.mine.feedback`. Adding a
+  rating does not set `mine.updatedAt` (for Ask's ratings too), so a press in a tab that is
+  behind never counts as a newer edit of the learner's use case; the newer copy from elsewhere
+  wins and that one entry is what is lost. An answer
   written ahead has no request id, so nothing is sent to a server for it (the note is the
   question). A typed question is traced like Ask's, with `feature: "coach"`, and its verdict is
-  attached to that trace; the server writes no activity row for it ([SERVER.md](SERVER.md),
-  "What gets measured").
+  attached to that trace; the server writes no `asked` or `feedback` row for it, and does
+  record a refused off-topic request ([SERVER.md](SERVER.md), "What gets measured").
 - **Out of scope.** The platform deck and the gateway blueprint are separate pages and have no
   coach button.
 

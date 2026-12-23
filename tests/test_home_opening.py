@@ -87,6 +87,7 @@ let progressDue = true, cur = null, homeAt = 0;
 const drawn = [], held = node("daily waiting");
 const document = { hidden: false, querySelector: sel => sel === "#home > .daily.waiting" && held.isConnected ? held : null };
 const motionOn = () => !document.hidden, renderHome = late => { drawn.push(late); held.isConnected = false; };
+const synced = [], coachSync = () => synced.push(progressDue);  // the coach's button waits for saved progress too (page/coach.js)
 """
 
 
@@ -100,8 +101,9 @@ def test_progress_known_draws_home_once_and_fades_the_held_words_out_first():
       progressDue = true; held.isConnected = true; clock = 2500;
       const slow = progressKnown(), leaving = held.className; await slow;
       progressDue = true; held.isConnected = true; cur = { kind: "lesson" }; await progressKnown();    // a lesson is open: Home is not drawn under it
-      return { quick, twice, leaving, drawn, due: progressDue };
+      return { quick, twice, leaving, drawn, due: progressDue, synced };
     """, names=())
+    assert got["synced"] == [False, False, False], "the coach is told each time the wait ends, after it has ended, and not by a call that finds it over"
     assert got["quick"] == [[True], "daily waiting", False] and got["twice"] == 1
     assert got["leaving"] == "daily waiting leaving", "the held words fade out before Home is drawn"
     assert got["drawn"] == [True, True] and got["due"] is False
