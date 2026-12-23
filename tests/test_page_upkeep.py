@@ -135,8 +135,10 @@ def test_the_sprite_keeps_one_symbol_per_line():
 # that plus about a tenth, and say in the pull request what the new weight buys the learner.
 # Lessons are meant to grow, so the whole-page ceiling is the one that will need raising most often.
 # Raised since: tokens.css to 18,000 (measured 16,358) for the twelve durations of the welcome's scene,
-# so that every loop on Home's top takes its time from a token.
-BUDGET = {"css": 280_000, "tokens": 18_000, "script": 640_000, "pictures": 1_880_000, "page": 9_500_000}
+# so that every loop on Home's top takes its time from a token; the script to 725,000 (measured 655,931)
+# for page/guest.js, the part that greets an honoured guest: about 19,600 bytes that every learner
+# downloads and only a guest's page runs. It is in the page so the one file stays whole on every host.
+BUDGET = {"css": 280_000, "tokens": 18_000, "script": 725_000, "pictures": 1_880_000, "page": 9_500_000}
 
 
 def test_the_page_stays_inside_its_weight_budget():

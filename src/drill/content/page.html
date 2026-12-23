@@ -133,6 +133,11 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 /*INCLUDE page/welcome-projects.webp*/
   ; }
 /*INCLUDE page/coach.css*/
+/*INCLUDE page/guest.css*/
+/* An honoured guest's gift: the one picture of page/guest.css, here for the same reason as the six above. */
+.gs-bob { background-image:
+/*INCLUDE page/guest-gift.webp*/
+  ; }
 .next { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 10px; }
 .eyebrow { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); }
 .next h2 { font: 800 22px/1.2 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.02em; }
@@ -1256,6 +1261,12 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
     <button class="coach-switch" id="coachMute" type="button" role="switch" aria-checked="false" aria-labelledby="coachMuteLabel" aria-describedby="coachMuteNote"><i aria-hidden="true"></i></button>
     <p id="coachMuteNote">The coach will not start talking on his own. You can still ask him anything.</p>
   </div>
+  <!-- An honoured guest's own switch (page/guest.js): on show for that person only, and kept on their device. -->
+  <div class="coach-mute gs-own" id="guestOwn" hidden>
+    <b id="guestSwitchLabel">Hearts and fond lines</b>
+    <button class="coach-switch" id="guestSwitch" type="button" role="switch" aria-checked="true" aria-labelledby="guestSwitchLabel" aria-describedby="guestSwitchNote"><i aria-hidden="true"></i></button>
+    <p id="guestSwitchNote">You can turn the hearts and the fond lines off at any time. Only you ever see them.</p>
+  </div>
   <div class="coach-scroll">
     <div class="coach-body">
       <div class="coach-chips" id="coachChips" role="group" aria-label="Questions for this screen"></div>
@@ -2207,6 +2218,7 @@ function uiIcon(name) {
   return icon;
 }
 /*INCLUDE page/welcome.js*/
+/*INCLUDE page/guest.js*/
 // ---------- Home's opening ----------
 // Home arrives in order: the welcome's scene, today's steps, the text links, then the three picture cards
 // one after another (anything else arrives with the last card, the map with the steps). Each part fades
@@ -2331,7 +2343,9 @@ function renderHome(late = false) {
     if (preview) start.dataset.firstPath = "";
     say.start = start;
   }
+  const fond = guestSay(say, { lesson: !!tid, fresh, dawn });  // an honoured guest's own words (page/guest.js); null for everyone else
   hello.append(welcomeSay(say));
+  if (fond) guestScene(hello, fond);
   if (route) daily.append(welcomeRoute(route, at));
   daily.append(welcomeCards(), welcomeCities(!plat));
   const due = fresh ? 0 : dueList().length;
@@ -3109,6 +3123,7 @@ function showDone(id, after, fresh) {
   screen.append(board.content, uiNode("section", "card", uiNode("span", "eyebrow", "In this lesson"), recap),
     uiNode("div", "keyidea", uiIcon("quote"), quote));
   $("done").replaceChildren(screen);
+  guestDone(header);  // an honoured guest's hearts on the banner (page/guest.js); nothing for anyone else
   renderTop(); show("done"); renderFoot();
   if (res) prepareResult(res);
   if (fresh) boardSave();
@@ -4103,6 +4118,7 @@ const booted = (async () => {
   if (backend.team) { teamOn = true; $("teamNote").textContent = TEAM_LINE; $("teamSetting").hidden = false; redraw = true; }
   if (backend.decks && backend.decks.length) { moreDecks = backend.decks; redraw = true; }
   if (backend.deck) { deckOn = true; $("deckNav").hidden = false; redraw = true; }
+  if (guestArrive(backend.guest)) redraw = true;  // the server named the person asking an honoured guest (page/guest.js)
   if (redraw && !cur) renderHome();
   // A direct return from a ticket can open the tour before the server has replied.
   if (backend.deck) $("cityTour").dispatchEvent(new Event("deckready"));

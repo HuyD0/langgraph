@@ -95,6 +95,8 @@ const LEARNER = () => "The learner is new to coding.";
 const SOLUTION_ASK = /\b(solution|solve (it|this)|answer key)\b/i, LEAKED = "That answer is hidden.";
 const withTrace = (opts, trace) => Object.assign({}, opts, { trace });
 const tutorSays = (e, fallback) => fallback;
+let fondLine = "";  // an honoured guest's line for a moment (page/guest.js); "" for everyone else
+const guestLine = kind => kind === "done" ? fondLine : "";
 """
 
 
@@ -510,6 +512,30 @@ def test_at_most_one_line_a_visit_and_a_line_never_opens_the_drawer_itself():
     assert got["again"] is False and got["done"] is False, "one line in a visit, whatever happens next"
     assert got["focus"] == [], "his line never takes the keyboard"
     assert "coachOpen" not in cut(COACH_JS.read_text(encoding="utf-8"), "function coachSpeak(", "\n}\n")
+
+
+def test_an_honoured_guests_fond_line_takes_the_place_of_his_line_under_the_same_limit():
+    """For an honoured guest (page/guest.js) the done moment is said in the hero's fond words, and the fond
+    greeting on Home is itself the one line of the visit (coachSpent), so nothing more is said after it."""
+    got = run("""
+      cur = { kind: "done", id: "one" }; coachSync("done");
+      fondLine = "You finished it, Avery. I am very proud of you, and I am not hiding it well.";
+      const spoke = coachSpeak("done", { fresh: true }), line = $("coachLine").textContent, chip = $("coachSayChip").textContent;
+      const again = coachSpeak("done", { fresh: true });
+      return { spoke, line, chip, again };
+    """)
+    assert got == {"spoke": True, "line": "You finished it, Avery. I am very proud of you, and I am not hiding it well.", "chip": "Why this matters", "again": False}
+    got = run("""
+      progress = { days: ["2026-12-01"], solved: {}, lessons: {} };
+      coachSync("home");
+      coachSpent();
+      const back = coachSpeak("back");
+      cur = { kind: "done", id: "one" }; coachSync("done");
+      fondLine = "A fond line.";
+      return { back, done: coachSpeak("done", { fresh: true }), hidden: $("coachSay").hidden };
+    """)
+    assert got == {"back": False, "done": False, "hidden": True}, "after the greeting on Home, the other moments have hearts and no words"
+    assert '$("coachLine").textContent = guestLine(kind) || (' in COACH_JS.read_text(encoding="utf-8"), "textContent: the guest's line goes in as text"
 
 
 def test_a_reload_or_a_second_tab_does_not_bring_his_line_back_the_same_day():

@@ -191,7 +191,8 @@ function coachSpeak(kind, more) {
   coachSpoke = true;
   coachKeep(coachKept(), { said: today() });
   coachSaid = { kind, id: cur ? cur.id : null, q: kind === "wrong" ? progress.lessons[cur.id].checks.at : 0 };
-  $("coachLine").textContent = kind === "back" && coachDay().greeting.startsWith("Welcome back") ? COACH_BACK_SAVED : say.line;
+  // an honoured guest hears the same moment in the hero's fond words (guestLine in page/guest.js: "" for everyone else)
+  $("coachLine").textContent = guestLine(kind) || (kind === "back" && coachDay().greeting.startsWith("Welcome back") ? COACH_BACK_SAVED : say.line);
   $("coachSayChip").textContent = say.chip;
   box.classList.toggle("in-lesson", kind === "wrong");
   box.classList.toggle("under-bar", kind === "back");  // on Home the corner's row holds "Browse lessons": his line goes under the top bar at every width
@@ -200,6 +201,8 @@ function coachSpeak(kind, more) {
   for (const b of coachBtns) b.classList.add("spoke");
   return true;
 }
+// Something else was his one unprompted line on this visit: an honoured guest's greeting on Home (page/guest.js).
+function coachSpent() { coachSpoke = true; if (!$("coachSay").hidden) coachHush(); }
 function coachHush() {
   coachSaid = null;
   $("coachSay").hidden = true;

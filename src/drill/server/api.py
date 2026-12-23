@@ -13,7 +13,10 @@ different person and the MCP door cannot yet tell them apart.
 
 Settings: ``DRILL_HOST`` (default 127.0.0.1, the address that means "this computer only";
 0.0.0.0 means every address this computer has, so a phone on the same network can reach it,
-and so can every other device there: see :func:`listen_host`), ``DRILL_PORT`` (default 8787).
+and so can every other device there: see :func:`listen_host`), ``DRILL_PORT`` (default 8787),
+``DRILL_GUEST_PREVIEW`` (off by default: an address from a pack's ``guests`` list, to look at that
+honoured guest's greeting on this computer with no sign-in; ignored behind a login and when the
+server listens beyond this computer: see :func:`guest_preview`).
 
 In a Databricks App the server listens on every address, because the platform reaches it from
 outside; the platform picks the port (``DATABRICKS_APP_PORT``) and signs people in
@@ -38,7 +41,7 @@ import time
 from collections import OrderedDict
 from typing import Any, AsyncIterator, Callable, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.middleware.gzip import GZipMiddleware
@@ -336,6 +339,31 @@ def owner_for(request: Request, default: str) -> str:
     return value
 
 
+def guest_preview(host: str) -> str:
+    """The address ``DRILL_GUEST_PREVIEW`` names, trimmed and in lower case, or "" when the setting is off or refused.
+
+    The setting lets the owner of a pack look at an honoured guest's greeting on their own computer, where
+    nobody signs in. It is refused behind a login, where only the person's own sign-in may say who they are,
+    and when the server listens beyond this computer, where every device on the network would be greeted by
+    name. A refusal is one warning that never repeats the address.
+    """
+    who = os.getenv("DRILL_GUEST_PREVIEW", "").strip().lower()
+    if not who:
+        return ""
+    if behind_login():
+        log.warning("DRILL_GUEST_PREVIEW is ignored behind a login: only a person's own sign-in says who they are")
+        return ""
+    if not this_computer_only(host):
+        log.warning("DRILL_GUEST_PREVIEW is ignored while the server listens beyond this computer")
+        return ""
+    return who
+
+
+def no_store(response: Response) -> None:
+    """An answer that says who is asking is for that person only: no browser or proxy may keep it."""
+    response.headers["Cache-Control"] = "no-store"
+
+
 # The server's own records in a person's rows: ``usage/<date>`` counts the day's tutor tokens (drill.server.guard)
 # and ``cache/`` holds kept answers (drill.server.router). The page never writes them, so the documents routes
 # refuse to change them: otherwise a learner could reset their own daily allowance.
@@ -560,6 +588,21 @@ def create_app(
 
     idle = IdleStop.from_env()
 
+    # Honoured guests (docs/CONTENT_PACKS.md): read once from the loaded packs and never changed, so nothing
+    # about one person's request is kept for the next. Only /api/health reads it, and only for the person asking.
+    from drill.content.packs import guest_list
+
+    guests = guest_list(bank.packs)
+    preview_guest = guest_preview(host) if guests else ""
+
+    def guest_for(request: Request) -> dict | None:
+        """The honoured guest who is asking, as the object their own page is sent, or ``None`` for everyone else."""
+        if behind_login():
+            who = owner_for(request, store.owner) if signed_in(request) else ""
+        else:
+            who = preview_guest  # nobody signs in here: no guest, unless the owner switched the preview on
+        return guests.get(who) if who else None
+
     async def watch_idle() -> None:
         while True:
             await asyncio.sleep(60)
@@ -684,7 +727,7 @@ def create_app(
             raise HTTPException(404, {"code": "not_found", "text": "No such pack file."})
         return FileResponse(found)
 
-    @app.get("/api/health")
+    @app.get("/api/health", dependencies=[Depends(no_store)])
     def health(request: Request) -> dict:
         return {
             "ok": True,
@@ -695,6 +738,8 @@ def create_app(
             "store_fallback": store.fallback,
             "owner": owner_for(request, store.owner) if signed_in(request) else None,
             "lessons": len(bank.lessons),
+            # an honoured guest's own greeting: there for that person only, absent for everyone else (guest_for)
+            **({"guest": g} if (g := guest_for(request)) else {}),
             "retrieval": retriever.describe(),  # finding a lesson for questions that come with none
             "team": team.enabled(store),  # true at work: managers see progress, study lists and questions
             "app": behind_login(),  # behind a login (the Databricks App): the learner can't start a model themselves

@@ -11,3 +11,10 @@ journeys:                 # each journey shows as a module on the path, lessons 
     blurb: ONE_LINE_TODO
     lessons:
       - lessons/LESSON_FILE_TODO.yaml
+# Optional: people the hero greets specially (docs/CONTENT_PACKS.md, "Honoured guests"). Only the named
+# person ever sees it. Real addresses belong in a private pack only. This person is made up.
+# guests:
+#   - who: avery@example.com     # the address they sign in with
+#     name: Avery                # the short name the hero says, at most 40 characters
+#     style: hearts
+#     gift: cheesecake           # optional

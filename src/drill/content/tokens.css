@@ -106,6 +106,12 @@
   --dur-run: 2600ms;       /* the light running along your step */
   /* the coach's round portrait (page/coach.css) */
   --dur-coach-blink: 11000ms;   /* from one calm blink to the next */
+  /* an honoured guest's hearts and gift (page/guest.css) */
+  --dur-heart: 6500ms;        /* a heart rising */
+  --dur-heart-sway: 1900ms;   /* a heart leaning one way */
+  --dur-heartbeat: 1800ms;    /* the orb's two beats and a rest */
+  --dur-gift-halo: 4200ms;    /* the glow behind the gift, one breath */
+  --dur-gift-bob: 3200ms;     /* the gift rising and settling */
 
   /* effect colours: a hot core, the energy, the dark of a closed space, and the red that meets the
      energy to make the mix colour; cyan is the hero's own energy (his rings, galaxies and eyes in the
@@ -114,6 +120,13 @@
      (Dusk and Light), the machine's function box (Dusk) and the study tray's edge and aura (Dusk).
      Retuning one of the three moves those glows too. */
   --fx-core: #5f84ff; --fx-glow: #2346d1; --fx-veil: #0b1233; --fx-red: #c2362f; --fx-mix: #6d3fd6; --fx-cyan: #0b86a6;
+  /* an honoured guest's hearts: pink has no colour of its own, so each look mixes it from its effect red, its
+     effect violet and the night scene's white. gift-warm is the amber glow behind the guest's gift. */
+  --love-deep: color-mix(in srgb, var(--fx-red) 62%, var(--fx-mix));
+  --love: color-mix(in srgb, var(--love-deep) 62%, var(--sky-title));
+  --love-pale: color-mix(in srgb, var(--love-deep) 34%, var(--sky-title));
+  --love-dusk: color-mix(in srgb, var(--love) 62%, var(--fx-mix));
+  --gift-warm: color-mix(in srgb, var(--hint) 84%, var(--accent));
 
   /* layout: the reading column */
   --col: 760px;
