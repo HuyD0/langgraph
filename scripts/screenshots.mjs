@@ -350,6 +350,20 @@ const SHOTS = [
      progress.solved.field_status = true; lp("field_status").filled = 3;
      lp("field_status").first = { check: ["sign"], build: ["sign", "knot", "sign"], explain: ["sign", "sign", "curtain"] };
      openLesson("field_status", 3); goNext();`],
+  // The coach outside a lesson (page/coach.js): his drawer with an answer written ahead, and the two lines he may say first.
+  ["coach-drawer-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; lp("use_case_score").opened = true; lp("use_case_score").step = 2; goHome();
+     sample = async () => ({ text: "" });  // a tutor model is running here, so the box for a typed question shows
+     coachButton().click(); document.querySelector('[data-coach-ask="1"]').click();
+     if (document.activeElement.id !== "coachClose" || !document.querySelector("#coachAnswer [data-coach-fb]")) throw Error("The coach's drawer must take focus and show its answer");`],
+  ["coach-drawer-phone-light", PHONE, "light", `progress.focus = "ai"; goHome("ai"); sample = null;  // no tutor model: the note shows in place of the box
+     coachButton().click(); document.querySelector('[data-coach-ask="0"]').click();`],
+  ["coach-back-desktop-light", DESKTOP, "light", `progress.focus = "ai"; lp("use_case_score").opened = true; lp("use_case_score").step = 2;
+     progress.days = [dayKey(new Date(Date.now() - 6 * 86400000))]; progress.coach = { mute: false, quiet: 0 }; goHome(); coachSpoke = false;
+     if (!coachSpeak("back")) throw Error("After six days away the coach says one line");`],
+  ["coach-clue-phone-dusk", PHONE, "dusk", `progress.coach = { mute: false, quiet: 0 }; delete lp("use_case_score").checks; lp("use_case_score").checked = null; coachSpoke = false;
+     openLesson("use_case_score", 1);
+     for (let n = 0; n < 2; n++) { [...document.querySelectorAll("#paneText .opt:not([disabled])")].find(o => +o.dataset.opt !== LESSONS.use_case_score.check[2]).click(); await new Promise(r => setTimeout(r, 400)); }
+     if ($("coachSay").hidden || !$("coachSay").classList.contains("in-lesson")) throw Error("The second wrong answer brings the coach's line");`],
   ["sticker-phone-light", PHONE, "light", `progress.solved.field_status = true; lp("field_status").filled = 3;
      openLesson("field_status", 3); goNext(); at(".newstk");`],
   ["walkthrough-phone-dusk", PHONE, "dusk", `openLesson("read_a_run", 0); at(".walk figure:nth-of-type(2)");`],

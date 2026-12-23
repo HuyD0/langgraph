@@ -497,6 +497,33 @@ and a recap. “Done for today” stays primary. “See each step and share” o
 **What draws it.** `showDone()` in `views`, reached from `goNext()` on the last step; the result
 card is `resultHtml()` in `page/share.js`.
 
+## The coach, everywhere
+
+| Drawer (desktop, Dusk) | Sheet (phone, Light) |
+|---|---|
+| ![The coach's drawer on Home](coach-drawer-desktop-dusk.webp) | ![The coach's sheet on the lesson map](coach-drawer-phone-light.webp) |
+
+| Back after days away (desktop, Light) | Second wrong answer (phone, Dusk) |
+|---|---|
+| ![The coach says welcome back](coach-back-desktop-light.webp) | ![The coach offers a clue in Check](coach-clue-phone-dusk.webp) |
+
+**What the learner sees.** A round portrait button on Home, the lesson map, Quick practice and the
+done screen: in the bottom-right corner when the window is at least 1340px wide and 860px tall,
+else at the end of the top bar. It opens a drawer (a sheet on a phone) with one or two questions
+for that screen. Each answer is ready at once, with **Got it** and **Still stuck** under it, and
+**Mute coach** stops him speaking first. He says one line on his own in three moments only: a
+second wrong answer to one Check question, coming back after five or more days, and finishing a
+lesson for the first time. Inside a lesson there is no button; the line sits above the bottom bar.
+
+**What draws it.** `page/coach.js` and `page/coach.css`: `coachSync` places the button,
+`coachChips` writes the questions and answers from saved progress, `coachMaySpeak` decides
+whether he may speak. See "The coach, everywhere" in [../FRONTEND.md](../FRONTEND.md).
+
+**Change it safely.** Keep the answers true for the learner's state (they reuse `welcomeWords`),
+escape everything from a lesson or a pack, and keep him out of the lesson's record:
+`tests/test_coach.py` checks all three. Nothing of his may lie over a primary button; the bottom
+bar's height lifts him above it (`--coach-lift`).
+
 ## The leaderboard
 
 | Invited on Home | Joined, on Home | The board |
