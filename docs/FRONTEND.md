@@ -119,6 +119,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `your own use case: the thread through Frame` | The own-idea panels (`MINE_PANELS`, `renderMine`), and the note under each form on who can read it (`privateLine`, from the backend's `shared` and `signIn`; set right by `whereKnown` when the backend answers) |
 | `feedback on drafted reviews and challenges` | Thumbs and reasons on AI drafts |
 | `search: lessons, glossary words and the study list` | The search view |
+| `empty screens: one card for every "nothing here"` | `emptyState({ title, line, label, go })` returns the card as nodes, with every word set as text (so typed or saved words are never markup); `emptyGo(go)` is what its button does (`clear` empties the search box, `today` closes the Study list and opens today's lesson). Search with no results and the Study list with nothing saved use it. **In `page/empty.js`** (its styles sit in `page.html`, last in the main `<style>`: they include the two crane pictures, and a part cannot include another part) |
 | `views` | `show(view)`, `openLesson`, `setStep`, the bottom bar `renderFoot`, `goNext`; `lessonLine` fills the 3px progress line under the top bar inside a lesson; `openHashLesson` opens the lesson a link names (`#<lesson id>`), or Home at a track's room (`#track-<id>`) |
 | `walkthrough: a tool's screens, redrawn with numbered callouts` | `walkHtml`, `SL_VIEW`: Spacelift run screens drawn from lesson data (`screen(...)`) **In `page/walkthrough.js`** (styles: `page/walkthrough.css`) |
 | `picture cards: a lesson's Learn step as short cards` | `cardsLearnPane`, `PC_PIC` (one function per kind of picture), drawn from lesson data (`card(...)`); `learnPane` hands over when a lesson has `cards` **In `page/cards.js`** (styles: `page/cards.css`) |
@@ -258,6 +259,9 @@ as one page.
   starting with Sapporo and Tokyo. Nara and Osaka follow, then Kobe and Kyoto, with
   Akihabara and the combined path on the last row. `lessonBar()` sets `data-arrival`
   on the lesson heading. `pathChoices()` reuses the same sheet for the three options.
+  `empty-crane-dusk.webp` and `empty-crane-light.webp` are the paper crane on the empty
+  screens, one for each look. The base rule uses the Dusk one and `:root[data-theme="light"]`
+  swaps in the Light one, so a browser asks `drill-server` only for the look in use.
   The single file and the iPhone package embed these images. At startup `drill-server`
   changes the image URLs to private, cacheable `art/<digest>.webp` paths on the same host.
   Rebuild and restart to change them. `page/city.css` controls the crops, the light effects

@@ -100,7 +100,8 @@ scanning and push protection are on.
 
 **For the design** (read [the art direction and reference screens](docs/DESIGN_SYSTEM.md#daily-drill-art-direction) before a visible change)
 - Keep the supernatural Japanese anime world, the six city and spirit pairings, and the platform
-  deck in Akihabara. Preserve the phase shapes and live text. Only unavailable lessons look unavailable.
+  deck in Akihabara. Preserve the phase shapes and live text. On the lesson map, lessons not started yet are quieter so
+  the current one stands out, but they stay readable and tappable. Only unavailable lessons look unavailable.
 - Design desktop first and give phones their own interaction model. Keep the daily action beside
   the map on desktop, and the Map shortcut and horizontal scene swipe on phones.
 - Run `make design` before regenerating screenshots. Inspect flagged pairs in
