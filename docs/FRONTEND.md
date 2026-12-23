@@ -40,6 +40,12 @@ page.html (template) ────────────────┘    /*DA
 - The same file runs in two places. `claudeBackend()` (claude.ai: the `sample` and `db`
   capabilities) and `localBackend()` (`drill-server`: `/api/*`) give it one interface, chosen at
   boot. A feature that saves or asks a model goes through that interface, never `fetch` directly.
+  Inside `localBackend()` every request to the server goes through one function, `apiFetch`, with a
+  **relative** path (`api/health`, never `/api/health`), so the page works at `/` or under a prefix
+  such as `/drill/`. `apiFetch` is a plain `fetch` unless the server asks for a sign-in token and the
+  served page carries a helper (`globalThis.drillAuth`); then it adds the token and signs in once on a
+  401 ([PORTING.md](PORTING.md#sign-in-from-your-own-identity-provider)). Links and pictures are
+  relative for the same reason; `tests/test_identity.py` fails on one that starts with `/`.
 
 ### Check the assembled page
 
@@ -143,7 +149,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `selection toolbar` | Save or explain selected text. **In `page/selection.js`** (its styles sit in `page/study-list.css`: the toolbar saves to the study list) |
 | `editor` | Auto-indent, Tab, the symbol keys on phones |
 | `events` | The one delegated click handler |
-| `backends` | `claudeBackend()` and `localBackend()`, each saying `shared` (can anyone but the learner read what is saved here; a server's answer is `sharedServer()`, from `/api/health`, and `ownAddress()`: was the page opened at the computer's own address), a server also saying `signIn` (do people sign in before they reach it), and `tutorSays()`: what a tutor error says (the server's own words for a limit or the day's allowance, never claude.ai's partial answer) **In `page/backends.js`** |
+| `backends` | `claudeBackend()` and `localBackend()`, each saying `shared` (can anyone but the learner read what is saved here; a server's answer is `sharedServer()`, from `/api/health`, and `ownAddress()`: was the page opened at the computer's own address), a server also saying `signIn` (do people sign in before they reach it), `apiFetch()` (every request to the server, by a relative path; adds a sign-in token when the server asks for one and the page carries a helper), and `tutorSays()`: what a tutor error says (the server's own words for a limit or the day's allowance, never claude.ai's partial answer) **In `page/backends.js`** |
 | `content packs: practice exercises and investigation views` | A pack lesson's Practice step (`PX_SHAPE`, `practicePane`), its views and guided tour (`viewHtml`, `tourHtml`), `packOf`, `migrateAliases`. **In `page/packs.js`** (styles: `page/packs.css`). See [CONTENT_PACKS.md](CONTENT_PACKS.md) |
 | `boot` | Load data and progress, pick the look, first render, then the `#<lesson id>` deep link and its `hashchange` listener |
 

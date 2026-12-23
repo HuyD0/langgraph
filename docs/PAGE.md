@@ -617,7 +617,7 @@ a tunnel) may be on another device, so it gets the third sentence and never the 
 "This app doesn't show it to other learners" is said only where people sign in: `signIn` is true
 only when `/api/health` says `app` is `true`. Signed in, each person reads and writes their own
 progress and nobody else's. With no sign-in every visitor is the same person to the server
-(`owner_for` in `src/drill/server/api.py`), so whoever opens the page reads the same progress,
+(`owner_for` in `src/drill/server/identity.py`), so whoever opens the page reads the same progress,
 and the note leaves that sentence out.
 
 A form drawn before the answer arrives shows the last sentence, and the note is put right when

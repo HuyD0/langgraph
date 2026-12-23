@@ -1317,6 +1317,7 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 </aside>
 <div class="toast" id="toast" hidden role="status"></div>
 
+<!--SIGN_IN_SCRIPT-->
 <script>
 const D = /*DATA*/{};
 const BANK = D.bank, LEARN = D.learn, LESSONS = D.lessons;
@@ -3984,7 +3985,7 @@ show("home"); renderHome();
   // Served by drill-server, the app may stop itself after a quiet spell, and reading or coding in
   // the browser makes no request. While a lesson is open and the tab is showing, a tiny request
   // every 10 minutes says someone is still here.
-  if (backend.local) setInterval(() => { if (cur && !document.hidden) fetch("/api/me", { cache: "no-store" }).catch(() => {}); }, 600000);
+  if (backend.local) setInterval(() => { if (cur && !document.hidden) apiFetch("api/me", { cache: "no-store" }).catch(() => {}); }, 600000);
   const { s, db, user } = backend;
   sample = s; sampleOff = !sample; document.body.classList.toggle("no-ai", !sample); updateHintBtn(); renderStudy();
   aiOff = !!(backend.local && !s); aiOffApp = !!backend.app; feedbackTo = backend.feedback || null; servedTo = backend.served || null;
