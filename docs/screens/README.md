@@ -216,6 +216,17 @@ the existing Akihabara rail painting in `server/deck-shell.html`.
 |---|---|
 | ![Route and session choices](chapters-desktop-dusk.webp) | ![Plan a shorter session](chapters-phone-dusk.webp) |
 
+### Chapter openings and progress
+
+The first chapter shows how many steps each task takes. The second follows
+the working week. Friday shows completion once all eleven steps are covered.
+
+| Desktop | Phone |
+|---|---|
+| ![Four tasks in chapter 1](chapter-open-desktop-dusk.webp) | ![Step ranges and difficulty](chapter-open-phone-dusk.webp) |
+| ![The week on call](chapter-week-desktop-dusk.webp) | ![The five days on a phone](chapter-week-phone-dusk.webp) |
+| ![Friday review](chapter-recap-desktop-dusk.webp) | ![Chapter 2 complete](chapter-recap-phone-dusk.webp) |
+
 ### Your first shift
 
 The same ticket follows a first-time learner through six stops. The guide blinks,
@@ -251,7 +262,9 @@ choose **Check the file**. The glossary and help are under **Tools**.
 | ![The team request](walk-dispatch-desktop-dusk.webp) | ![Following the change on mobile](walk-dispatch-phone-dusk.webp) |
 | ![The warehouse file](walk-dispatch-file-desktop-dusk.webp) | ![Editor on mobile](walk-dispatch-file-phone-dusk.webp) |
 | ![The running warehouse](walk-dispatch-engine-desktop-dusk.webp) | ![Warehouse and example cost on mobile](walk-dispatch-engine-phone-dusk.webp) |
+| ![Monday's new plan and unchanged timer](chapter-retry-desktop-dusk.webp) | ![5 minutes proposed and 10 live](chapter-retry-phone-dusk.webp) |
 | ![The drift found and put back: three values agree again](walk-drift-desktop-dusk.webp) | ![The drift step on mobile](walk-drift-phone-dusk.webp) |
+| ![Wednesday's undo is applying](chapter-undo-desktop-dusk.webp) | ![The live timer is updating](chapter-undo-phone-dusk.webp) |
 | ![A ticket of your own](walk-ticket-desktop-dusk.webp) | ![Ticket on mobile](walk-ticket-phone-dusk.webp) |
 | ![A signal at the junction](walk-junction-desktop-dusk.webp) | ![The junction on a phone](walk-junction-phone-dusk.webp) |
 | ![Daybreak above Mission complete, the celebration](walk-sunrise-desktop-dusk.webp) | ![Mission complete on mobile](walk-sunrise-phone-dusk.webp) |

@@ -1151,6 +1151,128 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
   #chapters p.route-note { margin:10px auto 0; font-size:14px; }
   #chapters .route-trace { margin:-8px auto 0; }
 }
+
+/* The station line is the chapter's actual schedule. On call, show each day's job. */
+#card.k-chapter .cd-head:has(.chapter-size)::after { order:1; flex:1; max-width:80px; }
+#card.k-chapter .chapter-size { order:2; letter-spacing:.08em; color:var(--muted); }
+#card.k-chapter .cd-scroll:has(.chapter-stops) { overflow-x:hidden; }
+#card .chapter-stops {
+  display:flex; position:relative; isolation:isolate; list-style:none; margin:6px 0;
+  padding:0; width:100%; max-width:492px; color:var(--fg);
+}
+#card .chapter-stops li { flex:1; position:relative; display:flex; flex-direction:column; align-items:center; gap:3px; }
+#card .chapter-stops li:not(:last-child)::before, #journey .warehouse-state .run-evidence div:not(:last-child)::before {
+  content:""; position:absolute; top:8px; height:2px; left:50%; width:100%; background:var(--track-line); z-index:-1;
+}
+#card .chapter-stops i, #journey .warehouse-state i {
+  background:var(--bg); width:14px; height:14px; margin:2px auto 5px; border:2px solid var(--track); border-radius:50%;
+}
+#card .chapter-stops b { font:650 16px/1.2 var(--body); }
+#card .chapter-stops small { font:500 13px/1.3 var(--mono); color:var(--muted); }
+#card .chapter-stops .visited i { background:var(--track); display:grid; place-content:center; color:var(--track-on); }
+#card .chapter-stops svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:3; }
+#card .chapter-stops .planned i { outline:2px solid var(--accent); outline-offset:3px; box-shadow:var(--glow-current); }
+#card .chapter-stops .planned b { color:var(--accent); }
+#card .chapter-stops.week i { border-radius:3px; transform:rotate(45deg); }
+#card .chapter-stops.week svg { transform:rotate(-45deg); }
+#card .chapter-stops.week small { order:-1; color:var(--track-ink); text-transform:uppercase; letter-spacing:.07em; }
+#card .chapter-stops.week li:not(:last-child)::before { top:28px; }
+#card.k-chapter .cd-scroll:has(.chapter-stops) .cd-lastch:not(.earned) b { color:var(--muted); }
+#card.k-chapter .cd-lastch.earned .cd-tick { box-shadow:0 0 13px var(--pass); }
+#chapters .route-stop small { display:block; color:var(--fg); font:500 15px/1.4 var(--body); }
+body:not(.still) #card .chapter-stops li { animation:line-arrival .45s ease-out calc(.42s + var(--order)*.09s) backwards; }
+@keyframes line-arrival { from { opacity:0; transform:translateY(7px); } }
+
+/* A proposal and the live value share one fixed row throughout the change. */
+#journey .run-evidence {
+  width:min(100%,450px); display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+  position:relative; isolation:isolate; font:550 16px/1.3 var(--body);
+}
+#journey .run-evidence > div { position:relative; display:grid; gap:3px; text-align:center; }
+#journey > .run-evidence {
+  border-block:1px solid var(--track-line); padding:12px 0;
+  background:linear-gradient(90deg,transparent,var(--track-soft),transparent);
+}
+#journey > .run-evidence div + div { border-left:1px solid var(--track-line); }
+#journey .run-evidence small { color:var(--muted); font:550 13px/1.35 var(--mono); letter-spacing:.05em; text-transform:uppercase; }
+#journey .run-evidence b { color:var(--fg); font:650 17px/1.3 var(--body); }
+#journey .run-evidence .now b, #journey .run-evidence .now small { color:var(--track-ink); }
+#journey .warehouse-state { width:min(100%,450px); }
+#journey .warehouse-state .run-evidence { margin-top:12px; }
+#journey .warehouse-state .run-evidence b { font-size:15px; color:var(--muted); }
+#journey .warehouse-state i { border-color:var(--line); }
+#journey .warehouse-state .past i, #journey .warehouse-state .now i { background:var(--track); border-color:var(--track); }
+#journey .warehouse-state .run-evidence div.past:not(:last-child)::before { background:var(--track); }
+#journey .warehouse-state .run-evidence .now b { color:var(--track-ink); }
+#journey .warehouse-state .now i { box-shadow:0 0 14px var(--track); }
+#journey .week-result {
+  margin:0; padding:8px 0; font:600 15px/1.3 var(--mono); color:var(--track-ink); letter-spacing:.045em;
+}
+#journey .week-result.earned { color:var(--pass); animation:line-arrival .35s ease-out; }
+#journey .week-result.earned::before { content:"✓"; margin-right:8px; }
+@media(max-width:760px) {
+  #card.k-chapter .cd-in:has(.chapter-stops) .cd-head { gap:8px; letter-spacing:.11em; }
+  #card.k-chapter .cd-in:has(.chapter-stops) .cd-title { font-size:clamp(28px,8.4vw,36px); }
+  #card.k-chapter .cd-in:has(.chapter-stops) .cd-btns button { padding-inline:12px; }
+  #card .chapter-stops { margin:2px 0; }
+  #card .chapter-stops b { font-size:14px; }
+  #card .chapter-stops small { font-size:12px; }
+  #card .chapter-stops.week li:not(:last-child)::before { top:27px; }
+  #journey .run-evidence b { font-size:15px; }
+  #journey .run-evidence small { font-size:12px; }
+  #journey > .run-evidence { padding-block:7px; }
+  body.station-lesson #hud #journey .warehouse-state { padding-top:4px; }
+  #journey .warehouse-state .run-evidence { margin-top:3px; }
+  #journey .warehouse-state .run-evidence b { font-size:14px; }
+  #journey .week-result { padding:4px 0; font-size:13px; }
+  #card.k-chapter .cd-in:has(.chapter-stops) {
+    max-height:calc(100dvh - 175px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px));
+    background:linear-gradient(transparent,var(--bg) 86px); padding-top:23px;
+  }
+  #card.k-chapter .cd-in:has(.chapter-stops) .cd-scroll { gap:9px; }
+}
+@media(max-width:360px) {
+  #card.k-chapter .cd-in:has(.chapter-stops) :is(.cd-scroll,.cd-btns) { padding-inline:13px; }
+  #card.k-chapter .cd-in:has(.chapter-stops) .cd-btns button { padding-inline:8px; font-size:14px; }
+  #card .chapter-stops b { font-size:13px; }
+  #card.k-chapter .cd-in:has(.chapter-stops) { max-height:calc(100dvh - 110px - env(safe-area-inset-bottom,0px) - env(safe-area-inset-top,0px)); }
+}
+
+/* Keep the failed plan and the live timer together. More opens the diagnosis and prevention tip. */
+body.station-lesson:has(#journey.recovery):not(:has(#notes.more-open)) :is(#ladder,#guard) { display:none; }
+body.station-lesson:has(#journey.retry) :is(#boards,#dock) .pp {
+  border:none; background:none; box-shadow:none;
+}
+body.station-lesson:has(#journey.retry) .pp-cd { font:500 17px/1.5 var(--body); border:none; padding:5px 0; }
+body.station-lesson:has(#journey.retry) .pp-cd .sc-cdn { font-weight:500; }
+body.station-lesson:has(#journey.retry) .pp-cd .sc-cdnum {
+  padding:0; margin:0 9px 0 0; border:none; text-align:center; color:var(--track-ink); font-size:15px;
+}
+#journey.retry .run-evidence { grid-template-columns:1fr 1fr; margin:6px 0; }
+#journey.retry .run-evidence b { font-size:24px; font-variant-numeric:tabular-nums; }
+#journey.retry .run-evidence small { font:500 16px/1.35 var(--body); text-transform:none; letter-spacing:0; }
+@media(min-width:761px) {
+  body.station-lesson:has(#journey.retry) #boards .pp {
+    padding:22px; background:var(--card-bg); border:1px solid var(--card-line); border-radius:16px;
+  }
+}
+@media(max-width:760px) {
+  body.station-lesson:has(#journey.retry) .pp .pp-head { display:none; }
+  body.station-lesson:has(#journey.retry) .pp-cd { font-size:16px; }
+  #journey.retry .run-evidence b { font-size:21px; }
+  #chapters:has(.route-stop) .route-grid { margin-top:10px; gap:9px; }
+  #chapters .route-stop { margin-top:9px; }
+}
+
+@media(min-width:761px) {
+  body:has(.chapter-stops,.run-evidence,.week-result) #rail button {
+    box-sizing:border-box; min-width:44px; min-height:44px; justify-content:center;
+  }
+  body:has(.run-evidence,.week-result) #b-again { width:44px; height:44px; margin-block:-12px; }
+}
+@media(min-width:761px) and (max-width:1140px) {
+  body:has(.chapter-stops,.run-evidence,.week-result) #rail { max-width:54vw; overflow-x:auto; scrollbar-width:thin; }
+}
 </style>
 <video id="cabLoop" hidden muted loop playsinline preload="none" src="data:video/mp4;base64,CAB_LOOP"></video>
 <img hidden alt="" id="shiftRooms" src="data:image/webp;base64,ROOMS_SCENE">

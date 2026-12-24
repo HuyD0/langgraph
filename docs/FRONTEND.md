@@ -629,6 +629,23 @@ step's own actions and checks, with the next step bookmarked. A review uses
 `Deck.lookup` to preserve that bookmark. With storage disabled the plan lasts
 until the learner leaves the page.
 
+The chapter introductions in `30-ui.js` use the same task boundaries as the
+planner. Chapter 1 shows step ranges from writing the file to following the run.
+Chapter 2 shows each day on call. The highlighted stop is the one the learner
+chose. A tick needs every step in the group. On Friday, `40-journey.js` shows
+how many steps the learner covered. The message at a planned chapter stop
+names what the learner did and offers **Pause here**. Skipping to the last
+step leaves any gaps in the count.
+
+**Following a run.** The warehouse at `path.14` lights up on the same frame
+as the Running label. The comparison on `failed.1` follows the recovery steps
+in `40-mistakes.js`. The plan proposes 5 minutes while the live timer stays at
+10. On `undo.2`, the run and the comparison use the same status through the
+switch to the warehouse page. The cab holds its last frame. On both steps
+**More** also shows the diagnostic guide and prevention tip. Keep the
+distinction between a failed plan and a partly completed apply visible with
+the narration closed.
+
 **Cab window.** The wrapper embeds one silent, looping 720 × 720 H.264 clip,
 `server/scenes/cab.mp4`. The cab in `37-set.js` uses the video as a texture
 when the run panel in `26-screens.js` is planning or applying. It holds the

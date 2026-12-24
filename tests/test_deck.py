@@ -237,7 +237,7 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     }
     let answered = false;
     const Deck = {
-      state, map: {on:true}, esc: String, ui: {finalAnswered: () => answered}, stepList: () => steps,
+      state, map: {on:true}, lookup: {on: () => state.lookup}, esc: String, ui: {finalAnswered: () => answered}, stepList: () => steps,
       goalList: () => ({goals: [{n:1, card:steps[0], reached:steps[15]},
                                {n:2, card:steps[16], reached:steps[27]}], final:steps.at(-1), optional:[]})
     };
@@ -249,9 +249,13 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     for (const part of [one,two]) {
       for (const i of part.steps.keys()) assert.match(plan(part, i), /data-stop/);
     }
+    assert.deepEqual(progress(1), {count:0, total:15});
+    assert.match(opening(1), /planned.*Steps 1–4. Your stopping point/);
+    assert.match(opening(2), /Friday. Review the week. Step 11/);
     assert.match(plan(two, 4), /Steps 5–7/);
     assert.match(plan(two, 4), /Steps 5–11/);
     state.lookup = {at: "undo.0"};
+    assert.doesNotMatch(opening(1), /planned/);
     assert.equal(advance(), undefined);
     state.lookup = null;
     assert.equal(advance().reached, true);
@@ -259,9 +263,14 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     state.atKey = "path.15";
     assert.equal(advance().celebrate, false);
     assert.equal(complete(one), false);
+    assert.deepEqual(progress(1), {count:2, total:15});
+    assert.doesNotMatch(opening(1), /planned|visited/);
     for (const step of two.steps.slice(0,-1)) state.learned[key(step)] = true;
+    assert.deepEqual(progress(2), {count:10, total:11});
     state.atKey = "rename.3";
     assert.equal(advance().celebrate, true);
+    assert.deepEqual(progress(2), {count:11, total:11});
+    assert.equal(opening(2).match(/visited/g).length, 5);
     assert.equal(advance().celebrate, false);
     assert.equal(saved.get("deck.at"), "undo.0");
     assert.equal(JSON.parse(saved.get("deck.route.v1")).stop, "");
@@ -315,6 +324,28 @@ def test_train_only_moves_during_live_work():
     assert.ok(disposed && !playing && uniforms.ink.value === painting);
     """
     subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
+
+
+def test_warehouse_values_follow_the_run():
+    """A valid plan can change while the live timer stays the same."""
+    source = (DECK / "src/engine/40-journey.js").read_text(encoding="utf-8")
+    probe = """
+    const assert = require("node:assert/strict");
+    for (const [p,active] of [[0,0],[.16,1],[.42,1],[.43,2],[1,2],[0,0]]) {
+      assert.equal(evidence("path",14,p).active,active);
+      assert.equal(setting("path",14,{p}).light,active===2 ? "running" : "rest");
+    }
+    const attempts = [0,1,2,3].map(retryRows => evidence("failed",1,1,{retryRows}).values);
+    assert.deepEqual(attempts, [["—","10 min"],["—","10 min"],["Checking","10 min"],["5 min","10 min"]]);
+    for (const [restoreState,live] of [["Unconfirmed","5 min"],["Applying","Updating"],["Finished","10 min"]]) {
+      assert.equal(evidence("undo",2,1,{restoreState}).values[2], live);
+    }
+    for (const [id,beat] of [["failed",0],["manual",0],["manual",1],["undo",1]]) {
+      assert.equal(evidence(id,beat,1,{}), undefined);
+    }
+    """
+    code = "const Deck = {};\n" + source + probe
+    subprocess.run([node()], input=code.encode("utf-8"), check=True, timeout=20)
 
 
 def test_station_place_and_light_follow_the_step():

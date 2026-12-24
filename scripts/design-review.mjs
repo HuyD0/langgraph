@@ -17,6 +17,8 @@ export const reference = new Set([
   "track-phone-dusk", "track-desktop-light",
   "deck-desktop-dusk", "deck-phone-dusk",
   "chapters-desktop-dusk", "chapters-phone-dusk",
+  ...["open","week","retry","undo","recap"].flatMap(step =>
+    ["desktop","phone"].map(size => "chapter-" + step + "-" + size + "-dusk")),
   ...["guide","hall","file","signal","verify","dawn"].flatMap(stop =>
     ["desktop","phone"].map(size => "night-" + stop + "-" + size + "-dusk")),
   "walk-dispatch-desktop-dusk", "walk-dispatch-phone-dusk",
@@ -462,6 +464,23 @@ async function inspect(name, cities, before, after) {
           }) || (nextWidth && button.width !== nextWidth)) errors.push("Next label or arrow at " + progress);
       nextWidth = button?.width;
     }
+    // Follow the real lesson clock from a proposed value to the live warehouse.
+    for (const [scene, beat, p, expected] of [
+      ["path",14,.22,"Confirmed|Applying|Start"], ["path",14,1,"Confirmed|Applied|Running"],
+      ["failed",1,.5,"Checking|10 min"], ["failed",1,1,"5 min|10 min"],
+      ["undo",2,.3,"5 → 10 min|Waiting|5 min"], ["undo",2,.58,"5 → 10 min|Applying|Updating"],
+      ["undo",2,.8,"5 → 10 min|Finished|10 min"]
+    ]) {
+      await Deck.test.still(scene,beat,p,2.4);
+      const values = [...document.querySelectorAll("#journey .run-evidence b")].map(e => e.textContent);
+      if (values.join("|") !== expected) errors.push("Run status " + scene + "." + beat + " at " + p);
+      if (scene === "failed" && p === 1) {
+        if (visible("#guard") || visible("#ladder") || !visible("#caption")) errors.push("Crowded retry step");
+        document.querySelector("#note .n-one .n-more")?.click();
+        if (!visible("#guard") || !visible("#ladder")) errors.push("Missing recovery details");
+        document.querySelector("#note .n-all .n-more")?.click();
+      }
+    }
     // Check every actual lesson behind the chapter cards, including the optional section.
     for (const scene of Deck.order) {
       for (const [index, beat] of scene.beats.entries()) {
@@ -499,7 +518,8 @@ export async function checkChapterReview() {
   const review = () => expect(card.ariaLabel === "Chapter 1 review" && find(".cd-review") &&
     !find(".cd-title, .cd-youll, .cd-done"), "Review mixes the two requests");
   const intro = () => expect(card.ariaLabel === "Chapter 2" && find(".cd-youll") &&
-    !find(".cd-review"), "Missing next chapter");
+    !find(".cd-review") && card.querySelectorAll(".chapter-stops.week li").length === 5 &&
+    find(".cd-scroll").scrollWidth <= find(".cd-scroll").clientWidth, "Missing or clipped on-call schedule");
   const take = () => find('[data-ck="take"]').click();
   review();
   find('[data-ck="skip"]').click();

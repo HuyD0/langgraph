@@ -90,6 +90,16 @@ const EXPERIMENT = PROJECT_START + `
     if (activeProject.stages[3].answer !== (n === 10 ? 3 : 1)) throw Error("Candidate selection");
   };
 `;
+const weekIntro = `
+  Deck.byId.path.beats.forEach((_, i) => { Deck.state.learned["path." + i] = true; });
+  document.querySelector('[data-ck="skip"]').click();`;
+const applyingUndo = 'await Deck.test.still("undo", 2, .58, 2.4);';
+const weekRecap = `
+  for (const id of ["failed","manual","undo","rename"]) {
+    Deck.byId[id].beats.forEach((_, i) => { Deck.state.learned[id + "." + i] = true; });
+  }
+  await Deck.test.still("rename", 3, 1, 2.4);`;
+
 const SHOTS = [
   ["project-experiment-phone-dusk", PHONE, "dusk", EXPERIMENT + `
     choose("#project [data-trust]");
@@ -275,6 +285,16 @@ const SHOTS = [
           throw Error("Chapter control size: " + el.innerText);
       }`, "deck.html?from=drill&still=undo.0"
   ]),
+  ["chapter-open-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=path.0"],
+  ["chapter-open-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=path.0"],
+  ["chapter-week-desktop-dusk", DESKTOP, "dusk", weekIntro, "deck.html?from=drill&still=trouble.0"],
+  ["chapter-week-phone-dusk", PHONE, "dusk", weekIntro, "deck.html?from=drill&still=trouble.0"],
+  ["chapter-retry-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=failed.1"],
+  ["chapter-retry-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=failed.1"],
+  ["chapter-undo-desktop-dusk", DESKTOP, "dusk", applyingUndo, "deck.html?from=drill&still=undo.2"],
+  ["chapter-undo-phone-dusk", PHONE, "dusk", applyingUndo, "deck.html?from=drill&still=undo.2"],
+  ["chapter-recap-desktop-dusk", DESKTOP, "dusk", weekRecap, "deck.html?from=drill&still=rename.3"],
+  ["chapter-recap-phone-dusk", PHONE, "dusk", weekRecap, "deck.html?from=drill&still=rename.3"],
   ...["guide","hall","file","signal","verify","dawn"].flatMap((stop,n) => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
     "night-" + stop + "-" + device + "-dusk", size, "dusk", `
       sessionStorage.removeItem("deck.shift.v1");
@@ -489,6 +509,11 @@ async function main() {
         let ready = '!!document.querySelector("#card.k-mission .cd-btns .primary")';
         if (name.startsWith("chapters-")) {
           ready = '!!document.querySelector("#chapters[open] .route-go") && !Deck.test.state().errors.length';
+        } else if (name.startsWith("chapter-")) {
+          const selector = name.includes("-open-") ? ".chapter-stops li" :
+            name.includes("-week-") ? ".cd-lastch.earned + .cd-title" :
+            name.includes("-recap-") ? ".week-result.earned" : "#journey.recovery .run-evidence";
+          ready = 'Deck.world.ok && !Deck.test.state().errors.length && !!document.querySelector(' + JSON.stringify(selector) + ')';
         } else if (name.startsWith("night-")) {
           ready = '!!document.querySelector("#night[open] .view:not([hidden])") && Deck.shift.active && Deck.world.ok';
         } else if (name.startsWith("walk-")) {

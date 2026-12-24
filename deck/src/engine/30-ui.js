@@ -4003,17 +4003,24 @@ function cardHtml(c, sc, b) {
   }
   if (c.kind === "chapter") {
     const g = goals[c.goal - 1], prev = goals[c.goal - 2];
+    const route = D.chapters?.enabled() && g && c.goal <= 2;
+    const previous = route && prev && D.chapters.progress(c.goal - 1);
+    const finished = previous && previous.count === previous.total;
     // (D179, the opening plan's decision 3) "15 steps", no minutes: the figure was a fluent reader's, and a time
     // that is wrong for the learner would make her feel slow; the steps give the chapter's size
     const len = g && g.card && g.reached ? g.steps + " steps" : "";
     return (
       '<div class="cd-scroll"' + (c.goal > 1 && sc.beats[b] && sc.beats[b].lookBack ? ' data-moment="2"' : "") + ">" +
-      '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span></p>" +
+      '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span>" +
+      (route ? '<span class="chapter-size">' + esc(len) + '</span>' : "") + "</p>" +
       // (D131) orientation at the boundary: what the last chapter did, in one line ("Last chapter:", the
       // card's `recap`), then the new chapter's title and its quest, then any check. It stands at every
       // size, a phone with a check too (the Done row it replaces gave way there, D108); the lessons
       // themselves stay on the final card and in the drawer
-      (prev && c.recap ? '<p class="cd-lastch"><i class="cd-tick">' + CHECK + '</i><span><b>Last chapter:</b> ' + rich(c.recap) + "</span></p>" : "") +
+      (prev && c.recap ? '<p class="cd-lastch' + (finished ? ' earned' : '') + '">' +
+        (finished || !route ? '<i class="cd-tick">' + CHECK + '</i>' : "") +
+        (finished ? '<span><b>Chapter ' + (c.goal - 1) + ' complete.</b> ' + rich(c.recap[0].toUpperCase() + c.recap.slice(1)) :
+          '<span><b>Last chapter:</b> ' + rich(c.recap)) + '</span></p>' : "") +
       // (review N1) the new chapter's title and purpose first, so a phone shows them above the
       // fold; then its Check yourself under that
       '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
@@ -4021,7 +4028,7 @@ function cardHtml(c, sc, b) {
       // quest's ticket in the blue of what is next, numbered by the goal; any other label (chapter 3's
       // week on call, which is no ticket) in the card's own ink, quieter
       (c.youll ? '<p class="cd-youll">' + (D.questLabel && D.questLabel(c) ? '<b class="cd-quest' + (c.quest === true ? "" : " is-aside") + '">' + esc(D.questLabel(c)) + "</b> " : "") + cardRich(c.youll) + "</p>" : "") +
-      (len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
+      (route ? D.chapters.opening(c.goal) : len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
       // (D102) chapter 1's card: the questions' mode, chosen before the first question (also under "?")
       // (D179, E7) where the step says: modeSwitch "card" draws it here; "check" under the card's first question's
       // choices (33-check.js), where the choice first matters (the opening plan moves it to job.0's look-back)
@@ -4034,7 +4041,8 @@ function cardHtml(c, sc, b) {
       // way back, as every chapter card has: Review a chapter opens chapter 1 there. (D142) And no tour there:
       // a look-up reads a step again, it never starts the tour; the way back gets the room, its own row on a
       // phone, where the three squeezed it to a sliver)
-      '<div class="cd-btns">' + btn("next", "Go on", true) + (c.goal === 1 && UI.tour && !look ? '<button type="button" data-act="tourgo">Go on with a short tour</button>' : "") + (c.goal > 1 || (look && look.at) ? savePoint() : "") + "</div>"
+      '<div class="cd-btns">' + btn("next", route && !look ? "Start chapter " + c.goal : "Go on", true) +
+      (c.goal === 1 && UI.tour && !look ? '<button type="button" data-act="tourgo">' + (route ? "With a short tour" : "Go on with a short tour") + '</button>' : "") + (c.goal > 1 || (look && look.at) ? savePoint() : "") + "</div>"
     );
   }
   // the final card: (Version 8, D47) chapter 3's Check yourself and the final check first, in the
