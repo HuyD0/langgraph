@@ -1,0 +1,10 @@
+/* music (page/music.js): a round button in the scene's far corner, clear of the portrait and of the windows that
+   show which lessons are done. The scene is night in both looks, so the button is dark glass in both. */
+.wl-music { position: absolute; z-index: 5; top: 16px; right: 16px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+  color: var(--sky-title); background: color-mix(in srgb, var(--sky) 78%, transparent); border: 1px solid color-mix(in srgb, var(--sky-title) 28%, transparent); border-radius: 999px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); cursor: pointer; }
+.wl-music .ic { width: 20px; height: 20px; }
+.wl-music[aria-pressed="true"] { color: var(--rim); border-color: var(--rim); }
+.wl-music:focus-visible { outline: 2px solid var(--rim); outline-offset: 2px; }
+.wl-music[hidden] { display: none; }
+.wl-music span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 700px) { .wl-music { top: 8px; right: 8px; } }

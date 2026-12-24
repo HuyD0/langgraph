@@ -132,6 +132,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .wl-card-pic.projects { background-image:
 /*INCLUDE page/welcome-projects.webp*/
   ; }
+/*INCLUDE page/music.css*/
 /*INCLUDE page/street.css*/
 /* The street's three pictures, here for the same reason. The windows' glass is cut from the hotel's (page/street.css). */
 .st-far, .st-far::before, .st-far::after { background-image:
@@ -1391,6 +1392,7 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
     <div id="nb-settings" class="pane" role="tabpanel" aria-labelledby="nbtab-settings" hidden>
       <div class="setting"><span id="themeLabel">Look</span><div class="seg" role="group" aria-labelledby="themeLabel"><button data-theme-pick="dusk" aria-pressed="true">Dusk</button><button data-theme-pick="light" aria-pressed="false">Light</button></div></div>
       <div class="setting"><span id="focusLabel">What Home shows next</span><div class="seg" role="group" aria-labelledby="focusLabel"><button data-focus-pick="ai" aria-pressed="true">AI</button><button data-focus-pick="platform" aria-pressed="false">AI/ML platform</button><button data-focus-pick="both" aria-pressed="false">Mix both</button></div></div>
+      <div class="setting" id="musicSetting" hidden><span id="musicLabel">Music</span><div class="seg" role="group" aria-labelledby="musicLabel"><button data-music-pick="off" aria-pressed="true">Off</button><button data-music-pick="on" aria-pressed="false">On</button></div><p class="meta">Plays on Home and when you finish a lesson. Lessons stay quiet.</p></div>
       <div class="setting" id="boardSetting" hidden><span id="boardLabel">Show me on the leaderboard</span><div class="seg" role="group" aria-labelledby="boardLabel"><button data-board-pick="off" aria-pressed="true">Off</button><button data-board-pick="on" aria-pressed="false">On</button></div></div>
       <div class="setting" id="teamSetting" hidden><span>Who sees your progress</span><p class="meta" id="teamNote"></p></div>
     </div>
@@ -1399,6 +1401,14 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 <div class="toast" id="toast" hidden role="status"></div>
 
 <!--SIGN_IN_SCRIPT-->
+<script>
+// The two music clips, one line each (page/music.js plays them). drill-server sends an address in place of each.
+const MUSIC_FILES = { calm:
+/*INCLUDE page/music-calm.m4a*/
+, done:
+/*INCLUDE page/music-done.m4a*/
+};
+</script>
 <script>
 const D = /*DATA*/{};
 const BANK = D.bank, LEARN = D.learn, LESSONS = D.lessons;
@@ -2327,6 +2337,7 @@ function uiIcon(name) {
 /*INCLUDE page/welcome.js*/
 /*INCLUDE page/street.js*/
 /*INCLUDE page/guest.js*/
+/*INCLUDE page/music.js*/
 // ---------- Home's opening ----------
 // Home arrives in order: the welcome's scene, today's steps, the text links, then the three picture cards
 // one after another (anything else arrives with the last card, the map with the steps). Each part fades
@@ -2425,6 +2436,7 @@ function welcomeDay(tid, go, step, finished) {
 function renderHome(late = false) {
   stopMapTour();
   renderTop();
+  musicSync();  // Quick practice has no scene, so the loop stops there (page/music.js)
   coachSync();  // Home, the lesson map and Quick practice are all drawn here, and each has its own questions for the coach
   $("deckNav").hidden = !deckOn;
   document.querySelectorAll("[data-focus-pick]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.focusPick === (progress.focus || "ai"))));
@@ -2460,7 +2472,7 @@ function renderHome(late = false) {
     say.start = start;
   }
   const fond = guestSay(say, { lesson: !!tid, fresh, dawn });  // an honoured guest's own words (page/guest.js); null for everyone else
-  hello.append(welcomeSay(say));
+  hello.append(welcomeSay(say), musicButton());
   if (fond) guestScene(hello, fond);
   if (route) daily.append(welcomeRoute(route, at));
   daily.append(welcomeCards(), welcomeCities(!plat));
@@ -2994,6 +3006,7 @@ function show(view) {
   window.scrollTo(0, 0);
   if (pkOpen) { pkOpen = false; pkItem = null; }
   renderPocket();
+  musicSync();  // which clip belongs to this screen, if any (page/music.js)
   coachSync(view);  // the coach's button belongs to Home, the map, Quick practice and the done screen (page/coach.js)
 }
 function goHome(map = null) {
@@ -3161,6 +3174,7 @@ function goNext() {
   saveProgress();
   showDone(id, after || null, fresh);
   coachDone(id, fresh);
+  musicFinished(fresh);
   const ph = phaseOf[modOf[id].id];
   if (fresh && ph.modules.flatMap(m => MOD[m].lessons).every(isDoneL)) fxScreen("merge", FX.merge);
   else doneBloom();

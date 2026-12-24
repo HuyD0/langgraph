@@ -452,7 +452,7 @@ def test_the_page_wires_the_guest_in_without_touching_the_lesson():
     assert "guest" not in claude, "the claude.ai page has no sign-in the server could match, so no guest"
     assert "if (guestArrive(backend.guest)) redraw = true;" in page
     home = page[page.index("function renderHome(late = false) {"):]
-    assert home.index("const fond = guestSay(say,") < home.index("hello.append(welcomeSay(say));") < home.index("if (fond) guestScene(hello, fond);")
+    assert home.index("const fond = guestSay(say,") < home.index("hello.append(welcomeSay(say), musicButton());") < home.index("if (fond) guestScene(hello, fond);")
     check = page[page.index("function checkPick(k) {"):page.index("// A clue that was just asked for slides down")]
     assert "guest" not in check, "the lesson's own Check code does not know about guests"
     assert 'guestDone(header);' in page and '<div class="coach-mute gs-own" id="guestOwn" hidden>' in page
