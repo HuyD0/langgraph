@@ -165,6 +165,15 @@ def test_a_blueprint_visit_alone_gets_no_weekly_note(store, bank):
     assert team.learner_facts(store, ANA, bank, now)["days_active"] == []
 
 
+def test_using_the_platform_deck_alone_gets_no_weekly_note(store, bank):
+    """The deck has its own page in the managers' dashboard; it is not a day of study in the note."""
+    now = time.time()
+    event(store, ANA, "deck_opened", "", now - 60, visit="dk-1")
+    event(store, ANA, "deck_answered", "", now - 30, visit="dk-1", question="C1.10")
+    assert team.due(store, now) == []
+    assert team.learner_facts(store, ANA, bank, now)["days_active"] == []
+
+
 def test_summaries_are_for_shared_databases_only(store, monkeypatch):
     monkeypatch.delenv("DRILL_TEAM_SUMMARIES", raising=False)
     assert not team.enabled(store), "one person's SQLite file has no team"

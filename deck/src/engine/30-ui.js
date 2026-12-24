@@ -756,6 +756,7 @@ UI.toggleNotes = () => setNotes(document.body.classList.contains("no-notes"));
 
 function onKey(e) {
   if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key !== "Escape" && e.target && e.target.closest && e.target.closest(".fb")) return; // (35-feedback.js) its keys are its own
   const tag = e.target && e.target.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
   const k = e.key;
@@ -3718,26 +3719,36 @@ const DRILL_LINK = "__DECK_DRILL_LINK__";
 // answers GET ./api/health with JSON whose "deck" is true (the page that serves the deck). (D142) Any other
 // answer, or none, leaves the row out, wherever the page is hosted (the deck's own container answers 404;
 // the published page, served by a host that is not Daily Drill's, gets no such JSON); a page opened as a
-// file does not ask. So the row shows only once that answer comes (it led nowhere elsewhere). Asked once,
-// quietly, with a short time limit; until then the final card says what comes next, your team's reference
+// file does not ask. So the row shows only once that answer comes (it led nowhere elsewhere). Asked
+// quietly; until then the final card says what comes next, your team's reference
 const DRILL = { here: false };
 function probeDrill() {
   // (a still picture, ?still=..., never asks: UI.init runs before boot marks the page still)
   if (!DRILL_LINK || D.state.still || /[?&]still=/.test(location.search) || typeof fetch !== "function" || !/^https?:$/.test(location.protocol)) return;
-  try {
+  // Answers are saved only once this has answered (35-feedback.js), and a server whose database was asleep can take a
+  // while: a slow or failing one is asked again, a few times. No answer at all (another host, no connection): once more
+  const ask = (n) => {
+    const again = (most, wait) => n < most && setTimeout(() => ask(n + 1), wait);
     const ctl = typeof AbortController === "function" ? new AbortController() : null;
-    const t = setTimeout(() => ctl && ctl.abort(), 3000);
+    const t = setTimeout(() => ctl && ctl.abort(), 20000);
     fetch("./api/health", { cache: "no-store", credentials: "same-origin", headers: { accept: "application/json" }, signal: ctl ? ctl.signal : undefined })
-      .then((r) => (r && r.ok ? r.json() : null))
+      .then((r) => (r && r.status >= 500 ? void again(3, 4000 * (n + 1)) : r && r.ok ? r.json().catch(() => null) : null))
       .then((j) => {
         clearTimeout(t);
+        if (UI.feedbackConnect) UI.feedbackConnect(j); // are answers and thumbs saved here?
         if (!j || j.deck !== true) return;
         DRILL.here = true;
         if (practiceOpen()) fillPracticeHome(null);
         const sc = D.current && D.order ? D.current() : null;
         if (sc && cardKind() === "final") UI.refreshCard(sc, D.state.beat);
       })
-      .catch(() => clearTimeout(t));
+      .catch(() => {
+        clearTimeout(t);
+        again(ctl && ctl.signal.aborted ? 3 : 1, 4000 * (n + 1));
+      });
+  };
+  try {
+    ask(0);
   } catch (e) {}
 }
 UI.drillHere = () => DRILL.here; // for tools/walk.mjs
@@ -3916,7 +3927,7 @@ function cardHtml(c, sc, b) {
       (c.after ? '<p class="cd-row cd-after">' + cardRich(c.after) + "</p>" : "") +
       // (D123) no total time: where saving works, the line says the learner may stop at any step. (D179, E4) The
       // "how" row is gone: Next shows its word (E3), a move's chip names its line, and the coach mark says what ⊕ is
-      (!resume && D.store && D.store.works && D.store.works() ? '<p class="cd-how"><span class="cd-stop">Stop whenever you like. Your place is saved on this device.</span>' + (c.how ? " " + cardRich(c.how) : "") + "</p>" : c.how ? '<p class="cd-how">' + cardRich(c.how) + "</p>" : "") +
+      (!resume && D.store && D.store.works && D.store.works() ? '<p class="cd-how cd-place"><span class="cd-stop">Stop whenever you like. Your place is saved on this device.</span>' + (UI.feedbackNote ? UI.feedbackNote() : "") + (c.how ? " " + cardRich(c.how) : "") + "</p>" : c.how ? '<p class="cd-how">' + cardRich(c.how) + "</p>" : "") +
       "</div>" +
       '<div class="cd-btns">' +
       // (D141) a learner who finished: Keep practising, next to Start from the beginning (one tap to Practice)

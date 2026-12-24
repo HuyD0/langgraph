@@ -138,6 +138,7 @@ def test_learners_at_work_are_told_their_manager_sees_their_progress():
     the page then shows the line on the first-visit card and in Settings, and nowhere else."""
     page = page_source()
     assert "team: !!health.team" in page and 'TEAM_LINE = "At work, your manager can see your progress' in page
+    assert "your answers, ratings and notes on the platform deck" in page
     assert 'if (teamOn) notes.append(uiNode("li", "", uiNode("b", "", "Who sees it:"), " " + TEAM_LINE));' in page
     assert 'id="teamSetting" hidden' in page
     boot = page.split("const backend = window.claude ?")[1].split("if (db && user)")[0]

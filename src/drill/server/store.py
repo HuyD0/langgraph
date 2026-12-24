@@ -232,7 +232,8 @@ class DocStore:
             kwargs["pool_pre_ping"] = True  # Lakebase sleeps when idle; check a connection before using it
             if "connect_timeout" not in self.url:
                 kwargs["connect_args"] = {"connect_timeout": CONNECT_TIMEOUT}
-        self.engine = create_engine(self.url, future=True, **kwargs)
+        # hide_parameters: an error is logged with its SQL, never with a person's email or the words they typed
+        self.engine = create_engine(self.url, future=True, hide_parameters=True, **kwargs)
         if login is not None:
 
             @event.listens_for(self.engine, "do_connect")
@@ -382,8 +383,9 @@ class DocStore:
 
     # -- the activity log ----------------------------------------------------
 
-    def log(self, kind: str, lesson_id: str = "", **detail: Any) -> None:
-        """Record one thing that happened. Never raises: losing a log line must not lose a lesson."""
+    def log(self, kind: str, lesson_id: str = "", **detail: Any) -> bool:
+        """Record one thing that happened, and say whether it was written. Never raises: losing a log line
+        must not lose a lesson."""
         try:
             with self.engine.begin() as conn:
                 conn.execute(
@@ -392,9 +394,11 @@ class DocStore:
                         lesson_id=lesson_id or "", detail=json.dumps(detail),
                     )
                 )
+            return True
         except Exception as exc:  # noqa: BLE001
             # the kind can come from a request: line breaks out, so it can't forge a log line
             log.warning("Could not record %s event: %s", kind.replace("\r", " ").replace("\n", " "), exc)
+            return False
 
     def events(self, since: float = 0.0) -> list[dict]:
         """This owner's events, oldest first."""

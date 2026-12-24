@@ -30,8 +30,9 @@
 // question into view. The final card's "Steps worth another look" lists steps, by their headlines.
 // (D129) Trace the change (TRACE, below): the final card's exercise and Training's "Any time" line (D130); its
 // where-to-look cases are drawn here as a block under the key "trace:<host>".
-// Private: the picks live only in this browser, localStorage "deck.check", every access in
-// try/catch; nothing is sent anywhere. Start from the beginning and Start again clear them.
+// The picks live in this browser, localStorage "deck.check", every access in try/catch. Start from the
+// beginning and Start again clear them. Where Daily Drill's own server sent the page, each answer is told to
+// it as well (35-feedback.js); anywhere else nothing is sent.
 
 (() => {
   const D = Deck, UI = (D.ui = D.ui || {});
@@ -392,7 +393,7 @@
         (links || termBtn ? '<p class="ck-links"><span class="ck-again">Look again:</span>' + links + termBtn + "</p>" : "");
     }
     return (
-      '<div class="ck' + (c.hard && c.spot ? " ck-enc" + (picked ? " ck-enc-done" : "") : "") + '" data-block="' + esc(key) + '"' + (final ? ' data-final="1"' : "") + ">" +
+      '<div class="ck' + (c.hard && c.spot ? " ck-enc" + (picked ? " ck-enc-done" : "") : "") + '" data-block="' + esc(key) + '" data-q="' + esc(id) + '"' + (final ? ' data-final="1"' : "") + ">" +
       '<div class="ck-head"><span class="ck-count">' + head + "</span>" + cat + '<button type="button" class="ck-skip" data-ck="skip">' + (bt && bt.card && (bt.card.kind === "chapter" || final) ? "Skip review" : "Skip") + '</button></div>' +
       ticket + encounterRow(c, picked) +
       // (D111) every question stands on its own, always in this order: the situation (lead), what
@@ -759,6 +760,7 @@
         box.className = "ck-in";
         el.classList.toggle("is-left", left); // (the one line: as wide as its words, no wider)
         box.innerHTML = recap ? recapHtml(key, ids, beat) : left ? leftHtml(key, ids) : blockHtml(key, ids, false);
+        if (UI.feedbackDraw) UI.feedbackDraw(); // (35-feedback.js)
         box.scrollTop = sy;
         el._q = q;
         // the recap's first button takes the keyboard, as a card's does
@@ -859,6 +861,7 @@
       if (CK.picks[id] == null && c && c.clue && j !== c.answer && ms.length < room && !ms.includes(j) && !still()) {
         const y = placeOf(key);
         CK.miss[id] = ms.concat([j]);
+        if (UI.feedbackMiss) UI.feedbackMiss(id, j, ms.length + 1 >= room); // (35-feedback.js)
         CK.pos[key] = i;
         UI.tapNote(e, on);
         redraw();
@@ -871,6 +874,7 @@
       const y = placeOf(key);
       if (CK.picks[id] == null) {
         CK.picks[id] = j;
+        if (UI.feedbackAnswered) UI.feedbackAnswered(id, { pick: j, shown: false });
         creatureLeaves(id); // (D107)
         roleAnswered(c); // (D136)
       }
@@ -886,6 +890,7 @@
       const i = posOf(key, ids), id = ids[i], y = placeOf(key);
       if (CK.picks[id] == null && CK.miss && CK.miss[id] && CK.miss[id].length) {
         CK.picks[id] = CK.miss[id][0];
+        if (UI.feedbackAnswered) UI.feedbackAnswered(id, { pick: null, shown: true });
         creatureLeaves(id); // (D107)
         roleAnswered(D.checks.byId(id)); // (D136)
       }

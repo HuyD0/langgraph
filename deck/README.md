@@ -43,6 +43,17 @@ other place: a link to a step, a word or Practice, or a reload further on, goes 
 `location.search`. This was added in this copy: make the same change where the deck is authored
 before the next export, or the export will undo it.
 
+## Thumbs and recorded answers
+
+Under each answered question, and once after each chapter, the deck asks for a thumbs up or down
+(`src/engine/35-feedback.js`). It shows and sends nothing unless the Daily Drill server sent the page
+([docs/SERVER.md](../docs/SERVER.md), "What is stored"). `build.mjs` writes every question with its
+choices and right answer into the page (`deck-questions`), so the server can put words to the ids it
+gets. A question's id must stay the same when its wording changes: the reports then keep the old and the
+new wording as two rows with one code, and mark the old one Replaced. To change the reasons under a thumbs down, change `WHY` in that file and
+`REASONS` in `src/drill/server/deck_feedback.py` together (`tests/test_deck_feedback.py` compares them).
+This was added in this copy too: make the same change where the deck is authored before the next export.
+
 ## Thumbnails
 
 `thumbs/` holds the pictures on the cards of "Review a chapter" (a row of Practice and of the final

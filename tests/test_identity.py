@@ -28,7 +28,7 @@ from test_page_safety import run_backends
 
 SAM_ID, KIM_ID = "9388e68e4617512c", "bb081606b6677351"  # sha1(email)[:16]: progress is saved under these, so they never change
 SIGNED_OUT = {"code": "signed_out", "text": "You're not signed in. Reload the page to sign in again."}
-HEALTH_KEYS = {"ok", "ai", "user", "models", "store", "store_fallback", "owner", "lessons", "retrieval", "team", "app", "deck", "decks"}
+HEALTH_KEYS = {"ok", "ai", "user", "models", "store", "store_fallback", "owner", "lessons", "retrieval", "team", "app", "deck", "deck_feedback", "decks"}
 SETTINGS = ("DATABRICKS_APP_NAME", "DRILL_TRUST_USER_HEADER", "DRILL_USER_HEADER", "DRILL_IDENTITY")
 
 
@@ -141,6 +141,7 @@ CALLS = {
     "served": lambda c, h: c.post("/api/served", json={"trace": {"feature": "ask_lesson"}, "answer": "a", "model": "m"}, headers=h),
     "feedback": lambda c, h: c.post("/api/feedback", json={"request": "r", "name": "helpful", "value": True}, headers=h),
     "blueprint": lambda c, h: c.post("/api/blueprint", json={"action": "finished", "visit": "v", "seen": 1}, headers=h),
+    "deck": lambda c, h: c.post("/api/deck", json={"action": "opened", "visit": "v"}, headers=h),
     "get_doc": lambda c, h: c.get("/api/docs/progress", headers=h),
     "put_doc": lambda c, h: c.put("/api/docs/progress", json={"a": 1}, headers=h),
     "patch_doc": lambda c, h: c.patch("/api/docs/progress", json={"a": 1}, headers=h),

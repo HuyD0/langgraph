@@ -1,6 +1,6 @@
 """The managers' dashboard rebuilt on the insights layer: "Daily Drill: how it is going".
 
-Seven pages, each answering one question, plus a filter page. Every dataset reads the insights layer by its
+Eight pages, each answering one question, plus a filter page. Every dataset reads the insights layer by its
 full name and calls the trusted functions by their full name, so the dashboard, Genie and the owner's own
 queries all share one definition of every number. The board keeps the id and link of the old dashboard
 (``manager_dashboard_id`` in the overrides file) and reuses manager_view's widget helpers.
@@ -235,6 +235,26 @@ ORDER BY happened_at DESC""",
 SELECT learner, learner_name, week, note, written_at
 FROM {t('weekly_notes')}
 ORDER BY week DESC, learner_name""",
+        "ds_deck_questions": f"""
+SELECT question_id, question, CASE WHEN is_current_wording THEN 'Current' ELSE 'Replaced' END AS wording, chapter, right_answer,
+  people_answered, right_first_time_rate, most_common_wrong_pick, read_without_answering,
+  thumbs_up, thumbs_down, thumbs_down_when_right, top_reason, last_used_date
+FROM {t('deck_questions')}
+ORDER BY is_current_wording DESC, thumbs_down DESC, right_first_time_rate ASC NULLS LAST, chapter_number, question_id""",
+        "ds_deck_reasons": f"""
+SELECT dr.learner, dr.rated_about, x.reason
+FROM {t('deck_ratings')} dr
+LATERAL VIEW explode(split(dr.reasons, ', ')) x AS reason""",
+        "ds_deck_ratings": f"""
+SELECT rated_at, learner, learner_name, chapter, rating, coalesce(question, 'The whole chapter') AS about, reasons, note,
+  first_pick, right_answer, question_mode, device, deck_version
+FROM {t('deck_ratings')}
+ORDER BY rated_at DESC""",
+        "ds_deck_people": f"""
+SELECT learner, learner_name, last_used_date, visits, chapters_finished, questions_answered, right_first_time_rate, read_without_answering,
+  thumbs_up, thumbs_down
+FROM {t('deck_learners')}
+ORDER BY last_used_date DESC, learner_name""",
     }
 
 
@@ -399,7 +419,8 @@ STEP_ORDER = ["Learn", "Check", "Build", "Explain", "Study list", "Not recorded"
 
 
 def pages() -> list[dict]:
-    per_person = ["ds_learners", "ds_attention", "ds_stuck", "ds_team_week", "ds_study", "ds_tutor", "ds_questions", "ds_notes"]
+    per_person = ["ds_learners", "ds_attention", "ds_stuck", "ds_team_week", "ds_study", "ds_tutor", "ds_questions", "ds_notes",
+                  "ds_deck_reasons", "ds_deck_ratings", "ds_deck_people"]
     by_part = ["ds_phase_progress", "ds_lessons", "ds_needs_work", "ds_check_questions", "ds_q1_wrong_picks", "ds_practice_missed"]
     filters = _page("filters", "Filters", [
         _date_range("f_dates", [("ds_weekly", "week"), ("ds_tutor", "activity_date"), ("ds_questions", "happened_at")],
@@ -579,7 +600,36 @@ def pages() -> list[dict]:
             ("learner_name", "string", "Learner"), ("week", "string", "Week"), ("note", "string", "Note"), ("written_at", "datetime", "Written")],
             "Weekly notes", "Newest week first", 0, 2, W, 8, version=2),
     ])
-    return [filters, going, back, far, stuck, team, tutor, notes]
+    deck = _page("deck", "Platform deck", [
+        _text("t_deck", ["### Is the platform deck clear, and which questions should be rewritten first?\n", "\n",
+                         "People can give each question and each chapter a thumbs up or down. Only a first answer counts, because a second go already knows the answer. " +
+                         "A thumbs down from someone who was right first time points at the question itself. " +
+                         "When a question is changed it starts a new row, and the old one moves to the end, marked Replaced. The two share a code, so you can compare them. Going past a question without answering is counted apart and never lowers anyone's rate. " +
+                         "Using the deck does not count as a learning action on the other pages."], 0, 0, W, 2),
+        _table("tb_deck_questions", "ds_deck_questions", [
+            ("question", "string", "Question"), ("question_id", "string", "Code"), ("wording", "string", "Wording"),
+            ("chapter", "string", "Chapter"), ("thumbs_down", "integer", "Thumbs down"),
+            ("thumbs_down_when_right", "integer", "Of those, were right first time"), ("top_reason", "string", "Main reason"),
+            ("thumbs_up", "integer", "Thumbs up"), ("people_answered", "integer", "People who answered"), ("read_without_answering", "integer", "Read on without answering"),
+            ("right_first_time_rate", "percent", "Right first time"), ("most_common_wrong_pick", "string", "Wrong choice picked most"),
+            ("right_answer", "string", "Right answer"), ("last_used_date", "date", "Last answered or rated")],
+            "Questions to rewrite first", "Most thumbs down first, then the ones people most often miss. Below 5 people, a rate says little", 0, 2, W, 8, version=2),
+        _bar("b_deck_reasons", "ds_deck_reasons", "reason", "learner", "What people say is wrong",
+             "Every reason tapped with a thumbs down, on questions and chapters", 0, 10, 5,
+             color=None, x_scale="categorical", x_label="Reason", y_label="Times tapped", agg="COUNT"),
+        _table("tb_deck_people", "ds_deck_people", [
+            ("learner_name", "string", "Learner"), ("last_used_date", "date", "Last used"), ("chapters_finished", "integer", "Chapters finished"),
+            ("questions_answered", "integer", "Questions answered"), ("right_first_time_rate", "percent", "Right first time"),
+            ("read_without_answering", "integer", "Read on without answering"), ("thumbs_up", "integer", "Thumbs up"), ("thumbs_down", "integer", "Thumbs down")],
+            "How far each person got", "A start for a coaching chat, not a score", 5, 10, 7, 5, version=2),
+        _table("tb_deck_ratings", "ds_deck_ratings", [
+            ("rated_at", "datetime", "When"), ("learner_name", "string", "Learner"), ("chapter", "string", "Chapter"), ("about", "string", "About"),
+            ("rating", "string", "Rating"), ("reasons", "string", "Reasons"), ("note", "string", "Their note"),
+            ("first_pick", "string", "They picked first"), ("right_answer", "string", "Right answer"), ("question_mode", "string", "Questions"),
+            ("device", "string", "On a")],
+            "Ratings and notes, newest first", "Each rating as it stands now, with what the person had answered", 0, 15, W, 8, version=2),
+    ])
+    return [filters, going, back, far, stuck, team, tutor, deck, notes]
 
 
 def dashboard(insights_catalog: str, genie_space_id: str | None = None) -> dict:

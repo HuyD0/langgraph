@@ -483,13 +483,15 @@ globalThis.drillAuth = {
 sign_in_script: signin/helper.js
 ```
 
-The server pastes that file into the pages it sends (`/` and `/blueprint.html`), in a `<script>`
+The server pastes that file into the pages it sends (`/`, `/blueprint.html` and `/deck.html`), in a `<script>`
 block of its own before the page's script. Rules for the file: it stays inside the pack folder,
 ends in `.js`, and may not contain `</script` or `<!--`; only one loaded pack may carry one.
 `drill build-page` never includes it, with or without `--pack`, so a page built for publishing
-cannot carry a sign-in script. The blueprint page does not use `apiFetch`: it sends the helper's
-token with each action it records and never starts a sign-in itself, so when `token()` gives none
-there, that visit is not recorded and nothing else changes. It runs with the page's full rights for every learner, so review a
+cannot carry a sign-in script. The blueprint page and the platform deck do not use `apiFetch`: they send the helper's
+token with each action they record and never start a sign-in themselves, so when `token()` gives none
+there, that visit is not recorded and nothing else changes. A pack's own `deck/deck.html` has the place for
+the helper, and the thumbs, only once it is built again from this version's `deck/`; an older one
+opens as before and records nothing. It runs with the page's full rights for every learner, so review a
 change to it as you would a change to the server. Keep tokens in memory: never in the address, in
 `localStorage` or in the console. If the provider returns to the page with an answer in the
 address, take it from the query string and clean the address afterwards; the page reads the `#`

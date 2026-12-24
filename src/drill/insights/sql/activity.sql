@@ -42,7 +42,7 @@ CREATE OR REPLACE VIEW `{insights_catalog}`.drill_insights.activity (
   blueprint_visit_reached_end COMMENT 'For Opened the gateway blueprint: true when that visit went on to reach the whole system, whenever it got there. Count these rows for visits that finished, so each visit counts once, on the day it was opened.',
   feedback_signal COMMENT 'For Rated a tutor answer: Got it or Still stuck (the learner rating an Ask about this lesson answer), or a signal the page noticed: Saved the answer to the study list, Asked again, Gave up on the question, Got the next question right. Ratings carry no lesson, so they cannot be split by lesson, phase or help type.'
 )
-COMMENT 'Everything learners do in the app: one row per recorded action, live from the app. Days are UTC days and weeks start on Monday. Rows written by the app itself are left out, and so is anything about the use case a learner writes for themselves. For counts and rates use the engagement_metrics metric view; use this view to list individual actions, such as the questions people typed.'
+COMMENT 'Everything learners do in the app: one row per recorded action, live from the app. Days are UTC days and weeks start on Monday. Rows written by the app itself are left out, and so is anything about the use case a learner writes for themselves. Use of the platform deck is in the deck views, not here. For counts and rates use the engagement_metrics metric view; use this view to list individual actions, such as the questions people typed.'
 AS
 WITH raw AS (
   SELECT
@@ -61,7 +61,8 @@ WITH raw AS (
     get_json_object(ev.detail, '$.retrieval') AS retrieval,
     get_json_object(ev.detail, '$.retrieved[0]') AS retrieved_first
   FROM `{lakebase_catalog}`.drill.events ev
-  WHERE lower(ev.owner) LIKE '%@%'
+  -- The platform deck has views of its own (deck_answers, deck_ratings, deck_questions, deck_learners): its rows are not actions here.
+  WHERE lower(ev.owner) LIKE '%@%' AND ev.kind NOT LIKE 'deck%'
 ),
 kept AS (
   -- Privacy: what a learner writes about their own use case is left out of the reports for managers,
