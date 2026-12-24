@@ -214,6 +214,10 @@ with moving light and rain. Each decision remains available from a keyboard. The
 live result are ordinary text. Choose **Back** to revisit a decision or **Exit shift** to return
 to the briefing. The same tab remembers an unfinished shift.
 
+Read both rows of the plan. The lamp stays off until you choose. Running the unsafe plan
+shows the danger in red. Pausing for review shows the corrected plan in green. After the
+merge the lamp goes out while the run waits for a teammate.
+
 | Stop | Desktop | Phone |
 |---|---|---|
 | Take the request | ![guide on desktop](night-guide-desktop-dusk.webp) | ![guide on mobile](night-guide-phone-dusk.webp) |
@@ -236,6 +240,7 @@ choose **Check the file**. The glossary and help are under **Tools**.
 | ![The team request](walk-dispatch-desktop-dusk.webp) | ![Following the change on mobile](walk-dispatch-phone-dusk.webp) |
 | ![The warehouse file](walk-dispatch-file-desktop-dusk.webp) | ![Editor on mobile](walk-dispatch-file-phone-dusk.webp) |
 | ![The running warehouse](walk-dispatch-engine-desktop-dusk.webp) | ![Warehouse and example cost on mobile](walk-dispatch-engine-phone-dusk.webp) |
+| ![A ticket of your own](walk-ticket-desktop-dusk.webp) | ![Ticket on mobile](walk-ticket-phone-dusk.webp) |
 | ![A signal at the junction](walk-junction-desktop-dusk.webp) | ![The junction on a phone](walk-junction-phone-dusk.webp) |
 | ![Daybreak above Mission complete, the celebration](walk-sunrise-desktop-dusk.webp) | ![Mission complete on mobile](walk-sunrise-phone-dusk.webp) |
 | ![The last five questions, after the celebration](final-check-desktop-dusk.webp) | ![The last questions on mobile](final-check-phone-dusk.webp) |

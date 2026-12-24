@@ -22,6 +22,7 @@ export const reference = new Set([
   "walk-dispatch-file-desktop-dusk", "walk-dispatch-file-phone-dusk",
   "walk-dispatch-engine-desktop-dusk", "walk-dispatch-engine-phone-dusk",
   "walk-junction-desktop-dusk", "walk-junction-phone-dusk",
+  "walk-ticket-desktop-dusk", "walk-ticket-phone-dusk",
   "walk-sunrise-desktop-dusk", "walk-sunrise-phone-dusk", "final-check-desktop-dusk", "final-check-phone-dusk",
   "review-desktop-dusk", "review-phone-dusk", "review-plan-desktop-dusk", "review-plan-phone-dusk",
   "tour-desktop-dusk", "tour-phone-dusk", "tour-desktop-light", "tour-phone-light",
@@ -194,7 +195,12 @@ async function inspect(name, cities, before, after) {
     if (visible(".deckpoint") !== (platform && !wide) || rect(".deckpoint")?.height > 0 && rect(".deckpoint").height < 44)
       errors.push("Platform introduction");
   }
-  if (/^(deck|walk|review|final-check)-/.test(name)) {
+  if (name.startsWith("walk-ticket-")) {
+    const title = rect("#card .cd-title");
+    if (!document.body.matches(".station-title[data-card=ticket]") || !Deck.world.ok ||
+        !document.getElementById("shiftGuide").naturalWidth || !visible("#card [data-tr=open]") ||
+        !visible("#controls") || Deck.test.state().errors.length || !title || (!wide && title.top < 210)) errors.push("Ticket or platform missing");
+  } else if (/^(deck|walk|review|final-check)-/.test(name)) {
     const uniforms = window.Deck?.world?.sky?.material.uniforms;
     const expected = name.startsWith("deck-") ? "signal" : name.startsWith("review-") ? "junction" : name.startsWith("final-check-") ? "sunrise" : name.split("-")[1];
     const view = uniforms?.uViewB?.value?.image;
@@ -358,17 +364,28 @@ async function inspect(name, cities, before, after) {
       has("Still running"); pick("short"); has("Stopped 5 minutes ago"); pick("long"); has("Still running");
     }
     if (name.startsWith("night-file-")) {
-      has("auto_stop_mins"); pick("propose"); has("no code reads auto_stop_min"); pick("fix"); has("20 → 10"); has("still uses 20");
+      has("auto_stop_mins"); pick("propose"); has("no code reads auto_stop_min");
+      if (dialog.textContent.includes("without its last s")) errors.push("The introduction explains the mistake before the choice");
+      pick("fix"); has("20 → 10"); has("still uses 20");
     }
     if (name.startsWith("night-signal-")) {
-      has("1 deletion"); has("− Delete"); pick("run"); has("What else");
+      const lamp = expected => {
+        if (dialog.dataset.signal !== expected) errors.push("Expected " + expected + " lamp");
+      };
+      lamp("unlit");
+      if (dialog.querySelector(".warn,.danger,.signal") || dialog.textContent.includes("1 deletion"))
+        errors.push("The plan gives away the decision");
+      has("− Delete"); pick("run"); lamp("red"); has("1 deletion"); has("What else");
       if (!visible("#night .clue canvas.reaction.clue")) errors.push("Missing guide clue");
       pick("answer"); has("Pause for review.");
-      pick("pause"); has("0 deletions"); has("Keep");
+      pick("pause"); lamp("green"); has("0 deletions"); has("Keep");
       if (!visible("#night canvas.reaction.pass")) errors.push("Missing guide nod");
       pick("exit");
       document.querySelector('#card [data-act="start"]').click();
-      has("Deletion removed"); pick("merge"); has("Unconfirmed"); pick("notyet"); pick("apply"); has("Check the result"); pick("verify"); has("Timer confirmed");
+      has("Deletion removed"); lamp("green"); pick("merge"); lamp("unlit"); has("Unconfirmed");
+      if (dialog.querySelector(".signal")) errors.push("A waiting run still shows a result");
+      pick("notyet"); lamp("unlit"); pick("apply"); has("Check the result"); pick("back"); lamp("unlit");
+      pick("pause"); pick("merge"); pick("notyet"); pick("apply"); pick("verify"); has("Timer confirmed");
       pick("next"); has("Shift complete");
     }
     pick("exit");

@@ -277,6 +277,8 @@ const SHOTS = [
   ["walk-dispatch-engine-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=path.14"],
   ["walk-junction-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=trouble.0"],
   ["walk-junction-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=trouble.0"],
+  ["walk-ticket-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=ticket.0"],
+  ["walk-ticket-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=ticket.0"],
   ["walk-sunrise-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=end.0"],
   ["walk-sunrise-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=end.0"],
   ["final-check-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=end.0&check=open"],
