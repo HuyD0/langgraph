@@ -142,7 +142,10 @@ def test_the_sprite_keeps_one_symbol_per_line():
 # 19,600 bytes and only a guest's page runs it; it is in the page so the one file stays whole on every host.
 # Pictures to 2,090,000 (measured 1,891,488): the empty screens' cranes and the welcome's six pictures were
 # each inside the old ceiling and went 11,488 bytes over it together.
-BUDGET = {"css": 280_000, "tokens": 18_000, "script": 735_000, "pictures": 2_090_000, "page": 9_500_000}
+# CSS to 300,000 (measured 299,703) and pictures to 2,400,000 (measured 2,381,902), set just above the measured sizes:
+# the painted journey. The first phase's welcome is a snowy street whose hotel windows show which lessons are done
+# (page/street.css, three pictures), and the first lesson is told in painted scenes (page/scene-story.css, seven pictures).
+BUDGET = {"css": 300_000, "tokens": 18_000, "script": 735_000, "pictures": 2_400_000, "page": 9_500_000}
 
 
 def test_the_page_stays_inside_its_weight_budget():

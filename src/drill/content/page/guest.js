@@ -22,7 +22,7 @@ const GUEST_STACK = /\p{M}{3}/u;  // three accent marks in a row would draw over
 const GUEST_STYLES = { hearts: true };
 // The hero's lines, with the guest's name said once in each set. offer is the line above the greeting.
 const GUEST_FOND = [
-  n => ({ offer: "I was hoping it would be you.", greeting: `Hello again, ${n}.`, warm: "Even the rain is nicer with you here. Your lesson is ready." }),
+  n => ({ offer: "I was hoping it would be you.", greeting: `Hello again, ${n}.`, warm: "Even the cold is nicer with you here. Your lesson is ready." }),
   n => ({ offer: "I kept your seat.", greeting: `There you are, ${n}.`, warm: "Seeing you is the best part of my day. Your lesson is ready." }),
   n => ({ offer: "You are here. Now the day can start.", greeting: `Welcome back, ${n}.`, warm: "I saved the next step for you. I like learning it with you." }),
 ];

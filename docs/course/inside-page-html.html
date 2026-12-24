@@ -511,12 +511,14 @@ function learnPane() {
   const L = LESSONS[cur.id];
   if (L.pack) return packLearnPane(L, L.pack);   // a content-pack lesson is drawn differently
   if (L.cards) return cardsLearnPane(L);         // a lesson written as picture cards (page/cards.js)
+  if (storyShown(cur.id)) return storyLearnPane(L);  // a lesson told as a story in painted scenes (page/scene-story.js)
   const [cap, code] = L.example, [first, ...rest] = L.learn;
   closeTrust(); closeCb();
   // a lesson may have one picture: it goes after paragraph number `after`
   const fig = L.diagram ? diagramHtml(L.diagram) : "", at = L.diagram ? L.diagram.after : -1;
   // withTrust() runs md() on the text, and adds a trust mark or an earlier lesson's sticker where one belongs
-  return `${withTrust(cur.id, first, h => `<p class="intro">${h}</p>`)}${at === 0 ? fig : ""}
+  // storyBackHtml(): the button back to the story, for a lesson that has one
+  return `${storyBackHtml(L)}${withTrust(cur.id, first, h => `<p class="intro">${h}</p>`)}${at === 0 ? fig : ""}
     ${rest.map((p, i) => `<div class="prose">${withTrust(cur.id, p, h => `<p>${h}</p>`)}</div>${at === i + 1 ? fig : ""}`).join("")}
     ...`;
 }

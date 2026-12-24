@@ -530,6 +530,94 @@ def _numbers(value: Any):
             yield from _numbers(v)
 
 
+# -- a Learn step told as a story: painted scenes, one short passage per part --------------------
+STORY_SCENES = {"office": ("wide", "papers", "shelves", "window", "warm"), "suitcases": ("both",)}  # each painting, and what its camera can look at
+STORY_SPEAKERS = {"yuki": "Yuki", "teacher": "Teacher"}
+GLASS_CORNERS = ("top-left", "top-right", "bottom-left", "bottom-right")
+STORY_SPOTS = ("papers", "shelf-high", "shelf-low", "case")  # where a paper tag can hang; on a glass map, a corner
+STORY_TAG_LOOKS = ("plain", "good", "miss")  # good = a tick; miss = crossed out
+
+
+def papertag(spot: str, text: str, *, above: str = "", below: str = "", look: str = "plain") -> dict:
+    """A paper luggage tag that carries one fact in the picture, with a few small words above or below it.
+
+    The picture is hidden from screen readers, so the passage beside it must say the same fact."""
+    assert spot in STORY_SPOTS + GLASS_CORNERS, f"unknown spot {spot!r}: one of {STORY_SPOTS + GLASS_CORNERS}"
+    assert look in STORY_TAG_LOOKS, f"unknown tag look {look!r}: one of {STORY_TAG_LOOKS}"
+    assert text.strip(), "a paper tag needs its words"
+    return {"spot": spot, "text": text, "above": above, "below": below, "look": look}
+
+
+def choice(text: str, reply: str, *, right: bool = False, caught: bool = False) -> dict:
+    """One answer in a story, and what the teacher says back. A wrong one's reply is a clue.
+
+    ``caught`` (the suitcases only) slides the wrong case forward and stops it."""
+    assert text.strip() and reply.strip(), f"every choice needs its words and a reply: {text!r}"
+    assert not (right and caught), "only a wrong choice is caught"
+    return {"text": text, "reply": reply, "right": right, "caught": caught}
+
+
+def glass(up: str, across: str, corners: list[tuple[str, str]]) -> dict:
+    """A map with four corners drawn on frosted glass: what goes up, what goes across, and each corner's
+    name and few words, in the order of ``GLASS_CORNERS``."""
+    assert up.strip() and across.strip(), "a glass map names both directions"
+    assert len(corners) == 4 and all(n.strip() and w.strip() for n, w in corners), "a glass map has four corners, each with a name and a few words"
+    return {"up": up, "across": across, "corners": [list(c) for c in corners]}
+
+
+def sheet(front: tuple[str, str], back: tuple[str, str]) -> dict:
+    """A paper message with two sides, each a few small words and the fact under them. It lifts from the pile of
+    papers, turns over and sinks back. The picture is hidden from screen readers, so the reply must say both facts."""
+    for side in (front, back):
+        assert len(side) == 2 and all(w.strip() for w in side), "each side of a sheet needs its small words and its fact"
+    return {"front": list(front), "back": list(back)}
+
+
+def beat(scene: str, camera: str, *says: tuple[str, ...], button: str | None = None, reply: str | None = None,
+         choices: list[dict] | None = None, tags: list[dict] | None = None, after: list[dict] | None = None,
+         gate: str | None = None, glass: dict | None = None, turn: bool = False, sheet: dict | None = None) -> dict:
+    """One part of a story: a painting, where the camera looks, and who says what (``("yuki", "...")``,
+    with a few words on who that is as a third item the first time, shown beside the name).
+
+    A part moves on with a ``button``, or asks one question with ``choices``. ``reply`` is the teacher's
+    answer to the button; each choice brings its own. ``tags`` hang in the picture, and ``after`` replaces
+    them once the part is answered. ``gate`` names what the learner has shown when this part is answered
+    ("Testable"), for the row of gates. ``turn`` turns the glass map once after the right choice, until only its
+    height shows: the ideas in the two top corners are level. ``sheet`` (made with :func:`sheet`) is a message that
+    turns over once after the button, before the ``after`` tag lands on the pile. A part with neither button nor choices ends the story.
+    """
+    assert scene in STORY_SCENES, f"unknown scene {scene!r}: one of {tuple(STORY_SCENES)}"
+    assert camera in STORY_SCENES[scene], f"unknown camera {camera!r} for {scene}: one of {STORY_SCENES[scene]}"
+    assert says, "a part of a story needs a passage"
+    for speaker, *words in says:
+        assert speaker in STORY_SPEAKERS, f"unknown speaker {speaker!r}: one of {tuple(STORY_SPEAKERS)}"
+        assert 1 <= len(words) <= 2 and all(w.strip() for w in words), "a passage, and who says it, can't be empty"
+    assert not (button is not None and choices), "a part has a button or choices, not both"
+    assert button is None or button.strip(), "a button needs its words"
+    assert reply is None or (button and reply.strip()), "a reply answers a button; a choice brings its own"
+    if choices is not None:
+        assert 2 <= len(choices) <= 4, "a question has two to four choices"
+        assert sum(c["right"] for c in choices) == 1, "a question has one right choice"
+        assert scene == "suitcases" or not any(c["caught"] for c in choices), "only a suitcase can be caught"
+    answered = bool(reply or choices)
+    assert answered or not (after or gate), "tags after an answer, and a gate, need something to answer"
+    for t in (tags or []) + (after or []):
+        assert (t["spot"] in GLASS_CORNERS) == bool(glass), f"{t['text']!r}: a corner needs a glass map, and a glass map covers the rest"
+    if turn:
+        assert glass and choices and {"top-left", "top-right"} <= {t["spot"] for t in after or []}, "a turn needs a glass map, choices, and an idea in both top corners after the answer"
+    if sheet is not None:
+        assert camera == "papers" and reply and "papers" in {t["spot"] for t in after or []}, "a sheet lifts from the papers: a button, a reply, and a tag there after it"
+    return {"scene": scene, "camera": camera, "says": [list(s) for s in says], "button": button, "reply": reply,
+            "choices": choices, "tags": tags or [], "after": after, "gate": gate, "glass": glass, "turn": turn, "sheet": sheet}
+
+
+def check_story(id: str, story: list[dict]) -> None:
+    """A story has a few parts, and only its last one has nothing to press: the bottom bar takes over there."""
+    assert 2 <= len(story) <= 10, f"{id}: a story has two to ten parts"
+    for n, b in enumerate(story, 1):
+        assert bool(b["button"] or b["choices"]) == (n < len(story)), f"{id}: part {n}: every part but the last needs a button or choices, and the last has neither"
+
+
 def lesson(
     owner: Module,
     id: str,
@@ -545,12 +633,17 @@ def lesson(
     sources: list[list[str]] | None = None,
     walkthrough: list[dict] | None = None,
     cards: list[dict] | None = None,
+    story: list[dict] | None = None,
 ) -> dict:
     """Add one lesson to a module. Lessons appear on the page in the order they are added.
 
     ``cards`` (made with :func:`card`) draw the Learn step as short cards with pictures, in place of
     ``learn`` paragraphs and the example; ``learn`` is then written from the cards, for everything that
     reads text. The ``example`` stays in the data for the tutor and the MCP tools.
+
+    ``story`` (made with :func:`beat`) shows the Learn step as a short story in painted scenes. The
+    ``learn`` paragraphs stay beside it, unchanged: "Read this as text" shows them, and search, the
+    tutor and the MCP tools read only them. So the story must say the same things, in the same order.
 
     ``checked`` is the day (YYYY-MM-DD) the lesson's facts were last checked against its
     ``sources``. Lessons about products that change often must have both; the page shows the
@@ -561,6 +654,9 @@ def lesson(
     if cards is not None:
         assert 2 <= len(cards) <= 7, f"{id}: two to seven cards"
         learn = cards_learn(cards)
+    if story is not None:
+        assert cards is None, f"{id}: a story goes beside learn paragraphs, not cards"
+        check_story(id, story)
     if checked is not None:
         import datetime
         datetime.date.fromisoformat(checked)  # fails loudly on a typo
@@ -568,7 +664,7 @@ def lesson(
     entry = {
         "id": id, "title": title, "learn": learn, "example": example, "check": check,
         "angle": angle, "stack": stack, "exercise": exercise, "checked": checked, "sources": sources,
-        "walkthrough": walkthrough, "cards": cards,
+        "walkthrough": walkthrough, "cards": cards, "story": story,
     }
     owner.lessons.append(entry)
     return entry

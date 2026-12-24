@@ -1,0 +1,125 @@
+/* ---------- the street: the Frame phase's own scene ----------
+   Two paintings of one size in one place (page/street.js): the street, and the hotel cut out in front of it.
+   They move at different rates, which is all the depth there is. The welcome, the flight into a window and the
+   done screen each only say where the painting (.st-art) lies. The pictures come in from page.html, beside the
+   welcome's. Night scenes in every look. Warm light means one thing here: a lesson's window. Every loop moves
+   transform and opacity only and starts from "--since", as in page/welcome.css. */
+.st-art { position: absolute; aspect-ratio: 1000 / 667; pointer-events: none; }
+.st-far, .st-near { position: absolute; inset: 0; background-size: 100% 100%; }
+.st-far { --amp: 5px; }
+.st-near { --amp: 12px; }
+/* the welcome can be wider than the painting: there the painting goes on as its own mirror image: on the left under the dark side, on the right behind the hero */
+.wl-street .st-far::before, .wl-street .st-far::after, .wl-street .st-near::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(100% - 1px); width: 100%; background-size: 100% 100%; transform: scaleX(-1); }
+.wl-street .st-far::before { left: auto; right: calc(100% - 1px); }
+
+/* one window: a pool of light on the wall, the dark glass, and the lit glass over it. Both kinds of glass are
+   cut from the hotel's own painting. Windows 1 and 2 are painted lit, so theirs is the light: window 1's for the
+   windows that hang level, window 2's for those that lean with the wall (4 and 6). Windows 7 and 4 lend them the dark. */
+.st-win, .st-win > * { position: absolute; }
+.st-win > i { inset: 0; clip-path: polygon(0 4%, 100% 0%, 100% 100%, 0 98%); }
+.st-win:is(.st-w2, .st-w4, .st-w6) > i { clip-path: polygon(0 0%, 100% 6%, 100% 100%, 0 85%); }
+.st-night { background-size: 1838.235% 607.468%; background-position: 79.907% 38.927%; display: none; }
+.st-w2 .st-night { background-size: 4405.286% 826.518%; background-position: 55.822% 65.675%; }
+.st-lamp { background-size: 2164.502% 735.391%; background-position: 64.657% 39.554%; opacity: 0; }
+:is(.st-w2, .st-w4, .st-w6) .st-lamp { background-size: 2293.578% 686.921%; background-position: 64.711% 71.284%; }
+.st-win b { inset: -55% -130%; border-radius: 50%; opacity: 0; mix-blend-mode: screen; background: radial-gradient(closest-side, color-mix(in srgb, var(--tour-lamp) 62%, transparent), color-mix(in srgb, var(--tour-gold) 34%, transparent) 42%, transparent); }
+/* the painted light of windows 1 and 2 also lies on the bricks: until the lesson is done, a cool shade covers it */
+.st-win:is(.st-w1, .st-w2) .st-night { display: block; }
+.st-win:is(.st-w1, .st-w2)::before { content: ""; position: absolute; inset: -34% -115%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--sky) 72%, transparent) 40%, transparent); }
+.st-win:is(.st-w1, .st-w2).st-lit .st-night { display: none; }
+.st-win:is(.st-w1, .st-w2).st-lit::before { display: none; }
+.st-win.st-lit .st-lamp { opacity: 1; }
+.st-win.st-lit b { opacity: .62; }
+/* the next lesson's window: lamplight turned low, breathing */
+.st-win.st-next .st-lamp { animation: st-glow var(--dur-breathe) var(--ease-breathe) var(--since, 0ms) infinite; will-change: opacity; }
+.st-win.st-next b { animation: st-halo var(--dur-breathe) var(--ease-breathe) var(--since, 0ms) infinite; will-change: transform, opacity; }
+@keyframes st-glow { 0%, 100% { opacity: .3 } 50% { opacity: .78 } }
+@keyframes st-halo { 0%, 100% { opacity: .16; transform: scale(.9) } 50% { opacity: .5; transform: scale(1.05) } }
+
+/* snow, in place of the rain: a tile of flakes falling by exactly its own height */
+.st-snow { inset: -30% -10%; }
+.st-snow i { position: absolute; left: 0; right: 0; bottom: 0; will-change: transform; }
+.st-snow.back { --amp: 8px; opacity: .6; }
+.st-snow.back i { top: -240px; background-size: 240px 240px; animation: st-snow-back var(--dur-snow) linear var(--since, 0ms) infinite;
+  background-image: radial-gradient(circle at 12% 18%, var(--sky-title) 1px, transparent 1.8px), radial-gradient(circle at 37% 64%, var(--sky-title) .8px, transparent 1.6px), radial-gradient(circle at 58% 31%, var(--sky-title) 1.1px, transparent 2px), radial-gradient(circle at 73% 82%, var(--sky-title) .9px, transparent 1.7px), radial-gradient(circle at 88% 47%, var(--sky-title) 1px, transparent 1.8px), radial-gradient(circle at 24% 91%, var(--sky-title) .8px, transparent 1.5px); }
+/* the near flakes are few and soft, and like the near rain they stay off the words */
+.st-snow.front { --amp: 20px; opacity: .8; mask: linear-gradient(90deg, transparent 38%, var(--sky) 60%); }
+.st-snow.front i { top: -460px; background-size: 460px 460px; animation: st-snow-front var(--dur-snow) linear var(--since, 0ms) infinite;
+  background-image: radial-gradient(circle at 9% 22%, var(--sky-title) 1.6px, transparent 3.4px), radial-gradient(circle at 31% 71%, var(--sky-title) 2px, transparent 4.2px), radial-gradient(circle at 52% 12%, var(--sky-title) 1.4px, transparent 3px), radial-gradient(circle at 66% 55%, var(--sky-title) 2.2px, transparent 4.6px), radial-gradient(circle at 86% 86%, var(--sky-title) 1.6px, transparent 3.4px); }
+@keyframes st-snow-back { to { transform: translate3d(0, 240px, 0) } }
+@keyframes st-snow-front { to { transform: translate3d(0, 460px, 0) } }
+
+/* the paper crane, gliding beside the roof, away from the words */
+.st-crane { position: absolute; background-size: 100% 100%; aspect-ratio: 1; }
+.st-sky { --amp: 16px; }
+.st-sky .st-crane { width: 46px; right: 48%; top: 4%; animation: st-glide var(--dur-glide) var(--ease-drift) var(--since, 0ms) infinite alternate; will-change: transform; }
+@keyframes st-glide { 0% { transform: translate3d(-22px, 12px, 0) rotate(-5deg) } 35% { transform: translate3d(6px, -4px, 0) rotate(2deg) } 70% { transform: translate3d(32px, 6px, 0) rotate(-2deg) } 100% { transform: translate3d(58px, -8px, 0) rotate(5deg) } }
+
+/* ---- on the welcome: the lessons' windows stand between the words and the hero ---- */
+.wl-hero.wl-street::before, .wl-street .hello-sweep { display: none; }  /* the rooftops are not even decoded */
+/* the scene is 420px high on a laptop and up to 540px on a big screen, where the hero is bigger and reaches further left. The
+   painting grows more slowly than the scene and rises, so windows 3 to 6 stay out of the dark and left of his hand at every height */
+.wl-street .st-art { height: calc(271px + 78.3%); right: 155px; top: calc(151px - 55%); }
+/* snow is brighter than the rooftops were, so the dark side is a little darker: the words keep the contrast they had */
+.wl-street .wl-scrim { background:
+  linear-gradient(90deg, color-mix(in srgb, var(--sky) 95%, transparent) 0, color-mix(in srgb, var(--sky) 89%, transparent) min(28%, 325px), color-mix(in srgb, var(--sky) 78%, transparent) min(40%, 440px), color-mix(in srgb, var(--sky) 60%, transparent) min(44.5%, 465px), color-mix(in srgb, var(--sky) 14%, transparent) min(49%, 505px), transparent min(53%, 550px)),
+  radial-gradient(ellipse 120% 100% at 60% 40%, transparent 55%, color-mix(in srgb, var(--fx-veil) 60%, transparent)); }
+.wl-hero.wl-street.dawn .st-snow { opacity: .35; }
+/* first light falls on the hotel, not on the end of the words */
+.wl-hero.wl-street.dawn .wl-scrim::after { background: radial-gradient(ellipse 26% 60% at 66% 62%, color-mix(in srgb, var(--sky-dawn) 26%, transparent), color-mix(in srgb, var(--sky-dawn) 9%, transparent) 55%, transparent); }
+.wl-hero.wl-street.dawn .wl-haze::before { left: 44%; }
+/* the greeting and a long title reach the first windows, which may be lit: they carry their own dark with them, so the window
+   beside them stays bright. On the narrowest desktops the line under the greeting turns before the window. */
+@media (min-width: 1000px) {
+  .wl-street .wl-say h1, .wl-street .wl-say .wl-lesson { text-shadow: 0 2px 10px var(--sky), 0 0 6px var(--sky), 0 0 8px var(--sky), 0 0 10px var(--sky), 0 0 12px var(--sky), 0 0 12px var(--sky), 2px -10px 12px var(--sky), 2px -10px 12px var(--sky), 2px -10px 12px var(--sky), 3px 6px 12px var(--sky), 3px 6px 12px var(--sky), 6px 0 14px var(--sky), 0 0 20px var(--sky); }
+}
+@media (min-width: 1000px) and (max-width: 1099px) { .wl-street .wl-say .wl-warm { max-width: 400px; } }
+/* a tablet held upright has no room beside the words, but a band above them (--band) that is one row of windows high: the
+   row with the next lesson's window stands there, and the dark begins under it */
+@media (min-width: 701px) and (max-width: 999px) and (min-height: 1000px) {
+  .wl-street { --band: calc(50% - 189px); }
+  .wl-street.returning:not(.dawn, .gs-words) { --band: calc(50% - 164px); }  /* fewer words, so a higher band */
+  .wl-street .st-art { height: 120%; left: 270px; right: auto; top: calc(var(--band) / 2); transform: translate(-64%, -41%); }
+  .wl-street .st-art:has(:is(.st-w2, .st-w4, .st-w6).st-next) { transform: translate(-64%, -64%); }
+  .wl-street .wl-scrim { background: linear-gradient(180deg, transparent 30%, var(--sky) 48%), linear-gradient(90deg, color-mix(in srgb, var(--sky) 92%, transparent) 52%, transparent 66%); mask: linear-gradient(180deg, transparent calc(var(--band) - 22px), var(--sky) var(--band)); }
+}
+/* on a phone both rows of windows stand in the clear part, left of the hero's hand and above the words, which begin
+   212px down (.wl-say): so the dark is measured from the top here, not as a share of a height that changes with the words */
+@media (max-width: 700px) {
+  .wl-hero.wl-street.dawn .wl-haze::before { left: -10%; }
+  .wl-street .st-art { height: 387px; right: auto; left: max(-286px, 100% - 760px); top: -122px; transform: none; }  /* a wide phone moves it along, so its mirror image stops before the lit window */
+  .wl-street .wl-scrim { background: linear-gradient(180deg, transparent 158px, color-mix(in srgb, var(--sky) 30%, transparent) 184px, color-mix(in srgb, var(--sky) 88%, transparent) 212px, var(--sky) 250px); }
+  .st-snow.front { mask: linear-gradient(180deg, var(--sky) 35%, transparent 52%); }
+  .st-snow.back { mask: linear-gradient(180deg, var(--sky) 40%, transparent 56%); }
+  .st-sky .st-crane { width: 24px; right: auto; left: 50px; top: 65px; }  /* between the two rows */
+  .wl-street :is(.st-far, .st-near, .st-snow.front) { animation: wl-sway calc(var(--dur-drift) * .55) var(--ease-drift) var(--since, 0ms) infinite alternate; }
+}
+
+/* ---- the flight into a window: once, over the lesson that is already open (streetFly) ----
+   Times are shares of --fly. The street comes closer slowly and the hotel fast; the light covers both before
+   the painting is stretched far enough to look soft, then the whole layer clears. */
+.st-fly { --fly: var(--dur-flight); --near: 6; --far: 1.9; position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; contain: strict; background: var(--sky); animation: st-clear var(--fly) linear both; }
+.st-fly.brief { --fly: var(--dur-flight-again); --near: 2.6; --far: 1.4; }
+.st-fly :is(.st-far, .st-near) { translate: none; transform-origin: var(--wx) var(--wy); will-change: transform; }
+.st-fly .st-far { animation: st-dive-far var(--fly) var(--ease-drift) both; }
+.st-fly .st-near { animation: st-dive-near var(--fly) var(--ease-drift) both; }
+@keyframes st-dive-far { 70%, 100% { transform: translate3d(var(--dx), var(--dy), 0) scale(var(--far)) } }
+@keyframes st-dive-near { 70%, 100% { transform: translate3d(var(--dx), var(--dy), 0) scale(var(--near)) } }
+.st-fly .st-crane { left: calc(50% - 60px); top: calc(50% - 60px); width: 120px; animation: st-enter var(--fly) var(--ease-drift) both; will-change: transform, opacity; }
+@keyframes st-enter { 0% { opacity: 0; transform: translate3d(-34vw, -24vh, 0) rotate(-14deg) scale(.6) } 12% { opacity: 1 } 34% { transform: translate3d(-15vw, 4vh, 0) rotate(8deg) scale(1) } 58% { opacity: 1 } 66%, 100% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-4deg) scale(.24) } }
+.st-fly.brief .st-crane { display: none; }
+.st-light { position: absolute; left: 50%; top: 50%; width: 240vmax; height: 240vmax; margin: -120vmax 0 0 -120vmax; border-radius: 50%; background: radial-gradient(closest-side, var(--tour-lamp), color-mix(in srgb, var(--tour-lamp) 55%, var(--sky-dawn)) 26%, var(--sky-dawn) 46%, color-mix(in srgb, var(--tour-gold) 60%, transparent) 72%, transparent); animation: st-fill var(--fly) var(--ease-drift) both; will-change: transform, opacity; }
+@keyframes st-fill { 0% { opacity: 0; transform: scale(.02) } 30% { opacity: .35; transform: scale(.08) } 66%, 100% { opacity: 1; transform: scale(1) } }
+@keyframes st-clear { 0%, 68% { opacity: 1 } 100% { opacity: 0 } }
+
+/* ---- on the done screen: the hotel, with the light of the lesson's window coming on ---- */
+.newstk .panorama.st-view { background: var(--sky); }
+.st-view .st-art { width: 108%; left: -4%; top: -76%; }
+.st-win.st-new .st-lamp { animation: st-on var(--dur-big) var(--ease-out) var(--dur-step) backwards; }
+.st-win.st-new b { animation: st-on-halo var(--dur-big) var(--ease-out) var(--dur-step) backwards; }
+@keyframes st-on { 0% { opacity: 0 } 18% { opacity: .7 } 26% { opacity: .35 } 60% { opacity: 1 } }
+@keyframes st-on-halo { 0% { opacity: 0; transform: scale(.5) } 60% { opacity: 1; transform: scale(1.15) } }
+@media (max-width: 700px) {
+  .newstk .panorama.st-view { aspect-ratio: 2.2; }
+  .st-view .st-art { width: 140%; left: -36%; top: -58%; }
+}

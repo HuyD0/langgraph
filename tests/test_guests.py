@@ -400,7 +400,7 @@ def test_the_words_follow_the_day_the_gift_and_the_coachs_one_line_limit():
       return out;
     """)
     assert got["offer"]["greeting"] == "For you, Avery." and "last slice" in got["offer"]["eyebrow"], "with the plate, his offer"
-    assert got["fond"] == {"eyebrow": "I was hoping it would be you.", "greeting": "Hello again, Avery.", "warm": "Even the rain is nicer with you here. Your lesson is ready."}
+    assert got["fond"] == {"eyebrow": "I was hoping it would be you.", "greeting": "Hello again, Avery.", "warm": "Even the cold is nicer with you here. Your lesson is ready."}
     assert got["next"] == "Look at this, Avery.", "another set the next day, the same one all day"
     assert got["took"] == "Good choice. I already ate mine. Fine, I ate two." and got["ownTook"] == "Mine."
     assert got["own"] == {"eyebrow": "Tart for you.", "greeting": "Hello, A.", "warm": "Ready."}

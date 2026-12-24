@@ -1,7 +1,7 @@
 """Use case and fit: pick an AI use case worth doing, write it down, and decide whether it is fit for purpose."""
 
-from drill.content.model import (angle, ask, card, case, evidence, example, exercise, lesson, machine, module, pile, piles,
-                                 pillar, pillars, practice, question, rewrite, seesaw, sortby, sortrow, source, split, steps, tile, terms)
+from drill.content.model import (angle, ask, beat, card, case, choice, evidence, example, exercise, glass, lesson, machine, module, papertag, pile,
+                                 piles, pillar, pillars, practice, question, rewrite, seesaw, sheet, sortby, sortrow, source, split, steps, tile, terms)
 
 MODULE = module('use-case', 'Use case and fit', 'Pick an AI use case worth doing, write it down, and decide whether it is fit for purpose.')
 
@@ -65,8 +65,68 @@ def _place(k: int, idea: dict) -> dict:
                evidence=evidence('claim', who=f"Idea {k + 1} of {len(IDEAS)} · {idea['name']}", text=idea['say']))
 
 
+# The first lesson's Learn step as a story: Yuki runs a hotel's lost-property desk, and her idea goes through the
+# lesson's own steps in the lesson's own order. The learn paragraphs below stay the source: change both together.
+# The picture is hidden from screen readers, so each passage says what its paper tags say.
+CORNERS = glass('Value', 'Doable', [('Research', 'Fix what is missing'), ('Accelerate', 'Start a pilot'),
+                                    ('Shelve', 'Put it aside'), ('Incubate', 'Learn on it safely')])
+YUKIS_IDEA = papertag('top-right', "Yuki's idea")
+STORY = [
+    beat('office', 'wide',
+         ('yuki', "I spend three hours a day matching guests' messages to lost things. Can you help me get home on time?", "runs a hotel's lost-property desk"),
+         button='Help Yuki'),
+    beat('office', 'papers',
+         ('teacher', 'Before we build anything, what should change for Yuki?'),
+         tags=[papertag('papers', '3 hours', below='searching each day')],
+         choices=[choice('Yuki should have an AI chatbot.',
+                         'Yuki has a chatbot now, and she still searches for three hours. Which answer names the problem?'),
+                  choice('Yuki should search for one hour a day, not three.',
+                         'That is the use case in one line: **help Yuki match lost things, so her searching drops from three hours a day to one.** She does this every day, so it happens often enough to matter.', right=True)],
+         after=[papertag('papers', '1 hour', below='searching each day', look='good')]),
+    beat('office', 'shelves',
+         ('teacher', 'A **gate** is a pass-or-fail check, and an idea that fails one is set aside. Gate 1 asks if a fixed rule could do the job. A guest wrote "navy umbrella", and the shelf list says "dark blue parasol".'),
+         tags=[papertag('shelf-high', 'navy umbrella', above='The guest wrote'), papertag('shelf-low', 'dark blue parasol', above='The shelf list says')],
+         button='Search for the exact words',
+         reply="The search finds nothing, because the words don't match. A fixed rule is not enough here, so the idea passes gate 1. **When a fixed rule can do the job, write the rule: it is cheaper and never wrong.**",
+         after=[papertag('shelf-high', 'navy umbrella', above='The guest wrote'), papertag('shelf-low', 'dark blue parasol', above='The shelf list says', look='miss')],
+         gate='No rule fits'),
+    beat('office', 'papers',
+         ('teacher', 'Gate 2 asks if there is something to test on.'),
+         ('yuki', 'I kept 200 old messages, and each one says which item we gave back.'),
+         button='Look through the messages',
+         reply='This guest asked for a navy umbrella, and we gave back the dark blue parasol. We already know the right answers to these messages, so we can test the AI on them. The idea passes gate 2. **With no past examples, you cannot test it, and the idea stops here.**',
+         sheet=sheet(('The guest wrote', 'navy umbrella'), ('We gave back', 'dark blue parasol')),
+         after=[papertag('papers', '200 messages', below='with the right answers', look='good')],
+         gate='Testable'),
+    beat('suitcases', 'both',
+         ('teacher', 'Gate 3 asks if a mistake could do harm. These two suitcases look the same. Who should decide which one goes home?'),
+         choices=[choice('The AI should hand one over by itself.',
+                         'I stopped it, because that suitcase belongs to someone else. Who could have caught the mistake?', caught=True),
+                  choice('Yuki should check the match first.',
+                         'The AI suggests a match, and Yuki decides, so the idea passes gate 3. **If a wrong answer causes real harm and nobody checks, AI must not decide it.**', right=True)],
+         after=[papertag('case', "Yuki's match", below='checked by a person', look='good')],
+         gate='Person checks'),
+    beat('office', 'window',
+         ('teacher', "Yuki's idea passed all three gates, so it goes on the map. **Value** goes up: it is what the problem costs and how much people care. **Doable** goes across: the data is ready, AI suits the task, and the team can change how it works."),
+         glass=CORNERS, button="Place Yuki's idea",
+         reply='Her idea is worth a lot, and she can start now, so it lands in **accelerate**. **We start with a pilot, a small first trial with real users.** Keep value and doable apart: never add them into one score.',
+         after=[YUKIS_IDEA]),
+    beat('office', 'window',
+         ('teacher', 'Here is another idea. Contract review is worth a lot, but its data is not ready. Which corner is it in?'),
+         glass=CORNERS, turn=True, tags=[YUKIS_IDEA],
+         choices=[choice('Accelerate', 'Accelerate is for ideas you can start now, and this data is not ready. Which corner is high in value but not doable yet?'),
+                  choice('Research', 'Yes. Both ideas are worth a lot, but only Yuki\'s is doable now. **Research** means you fix what is missing first, usually the data. Meeting summaries are doable but small, so we **incubate** them, which is a safe way to learn. A staffing forecast is low on both, so we **shelve** it.', right=True),
+                  choice('Shelve', 'Shelve is for ideas that are low on both, and contract review is worth a lot. Which corner is high in value but not doable yet?')],
+         after=[YUKIS_IDEA, papertag('top-left', 'Contract review'), papertag('bottom-left', 'Staffing forecast'), papertag('bottom-right', 'Meeting summaries')]),
+    beat('office', 'warm',
+         ('yuki', 'The AI shows me three likely matches, and I pick the right one. Now I find out if it saves me the two hours.'),
+         ('teacher', 'Last, choose how much the AI does. To **automate** means the AI does the task on its own. To **augment** means it helps a person do it. **Most good first projects augment: AI drafts, a person decides.**')),
+]
+
+
 lesson(MODULE, 'use_case_score',
     title='Is this a good AI use case?',
+    story=STORY,
     learn=[
         "Most AI projects that fail went wrong before any code: they started from the technology (\"we need an agent\") instead of a problem. So start from a **business problem**, as Microsoft's Cloud Adoption Framework does: work people repeat, or results that miss what was expected. Write the use case in one line, **\"Help [who] [do what] so [a number] improves\"**, and check the task happens often enough to matter.",
         "Next come three **gates**: pass-or-fail checks an idea has to clear. Fail any one, and the idea is set aside (shelved), however valuable it looks. If a fixed rule can do the job, write the rule: it is cheaper and never wrong. If there are no past examples with right answers, you cannot test it. If a wrong answer causes real harm and nobody checks, AI must not decide it.",
