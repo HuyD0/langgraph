@@ -3833,6 +3833,7 @@ function buildCard() {
     if (act === "nextlevel") return void openOptional((s) => s.level === "next");
     if (act === "deeper") return void openOptional((s) => s.level !== "next");
     if (act === "resume") return void D.nav.resume();
+    if (act === "first-train") return D.firstTrain.open(b);
     if (act === "chapters") return D.chapters.open();
     // (D134) a chapter card's or the final card's way back, on a look-up
     if (act === "lookback") return void (D.lookup && D.lookup.back());
@@ -4012,7 +4013,8 @@ function cardHtml(c, sc, b) {
     return (
       '<div class="cd-scroll"' + (c.goal > 1 && sc.beats[b] && sc.beats[b].lookBack ? ' data-moment="2"' : "") + ">" +
       '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span>" +
-      (route ? '<span class="chapter-size">' + esc(len) + '</span>' : "") + "</p>" +
+      (route ? '<span class="chapter-size">' + esc(len) + '</span>' : "") +
+      (route && c.goal === 1 && !look ? '<button type="button" data-act="first-train">' + D.firstTrain.label() + '</button>' : "") + "</p>" +
       // (D131) orientation at the boundary: what the last chapter did, in one line ("Last chapter:", the
       // card's `recap`), then the new chapter's title and its quest, then any check. It stands at every
       // size, a phone with a check too (the Done row it replaces gave way there, D108); the lessons

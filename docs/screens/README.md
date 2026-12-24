@@ -216,6 +216,19 @@ the existing Akihabara rail painting in `server/deck-shell.html`.
 |---|---|
 | ![Route and session choices](chapters-desktop-dusk.webp) | ![Plan a shorter session](chapters-phone-dusk.webp) |
 
+### First Train
+
+Select Chapter 1 on the map or use **Play First Train** on the chapter card.
+The game and the 15-step lesson can be played in either order or on their own.
+Move the switch, then drag the courier or tap its destination. The plan
+shows what the file would add or remove. In the engine hall, advance the
+clock to minute 15 and send the courier to platform 3 for the second report.
+
+| Stage | Desktop | Phone |
+|---|---|---|
+| Route the entry | ![First Train rails](train-yard-desktop-dusk.webp) | ![Route the courier](train-yard-phone-dusk.webp) |
+| Send the update | ![After Auto Stop](train-idle-desktop-dusk.webp) | ![Platform 3](train-idle-phone-dusk.webp) |
+
 ### Friday’s shift
 
 Choose **Friday’s shift** on the chapter map to practise without changing

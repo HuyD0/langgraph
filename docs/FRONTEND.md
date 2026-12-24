@@ -637,6 +637,28 @@ how many steps the learner covered. The message at a planned chapter stop
 names what the learner did and offers **Pause here**. Skipping to the last
 step leaves any gaps in the count.
 
+**First Train.** The Chapter 1 card and map open the same optional game in
+`47-first-train.js`. The lesson and game each work from a fresh browser. The
+game keeps only the stage, file operation, requested interval and selected
+timer under `deck.first-train.v1`. Keep chapter completion, checkpoints and
+questions out of this save. Closing the dialog restores the opener. Leaving
+during the cab ride resumes at the warehouse. The game uses the deck’s own
+frame loop and disposes the current room on exit.
+
+The rail switch controls whether the original entry survives. The player
+can drag the courier, tap a stop or use a keyboard. A proposed plan that
+deletes the original warehouse or misses the requested timer comes back
+for repair before merge. The tracked run needs a separate confirmation.
+The teammate represents this team’s workflow. The player never approves
+their own change.
+
+The game and first shift share `46-idle.js`. The clock starts at the end of
+a report and simulates 15 minutes without work. The ring in `37-set.js`
+tracks time left until Auto Stop. The slider shows elapsed time and its
+coloured segment shows minutes spent running idle. Scrubbing or skipping
+changes the same clock. A second report at minute 15 restarts a stopped
+warehouse. Restart duration and billing amounts are not simulated.
+
 **Friday’s shift.** From the chapter map, `44-friday.js` opens a separate dialog
 styled by `friday.css`. The learner reads a plan, checks who changed a warehouse,
 asks why and uses the reply to decide whether to recommend a smaller size.

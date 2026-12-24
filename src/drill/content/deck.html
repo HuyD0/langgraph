@@ -3245,6 +3245,161 @@ body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
 #friday[data-scene="debrief"] .record strong,#friday .review em{white-space:nowrap}
 #friday[data-scene="debrief"] .recname{padding-bottom:10px}
 
+/* The lesson and the mission share only the hall's clock. */
+:is(#night,#first-train) .idle-clock {
+  display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:16px;
+  margin:8px 0 12px; font:550 15px/1.2 var(--body);
+}
+:is(#night,#first-train) .idle-dial {grid-column:1;display:flex;justify-content:space-between;gap:4px}
+:is(#night,#first-train) .idle-dial b {font:500 14px/1.2 var(--mono);color:var(--track-ink);margin:0;letter-spacing:0;text-transform:none}
+:is(#night,#first-train) .idle-clock input {
+  appearance:none;min-width:0;display:block;width:100%;height:44px;grid-column:1;
+  background:linear-gradient(to right,var(--track) var(--idle),var(--tour-stone) var(--idle)) center/100% 5px no-repeat;
+  margin:-4px 0 -8px;cursor:pointer;accent-color:var(--track);
+}
+.idle-clock input::-webkit-slider-thumb {appearance:none;background:var(--sky-title);width:16px;height:16px;border-radius:50%;box-shadow:0 0 10px var(--sky-rim)}
+:is(#night,#first-train) button.idle-play {
+  grid-area:1/2/3;min-width:88px;min-height:44px;font-size:15px;
+  border-radius:22px;border:1px solid var(--line);padding:0 8px;background:var(--sunk);color:var(--sky-rim)
+}
+#night[data-stop="1"] .reading {min-height:4.6em}
+#night[data-stop="1"] .actions {display:flex;margin-top:12px}
+#night[data-stop="1"] .intervals [aria-pressed=true]::before{content:"✓ ";font-weight:bold}
+#chapters .route-play,#card.k-chapter button[data-act=first-train] {
+  font:650 15px/1.15 var(--body);color:var(--sky-dawn);background:none;min-height:44px;cursor:pointer;
+  text-transform:none;letter-spacing:normal;border:0;margin-inline:auto;justify-content:center;padding:0 6px
+}
+#chapters .route-play {width:100%;margin:6px auto -10px}
+#card.k-chapter button[data-act=first-train] {order:3;margin:-7px 0 -7px auto}
+#card.k-chapter button[data-act=first-train]:hover,#chapters .route-play:hover {text-decoration:underline}
+body.on-train > :not(#stage,#first-train),body.on-train #chapters {visibility:hidden}
+body.on-train #chapters::backdrop,#first-train::backdrop {background:transparent;backdrop-filter:none}
+/* The lesson strip can opt its chapter numbers back into visibility. */
+body.on-train #hud {opacity:0}
+body.on-train #stage {filter:none}
+#first-train, #first-train * {box-sizing:border-box}
+#first-train[open] {
+  --edge:clamp(24px,5vw,105px);color-scheme:dark;position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;
+  padding:0;border:none;max-width:none;max-height:none;width:100%;height:100%;margin:0;
+  display:grid;grid-template-columns:43% 57%;grid-template-rows:auto 1fr;
+  font:450 clamp(17px,1.42vw,21px)/1.46 var(--body);color:var(--fg);
+  background:linear-gradient(90deg,var(--bg) 5%,color-mix(in srgb,var(--bg) 97%,transparent) 35%,transparent 63%),
+    linear-gradient(var(--bg),transparent 17%,transparent 76%,var(--bg));
+}
+#first-train.plain {background:var(--bg)}
+#first-train .land {position:absolute;inset:0 0 0 39%;pointer-events:none;background:radial-gradient(ellipse closest-side,var(--sky-rim),transparent);opacity:0}
+#first-train[data-stop=dawn] {background:linear-gradient(90deg,var(--bg) 5%,color-mix(in srgb,var(--bg) 95%,transparent) 33%,transparent 70%),var(--morning) center/cover}
+#first-train header {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding: max(14px,env(safe-area-inset-top)) var(--edge) 0;z-index:2}
+#first-train header span,#first-train .place {font:600 14px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--sky-dawn)}
+#first-train header span {color:var(--sky-title)}
+#first-train article {grid-column:1;grid-row:2;align-self:center;z-index:1;padding:20px 0 40px var(--edge);max-width:600px;min-width:0}
+#first-train h2 {font:650 clamp(40px,4.8vw,78px)/1.04 var(--display);letter-spacing:-.035em;margin:12px 0 19px;outline:none;text-wrap:balance}
+#first-train p {margin:0;text-wrap:pretty}
+#first-train b,#first-train strong {color:var(--track-ink)}
+#first-train code {font:550 .93em/1.2 var(--mono);color:var(--sky-title)}
+#first-train button {
+  font:600 17px/1.2 var(--body);color:var(--sky-rim);background:none;min-height:46px;min-width:46px;cursor:pointer;
+  padding:10px 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:none;touch-action:manipulation
+}
+#first-train button:focus-visible,#first-train input:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+#first-train header button {text-shadow:0 1px 4px var(--bg);color:var(--sky-text);padding:0}
+#first-train .facts,#first-train .commands {margin-top:24px}
+#first-train .loadout {display:flex;align-items:center;justify-content:space-between;border-block:1px solid var(--line);gap:8px;padding-block:10px;font-size:17px}
+#first-train .loadout span {white-space:nowrap}
+#first-train .loadout button {border:1px solid var(--track-line);border-radius:8px;background:var(--sunk);color:var(--fg)}
+#first-train .commands {color:var(--sky-text);font-size:.95em}
+#first-train .commands:has(button){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#first-train button.go {background:var(--accent);color:var(--accent-ink);min-height:52px;padding:12px 23px;border-radius:11px;box-shadow:var(--glow-current)}
+#first-train .notice:not(:empty) {margin-top:16px;color:var(--hint)}
+#first-train .manifest {border-left:2px solid var(--track);padding-left:17px;line-height:1.65;font:500 .96em/1.7 var(--mono);overflow-wrap:anywhere}
+#first-train .manifest small,#first-train .trace {display:block;color:var(--sky-text);font:500 16px/1.4 var(--body);margin-top:12px}
+#first-train .manifest .lost {color:var(--fail)}
+#first-train .playfield {position:relative;grid-area:2/2;align-self:stretch;min-width:0}
+#first-train .reviewer {background:var(--portrait) left bottom/200% auto no-repeat;position:absolute;inset:0;mask-image:linear-gradient(to top,transparent,var(--bg) 22%);animation:train-arrive .42s both}
+#first-train .yard {width:min(95%,82vh);aspect-ratio:360/256;position:absolute;left:48%;top:56%;transform:translate(-50%,-50%);isolation:isolate}
+#first-train .lines {position:absolute;width:100%;height:100%;overflow:visible;stroke-linecap:round;fill:none;z-index:-1}
+#first-train .bed {stroke:var(--tour-ink);stroke-width:17}
+#first-train .ties {stroke:var(--tour-stone);stroke-width:13;stroke-dasharray:1 5;stroke-linecap:butt}
+#first-train .rims {stroke:var(--tour-stone);stroke-width:9}
+#first-train .wire {stroke:var(--sky);stroke-width:5}
+#first-train .lit .wire {stroke:var(--track);stroke-width:3;filter:drop-shadow(0 0 4px var(--track))}
+#first-train :is(.lever,.courier,.station,.gate,.rotor,.draft) {position:absolute;transform:translate(-50%,-50%);left:50%;top:52.34%}
+#first-train .station {
+  display:flex;flex-direction:column;justify-content:center;align-items:center;top:21.875%;gap:4px;
+  background:linear-gradient(var(--tour-slate),var(--tour-ink));border:2px solid var(--track-ink);border-radius:11px;
+  font:600 clamp(15px,1.5vw,22px)/1.2 var(--mono);color:var(--sky-title);min-height:72px;min-width:34%;
+  padding:10px;box-shadow:0 5px 0 var(--tour-ink),0 0 22px var(--bg);
+}
+#first-train .station small {font:550 15px var(--body);color:var(--sky-text)}
+#first-train .station.west {left:21.11%}
+#first-train .station.east {left:78.89%}
+#first-train .vacant {border-style:dashed;border-color:var(--muted)}
+#first-train button.station:is(:hover,.over){box-shadow:0 0 24px var(--sky-rim);border-color:var(--sky-title)}
+#first-train .lever,#first-train .gate {
+  width:clamp(78px,8vw,110px);aspect-ratio:1;border:3px double var(--sky-dawn);border-radius:50%;
+  background:radial-gradient(var(--tour-slate),var(--tour-ink) 68%);color:var(--sky-dawn);box-shadow:0 5px 0 var(--sky),0 0 18px var(--bg);
+  display:flex;flex-direction:column;gap:1px;font:650 17px/1.2 var(--body);
+}
+#first-train .lever svg {width:46%;overflow:visible;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#first-train .gate {width:auto;aspect-ratio:auto;border-radius:7px;padding:9px 12px;border:1px solid var(--line);color:var(--sky-title)}
+#first-train .courier {top:86.72%;width:clamp(88px,11vw,160px);aspect-ratio:1;touch-action:none;cursor:grab;padding:0}
+#first-train .familiar {display:block;width:100%;aspect-ratio:1;background:var(--courier) center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 0 7px var(--track));animation:float-spirit 2.7s ease-in-out infinite}
+#first-train .courier:active{cursor:grabbing}
+#first-train .draft {width:max-content;max-width:94%;font:500 clamp(14px,1.5vw,22px)/1.55 var(--mono)}
+#first-train .draft pre {font:inherit;margin:0;background:var(--tour-ink);padding:1em 1.5em;border-left:3px solid var(--sky-dawn);box-shadow:0 0 30px var(--bg)}
+#first-train .draft .removed {color:var(--fail);text-decoration:line-through}
+#first-train .draft .familiar {position:absolute;right:-8%;top:-21%;width:32%}
+#first-train .rotor {top:46%;flex-direction:column;color:var(--sky-title);background:var(--sky);border:1px solid var(--sky-rim);box-shadow:0 0 26px var(--track);width:142px;height:142px;border-radius:50%}
+#first-train .rotor .familiar {width:56%}
+#first-train .dispatch {position:absolute;inset:auto 5% 10%;height:90px}
+#first-train .dispatch .rail {position:absolute;left:18%;right:22%;top:50%;height:11px;transform:translateY(-50%);background:var(--tour-ink);border-block:2px solid var(--tour-stone)}
+#first-train .dispatch.ready .rail {border-color:var(--track);box-shadow:0 0 13px var(--track)}
+#first-train .dispatch .courier {left:18%;top:50%;width:clamp(95px,10vw,138px)}
+#first-train .dispatch .station {top:50%;left:78%}
+#first-train .dispatch button:disabled {cursor:default;filter:saturate(.25)}
+#first-train .dispatch .station:disabled {border-color:var(--muted);border-style:dashed}
+#first-train .reading {min-height:4.5em}
+#first-train .reading strong {display:block}
+#first-train button:not(.station):hover {filter:brightness(1.15)}
+@keyframes float-spirit {50% {transform:translateY(-5px)}}
+@keyframes train-arrive {from {opacity:0;transform:translateY(12px)}}
+@media(max-width:760px),(max-aspect-ratio:4/5) {
+  #card.k-chapter .cd-head:has([data-act=first-train]) .chapter-size {display:none}
+  #card.k-chapter button[data-act=first-train] {font-size:14px}
+  #night[data-stop="1"] article {max-height:62dvh}
+  #night[data-stop="1"] .reading {min-height:4.2em}
+  #night[data-stop="1"] .idle-clock {margin:3px 0 6px}
+  #first-train[open] {--edge:clamp(17px,5vw,36px);grid-template-columns:100%;grid-template-rows:auto auto 1fr;font-size:16px;
+    background:linear-gradient(var(--bg),transparent 16%,transparent 29%,var(--bg) 58%)}
+  #first-train header {padding-top:max(5px,env(safe-area-inset-top))}
+  #first-train header span,#first-train .place {font-size:12px}
+  #first-train .land {inset:0 0 44%}
+  #first-train .playfield {grid-area:2/1;height:clamp(265px,45svh,60vw + 165px)}
+  #first-train[data-stop=preview] .playfield {height:clamp(205px,31svh,345px)}
+  #first-train .draft {font-size:clamp(12px,3.6vw,16px)}
+  #first-train .yard {left:50%;top:54%;width:min(100%,62svh);height:min(99%,75vw)}
+  #first-train .station {font-size:clamp(13px,3.9vw,18px);padding:7px 8px;min-height:57px;min-width:38%}
+  #first-train .station small {font-size:13px}
+  #first-train .lever {font-size:15px;width:72px;padding:7px}
+  #first-train .courier {width:96px}
+  #first-train .dispatch {inset:auto 2% 2%;height:80px}
+  #first-train .rotor {width:112px;height:112px;font-size:14px;top:48%}
+  #first-train article {grid-area:3/1;align-self:start;padding:0 var(--edge) max(env(safe-area-inset-bottom),22px);margin-inline:auto}
+  #first-train h2 {font-size:clamp(29px,8vw,39px);margin:7px 0 12px}
+  #first-train .commands,#first-train .facts {margin-top:15px}
+  #first-train button,#first-train .manifest small,#first-train .trace,#first-train .loadout {font-size:15px}
+  #first-train button.go {padding:10px 13px;min-height:48px}
+  #first-train .manifest {font-size:15px;line-height:1.53}
+  #first-train .loadout button {padding-inline:9px}
+  #first-train .notice:not(:empty) {margin-top:10px}
+  #first-train[data-stop=dawn] {background:linear-gradient(transparent 29%,var(--bg) 53%),var(--morning) 58% top/auto 60% no-repeat,var(--bg)}
+}
+@media(max-height:700px) and (min-aspect-ratio:7/5) {
+  #first-train .yard {width:min(90%,83vh);top:49%}
+  #first-train article {font-size:16px;padding-top:8px}
+  #first-train h2 {font-size:34px}
+}
+
 </style>
 
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -37461,6 +37616,7 @@ function buildCard() {
     if (act === "nextlevel") return void openOptional((s) => s.level === "next");
     if (act === "deeper") return void openOptional((s) => s.level !== "next");
     if (act === "resume") return void D.nav.resume();
+    if (act === "first-train") return D.firstTrain.open(b);
     if (act === "chapters") return D.chapters.open();
     // (D134) a chapter card's or the final card's way back, on a look-up
     if (act === "lookback") return void (D.lookup && D.lookup.back());
@@ -37640,7 +37796,8 @@ function cardHtml(c, sc, b) {
     return (
       '<div class="cd-scroll"' + (c.goal > 1 && sc.beats[b] && sc.beats[b].lookBack ? ' data-moment="2"' : "") + ">" +
       '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span>" +
-      (route ? '<span class="chapter-size">' + esc(len) + '</span>' : "") + "</p>" +
+      (route ? '<span class="chapter-size">' + esc(len) + '</span>' : "") +
+      (route && c.goal === 1 && !look ? '<button type="button" data-act="first-train">' + D.firstTrain.label() + '</button>' : "") + "</p>" +
       // (D131) orientation at the boundary: what the last chapter did, in one line ("Last chapter:", the
       // card's `recap`), then the new chapter's title and its quest, then any check. It stands at every
       // size, a phone with a check too (the Done row it replaces gave way there, D108); the lessons
@@ -42841,7 +42998,13 @@ const fragments=[
    float current=.62+.32*sin(atan(q.y,q.x)*5.+time*3.)+.06*sin(17.*time);
    vec3 off=mix(vec3(.04,.065,.095),col*.72,.84)*(1.-cyan*.56);
    col=mix(col+ice*cyan*current*.42+ice*.08*exp(-radius*4.),off,done);
-   col+=vec3(.95,.54,.16)*exp(-length(q)*55.)*done;`,
+   col+=vec3(.95,.54,.16)*exp(-length(q)*55.)*done;
+   // The rim counts down from the end of the query. The engine itself stays on until cutoff.
+   if (remaining > 0.) {
+     float arc = fract(.25 + atan(q.y,q.x)/6.2831853);
+     float rim = 1.-smoothstep(.003,.008,abs(radius-.231));
+     col += ice * rim * step(arc,remaining) * .84;
+   }`,
   // A train crosses the near track. The network map wakes up on edit.
   `vec2 q=p-vec2(.726,.344);
    float line=clamp((col.g-col.r)*3.,0.,1.)*exp(-length(q)*4.);
@@ -42895,7 +43058,7 @@ function sculpt(image,depth,index) {
   if(image.complete&&image.naturalWidth) upload();
   else image.addEventListener("load",upload,{once:true});
   const mat=new T.ShaderMaterial({
-    uniforms:{ink:{value:ink},arrival:{value:-1},time:{value:0},done:{value:0},danger:{value:0},tile:{value:control?new T.Vector4(0,0,1,1):new T.Vector4(
+    uniforms:{ink:{value:ink},arrival:{value:-1},time:{value:0},done:{value:0},danger:{value:0},remaining:{value:0},tile:{value:control?new T.Vector4(0,0,1,1):new T.Vector4(
       tile%2/2,guide?0:tile>=2?0:0.5,0.5,guide?1:0.5
     )}},
     vertexShader:`
@@ -42908,7 +43071,7 @@ function sculpt(image,depth,index) {
     fragmentShader:`
       uniform sampler2D ink;
       uniform vec4 tile;
-      uniform float time,done,danger,arrival;
+      uniform float time,done,danger,arrival,remaining;
       ${guide?Deck.guide.expression:""}
       varying vec2 st;
       const vec3 ice=vec3(.08,.67,1.);
@@ -43012,11 +43175,12 @@ function cabWindow(uniforms) {
     playing=false;
   }
   return {
-    frame(status) {
+    frame(status,mission) {
       const s=Deck.state;
-      const active=(status==="Planning" || status==="Applying") && !s.paused && !s.looking &&
-        !s.still && !Deck.cine.held && !document.hidden && !(s.delay>0) && s.p<1 &&
-        !document.body.classList.contains("has-cksheet") && !Deck.shift.active;
+      const active=(status==="Planning" || status==="Applying") && !document.hidden &&
+        (mission || (!s.paused && !s.looking &&
+        !s.still && !Deck.cine.held && !(s.delay>0) && s.p<1 &&
+        !document.body.classList.contains("has-cksheet") && !Deck.shift.active));
       if(active && !playing && !video.error) {
         playing=true;
         video.play().catch(()=>{}); // The painting remains if autoplay is unavailable.
@@ -43057,7 +43221,7 @@ function create(index,view) {
     greet(mood){relief.greet?.(mood);},
     point(x,y){aimX=clamp(x,-1,1);aimY=clamp(y,-1,1);},
     frame(dt,state,region) {
-      cab?.frame(state.runState);
+      cab?.frame(state.runState,state.mission);
       time+=dt;
       const w=innerWidth,h=innerHeight;
       const rect=region||(view?view.getBoundingClientRect():w<=760?
@@ -43070,6 +43234,7 @@ function create(index,view) {
       const entry=Math.exp(-time*2.8),travel=0.0035*Math.sin(time*.48);
       const target=Number(!![false,state.short,state.proposed,state.signal==="green",state.verified,false][index]);
       u.time.value=time;
+      u.remaining.value=state.remaining || 0;
       // Never flash the previous answer, even on the first frame after Back.
       u.danger.value=Number(state.signal==="red");
       u.done.value=index===3 || state.rest ? target : T.MathUtils.damp(u.done.value,target,4.8,dt);
@@ -43287,7 +43452,7 @@ Deck.guide={bind,vertex,expression};
 // the platform basics story and the practice ticket, which taught the same 20-to-10-minute change.
 const ui=Deck.ui;
 const key="deck.shift.v1", stops=["Akihabara station","Engine hall","GitHub · Dispatch","Signal room","Control room","Morning platform"];
-let dialog, stage, view, state, fromChapters;
+let dialog, stage, view, state, fromChapters, idle;
 const FLAGS=["short","proposed","checked","reviewed","merged","live","verified"];
 const fresh=()=>({at:0,...Object.fromEntries(FLAGS.map(flag=>[flag,false]))});
 function restore() {
@@ -43342,10 +43507,9 @@ function content() {
         next("Take the ticket")];
     case 1:
       return ["Try a shorter timer",
-        "Idle means the warehouse is on but has no work. Each idle minute can cost money. Auto Stop turns off an idle warehouse. Compare the two timers 15 minutes after the report.",
+        "Try 15 minutes without work after a report. The warehouse sits idle and can still cost money. Auto Stop turns it off after the time you set.",
         `<div class="intervals" role="group" aria-label="Auto Stop timer">
-          ${button("long","20 min")}${button("short","10 min")}</div>
-          <p class="reading" role="status">${state.short?"<strong>Stopped 5 minutes ago</strong>You saved 5 idle minutes so far. The report itself is safe. The next report may wait for a restart.":"<strong>Still running</strong>There are 5 minutes left on the timer. Choose 10 min to see what changes."}</p>`,
+          ${button("long","20 min")}${button("short","10 min")}</div>` + Deck.idle.face(),
         state.short?next("Find the setting"):""];
     case 2:
       if(!state.proposed) return ["Change the timer",
@@ -43410,6 +43574,7 @@ function render(changed,action) {
   copy.innerHTML=`<div class="location">${stops[state.at]} · Simulation</div>
     <h2 tabindex="-1" id="nightHeading">${title}</h2><p>${explain}</p>${info}
     <div class="actions">${actions}</div>`;
+  idle=state.at===1?Deck.idle.mount(copy,state.short?10:20,false):null;
   for(const btn of copy.querySelectorAll(".intervals button")) btn.setAttribute("aria-pressed",String((btn.dataset.shift==="short")===!!state.short));
   dialog.querySelector("[data-shift=back]").hidden=state.at===0;
   dialog.querySelector("header [data-shift=exit]").hidden=state.at===5;
@@ -43439,6 +43604,7 @@ function leave() {
   if(ui.cardKind?.()==="mission") ui.refreshCard(Deck.current(),Deck.state.beat); // "Resume your first shift"
   stage?.dispose();
   stage=null;
+  idle=null;
 }
 function act(action) {
   if(!action) return;
@@ -43527,7 +43693,11 @@ Deck.shift={
     dialog.showModal();
     render(true);
   },
-  frame(dt){Deck.mentor.frame(dt);stage?.frame(dt,state);}
+  frame(dt){
+    Deck.mentor.frame(dt);
+    idle?.frame(dt);
+    stage?.frame(dt,idle?{short:idle.off,rest:true,remaining:idle.remaining}:state);
+  }
 };
 
 })(window.Deck, window.THREE);
@@ -44186,6 +44356,7 @@ function select(part, focus) {
     action = "Back to your saved step";
   }
   area.innerHTML = content + '<button type="button" class="route-go" data-route="' + (returning ? "return" : "go") + '">' + action + ' →</button>' +
+    (part.number === 1 ? '<button type="button" class="route-play" data-route="first-train">' + D.firstTrain.label() + '</button>' : "") +
     (back && !returning ? '<button type="button" class="route-back" data-route="return">Back to your saved step</button>' : "");
   const options = [...area.querySelectorAll("[data-stop]")];
   if (options.length) pickStop(options.find(b => b.dataset.stop === read().stop) || options[0]);
@@ -44225,6 +44396,7 @@ function click(e) {
     case "go": return go();
     case "return": close(); return D.lookup.back();
     case "pause": close(); return D.lookup.go("mission", 0);
+    case "first-train": return D.firstTrain.open(b);
     case "friday": return D.friday.open(b);
     case "diagram": close(); return D.map.openBig(true);
   }
@@ -45704,6 +45876,406 @@ Deck.viaduct = function (canvas) {
   dialog.querySelector("#friday-notes").addEventListener("close",sync);
   return {sync};
 };
+
+})(window.Deck, window.THREE);
+/* ---- src/engine/46-idle.js ---- */
+(function (Deck, THREE) {
+"use strict";
+// A replay of the same quiet interval, measured from the end of the report.
+// No charge estimate and no real clock. This model treats shutdown as instantaneous.
+const end = 15;
+function sample(timer, elapsed) {
+  const minute = Math.max(0, Math.min(end, Math.floor(elapsed)));
+  const off = minute >= timer;
+  const idle = Math.min(minute, timer);
+  const left = Math.abs(timer - minute);
+  const unit = left === 1 ? " minute" : " minutes";
+  return {
+    minute, off, idle,
+    title: off ? left ? "Stopped " + left + unit + " ago" : "Stopped at 10 minutes" : "Still running",
+    detail: off
+      ? "The report is safe. The next one may wait for a restart."
+      : left + unit + " until Auto Stop if no new work arrives."
+  };
+}
+function face() {
+  return '<div class="idle-clock" aria-live="off">' +
+    '<div class="idle-dial"><span></span><b></b></div>' +
+    '<input type="range" min="0" max="15" step="1" value="15" aria-label="Minutes since the report finished">' +
+    '<button type="button" class="idle-play"></button></div><p class="reading" role="status" aria-atomic="true"></p>';
+}
+function mount(root, timer, autoplay, onChange) {
+  const clock = root.querySelector(".idle-clock"), slider = clock.querySelector("input");
+  const play = clock.querySelector("button"), result = root.querySelector(".reading");
+  let elapsed = autoplay ? 0 : end, moving = autoplay, current;
+  function paint() {
+    const now = sample(timer, elapsed);
+    if (current?.minute === now.minute && current.playing === moving) return;
+    const announce = !moving || !current || current.off !== now.off;
+    current = {...now, playing: moving};
+    if (announce) onChange?.(now.minute === end);
+    slider.value = String(now.minute);
+    slider.setAttribute("aria-valuetext", now.minute + " minutes after the report, " + (now.off ? "stopped" : "running"));
+    clock.style.setProperty("--idle", now.idle / end * 100 + "%");
+    clock.querySelector("span").textContent = now.minute ? now.minute + " min later" : "Report finished";
+    clock.querySelector("b").textContent = now.idle + " min idle";
+    play.textContent = moving || now.minute < end ? "Skip to 15" : "Replay";
+    if (announce) {
+      const title = document.createElement("strong");
+      title.textContent = moving ? now.off ? "Stopped" : "Running" : now.title;
+      const message = moving && !now.off ? "No new work has arrived. The warehouse is waiting." :
+        now.off && now.minute === end ? "The report is safe. The next one may wait for a restart." : now.detail;
+      result.replaceChildren(title, " " + message);
+    }
+  }
+  slider.addEventListener("input", () => { moving = false; elapsed = +slider.value; paint(); });
+  play.addEventListener("click", () => {
+    moving = !moving && elapsed === end;
+    elapsed = moving ? 0 : end;
+    paint();
+  });
+  paint();
+  return {
+    get off() { return current.off; },
+    get minute() { return current.minute; },
+    get remaining() { return Math.max(0, 1 - elapsed / timer); },
+    frame(dt) {
+      if (!moving || document.hidden) return;
+      elapsed = Math.min(end, elapsed + Math.min(.05, dt) * 3);
+      if (elapsed === end) moving = false;
+      paint();
+    }
+  };
+}
+Deck.idle = {face, mount, sample};
+
+})(window.Deck, window.THREE);
+/* ---- src/engine/47-first-train.js ---- */
+(function (Deck, THREE) {
+"use strict";
+// A separate simulation. The lesson never consults this save, even on completion.
+const D = Deck, key = "deck.first-train.v1";
+const stops = ["yard", "preview", "review", "plan", "apply", "engine", "idle", "update", "dawn"];
+const target = s => s.long ? 20 : 10;
+const safe = s => s.copy && s.timer === target(s);
+const initial = (long = false) => ({at:"yard", copy:false, timer:10, long});
+function restore(data) {
+  if (!data || !stops.includes(data.at) || ![10,20].includes(data.timer)) return initial();
+  const s = {at:data.at, copy:data.copy === true, timer:data.timer, long:data.long === true};
+  if (s.at === "apply") s.at = "engine";
+  return ["yard","preview"].includes(s.at) || safe(s) ? s : initial(s.long);
+}
+function move(s, action, minute) {
+  switch (s.at) {
+    case "yard":
+      if (action === "switch") return {...s,copy:!s.copy};
+      if (action === "timer") return {...s,timer:s.timer === 10 ? 20 : 10};
+      if (action === "send") return {...s,at:"preview"};
+      break;
+    case "preview":
+      if (action === "revise") return {...s,at:"yard"};
+      if (action === "review" && safe(s)) return {...s,at:"review"};
+      break;
+    case "review":
+      if (action === "merge") return {...s,at:"plan"};
+      break;
+    case "plan":
+      if (action === "signal") return {...s,at:"apply"};
+      break;
+    case "apply":
+      if (action === "arrive") return {...s,at:"engine"};
+      break;
+    case "engine":
+      if (action === "run") return {...s,at:"idle"};
+      break;
+    case "idle":
+      if (action === "deliver" && minute === 15) return {...s,at:"update"};
+      break;
+    case "update":
+      if (action === "depart") return {...s,at:"dawn"};
+      break;
+    case "dawn":
+      if (action === "again") return initial(!s.long);
+  }
+  return s;
+}
+let game, state, caller, room, stage, idle, flight, drag, travel;
+function load() {
+  try { return restore(JSON.parse(localStorage.getItem(key))); }
+  catch { return initial(); }
+}
+function save() {
+  try { localStorage.setItem(key,JSON.stringify(state)); } catch {}
+}
+function label() {
+  const s = state || load();
+  return (s.at === "dawn" ? "Replay" : s.at === "yard" && !s.long && !s.copy && s.timer === 10 ? "Play" : "Resume") + " First Train";
+}
+const find = selector => game.querySelector(selector);
+const warehouse = "dev-data-science";
+const action = (id, name, cls = "") => '<button type="button" class="' + cls + '" data-play="' + id + '">' + name + '</button>';
+const main = (id, name) => action(id,name,"go");
+const spirit = '<span class="familiar" aria-hidden="true"></span>';
+function file(s) {
+  return `<div class="draft"><pre>warehouses:
+  <span class="${s.copy ? "" : "removed"}">shared: …</span>
+  <b>data-science:</b>
+    cluster_size: 2X-Small
+    auto_stop_mins: <b>${s.timer}</b></pre>${spirit}</div>`;
+}
+const track = (d, lit) => `<g class="${lit ? "lit" : ""}"><path d="${d}" class="bed"/><path d="${d}" class="ties"/><path d="${d}" class="rims"/><path d="${d}" class="wire"/></g>`;
+function junction(s) {
+  const plan = s.at === "plan";
+  const destination = plan ? "signal" : "send";
+  const active = plan || s.copy;
+  // Curve from the spirit to the switch, then fan out to the two sidings.
+  return `<div class="yard">
+    <svg class="lines" aria-hidden="true" viewBox="0 0 360 256" preserveAspectRatio="none">
+      ${track("M180 222V134",true)}
+      ${track("M180 134C180 91 76 106 76 56",active)}
+      ${track("M180 134C180 91 284 106 284 56",!plan)}
+    </svg>
+    ${plan ? action("signal","Nao","station west") :
+      '<span class="station west '+ (s.copy ? "" : "vacant") +'">shared<small>'+(s.copy?"Keep in file":"Remove from file")+'</small></span>'}
+    ${plan ? action("blocked","Warehouse","station east vacant") :
+      action("send","data-science<small>New entry</small>","station east")}
+    ${plan ? '<span class="gate">Unconfirmed</span>' :
+      action("switch",`<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 34V22Q20 15 33 6M24 6H34V16${s.copy?"M20 24Q20 16 7 6M16 6H6V16":""}"/></svg><span>${s.copy?"Copy":"Move"}</span>`,"lever")}
+    ${action(destination,spirit, "courier")}
+  </div>`;
+}
+function planLines(s) {
+  return `<div class="manifest">
+    <div><b>+</b> ${warehouse}</div><div><b>+</b> Access for the team</div>
+    ${s.copy ? "" : '<div class="lost">− Delete dev-shared and its access</div>'}
+    <small>2 to add · 0 to change · ${s.copy ? 0 : 2} to destroy</small>
+  </div>`;
+}
+function scene(s) {
+  const wait = target(s);
+  switch (s.at) {
+    case "yard":
+      return [2,"GitHub · dev / warehouses.yml","First Train",
+        "Give the data team a SQL warehouse to run the first train report. Keep the existing <code>shared</code> warehouse. Set the new one to stop after <b>" + wait + " minutes</b> without work.",
+        '<div class="loadout"><span>Size <b>2X-Small</b></span>' + action("timer","Auto Stop <b>"+s.timer+" min</b> ↻") + '</div>',
+        "The cat carries the <code>shared</code> entry. Tap the switch to change its route. Drag the cat to <code>data-science</code> or tap that stop.",
+        junction(s)];
+    case "preview":
+      return [2,"GitHub · Pull request","Preview the change",
+        "A pull request asks for a review. Terraform reads the file and plans the changes. Nothing has changed yet.",
+        planLines(s) + '<p class="trace">Auto Stop · '+s.timer+' min &nbsp; / &nbsp; Requested · '+wait+' min</p>',
+        action("revise","Edit file") + main("review","Ask Nao to review"),
+        file(s)];
+    case "review":
+      return [2,"Nao · Reviewer","Cleared for merge",
+        "“I checked both additions. The team gets a warehouse and access to use it. The shared warehouse stays.”",
+        "Merge your file into the team’s main copy. Spacelift, the tool that runs Terraform, will start a new run.",
+        main("merge","Merge to main"),'<div class="reviewer"></div>'];
+    case "plan":
+      return [4,"Spacelift · Tracked run","Waiting for Nao",
+        "Merging started a new run. Terraform made a fresh plan. Our team needs a second person to confirm it.",
+        planLines(s),
+        "Send the cat to Nao. Once she confirms, Terraform can apply the plan and make the changes live.",junction(s)];
+    case "apply":
+      return [4,"Spacelift · Applying","Nao confirmed",
+        "Terraform is creating the warehouse and granting the team access in Databricks.",
+        "",action("arrive","Skip journey"),""];
+    case "engine":
+      return [1,"Databricks · SQL Warehouses","Test the warehouse",
+        "The run finished. Check the live settings, then use the team’s access to run the first train report.",
+        '<div class="manifest"><strong>'+warehouse+'</strong><div>2X-Small · Auto Stop '+s.timer+' min</div><small>dev-shared is still here.</small></div>',
+        "Tap the generator to run the report.",
+        action("run",spirit+"Run report","rotor")];
+    case "idle":
+      return [1,"Engine hall · Auto Stop "+s.timer+" min","Report ready",
+        "The crew needs an update after <b>15 quiet minutes</b>. The ring shows time until Auto Stop. An idle warehouse can still cost money.",
+        D.idle.face(), "",
+        '<div class="dispatch"><div class="rail"></div>'+action("deliver", "Platform 3<small>Run update</small>", "station east") +
+        action("deliver",spirit,"courier")+'</div>'];
+    case "update":
+      return [1,"Databricks · Platform 3",s.timer===10?"The engine restarted":"The engine stayed on",
+        s.timer===10 ? "Auto Stop cut power after 10 quiet minutes. Your update started the warehouse again. The crew had to wait for it to start." :
+        "The 20-minute timer hadn’t run out. Your update ran without a restart, but the warehouse spent all 15 minutes running idle.",
+        "The crew got the update. The first train leaves <b>platform 3 at 05:10</b>.",
+        main("depart","See the train off"),""];
+    case "dawn":
+      return [-1,"Akihabara · Mission complete","The first train is away",
+        "The crew left on time. You gave the data team its own warehouse without taking <code>shared</code> away.",
+        "Terraform keeps a record called <b>state</b>. It links the entry in your file to the warehouse you just tested.",
+        main("again","New request") + action("exit","Leave"),""];
+  }
+}
+function mount() {
+  game = document.createElement("dialog");
+  game.id = "first-train";
+  game.setAttribute("aria-labelledby","train-title");
+  game.innerHTML = '<header><span>Chapter 1 · Simulation</span>'+action("exit","Exit mission")+'</header>' +
+    '<div class="land"></div><div class="playfield"></div><article></article>';
+  document.body.append(game);
+  const art = document.getElementById("friday-art").content;
+  const cat = art.querySelector("[data-courier]");
+  game.style.setProperty("--courier",'url("'+cat.src+'")');
+  game.style.setProperty("--portrait",'url("'+art.querySelector("img").src+'")');
+  game.style.setProperty("--morning",'url("'+document.querySelector('[data-view="sunrise"]').src+'")');
+  game.addEventListener("cancel", e=>{ e.preventDefault(); leave(); });
+  game.addEventListener("click", e=>{
+    const b = e.target.closest("[data-play]");
+    if (b && !drag) act(b.dataset.play);
+  });
+  for (const type of ["keydown","touchstart","touchend","pointerdown","pointerup"]) {
+    game.addEventListener(type,e=>e.stopPropagation());
+  }
+  game.addEventListener("pointerdown", e=>{
+    const sprite = e.target.closest(".courier:enabled");
+    if (!sprite || !e.isPrimary || e.button !== 0 || flight) return;
+    drag = {sprite, id:e.pointerId, x:e.clientX, y:e.clientY};
+    sprite.setPointerCapture(e.pointerId);
+  });
+  game.addEventListener("pointermove", e=>{
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if (!drag.moved && Math.hypot(dx,dy)<7) return;
+    drag.moved=true;
+    drag.sprite.style.translate = dx+"px "+dy+"px";
+    const drop=dropSite(e);
+    for (const b of game.querySelectorAll("button.station:enabled")) b.classList.toggle("over",drop===b);
+  });
+  function dropSite(e) {
+    return [...game.querySelectorAll("button.station:enabled")].find(b=>{
+      const r=b.getBoundingClientRect();
+      return e.clientX>=r.left-12 && e.clientX<=r.right+12 && e.clientY>=r.top-14 && e.clientY<=r.bottom+14;
+    });
+  }
+  function release(e) {
+    if (!drag || drag.id!==e.pointerId) return;
+    const {sprite,moved}=drag;
+    drag=null;
+    sprite.style.translate="";
+    for (const b of game.querySelectorAll("button.station:enabled")) b.classList.remove("over");
+    if (!moved || e.type!=="pointerup") return;
+    // The synthetic click from pointer capture must not also dispatch the courier.
+    const suppress=e=>e.stopPropagation();
+    sprite.addEventListener("click",suppress,{once:true});
+    setTimeout(()=>sprite.removeEventListener("click",suppress),0);
+    const drop=dropSite(e);
+    if (drop) act(drop.dataset.play, true);
+  }
+  for(const type of ["pointerup","pointercancel","lostpointercapture"]) game.addEventListener(type,release);
+}
+function display(focus) {
+  const [index,place,title,text,info,controls,objects] = scene(state);
+  const changed = room !== index;
+  game.dataset.stop=state.at;
+  if (changed) {
+    stage?.dispose();
+    room=index;
+    stage = index>=0 && D.world.ok ? D.nightSet.create(index,null) : null;
+    if (index !== 1) stage?.arrive();
+  }
+  game.classList.toggle("plain", !stage && index!==-1);
+  find(".playfield").innerHTML=objects;
+  const copy=find("article");
+  copy.innerHTML='<div class="place">'+place+'</div><h2 id="train-title" tabindex="-1">'+title+'</h2><p>'+text+'</p>'+
+    (info ? '<div class="facts">'+info+'</div>' : "")+
+    '<p class="notice" role="status"></p><div class="commands">'+controls+'</div>';
+  idle=state.at==="idle" ? D.idle.mount(copy,state.timer,true,ready=>{
+    for (const b of game.querySelectorAll(".dispatch button")) b.disabled=!ready;
+    find(".dispatch").classList.toggle("ready",ready);
+    find(".commands").textContent=ready ?
+      "Send the cat to platform 3 to run the update." :
+      "Drag the clock forward or skip to minute 15.";
+  }) : null;
+  if (state.at==="apply") travel=0;
+  if (find(".courier")) find(".courier").setAttribute("aria-label",state.at==="plan"?"Send to Nao":state.at==="idle"?"Run the update at platform 3":"Open a pull request");
+  if (find(".lever")) find(".lever").setAttribute("aria-label","Rail switch: "+(state.copy?"Copy":"Move")+". Tap to change.");
+  if (changed) find(".land").animate([{opacity:.42},{opacity:0}],{duration:440});
+  if (!focus) game.scrollTop=0;
+  (focus && find('[data-play="'+focus+'"]') || find("h2")).focus({preventScroll:true});
+}
+function warn(text) {
+  const note=find(".notice");
+  note.textContent=text;
+  note.scrollIntoView({block:"nearest"});
+}
+function act(id, dropped = false) {
+  if (id==="exit") return leave();
+  if (flight) return;
+  if (id==="blocked") {
+    if (!dropped) {
+      const sprite=find(".courier"), gate=find(".gate");
+      const y=gate.offsetTop-sprite.offsetTop+gate.offsetHeight;
+      sprite.animate([{translate:"0 0"},{translate:"0 "+y+"px"},{translate:"0 0"}],490);
+    }
+    find(".commands").setAttribute("role","status");
+    find(".commands").textContent="The warehouse doesn’t exist yet. Nao must confirm the plan first.";
+    return;
+  }
+  if (id==="review" && !safe(state)) {
+    find(".commands").innerHTML=main("revise","Edit file")+action("fix","Show fix");
+    find('[data-play="revise"]').focus({preventScroll:true});
+    return warn(!state.copy ?
+      "Nao paused the review. Removing an entry tells Terraform to delete that warehouse." :
+      "Nao paused the review. Compare the two times above.");
+  }
+  if (id==="fix") return warn(!state.copy ?
+    "Switch from Move to Copy to keep shared and its access." :
+    "Set Auto Stop to "+target(state)+" minutes in the file.");
+  const after=move(state,id,idle?.minute);
+  if (after===state) return;
+  const commit=()=>{
+    state=after;
+    save();
+    display(["switch","timer"].includes(id) ? id : null);
+  };
+  if (id==="deliver") {
+    const sprite=find(".courier"), station=find(".station");
+    const x=station.offsetLeft-sprite.offsetLeft;
+    const clock=find(".idle-clock");
+    for (const b of clock.querySelectorAll("input,button")) b.disabled=true;
+    flight=sprite.animate([{translate:(dropped?x:0)+"px 0"},{translate:x+"px -8px",opacity:0}],
+      {duration:dropped?230:610,easing:"ease-in",fill:"forwards"});
+    flight.onfinish=()=>{flight=null;commit();};
+  } else if (!dropped && (id==="send" || id==="signal")) {
+    const sprite=find(".courier"), dest=find(".station."+(id==="send"?"east":"west"));
+    const x=dest.offsetLeft-sprite.offsetLeft, y=dest.offsetTop-sprite.offsetTop;
+    flight=sprite.animate([{translate:"0 0"},{translate:"0 "+y*.51+"px", offset:.42},
+      {translate:x+"px "+y+"px"}], {duration:580,easing:"ease-in-out",fill:"forwards"});
+    flight.onfinish=()=>{flight=null; commit();};
+  } else commit();
+}
+function leave() {
+  if (flight) { flight.onfinish=null; flight.cancel(); }
+  flight=drag=idle=null;
+  stage?.dispose();
+  stage=room=null;
+  game.close();
+  document.body.classList.remove("on-train");
+  for (const b of document.querySelectorAll('[data-act="first-train"], [data-route="first-train"]')) b.textContent=label();
+  caller.focus({preventScroll:true});
+}
+function open(button) {
+  if (!game) mount();
+  if (game.open) return;
+  caller=button;
+  state ??= load();
+  if (state.at==="dawn") {
+    state=move(state,"again");
+    save();
+  }
+  if (state.at==="apply") state=move(state,"arrive");
+  document.getElementById("cabLoop")?.pause();
+  document.body.classList.add("on-train");
+  game.showModal();
+  display();
+}
+function frame(dt) {
+  if (document.hidden) return;
+  idle?.frame(dt);
+  if (state.at==="apply" && (travel+=dt)>=3.8) act("arrive");
+  stage?.frame(dt, {proposed:state.at==="review", short:!!idle?.off, rest:!!idle, remaining:idle?.remaining,
+    runState:state.at==="apply"?"Applying":undefined, mission:true}, find(".land").getBoundingClientRect());
+}
+D.firstTrain={label,open,frame,get active(){return !!game?.open;}};
 
 })(window.Deck, window.THREE);
 /* ---- src/scenes/02-guide.js ---- */
@@ -58522,8 +59094,8 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
   last = now;
-  if (D.shift.active) {
-    D.shift.frame(dt);
+  if (D.firstTrain.active || D.shift.active) {
+    (D.firstTrain.active ? D.firstTrain : D.shift).frame(dt);
     requestAnimationFrame(frame);
     return;
   }

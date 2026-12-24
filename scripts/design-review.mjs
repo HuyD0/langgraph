@@ -17,6 +17,8 @@ export const reference = new Set([
   "track-phone-dusk", "track-desktop-light",
   "deck-desktop-dusk", "deck-phone-dusk",
   "chapters-desktop-dusk", "chapters-phone-dusk",
+  ...["yard","idle"].flatMap(stop =>
+    ["desktop","phone"].map(size => "train-" + stop + "-" + size + "-dusk")),
   ...["brief","predict","verify"].flatMap(step =>
     ["desktop","phone"].map(size => "friday-" + step + "-" + size + "-dusk")),
   ...["open","week","retry","undo","recap"].flatMap(step =>
@@ -209,6 +211,39 @@ async function inspect(name, cities, before, after) {
     document.querySelector('#chapters [data-route="diagram"]')?.click();
     if (!visible("#mapbig .mb-map") || Deck.chapters.isOpen()) errors.push("Cannot open the platform diagram");
     Deck.map.closeBig();
+  }
+  if (name.startsWith("train-")) {
+    const game = document.querySelector("#first-train[open]");
+    const lesson = () => [localStorage.getItem("deck.at"), localStorage.getItem("deck.route.v1")].join("|");
+    const prior = lesson();
+    if (getComputedStyle(document.querySelector("#hud")).opacity !== "0")
+      errors.push("Lesson controls visible during First Train");
+    if (!game || game.scrollWidth > innerWidth || game.scrollHeight > innerHeight + 1)
+      errors.push("First Train overflow");
+    for (const b of game.querySelectorAll("input,button")) {
+      const r = b.getBoundingClientRect();
+      if (r.height && (Math.min(r.width,r.height)<44 || r.x<0 || r.right>innerWidth || r.top<0 || r.bottom>innerHeight))
+        errors.push("First Train target " + b.innerText);
+    }
+    const act = key => game.querySelector('[data-play="' + key + '"]').click();
+    if (game.dataset.stop === "yard") {
+      act("switch");
+      if (game.querySelector(".west.vacant") || !game.querySelector(".lever").textContent.includes("Copy"))
+        errors.push("Rail switch did not preserve the original");
+    } else {
+      const dial = game.querySelector("input");
+      for (const minute of [15,9,10,15]) {
+        dial.value = minute;
+        dial.dispatchEvent(new Event("input"));
+        if (game.querySelector(".courier").disabled !== (minute < 15) ||
+            game.querySelector(".reading strong").textContent.startsWith("Stopped") !== (minute >= 10))
+          errors.push("Dispatch or Auto Stop out of sync at minute " + minute);
+      }
+    }
+    act("exit");
+    localStorage.removeItem("deck.first-train.v1");
+    if (lesson() !== prior || !Deck.chapters.isOpen() || document.activeElement?.dataset.route !== "first-train")
+      errors.push("First Train changed the lesson or lost focus");
   }
   if (name.startsWith("friday-")) {
     const dialog = document.querySelector("#friday-shift[open]");

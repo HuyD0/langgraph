@@ -84,7 +84,7 @@ def test_docker_build_stage_has_the_course_shell_and_painting(tmp_path):
         assert base64.b64encode((PAGE.parent / f"page/{sheet}.webp").read_bytes()) in result.stdout
     for scene in (
         "rooms", "shifts", "handoff", "signal", "rail", "dispatch", "vault", "junction", "sunrise",
-        "reviewer", "transfer", "viaduct",
+        "reviewer", "transfer", "viaduct", "courier",
     ):
         data = (WRAPPER.parent / "scenes" / f"{scene}.webp").read_bytes()
         assert result.stdout.count(b"data:image/webp;base64," + base64.b64encode(data)) == 1

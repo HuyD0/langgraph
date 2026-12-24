@@ -17,7 +17,13 @@ const fragments=[
    float current=.62+.32*sin(atan(q.y,q.x)*5.+time*3.)+.06*sin(17.*time);
    vec3 off=mix(vec3(.04,.065,.095),col*.72,.84)*(1.-cyan*.56);
    col=mix(col+ice*cyan*current*.42+ice*.08*exp(-radius*4.),off,done);
-   col+=vec3(.95,.54,.16)*exp(-length(q)*55.)*done;`,
+   col+=vec3(.95,.54,.16)*exp(-length(q)*55.)*done;
+   // The rim counts down from the end of the query. The engine itself stays on until cutoff.
+   if (remaining > 0.) {
+     float arc = fract(.25 + atan(q.y,q.x)/6.2831853);
+     float rim = 1.-smoothstep(.003,.008,abs(radius-.231));
+     col += ice * rim * step(arc,remaining) * .84;
+   }`,
   // A train crosses the near track. The network map wakes up on edit.
   `vec2 q=p-vec2(.726,.344);
    float line=clamp((col.g-col.r)*3.,0.,1.)*exp(-length(q)*4.);
@@ -71,7 +77,7 @@ function sculpt(image,depth,index) {
   if(image.complete&&image.naturalWidth) upload();
   else image.addEventListener("load",upload,{once:true});
   const mat=new T.ShaderMaterial({
-    uniforms:{ink:{value:ink},arrival:{value:-1},time:{value:0},done:{value:0},danger:{value:0},tile:{value:control?new T.Vector4(0,0,1,1):new T.Vector4(
+    uniforms:{ink:{value:ink},arrival:{value:-1},time:{value:0},done:{value:0},danger:{value:0},remaining:{value:0},tile:{value:control?new T.Vector4(0,0,1,1):new T.Vector4(
       tile%2/2,guide?0:tile>=2?0:0.5,0.5,guide?1:0.5
     )}},
     vertexShader:`
@@ -84,7 +90,7 @@ function sculpt(image,depth,index) {
     fragmentShader:`
       uniform sampler2D ink;
       uniform vec4 tile;
-      uniform float time,done,danger,arrival;
+      uniform float time,done,danger,arrival,remaining;
       ${guide?Deck.guide.expression:""}
       varying vec2 st;
       const vec3 ice=vec3(.08,.67,1.);
@@ -188,11 +194,12 @@ function cabWindow(uniforms) {
     playing=false;
   }
   return {
-    frame(status) {
+    frame(status,mission) {
       const s=Deck.state;
-      const active=(status==="Planning" || status==="Applying") && !s.paused && !s.looking &&
-        !s.still && !Deck.cine.held && !document.hidden && !(s.delay>0) && s.p<1 &&
-        !document.body.classList.contains("has-cksheet") && !Deck.shift.active;
+      const active=(status==="Planning" || status==="Applying") && !document.hidden &&
+        (mission || (!s.paused && !s.looking &&
+        !s.still && !Deck.cine.held && !(s.delay>0) && s.p<1 &&
+        !document.body.classList.contains("has-cksheet") && !Deck.shift.active));
       if(active && !playing && !video.error) {
         playing=true;
         video.play().catch(()=>{}); // The painting remains if autoplay is unavailable.
@@ -233,7 +240,7 @@ function create(index,view) {
     greet(mood){relief.greet?.(mood);},
     point(x,y){aimX=clamp(x,-1,1);aimY=clamp(y,-1,1);},
     frame(dt,state,region) {
-      cab?.frame(state.runState);
+      cab?.frame(state.runState,state.mission);
       time+=dt;
       const w=innerWidth,h=innerHeight;
       const rect=region||(view?view.getBoundingClientRect():w<=760?
@@ -246,6 +253,7 @@ function create(index,view) {
       const entry=Math.exp(-time*2.8),travel=0.0035*Math.sin(time*.48);
       const target=Number(!![false,state.short,state.proposed,state.signal==="green",state.verified,false][index]);
       u.time.value=time;
+      u.remaining.value=state.remaining || 0;
       // Never flash the previous answer, even on the first frame after Back.
       u.danger.value=Number(state.signal==="red");
       u.done.value=index===3 || state.rest ? target : T.MathUtils.damp(u.done.value,target,4.8,dt);

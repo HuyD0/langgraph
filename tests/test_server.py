@@ -633,7 +633,7 @@ def test_friday_loads_only_the_art_and_dialogue_in_use(store, bank):
     client = client_with(store, bank, "unused")
     page = client.get("/deck.html").text
     scenes = Path(__file__).resolve().parents[1] / "src/drill/server/scenes"
-    files = [scenes / f"{name}.webp" for name in ("reviewer", "transfer", "viaduct")]
+    files = [scenes / f"{name}.webp" for name in ("reviewer", "transfer", "viaduct", "courier")]
     files.extend((scenes / "friday").glob("*.mp3"))
     for file in files:
         data = file.read_bytes()
