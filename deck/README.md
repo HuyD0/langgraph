@@ -50,8 +50,15 @@ training open `src/engine/43-chapters.js`. The two chapters use the existing goa
 A learner can pause after a task or at the end of a chapter. **Where does my change go?**
 opens the original diagram. The plain export keeps that diagram as its map.
 
+The chapter cards use the planner's task boundaries. The first shows step ranges
+and the second shows the week on call. Keep the labels in `43-chapters.js` in sync
+with the tasks. A tick means the learner covered every step in that group.
+
 The run screen passes its stage to `37-set.js` through the scene and `40-journey.js`.
 The cab moves while the run is planning or applying. The wrapper supplies the silent clip.
+In `40-mistakes.js`, the retry rows and the undo run also drive the live timer
+comparison. Keep the timer at 10 throughout Monday's example. On Wednesday it
+returns to 10 when the run finishes. Check both steps with **More** open and closed.
 Keep this wiring and the chapter planner in the authoring source before the next export.
 [The front-end guide](../docs/FRONTEND.md) describes the saved data and fallback.
 

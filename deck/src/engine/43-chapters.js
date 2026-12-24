@@ -66,6 +66,36 @@ function covered(s) {
 function complete(part) {
   return part.steps.every(covered) && (part !== route().project || UI.finalAnswered());
 }
+// Use the same task boundaries for the title, the selected stop and the map.
+// The first chapter follows a request. The second follows the days on call.
+const shortNames = {
+  "path.4":"Write", "path.8":"Check", "path.10":"Review", "path.15":"Run",
+  "failed.1":"Failure", "manual.1":"Setting", "undo.2":"Undo", "rename.2":"Rename", "rename.3":"Recap"
+};
+function opening(number) {
+  const part = route().chapters[number - 1];
+  const names = sections[part.id];
+  let start = 0;
+  const stops = names.map(([end, title, , day], index) => {
+    const last = part.steps.findIndex(step => key(step) === end);
+    const numbers = start === last ? String(last + 1) : (start + 1) + "–" + (last + 1);
+    const range = (start === last ? "Step " : "Steps ") + numbers;
+    const done = part.steps.slice(start, last + 1).every(covered);
+    const planned = read().stop === end && !D.lookup.on();
+    start = last + 1;
+    const label = (day ? day + ". " : "") + title + ". " + range +
+      (done ? ". Complete" : "") + (planned ? ". Your stopping point" : "");
+    return '<li class="' + (done ? "visited " : "") + (planned ? "planned" : "") + '" aria-label="' + D.esc(label) +
+      '" style="--order:' + index + '"><i aria-hidden="true">' + (done ? mark : "") + '</i><b>' +
+      shortNames[end] + '</b><small>' + (day ? day.slice(0,3) : numbers) + '</small></li>';
+  });
+  return '<ol class="chapter-stops' + (number === 2 ? " week" : "") + '" aria-label="' +
+    (number === 1 ? "Steps in this chapter" : "Your week on call") + '">' + stops.join("") + '</ol>';
+}
+function progress(number) {
+  const {steps} = route().chapters[number - 1];
+  return {count: steps.filter(covered).length, total: steps.length};
+}
 function contains(part, at) {
   return key(part.start) === at || part.steps.some(s => key(s) === at);
 }
@@ -92,7 +122,7 @@ function arrived(event) {
     UI.say?.(event.part.label + " complete.");
   }
   if (event.reached) {
-    open(event.celebrate ? event.part.label + " complete" : "You reached your stopping point");
+    open(event.celebrate ? event.part.label + " complete" : "You reached your stopping point", event.celebrate && event.part);
     if (event.celebrate) dialog.querySelector(".done[data-part=" + event.part.id + "] .route-pin")
       ?.animate([{transform:"scale(.65)"}, {transform:"scale(1.15)"}, {transform:"scale(1)"}], 320);
   }
@@ -212,7 +242,7 @@ function click(e) {
     case "diagram": close(); return D.map.openBig(true);
   }
 }
-function open(message) {
+function open(message, finished) {
   if (!enabled() || dialog?.open) return;
   if (!dialog) {
     dialog = document.createElement("dialog");
@@ -239,10 +269,13 @@ function open(message) {
       (complete(p) ? ' ✓' : '') + '</button>' : '<p>' + p.title + ' · After the final task</p>';
   }).join("");
   const saved = D.store.works() ? "Your place is saved on this device." : "Storage is off. Leave this tab open to keep your place.";
+  const result = finished ? '<small>' + (finished.number === 1 ?
+    "You traced a request to a live warehouse." :
+    "You reviewed four incidents and their fixes.") + '</small>' : "";
   dialog.innerHTML = '<div class="route-inner"><header><div class="route-kicker"><span class="route-icon" aria-hidden="true">' + train +
     '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Your chapters</h1><p>' + count + ' of ' + chapters.length +
     ' chapters complete</p><button type="button" class="route-close" data-route="close" aria-label="Close chapter map">×</button></header>' +
-    (message ? '<div class="route-stop" role="status">' + message + '<button type="button" data-route="pause">Pause here</button></div>' : '') +
+    (message ? '<div class="route-stop" role="status"><div>' + message + result + '</div><button type="button" data-route="pause">Pause here</button></div>' : '') +
     '<div class="route-grid"><div><nav class="route-panel" aria-label="Training route">' +
     [shift, ...chapters, project].map(part => row(part, current, at)).join("") +
     '<details ' + (more.includes(current) ? "open" : "") + '><summary>Optional training</summary>' + extra +
@@ -255,4 +288,4 @@ function open(message) {
   dialog.querySelector("#route-heading").focus({preventScroll:true});
   dialog.scrollTop = 0;
 }
-D.chapters = { enabled, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone };
+D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone };

@@ -13,9 +13,10 @@ const station=[0,"Akihabara station"], warehouse=[1,"Azure Databricks"],
   github=[2,"GitHub"], config=[2,"GitHub · __DECK_REPO_CONFIG_TITLE__"],
   runbook=[2,"GitHub · __DECK_REPO_RUNBOOK_TITLE__"], moduleRepo=[2,"GitHub · __DECK_REPO_MODULE_TITLE__"],
   local=[2,"Your computer"], run=[4,"Spacelift"], platform=[5,"Platform"];
+const creationStage=p=>p<.16 ? 0 : p<=.42 ? 1 : 2;
 const places={
   path:[github,station,run,config,config,github,runbook,local,moduleRepo,config,config,run,run,run,
-    [1,"Azure Databricks",({p})=>p>.42?"running":"rest"],[2,"Terraform’s record"]],
+    [1,"Azure Databricks",({p})=>creationStage(p)===2?"running":"rest"],[2,"Terraform’s record"]],
   trouble:[[3,"Signal room","unlit"]],
   failed:[[3,"Signal room","red"],config],
   manual:[warehouse,[3,"Spacelift",({find})=>find==="done"?"green":"unlit"]],
@@ -37,6 +38,54 @@ const hints={
   "rename.1":["Safe renames","tag"]
 };
 let key="",panel,shot,place,cost,desk,example;
+// Keep the proposed setting and the actual timer side by side.
+// Follow the scene's rows and run state. Do not advance on a separate timer.
+const creation=[
+  {caption:"Waiting for a teammate to confirm", values:["Waiting","Apply","Start"], active:0},
+  {caption:"Terraform is creating the warehouse", values:["Confirmed","Applying","Start"], active:1},
+  {caption:"2X-Small · stops after 10 idle minutes", values:["Confirmed","Applied","Running"], active:2}
+];
+// Before the push both the invalid entry and its correction have no new plan.
+const retry=[
+  {values:["—","10 min"], active:1},
+  {values:["Checking","10 min"], active:0},
+  {values:["5 min","10 min"], active:0}
+];
+const restore={
+  Unconfirmed:{values:["5 → 10 min","Waiting","5 min"], active:1},
+  Applying:{values:["5 → 10 min","Applying","Updating"], active:1},
+  Finished:{values:["5 → 10 min","Finished","10 min"], active:2}
+};
+function evidence(id, beat, p, objects) {
+  if(id==="path" && beat===14) return creation[creationStage(p)];
+  if(id==="failed" && beat===1) return retry[Math.max(0,objects.retryRows-1)];
+  if(id==="undo" && beat===2) return restore[objects.restoreState];
+}
+function evidencePanel(labels) {
+  const line=document.createElement("div");
+  line.className="run-evidence";
+  line.setAttribute("role","group");
+  line.setAttribute("aria-label",labels ? "Auto Stop" : "Warehouse creation");
+  const cells=labels ? labels.map(label=>'<small>'+label+'</small>') : creation[0].values.map(()=>'<i aria-hidden="true"></i>');
+  line.innerHTML=cells.map(cell=>'<div>'+cell+'<b></b></div>').join("");
+  return line;
+}
+function updateEvidence(line, stage) {
+  if(!stage || line.stage===stage) return;
+  line.stage=stage;
+  const {caption,values,active}=stage;
+  const status=panel.querySelector(".warehouse-state > span");
+  if(status && status.textContent!==caption) status.textContent=caption;
+  for(const [i,value] of values.entries()) {
+    const cell=line.children[i], field=cell.lastElementChild;
+    const phase=i===active ? "now" : i<active ? "past" : "";
+    if(field.textContent===value && cell.className===phase) continue;
+    if(field.textContent && field.textContent!==value && !D.state.still && !D.state.paused)
+      field.animate([{opacity:.45,transform:"translateY(5px)"},{opacity:1,transform:"none"}],260);
+    field.textContent=value;
+    cell.className=phase;
+  }
+}
 function defaultExample() {
   // Read the actual assignment, leaving only its fallback blank until the
   // learner has answered. Break after the opening parenthesis on phones.
@@ -114,6 +163,18 @@ function mount(id,beat,at,look,isRoute,settingNow) {
   if(id==="path"&&at===14) {
     body.classList.add("station-facts");
     panel.innerHTML=`<div class="warehouse-state"><b>__DECK_ENV_DEV__-data-science</b><span></span></div>`;
+    panel.firstChild.append(evidencePanel());
+  }
+  if((id==="failed" && at===1) || (id==="undo" && at===2)) {
+    panel.className="recovery";
+    if(id==="failed") panel.classList.add("retry");
+    panel.append(evidencePanel(id==="failed" ? ["New plan","Live timer"] : ["Plan","Run","Live timer"]));
+  }
+  if(id==="rename" && at===3) {
+    const receipt=document.createElement("p");
+    receipt.className="week-result";
+    receipt.setAttribute("role","status");
+    panel.append(receipt);
   }
   if((id==="path"&&at===14)||id==="manual") {
     cost=document.createElement("span");
@@ -175,10 +236,17 @@ function frame(dt) {
   // on a wide screen under the plan.
   const lamp=find && D.find.lamp(dt,side,phone);
   const arrived=here.light==="running";
-  const state=panel.querySelector(".warehouse-state span");
-  if(state) {
-    const text=arrived?"Running · 2X-Small · 10 min Auto Stop":"Waiting for a teammate to confirm";
-    if(state.textContent!==text) state.textContent=text;
+  const line=panel.querySelector(".run-evidence");
+  if(line) updateEvidence(line,evidence(sc.id,at,D.state.p,sc._objs));
+  const receipt=panel.querySelector(".week-result");
+  if(receipt) {
+    const {count,total}=D.chapters.progress(2);
+    const finished=count===total;
+    const title=finished ? "Chapter 2 complete" : "Chapter 2 · "+count+" of "+total+" steps complete";
+    if(receipt.textContent!==title) {
+      receipt.classList.toggle("earned",finished);
+      receipt.textContent=title;
+    }
   }
   if(cost) {
     const meter=byId("labels").querySelector(".ucost");
@@ -188,7 +256,7 @@ function frame(dt) {
     cost.hidden=sc.id==="path"&&!arrived;
   }
   shot.frame(dt,{
-    runState:sc._objs?.runState,
+    runState:sc.id==="undo" && at===2 ? sc._objs?.restoreState : sc._objs?.runState,
     signal:here.light,
     short:here.light==="rest",
     rest:here.light==="rest",

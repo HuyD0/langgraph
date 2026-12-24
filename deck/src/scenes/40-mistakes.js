@@ -152,11 +152,11 @@
       // card, each line a full sentence, and the two facts a failed apply adds
       {
         check: ["C3.7"], ticket: "A failed run",
-        words: "So you fix the entry, and a new run starts.",
+        words: "The plan failed. Nothing changed.",
         objective: "Watch: what to do after a failed run",
         map: ["go config", "go service", "ping none"],
-        caption: "The failed plan changed nothing, and the stack is not blocked.",
-        note: "Had the run failed while applying, what it had already made would stay. This time the checks pass. Until a teammate reviews the change and confirms its run, the warehouse still stops after 10 minutes.",
+        caption: "If a run fails while applying, some changes may already be live. Check the log to see what finished.",
+        note: "A teammate needs to confirm the new plan. The first run failed because the rule allows 1 to 120 minutes. The warehouse still stops after 10 idle minutes until Terraform applies the change.",
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
@@ -192,17 +192,12 @@
         o.dev.pose("typing").you(1);
         o.label("service", p < 0.5 ? "your run · Failed" : "a new run");
         const n = p < 0.08 ? 0 : p < 0.36 ? 1 : p < 0.64 ? 2 : 3;
-        o.screen.show(SCR.card({ title: "after a failed run: what to do", tag: "an illustration", n, hot: p >= 0.86 ? 2 : undefined,
-          rows: o.isPhone() ? [
-            { name: "1 · Write the 5 you meant.", t: "The rule allows 1 to 120.", id: "row-fix" },
-            { name: "2 · Push the fix to your branch.", t: "A new run starts by itself.", id: "row-again" },
-            { name: "3 · Read the new plan.", t: "It changes auto stop to 5.", id: "row-plan" },
-          ] : [
-            { name: "1 · Write the 5 you meant in your entry.", t: "Put `auto_stop_mins: 5` where the 0 is; the __DECK_REPO_MODULE_TITLE__'s rule allows 1 to 120.", id: "row-fix" },
-            { name: "2 · Push the fix to your branch.", t: "A new run starts by itself; the failed run does not block it.", id: "row-again" },
-            { name: "3 · Read the new plan.", t: "It changes one setting on `dev-data-science`: auto stop to 5. The warehouse stays.", id: "row-plan" },
-          ],
-          titlePhone: "a failed run: what to do" })).from(null);
+        o.retryRows = n; // The plan changes with these rows. The live timer stays put.
+        o.screen.show(SCR.card({ title: "Fix the timer", n, numbers: true, rows: [
+          { name: "Change 0 to 5 in the file.", id: "row-fix" },
+          { name: "Push the fix to start a new run.", id: "row-again" },
+          { name: "Read the new plan.", id: "row-plan" },
+        ] })).from(null);
         return;
       }
     },
@@ -424,10 +419,10 @@
       },
       {
         check: ["F6"], ticket: "Undoing a live change",
-        words: "The undo gets a plan and a Confirm too.",
+        words: "Undoing a change takes a new run.",
         objective: "Watch: the plan, then the 10 in Databricks",
         map: ["go main", "go service", "plan analytics~change:analytics", "ping none"],
-        caption: "Read an undo's plan as carefully as any plan. This one changes one setting; undoing a change that added a warehouse would destroy that warehouse.",
+        caption: "Check the plan first. This undo changes a timer. Undoing the creation of a warehouse would delete it.",
         note: "Merging the new pull request changes only the file. Its run plans `5 -> 10`, a teammate confirms, and the warehouse's own page says 10 again. Then you tell the data scientist.",
         prevent: "Before you change a timer, ask how people use the warehouse.",
         mood: "spacelift",
@@ -475,6 +470,8 @@
       }
       // merged, planned, confirmed: then the warehouse's own page says 10 again
       const page = p > 0.72, fix = U.seq(p, 0.5, 0.66);
+      // Keep the completed run visible when the warehouse page replaces the plan.
+      o.restoreState = p > 0.66 ? "Finished" : p > 0.5 ? "Applying" : "Unconfirmed";
       o.focus({ github: 0.6, spacelift: 1, databricks: 1 }).desks("spacelift");
       o.subject(["stack.service", "unit.analytics"]);
       o.mate.show(1);
@@ -485,7 +482,7 @@
       o.agree("analytics", U.seq(p, 0.72, 0.85));
       o.screen.show(page
         ? SCR.warehouse({ name: "dev-data-science", state: "running", autoStop: { on: true, mins: 10 }, hot: "autostop", clock: "Wed 16:30" })
-        : SCR.run({ title: "", by: "started by your merge", state: p > 0.66 ? "Finished" : "Unconfirmed", head: { by: false, pill: true }, buttons: p > 0.5 ? "dim" : "show", confirmedBy: p > 0.5 ? "a teammate" : undefined,
+        : SCR.run({ title: "", by: "started by your merge", state: o.restoreState, head: { by: false, pill: true }, buttons: p > 0.5 ? "dim" : "show", confirmedBy: p > 0.5 ? "a teammate" : undefined,
             plan: { source: "sample-plan-undo", lines: [[10], [18]], phone: [[10], [18]], band: "plain" }, phone: ["head", "plan", "ctl"] })).from(null);
     },
   });

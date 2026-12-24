@@ -37345,17 +37345,24 @@ function cardHtml(c, sc, b) {
   }
   if (c.kind === "chapter") {
     const g = goals[c.goal - 1], prev = goals[c.goal - 2];
+    const route = D.chapters?.enabled() && g && c.goal <= 2;
+    const previous = route && prev && D.chapters.progress(c.goal - 1);
+    const finished = previous && previous.count === previous.total;
     // (D179, the opening plan's decision 3) "15 steps", no minutes: the figure was a fluent reader's, and a time
     // that is wrong for the learner would make her feel slow; the steps give the chapter's size
     const len = g && g.card && g.reached ? g.steps + " steps" : "";
     return (
       '<div class="cd-scroll"' + (c.goal > 1 && sc.beats[b] && sc.beats[b].lookBack ? ' data-moment="2"' : "") + ">" +
-      '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span></p>" +
+      '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span>" +
+      (route ? '<span class="chapter-size">' + esc(len) + '</span>' : "") + "</p>" +
       // (D131) orientation at the boundary: what the last chapter did, in one line ("Last chapter:", the
       // card's `recap`), then the new chapter's title and its quest, then any check. It stands at every
       // size, a phone with a check too (the Done row it replaces gave way there, D108); the lessons
       // themselves stay on the final card and in the drawer
-      (prev && c.recap ? '<p class="cd-lastch"><i class="cd-tick">' + CHECK + '</i><span><b>Last chapter:</b> ' + rich(c.recap) + "</span></p>" : "") +
+      (prev && c.recap ? '<p class="cd-lastch' + (finished ? ' earned' : '') + '">' +
+        (finished || !route ? '<i class="cd-tick">' + CHECK + '</i>' : "") +
+        (finished ? '<span><b>Chapter ' + (c.goal - 1) + ' complete.</b> ' + rich(c.recap[0].toUpperCase() + c.recap.slice(1)) :
+          '<span><b>Last chapter:</b> ' + rich(c.recap)) + '</span></p>' : "") +
       // (review N1) the new chapter's title and purpose first, so a phone shows them above the
       // fold; then its Check yourself under that
       '<h2 class="cd-title">' + cardRich(plain(c.title || "")) + "</h2>" +
@@ -37363,7 +37370,7 @@ function cardHtml(c, sc, b) {
       // quest's ticket in the blue of what is next, numbered by the goal; any other label (chapter 3's
       // week on call, which is no ticket) in the card's own ink, quieter
       (c.youll ? '<p class="cd-youll">' + (D.questLabel && D.questLabel(c) ? '<b class="cd-quest' + (c.quest === true ? "" : " is-aside") + '">' + esc(D.questLabel(c)) + "</b> " : "") + cardRich(c.youll) + "</p>" : "") +
-      (len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
+      (route ? D.chapters.opening(c.goal) : len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
       // (D102) chapter 1's card: the questions' mode, chosen before the first question (also under "?")
       // (D179, E7) where the step says: modeSwitch "card" draws it here; "check" under the card's first question's
       // choices (33-check.js), where the choice first matters (the opening plan moves it to job.0's look-back)
@@ -37376,7 +37383,8 @@ function cardHtml(c, sc, b) {
       // way back, as every chapter card has: Review a chapter opens chapter 1 there. (D142) And no tour there:
       // a look-up reads a step again, it never starts the tour; the way back gets the room, its own row on a
       // phone, where the three squeezed it to a sliver)
-      '<div class="cd-btns">' + btn("next", "Go on", true) + (c.goal === 1 && UI.tour && !look ? '<button type="button" data-act="tourgo">Go on with a short tour</button>' : "") + (c.goal > 1 || (look && look.at) ? savePoint() : "") + "</div>"
+      '<div class="cd-btns">' + btn("next", route && !look ? "Start chapter " + c.goal : "Go on", true) +
+      (c.goal === 1 && UI.tour && !look ? '<button type="button" data-act="tourgo">' + (route ? "With a short tour" : "Go on with a short tour") + '</button>' : "") + (c.goal > 1 || (look && look.at) ? savePoint() : "") + "</div>"
     );
   }
   // the final card: (Version 8, D47) chapter 3's Check yourself and the final check first, in the
@@ -43255,9 +43263,10 @@ const station=[0,"Akihabara station"], warehouse=[1,"Azure Databricks"],
   github=[2,"GitHub"], config=[2,"GitHub · config repo"],
   runbook=[2,"GitHub · runbook repo"], moduleRepo=[2,"GitHub · module repo"],
   local=[2,"Your computer"], run=[4,"Spacelift"], platform=[5,"Platform"];
+const creationStage=p=>p<.16 ? 0 : p<=.42 ? 1 : 2;
 const places={
   path:[github,station,run,config,config,github,runbook,local,moduleRepo,config,config,run,run,run,
-    [1,"Azure Databricks",({p})=>p>.42?"running":"rest"],[2,"Terraform’s record"]],
+    [1,"Azure Databricks",({p})=>creationStage(p)===2?"running":"rest"],[2,"Terraform’s record"]],
   trouble:[[3,"Signal room","unlit"]],
   failed:[[3,"Signal room","red"],config],
   manual:[warehouse,[3,"Spacelift",({find})=>find==="done"?"green":"unlit"]],
@@ -43279,6 +43288,54 @@ const hints={
   "rename.1":["Safe renames","tag"]
 };
 let key="",panel,shot,place,cost,desk,example;
+// Keep the proposed setting and the actual timer side by side.
+// Follow the scene's rows and run state. Do not advance on a separate timer.
+const creation=[
+  {caption:"Waiting for a teammate to confirm", values:["Waiting","Apply","Start"], active:0},
+  {caption:"Terraform is creating the warehouse", values:["Confirmed","Applying","Start"], active:1},
+  {caption:"2X-Small · stops after 10 idle minutes", values:["Confirmed","Applied","Running"], active:2}
+];
+// Before the push both the invalid entry and its correction have no new plan.
+const retry=[
+  {values:["—","10 min"], active:1},
+  {values:["Checking","10 min"], active:0},
+  {values:["5 min","10 min"], active:0}
+];
+const restore={
+  Unconfirmed:{values:["5 → 10 min","Waiting","5 min"], active:1},
+  Applying:{values:["5 → 10 min","Applying","Updating"], active:1},
+  Finished:{values:["5 → 10 min","Finished","10 min"], active:2}
+};
+function evidence(id, beat, p, objects) {
+  if(id==="path" && beat===14) return creation[creationStage(p)];
+  if(id==="failed" && beat===1) return retry[Math.max(0,objects.retryRows-1)];
+  if(id==="undo" && beat===2) return restore[objects.restoreState];
+}
+function evidencePanel(labels) {
+  const line=document.createElement("div");
+  line.className="run-evidence";
+  line.setAttribute("role","group");
+  line.setAttribute("aria-label",labels ? "Auto Stop" : "Warehouse creation");
+  const cells=labels ? labels.map(label=>'<small>'+label+'</small>') : creation[0].values.map(()=>'<i aria-hidden="true"></i>');
+  line.innerHTML=cells.map(cell=>'<div>'+cell+'<b></b></div>').join("");
+  return line;
+}
+function updateEvidence(line, stage) {
+  if(!stage || line.stage===stage) return;
+  line.stage=stage;
+  const {caption,values,active}=stage;
+  const status=panel.querySelector(".warehouse-state > span");
+  if(status && status.textContent!==caption) status.textContent=caption;
+  for(const [i,value] of values.entries()) {
+    const cell=line.children[i], field=cell.lastElementChild;
+    const phase=i===active ? "now" : i<active ? "past" : "";
+    if(field.textContent===value && cell.className===phase) continue;
+    if(field.textContent && field.textContent!==value && !D.state.still && !D.state.paused)
+      field.animate([{opacity:.45,transform:"translateY(5px)"},{opacity:1,transform:"none"}],260);
+    field.textContent=value;
+    cell.className=phase;
+  }
+}
 function defaultExample() {
   // Read the actual assignment, leaving only its fallback blank until the
   // learner has answered. Break after the opening parenthesis on phones.
@@ -43356,6 +43413,18 @@ function mount(id,beat,at,look,isRoute,settingNow) {
   if(id==="path"&&at===14) {
     body.classList.add("station-facts");
     panel.innerHTML=`<div class="warehouse-state"><b>dev-data-science</b><span></span></div>`;
+    panel.firstChild.append(evidencePanel());
+  }
+  if((id==="failed" && at===1) || (id==="undo" && at===2)) {
+    panel.className="recovery";
+    if(id==="failed") panel.classList.add("retry");
+    panel.append(evidencePanel(id==="failed" ? ["New plan","Live timer"] : ["Plan","Run","Live timer"]));
+  }
+  if(id==="rename" && at===3) {
+    const receipt=document.createElement("p");
+    receipt.className="week-result";
+    receipt.setAttribute("role","status");
+    panel.append(receipt);
   }
   if((id==="path"&&at===14)||id==="manual") {
     cost=document.createElement("span");
@@ -43417,10 +43486,17 @@ function frame(dt) {
   // on a wide screen under the plan.
   const lamp=find && D.find.lamp(dt,side,phone);
   const arrived=here.light==="running";
-  const state=panel.querySelector(".warehouse-state span");
-  if(state) {
-    const text=arrived?"Running · 2X-Small · 10 min Auto Stop":"Waiting for a teammate to confirm";
-    if(state.textContent!==text) state.textContent=text;
+  const line=panel.querySelector(".run-evidence");
+  if(line) updateEvidence(line,evidence(sc.id,at,D.state.p,sc._objs));
+  const receipt=panel.querySelector(".week-result");
+  if(receipt) {
+    const {count,total}=D.chapters.progress(2);
+    const finished=count===total;
+    const title=finished ? "Chapter 2 complete" : "Chapter 2 · "+count+" of "+total+" steps complete";
+    if(receipt.textContent!==title) {
+      receipt.classList.toggle("earned",finished);
+      receipt.textContent=title;
+    }
   }
   if(cost) {
     const meter=byId("labels").querySelector(".ucost");
@@ -43430,7 +43506,7 @@ function frame(dt) {
     cost.hidden=sc.id==="path"&&!arrived;
   }
   shot.frame(dt,{
-    runState:sc._objs?.runState,
+    runState:sc.id==="undo" && at===2 ? sc._objs?.restoreState : sc._objs?.runState,
     signal:here.light,
     short:here.light==="rest",
     rest:here.light==="rest",
@@ -43690,6 +43766,36 @@ function covered(s) {
 function complete(part) {
   return part.steps.every(covered) && (part !== route().project || UI.finalAnswered());
 }
+// Use the same task boundaries for the title, the selected stop and the map.
+// The first chapter follows a request. The second follows the days on call.
+const shortNames = {
+  "path.4":"Write", "path.8":"Check", "path.10":"Review", "path.15":"Run",
+  "failed.1":"Failure", "manual.1":"Setting", "undo.2":"Undo", "rename.2":"Rename", "rename.3":"Recap"
+};
+function opening(number) {
+  const part = route().chapters[number - 1];
+  const names = sections[part.id];
+  let start = 0;
+  const stops = names.map(([end, title, , day], index) => {
+    const last = part.steps.findIndex(step => key(step) === end);
+    const numbers = start === last ? String(last + 1) : (start + 1) + "–" + (last + 1);
+    const range = (start === last ? "Step " : "Steps ") + numbers;
+    const done = part.steps.slice(start, last + 1).every(covered);
+    const planned = read().stop === end && !D.lookup.on();
+    start = last + 1;
+    const label = (day ? day + ". " : "") + title + ". " + range +
+      (done ? ". Complete" : "") + (planned ? ". Your stopping point" : "");
+    return '<li class="' + (done ? "visited " : "") + (planned ? "planned" : "") + '" aria-label="' + D.esc(label) +
+      '" style="--order:' + index + '"><i aria-hidden="true">' + (done ? mark : "") + '</i><b>' +
+      shortNames[end] + '</b><small>' + (day ? day.slice(0,3) : numbers) + '</small></li>';
+  });
+  return '<ol class="chapter-stops' + (number === 2 ? " week" : "") + '" aria-label="' +
+    (number === 1 ? "Steps in this chapter" : "Your week on call") + '">' + stops.join("") + '</ol>';
+}
+function progress(number) {
+  const {steps} = route().chapters[number - 1];
+  return {count: steps.filter(covered).length, total: steps.length};
+}
 function contains(part, at) {
   return key(part.start) === at || part.steps.some(s => key(s) === at);
 }
@@ -43716,7 +43822,7 @@ function arrived(event) {
     UI.say?.(event.part.label + " complete.");
   }
   if (event.reached) {
-    open(event.celebrate ? event.part.label + " complete" : "You reached your stopping point");
+    open(event.celebrate ? event.part.label + " complete" : "You reached your stopping point", event.celebrate && event.part);
     if (event.celebrate) dialog.querySelector(".done[data-part=" + event.part.id + "] .route-pin")
       ?.animate([{transform:"scale(.65)"}, {transform:"scale(1.15)"}, {transform:"scale(1)"}], 320);
   }
@@ -43836,7 +43942,7 @@ function click(e) {
     case "diagram": close(); return D.map.openBig(true);
   }
 }
-function open(message) {
+function open(message, finished) {
   if (!enabled() || dialog?.open) return;
   if (!dialog) {
     dialog = document.createElement("dialog");
@@ -43863,10 +43969,13 @@ function open(message) {
       (complete(p) ? ' ✓' : '') + '</button>' : '<p>' + p.title + ' · After the final task</p>';
   }).join("");
   const saved = D.store.works() ? "Your place is saved on this device." : "Storage is off. Leave this tab open to keep your place.";
+  const result = finished ? '<small>' + (finished.number === 1 ?
+    "You traced a request to a live warehouse." :
+    "You reviewed four incidents and their fixes.") + '</small>' : "";
   dialog.innerHTML = '<div class="route-inner"><header><div class="route-kicker"><span class="route-icon" aria-hidden="true">' + train +
     '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Your chapters</h1><p>' + count + ' of ' + chapters.length +
     ' chapters complete</p><button type="button" class="route-close" data-route="close" aria-label="Close chapter map">×</button></header>' +
-    (message ? '<div class="route-stop" role="status">' + message + '<button type="button" data-route="pause">Pause here</button></div>' : '') +
+    (message ? '<div class="route-stop" role="status"><div>' + message + result + '</div><button type="button" data-route="pause">Pause here</button></div>' : '') +
     '<div class="route-grid"><div><nav class="route-panel" aria-label="Training route">' +
     [shift, ...chapters, project].map(part => row(part, current, at)).join("") +
     '<details ' + (more.includes(current) ? "open" : "") + '><summary>Optional training</summary>' + extra +
@@ -43879,7 +43988,7 @@ function open(message) {
   dialog.querySelector("#route-heading").focus({preventScroll:true});
   dialog.scrollTop = 0;
 }
-D.chapters = { enabled, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone };
+D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone };
 
 })(window.Deck, window.THREE);
 /* ---- src/engine/43-find.js ---- */
@@ -52288,11 +52397,11 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
       // card, each line a full sentence, and the two facts a failed apply adds
       {
         check: ["C3.7"], ticket: "A failed run",
-        words: "So you fix the entry, and a new run starts.",
+        words: "The plan failed. Nothing changed.",
         objective: "Watch: what to do after a failed run",
         map: ["go config", "go service", "ping none"],
-        caption: "The failed plan changed nothing, and the stack is not blocked.",
-        note: "Had the run failed while applying, what it had already made would stay. This time the checks pass. Until a teammate reviews the change and confirms its run, the warehouse still stops after 10 minutes.",
+        caption: "If a run fails while applying, some changes may already be live. Check the log to see what finished.",
+        note: "A teammate needs to confirm the new plan. The first run failed because the rule allows 1 to 120 minutes. The warehouse still stops after 10 idle minutes until Terraform applies the change.",
         mood: "spacelift",
         cam: "mergeRun",
         zone: "spacelift",
@@ -52328,17 +52437,12 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         o.dev.pose("typing").you(1);
         o.label("service", p < 0.5 ? "your run · Failed" : "a new run");
         const n = p < 0.08 ? 0 : p < 0.36 ? 1 : p < 0.64 ? 2 : 3;
-        o.screen.show(SCR.card({ title: "after a failed run: what to do", tag: "an illustration", n, hot: p >= 0.86 ? 2 : undefined,
-          rows: o.isPhone() ? [
-            { name: "1 · Write the 5 you meant.", t: "The rule allows 1 to 120.", id: "row-fix" },
-            { name: "2 · Push the fix to your branch.", t: "A new run starts by itself.", id: "row-again" },
-            { name: "3 · Read the new plan.", t: "It changes auto stop to 5.", id: "row-plan" },
-          ] : [
-            { name: "1 · Write the 5 you meant in your entry.", t: "Put `auto_stop_mins: 5` where the 0 is; the module repo's rule allows 1 to 120.", id: "row-fix" },
-            { name: "2 · Push the fix to your branch.", t: "A new run starts by itself; the failed run does not block it.", id: "row-again" },
-            { name: "3 · Read the new plan.", t: "It changes one setting on `dev-data-science`: auto stop to 5. The warehouse stays.", id: "row-plan" },
-          ],
-          titlePhone: "a failed run: what to do" })).from(null);
+        o.retryRows = n; // The plan changes with these rows. The live timer stays put.
+        o.screen.show(SCR.card({ title: "Fix the timer", n, numbers: true, rows: [
+          { name: "Change 0 to 5 in the file.", id: "row-fix" },
+          { name: "Push the fix to start a new run.", id: "row-again" },
+          { name: "Read the new plan.", id: "row-plan" },
+        ] })).from(null);
         return;
       }
     },
@@ -52560,10 +52664,10 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
       },
       {
         check: ["F6"], ticket: "Undoing a live change",
-        words: "The undo gets a plan and a Confirm too.",
+        words: "Undoing a change takes a new run.",
         objective: "Watch: the plan, then the 10 in Databricks",
         map: ["go main", "go service", "plan analytics~change:analytics", "ping none"],
-        caption: "Read an undo's plan as carefully as any plan. This one changes one setting; undoing a change that added a warehouse would destroy that warehouse.",
+        caption: "Check the plan first. This undo changes a timer. Undoing the creation of a warehouse would delete it.",
         note: "Merging the new pull request changes only the file. Its run plans `5 -> 10`, a teammate confirms, and the warehouse's own page says 10 again. Then you tell the data scientist.",
         prevent: "Before you change a timer, ask how people use the warehouse.",
         mood: "spacelift",
@@ -52611,6 +52715,8 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
       }
       // merged, planned, confirmed: then the warehouse's own page says 10 again
       const page = p > 0.72, fix = U.seq(p, 0.5, 0.66);
+      // Keep the completed run visible when the warehouse page replaces the plan.
+      o.restoreState = p > 0.66 ? "Finished" : p > 0.5 ? "Applying" : "Unconfirmed";
       o.focus({ github: 0.6, spacelift: 1, databricks: 1 }).desks("spacelift");
       o.subject(["stack.service", "unit.analytics"]);
       o.mate.show(1);
@@ -52621,7 +52727,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
       o.agree("analytics", U.seq(p, 0.72, 0.85));
       o.screen.show(page
         ? SCR.warehouse({ name: "dev-data-science", state: "running", autoStop: { on: true, mins: 10 }, hot: "autostop", clock: "Wed 16:30" })
-        : SCR.run({ title: "", by: "started by your merge", state: p > 0.66 ? "Finished" : "Unconfirmed", head: { by: false, pill: true }, buttons: p > 0.5 ? "dim" : "show", confirmedBy: p > 0.5 ? "a teammate" : undefined,
+        : SCR.run({ title: "", by: "started by your merge", state: o.restoreState, head: { by: false, pill: true }, buttons: p > 0.5 ? "dim" : "show", confirmedBy: p > 0.5 ? "a teammate" : undefined,
             plan: { source: "sample-plan-undo", lines: [[10], [18]], phone: [[10], [18]], band: "plain" }, phone: ["head", "plan", "ctl"] })).from(null);
     },
   });
