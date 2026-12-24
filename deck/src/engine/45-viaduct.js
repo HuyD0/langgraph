@@ -1,6 +1,6 @@
-// Friday's fixed camera. The canvas and painting share the same view box and
+// The fixed camera shared by Friday and Night Watch. The canvas and painting share the same view box and
 // cover crop. All coordinates below are measured on the 1915 × 821 painting.
-Deck.viaduct = function (canvas) {
+Deck.viaduct = function (canvas, dispatch) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return { sync() {} };
   const root = getComputedStyle(document.documentElement);
@@ -230,11 +230,19 @@ Deck.viaduct = function (canvas) {
   }
 
   const dialog = canvas.closest("dialog");
-  let frame, last, time=0;
+  let frame, last, time=0, departedAt;
+  // The signal room holds a train at the platform until the crew receives its report.
+  // Friday keeps its continuous loop, independent of the player's decisions.
+  function journey() {
+    if (!dispatch) return time;
+    if (!dispatch.ready()) departedAt=undefined;
+    else departedAt ??= time;
+    return 1.4 + (departedAt === undefined ? 0 : Math.min(20,(time-departedAt)*2.7));
+  }
   function draw() {
     ctx.clearRect(0,0,1915,821);
     lights(time);
-    train(time);
+    train(journey());
     rain(time);
   }
   function tick(now) {
@@ -254,9 +262,9 @@ Deck.viaduct = function (canvas) {
     ctx.setTransform(scale,0,0,scale,0,0);
     draw();
     last=performance.now();
-    if (!Deck.state.still) frame=requestAnimationFrame(tick);
+    if (dispatch || !Deck.state.still) frame=requestAnimationFrame(tick);
   }
   document.addEventListener("visibilitychange",sync);
-  dialog.querySelector("#friday-notes").addEventListener("close",sync);
+  dialog.querySelector("#friday-notes")?.addEventListener("close",sync);
   return {sync};
 };

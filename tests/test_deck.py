@@ -348,6 +348,133 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
     subprocess.run([node()], input=script.encode("utf-8"), check=True, timeout=20)
 
 
+def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone():
+    source = (DECK / "src/engine/48-night-watch.js").read_text(encoding="utf-8")
+    setup = """
+    const assert = require("node:assert/strict"), Deck = {};
+    const saved = new Map([["deck.at","retry.0"],["deck.route.v1","lesson"],
+                           ["deck.first-train.v1","other game"]]);
+    const localStorage = {getItem:k=>saved.get(k), setItem:(k,v)=>saved.set(k,v)};
+    """
+    check = """
+    assert.deepEqual(load(),initial());
+    assert.deepEqual(restore({...initial(),phase:"away"}),initial());
+    assert.deepEqual(restore({...initial(),at:"missing"}),initial());
+    assert.deepEqual(restore({...initial(),audit:2}),initial());
+    assert.match(label(),/Play/);
+    let s=initial();
+    const step=(op,v)=>{
+      s=move(s,op,v);
+      store(s);
+      assert.deepEqual(load(),s);
+      if (s.phase!=="away") {
+        assert.match(board(s),/data-where="live"/);
+        assert.doesNotMatch(board(s),/undefined/);
+      }
+    };
+    const go=at=>step("travel",at);
+    for (const sync of [false,true]) {
+      const t=sync?6:5;
+      go("file");
+      assert.match(label(),/Resume/);
+      for (const bad of [0,3,-1,121,2.5]) {
+        step("dial",bad);
+        step("push");
+        assert.equal(s.phase,"fault");
+        assert.equal(readout(s).live,10);
+      }
+      step("dial",t);
+      step("push");
+      assert.equal(readout(s).live,10);
+      step("review");
+      assert.equal(readout(s).live,t);
+      assert.equal(readout(s).access,false);
+      assert.equal(move(s,"replan"),s);
+      go("live");
+      go("run");
+      step("replan");
+      assert.equal(s.phase,"retry");
+      step("send");
+      assert.equal(readout(s).access,true);
+      step("report");
+      assert.equal(readout(s).live,0);
+      assert.equal(move(s,"replan"),s);
+      go("file");
+      assert.equal(move(s,"revert"),s);
+      go("live");
+      step("trace",2);
+      go("run");
+      step("replan");
+      if (sync) {
+        step("send");
+        assert.equal(s.phase,"short");
+        assert.equal(readout(s).live,t);
+        go("file");
+      } else {
+        step("discard");
+        assert.equal(readout(s).live,0);
+      }
+      step("revert");
+      assert.equal(readout(s).file,t);
+      step("merge");
+      assert.equal(readout(s).file,10);
+      assert.equal(readout(s).live,sync?t:0);
+      step("send");
+      assert.equal(s.phase,"rename");
+      assert.equal(move(s,"send"),s);
+      step("discard");
+      assert.equal(readout(s).renamed,true);
+      step("replan");
+      assert.equal(s.phase,"rename");
+      step("discard");
+      go("file");
+      step("revert");
+      assert.equal(readout(s).renamed,true);
+      step("merge");
+      assert.equal(s.phase,"verify");
+      assert.deepEqual(readout(s),{file:10,live:10,renamed:false,access:true});
+      assert.equal(move(s,"report"),s);
+      go("live");
+      step("report");
+      assert.equal(s.synced,sync);
+      assert.match(label(),/Replay/);
+      step("replay");
+    }
+    assert.deepEqual(s,initial());
+    // Covering the break on the first try keeps that timer and skips a second repair.
+    go("file");
+    step("dial",8);
+    step("push");
+    step("review");
+    go("live");
+    go("run");
+    step("replan");
+    step("send");
+    step("report");
+    go("live");
+    step("trace",1);
+    assert.match(auditEvent(s),/Still on/);
+    step("trace",2);
+    go("run");
+    step("replan");
+    step("send");
+    assert.equal(s.phase,"rename");
+    assert.equal(readout(s).live,8);
+    step("discard");
+    go("file");
+    step("revert");
+    step("merge");
+    go("live");
+    step("report");
+    assert.equal(s.phase,"away");
+    assert.equal(readout(s).file,8);
+    saved.delete("deck.night-watch.v1");
+    assert.deepEqual([...saved],[["deck.at","retry.0"],["deck.route.v1","lesson"],
+                                  ["deck.first-train.v1","other game"]]);
+    """
+    subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
+
+
 def test_friday_reads_each_request_and_checks_the_warehouse_even_after_a_finished_run():
     """Exercise both recommendations and both live outcomes independently of ticket order."""
     source = (DECK / "src/engine/44-friday.js").read_text(encoding="utf-8")

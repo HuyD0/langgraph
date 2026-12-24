@@ -18,13 +18,13 @@
 #night[data-stop="1"] .reading {min-height:4.6em}
 #night[data-stop="1"] .actions {display:flex;margin-top:12px}
 #night[data-stop="1"] .intervals [aria-pressed=true]::before{content:"✓ ";font-weight:bold}
-#chapters .route-play,#card.k-chapter button[data-act=first-train] {
+#chapters .route-play,#card.k-chapter button:is([data-act=first-train],[data-act=night-watch]) {
   font:650 15px/1.15 var(--body);color:var(--sky-dawn);background:none;min-height:44px;cursor:pointer;
   text-transform:none;letter-spacing:normal;border:0;margin-inline:auto;justify-content:center;padding:0 6px
 }
 #chapters .route-play {width:100%;margin:6px auto -10px}
-#card.k-chapter button[data-act=first-train] {order:3;margin:-7px 0 -7px auto}
-#card.k-chapter button[data-act=first-train]:hover,#chapters .route-play:hover {text-decoration:underline}
+#card.k-chapter button:is([data-act=first-train],[data-act=night-watch]) {order:3;margin:-7px 0 -7px auto}
+#card.k-chapter button:is([data-act=first-train],[data-act=night-watch]):hover,#chapters .route-play:hover {text-decoration:underline}
 body.on-train > :not(#stage,#first-train),body.on-train #chapters {visibility:hidden}
 body.on-train #chapters::backdrop,#first-train::backdrop {background:transparent;backdrop-filter:none}
 /* The lesson strip can opt its chapter numbers back into visibility. */
@@ -117,8 +117,8 @@ body.on-train #stage {filter:none}
 @keyframes float-spirit {50% {transform:translateY(-5px)}}
 @keyframes train-arrive {from {opacity:0;transform:translateY(12px)}}
 @media(max-width:760px),(max-aspect-ratio:4/5) {
-  #card.k-chapter .cd-head:has([data-act=first-train]) .chapter-size {display:none}
-  #card.k-chapter button[data-act=first-train] {font-size:14px}
+  #card.k-chapter .cd-head:has([data-act=first-train],[data-act=night-watch]) .chapter-size {display:none}
+  #card.k-chapter button:is([data-act=first-train],[data-act=night-watch]) {font-size:14px}
   #night[data-stop="1"] article {max-height:62dvh}
   #night[data-stop="1"] .reading {min-height:4.2em}
   #night[data-stop="1"] .idle-clock {margin:3px 0 6px}

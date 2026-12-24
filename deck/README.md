@@ -67,6 +67,17 @@ the clock. Its ring and scrubber replay a quiet interval after a report.
 The scene stops drawing power at the simulated cutoff. No live job runs.
 The Daily Drill shell supplies the courier, reviewer, cab and sunrise.
 
+**Night Watch** is Chapter 2’s optional game. Start it on the map or on the
+chapter card, even in a fresh browser. A courier moves between the file, the
+run and the live warehouse. Drag the courier to a station or action, or use the
+same buttons by touch or keyboard. The timer choice changes how long the crew
+waits and which repairs they need. Run their report to release the train.
+Replay changes the length of the break. The lesson and the game save separately.
+
+Keep `src/engine/48-night-watch.js`, `src/night-watch.css`, `src/engine/45-viaduct.js`
+and the build list together. The wrapper supplies the board and the shared
+station art. See the [screens](../docs/screens/README.md#night-watch).
+
 **Friday’s shift** is a separate practice activity on the map. It opens over
 the planner and leaves the current chapter, stopping point and score alone.
 The learner investigates a size change with a reviewer, then checks two
