@@ -270,7 +270,7 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     answered = true;
     assert.equal(complete(route().project), true);
     """
-    subprocess.run([node()], input=setup + source + check, text=True, check=True, timeout=20)
+    subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
 
 
 def test_train_only_moves_during_live_work():
@@ -314,7 +314,7 @@ def test_train_only_moves_during_live_work():
     cab.dispose();
     assert.ok(disposed && !playing && uniforms.ink.value === painting);
     """
-    subprocess.run([node()], input=setup + source + check, text=True, check=True, timeout=20)
+    subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
 
 
 def test_station_place_and_light_follow_the_step():
