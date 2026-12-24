@@ -4811,6 +4811,8 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
     o._end = (s) => {
       const d = v;
       v = null;
+      // The cab reads the same state as the run panel, including an unpressed Trigger.
+      o.runState = d.screen.spec?.runState;
       draw(s, R, d);
     };
     return o;

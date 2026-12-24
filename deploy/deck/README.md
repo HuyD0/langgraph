@@ -12,6 +12,10 @@ running the whole Daily Drill server.
 | `nginx.conf` | The web server's settings: the page at `/` and `/deck.html`, on port 8080 |
 | `check.sh` | Builds the image, starts it and reads the page back |
 
+The wrapper embeds the artwork and the silent train loop from
+`src/drill/server/scenes/cab.mp4` in the same page. The browser can play the
+cab locally without a separate video endpoint.
+
 ## What to know first
 
 - The build needs the Alpine package repositories or an approved mirror. Both stages

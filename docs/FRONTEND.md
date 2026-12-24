@@ -610,6 +610,32 @@ for a phone and the rain intensity for outdoor shots. The 3D engine in
 The camera moves the horizon slightly and the previous view fades out over 1.2 seconds.
 A plain export or a missing texture keeps the original procedural sky and grid.
 
+**Chapter map.** The briefing, the Map button and M open `43-chapters.js` in the
+wrapped deck. On desktop the route and session plan appear side by side. On a
+phone the plan sits below the stops. The train marks the current chapter and
+check marks show completed stops. **Where does my change go?** still opens the
+step's technical diagram in `34-map.js`.
+
+The planner reads chapter names, lengths and boundaries from `Deck.goalList`
+and `Deck.stepList`. Keep the task endpoints in `sections` aligned with those
+steps. The local key `deck.route.v1` records the chosen stopping point, the
+IDs passed with Next and first-shift completion. The usual `deck.at` bookmark
+and `deck.done` history still work. A chapter records coverage of steps.
+The final task also requires answers to the final review in the current mode.
+Opening the map pauses the scene. A selected stop takes effect after the
+step's own actions and checks, with the next step bookmarked. A review uses
+`Deck.lookup` to preserve that bookmark. With storage disabled the plan lasts
+until the learner leaves the page.
+
+**Cab window.** The wrapper embeds one silent, looping 720 × 720 H.264 clip,
+`server/scenes/cab.mp4`. The cab in `37-set.js` uses the video as a texture
+when the run panel in `26-screens.js` is planning or applying. It holds the
+frame for a review, a pause or a hidden tab. The original painted cab remains
+visible until playback starts, for still captures and if video is unavailable.
+The controls, questions and plan rows stay in the document. Check `path.13`
+and the manually started run in `merge.1`. The latter should stay still until
+the learner starts the run.
+
 The opening pairs `handoff.webp` with `handoff.bin`. The latter is a 129 × 129
 grid of unsigned depth samples, row-major from the top left, near = 255. A local
 Depth Anything V2 Small pass supplied the values. No inference runs in the app.

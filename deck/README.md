@@ -43,6 +43,18 @@ other place: a link to a step, a word or Practice, or a reload further on, goes 
 `location.search`. This was added in this copy: make the same change where the deck is authored
 before the next export, or the export will undo it.
 
+## Chapters and the cab
+
+In the Daily Drill shell, **Chapter map** on the briefing and **Map** or **M** during
+training open `src/engine/43-chapters.js`. The two chapters use the existing goal cards.
+A learner can pause after a task or at the end of a chapter. **Where does my change go?**
+opens the original diagram. The plain export keeps that diagram as its map.
+
+The run screen passes its stage to `37-set.js` through the scene and `40-journey.js`.
+The cab moves while the run is planning or applying. The wrapper supplies the silent clip.
+Keep this wiring and the chapter planner in the authoring source before the next export.
+[The front-end guide](../docs/FRONTEND.md) describes the saved data and fallback.
+
 ## Thumbs and recorded answers
 
 Under each answered question, and once after each chapter, the deck asks for a thumbs up or down

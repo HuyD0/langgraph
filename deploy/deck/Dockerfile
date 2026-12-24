@@ -15,7 +15,7 @@
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS page
 WORKDIR /work
 COPY src/drill/server/wrapper.py src/drill/server/deck-shell.html server/
-COPY src/drill/server/scenes/rooms.webp src/drill/server/scenes/shifts.webp src/drill/server/scenes/shift.bin server/scenes/
+COPY src/drill/server/scenes/cab.mp4 src/drill/server/scenes/rooms.webp src/drill/server/scenes/shifts.webp src/drill/server/scenes/shift.bin server/scenes/
 COPY src/drill/server/scenes/handoff.bin src/drill/server/scenes/handoff.webp server/scenes/
 COPY src/drill/server/scenes/signal.webp src/drill/server/scenes/rail.webp src/drill/server/scenes/dispatch.webp src/drill/server/scenes/vault.webp src/drill/server/scenes/junction.webp src/drill/server/scenes/sunrise.webp server/scenes/
 COPY src/drill/content/tokens.css content/tokens.css

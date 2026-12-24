@@ -3,7 +3,7 @@
 // the platform basics story and the practice ticket, which taught the same 20-to-10-minute change.
 const ui=Deck.ui;
 const key="deck.shift.v1", stops=["Akihabara station","Engine hall","GitHub · Dispatch","Signal room","Control room","Morning platform"];
-let dialog, stage, view, state;
+let dialog, stage, view, state, fromChapters;
 const FLAGS=["short","proposed","checked","reviewed","merged","live","verified"];
 const fresh=()=>({at:0,...Object.fromEntries(FLAGS.map(flag=>[flag,false]))});
 function restore() {
@@ -13,6 +13,7 @@ function restore() {
   return {at:data.at,...Object.fromEntries(FLAGS.map(flag=>[flag,!!data[flag]]))};
 }
 function remember() {
+  if (state.at===5) Deck.chapters?.shiftDone();
   try {
     if(state.at===5) sessionStorage.removeItem(key);
     else sessionStorage.setItem(key,JSON.stringify(state));
@@ -111,7 +112,7 @@ function content() {
         `<p class="order"><b>Next time</b>Propose the edit in GitHub. Read the whole plan. Once a teammate has reviewed it, merge. A teammate confirms the run. Check the result in Databricks.</p>
         <details><summary>See an example pull request note</summary><p>Shorten the idle time on ${shared} from 20 to 10 minutes. The corrected plan updates one warehouse and removes none. After the run, check Auto Stop in Databricks.</p></details>
         <p class="fresh">That was practice, on a practice copy. In chapter 1 you join the team and take your first real ticket. Its file is a fresh one that holds only ${term("shared")}.</p>`,
-        primary("training",ui.resumeAt>1?"Resume full training":"Go on to chapter 1")+button("exit",fromMap?"Back to map":"Done","link")];
+        primary("training",fromChapters && Deck.current().id!=="mission"?"Back to training":ui.resumeAt>1?"Resume full training":"Go on to chapter 1")+button("exit",fromMap && !fromChapters?"Back to map":"Done","link")];
   }
 }
 function render(changed,action) {
@@ -167,9 +168,12 @@ function act(action) {
   if(action!=="answer"&&action!=="run") { state.clue=null;state.answer=false; }
   switch(action){
     case "exit":
-      if(fromMap) { remember();return returnToMap(); }
+      if(fromMap && !fromChapters) { remember();return returnToMap(); }
       return leave();
-    case "training": leave();return ui.resumeAt>1?Deck.nav.resume():Deck.nav.next();
+    case "training":
+      leave();
+      if(fromChapters && Deck.current().id!=="mission") return;
+      return ui.resumeAt>1?Deck.nav.resume():Deck.nav.next();
     case "back":
       state.at=Math.max(0,before-1);
       if(state.at<=3) state.reviewed=state.merged=state.live=false;
@@ -227,11 +231,13 @@ Deck.shift={
   get active(){return !!dialog?.open;},
   // a shift left part way: the mission card offers to go on with it
   begun(){const at=restore().at;return at>0&&at<stops.length-1;},
-  open(){
+  open(viaChapters=false){
     // The standalone source export without the Daily Drill art keeps its chapter route.
     if(!document.getElementById("shiftRooms")) return ui.resumeAt>1?Deck.nav.resume():Deck.nav.next();
+    fromChapters=viaChapters;
     if(!dialog) init();
     if(dialog.open) return;
+    document.getElementById("cabLoop")?.pause();
     state=restore();
     document.body.classList.add("in-shift");
     dialog.showModal();

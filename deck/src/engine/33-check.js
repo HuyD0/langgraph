@@ -1137,6 +1137,11 @@
   // those questions were asked elsewhere before, so an answer kept for one says nothing about the celebration
   const ASKED = "final-asked";
   UI.finalSeen = () => !!CK.done[ASKED];
+  UI.finalAnswered = () => {
+    const last = UI.finalStep();
+    const ids = idsOf(beatOf(D.byId[last.id], last.beat));
+    return ids.length > 0 && ids.every(id => CK.picks[id] != null);
+  };
   UI.finalSeenNow = function () {
     CK.done[ASKED] = true;
     save();

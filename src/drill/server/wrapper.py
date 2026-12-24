@@ -45,6 +45,8 @@ def _deck_shell() -> str:
     for scene in ("rooms", "shifts", "handoff", "signal", "rail", "dispatch", "vault", "junction", "sunrise"):
         source = Path(__file__).with_name("scenes") / f"{scene}.webp"
         shell = shell.replace(scene.upper() + "_SCENE", base64.b64encode(source.read_bytes()).decode("ascii"))
+    cab = Path(__file__).with_name("scenes") / "cab.mp4"
+    shell = shell.replace("CAB_LOOP", base64.b64encode(cab.read_bytes()).decode("ascii"))
     shift_depth = Path(__file__).with_name("scenes") / "shift.bin"
     shell = shell.replace("SHIFT_DEPTH", base64.b64encode(shift_depth.read_bytes()).decode("ascii"))
     depths = Path(__file__).with_name("scenes") / "handoff.bin"

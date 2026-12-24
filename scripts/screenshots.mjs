@@ -258,6 +258,23 @@ const SHOTS = [
   // Sample the same instant of the opening animation, then test the live controls.
   ["deck-desktop-dusk", DESKTOP, "dusk", 'await Deck.test.still("mission", 0);', "deck.html?from=drill"],
   ["deck-phone-dusk", PHONE, "dusk", 'await Deck.test.still("mission", 0);', "deck.html?from=drill"],
+  ...[["desktop", DESKTOP], ["phone", PHONE]].map(([device, size]) => [
+    "chapters-" + device + "-dusk", size, "dusk", `
+      for (const id of ["path", "failed", "manual"]) {
+        Deck.byId[id].beats.forEach((_, i) => { Deck.state.learned[id + "." + i] = true; });
+      }
+      Deck.chapters.shiftDone();
+      document.querySelector("#map").click();
+      const map = document.querySelector("#chapters[open]");
+      if (!map || map.scrollWidth > map.clientWidth || !map.querySelector('[data-stop="undo.2"]') ||
+          !map.querySelector('[data-stop="rename.3"]') || !map.querySelector('[data-part="path"].done'))
+        throw Error("Missing chapter progress or session choices");
+      for (const el of map.querySelectorAll("button,summary")) {
+        const r = el.getBoundingClientRect();
+        if (r.height && (r.height < 44 || r.width < 44 || r.left < 0 || r.right > innerWidth))
+          throw Error("Chapter control size: " + el.innerText);
+      }`, "deck.html?from=drill&still=undo.0"
+  ]),
   ...["guide","hall","file","signal","verify","dawn"].flatMap((stop,n) => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
     "night-" + stop + "-" + device + "-dusk", size, "dusk", `
       sessionStorage.removeItem("deck.shift.v1");
@@ -470,7 +487,9 @@ async function main() {
       await sleep(1800);  // the longest effect (finishing a lesson) is 1.6 s
       if (path) {
         let ready = '!!document.querySelector("#card.k-mission .cd-btns .primary")';
-        if (name.startsWith("night-")) {
+        if (name.startsWith("chapters-")) {
+          ready = '!!document.querySelector("#chapters[open] .route-go") && !Deck.test.state().errors.length';
+        } else if (name.startsWith("night-")) {
           ready = '!!document.querySelector("#night[open] .view:not([hidden])") && Deck.shift.active && Deck.world.ok';
         } else if (name.startsWith("walk-")) {
           const scene = new URL(path, BASE).searchParams.get("still").split(".")[0];

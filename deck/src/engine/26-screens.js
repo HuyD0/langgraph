@@ -1360,7 +1360,7 @@ SC.run = function (o) {
   if (planTag || applyTag || o.error) tags.push("sample output");
   // (Version 7) a phone's title is the deck's word for the stack, "service stack" (ROUND8-OVERVIEW
   // section 8: "service stack (wide: dev-databricks-service)"), so the title bar keeps one row
-  return done({ zone: "spacelift", title: o.stack || W.stack, titlePhone: o.titlePhone || (!o.stack || o.stack === W.stack ? "service stack" : o.stack), tag: tags, clock: o.clock || "", lines: rows, phone, strip: stripRows });
+  return done({ zone: "spacelift", runState: noRun ? null : state, title: o.stack || W.stack, titlePhone: o.titlePhone || (!o.stack || o.stack === W.stack ? "service stack" : o.stack), tag: tags, clock: o.clock || "", lines: rows, phone, strip: stripRows });
 };
 // the line number of the i-th line Deck.lines gave for `want` (gaps give a "⋯" row with none)
 function numberAt(src, want, i, all, gaps) {

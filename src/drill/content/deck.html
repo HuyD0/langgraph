@@ -31213,7 +31213,7 @@ SC.run = function (o) {
   if (planTag || applyTag || o.error) tags.push("sample output");
   // (Version 7) a phone's title is the deck's word for the stack, "service stack" (ROUND8-OVERVIEW
   // section 8: "service stack (wide: dev-databricks-service)"), so the title bar keeps one row
-  return done({ zone: "spacelift", title: o.stack || W.stack, titlePhone: o.titlePhone || (!o.stack || o.stack === W.stack ? "service stack" : o.stack), tag: tags, clock: o.clock || "", lines: rows, phone, strip: stripRows });
+  return done({ zone: "spacelift", runState: noRun ? null : state, title: o.stack || W.stack, titlePhone: o.titlePhone || (!o.stack || o.stack === W.stack ? "service stack" : o.stack), tag: tags, clock: o.clock || "", lines: rows, phone, strip: stripRows });
 };
 // the line number of the i-th line Deck.lines gave for `want` (gaps give a "⋯" row with none)
 function numberAt(src, want, i, all, gaps) {
@@ -34367,8 +34367,9 @@ function buildHelp() {
     touch.push(["Tap the dumbbell, beside the book", "Practice: try what the story taught yourself"]);
   }
   if (D.map && D.map.has && D.map.has()) {
-    rows.push(["M", "The bigger map: where things are, and a jump to a chapter or a mistake"]);
-    touch.push(["Tap the map", "The bigger map: where things are, and a jump to a chapter or a mistake"]);
+    const mapHelp = D.chapters?.enabled() ? "Your chapters, stopping points and the platform diagram" : "The bigger map: where things are, and a jump to a chapter or a mistake";
+    rows.push(["M", mapHelp]);
+    touch.push(["Tap the map", mapHelp]);
   }
   rows.push(["Esc", "Close what is open"], ["F", "Full screen"], ["Home, End", "First and last step"]);
   if (hasStrip) touch.push(["Tap the stop's name, top right", "The platform so far, and the stops"]);
@@ -37174,6 +37175,7 @@ function buildCard() {
     if (act === "nextlevel") return void openOptional((s) => s.level === "next");
     if (act === "deeper") return void openOptional((s) => s.level !== "next");
     if (act === "resume") return void D.nav.resume();
+    if (act === "chapters") return D.chapters.open();
     // (D134) a chapter card's or the final card's way back, on a look-up
     if (act === "lookback") return void (D.lookup && D.lookup.back());
     if (act === "skipcheck") return void (UI.checkNext && UI.checkNext());
@@ -37287,6 +37289,7 @@ function cardHtml(c, sc, b) {
       (resume ? pick + (warm ? '<button type="button" data-act="warm" class="cd-link">Try a warm-up question (optional)</button>' : "") + (finishedReturn() ? '<button type="button" data-act="practice" class="cd-keep">Keep practising</button>' : "") + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : $("shiftRooms")
         ? btn("start", D.shift.begun() ? "Resume your first shift" : "Start your first shift", true) + '<button type="button" data-act="next" class="cd-link">I know the basics</button>'
         : btn("start", esc(plain(c.button || "Start")), true)) +
+      (D.chapters?.enabled() ? '<button type="button" class="cd-link" data-act="chapters">Chapter map</button>' : "") +
       "</div>"
     );
   }
@@ -39971,6 +39974,11 @@ P.audit = function () {
   // those questions were asked elsewhere before, so an answer kept for one says nothing about the celebration
   const ASKED = "final-asked";
   UI.finalSeen = () => !!CK.done[ASKED];
+  UI.finalAnswered = () => {
+    const last = UI.finalStep();
+    const ids = idsOf(beatOf(D.byId[last.id], last.beat));
+    return ids.length > 0 && ids.every(id => CK.picks[id] != null);
+  };
   UI.finalSeenNow = function () {
     CK.done[ASKED] = true;
     save();
@@ -40878,8 +40886,8 @@ P.audit = function () {
 // without it (one switch, if the user prefers it gone); ?map=0: the deck without the map.
 //
 // The page: a small button (#map): on a phone right of the goal rings, on a wide screen bottom
-// right above the controls; a tap (or M) opens the bigger map (#mapbig): the same drawing, the
-// places named, the chapters and the three mistakes to jump to, and the legend.
+// right above the controls. In the course shell it opens the chapter planner. The planner links
+// to the diagram (#mapbig), which opens directly in the plain export. M uses the same route.
 // Deck.map.rects() gives it to UI.rects() as kind "map" (labels keep off it; tools/audit.mjs
 // rule map-ui keeps it 6 px clear of the page's words, and of a cutscene's bars on a phone).
 
@@ -41590,10 +41598,10 @@ MP.tick = function (force) {
     btn.hidden = hide;
     if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
   }
-  if (hide) return;
-  fitPhone(F);
+  if (hide && (dlg.hidden || !F?.row)) return;
+  if (!hide) fitPhone(F);
   const parts = F.parts || (D.strip && D.strip.at && D.strip.at().parts) || {};
-  paint(small, F, parts);
+  if (!hide) paint(small, F, parts);
   if (!dlg.hidden) {
     paint(bigI, F, parts);
     // a name gives way where the creature's mark stands now: it moves aside, it is never dimmed under it
@@ -41602,7 +41610,7 @@ MP.tick = function (force) {
   const say = sayState(F, parts);
   if (say !== lastSay) {
     lastSay = say;
-    btn.setAttribute("aria-label", say + ". Open the bigger map");
+    btn.setAttribute("aria-label", D.chapters?.enabled() ? "Map. Open your chapters and saved step" : say + ". Open the bigger map");
   }
   last = F;
 };
@@ -41650,7 +41658,8 @@ function fitPhone(F) {
     if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
   }
 }
-MP.openBig = function () {
+MP.openBig = function (diagram = false) {
+  if (!diagram && D.chapters?.enabled()) return D.chapters.open();
   if (!dlg || !MP.on) return;
   fillBig();
   dlg.hidden = false;
@@ -41665,6 +41674,7 @@ MP.openBig = function () {
   if (x) x.focus({ preventScroll: true });
 };
 MP.closeBig = function (quiet) {
+  if (D.chapters?.isOpen()) return D.chapters.close();
   if (!dlg || dlg.hidden) return;
   dlg.hidden = true;
   document.body.classList.remove("map-open");
@@ -41678,7 +41688,7 @@ MP.has = function () {
 };
 // what the map's looks mean, for "?" (the same lines as the bigger map's legend)
 MP.keyHtml = () => '<h2 class="mp-keyh2">The map</h2><ul class="mb-legend">' + legendHtml() + "</ul>";
-MP.bigOpen = () => !!(dlg && !dlg.hidden);
+MP.bigOpen = () => !!(dlg && !dlg.hidden) || !!D.chapters?.isOpen();
 MP.toggleBig = () => (MP.bigOpen() ? MP.closeBig() : MP.openBig());
 
 // rects(): the small map as page furniture (kind "map"), in the shape of UI.rects()
@@ -41699,7 +41709,7 @@ MP.audit = function (withBig) {
   };
   const out = { on: MP.on, shown: !!(btn && !btn.hidden && getComputedStyle(btn).display !== "none"), rect: btn && !btn.hidden ? box(btn) : null };
   if (!withBig || !out.shown) return out;
-  MP.openBig();
+  MP.openBig(true);
   const texts = [];
   for (const el of dlg.querySelectorAll("h2, h3, .mb-rows span, .mb-sub button, .mb-legend li > span:last-child, .mb-nm, .mb-zn, .mb-say, .mb-x")) {
     if (!el.textContent.trim() || !el.getClientRects().length) continue;
@@ -42692,6 +42702,51 @@ function atmosphere(scene,index) {
     stream.needsUpdate=true;
   };
 }
+// One silent trip through Akihabara. The clip already contains the painted cab.
+// Keep the same frame at a review stop. The painted tile also works without a decoder.
+function cabWindow(uniforms) {
+  const video=document.getElementById("cabLoop");
+  if(!video) return null;
+  const still=uniforms.ink.value, tile=uniforms.tile.value.clone();
+  let texture,playing=false;
+  video.muted=true;
+  document.addEventListener("visibilitychange",pause);
+  video.addEventListener("pause",onPause);
+  function onPause() { playing=false; }
+  function pause() {
+    if(playing) video.pause();
+    playing=false;
+  }
+  return {
+    frame(status) {
+      const s=Deck.state;
+      const active=(status==="Planning" || status==="Applying") && !s.paused && !s.looking &&
+        !s.still && !Deck.cine.held && !document.hidden && !(s.delay>0) && s.p<1 &&
+        !document.body.classList.contains("has-cksheet") && !Deck.shift.active;
+      if(active && !playing && !video.error) {
+        playing=true;
+        video.play().catch(()=>{}); // The painting remains if autoplay is unavailable.
+      } else if(!active) pause();
+      // A decoder can report ready before a video frame has reached the GPU.
+      // Keep the original painting until playback has actually started.
+      if(status!==undefined && !s.still && video.currentTime>0 && video.readyState>=video.HAVE_CURRENT_DATA && !video.error) {
+        texture ||= new T.VideoTexture(video);
+        uniforms.ink.value=texture;
+        uniforms.tile.value.set(0,0,1,1);
+      } else {
+        uniforms.ink.value=still;
+        uniforms.tile.value.copy(tile);
+      }
+    },
+    dispose() {
+      pause();
+      document.removeEventListener("visibilitychange",pause);
+      video.removeEventListener("pause",onPause);
+      texture?.dispose();
+      uniforms.ink.value=still;
+    }
+  };
+}
 function create(index,view) {
   const guide=document.getElementById("shiftGuide"), rooms=document.getElementById("shiftRooms");
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(53,1,.1,3);
@@ -42699,6 +42754,7 @@ function create(index,view) {
   const relief=sculpt(image,index===2?"":atob(guide.dataset.depth),index);
   scene.add(relief);
   const u=relief.material.uniforms,weather=atmosphere(scene,index);
+  const cab=index===4 && !view ? cabWindow(u) : null;
   const renderer=Deck.world.renderer;
   scene.background=new T.Color(getComputedStyle(document.body).getPropertyValue("--bg").trim());
   let time=0,aimX=0,aimY=0,focus=0,start=-10;
@@ -42707,6 +42763,7 @@ function create(index,view) {
     greet(mood){relief.greet?.(mood);},
     point(x,y){aimX=clamp(x,-1,1);aimY=clamp(y,-1,1);},
     frame(dt,state,region) {
+      cab?.frame(state.runState);
       time+=dt;
       const w=innerWidth,h=innerHeight;
       const rect=region||(view?view.getBoundingClientRect():w<=760?
@@ -42722,9 +42779,10 @@ function create(index,view) {
       // Never flash the previous answer, even on the first frame after Back.
       u.danger.value=Number(state.signal==="red");
       u.done.value=index===3 || state.rest ? target : T.MathUtils.damp(u.done.value,target,4.8,dt);
-      const zoom=1.046+.125*focus+.035*entry+.009*Math.sin(time*.35)+.03*u.done.value;
+      const zoom=cab && state.runState!==undefined ? 1.046 : 1.046+.125*focus+.035*entry+.009*Math.sin(time*.35)+.03*u.done.value;
       camera.position.x=T.MathUtils.damp(camera.position.x,aimX*.032+travel+.015*entry,5,dt);
       camera.position.y=T.MathUtils.damp(camera.position.y,aimY*.024+.002*Math.sin(.8*time),5,dt);
+      if(cab && state.runState!==undefined) camera.position.set(0,0,0);
       camera.lookAt(0,0,-.97);
       camera.fov=2*Math.atan(h/(2*span*zoom))*180/Math.PI;
       camera.setViewOffset(w,h,w/2-x,h/2-y,w,h);
@@ -42733,6 +42791,7 @@ function create(index,view) {
       renderer.render(scene,camera);
     },
     dispose(){
+      cab?.dispose();
       relief.skeleton?.dispose();
       relief.material.uniforms.ink.value.dispose();
       scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
@@ -42934,7 +42993,7 @@ Deck.guide={bind,vertex,expression};
 // the platform basics story and the practice ticket, which taught the same 20-to-10-minute change.
 const ui=Deck.ui;
 const key="deck.shift.v1", stops=["Akihabara station","Engine hall","GitHub · Dispatch","Signal room","Control room","Morning platform"];
-let dialog, stage, view, state;
+let dialog, stage, view, state, fromChapters;
 const FLAGS=["short","proposed","checked","reviewed","merged","live","verified"];
 const fresh=()=>({at:0,...Object.fromEntries(FLAGS.map(flag=>[flag,false]))});
 function restore() {
@@ -42944,6 +43003,7 @@ function restore() {
   return {at:data.at,...Object.fromEntries(FLAGS.map(flag=>[flag,!!data[flag]]))};
 }
 function remember() {
+  if (state.at===5) Deck.chapters?.shiftDone();
   try {
     if(state.at===5) sessionStorage.removeItem(key);
     else sessionStorage.setItem(key,JSON.stringify(state));
@@ -43042,7 +43102,7 @@ function content() {
         `<p class="order"><b>Next time</b>Propose the edit in GitHub. Read the whole plan. Once a teammate has reviewed it, merge. A teammate confirms the run. Check the result in Databricks.</p>
         <details><summary>See an example pull request note</summary><p>Shorten the idle time on ${shared} from 20 to 10 minutes. The corrected plan updates one warehouse and removes none. After the run, check Auto Stop in Databricks.</p></details>
         <p class="fresh">That was practice, on a practice copy. In chapter 1 you join the team and take your first real ticket. Its file is a fresh one that holds only ${term("shared")}.</p>`,
-        primary("training",ui.resumeAt>1?"Resume full training":"Go on to chapter 1")+button("exit",fromMap?"Back to map":"Done","link")];
+        primary("training",fromChapters && Deck.current().id!=="mission"?"Back to training":ui.resumeAt>1?"Resume full training":"Go on to chapter 1")+button("exit",fromMap && !fromChapters?"Back to map":"Done","link")];
   }
 }
 function render(changed,action) {
@@ -43098,9 +43158,12 @@ function act(action) {
   if(action!=="answer"&&action!=="run") { state.clue=null;state.answer=false; }
   switch(action){
     case "exit":
-      if(fromMap) { remember();return returnToMap(); }
+      if(fromMap && !fromChapters) { remember();return returnToMap(); }
       return leave();
-    case "training": leave();return ui.resumeAt>1?Deck.nav.resume():Deck.nav.next();
+    case "training":
+      leave();
+      if(fromChapters && Deck.current().id!=="mission") return;
+      return ui.resumeAt>1?Deck.nav.resume():Deck.nav.next();
     case "back":
       state.at=Math.max(0,before-1);
       if(state.at<=3) state.reviewed=state.merged=state.live=false;
@@ -43158,11 +43221,13 @@ Deck.shift={
   get active(){return !!dialog?.open;},
   // a shift left part way: the mission card offers to go on with it
   begun(){const at=restore().at;return at>0&&at<stops.length-1;},
-  open(){
+  open(viaChapters=false){
     // The standalone source export without the Daily Drill art keeps its chapter route.
     if(!document.getElementById("shiftRooms")) return ui.resumeAt>1?Deck.nav.resume():Deck.nav.next();
+    fromChapters=viaChapters;
     if(!dialog) init();
     if(dialog.open) return;
+    document.getElementById("cabLoop")?.pause();
     state=restore();
     document.body.classList.add("in-shift");
     dialog.showModal();
@@ -43365,6 +43430,7 @@ function frame(dt) {
     cost.hidden=sc.id==="path"&&!arrived;
   }
   shot.frame(dt,{
+    runState:sc._objs?.runState,
     signal:here.light,
     short:here.light==="rest",
     rest:here.light==="rest",
@@ -43551,6 +43617,269 @@ function frame(dt){
   clock=0;
 }
 Deck.mentor={show,frame};
+
+})(window.Deck, window.THREE);
+/* ---- src/engine/43-chapters.js ---- */
+(function (Deck, THREE) {
+"use strict";
+// The training route and the technical diagram answer different questions.
+// Derive the chapter boundaries from the same goal cards as the step counter.
+// Store step IDs, never indexes. A review can visit another stop without moving the bookmark.
+const D = Deck, UI = D.ui, storageKey = "deck.route.v1";
+const key = step => step.scene + "." + step.beat;
+const enabled = () => !!document.getElementById("shiftRooms") && (D.map.on || D.map.has());
+let dialog, selected, target, stop, pausedBefore, itinerary;
+let record;
+function read() {
+  if (record) return record;
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+  record = {
+    passed: new Set(Array.isArray(saved?.passed) ? saved.passed : []),
+    stop: typeof saved?.stop === "string" ? saved.stop : "",
+    shift: saved?.shift === true
+  };
+  return record;
+}
+function save() {
+  if (D.state.still) return;
+  try { localStorage.setItem(storageKey, JSON.stringify({...record, passed: [...record.passed]})); } catch {}
+}
+function reset() {
+  read().stop = "";
+  save();
+}
+function shiftDone() {
+  read().shift = true;
+  save();
+}
+const sections = {
+  path: [
+    ["path.4", "Write the request", "Find the team’s file and add its warehouse entry."],
+    ["path.8", "Check the settings", "Find the rules that decide whether the file is valid."],
+    ["path.10", "Request a review", "Follow the checks and the review before the change is merged."],
+    ["path.15", "Follow the run", "Compare the request, the plan and the warehouse that gets made."]
+  ],
+  trouble: [
+    ["failed.1", "A failed run", "Find what stopped the run and decide what to fix.", "Monday"],
+    ["manual.1", "A setting changed", "The live warehouse and the file disagree. What happened?", "Tuesday"],
+    ["undo.2", "Undo a live change", "The warehouse stops too soon. How would you put the old setting back?", "Wednesday"],
+    ["rename.2", "Review a rename", "Check what a new name would do to a warehouse that people use.", "Thursday"],
+    ["rename.3", "Review the week", "Look back at the four incidents and how the team handled them.", "Friday"]
+  ]
+};
+function route() {
+  if (itinerary) return itinerary;
+  const steps = D.stepList(D.story), { goals, final, optional } = D.goalList(D.story);
+  const chapters = goals.map(g => ({
+    number: g.n, id: g.card.scene, start: steps[g.card.index],
+    title: D.esc(steps[g.card.index].def.card.title),
+    label: "Chapter " + g.n, steps: steps.slice(g.card.index + 1, g.reached.index + 1)
+  }));
+  const ticket = steps[goals.at(-1).reached.index + 1];
+  const project = { id: ticket.scene, start: ticket, label: "Final task", title: "Your ticket and final review",
+    steps: steps.slice(ticket.index + 1, final.index + 1) };
+  const more = optional.map(op => ({ id: op.scene, start: steps[op.from], label: "Optional training",
+    title: D.esc(op.name), steps: steps.slice(op.from, op.to + 1).filter(x => !x.def.card) }));
+  itinerary = { chapters, project, more, all: [...chapters, project, ...more] };
+  return itinerary;
+}
+function covered(s) {
+  return read().passed.has(key(s)) || !!D.state.learned[key(s)];
+}
+function complete(part) {
+  return part.steps.every(covered) && (part !== route().project || UI.finalAnswered());
+}
+function contains(part, at) {
+  return key(part.start) === at || part.steps.some(s => key(s) === at);
+}
+// Called only after pending decisions and checks have had their turn at Next.
+// A quick Next counts as visiting that step. Jumping past it does not.
+function advance() {
+  const s = D.state;
+  if (!enabled() || s.still || s.lookup) return;
+  const at = s.atKey;
+  const part = route().all.find(p => contains(p, at));
+  if (!part) return;
+  const data = read(), first = !data.passed.has(at);
+  data.passed.add(at);
+  const reached = data.stop === at;
+  if (reached) data.stop = "";
+  if (first || reached) save();
+  return { reached, part, celebrate: first && part.number && key(part.steps.at(-1)) === at && complete(part) };
+}
+function arrived(event) {
+  if (!event) return;
+  if (event.celebrate) {
+    const bar = document.querySelector("#chline .chl-fill");
+    bar?.animate([{filter:"brightness(2)"}, {filter:"none"}], 360);
+    UI.say?.(event.part.label + " complete.");
+  }
+  if (event.reached) {
+    open(event.celebrate ? event.part.label + " complete" : "You reached your stopping point");
+    if (event.celebrate) dialog.querySelector(".done[data-part=" + event.part.id + "] .route-pin")
+      ?.animate([{transform:"scale(.65)"}, {transform:"scale(1.15)"}, {transform:"scale(1)"}], 320);
+  }
+}
+
+const mark = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>';
+const train = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2" width="12" height="13" rx="2.5"/><path d="M4 9h12M7 12h1m4 0h1M7 15l-3 3m9-3 3 3"/></svg>';
+const trace = '<button type="button" class="route-trace" data-route="diagram">Where does my change go? ↗</button>';
+const shift = {id:"shift", label:"Practice", title:"Your first shift"};
+function row(part, current, at) {
+  const done = part === shift ? read().shift : complete(part);
+  const i = part.steps?.findIndex(s => key(s) === at) ?? -1;
+  const state = done ? "Complete" : i >= 0 && part.number ? "Step " + (i + 1) + " of " + part.steps.length :
+    part === shift ? (D.shift.begun() ? "In progress" : "6 stops") :
+    part === current || part.steps.some(covered) ? "In progress" : part.number ? part.steps.length + " steps" : "Not started";
+  const glyph = done ? mark : current === part || part === shift ? train : part.number || "◇";
+  return '<button type="button" data-part="' + part.id + '" class="route-node' + (done ? " done" : "") +
+    (current === part ? " current" : "") + '"><span class="route-pin" aria-hidden="true">' + glyph +
+    '</span><small>' + part.label + ' · ' + state + '</small><strong>' + part.title + '</strong></button>';
+}
+function plan(part, i, review) {
+  const steps = part.steps, n = steps.length;
+  if (review) return '<div class="route-kicker">' + part.label + ' · Complete</div><h2>' + part.title +
+    '</h2><p>Revisit the ' + n + ' steps in this chapter. You can return to your saved step at any time.</p>';
+  const [end, title, description, day] = sections[part.id].find(([id]) => steps.findIndex(s => key(s) === id) >= i);
+  const last = steps.findIndex(s => key(s) === end);
+  const button = (j, label) => '<button type="button" data-stop="' + key(steps[j]) + '">' + label +
+    '<small>' + (i === j ? "Step " + (i + 1) : "Steps " + (i + 1) + "–" + (j + 1)) + '</small></button>';
+  const meter = steps.map((s,k) => '<i class="' + (k === i ? "now" : covered(s) ? "read" : "") + '"></i>').join("");
+  const choices = last < n - 1 ? button(last, "After this task") : "";
+  return '<div class="route-kicker">' + part.label + (day ? " &nbsp; / &nbsp; " + day : "") +
+    '</div><h2>' + title + '</h2><p>' + description + '</p><div class="route-meter" role="img" aria-label="Step ' +
+    (i + 1) + ' of ' + n + '">' + meter + '</div><div class="route-until">Where do you want to stop?</div>' +
+    '<div class="route-options" role="group" aria-label="Stopping point">' + choices + button(n - 1, "Finish chapter " + part.number) + '</div>';
+}
+function pickStop(button) {
+  stop = button.dataset.stop;
+  for (const b of dialog.querySelectorAll("[data-stop]")) b.setAttribute("aria-pressed", String(b === button));
+}
+
+const descriptions = {
+  shift: "Find out why the team is still paying for a warehouse after its report has finished.",
+  ticket: "Handle the reports team’s request, verify the result and answer the final questions.",
+  job: "Let a team ask for a different number of clusters.",
+  merge: "Add a label to each warehouse so cost reports name it.",
+  deep: "See how Terraform talks to Databricks and how to read a run."
+};
+function select(part, focus) {
+  selected = part;
+  const at = D.lookup.place() || D.state.atKey;
+  const resumable = part !== shift && contains(part, at);
+  const review = part !== shift && !resumable && complete(part);
+  const area = dialog.querySelector(".route-work");
+  stop = "";
+  let content, action;
+  if (part === shift) {
+    action = D.shift.begun() ? "Resume practice" : read().shift ? "Repeat practice" : "Start your first shift";
+    content = '<div class="route-kicker">Practice · 6 stops</div><h2>After the last train</h2><p>' + descriptions.shift + '</p>';
+  } else {
+    const i = resumable ? part.steps.findIndex(s => key(s) === at) : review ? -1 : part.steps.findIndex(s => !covered(s));
+    target = i > 0 || (resumable && i === 0) ? part.steps[i] : part.start;
+    if (part === route().project && !resumable && !review && i === -1) target = part.steps.at(-1);
+    if (part.number) {
+      content = plan(part, Math.max(i, 0), review);
+      action = review ? "Review chapter " + part.number : target === part.start ? "Start chapter " + part.number : "Continue at step " + (i + 1);
+    } else {
+      content = '<div class="route-kicker">' + part.label + '</div><h2>' + part.title + '</h2><p>' + descriptions[part.id] + '</p>';
+      action = review ? "Review" : resumable || target !== part.start ? "Continue" : "Start";
+    }
+  }
+  const back = D.lookup.on()?.at && D.current().id !== "mission";
+  const returning = back && resumable;
+  if (returning) {
+    content = '<div class="route-kicker">' + part.label + '</div><h2>' + part.title + '</h2><p>Your place is saved while you review.</p>';
+    action = "Back to your saved step";
+  }
+  area.innerHTML = content + '<button type="button" class="route-go" data-route="' + (returning ? "return" : "go") + '">' + action + ' →</button>' +
+    (back && !returning ? '<button type="button" class="route-back" data-route="return">Back to your saved step</button>' : "");
+  const options = [...area.querySelectorAll("[data-stop]")];
+  if (options.length) pickStop(options.find(b => b.dataset.stop === read().stop) || options[0]);
+  for (const b of dialog.querySelectorAll("[data-part]")) b.setAttribute("aria-pressed", String(b.dataset.part === part.id));
+  if (focus) {
+    area.focus({preventScroll:true});
+    area.scrollIntoView({block:"nearest"});
+  }
+}
+function close() {
+  if (!dialog?.open) return;
+  dialog.close();
+  D.state.paused = pausedBefore;
+}
+function go() {
+  close();
+  if (selected === shift) return D.shift.open(true);
+  const at = D.lookup.place();
+  if (complete(selected) && at && !contains(selected, at)) return D.lookup.go(target.scene, target.beat);
+  read().stop = stop;
+  save();
+  if (key(target) === at) {
+    if (D.lookup.on()) return D.lookup.back();
+    if (UI.resumeAt) return D.nav.resume();
+    return;
+  }
+  D.lookup.end();
+  D.nav.goto(target.scene, target.beat);
+}
+function click(e) {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.part) return select([shift, ...route().all].find(p => p.id === b.dataset.part), true);
+  if (b.dataset.stop) return pickStop(b);
+  switch (b.dataset.route) {
+    case "close": return close();
+    case "go": return go();
+    case "return": close(); return D.lookup.back();
+    case "pause": close(); return D.lookup.go("mission", 0);
+    case "diagram": close(); return D.map.openBig(true);
+  }
+}
+function open(message) {
+  if (!enabled() || dialog?.open) return;
+  if (!dialog) {
+    dialog = document.createElement("dialog");
+    dialog.id = "chapters";
+    dialog.setAttribute("aria-labelledby", "route-heading");
+    document.body.append(dialog);
+    dialog.addEventListener("click", click);
+    dialog.addEventListener("cancel", e => { e.preventDefault(); close(); });
+    for (const type of ["pointerdown","pointerup","touchstart","touchend","keydown"]) {
+      dialog.addEventListener(type, e => {
+        e.stopPropagation();
+        if (e.key === "m" || e.key === "M") close();
+      });
+    }
+  }
+  const {chapters, project, more, all} = route();
+  const at = D.lookup.place() || D.state.atKey;
+  const current = all.find(p => contains(p, at)) ||
+    (read().shift ? chapters.find(p => !complete(p)) || project : shift);
+  const count = chapters.filter(complete).length;
+  const extra = more.map(p => {
+    const available = UI.finalReached() || UI.isReached(D.stations[D.byId[p.id].station]);
+    return available ? '<button type="button" data-part="' + p.id + '">' + p.title +
+      (complete(p) ? ' ✓' : '') + '</button>' : '<p>' + p.title + ' · After the final task</p>';
+  }).join("");
+  const saved = D.store.works() ? "Your place is saved on this device." : "Storage is off. Leave this tab open to keep your place.";
+  dialog.innerHTML = '<div class="route-inner"><header><div class="route-kicker"><span class="route-icon" aria-hidden="true">' + train +
+    '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Your chapters</h1><p>' + count + ' of ' + chapters.length +
+    ' chapters complete</p><button type="button" class="route-close" data-route="close" aria-label="Close chapter map">×</button></header>' +
+    (message ? '<div class="route-stop" role="status">' + message + '<button type="button" data-route="pause">Pause here</button></div>' : '') +
+    '<div class="route-grid"><div><nav class="route-panel" aria-label="Training route">' +
+    [shift, ...chapters, project].map(part => row(part, current, at)).join("") +
+    '<details ' + (more.includes(current) ? "open" : "") + '><summary>Optional training</summary>' + extra +
+    '</details></nav></div><div><section class="route-work" aria-label="Plan your session" tabindex="-1"></section>' +
+    '<p class="route-note">' + saved + '</p></div>' + trace + '</div></div>';
+  select(current, false);
+  pausedBefore = !!D.state.paused;
+  D.state.paused = true;
+  dialog.showModal();
+  dialog.querySelector("#route-heading").focus({preventScroll:true});
+  dialog.scrollTop = 0;
+}
+D.chapters = { enabled, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone };
 
 })(window.Deck, window.THREE);
 /* ---- src/engine/43-find.js ---- */
@@ -49290,6 +49619,8 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
     o._end = (s) => {
       const d = v;
       v = null;
+      // The cab reads the same state as the run panel, including an unpressed Trigger.
+      o.runState = d.screen.spec?.runState;
       draw(s, R, d);
     };
     return o;
@@ -51283,7 +51614,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           // "summary line", not "last line": the capture prints "Changes to Outputs" after it, plan-create 64 to 69)
           // (D184) "stage" meant dev, UAT or prod at path.3: the run's place is its status. And which line is the summary is
           // said by what it does (it is not the last: "Changes to Outputs" follows it)
-          lead: "Your merge started a tracked run on dev's service stack. The line that counts the plan's changes says `2 to add`, and the run's status says Unconfirmed.",
+          lead: "Your merge started a tracked run on dev's service stack. When planning finishes, the plan says `2 to add` and the run’s status is Unconfirmed.",
           q: "What has changed in Databricks so far?",
           wrong: ["Both changes still need permission to go ahead. Check the status above the plan.", null, "A stopped warehouse would already exist. Check whether the run got to Applying."],
           // (the first choice reads the evidence wrongly on purpose: it takes `2 to add` as done. D182: "What `2 to add`
@@ -54634,11 +54965,11 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
       },
       {
         check: ["C3.12"], checkHard: ["F10"], ticket: "Who else uses the code?",
-        words: "Nothing ran. Start the run yourself and read it all.",
+        words: "Start the run and read the whole plan.",
         objective: "Start the run and read the whole plan",
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"], // the minimap (34-map.js, D54)
         // (D154) who checked, and what the lines are, in a sentence: it read "Every line checked: your tags only."
-        caption: "You read every line: only your tags change. A teammate confirms.",
+        caption: "Check that only your tags change before a teammate confirms.",
         layer: "spacelift",
         // (D154) "a run": a runbook merge has no run of its own ("start its run")
         prevent: "After a runbook merge, start a run straight away and read every line.",
@@ -54663,7 +54994,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           at: 0.34,
           target: "trigger",
           say: "Your move: Trigger the run",
-          done: "✓ You started the run. Its plan shows only your change.",
+          done: "✓ You started the run. Check the plan when it appears.",
         },
       },
       // (D72) the rule taught on its own step: a plan's lines that are not yours, sorted by cause
@@ -55353,6 +55684,7 @@ function doneOut() {
 // Start over, Start again: the place, the answers and the moves are forgotten; (D80) the districts
 // already lit stay lit (what was learned stays learned), so deck.done keeps the learned steps only
 function forget() {
+  D.chapters?.reset();
   for (const k of Object.keys(STORE)) {
     if (k === "tips") continue;
     try {
@@ -55494,7 +55826,7 @@ D.lit = function (zone) {
 };
 // the step on screen is learned once it has played to its end with nothing left waiting
 function learnNow() {
-  if (S.still || S.p < 1 || S.delay > 0) return;
+  if (S.still || S.paused || S.p < 1 || S.delay > 0) return;
   const sc = D.current();
   if (!sc || sc.act === "detail" || D.waiting()) return;
   if (UI.feedbackLearned) UI.feedbackLearned(keyNow()); // (35-feedback.js)
@@ -56387,7 +56719,11 @@ D.nav = {
     // (D134) reading on ends a look-up that keeps no place (a fresh browser's), and one on the mission
     // card while it offers no "Pick up", as Start does: the place is saved from the next step on
     if (S.lookup && (!S.lookup.at || (S.idx === 0 && S.beat === 0 && !UI.resumeAt))) S.lookup = null;
-    if (S.beat < sc.beats.length - 1) return goto(S.idx, S.beat + 1);
+    const progress = sc.act !== "detail" && D.chapters?.advance();
+    if (S.beat < sc.beats.length - 1) {
+      goto(S.idx, S.beat + 1);
+      return D.chapters?.arrived(progress);
+    }
     if (sc.act === "detail" && S.dug) {
       // we came down from the story: finish this stop's details, then carry on with the story
       const st = D.stations[sc.station];
@@ -56400,7 +56736,10 @@ D.nav = {
     }
     // an optional run's last step leads back to Mission complete, never on into the next optional stop
     if (UI.endIsOptional && UI.atEnd() && UI.endIsOptional()) return void UI.backToFinal();
-    if (S.idx < D.order.length - 1) goto(S.idx + 1, 0);
+    if (S.idx < D.order.length - 1) {
+      goto(S.idx + 1, 0);
+      D.chapters?.arrived(progress);
+    }
   },
   prev() {
     if (UI.unpeek) UI.unpeek();

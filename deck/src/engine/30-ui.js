@@ -1025,8 +1025,9 @@ function buildHelp() {
     touch.push(["Tap the dumbbell, beside the book", "Practice: try what the story taught yourself"]);
   }
   if (D.map && D.map.has && D.map.has()) {
-    rows.push(["M", "The bigger map: where things are, and a jump to a chapter or a mistake"]);
-    touch.push(["Tap the map", "The bigger map: where things are, and a jump to a chapter or a mistake"]);
+    const mapHelp = D.chapters?.enabled() ? "Your chapters, stopping points and the platform diagram" : "The bigger map: where things are, and a jump to a chapter or a mistake";
+    rows.push(["M", mapHelp]);
+    touch.push(["Tap the map", mapHelp]);
   }
   rows.push(["Esc", "Close what is open"], ["F", "Full screen"], ["Home, End", "First and last step"]);
   if (hasStrip) touch.push(["Tap the stop's name, top right", "The platform so far, and the stops"]);
@@ -3832,6 +3833,7 @@ function buildCard() {
     if (act === "nextlevel") return void openOptional((s) => s.level === "next");
     if (act === "deeper") return void openOptional((s) => s.level !== "next");
     if (act === "resume") return void D.nav.resume();
+    if (act === "chapters") return D.chapters.open();
     // (D134) a chapter card's or the final card's way back, on a look-up
     if (act === "lookback") return void (D.lookup && D.lookup.back());
     if (act === "skipcheck") return void (UI.checkNext && UI.checkNext());
@@ -3945,6 +3947,7 @@ function cardHtml(c, sc, b) {
       (resume ? pick + (warm ? '<button type="button" data-act="warm" class="cd-link">Try a warm-up question (optional)</button>' : "") + (finishedReturn() ? '<button type="button" data-act="practice" class="cd-keep">Keep practising</button>' : "") + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : $("shiftRooms")
         ? btn("start", D.shift.begun() ? "Resume your first shift" : "Start your first shift", true) + '<button type="button" data-act="next" class="cd-link">I know the basics</button>'
         : btn("start", esc(plain(c.button || "Start")), true)) +
+      (D.chapters?.enabled() ? '<button type="button" class="cd-link" data-act="chapters">Chapter map</button>' : "") +
       "</div>"
     );
   }
