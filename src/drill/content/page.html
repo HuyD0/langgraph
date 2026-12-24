@@ -264,6 +264,7 @@ table.dt tr.empty td { color: var(--muted); font: 13px var(--body); white-space:
 .emblem.now { box-shadow: 0 0 0 1px var(--accent), var(--glow-current); }
 .emblem.done { box-shadow: 0 0 0 2px var(--pass); }
 .fcard b { font: 800 18px/1.25 var(--display); } .fcard span { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.fcard .nextup { display: block; margin-top: 4px; color: var(--fg); font-style: normal; font-weight: 600; overflow-wrap: anywhere; }
 .fcard::before { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--route) 45%, transparent)); }
 .fcard:active, .fcard:focus-visible { box-shadow: var(--glow-current); }
 @media (max-width: 560px) {
@@ -1355,7 +1356,7 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
     </div>
     <div id="nb-settings" class="pane" role="tabpanel" aria-labelledby="nbtab-settings" hidden>
       <div class="setting"><span id="themeLabel">Look</span><div class="seg" role="group" aria-labelledby="themeLabel"><button data-theme-pick="dusk" aria-pressed="true">Dusk</button><button data-theme-pick="light" aria-pressed="false">Light</button></div></div>
-      <div class="setting"><span id="focusLabel">What to practise</span><div class="seg" role="group" aria-labelledby="focusLabel"><button data-focus-pick="ai" aria-pressed="true">AI</button><button data-focus-pick="platform" aria-pressed="false">Platform</button><button data-focus-pick="both" aria-pressed="false">Both</button></div></div>
+      <div class="setting"><span id="focusLabel">What Home shows next</span><div class="seg" role="group" aria-labelledby="focusLabel"><button data-focus-pick="ai" aria-pressed="true">AI</button><button data-focus-pick="platform" aria-pressed="false">AI/ML platform</button><button data-focus-pick="both" aria-pressed="false">Mix both</button></div></div>
       <div class="setting" id="boardSetting" hidden><span id="boardLabel">Show me on the leaderboard</span><div class="seg" role="group" aria-labelledby="boardLabel"><button data-board-pick="off" aria-pressed="true">Off</button><button data-board-pick="on" aria-pressed="false">On</button></div></div>
       <div class="setting" id="teamSetting" hidden><span>Who sees your progress</span><p class="meta" id="teamNote"></p></div>
     </div>
@@ -2194,15 +2195,28 @@ function aiOffNote() {
   if (!aiOff || hidden) return "";
   return `<div class="callout aioff"><b>The AI tutor is off</b><p>Lessons, checks and tests all work, and the hint button still shows the pattern. Hints, Ask and code review need a model: ${aiOffApp ? "no tutor model is set up for this app, so ask whoever runs it." : "start Ollama on your computer with <code>ollama serve</code> (or set a hosted model in .env), then reload."}</p><button class="linkbtn" data-aihide>Hide for now</button></div>`;
 }
-// What you practise: the AI path, the platform track, or both taking turns. Asked once on the first
-// path selection, changeable in the Notebook; saved with progress so every device agrees. Today follows it.
-function todayLesson() {
-  const ai = nextLesson(), pl = TRACKS.length ? trackNext(TRACKS[0]) : null, f = progress.focus;
+// Mix both: up to MIX_RUN lessons on one path, then up to MIX_RUN on the other, turning sooner when a topic
+// (a module) is finished, so a beginner stays with one subject for a few days. The turn is worked out from when
+// lessons were first finished, which every device already has; doing an old lesson again changes nothing.
+const MIX_RUN = 5;
+function mixNext(ai, pl) {
+  const ended = id => lp(id).first.at || Date.parse(lp(id).first.date);
+  const ends = ALL_LESSONS.filter(id => isDoneL(id) && lp(id).first && lp(id).first.date).sort((a, b) => ended(b) - ended(a));
+  const last = ends[0];
+  if (!last) return progress.lastKind === "ai" ? (pl || ai) : (ai || pl);  // nothing timed yet: older progress, or none
+  const onPlat = !!trackOf[last], other = ends.findIndex(id => !!trackOf[id] !== onPlat);
+  const turn = (other < 0 ? ends.length : other) >= MIX_RUN || MOD[modOf[last].id].lessons.every(isDoneL);
+  return onPlat !== turn ? (pl || ai) : (ai || pl);
+}
+// What Home shows next: the AI path, the platform track, or a mix. The AI path until another is picked, changeable
+// on Home and in the Notebook; saved with progress so every device agrees. The picker asks with each choice (f) in turn.
+function todayLesson(f = progress.focus) {
+  const ai = nextLesson(), pl = TRACKS.length ? trackNext(TRACKS[0]) : null;
   const current = knownLesson(progress.current);
   if (current && started(current) && !isDoneL(current) &&
       (!f || f === "both" || f === (trackOf[current] ? "platform" : "ai"))) return current;
   if (f === "platform") return pl || ai;
-  if (f === "both") return progress.lastKind === "ai" ? (pl || ai) : (ai || pl);
+  if (f === "both") return mixNext(ai, pl);
   return ai || pl;
 }
 function setFocus(f) {
@@ -2222,25 +2236,29 @@ function lessonSteps(id, step) {
 function visibleMap(view, platformLesson, hasTracks) {
   return hasTracks && (view === "platform" || (!view && platformLesson)) ? "platform" : "ai";
 }
-const PATH_NAMES = { ai: "AI engineering", platform: "Platform", both: "Both" };
+const PATH_NAMES = { ai: "AI engineering", platform: "AI/ML platform", both: "Mix both" };
+// Said once, right after a choice in the picker.
+const FOCUS_SAYS = { ai: "Home now shows AI engineering lessons.", platform: "Home now shows AI/ML platform lessons.",
+  both: "Home now mixes AI and platform lessons." };
 function pathChoices(current) {
-  const choice = (value, title, description, view) => {
-    const selected = value === current;
+  const choice = (value, description, view) => {
+    const selected = value === current, id = todayLesson(value);
+    const next = !id ? "Every lesson is done." : (started(id) ? "Continue: " : "Next: ") + LESSONS[id].title;
     return `<button class="fcard" data-focus-pick="${value}" data-arrival="${view}"${selected ? ' aria-current="true"' : ""}>
-      <i class="arrival" aria-hidden="true"></i><b>${title}</b><span>${description}</span>
+      <i class="arrival" aria-hidden="true"></i><b>${PATH_NAMES[value]}</b><span>${description}<em class="nextup">${esc(next)}</em></span>
       ${selected ? ic("check") : ic("arrowr")}</button>`;
   };
-  return choice("ai", "AI engineering", "Decide when AI helps, then build and test an assistant.", 0)
-    + choice("platform", "The platform", "Set up Databricks and check changes before they go live.", "t")
-    + choice("both", "Both", "Alternate lessons, starting with AI.", "both");
+  return choice("ai", "Decide when AI helps, then build and test an assistant.", 0)
+    + choice("platform", "Set up Databricks and check changes before they go live.", "t")
+    + choice("both", "Up to five AI lessons, then up to five platform lessons.", "both");
 }
 function changePath(trigger) {
   const picker = $("pathPicker");
-  // Before a path is saved, the daily path is AI engineering (todayLesson), so that choice carries the tick.
-  const first = !Object.hasOwn(PATH_NAMES, progress.focus);
-  picker.innerHTML = `<div class="pick-head"><h2 id="pickerTitle">${first ? "Choose your daily path" : "Change daily path"}</h2>
-    <button class="btn quiet" type="button" aria-label="Close without changing path">${ic("x")}</button></div>
-    <p class="meta">${first ? "You can switch anytime and keep your progress." : "Your progress stays saved on both paths."}</p>${pathChoices(first ? "ai" : progress.focus)}`;
+  // Before a choice is saved, Home shows AI engineering (todayLesson), so that choice carries the tick.
+  const now = Object.hasOwn(PATH_NAMES, progress.focus) ? progress.focus : "ai";
+  picker.innerHTML = `<div class="pick-head"><h2 id="pickerTitle">What should Home show next?</h2>
+    <button class="btn quiet" type="button" aria-label="Close without changing">${ic("x")}</button></div>
+    <p class="meta">This only changes your next lesson. Every lesson stays open, and your progress is kept.</p>${pathChoices(now)}`;
   picker.querySelector(".quiet").onclick = () => picker.close();
   picker.onclose = () => { if (!picker.open) picker.replaceChildren(); };
   // Pointer activation on a phone may leave focus on the previous control.
@@ -2455,11 +2473,11 @@ function renderHome(late = false) {
     <div class="map-head">
       <div class="map-heading">
       ${map === "ai" && nidx !== today_ ? `<button class="linkbtn back-today" data-phase="${today_}">${ic("arrowl")}${preview || plat ? "Back to " + esc(PHASES[today_].name) : "Back to today"}</button>` : "<h2>Browse lessons</h2>"}
-      ${TRACKS.length ? `<span class="meta">${preview ? "Preview either path" : "Your path won’t change"}</span>` : ""}
+      ${TRACKS.length ? `<span class="meta">${preview ? "Look at either set" : "Looking here won’t change your next lesson"}</span>` : ""}
       </div>
       ${TRACKS.length ? `<div class="map-switch" role="group" aria-label="Browse lesson maps">
         <button data-map="ai" aria-pressed="${map === "ai"}">AI engineering</button>
-        <button data-map="platform" aria-pressed="${map === "platform"}">Platform</button></div>` : ""}
+        <button data-map="platform" aria-pressed="${map === "platform"}">AI/ML platform</button></div>` : ""}
     </div>
     ${map === "platform" ? TRACKS.map(tr => trackPage(tr, preview)).join("") : `
     <div class="phasebox${!preview && nidx === today_ && nid ? " here" : ""}" data-showing="${nidx}">${railHtml(null, nidx, preview)}${book}</div>
@@ -4078,7 +4096,7 @@ document.addEventListener("click", async e => {
     const picking = fp.classList.contains("fcard");
     if ($("pathPicker").open) $("pathPicker").close();
     setFocus(fp.dataset.focusPick);
-    if (picking) { window.scrollTo(0, 0); $("home").querySelector(".hello .primary")?.focus({ preventScroll: true }); }
+    if (picking) { toast(FOCUS_SAYS[progress.focus], 3000); window.scrollTo(0, 0); $("home").querySelector(".hello .primary")?.focus({ preventScroll: true }); }
     return;
   }
   const cz = t.closest("[data-clz]"); if (cz) { clozePick(cz.dataset.clz); return; }

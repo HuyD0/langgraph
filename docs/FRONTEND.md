@@ -147,7 +147,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `hints, review, solution` | Hint levels, code review, showing the answer |
 | `typing shortcuts for touch screens` | `PY_WORDS`, `SNIPPETS`, `SYMBOLS`: the word and symbol keys that replace the bottom bar while typing code on a phone |
 | `the leaderboard` | The weekly board: points from the marks (`boardWeek`, `boardRow`), your grade league (`boardLeague`), last week's seals (`boardSeals`), the daily trial (`trialLesson`, `trialHtml`), the Home card (`boardCardHtml`), the done screen's line (`boardDoneLine`) and the board screen (`renderBoard`, `main#board`). The backend's `board` lists, saves and leaves (`page/backends.js`). Rows come from other people, so each one goes through `boardSafe` as it arrives (in `boardRefresh`) and a badly shaped one is left out. **In `page/board.js`** (styles: `page/board.css`) |
-| `notebook` | The drawer: Glossary, Results (`renderResults` in `page/share.js`), Speed, Settings (Look, What to practise, and the leaderboard switch). **In `page/notebook.js`** (styles: `page/notebook.css`) |
+| `notebook` | The drawer: Glossary, Results (`renderResults` in `page/share.js`), Speed, Settings (Look, What Home shows next, and the leaderboard switch). **In `page/notebook.js`** (styles: `page/notebook.css`) |
 | `study list` / `the pocket` | Saved items, the pocket sheet, spaced review. **In `page/study-list.js`** (styles: `page/pocket.css`, `page/study-list.css`) |
 | `selection toolbar` | Save or explain selected text. **In `page/selection.js`** (its styles sit in `page/study-list.css`: the toolbar saves to the study list) |
 | `editor` | Auto-indent, Tab, the symbol keys on phones |
@@ -164,8 +164,9 @@ The CSS follows the same order, with its own markers (`/* ---------- the pocket 
 The first pick saves `progress.focus` and previews the actual four step names. Opening Learn
 sets `lp(id).opened` after the check for a jump ahead. Reading a sticker or merely drawing a card
 leaves it unset. Both progress merges retain it. `todayLesson()` honours an unfinished lesson in
-the chosen path before using the next lesson in order. With Both selected, finishing sets
-`lastKind` and offers the opposite path where possible. Search keeps the underlying screen and
+the chosen path before using the next lesson in order. With Mix both selected, `mixNext()`
+stays on one path for up to `MIX_RUN` lessons, turning sooner at the end of a module; `lastKind` decides
+only for progress saved before finish times were. Search keeps the underlying screen and
 its scroll position so closing it restores the open phase or lesson.
 
 ### Keyboard focus and what a screen reader hears
@@ -242,8 +243,8 @@ still holds.
   `data-resume-job`, and `data-projects` the old pills had) and `welcomeCities()` (one stop per
   phase, from `PHASES` and `PLACES`; a stop opens that phase on the map with `data-phase-go`).
 - **A first visit starts on the AI path.** The button carries `data-first-path`; pressing it saves
-  `progress.focus = "ai"` and opens lesson 1. **Change** opens the path picker (`changePath`), which
-  on a first visit is headed "Choose your daily path".
+  `progress.focus = "ai"` and opens lesson 1. **Change what’s next** opens the picker
+  (`changePath`): each card asks `todayLesson(choice)` for the lesson it would lead to.
 - **The scene** is fixed markup (`WL_SCENE`), all of it decoration (`aria-hidden`, no pointer
   events). The city is `.hello::before`, the hero is a cut-out over it (`.wl-cut`) with a blink patch
   (`.wl-blink`), and rain, haze, neon, mist and motes are layers between. Every loop changes only
@@ -379,7 +380,7 @@ else, your own computer, the claude.ai page) `guest` stays `null` and every func
   markup from data: its one markup string, for the hearts beside a right answer, is fixed numbers.
 - **The welcome.** `guestScene` adds two layers of hearts to the scene (five behind the hero, seven
   in front), a heart in his eye, and classes on the banner: `gs-on` (warm rim, beating orb),
-  `gs-words` (the line above the greeting is a sentence, so "Change path" moves to the lesson's
+  `gs-words` (the line above the greeting is a sentence, so "Change what’s next" moves to the lesson's
   line) and `gs-gifted` (the plate). The plate is a real button, so it sits outside the
   `aria-hidden` scene, after the words in the page's order. `guestGiftFits()` hides it from 701 to
   1179px wide, where it would lie on the words; the hearts are masked out before the words at every

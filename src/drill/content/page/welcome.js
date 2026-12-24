@@ -40,18 +40,18 @@ $("home").addEventListener("pointermove", e => {
 // (fresh), today's lesson done (dawn), or a lesson to start or carry on (go: it is started; step: where).
 // label is the one primary button's words; no label means no button.
 // On a done day the eyebrow is about the lesson that was finished (donePlat: it was a Platform lesson),
-// which on the Both path is not the path of the lesson that comes next (plat).
+// which on Mix both may not be the path of the lesson that comes next (plat).
 // t: { fresh, go, dawn, plat, donePlat, step, weekday, focus, canChange, stepName, lesson, module }
 function welcomeWords(t) {
-  const route = (t.dawn && t.donePlat !== undefined ? t.donePlat : t.plat) ? "Platform" : "AI", both = t.focus === "both";
-  const say = { lesson: t.lesson, meta: t.module, change: t.canChange ? (t.fresh ? "Change" : "Change path") : "",
-    changeSay: "Change daily path. Current path: " + (Object.hasOwn(PATH_NAMES, t.focus) ? PATH_NAMES[t.focus] : PATH_NAMES.ai) };
+  const route = (t.dawn && t.donePlat !== undefined ? t.donePlat : t.plat) ? "AI/ML platform" : "AI", both = t.focus === "both", mix = "Mix both · " + route;  // short, so it fits a phone: the step is shown under the scene
+  const say = { lesson: t.lesson, meta: t.module, change: t.canChange ? "Change what’s next" : "",
+    changeSay: "Change what’s next. Now: " + (Object.hasOwn(PATH_NAMES, t.focus) ? PATH_NAMES[t.focus] : PATH_NAMES.ai) };
   if (!t.lesson) return Object.assign(say, { eyebrow: "Every lesson done", greeting: "Path complete.", warm: "You have finished every lesson. You can open any of them again on the map." });
-  if (t.fresh) return Object.assign(say, { eyebrow: "Path: " + (both ? "Both" : route), greeting: "Welcome to Daily Drill.", label: "Start lesson 1",
-    warm: "You learn by doing. One short lesson a day takes about 20 minutes." + (both ? " You will take turns between AI and the platform." : "") });
+  if (t.fresh) return Object.assign(say, { eyebrow: both ? mix : "Learning: " + route, greeting: "Welcome to Daily Drill.", label: "Start lesson 1",
+    warm: "You learn by doing. One short lesson a day takes about 20 minutes." + (both ? " You will do a few AI lessons, then a few platform lessons." : "") });
   if (t.dawn) return Object.assign(say, { eyebrow: route + " · All 4 steps done", greeting: "Done for today.", label: "Keep going", lesson: "Next: " + t.lesson,
     warm: "You finished today’s lesson. You can stop here, or start the next one now." });
-  return Object.assign(say, { eyebrow: route + " · " + (t.go ? "Step " + (t.step + 1) + " of 4" : "About 20 minutes"), greeting: t.go ? "Welcome back." : t.weekday + "’s lesson.",
+  return Object.assign(say, { eyebrow: both ? mix : route + " · " + (t.go ? "Step " + (t.step + 1) + " of 4" : "About 20 minutes"), greeting: t.go ? "Welcome back." : t.weekday + "’s lesson.",
     label: t.go ? "Continue at " + t.stepName : "Start today’s lesson" });
 }
 // The words on the scene's dark side. Every value is plain text and goes in as text (uiNode).

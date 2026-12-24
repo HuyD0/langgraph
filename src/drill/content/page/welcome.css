@@ -197,6 +197,7 @@
   .wl-say { max-width: none; width: 100%; height: auto; align-self: flex-end; padding: 212px 18px 18px; justify-content: flex-end; }
   .wl-say h1 { font-size: 28px; line-height: 1.08; }
   .wl-say .wl-eyebrow { flex-wrap: wrap; gap: 2px 8px; margin-bottom: 8px; font-size: 12px; letter-spacing: .08em; }
+  .wl-eyebrow .wl-change { margin-left: -6px; }  /* on its own line it starts where the words do */
   .wl-say .wl-lesson { font-size: 18px; margin-top: 12px; }
   .wl-say .wl-warm { font-size: 15px; }
   .wl-go { max-width: none; margin-top: 16px; }

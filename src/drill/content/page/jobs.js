@@ -64,7 +64,7 @@ function pickJob(trigger) {
   const picker = $("jobPicker");
   picker.innerHTML = `<div class="pick-head"><h2 id="jobPickerTitle">What do you want to try?</h2>
     <button class="btn quiet" aria-label="Close tasks">${ic("x")}</button></div>
-    <p class="meta">One decision with sample data. Your daily path stays the same.</p>
+    <p class="meta">One decision with sample data. Your next lesson stays the same.</p>
     ${Object.entries(workCases).map(([id, job]) => `<button class="job-choice" data-job-id="${id}">
       <span>${job.name}<small>${job.field}${jobDrafts.get(id)?.trim() ? " · Draft" : ""}</small></span>${ic("arrowr")}</button>`).join("")}`;
   picker.onclick = e => {
