@@ -1,6 +1,6 @@
 name: codeql
 
-# Scans the Python and the page's JavaScript with GitHub's security-and-quality suite
+# Scans the Python, the page's JavaScript and these workflows (`actions`) with GitHub's security-and-quality suite
 # (the queries that back docs/ audits: unused imports, unreachable code, URL and
 # path checks). Results show under the repository's Security tab.
 
@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [python, javascript-typescript]
+        language: [python, javascript-typescript, actions]
 
     steps:
       - uses: actions/checkout@v7

@@ -138,7 +138,7 @@ today; nothing promises any of it yet.
 | Before each commit | `make check` (`uv run drill dev check`): builds the page, writes the tutor map, runs `pytest -q -m "not slow"` (includes the scrub) |
 | Before each push, once set up | `scripts/hooks/pre-push` (`git config core.hooksPath scripts/hooks`): `uv run pytest -q tests/test_scrub.py` |
 | CI, `.github/workflows/test.yml` (every push and pull request, and weekly) | `uv sync --dev`, then the full `uv run pytest -q` (with the `slow` notebook tests) on Python 3.12 with no cloud credentials; `make check` on Windows; a job that fails if a `notebooks/m*.ipynb` has no `NotImplementedError` left |
-| CI, `.github/workflows/codeql.yml` | CodeQL `security-and-quality` on Python and JavaScript, pull requests to `main` and weekly |
+| CI, `.github/workflows/codeql.yml` | CodeQL `security-and-quality` on Python, JavaScript and the workflows, pull requests to `main` and weekly |
 | CI, `.github/workflows/deck-image.yml` (only when the deck's page, its wrapper `src/drill/server/wrapper.py` or `deploy/deck/` changes) | Builds the deck's container image and reads the page back from it (`deploy/deck/check.sh`); from `main` in the public repository it also publishes the image to ghcr.io. A work copy never publishes |
 | Before a release is tagged, by hand | `make release` (`uv run drill dev release-check`): every package pinned in `uv.lock` against known security advisories (below) |
 | CI, `.github/workflows/release-check.yml` (only when a `v0.*` tag is pushed, or started by hand from the Actions tab) | The same release check. Never on a pull request or a push to a branch |
