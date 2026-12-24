@@ -432,7 +432,9 @@ def test_no_allow_list_file_is_read():
     assert sorted(set(re.findall(r'root / "([^"]+)"', source))) == ["requirements.txt", "uv.lock"]
 
 
-def test_only_the_release_workflow_runs_it_and_never_on_a_pull_request_or_branch_push():
+def test_only_the_release_workflow_runs_it_and_never_on_a_pull_request_or_branch_push(nested_import):
+    if nested_import:
+        pytest.skip("an app nested in another repository leaves its own .github out (docs/PORTING.md)")
     flows = {p.name: p.read_text(encoding="utf-8") for p in (ROOT / ".github" / "workflows").glob("*.y*ml")}
     using = [name for name, text in flows.items() if "release-check" in text or "release_check" in text]
     assert using == ["release-check.yml"]
