@@ -75,3 +75,34 @@ def test_a_stop_during_the_fade_in_only_gets_quieter_and_a_finish_plays_once():
     out = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8")
     assert out.returncode == 0, out.stderr[-800:]
     assert json.loads(out.stdout) == [["cancel", .18, 0], False, None]
+
+
+def test_the_tap_that_turns_the_music_on_opens_the_sound_before_it_ends():
+    """A phone opens the sound only inside the tap: one that waits for a timer shows On and plays nothing."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    src = (PAGE_PARTS / "music.js").read_text(encoding="utf-8")
+    code = src[src.index("function musicUnlock("):src.index("function musicButton(")]
+    script = """
+      const MUSIC_KEY = "k", store = { set() {} }, document = { querySelectorAll: () => [] }, musicSync = () => {}, musicMark = () => {}, log = [];
+      class AudioContext { constructor() { this.state = "suspended"; } resume() { log.push("open"); return Promise.resolve(); } }
+      const MUSIC = { able: true, on: false, ctx: null };
+    """ + code + """
+      musicSet(true, false); const loading = log.length;  // the page loading with music left on is no tap
+      MUSIC.on = false; musicSet(true); const tapped = log.length;
+      musicSet(false); console.log(JSON.stringify([loading, tapped, log.length]));"""
+    out = subprocess.run([node, "-e", script], capture_output=True, text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr[-800:]
+    assert json.loads(out.stdout) == [0, 1, 1]
+
+
+def test_the_page_script_is_valid_before_the_build_puts_the_clips_in():
+    """The code scanner reads page.html as it is in the repository, where the include lines are only comments."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    page = (PAGE_PARTS.parent / "page.html").read_text(encoding="utf-8")
+    script = page[page.index("const MUSIC_FILES"):]
+    out = subprocess.run([node, "--check", "-"], input=script[:script.index("</script>")], capture_output=True, text=True, encoding="utf-8")
+    assert out.returncode == 0, out.stderr[-800:]

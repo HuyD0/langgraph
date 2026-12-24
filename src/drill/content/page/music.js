@@ -72,10 +72,7 @@ function musicSync() {
   MUSIC.due = setTimeout(() => {
     if (!MUSIC.able) return;
     const want = MUSIC.touched ? musicWants(musicState()) : "";
-    if (want) {
-      MUSIC.ctx = MUSIC.ctx || new AudioContext();
-      if (MUSIC.ctx.state !== "running") MUSIC.ctx.resume().catch(() => {});
-    }
+    if (want) musicUnlock();
     if (want === (MUSIC.now ? MUSIC.now.name : "")) return;
     if (want) musicPlay(want); else musicStop();
   }, 0);
@@ -85,8 +82,16 @@ function musicMark(button) {
   button.title = MUSIC.on ? "Turn the music off" : "Turn the music on";
   button.replaceChildren(uiIcon(MUSIC.on ? "sound" : "soundoff"), uiNode("span", "", "Music"));
 }
+// A phone opens the sound only inside the tap itself, never in a timer after it (musicSync): so the tap that turns
+// the music on calls this, and so does the first tap of a visit when it was left on.
+function musicUnlock() {
+  if (!MUSIC.able || !MUSIC.on) return;
+  MUSIC.ctx = MUSIC.ctx || new AudioContext();
+  if (MUSIC.ctx.state !== "running") MUSIC.ctx.resume().catch(() => {});
+}
 function musicSet(on, keep = true) {
   MUSIC.on = on;
+  if (keep) musicUnlock();  // keep: the learner has just tapped the button or the switch
   if (keep) store.set(MUSIC_KEY, on ? "on" : "off");
   document.querySelectorAll(".wl-music").forEach(musicMark);
   document.querySelectorAll("[data-music-pick]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.musicPick === "on") === on)));
@@ -103,8 +108,7 @@ function musicButton() {  // on Home's scene, drawn with it (renderHome)
 function musicFinished(fresh) { MUSIC.finished = !!fresh; musicSync(); }  // the done screen has just opened
 for (const kind of ["click", "keydown"]) document.addEventListener(kind, () => {
   MUSIC.touched = true;
-  // resume() counts only inside the tap itself, so the sound is opened here and not in musicSync's later turn
-  if (MUSIC.able && MUSIC.on) { MUSIC.ctx = MUSIC.ctx || new AudioContext(); if (MUSIC.ctx.state !== "running") MUSIC.ctx.resume().catch(() => {}); }
+  musicUnlock();
   musicSync();
 }, { capture: true, passive: true });
 document.addEventListener("visibilitychange", () => {

@@ -1403,11 +1403,12 @@ mark { background: var(--hint-bg); color: inherit; border-radius: 3px; padding: 
 <!--SIGN_IN_SCRIPT-->
 <script>
 // The two music clips, one line each (page/music.js plays them). drill-server sends an address in place of each.
-const MUSIC_FILES = { calm:
+// String() keeps this line valid JavaScript before the build puts the clips in.
+const MUSIC_FILES = { calm: String(
 /*INCLUDE page/music-calm.m4a*/
-, done:
+), done: String(
 /*INCLUDE page/music-done.m4a*/
-};
+) };
 </script>
 <script>
 const D = /*DATA*/{};
