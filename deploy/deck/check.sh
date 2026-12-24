@@ -48,7 +48,7 @@ grep -q 'name="viewport" content="width=device-width' "$tmp/got.html" || fail "t
 echo "ok: / is the deck, with its doctype and phone viewport line"
 
 # 2. It arrives squeezed (gzip) and with the protective headers.
-header() { grep -i "^$1:" "$tmp/headers.txt" | tr -d '\r' | cut -d' ' -f2-; }
+header() { grep -i "^$1:" "${2:-$tmp/headers.txt}" | tr -d '\r' | cut -d' ' -f2-; }
 [ "$(header content-encoding)" = "gzip" ] || fail "the page was not sent with gzip"
 [ "$(header vary)" = "Accept-Encoding" ] || fail "vary is '$(header vary)', expected Accept-Encoding"
 [ "$(header content-type)" = "text/html; charset=utf-8" ] || fail "content-type is '$(header content-type)'"
@@ -57,10 +57,13 @@ header() { grep -i "^$1:" "$tmp/headers.txt" | tr -d '\r' | cut -d' ' -f2-; }
 [ "$(header content-security-policy)" = "frame-ancestors 'none'" ] || fail "content-security-policy is missing"
 [ "$(header cache-control)" = "no-cache" ] || fail "cache-control is missing"
 [ -z "$(header server | grep '/' || true)" ] || fail "the server header gives the nginx version away"
-# A visit that comes through a proxy (it adds a Via line) must get the squeezed copy too.
-via="$(curl -s -o /dev/null -w '%{size_download}' -H 'Accept-Encoding: gzip' -H 'Via: 1.1 a-proxy' "$url/")"
-plain="$(wc -c < "$tmp/want.html" | tr -d ' ')"
-[ "$via" -lt "$((plain / 2))" ] || fail "a visit through a proxy got the full $via bytes, not the squeezed copy"
+# Embedded media is already compressed. Check the actual gzip stream through a proxy.
+curl -fsS -D "$tmp/via.txt" -o "$tmp/via.gz" -H 'Accept-Encoding: gzip' -H 'Via: 1.1 a-proxy' "$url/"
+[ "$(header content-encoding "$tmp/via.txt")" = "gzip" ] || fail "proxy response lacks gzip encoding"
+[ "$(header vary "$tmp/via.txt")" = "Accept-Encoding" ] || fail "proxy response lacks Vary: Accept-Encoding"
+gzip -dc "$tmp/via.gz" > "$tmp/via.html" || fail "invalid gzip response through a proxy"
+cmp -s "$tmp/want.html" "$tmp/via.html" || fail "the page through a proxy differs from the built deck"
+[ "$(wc -c < "$tmp/via.gz")" -lt "$(wc -c < "$tmp/want.html")" ] || fail "gzip did not reduce the download"
 echo "ok: sent with gzip (through a proxy too) and the protective headers"
 
 # 3. /deck.html is the same page; anything else is not found.

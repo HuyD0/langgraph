@@ -241,6 +241,10 @@ good: `az identity delete --name deck-deployer --resource-group <group>`.
 
        sh deploy/deck/check.sh
 
+   The check also requests the page through a simulated proxy, unpacks the gzip response
+   and compares it with the built deck. The embedded movie and voices are already compressed,
+   so the percentage saved varies with the media in the page.
+
 3. Start it. Only this computer can open it:
 
        docker run --rm -p 127.0.0.1:8080:8080 daily-drill-deck:check
