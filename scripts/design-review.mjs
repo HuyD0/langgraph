@@ -509,6 +509,18 @@ export async function checkChapterReview() {
   find(".cd-btns .primary").click();
   const state = Deck.test.state();
   expect(state.id === "failed" && state.beat === 0 && !state.errors.length, "Chapter 2 did not start");
+
+  // A wide screen puts the previous example in a separate panel. It lists the answer.
+  await Deck.test.still("deep", 5, 1, 2.4, { pick: null });
+  Deck.test.live();
+  const example = document.querySelector(innerWidth >= 1000 ? "#boards" : "#mid");
+  const visible = () => getComputedStyle(example).visibility === "visible";
+  expect(visible(), "Missing example before the question");
+  Deck.nav.next();
+  const sheet = document.querySelector("#cksheet:not([hidden]) .ck[data-q]");
+  expect(sheet && !visible(), "The previous example answers the question");
+  sheet.querySelector(".ck-skip").click();
+  expect(visible(), "The example did not return after Skip");
 }
 
 export async function compare(send, gallery, name, data) {

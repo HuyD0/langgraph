@@ -2954,8 +2954,8 @@ body.doit-wait #ladder, body.doit-wait #guard { display: none; } /* (D126) the l
 :is(#cksheet, #training, #card) .ck-code { margin:0; }
 #choice .why button:is(.retry, .res-go) { display:inline-block; min-height:44px; white-space:normal; }
 #choice .why button:is(.retry, .res-go)::after { content:none; }
-/* Skip and Continue already live inside the question. */
-body.has-cksheet:has(#cksheet .ck[data-q]) :is(#mid, #notes, #labels) { visibility:hidden; }
+/* The question carries its own evidence. Desktop examples sit outside #mid. */
+body.has-cksheet:has(#cksheet .ck[data-q]) :is(#mid, #boards, #notes, #labels) { visibility:hidden; }
 body.has-cksheet:has(#cksheet .ck[data-q]) #controls #b-next { display:none; }
 body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
 
