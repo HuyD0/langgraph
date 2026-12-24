@@ -243,10 +243,10 @@ async function inspect(name, cities, before, after) {
     const plan = name.startsWith("review-plan-");
     if (!visible("#returnCourse span") || !visible("#b-prev") || !visible("#b-terms"))
       errors.push("Missing review navigation");
-    if (plan && (card.querySelectorAll(".ck-spot button code").length !== 5 ||
+    if (plan && (card.querySelectorAll(".ck-ctx .ck-l").length !== 3 ||
         [...card.querySelectorAll(".cd-review,.ck-code,.ck-spot,button code")].some(el => el.scrollWidth > el.clientWidth)))
       errors.push("Plan line hidden or clipped");
-    if (card.getAttribute("aria-label") !== "Chapter 1 review" || answers.length !== (plan ? 5 : 3) ||
+    if (card.getAttribute("aria-label") !== "Chapter 1 review" || answers.length !== 3 ||
         visible("#card .cd-title") || visible("#card .cd-done")) errors.push("Overlapping assignments");
     for (const b of [...answers, card.querySelector(".ck-skip")]) {
       const r = b.getBoundingClientRect();
@@ -480,6 +480,10 @@ export async function checkChapterReview() {
     const item = Deck.checks.byId(id);
     if (id === ids[0]) {
       pick((item.answer + 1) % item.options.length);
+      if (Deck.ui.mode() === "hard") {
+        expect(find('[data-ck="hint"]') && !find('[data-ck="show"]') && !find(".ck-next"), "Hard gave help before it was requested");
+        find('[data-ck="hint"]').click();
+      }
       expect(find(".ck-fb .reaction.clue") && !find(".ck-next"), "Expected a clue before the answer");
     }
     pick(item.answer);

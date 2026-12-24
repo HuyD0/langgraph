@@ -97,6 +97,7 @@
     cams: CAMS,
     beats: [
       {
+        modeSwitch: "card",
         words: "Chapter 1: you add an entry to a file to get a warehouse.",
         mood: "morning",
         cam: "bayCardIn", // (D53) where its cutscene comes to rest
@@ -179,6 +180,7 @@
       {
         // (D180, the plan's path.2a) new: where the entry goes and why there, before she writes it. Who wants it is in
         // the objective (D178: the cause in sight, never "the card said it"); the caption says why dev
+        check: ["C1.8"], ticket: "The folder for the request",
         words: "Your entry goes in the __DECK_REPO_CONFIG_TITLE__, in __DECK_ENV_DEV__'s folder.",
         objective: "Watch: where the data scientist's entry goes",
         map: ["go config"], // the minimap (34-map.js, D54)
@@ -294,6 +296,7 @@
       },
       {
         // (D180, the plan's path.3b) path.3's move: each key looked up where it is read
+        check: ["C1.10"], ticket: "Keys in the warehouse file",
         words: "Look up your entry's keys in the __DECK_REPO_RUNBOOK_TITLE__'s code.",
         objective: "Look up each key your entry uses",
         // (D182, the owner's decision 6 by inference) the headline asks her to look up keys, and what a key is stood on the
@@ -374,6 +377,7 @@
         // checks. "the size", not "the values": validations.tf checks only missing keys and the size (27 to 51); the
         // auto stop's range is the module's alone (variables.tf 65), and the step shows neither
         // (D184) "the two rules" before any rule was shown (the owner's example), and "the size" of what
+        check: ["H49"], ticket: "The two checks",
         words: "You look up two rules that check your entry's size.",
         objective: "Watch: the sizes the code allows", // (D184) "each rule" came before the headline met the two
         // (`cluster_size: Tiny` passes the check and is refused by validations.tf: FACTS-R8 13.2 and 13.3)
@@ -590,6 +594,7 @@
           // said by what it does (it is not the last: "Changes to Outputs" follows it)
           lead: "Your merge started a tracked run on __DECK_ENV_DEV__'s service stack. The line that counts the plan's changes says `2 to add`, and the run's status says Unconfirmed.",
           q: "What has changed in Databricks so far?",
+          wrong: ["Both changes still need permission to go ahead. Check the status above the plan.", null, "A stopped warehouse would already exist. Check whether the run got to Applying."],
           // (the first choice reads the evidence wrongly on purpose: it takes `2 to add` as done. D182: "What `2 to add`
           // counts" read as a phrase with no subject; the plan's two `+ resource` lines are what it names)
           options: ["The 2 things the plan lists", "Nothing yet", "The warehouse, not running"],
@@ -622,6 +627,7 @@
         }],
       },
       {
+        check: ["C1.3"], checkHard: ["H17"], ticket: "A teammate reviews the plan",
         words: "A teammate confirms the plan. Terraform makes the warehouse.",
         objective: "Watch: a teammate confirms the plan",
         map: ["go analytics"], // the minimap (34-map.js, D54)
@@ -663,7 +669,7 @@
         // its last word. Looked at again at 390x690 and 400x860: the plates keep clear)
         // (D184) the name wedged between commas in a sentence that opened on a negative, read twice: what the record is for,
         // then its name, each in a sentence
-        caption: "Terraform reads this record at each run to know what it has already made. The record is called state.",
+        caption: "Terraform tracks warehouses in a record called state. Remove an entry and the next plan proposes deleting its warehouse.",
         // (what each plan does with the record, which manual.1's drift and the questions on state rely on, in one sentence
         // with where it is kept: the card's title says the comparison too, so the narration says it with the record first)
         // (D184) two facts apart: what each plan does with the record, and why, in sight; where it is kept, behind More

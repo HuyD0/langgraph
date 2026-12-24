@@ -74,7 +74,7 @@
           title: "When a plan surprises you",
           // (D131) what the last chapter did, one line, above the title; the main quest ends there
           recap: "your entry became the warehouse `dev-data-science`.",
-          lookIntro: "Here are questions on chapter 1, one at a time. They're optional: Skip goes straight to chapter 2.",
+          lookIntro: "Try one last question about your first warehouse. Skip takes you to chapter 2.",
           // (D132) the quest done, the card says what follows and why: a label, quieter than a ticket's blue
           // (the week on call is no ticket); "Each problem", since the label now stands between the title and it
           quest: "Next: your week on call.",
@@ -87,9 +87,8 @@
           // is Friday's word ("four problems, four fixes")
           youll: "Your team now looks after that warehouse. This week a run fails, someone changes a setting by clicking, one of your own changes must be undone, and a rename would delete the warehouse.",
         },
-        check: ["C1.10", "C1.3", "C1.2", "C1.8", "C1.11", "C1.9"],
-        checkHard: ["H16", "H12", "H26", "H35", "H17", "H3"],
-        modeSwitch: "check",
+        check: ["C1.9"],
+        checkHard: ["H38"],
         ticket: "looking back on your first entry.",
         lookBack: true,
       },
@@ -119,6 +118,7 @@
       // content/captured-r8/plan-refused-zero.txt), one point in the caption, the log itself, and your
       // tap on the line that says what to fix. What to do is the next step
       {
+        check: ["H31"], ticket: "A rule in the log",
         words: "Monday: your pull request's run fails.",
         objective: "Find the line in the log that says what to fix",
         map: ["go service", "ping none"],
@@ -151,6 +151,7 @@
       // (D125) what to do after the failed run, once the learner has found the error line: a numbered
       // card, each line a full sentence, and the two facts a failed apply adds
       {
+        check: ["C3.7"], ticket: "A failed run",
         words: "So you fix the entry, and a new run starts.",
         objective: "Watch: what to do after a failed run",
         map: ["go config", "go service", "ping none"],
@@ -381,6 +382,7 @@
         },
       },
       {
+        check: ["F6"], ticket: "Undoing a live change",
         words: "The undo gets a plan and a Confirm too.",
         objective: "Watch: the plan, then the 10 in Databricks",
         map: ["go main", "go service", "plan analytics~change:analytics", "ping none"],
@@ -479,6 +481,7 @@
           // (D171) why the teammate renamed it: to match its team (STORY rule 7: no reason wedged between commas)
           lead: "A teammate renamed the entry `data-science` to `data-science-team` to match its team, and it merged. Its run waits for your Confirm; that team uses `dev-data-science`.",
           q: "What do you do with the waiting run?",
+          wrong: ["Confirm would apply every deletion. Check the name beside the minus sign.", "The old warehouse could be gone before you change the name back. Look for the deletion in the plan.", null],
           // (D146) the mark that says it, which a phone's screen now shows first on the line
           // (D147) named, "a minus sign", and kept on one row with the words beside it (a phone broke the
           // line after "a -", which read as a broken hyphen). "On the screen", so the clue keeps its three
@@ -597,8 +600,8 @@
         // forces a new workspace) in C3.5's, the plan that destroys: two new cases. Hard: H37 (a run Queued
         // behind the foundation stack's) for H30, after the failed runs; H32 retired (the rename's destroy is
         // asked at rename.0 and by F11)
-        check: ["C3.7", "C3.9", "C3.1", "C3.2", "F6"], // (D167) C3.12: Monday's merge reaches another team
-        checkHard: ["H31", "H10", "H33", "H15", "F6"], // (D117) H28: a module release that renames with no `moved` block
+        check: ["C3.1", "C3.2"],
+        checkHard: ["H33", "H15"],
         // (D131) "Practice": what the questions are about, never a new ticket
         // (D132) "like the ones": C3.7 (a teammate's failed apply) and C3.8 (next month) are no event of the week
         ticket: "questions on problems like the ones in your week on call.",

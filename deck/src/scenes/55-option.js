@@ -256,6 +256,7 @@
         }],
       },
       {
+        check: ["F3"], ticket: "A new setting",
         words: "Look up the Databricks setting for more clusters.",
         objective: "Watch: how to find the setting in the docs",
         path3: [2], // (review) the provider, on the service stack in Spacelift
@@ -370,6 +371,7 @@
         // (D121) NEW, split from job.6: what each of your tests proves, why they stay in the repo (the 4
         // older ones guard other people's options: one_warehouse_per_key, size_and_auto_stop..., auto_stop_zero
         // and the policy's), and what no test can tell: what changes in the real Databricks, the plan's job
+        check: ["C2.8"], checkHard: ["H42"], ticket: "What the tests show",
         words: "Your 3 tests stay in the repo and guard `max_clusters`.",
         objective: "Watch: what your tests prove, now and later",
         // (D152) "a plan will": your branch's plan is job.11's word (a plan is path.6's)
@@ -452,6 +454,7 @@
         // (no card of its own: the place is saved at every step). The screen's last card is the contrast:
         // how far a change in each repo reaches
         // (D166) what does not change is said with its noun: the code every run uses does change
+        check: ["C2.15"], checkHard: ["H50"], ticket: "Choosing a release",
         words: "You release the module as `1.1.0`. No warehouse changes.",
         objective: "Watch: a release that changes no warehouse",
         map: ["plan yard"], // the minimap (34-map.js, D54): a plan that finds nothing to change
@@ -553,8 +556,9 @@
           // problem first); the ask names the entry by what it lacks, as the card's plain reading does
           // ("a missing key", not "a key an entry lacks": three lines on a 390px phone, so a clue shown again after Previous
           // and Next stays inside the card with the taller docked screen)
-          lead: "`max_clusters` is the most clusters a busy warehouse may start, each one billed. No entry has it yet, and code that reads a missing key stops the plan.",
-          q: "What should an entry with no `max_clusters` get?",
+          lead: "Every warehouse has one cluster today. Only the data science team wants more, and no entry sets `max_clusters` yet.",
+          q: "Which default keeps existing warehouses working as they do now?",
+          wrong: ["That lets other warehouses grow too. Check how many clusters they use today.", null, "An error would block requests that worked yesterday. Look at the older entries."],
           // (the lead says prod runs this code: the clue points at who has asked for anything, not at prod again)
           // (D112) by the story's own cause: one team's warehouse is slow when busy ("No team has asked
           // for more clusters yet" went against the chapter's card and job.1)
@@ -566,7 +570,7 @@
           // (a wide screen also shows the error a plan stops with for a missing key: a phone's four rows above the choices hold
           // the line and its reading, and the situation says the error in words)
           screen: ["max_clusters = try(w.max_clusters,", "use the entry's max_clusters if it has one; if not, …"],
-          options: ["3 clusters: room to grow", "1 cluster: the same as today", "An error: teams must choose"],
+          options: ["Three clusters", "One cluster", "An error"],
           answer: 1,
           // (D169) the two defaults said once, plainly, where the second is written: the runbook's `try(..., 1)` and the
           // module's `optional(number, 1)` (variables.tf 45) give the same 1, so neither layer changes a warehouse
@@ -579,6 +583,7 @@
       },
       {
         // (D116) which merge: the runbook one (the step before spoke of the module repo's pull request)
+        check: ["C3.8"], checkHard: ["H44"], ticket: "A branch test",
         words: "Before the runbook merge, see your branch's plan.",
         // (D154) what is triggered is a run, as the move says ("Trigger your branch" triggers nothing)
         objective: "Trigger your branch's run, then read its plan",
@@ -632,10 +637,8 @@
         },
       },
       {
+        check: ["C2.14"], checkHard: ["H18"], ticket: "Missing settings",
         words: "Your runbook merge starts no run, so you start one.",
-        check: ["F3", "C2.12", "C2.8", "C2.15", "C2.14", "C3.8", "C2.9"],
-        checkHard: ["H5", "H6", "H29", "H18", "H22", "H7"],
-        ticket: "questions on changing the code every team uses.",
         objective: "Watch: a run started after your runbook merge",
         map: ["go service", "plan yard", "reach prod~nochange"], // the minimap (34-map.js, D54)
         // (V9, ROUND8.md D58, brief C.5 and D) the shared code's reach, on screen (C2.2, F4)
@@ -653,6 +656,7 @@
       {
         // (D131) the ask is the chapter card's, a week old: this step is where the entry finally makes it
         // ("The data science team asks for up to 3 clusters." read as a new ask, after the code was done)
+        check: ["C2.9"], checkHard: ["H51"], ticket: "An entry and its limits",
         words: "Now the `data-science` entry asks for up to 3 clusters.",
         objective: "Watch: `max_clusters: 3` added to the entry",
         // (D132) the run plays in the step's first 70% (its old ten seconds), then the steps' card stands at the end
@@ -705,6 +709,7 @@
         },
       },
       {
+        check: ["C2.3"], checkHard: ["H25"], ticket: "Checking the result",
         words: "The warehouse runs 3 clusters when busy, then returns to 1.",
         objective: "Check the warehouse grows, then shrinks back",
         map: ["go analytics", "go none", "grow analytics"], // the minimap (34-map.js, D54)

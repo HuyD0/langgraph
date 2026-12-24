@@ -237,16 +237,9 @@ UI.setMode = function (m) {
   // said, not shown: the tick already shows the choice, and a toast lay over Go on on a phone
   UI.say((MODE === "hard" ? "Hard chosen. " : "Normal chosen. ") + MODE_SAYS[MODE]);
 };
-// (D179, the opening plan's E7) what each mode means, in whole sentences after its label (it read "Three choices, a
-// clue first" and "More new cases: tap the real line, less help"). True of every question: Trace the change's order
-// questions have more than three choices ("Most"), 16 of 28 Hard questions are new cases and 12 ask for a line to tap
-// ("More", "some"), and Hard's first wrong pick says only "Look again" (D98: the clue after two)
 const MODE_SAYS = {
-  normal: "Most questions have three choices, and the clue comes after one wrong pick.",
-  // (D185) "new cases" was never said: a new case is a situation the story did not show, so the words say that. Five
-  // lines in the switch at 390 and 400 wide, as before (a sixth leaves job.0's card under 230px of picture, the walk):
-  // "go beyond" and "a real line" each took a sixth at 390
-  hard: "More questions go past the story, some ask you to tap a line, and the clue comes after two wrong picks.",
+  normal: "Get a clue after a miss.",
+  hard: "Get a clue only if you ask.",
 };
 // (D102) two described choices, a radio group: what each mode means, said where it is chosen.
 // (D104) `where` ("card", "help" or, D179, "check") keeps the label's id unique; the chosen one is the group's one
@@ -555,12 +548,17 @@ UI.init = function () {
     // (D112) a double tap never answers twice: the card scrolls when the clue comes (a short phone has
     // no room under the choices), so another choice may stand where the finger came down; a second
     // tap in the same place within 0.7 s does nothing (33-check.js keeps the place and the time)
-    const q = p || e.target.closest("button[data-retry], button[data-show]");
+    const q = p || e.target.closest("button[data-retry], button[data-show], button[data-hint]");
     const on = q && D.current() ? "step:" + D.current().id + "." + D.state.beat : "";
     if (q && UI.tapTwice && UI.tapTwice(e, on)) return;
     if (q && UI.tapNote) UI.tapNote(e, on);
     if (p) return D.pick(parseInt(p.dataset.pick, 10));
     if (e.target.closest("button[data-retry]")) return void D.retry();
+    if (e.target.closest("button[data-hint]")) {
+      const sc = D.current(), b = D.state.beat, key = sc.id + "." + b;
+      if (UI.feedbackMiss) UI.feedbackMiss(key, null, true);
+      return void UI.showClue(sc, b, D.state.clued[key], { requested: true });
+    }
     if (e.target.closest("button[data-show]")) return void D.showAnswer();
     // (D144) "↓ What each choice does": the list under the choices, brought into view, the keyboard on it
     if (e.target.closest("button[data-res]")) {
@@ -577,6 +575,8 @@ UI.init = function () {
     // (D139) your own ticket: "A clue", "Go back" after a choice's what-if, "Do it again"
     const dz0 = e.target.closest("button[data-doit=clue]");
     if (dz0) return void UI.practiceClue();
+    if (e.target.closest("button[data-whatif=hint]"))
+      return void UI.showWhatIf(D.current(), D.state.beat, Number($("choice").dataset.whatif), true);
     if (e.target.closest("button[data-whatif]")) return void UI.whatIfBack();
     if (e.target.closest("button[data-again]")) return void (D.nav.again && D.nav.again(D.current().id));
     // (D149) a step's way to the codex page it plants (ticket.8: Check how your team does it)
@@ -1568,21 +1568,11 @@ function ladderHtml(n) {
 // (D137) planted where the first question with a role is asked (job.0's card, chapter 2): before it,
 // its heading and "Met in chapter 2", as Where is the problem? is planted, unless a role is already lit
 // (a warm-up on a return, or answers kept from before)
-let rolesFrom = "";
-function rolesAt() {
-  if (rolesFrom || !D.checks || !D.checks.byId) return rolesFrom;
-  for (const sc of D.order || []) {
-    if (sc.optional || sc.act === "detail") continue;
-    const b = sc.beats.findIndex((bt) => [].concat(bt.check || [], bt.checkHard || []).some((id) => { const c = D.checks.byId(id); return !!(c && UI.roleOf && UI.roleOf(c.cat)); }));
-    if (b >= 0) return (rolesFrom = sc.id + "." + b);
-  }
-  return rolesFrom;
-}
 function rolesHtml(n) {
   const list = Array.isArray(D.roles) ? D.roles : [];
   if (!list.length || !UI.roleLit || !UI.roleMark) return "";
-  const at = rolesAt();
-  if (at && !ladderMet(at, n) && !list.some((r) => UI.roleLit(r.cat))) return '<h3 class="codex-h">Your roles</h3><p class="tc-unmet ld-unmet">' + metIn(at) + "</p>";
+  const at = D.rolesAt;
+  if (at && !ladderMet(at, n)) return '<h3 class="codex-h">Your roles</h3><p class="tc-unmet ld-unmet">' + metIn(at) + "</p>";
   return (
     '<h3 class="codex-h">Your roles</h3>' + (D.rolesLead ? '<p class="sn-lead">' + rich(D.rolesLead) + "</p>" : "") + '<dl class="ro-list">' +
     list
@@ -2268,6 +2258,7 @@ UI.openTraining = function (from) {
 function traceMode(on) {
   const box = $("training");
   TRAIN.trace = !!on;
+  TRAIN.cases = null;
   if (!box || !box.firstChild) return;
   box.querySelector("h2").textContent = on ? "Trace the change" : STEPS_NAME;
   for (const sel of [".train-count", ".train-lead", ".train-list"]) box.querySelector(sel).hidden = !!on;
@@ -2284,11 +2275,12 @@ UI.traceBackSay = function () {
 };
 function fillTrace() {
   const el = $("training").querySelector(".train-trace");
-  if (el && UI.traceHtml) el.innerHTML = UI.traceHtml(UI.traceHost ? UI.traceHost() : "ticket.0", "panel"); // (D139) your own ticket's card holds it
+  if (el && TRAIN.cases) el.innerHTML = UI.checkBlock("cases." + TRAIN.cases.id);
+  else if (el && UI.traceHtml) el.innerHTML = UI.traceHtml(UI.traceHost ? UI.traceHost() : "ticket.0", "panel"); // (D139) your own ticket's card holds it
 }
 // `from` (D141): the control that opened it when that was not your ticket's own line (Practice's row, the
 // final card's, Look it up's): Close gives the keyboard back there
-UI.openTrace = function (from) {
+UI.openTrace = function (from, cases) {
   const box = $("training");
   if (!box || !UI.traceHtml) return;
   $("overview").hidden = true;
@@ -2297,6 +2289,11 @@ UI.openTrace = function (from) {
   hidePracticeHome();
   TRAIN.from = from || null;
   traceMode(true);
+  if (cases) {
+    TRAIN.cases = cases;
+    box.querySelector("h2").textContent = cases.name;
+    box.setAttribute("aria-label", cases.name);
+  }
   fillTrace();
   box.hidden = false;
   box.querySelector(".train-trace").scrollTop = 0;
@@ -2311,14 +2308,14 @@ UI.trainingAside = function (el) {
   if (!el || !el.closest || !el.closest("#training") || !trainingOpen()) return null;
   const d = el.dataset || {};
   // (D156) or a file's name in a row, whose codex row was asked for
-  const memo = { trace: !!TRAIN.trace, from: TRAIN.from, testing: TRAIN.testing || null, again: d.step ? '[data-ck="replay"][data-step="' + CSS.escape(d.step) + '"]' : d.term ? '[data-ck="term"][data-term="' + CSS.escape(d.term) + '"]' : d.tf ? '.tf[data-tf="' + CSS.escape(d.tf) + '"]' : "" };
+  const memo = { cases: TRAIN.cases, trace: !!TRAIN.trace, from: TRAIN.from, testing: TRAIN.testing || null, again: d.step ? '[data-ck="replay"][data-step="' + CSS.escape(d.step) + '"]' : d.term ? '[data-ck="term"][data-term="' + CSS.escape(d.term) + '"]' : d.tf ? '.tf[data-tf="' + CSS.escape(d.tf) + '"]' : "" };
   hideTraining(true);
   if (memo.trace) traceMode(false);
   return memo;
 };
 UI.trainingBack = function (memo) {
   if (!memo) return;
-  if (memo.trace) UI.openTrace(memo.from); // (D141) with what opened it: Practice's row comes back
+  if (memo.trace) UI.openTrace(memo.from, memo.cases); // (D141) with what opened it: Practice's row comes back
   else {
     TRAIN.testing = memo.testing;
     UI.openTraining(memo.from);
@@ -2329,13 +2326,13 @@ UI.trainingBack = function (memo) {
   el.focus({ preventScroll: true });
 };
 function closeTraining() {
-  const from = TRAIN.from, wasTrace = TRAIN.trace;
+  const from = TRAIN.from, wasTrace = TRAIN.trace, cases = TRAIN.cases;
   hideTraining();
   TRAIN.from = null;
   if (wasTrace) {
     traceMode(false);
     // (D141) opened from Practice (its panel, or Look it up's link): back to Practice, on its row
-    if (homeBackTo(from, "trace-the-change")) return;
+    if (homeBackTo(from, cases?.id || "trace-the-change")) return;
     // (D130) opened over the final check, and done: its line is gone, so the question has the keyboard
     // (D141) opened from a card's own row (the final card's Keep practising): back to that row
     const mine = from && document.contains(from) && from.getClientRects().length ? from : null;
@@ -2631,6 +2628,11 @@ UI.practiceGo = function (id, from) {
     homeSave();
   }
   homeMark();
+  if (it.opens === "cases") {
+    UI.checkReset("cases." + it.id);
+    UI.openTrace(from, it);
+    return true;
+  }
   if (it.opens === "steps") return UI.openTraining(from), true;
   if (it.opens === "trace") return !!(UI.traceGo && UI.traceGo(from));
   if (it.opens === "review") return UI.openReview(from), true;
@@ -3489,7 +3491,9 @@ UI.showClue = function (sc, b, i, o) {
   });
   const why = choice.querySelector(".why");
   // an encounter can also see the moment again, choices open; any question can be told the answer
-  why.innerHTML = '<b>Not quite. A clue:</b> ' + rich(beat.predict.clue) + (beat.encounter ? ' <button type="button" class="retry" data-retry="1">See it again</button>' : "") + ' <button type="button" class="retry" data-show="1">Show the answer</button>';
+  why.innerHTML = UI.mode() === "hard" && !o?.requested
+    ? 'Not quite. <button type="button" class="retry" data-hint="1">Ask for a clue</button>'
+    : '<b>A clue</b> ' + rich(beat.predict.wrong?.[i] || beat.predict.clue) + (beat.encounter ? ' <button type="button" class="retry" data-retry="1">See it again</button>' : "") + ' <button type="button" class="retry" data-show="1">Show the answer</button>';
   why.className = "why clue";
   D.mentor.show(why,"clue");
   why.hidden = false;
@@ -3645,7 +3649,7 @@ UI.showPick = function (sc, b, i, o) {
   // answered by Next (nobody picked): the right one is marked and the why stands under "The
   // answer", never "Not quite" (ROUND8-INTERACTION section 5)
   // (D111) a last pick that missed names the answer, as a card's question does ("The answer: ...")
-  why.innerHTML = (told ? '<b class="lbl">The answer</b>' : i === beat.predict.answer ? "<b>Right.</b> " : "<b>The answer: " + rich(beat.predict.options[beat.predict.answer]) + ".</b> ") + rich(beat.predict.why || "");
+  why.innerHTML = (told ? '<b class="lbl">The answer</b>' : i === beat.predict.answer ? "<b>Right.</b> " : "<b>The answer: " + rich(beat.predict.options[beat.predict.answer]) + ".</b> ") + (!told && beat.predict.wrong?.[i] ? rich(beat.predict.wrong[i]) + " " : "") + rich(beat.predict.why || "");
   // (D82) an encounter costs nothing: a wrong pick can see the moment again, its choices open (no count
   // of tries, nothing kept against the learner); the right answer only explains
   if (beat.encounter && !revealed && i !== beat.predict.answer)
@@ -4267,14 +4271,16 @@ UI.practiceForget = function (id) {
 };
 // a wrong choice on your own ticket's decision: the choices give way to what would have happened, in
 // plain words, and "Go back" (the choices again, as they were: nothing struck, nothing kept)
-UI.showWhatIf = function (sc, b, i) {
+UI.showWhatIf = function (sc, b, i, requested) {
   const beat = sc.beats[b], choice = $("choice");
   const list = choice.querySelector("ol"), why = choice.querySelector(".why");
   if (!beat || !beat.predict || !list || !why) return;
   choice.dataset.whatif = String(i);
   list.hidden = true;
   why.className = "why whatif";
-  why.innerHTML = '<b class="lbl">If you chose “' + rich(beat.predict.options[i]) + "”</b> " + rich(beat.predict.whatIf[i]) + ' <button type="button" class="wi-back" data-whatif="back">Go back</button>';
+  why.innerHTML = UI.mode() === "hard" && !requested
+    ? 'Not quite. <button type="button" class="wi-back" data-whatif="hint">Ask for a clue</button> <button type="button" class="wi-back" data-whatif="back">Go back</button>'
+    : '<b class="lbl">If you chose “' + rich(beat.predict.options[i]) + "”</b> " + rich(beat.predict.whatIf[i]) + ' <button type="button" class="wi-back" data-whatif="back">Go back</button>';
   why.hidden = false;
   const back = why.querySelector(".wi-back");
   if (back && !D.state.still) back.focus({ preventScroll: true });

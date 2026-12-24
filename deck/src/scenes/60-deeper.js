@@ -132,6 +132,7 @@
         dur: 10,
       },
       {
+        check: ["D2"], ticket: "Provider support",
         words: "When the provider lacks a resource, try these in order.",
         objective: "Watch: what to try when a resource is missing",
         caption: "A resource is one kind of thing the provider can make. Look inside the Databricks provider before using other tools.",
@@ -147,17 +148,18 @@
         },
       },
       {
-        words: "A plan cannot see a value set outside a resource.",
+        check: ["D3"], checkHard: ["H11"], ticket: "Managing a warehouse",
+        words: "A plan can only check settings the provider can read.",
         objective: "Watch: the values a plan cannot see",
         map: ["fog script", "plan yard"], // the minimap (34-map.js, D54)
         // (D154) as far as it is true: "only resources are in state" was not (state also keeps what data
         // sources read, and outputs); what a plan cannot see is a change no state entry tracks
-        caption: "A plan checks what is in state, and a script's change is not in state.",
+        caption: "A script can change a setting the provider knows. A plan can miss a setting the provider cannot read.",
         // (D146) and how one made by clicking comes into state, which Go deeper's H11 asks
         // (D147) on the step's own thread, what is not in state: the script's change, then the warehouse made
         // by clicking, which stays outside it until an `import` block adds it (a sentence of its own, it read
         // as a second idea that answered another question)
-        note: "A generic REST provider makes a resource, in state, so each plan reads it. A script's change is not in state, so no plan sees it. A warehouse made by clicking isn't in state until an `import` block adds it.",
+        note: "A generic REST provider makes a resource, in state, so each plan reads it. Check settings outside the provider separately. A warehouse made by clicking isn't in state until an `import` block adds it.",
         mood: "hood",
         cam: "twoWays",
         zone: false,
@@ -184,8 +186,8 @@
         cam: "readRun",
         zone: "spacelift",
         dur: 12,
-        check: ["D1", "D2", "D3", "D4", "T10"],
-        checkHard: ["H11", "H36", "H37"],
+        check: ["D1", "D4"],
+        checkHard: ["D1", "T10"],
         // (D171) the sheet's line over its first question, as every other sheet has: its questions look back on Go
         // deeper, the week on call (D1's Tuesday) and your own ticket (H19), which the step's headline does not say
         ticket: "questions on Go deeper and on runs that wait.",

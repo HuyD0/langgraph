@@ -97,10 +97,11 @@
           // repository, branch, project_root), drawn from the step's start at every size (predict.screen says them); the
           // learner applies them. And the tag has its reason first, the term after its plain words
           lead: "So cost reports name each warehouse, you merge a label on each, called a tag, into the __DECK_REPO_RUNBOOK_TITLE__. Each of your stacks has settings like the ones on screen.",
-          q: "Which run does this merge start by itself?",
+          q: "Which stack starts a run when you merge this change?",
+          wrong: ["The service stack watches a different file. Compare the two repositories.", "Shared code can reach every stack later. Check which repository starts a run now.", null],
           clue: "Which repo do the stacks' settings name, and which repo did you merge into?",
           screen: ["__DECK_ENV_DEV__'s service stack · its settings", "repository · __DECK_REPO_CONFIG_TITLE__", "branch · __DECK_BRANCH__", "folder · environments/__DECK_ENV_DEV__/"],
-          options: ["The service stack's run", "Every stack's run", "No run at all"],
+          options: ["The service stack", "Every stack", "None of the stacks"],
           answer: 2,
           // (D104) "the tag change you merged": the caption has tied the tags to the ticket by now
           // (D145) a service stack's run: the tags are in the service stack's code (stack-types/
@@ -112,6 +113,7 @@
         },
       },
       {
+        check: ["C3.12"], checkHard: ["F10"], ticket: "Who else uses the code?",
         words: "Nothing ran. Start the run yourself and read it all.",
         objective: "Start the run and read the whole plan",
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"], // the minimap (34-map.js, D54)
@@ -146,6 +148,7 @@
       },
       // (D72) the rule taught on its own step: a plan's lines that are not yours, sorted by cause
       {
+        check: ["F4"], checkHard: ["H47"], ticket: "Extra changes in a plan",
         words: "Flip side: a teammate's unrun merge is in your plan.",
         objective: "Watch: who owns each line, before Confirm",
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"],
@@ -159,9 +162,6 @@
         cam: "mergeRun",
         zone: "spacelift",
         dur: 14,
-        check: ["C2.3", "C3.11", "F2", "F10", "C3.12", "F4"],
-        checkHard: ["H4", "H21", "H25", "H24", "H28"],
-        ticket: "questions on a shared change, from dev to prod.",
         recap: "To add an option: module (accept, test, release), runbook code (a default that changes nothing, plan, merge, run), then the entry.",
       },
     ],

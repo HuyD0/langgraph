@@ -94,10 +94,10 @@
         // put the stages in order before you meet them (33-check.js draws its line on the card)
         // (D162) T5 and T8 retired (C2.9's and H29's cases again). (D163) T10, a run Queued behind the foundation stack, in T9's place
         // (D167) T11, a setting's path from the YAML to Databricks, after the stages: chapter 2's option, in story order
-        trace: ["T1", "T4", "T7", "T6"],
+        trace: ["T1", "T4", "T7", "T12"],
         // (D168) in Hard, T3 (the stages max_clusters met, module first) apart from T11 (its path, entry first): T3 opens,
         // and T2's stages keep their sort, T4, next to them (D130)
-        traceHard: ["T2", "T4", "T7", "T6"],
+        traceHard: ["T2", "T4", "T7", "T12"],
         card: {
           kind: "ticket",
           // "Last chapter:", as at every boundary (D131)
@@ -209,15 +209,15 @@
         zone: "spacelift",
         dur: 8,
         predict: {
-          lead: "Yesterday your pull request's plan said `2 to add`. Now your merge's tracked run waits as Unconfirmed, its plan above; your teammate asks whether to confirm it.",
+          lead: "Yesterday the plan only added two things. Your teammate asks whether to confirm today’s plan.",
           q: "What do you tell your teammate?",
-          options: ["Yes, confirm it", "Not yet: I'll read it all", "Discard it; I'll start over"],
+          options: ["Yes, confirm it.", "Wait while I read it all.", "Discard it and start over."],
           answer: 1,
           // what each wrong choice would have done, in plain words; the learner then goes back
           whatIf: [
-            "Confirm applies every line of the plan, not only yours. It would also change `dev-shared`, a warehouse other teams use, and nobody has asked why.",
+            "Confirm would apply every change, including one to a shared warehouse. Compare today’s counts with yesterday’s.",
             null,
-            "Discard throws the run away: `dev-reports` is not made. The next run plans the same lines, so you still need to read them.",
+            "Discard would leave the team without its warehouse. Check which number changed before starting another run.",
           ],
           // (D145) in the situation's own words, yesterday's `1 to add`: "your entry only adds a warehouse"
           // is ticket.6's first sentence, the next step's, which follows on from here
