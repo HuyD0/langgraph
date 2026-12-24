@@ -2295,7 +2295,8 @@ function placePanels(camera, scene, hideAll, w, h, st) {
   }
   if (mode === "flow") {
     // a phone: docked in the page's own column; five rows at most, four above choices
-    const cap = ask ? SMALL_ROWS_ASK : SMALL_ROWS;
+    // (43-find.js) a plan whose lines are buttons, each a finger high, shows every line it is given
+    const cap = document.body.classList.contains("finding") ? 40 : ask ? SMALL_ROWS_ASK : SMALL_ROWS;
     for (const P of live) {
       if (!P._fit || P._cap !== cap || L2D.dirty) {
         fitRows(P, cap);
@@ -2324,7 +2325,7 @@ function placePanels(camera, scene, hideAll, w, h, st) {
       // (the audit says so). Measured only when the panel or the window changed
       if (P._dirty || L2D.dirty || !P._fit || P._w == null) {
         const lh = parseFloat(getComputedStyle(P.body).lineHeight) || 21, headH = P.head.offsetHeight + P.foot.offsetHeight + 14;
-        const cap = Math.max(3, Math.floor((R.maxH - headH) / lh));
+        const cap = document.body.classList.contains("finding") ? 40 : Math.max(3, Math.floor((R.maxH - headH) / lh));
         if (!P._fit || P._cap !== cap || L2D.dirty) fitRows(P, cap);
         P._w = P.el.offsetWidth;
         P._h = P.el.offsetHeight;

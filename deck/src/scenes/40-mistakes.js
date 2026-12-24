@@ -245,17 +245,54 @@
         objective: "Find the drifted line in its plan",
         map: ["plan analytics~drift:analytics", "ping none"], // the minimap (34-map.js, D54)
         layer: "state",
-        prevent: "Change the entry, never the UI: drift detection is the net, not the habit.",
         // (D131) Monday's side quest pays off: the tag puts the warehouse in the cost report by name
         // (D132) a verb for each figure: the report shows what was billed; $24.50 is what auto stop would
         // have cost (09:00 to 17:10, FACTS-R8 8.5.5), which no report shows
         // (D171) whose tag: Monday's side quest ("By its tag" pointed at nothing unless you recalled it); the figure as it was
-        caption: "A tilde, `~`, marks a setting the plan would change. Left on for 24 hours, the warehouse cost $72.00; with auto stop on, it would have cost $24.50.",
+        // (find) that line now closes the step (find.note), once the setting is put back
         // (D94) the ⊕ line is gone (it lay on the developer once the step holds for the move): its fact is here
         // (D171) which stack, in the first sentence a phone shows, and 10 of what: the file's
         // (D172) the first sentence, all a phone shows before More, in one row: at 390x690 its two rows lay on the move's
         // chip. Which stack it planned is the second sentence's
-        note: "No merge caused this line: someone clicked in Databricks, and drift detection found it overnight. Before anyone confirms, ask who did it (the audit log says) and why. A run undoes a mistake; a wanted change goes in the file.",
+        note: "Overnight, drift detection found that the real warehouse no longer matches the files. A teammate then started this run to see what would change. Terraform's record is from the last run, so the click did not change it.",
+        // (find) the learner finds the line, then decides (43-find.js). Every line that can be tapped has a true answer
+        find: {
+          lines: ["change-autostop", "plan-kind", "plan-id", "plan-name", "summary", "confirm", "discard"],
+          over: "Idle time before the warehouse stops",
+          task: "How long can the real warehouse sit idle now? **Tap the plan line that shows it.**",
+          clue: "Look for an arrow between two values. The left one is there now. The right one is what the run would put there.",
+          // [what this line does tell you, where to look instead]. Hard says only the first
+          miss: {
+            "plan-kind": ["That tells you what kind of thing would change: a SQL warehouse.", "Find the setting that would change."],
+            "plan-id": ["That is the warehouse's id, and it stays the same.", "Find the setting that would change."],
+            "plan-name": ["That tells you which warehouse this is.", "Find the setting that would change."],
+            summary: ["That tells you how many things would change.", "Now find the setting that would change."],
+            confirm: ["Check exactly what the run will do before anyone confirms it."],
+            discard: ["Discard would throw this plan away before you know what it found.", "Find the setting that would change first."],
+          },
+          found: "Auto stop is at 0 now, and 0 means off. The file still says 10. A difference like this is called **drift**.",
+          ask: "Someone changed this by clicking in Databricks. What do you do first?",
+          choices: ["Ask who changed it, and why", "Confirm the run"],
+          notYet: "Not yet. Confirming would turn auto stop back on, but someone may have turned it off for a good reason. What would you do before that?",
+          reply: ["Databricks keeps an **audit log**, a record of who changed what. You find the person and ask why.", "It was a mistake. Please put it back."],
+          asked: "Now the run can go ahead. Another teammate confirms it, so a second person has checked the plan.",
+          go: "Let a teammate confirm",
+          applying: "Another teammate checked the plan and confirmed the run. The run is putting the 10 back.",
+          done: "The setting is back. The warehouse stops after 10 idle minutes again.",
+          check: "If a change is wanted, make it in the file. Otherwise, the next confirmed run puts the file's setting back.",
+          // what the learner did, never more: 43-find.js ending() picks one
+          end: {
+            own: "You found the drift, and you asked before anyone confirmed.",
+            glowed: "You asked before anyone confirmed. Next time, look for the arrow to find the line.",
+            confirmed: "You got there. Next time, ask who made the change before you confirm the run.",
+            lineShown: "The line was shown for you. You chose to ask who changed it.",
+            askShown: "You found the line. The question was answered for you.",
+            shown: "Shown for you: find the line, ask who changed it, then a teammate confirms.",
+            kept: "You found the line, and you asked who changed it.",
+            recap: "In this step: find the line, ask who changed it, then a teammate confirms.",
+          },
+          note: "Left on for 24 hours, the warehouse cost $72.00; with auto stop on, it would have cost $24.50. If someone started a new plan now, it would say \u201cNo changes\u201d.",
+        },
         term: [{
           word: "unexpected lines",
           means: "plan lines you didn't cause, such as a change made in the UI, or merged code that no run has applied yet. Find the cause before anyone confirms",
@@ -266,10 +303,10 @@
         mood: "crosswind",
         cam: "catch",
         zone: "spacelift",
-        dur: 9,
+        dur: 10,
         // (D94) spot it: the learner finds the drifted line in the plan before anything is said about it
         doit: {
-          at: 0.3,
+          at: 0.15,
           target: "change-autostop",
           say: "Your move: tap the line that drifted",
           done: "✓ That line puts the file's 10 back.",
@@ -304,16 +341,19 @@
       o.focus({ spacelift: 1, databricks: 1, azure: 0.6 }).desks("spacelift");
       o.subject(["unit.analytics", "stack.service", "plug"]);
       // Wed 08:50 ($71.50, red) until the apply lands, then 10 idle minutes back: Stopped at 09:00 ($72.00)
-      const h = U.lerp(8 + 50 / 60, 9.02, U.seq(p, 0.55, 0.95));
+      const now = Deck.find.phase(), over = now === "done", going = now === "applying", seen = now !== "before";
+      const h = U.lerp(8 + 50 / 60, 9.02, U.seq(p, 0.66, 0.95));
+      // the run's clock goes with the cost: it says 09:00 when the warehouse stops
+      const late = over ? Math.min(60, Math.floor(h * 60 + 0.01) - 8 * 60) : 50, clock = late === 60 ? "Wed 09:00" : "Wed 08:" + late;
       const rec = o.tl.week3.atClock(Deck.cost.clock(h), 1);
       const word = { running: "Running", stopping: "Stopping", stopped: "Stopped" }[rec.unit && rec.unit.state] || "Running";
       o.units.analytics.set(Object.assign({}, MADE, rec.unit)).name(word);
       o.cost.analytics(rec, o.costSay(o.tl.week3, rec));
-      const fix = U.seq(p, 0.5, 0.7);
-      const wr = U.seq(p, 0.5, 0.62);
+      const fix = U.seq(p, 0.3, 0.62);
+      const wr = U.seq(p, 0.3, 0.62);
       if (wr > 0 && wr < 1) o.change.write("plug.service", "bay.analytics", wr);
       o.tie("shared", 1).tie("analytics", 1, { unit: 1 - fix });
-      o.plan(U.seq(p, 0.05, 0.4), [["shared", "same"], ["analytics", "differs"]], { change: ["analytics"] });
+      o.plan(U.seq(p, 0.02, 0.14), [["shared", "same"], ["analytics", "differs"]], { change: ["analytics"] });
       // (D87) the plan found it: an amber line from the changed warehouse back along the route to the
       // service stack (look again), and the warehouse's card says what changed, until the apply
       const back = 1 - U.seq(p, 0.5, 0.62);
@@ -324,16 +364,17 @@
       // (D88) the 3D run matches the screen: Unconfirmed (the gate amber) until Confirm, applying while
       // the write rides, then Finished (at rest). The teammate started this run, so no line runs from
       // their monitor: its Confirm is the screen's (you, not the author)
-      o.runStage(p < 0.5 ? 2 : p < 0.62 ? 3 : 0, { mateLine: false });
+      o.runStage(over ? 0 : going ? 3 : 2, { mateLine: false });
       o.creature.on("analytics").leave(U.seq(p, 0.7, 0.8));
       o.repo("config", 0.3);
-      o.screen.show(SCR.run({ title: "", by: "triggered by a teammate", state: p > 0.5 ? "Finished" : "Unconfirmed", clock: "Wed 08:50", head: { by: false, pill: true }, buttons: p > 0.5 ? "dim" : "show",
-        // (deck 7 round 2) the run is confirmed only after asking: the words say so beside it
-        ctlSay: p > 0.5 ? "you asked: it was a mistake" : undefined,
-        plan: { source: "plan-hand-change-analytics", lines: [[10], [18]], phone: [[10], [18]], hot: o.didIt() ? 10 : undefined, red: o.didIt() ? "0" : undefined, ids: { 10: "change-autostop" } }, notes: [{ t: "drift detection flagged it: the warehouse says 0, the file 10", at: "top", phone: true },
-          // (Version 12 review) what a real plan prints above such a change (the captures, from tests, have no refresh)
-          { t: "a real plan prints \u201cNote: Objects have changed outside of Terraform\u201d above this", at: "end", id: "drift-note" }], phone: ["head", "plan", "ctl"] })).from(null); // a teammate's run: no call-out from your monitor (deck 7 round 2: its two lines ran off behind the narration)
-      if (p < 0.5) o.screen.pointer("confirm", U.seq(p, 0.3, 0.45), U.seq(p, 0.45, 0.5));
+      o.screen.show(SCR.run({ title: "", by: "triggered by a teammate", state: over ? "Finished" : going ? "Applying" : "Unconfirmed", clock, head: { by: false, pill: true },
+        // Confirm is drawn plain: neither button may look like the way on before the learner knows what changed
+        confirmPlain: true, note: false, buttons: over || going ? null : now === "confirming" && p > 0.24 ? "confirm" : "show", confirmedBy: over || going ? "another teammate" : undefined,
+        // the capture's own lines, never retyped: what kind of thing, its setting, its id, its name, the count
+        plan: { source: "plan-hand-change-analytics", lines: [[9, 13], [18]], phone: [[9, 12], [18]], gaps: false, hot: seen ? 10 : undefined, band: over ? "plain" : "amber", red: seen && !over ? "0" : undefined,
+          ids: { 9: "plan-kind", 10: "change-autostop", 11: "plan-id", 12: "plan-name", 13: "plan-rest" } },
+        phone: ["head", "plan", "ctl"] })).from(null);
+      if (now === "confirming") o.screen.pointer("confirm", U.seq(p, 0.15, 0.23), U.seq(p, 0.23, 0.27));
     },
   });
 

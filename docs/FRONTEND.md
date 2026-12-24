@@ -696,6 +696,16 @@ opens the course root on the server and the neighboring index file on iOS.
 See the [training review](PLATFORM_TRAINING_REVIEW.md) for the
 question grades, replay checks and ownership assumptions. Run `tests/test_deck_image.py` to check that the image assembles in isolation.
 
+**A step the learner settles in moves.** Tuesday's drift step (`manual.1`) has a `find` block in
+`40-mistakes.js`: the learner finds the line in the plan, decides what to do first, then reads the
+reply before the run goes on. `deck/src/engine/43-find.js` draws it, and its `phase()` is the one
+word the scene, the signal lamp and the text all follow. Every line in `find.lines` needs a true
+answer in `find.miss`. Normal gives a clue after one wrong tap and a glow after two. Hard never
+glows and gives a clue only when asked. The dark board over the words lights only the value that
+disagrees, and each moment shows one thing to do: the run's own buttons, the cost and the
+narration step back while the learner works. Its styles sit between `FIND-START` and `FIND-END`
+in `server/deck-shell.html`.
+
 **The deck's thumbs.** `35-feedback.js` draws the row under an answered question and after a chapter,
 and posts to `/api/deck`. After changing it, look at a live server with and without
 `DRILL_TEAM_SUMMARIES=1`: the line that says managers can see the answers appears only with it.
