@@ -54,6 +54,15 @@ The chapter cards use the planner's task boundaries. The first shows step ranges
 and the second shows the week on call. Keep the labels in `43-chapters.js` in sync
 with the tasks. A tick means the learner covered every step in that group.
 
+**Friday’s shift** is a separate practice activity on the map. It opens over
+the planner and leaves the current chapter, stopping point and score alone.
+The learner investigates a size change with a reviewer, then checks two
+independent requests against live settings. The shift can be resumed or replayed.
+Keep `src/engine/44-friday.js`, `src/engine/45-viaduct.js`, `src/friday.css`
+and the stylesheet inclusion in `build.mjs` together when exporting this copy.
+The wrapper supplies the portraits, handoff, empty track and optional dialogue. See the
+[screen gallery](../docs/screens/README.md#fridays-shift).
+
 The run screen passes its stage to `37-set.js` through the scene and `40-journey.js`.
 The cab moves while the run is planning or applying. The wrapper supplies the silent clip.
 In `40-mistakes.js`, the retry rows and the undo run also drive the live timer

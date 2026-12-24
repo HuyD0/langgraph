@@ -18,7 +18,9 @@ package (``tests/test_deck_image.py`` checks).
 from __future__ import annotations
 
 import base64
+import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 # claude.ai wraps the page in a skeleton like this when it publishes it; serving the same
@@ -34,7 +36,11 @@ PAGE_HEAD = (
 PAGE_TAIL = "</body></html>"
 
 
-def _deck_shell() -> str:
+def _inline(kind: str, data: bytes) -> str:
+    return f"data:{kind};base64," + base64.b64encode(data).decode("ascii")
+
+
+def _deck_shell(friday_url: Callable[[str, bytes], str]) -> str:
     """Keep the exported deck intact. The hosted and offline shells share the course art."""
     content = Path(__file__).resolve().parents[1] / "content"
     parts = content / "page"
@@ -42,9 +48,23 @@ def _deck_shell() -> str:
     for name in ("platform", "emblems"):
         art = base64.b64encode((parts / f"{name}.webp").read_bytes()).decode("ascii")
         shell = shell.replace(name.upper() + "_ART", art)
-    for scene in ("rooms", "shifts", "handoff", "signal", "rail", "dispatch", "vault", "junction", "sunrise"):
+    for scene in (
+        "rooms", "shifts", "handoff", "signal", "rail", "dispatch", "vault", "junction", "sunrise",
+    ):
         source = Path(__file__).with_name("scenes") / f"{scene}.webp"
         shell = shell.replace(scene.upper() + "_SCENE", base64.b64encode(source.read_bytes()).decode("ascii"))
+    # Friday's optional media loads on demand on the server. Single-file exports
+    # use data URLs for the same assets and work without a network.
+    for scene in ("reviewer", "transfer", "viaduct"):
+        source = Path(__file__).with_name("scenes") / f"{scene}.webp"
+        shell = shell.replace(scene.upper() + "_SCENE", friday_url("image/webp", source.read_bytes()))
+    voices = Path(__file__).with_name("scenes") / "friday"
+    names = (
+        "ask call confirm early file find fixed guess holdFinance learn live log match "
+        "mistake needed okFinance opening pass restore shrink site stay wait"
+    )
+    clips = {key: friday_url("audio/mpeg", (voices / f"{key}.mp3").read_bytes()) for key in names.split()}
+    shell = shell.replace("FRIDAY_VOICES", json.dumps(clips))
     cab = Path(__file__).with_name("scenes") / "cab.mp4"
     shell = shell.replace("CAB_LOOP", base64.b64encode(cab.read_bytes()).decode("ascii"))
     shift_depth = Path(__file__).with_name("scenes") / "shift.bin"
@@ -55,7 +75,7 @@ def _deck_shell() -> str:
     return shell.replace("/*COURSE_TOKENS*/", tokens)
 
 
-def whole_page(page: str) -> str:
+def whole_page(page: str, *, friday_url: Callable[[str, bytes], str] = _inline) -> str:
     """The page inside its wrapper, with the ``<title>`` and font ``<link>`` lines at the top of
     ``page.html`` moved into the ``<head>`` half, where a browser and a validator expect them.
 
@@ -67,7 +87,7 @@ def whole_page(page: str) -> str:
         line, _, rest = rest.partition("\n")
         head_lines.append(line)
     if '<canvas id="stage"' in rest and "window.__DECK_SOURCES=" in rest:
-        rest = rest.replace("</style>", "</style>" + _deck_shell(), 1)
+        rest = rest.replace("</style>", "</style>" + _deck_shell(friday_url), 1)
     return PAGE_HEAD.replace("</head>", "".join(head_lines) + "</head>") + rest + PAGE_TAIL
 
 

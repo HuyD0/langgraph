@@ -3142,7 +3142,7 @@ const put = (marker, value) => {
   if (!page.includes(marker)) throw new Error("page.html is missing " + marker);
   page = page.replace(marker, () => value);
 };
-put("/*__CSS__*/", read(join(here, "src/style.css")));
+put("/*__CSS__*/", ["style.css", "friday.css"].map(file => read(join(here, "src", file))).join("\n"));
 put("<!--__THREE__-->", "<script>" + safe(rawRead(join(here, "vendor", vendor))) + "</script>");
 put("/*__DATA__*/", safe(data));
 put("/*__QUESTIONS__*/", JSON.stringify(questionList()).replace(/</g, "\\u003c"));

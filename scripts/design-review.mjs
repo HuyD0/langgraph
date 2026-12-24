@@ -17,6 +17,8 @@ export const reference = new Set([
   "track-phone-dusk", "track-desktop-light",
   "deck-desktop-dusk", "deck-phone-dusk",
   "chapters-desktop-dusk", "chapters-phone-dusk",
+  ...["brief","predict","verify"].flatMap(step =>
+    ["desktop","phone"].map(size => "friday-" + step + "-" + size + "-dusk")),
   ...["open","week","retry","undo","recap"].flatMap(step =>
     ["desktop","phone"].map(size => "chapter-" + step + "-" + size + "-dusk")),
   ...["guide","hall","file","signal","verify","dawn"].flatMap(stop =>
@@ -207,6 +209,29 @@ async function inspect(name, cities, before, after) {
     document.querySelector('#chapters [data-route="diagram"]')?.click();
     if (!visible("#mapbig .mb-map") || Deck.chapters.isOpen()) errors.push("Cannot open the platform diagram");
     Deck.map.closeBig();
+  }
+  if (name.startsWith("friday-")) {
+    const dialog = document.querySelector("#friday-shift[open]");
+    if (!dialog || dialog.scrollWidth > dialog.clientWidth || rect("#friday .answers")?.bottom > innerHeight)
+      errors.push("Friday question or answers outside the viewport");
+    for (const b of dialog.querySelectorAll("button")) {
+      const r = b.getBoundingClientRect();
+      if (r.height && (r.height < 44 || r.width < 44 || r.left < 0 || r.right > innerWidth))
+        errors.push("Friday control size: " + b.innerText);
+    }
+    const choose = n => dialog.querySelector('[data-pick="' + n + '"]').click();
+    const act = key => dialog.querySelector('[data-action="' + key + '"]').click();
+    if (name.startsWith("friday-verify-")) {
+      choose(0);
+      if (!visible("#friday .tip")) errors.push("Closing an unresolved ticket needs feedback");
+      choose(1); choose(1);
+      if (!dialog.querySelector(".record").innerText.includes("audit log")) errors.push("Missing evidence of the edit");
+      act("recheck"); choose(0); act("debrief");
+      if (!visible("#friday .review summary")) errors.push("Missing retry in the debrief");
+    }
+    act("map");
+    if (dialog.open || !Deck.chapters.isOpen() || Deck.current().id !== "undo" ||
+        document.activeElement?.dataset.route !== "friday") errors.push("Friday moved the chapter or lost map focus");
   }
   if (name.startsWith("walk-ticket-")) {
     const title = rect("#card .cd-title");

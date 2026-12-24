@@ -18,6 +18,15 @@ COPY src/drill/server/wrapper.py src/drill/server/deck-shell.html server/
 COPY src/drill/server/scenes/cab.mp4 src/drill/server/scenes/rooms.webp src/drill/server/scenes/shifts.webp src/drill/server/scenes/shift.bin server/scenes/
 COPY src/drill/server/scenes/handoff.bin src/drill/server/scenes/handoff.webp server/scenes/
 COPY src/drill/server/scenes/signal.webp src/drill/server/scenes/rail.webp src/drill/server/scenes/dispatch.webp src/drill/server/scenes/vault.webp src/drill/server/scenes/junction.webp src/drill/server/scenes/sunrise.webp server/scenes/
+COPY src/drill/server/scenes/reviewer.webp src/drill/server/scenes/transfer.webp src/drill/server/scenes/viaduct.webp server/scenes/
+COPY src/drill/server/scenes/friday/ask.mp3 src/drill/server/scenes/friday/call.mp3 src/drill/server/scenes/friday/confirm.mp3 server/scenes/friday/
+COPY src/drill/server/scenes/friday/early.mp3 src/drill/server/scenes/friday/file.mp3 src/drill/server/scenes/friday/find.mp3 server/scenes/friday/
+COPY src/drill/server/scenes/friday/fixed.mp3 src/drill/server/scenes/friday/guess.mp3 src/drill/server/scenes/friday/holdFinance.mp3 server/scenes/friday/
+COPY src/drill/server/scenes/friday/learn.mp3 src/drill/server/scenes/friday/live.mp3 src/drill/server/scenes/friday/log.mp3 server/scenes/friday/
+COPY src/drill/server/scenes/friday/match.mp3 src/drill/server/scenes/friday/mistake.mp3 src/drill/server/scenes/friday/needed.mp3 server/scenes/friday/
+COPY src/drill/server/scenes/friday/okFinance.mp3 src/drill/server/scenes/friday/opening.mp3 src/drill/server/scenes/friday/pass.mp3 server/scenes/friday/
+COPY src/drill/server/scenes/friday/restore.mp3 src/drill/server/scenes/friday/shrink.mp3 src/drill/server/scenes/friday/site.mp3 server/scenes/friday/
+COPY src/drill/server/scenes/friday/stay.mp3 src/drill/server/scenes/friday/wait.mp3 server/scenes/friday/
 COPY src/drill/content/tokens.css content/tokens.css
 COPY src/drill/content/page/platform.webp src/drill/content/page/emblems.webp content/page/
 COPY src/drill/content/deck.html deck.html

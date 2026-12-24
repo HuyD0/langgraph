@@ -285,6 +285,24 @@ const SHOTS = [
           throw Error("Chapter control size: " + el.innerText);
       }`, "deck.html?from=drill&still=undo.0"
   ]),
+  ...["brief", "predict", "verify"].flatMap(step => [["desktop", DESKTOP], ["phone", PHONE]].map(([device, size]) => [
+    "friday-" + step + "-" + device + "-dusk", size, "dusk", `
+      const tap = selector => document.querySelector(selector).click();
+      const act = action => tap('#friday [data-action="' + action + '"]');
+      const pick = i => tap('#friday [data-pick="' + i + '"]');
+      tap("#map");
+      tap('#chapters [data-route="friday"]');
+      act("brief");
+      if ("${step}" !== "brief") {
+        pick(1); pick(2); pick(0); pick(0); act("film"); tap("#skip-film");
+      }
+      if ("${step}" === "verify") {
+        pick(1); pick(0); act("verify"); pick(0);
+        act("next"); pick(0); pick(1); act("verify");
+      }
+      if (document.querySelector("#friday").dataset.scene !== "${step}") throw Error("Wrong Friday decision");
+    `, "deck.html?from=drill&still=undo.0"
+  ])),
   ["chapter-open-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=path.0"],
   ["chapter-open-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=path.0"],
   ["chapter-week-desktop-dusk", DESKTOP, "dusk", weekIntro, "deck.html?from=drill&still=trouble.0"],
@@ -509,6 +527,8 @@ async function main() {
         let ready = '!!document.querySelector("#card.k-mission .cd-btns .primary")';
         if (name.startsWith("chapters-")) {
           ready = '!!document.querySelector("#chapters[open] .route-go") && !Deck.test.state().errors.length';
+        } else if (name.startsWith("friday-")) {
+          ready = '!!document.querySelector("#friday-shift[open] .answers") && !Deck.test.state().errors.length';
         } else if (name.startsWith("chapter-")) {
           const selector = name.includes("-open-") ? ".chapter-stops li" :
             name.includes("-week-") ? ".cd-lastch.earned + .cd-title" :

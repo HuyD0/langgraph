@@ -635,6 +635,38 @@ how many steps the learner covered. The message at a planned chapter stop
 names what the learner did and offers **Pause here**. Skipping to the last
 step leaves any gaps in the count.
 
+**Friday’s shift.** From the chapter map, `44-friday.js` opens a separate dialog
+styled by `friday.css`. The learner reads a plan, checks who changed a warehouse,
+asks why and uses the reply to decide whether to recommend a smaller size.
+The handoff can be skipped. Each Finance ticket has its own warehouse, initially
+set to stop after 30 minutes without work. The two teams need different outcomes.
+One timer changes after the run. The learner can compare the run log with the
+audit log and must check the live value again. Replay varies the owner's reply,
+the order of the requests and which ticket needs another check.
+
+`deck.friday.v1` in local storage holds the current step, variant, ticket, records
+visited and the first retry or request for help in each skill. Opening a record
+is part of the investigation. The debrief opens the related explanation for each
+marked skill. If storage is blocked, the shift stays in memory. **Map** returns
+focus to the launcher. The chapter bookmark, planned stop and scores stay intact.
+All actions are simulated. No ticket or answer leaves the page.
+
+`45-viaduct.js` draws a train on the empty track in `server/scenes/viaduct.webp`.
+The transparent canvas shares the painting's crop. Keep the poles and red
+lights in front of the cars. These lights belong to the street. Only the
+separate signal room can report the outcome of a decision. The display lights,
+rain, ripples and highlights in the sky run on the same clock, independent of
+the choice. The clock stops in Notes, during the handoff, on a hidden tab or
+on return to the map. Still captures draw a single frame.
+
+In the single-file export `wrapper.py` embeds the empty track,
+`server/scenes/reviewer.webp`, `transfer.webp` and the named MP3 clips in
+`server/scenes/friday/`. On the web the app supplies same-origin media URLs
+so an unopened exercise costs no additional media requests. Keep the clip names in sync with the lines
+and the deck image's two file lists. Dialogue starts silent. Turning on the
+speaker plays the current line. A chosen reply plays before the other speaker
+answers. Skip, mute and playback failure all allow the choice to proceed.
+
 **Following a run.** The warehouse at `path.14` lights up on the same frame
 as the Running label. The comparison on `failed.1` follows the recovery steps
 in `40-mistakes.js`. The plan proposes 5 minutes while the live timer stays at

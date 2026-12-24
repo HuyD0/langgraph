@@ -15,6 +15,9 @@ running the whole Daily Drill server.
 The wrapper embeds the artwork and the silent train loop from
 `src/drill/server/scenes/cab.mp4` in the same page. The browser can play the
 cab locally without a separate video endpoint.
+Friday’s practice uses three additional paintings in `src/drill/server/scenes/`
+and the dialogue clips under `friday/`. Keep each clip in the Dockerfile and
+its matching ignore file so the exercise works offline with the same voices.
 
 ## What to know first
 
