@@ -318,7 +318,7 @@ def register_version(target: str, profile: str | None, version: str) -> dict:
     # Name the experiment outright: some MLflow calls fall back on MLFLOW_EXPERIMENT_NAME/_ID from the
     # environment, which other tools set (Claude Code's own tracing does), and would aim elsewhere.
     mlflow.set_experiment(experiment_id=experiment)
-    name = f"daily-drill-{version}"
+    name = mlflow_names.logged_model_name(version)
     prompts = {}
     if saved.get("prompt_schema"):
         for key in ("review", "challenge"):
