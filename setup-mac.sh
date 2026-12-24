@@ -103,11 +103,11 @@ if [[ -x "$CODE" ]]; then
   add_line 'export PATH="/Applications/Visual Studio Code.app/Contents/Resources/app/bin:$PATH"'
 fi
 
-# ---------- 9. Starter project ----------
-step "ai-starter project (uv sync)"
-cd "$HERE/ai-starter"
-uv sync
-uv run python -c "import langgraph, langchain_openai, databricks.sdk, mlflow, azure.identity; print('imports ok')"
+# ---------- 9. Daily Drill ----------
+step "Daily Drill"
+cd "$HERE"
+uv sync --locked
+uv run --locked drill list >/dev/null
 
 print -P "\n%F{green}All done.%f Next (interactive, do these yourself):"
 cat <<'NEXT'
@@ -116,6 +116,6 @@ cat <<'NEXT'
   3. databricks auth login --host https://<your-workspace>.azuredatabricks.net
   4. gh auth login                             # GitHub (paste the SSH key printed above if asked)
   5. Open Docker Desktop once to finish its install.
-  6. cd ai-starter && cp .env.example .env     # fill in endpoints, then:
-     uv run langgraph dev                      # opens LangGraph Studio in the browser
+  6. Run uv run drill list from the repository root to browse problems.
+     See docs/SETUP.md to connect a model for tutored sessions.
 NEXT

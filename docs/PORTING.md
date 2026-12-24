@@ -115,7 +115,7 @@ today; nothing promises any of it yet.
 |---|---|---|
 | Surfaces others rely on: change with care and say so | Lesson `id`s in `src/drill/content/modules/` and packs (progress is saved under them; pack lessons name core ids in `prerequisites`); the pack format and `content-packs/PUBLIC` ([CONTENT_PACKS.md](CONTENT_PACKS.md)); `/api/*` routes and MCP tools ([SERVER.md](SERVER.md)); the sign-in plug point ([below](#sign-in-from-your-own-identity-provider)); `drill` commands and flags; variables in `app.yaml` and `databricks.yml`; `tests/test_scrub.py` and its denylist settings; `templates/enterprise/overlay.yml`; `scripts/hooks/pre-push` | A downstream copy, a deployed app or a learner's saved progress depends on the name or shape |
 | Generated: regenerate, never hand-edit | `dist/` and `docs/tutor/CURRICULUM_MAP.md` (both git-ignored), `requirements.txt` (`uv run drill cloud requirements`, from `uv.lock`), `docs/screens/` (`node scripts/screenshots.mjs`), `src/drill/content/prepared/` (`uv run drill tutor prepare`, which calls a paid model) | A downstream copy can regenerate them instead of merging them |
-| Examples and learning material | `notebooks/`, `ai-starter/`, `docs/course/`, `docs/proposals/`, `docs/research/` | Self-contained; safe to skip or take as they are |
+| Examples and learning material | `notebooks/`, `docs/course/`, `docs/proposals/`, `docs/research/` | Each can be taken or skipped independently |
 | Implementation details: expected to change often | `src/drill/content/page.html`, `page/`, `tokens.css`, lesson wording, server internals behind the routes | Change freely, as long as the surfaces above keep working |
 
 **Conventions** (the short list is in [AGENTS.md](../AGENTS.md), "Changes that port well"):
@@ -142,7 +142,7 @@ today; nothing promises any of it yet.
 | CI, `.github/workflows/deck-image.yml` (only when the deck's page, its wrapper `src/drill/server/wrapper.py` or `deploy/deck/` changes) | Builds the deck's container image and reads the page back from it (`deploy/deck/check.sh`); from `main` in the public repository it also publishes the image to ghcr.io. A work copy never publishes |
 | Before a release is tagged, by hand | `make release` (`uv run drill dev release-check`): every package pinned in `uv.lock` against known security advisories (below) |
 | CI, `.github/workflows/release-check.yml` (only when a `v0.*` tag is pushed, or started by hand from the Actions tab) | The same release check. Never on a pull request or a push to a branch |
-| GitHub settings | Secret scanning and push protection are on. Dependency alerts are off (a repository setting only the owner can change) |
+| GitHub settings | Secret scanning, push protection and Dependabot alerts are on |
 | Dependabot, `.github/dependabot.yml` | Monthly update pull requests: Python (uv) minor and patch grouped, majors one each; GitHub Actions grouped; the two base images of the deck's container image grouped |
 
 **Releases are tags.** Each time `main` is published to the claude.ai page as version N, that commit
@@ -187,11 +187,9 @@ pillow 13.0.0  GHSA-rr9w-vmjp-9cg9 (also CVE-2026-137940)  severity MODERATE  no
   fails whenever any advisory is open, even one you allowed. Read it as a report, not as a verdict
   on the release. The tag already exists by then, so it stops nothing.
 
-What it does not cover: it reads this repository's `uv.lock` (and `requirements.txt`) only. The
-separate lock files under `ai-starter/` and `notebooks/learning/` are not read, and neither are the
-deck's container image or the iPhone app. It knows only what OSV has published so far, so it does
-not replace GitHub's dependency alerts, which keep watching between releases; those are off today,
-and turning them on is a repository setting only the owner can change.
+The release check reads only the root `uv.lock` and `requirements.txt`. Check the training
+lab's separate lockfile, the deck's container image and the iPhone app independently.
+Dependabot monitors supported dependencies between releases.
 
 **Not automated, on purpose.** A sync script, a path manifest or a workflow that labels pull
 requests by surface would need to know which paths each downstream actually takes, how it
@@ -288,10 +286,9 @@ tracking client and retrieval dependencies. Use the development group for the te
 notebooks. Neither install has the full `mlflow` package: the MLflow UI and server run apart from the
 project with `uv run drill tracing ui` (the README's "On MLflow" says how), and `tests/test_dependencies.py`
 fails if the full package or Pillow comes back into the default install. Scan the lockfiles
-as well as the installed image. The root `uv.lock` also includes development tools. Two folders
-are separate projects with their own lockfiles, and those still use the full `mlflow` package
-(so they list Pillow): `ai-starter/uv.lock` and `notebooks/learning/coach_retrieval/uv.lock`,
-which also holds the training dependencies. Neither is part of the app or of `uv sync` at the root.
+as well as the installed image. The root `uv.lock` also includes development tools.
+The training lab in `notebooks/learning/coach_retrieval/` has its own `uv.lock` with
+full MLflow, Matplotlib and Pillow. The app and a root `uv sync` leave that environment out.
 For JavaScript CodeQL, include the page parts and the assembled script. From the app folder,
 run the following in a disposable scan copy before creating the database.
 

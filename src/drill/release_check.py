@@ -10,9 +10,8 @@ known advisory. Only package names and versions are sent. Each finding says wher
 installed: in the deployed app (it is in `requirements.txt`), as a project dependency, behind an
 optional extra, or only in the development group, with the shortest chain that brings it in.
 
-What it does not do: it reads this repository's `uv.lock` (and `requirements.txt`) only, not the
-separate lock files under `ai-starter/` and `notebooks/learning/`; and it says nothing about this
-project's own code (CodeQL does that).
+It reads only the root `uv.lock` and `requirements.txt`. The training lab has a separate lockfile
+under `notebooks/learning/coach_retrieval/`. CodeQL checks the project's own code.
 
 Exit codes: 0 nothing found, 1 something found, 2 the check could not be completed. A lookup that
 fails is never reported as a pass, and neither is a run that left a package out: a lock with no

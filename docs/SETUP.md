@@ -140,4 +140,5 @@ The local server has its own knobs, in [SERVER.md](SERVER.md).
 
 `setup-mac.sh` at the repo root installs everything this project and the wider stack need
 on a fresh Apple Silicon Mac (Homebrew, the CLIs in `Brewfile`, uv, Python 3.12, Docker).
-It is safe to re-run.
+It installs Daily Drill from the root `uv.lock` and checks that `uv run drill list` works
+without model credentials. It is safe to re-run.
