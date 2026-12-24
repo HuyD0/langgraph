@@ -282,6 +282,72 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
 
 
+def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_confirmation():
+    engine = DECK / "src/engine"
+    clock = (engine / "46-idle.js").read_text(encoding="utf-8")
+    mission = (engine / "47-first-train.js").read_text(encoding="utf-8")
+    setup = """
+    const assert = require("node:assert/strict");
+    const Deck = {};
+    const saves = new Map([["deck.at","undo.0"],["deck.route.v1","lesson"]]);
+    const localStorage = {getItem:k=>saves.get(k), setItem:(k,v)=>saves.set(k,v)};
+    """
+    check = """
+    const sample = Deck.idle.sample;
+    assert.equal(sample(10,9.99).off,false);
+    assert.equal(sample(10,10).off,true);
+    assert.equal(sample(10,15).idle,10);
+    assert.equal(sample(20,15).idle,15);
+    assert.equal(sample(20,15).off,false);
+    assert.deepEqual(load(),initial());
+    assert.deepEqual(restore({at:"dawn",timer:10,copy:false}),initial());
+    assert.deepEqual(restore({at:"plan",timer:10,copy:true,long:true}),initial(true));
+    assert.deepEqual(restore({at:"bogus",timer:10}),initial());
+    assert.match(label(),/Play/);
+    let s=initial();
+    for (const long of [false,true]) {
+      assert.equal(s.long,long);
+      assert.equal(move(s,"merge"),s);
+      s=move(s,"send");
+      assert.match(planLines(s),/2 to destroy/);
+      assert.equal(move(s,"review"),s);
+      s=move(move(s,"revise"),"switch");
+      if (!long) s=move(s,"timer");
+      s=move(s,"send");
+      assert.match(planLines(s),/0 to destroy/);
+      assert.equal(move(s,"review"),s);
+      s=move(move(s,"revise"),"timer");
+      s=move(move(s,"send"),"review");
+      assert.equal(s.at,"review");
+      assert.equal(move(s,"signal"),s);
+      s=move(s,"merge");
+      assert.equal(s.at,"plan");
+      assert.equal(move(s,"blocked"),s);
+      assert.equal(move(s,"arrive"),s);
+      state=s; save(); state=undefined;
+      assert.deepEqual(load(),s);
+      assert.match(label(),/Resume/);
+      s=move(s,"signal");
+      assert.equal(s.at,"apply");
+      assert.deepEqual(restore(s),move(s,"arrive"));
+      s=move(move(s,"arrive"),"run");
+      assert.equal(s.at,"idle");
+      assert.equal(sample(s.timer,15).off,!long);
+      assert.equal(move(s,"deliver",9),s);
+      s=move(s,"deliver",15);
+      assert.equal(s.at,"update");
+      s=move(s,"depart");
+      assert.equal(s.at,"dawn");
+      s=move(s,"again");
+    }
+    assert.deepEqual(s,initial());
+    assert.equal(saves.get("deck.at"),"undo.0");
+    assert.equal(saves.get("deck.route.v1"),"lesson");
+    """
+    script = setup + "{" + clock + "}\n" + mission + check
+    subprocess.run([node()], input=script.encode("utf-8"), check=True, timeout=20)
+
+
 def test_friday_reads_each_request_and_checks_the_warehouse_even_after_a_finished_run():
     """Exercise both recommendations and both live outcomes independently of ticket order."""
     source = (DECK / "src/engine/44-friday.js").read_text(encoding="utf-8")

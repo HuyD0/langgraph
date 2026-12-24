@@ -200,6 +200,7 @@ function select(part, focus) {
     action = "Back to your saved step";
   }
   area.innerHTML = content + '<button type="button" class="route-go" data-route="' + (returning ? "return" : "go") + '">' + action + ' →</button>' +
+    (part.number === 1 ? '<button type="button" class="route-play" data-route="first-train">' + D.firstTrain.label() + '</button>' : "") +
     (back && !returning ? '<button type="button" class="route-back" data-route="return">Back to your saved step</button>' : "");
   const options = [...area.querySelectorAll("[data-stop]")];
   if (options.length) pickStop(options.find(b => b.dataset.stop === read().stop) || options[0]);
@@ -239,6 +240,7 @@ function click(e) {
     case "go": return go();
     case "return": close(); return D.lookup.back();
     case "pause": close(); return D.lookup.go("mission", 0);
+    case "first-train": return D.firstTrain.open(b);
     case "friday": return D.friday.open(b);
     case "diagram": close(); return D.map.openBig(true);
   }

@@ -3,7 +3,7 @@
 // the platform basics story and the practice ticket, which taught the same 20-to-10-minute change.
 const ui=Deck.ui;
 const key="deck.shift.v1", stops=["Akihabara station","Engine hall","GitHub · Dispatch","Signal room","Control room","Morning platform"];
-let dialog, stage, view, state, fromChapters;
+let dialog, stage, view, state, fromChapters, idle;
 const FLAGS=["short","proposed","checked","reviewed","merged","live","verified"];
 const fresh=()=>({at:0,...Object.fromEntries(FLAGS.map(flag=>[flag,false]))});
 function restore() {
@@ -58,10 +58,9 @@ function content() {
         next("Take the ticket")];
     case 1:
       return ["Try a shorter timer",
-        "Idle means the warehouse is on but has no work. Each idle minute can cost money. Auto Stop turns off an idle warehouse. Compare the two timers 15 minutes after the report.",
+        "Try 15 minutes without work after a report. The warehouse sits idle and can still cost money. Auto Stop turns it off after the time you set.",
         `<div class="intervals" role="group" aria-label="Auto Stop timer">
-          ${button("long","20 min")}${button("short","10 min")}</div>
-          <p class="reading" role="status">${state.short?"<strong>Stopped 5 minutes ago</strong>You saved 5 idle minutes so far. The report itself is safe. The next report may wait for a restart.":"<strong>Still running</strong>There are 5 minutes left on the timer. Choose 10 min to see what changes."}</p>`,
+          ${button("long","20 min")}${button("short","10 min")}</div>` + Deck.idle.face(),
         state.short?next("Find the setting"):""];
     case 2:
       if(!state.proposed) return ["Change the timer",
@@ -126,6 +125,7 @@ function render(changed,action) {
   copy.innerHTML=`<div class="location">${stops[state.at]} · Simulation</div>
     <h2 tabindex="-1" id="nightHeading">${title}</h2><p>${explain}</p>${info}
     <div class="actions">${actions}</div>`;
+  idle=state.at===1?Deck.idle.mount(copy,state.short?10:20,false):null;
   for(const btn of copy.querySelectorAll(".intervals button")) btn.setAttribute("aria-pressed",String((btn.dataset.shift==="short")===!!state.short));
   dialog.querySelector("[data-shift=back]").hidden=state.at===0;
   dialog.querySelector("header [data-shift=exit]").hidden=state.at===5;
@@ -155,6 +155,7 @@ function leave() {
   if(ui.cardKind?.()==="mission") ui.refreshCard(Deck.current(),Deck.state.beat); // "Resume your first shift"
   stage?.dispose();
   stage=null;
+  idle=null;
 }
 function act(action) {
   if(!action) return;
@@ -243,5 +244,9 @@ Deck.shift={
     dialog.showModal();
     render(true);
   },
-  frame(dt){Deck.mentor.frame(dt);stage?.frame(dt,state);}
+  frame(dt){
+    Deck.mentor.frame(dt);
+    idle?.frame(dt);
+    stage?.frame(dt,idle?{short:idle.off,rest:true,remaining:idle.remaining}:state);
+  }
 };
