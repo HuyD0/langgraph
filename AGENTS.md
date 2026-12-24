@@ -65,7 +65,7 @@ The server **caches the page when it starts**: restart it after every `build-pag
 CI (`.github/workflows/`) runs on every pull request: `test.yml` runs the **full** suite
 (`uv run pytest -q`, including the slow notebook tests that `make check` skips) with no cloud
 credentials, and checks every `notebooks/m*.ipynb` still has its unsolved exercises; `codeql.yml`
-scans the Python and the JavaScript. `deck-image.yml` runs only when the deck's page, its wrapper
+scans the Python, the JavaScript and the workflows. `deck-image.yml` runs only when the deck's page, its wrapper
 (`src/drill/server/wrapper.py`) or `deploy/deck/` changes: it builds the deck's container image and reads the page back from it. GitHub's secret
 scanning and push protection are on. `release-check.yml` runs the release check (`make release`) only when
 a `v0.*` tag is pushed or when started by hand, never on a pull request. The run on a tag cannot

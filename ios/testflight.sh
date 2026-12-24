@@ -1,5 +1,6 @@
 #!/bin/bash
-# Build on the Mac and use Xcode's own Apple account for internal TestFlight uploads.
+# Build and upload for internal TestFlight testing. Signing uses Xcode's own Apple account, or an App Store Connect
+# API key when DRILL_ASC_KEY_ID, DRILL_ASC_ISSUER_ID and DRILL_ASC_KEY_PATH are set (GitHub Actions does that).
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
@@ -13,6 +14,41 @@ if [[ ! -f ios/Local.xcconfig ]]; then
   echo 'Set the team and bundle ID in ios/Local.xcconfig first.' >&2
   exit 1
 fi
+auth=()
+if [[ -n "${DRILL_ASC_KEY_ID:-}${DRILL_ASC_ISSUER_ID:-}${DRILL_ASC_KEY_PATH:-}" ]]; then
+  if [[ -z "${DRILL_ASC_KEY_ID:-}" || -z "${DRILL_ASC_ISSUER_ID:-}" || ! -f "${DRILL_ASC_KEY_PATH:-}" ]]; then
+    echo 'Set DRILL_ASC_KEY_ID, DRILL_ASC_ISSUER_ID and DRILL_ASC_KEY_PATH (the .p8 file) together.' >&2
+    exit 1
+  fi
+  key=$(cd "$(dirname "$DRILL_ASC_KEY_PATH")" && pwd)/$(basename "$DRILL_ASC_KEY_PATH")
+  auth=(-authenticationKeyPath "$key" -authenticationKeyID "$DRILL_ASC_KEY_ID"
+        -authenticationKeyIssuerID "$DRILL_ASC_ISSUER_ID")
+  unset DRILL_ASC_KEY_ID DRILL_ASC_ISSUER_ID DRILL_ASC_KEY_PATH  # the page build below has no use for them
+fi
+# What went wrong, in words. Never the log's own lines: they name the team and its owner, and CI logs are public.
+explain() {
+  if grep -Eq 'No Accounts|Failed to Use Accounts|User interaction is not allowed' "$1"; then
+    echo 'Unlock the Mac and check Xcode → Settings → Apple Accounts. Complete any sign-in prompt.' >&2
+  fi
+  if grep -q 'App Attest' "$1"; then
+    echo 'Check automatic signing and App Attest for the DailyDrill target in Signing & Capabilities.' >&2
+  fi
+  if grep -Eqi 'cloud-managed|cloud signing permission' "$1"; then
+    echo 'The API key cannot use cloud signing. Give it the Admin role in App Store Connect.' >&2
+  fi
+  if grep -Eqi 'authentication credentials are missing or invalid|NOT_AUTHORIZED' "$1"; then
+    echo 'Apple refused the API key. Check its key ID, its issuer ID and that it was not revoked.' >&2
+  fi
+  if grep -Eqi 'maximum number of.*certificates|already have a current .*certificate' "$1"; then
+    echo 'The team holds too many certificates. Remove spare development ones at developer.apple.com.' >&2
+  fi
+  if grep -Eqi 'No suitable application records|Could not find the app' "$1"; then
+    echo 'App Store Connect has no app with this bundle ID.' >&2
+  fi
+  if grep -Eqi 'program license|agreement' "$1"; then
+    echo 'Apple may need an agreement accepted. Sign in at developer.apple.com and App Store Connect.' >&2
+  fi
+}
 node deck/build.mjs --verify
 # Every tester gets the same app, so your own guest (ios/Guest.json) stays out unless you ask with DRILL_IOS_GUEST=1.
 DRILL_IOS_GUEST="${DRILL_IOS_GUEST:-0}" ios/prepare.sh
@@ -29,17 +65,12 @@ if ! grep -Eq '^ +DEVELOPMENT_TEAM = [A-Z0-9]{10}$' <<< "$settings" ||
   exit 1
 fi
 if [[ "$1" == --upload ]]; then
-  signing=(-allowProvisioningUpdates)
+  signing=(-allowProvisioningUpdates ${auth[@]+"${auth[@]}"})
 else
   signing=(CODE_SIGNING_ALLOWED=NO)
 fi
 if ! "${build[@]}" -archivePath "$archive" "${signing[@]}" archive >"$out/archive.log" 2>&1; then
-  if grep -Eq 'No Accounts|User interaction is not allowed' "$out/archive.log"; then
-    echo 'Unlock the Mac and check Xcode → Settings → Apple Accounts. Complete any sign-in prompt.' >&2
-  fi
-  if grep -q 'App Attest' "$out/archive.log"; then
-    echo 'Check automatic signing and App Attest for the DailyDrill target in Signing & Capabilities.' >&2
-  fi
+  explain "$out/archive.log"
   echo "Archive failed. See $out/archive.log" >&2
   exit 1
 fi
@@ -70,7 +101,8 @@ with open(sys.argv[1], "wb") as handle:
 PY
 echo 'Uploading directly to App Store Connect for internal TestFlight testing.'
 if ! xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out/export" \
-  -exportOptionsPlist "$out/TestFlight.plist" -allowProvisioningUpdates >"$out/upload.log" 2>&1; then
+  -exportOptionsPlist "$out/TestFlight.plist" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"} >"$out/upload.log" 2>&1; then
+  explain "$out/upload.log"
   echo "Check App Store Connect and $out/upload.log before retrying." >&2
   exit 1
 fi
