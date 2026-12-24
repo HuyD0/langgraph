@@ -155,34 +155,33 @@
     // right one are as they were (a stored pick means the same); the module repo's second line and
     // the why say what its code does now
     { id: "C1.10", level: 1, cat: "How it connects",
-      ctxKey: ["data-science:", "cluster_size: 2X-Small", "auto_stop_mins: 10"], // (D146) the words the lines turn on, in sight at 390x690
-      // (D171) said as week one's: on chapter 2's card nothing else said whose entry or when
-      // (D184) "In week one": nothing had called chapter 1 that, and on job.0's look-back the card's "A week later" comes
-      // after the questions, so the learner is still in that week. The same for C1.3 and C1.2
-      lead: "When you wrote the `data-science` entry, with its two keys `cluster_size` and `auto_stop_mins`, you wanted to be sure both were keys an entry may use.",
-      src: "__DECK_ENV_DEV__'s warehouses file · your entry",
-      ctx: ["  data-science:", "    cluster_size: 2X-Small", "    auto_stop_mins: 10"],
-      // (D184) the ask in a plain order, and "UI", never said in chapter 1, as Databricks' own pages
-      q: "Where is the list of keys an entry may use?", options: ["The __DECK_REPO_MODULE_TITLE__'s code", "Databricks' own pages", "The __DECK_REPO_RUNBOOK_TITLE__'s code"], answer: 2,
-      sub: ["makes each warehouse from the values it gets", "shows the warehouses that exist", "what every environment's stacks run"],
-      // (D167) path.3 now shows the runbook's own check of values (validations.tf) beside the module's rule
-      why: "The __DECK_REPO_RUNBOOK_TITLE__'s code is the one place that reads an entry, so its lines name each key. Both code repos hold rules for values, and Databricks never reads your entry.", clue: "What reads your entry's lines, key by key?", term: "key", replay: ["path.6", "path.8"] },
+      lead: "You want to add a setting to the warehouses file. You need to know which keys the code can read.",
+      q: "Where should you check which keys you can use?",
+      options: ["Read the __DECK_REPO_MODULE_TITLE__ code.", "Open the warehouse page.", "Read the __DECK_REPO_RUNBOOK_TITLE__ code."],
+      answer: 2,
+      wrong: ["The module receives values that other code has already read. Look for the code that opens the file.", "The page shows the live settings. Check which code reads your entry.", null],
+      why: "The __DECK_REPO_RUNBOOK_TITLE__ reads the keys in each entry and passes their values to the module.",
+      clue: "The module receives values that other code has already read. Look for the code that opens the file.", term: "key", replay: ["path.6"] },
     // (D111) the plan's summary line as content/captured-r8/plan-create.txt prints it
     { id: "C1.3", level: 1, cat: "Runs and confirming",
-      ctxKey: ["2 to add"], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "You opened a pull request for the `data-science` entry. Its proposed run planned the warehouse `dev-data-science` and who may use it, but made nothing.", // (D171) week one's; (D184) no "In week one" (C1.10), no semicolon
+      lead: "Your pull request asks for a new warehouse in __DECK_ENV_DEV__. Its plan lists the warehouse and who may use it.",
       src: "proposed run · the plan's last line · captured",
       ctx: ["Plan: 2 to add, 0 to change, 0 to destroy."],
-      // (D184) "triggered": the Trigger button is never shown in chapter 1. Still a run on the admin stack, as it was
-      q: "Which of these makes the warehouse?", options: ["The proposed run, confirmed", "The tracked run, confirmed", "A run on the admin stack"], answer: 1,
-      sub: ["the plan-only run a pull request gets", "started by your merge, on `__DECK_BRANCH__`", "holds each stack's settings"],
-      why: "A proposed run only plans. Your merge starts a tracked run on __DECK_ENV_DEV__'s stacks, and once a teammate confirms its plan, Terraform makes the warehouse.", clue: "Nothing is made before the merge. What starts after it?", term: "tracked run", replay: ["path.11", "path.13"] },
+      ctxKey: ["2 to add"],
+      q: "When can Terraform start making those changes on your team?",
+      options: ["When the checks pass.", "After a teammate confirms.", "When you merge the change."],
+      answer: 1, show: [0,1,2],
+      wrong: ["Passing the checks leaves the request ready for review. Look for the run that lets someone confirm the plan.", null, "Merging starts a new run. Check what happens between Planning and Applying."],
+      why: "The pull request previews the change. After the merge, a teammate checks the new plan and confirms it so Terraform can apply it.",
+      clue: "Passing the checks leaves the request ready for review. Look for the run that lets someone confirm the plan.", term: "tracked run", replay: ["path.11", "path.13"] },
     { id: "C1.2", level: 2, cat: "Runs and confirming",
-      // (D171) week one's, in the past: "now needs a Confirm" read as today's, a week later
-      // (D184) no "In week one" (C1.10); "queue", a new word on the right choice, and the semicolons said in words
-      lead: "You merged the `data-science` entry. The tracked run on __DECK_ENV_DEV__'s service stack planned `2 to add` and needed a Confirm, but your teammate was away all day.",
-      q: "What happens to a run while nobody confirms it?", options: ["It applies itself, later", "Spacelift marks it Failed", "It waits, as do later runs"], answer: 2,
-      why: "On __DECK_ENV_DEV__'s stacks nothing applies until someone presses Confirm, so the run waits, and the stack's later runs wait behind it. Databricks stays as it was.", clue: "Who must act before Terraform changes anything?", term: "Confirm and Discard", replay: ["path.13", "path.14"] },
+      lead: "Your merge starts a run in __DECK_ENV_DEV__. A teammate will review the plan in two hours, and the run says Unconfirmed.",
+      q: "What will the run do over the next hour?",
+      options: ["It applies after an hour.", "It fails after an hour.", "It waits for a decision."],
+      answer: 2,
+      wrong: ["A timer would let a change go live without review. Look at the review step on this stack.", "A failure would mean something went wrong. Check whether the status reports an error.", null],
+      why: "This team requires someone to confirm the plan. Nothing changes while the run waits for that decision.",
+      clue: "A timer would let a change go live without review. Look at the review step on this stack.", term: "Confirm and Discard", replay: ["path.13", "path.14"] },
     // (D107) how far a config change reaches: only the stacks that read that environment's folder
     // (D111) the change as a pull request shows it: the file's path, then the line taken out and the
     // line put in (the path and the entry are the example's; the change is an illustration)
@@ -690,10 +689,13 @@
       why: "The setting's line ends `# forces replacement`: it can't change on an existing workspace, so the apply deletes it with its notebooks and jobs. Keep encryption on.", clue: "Read the end of the setting's line. What happens to the workspace?", term: "reading a plan's symbols", replay: ["job.13", "path.13"] },
     // (D73) undoing an applied change: no undo button, a pull request that undoes it
     { id: "F6", level: 2, cat: "Runs and confirming",
-      // (D172) a what-if after the week on call, which had the team ask to stop sooner
-      lead: "Say the data science team asked for `auto_stop_mins: 60`, and your pull request was merged, confirmed and applied. A week later, 60 costs them too much.",
-      q: "How do you put the old value back?", options: ["A pull request undoing it", "Edit it back in the UI", "Discard its finished run"], answer: 0, show: [1, 2, 0],
-      why: "The files are the truth, so a pull request that undoes the change, and its run, put the old value back. A UI edit would be drift, and a finished run can't be discarded.", clue: "What changes the files, and is reviewed first?", term: "infrastructure as code", replay: ["undo.1", "undo.2"] },
+      lead: "You increased the idle timer from 10 to 60 minutes. The change is live, but the team wants 10 minutes back.",
+      q: "How do you restore 10 minutes and keep it that way?",
+      options: ["Open a pull request for 10.", "Set 10 in Databricks.", "Discard the finished run."],
+      answer: 0, show: [1,2,0],
+      wrong: [null, "The timer would change now, but a later run could put 60 back. Check which value the file still asks for.", "Discard only stops a waiting plan. Check the status of the run that set the timer to 60."],
+      why: "A new pull request puts 10 back in the file. Review the plan, follow the usual review steps and check the timer in Databricks.",
+      clue: "The timer would change now, but a later run could put 60 back. Check which value the file still asks for.", term: "infrastructure as code", replay: ["undo.1", "undo.2"] },
     // chapter 3's Hard:
     // (D107) in H9's place (recall of manual.1): a line you didn't cause, in your own entry's plan
     // (D112) each # line by the end of its address, as H20's, so "will be created" and "will be
@@ -998,14 +1000,16 @@
     // (D148) what a destroy takes: jobs, alerts and tools find a warehouse by its id, and a new one gets a new
     // id (Microsoft, the alerts page; the provider's databricks_job `warehouse_id`)
     { id: "D5", level: 3, cat: "Before you merge", final: true,
-      // (D172) the warehouse and who may use it, as content/captured-r8/plan-remove.txt 70 counts a removed entry
-      ctxKey: ["2 to destroy"], // (D146) the words the lines turn on, in sight at 390x690
-      lead: "A teammate's pull request removes the `reports` entry from __DECK_ENV_DEV__'s warehouses file, as housekeeping. Its plan says `dev-reports` will be destroyed.",
+      lead: "A teammate wants to remove a warehouse that looks unused. The pull request would delete `dev-reports` and its access rules.",
       src: "plan · the pull request's proposed run · its last line",
       ctx: ["Plan: 0 to add, 0 to change, 2 to destroy."],
-      q: "What do you check before anyone confirms?", options: ["Nothing: it's housekeeping", "That the config check passed", "Who uses it; did they agree?"], answer: 2, show: [0, 2, 1],
-      clue: "Once `dev-reports` is destroyed, who would notice first?", term: "Confirm and Discard",
-      why: "A destroy deletes `dev-reports`; jobs, alerts and tools that use its id stop working. Check who uses it, on a schedule too, and that they agreed, before anyone confirms.", replay: ["rename.0", "rename.1"] },
+      ctxKey: ["2 to destroy"],
+      q: "What should you check before agreeing to the deletion?",
+      options: ["Is the warehouse stopped?", "Did the file checks pass?", "Do users agree to remove it?"],
+      answer: 2, show: [0,2,1],
+      wrong: ["A stopped warehouse may be needed again tomorrow. Check which reports and jobs use it.", "A valid file can still delete a warehouse. Check who depends on the warehouse named in the plan.", null],
+      why: "A stopped warehouse can still have work scheduled. Find out who relies on it and agree on what happens to their work before merging.",
+      clue: "A stopped warehouse may be needed again tomorrow. Check which reports and jobs use it.", term: "Confirm and Discard", replay: ["rename.0", "rename.1"] },
     // (D162) H36, in H34's place. H34 edited an access list on a warehouse in dev's config files, which the
     // example has never had (module-repo/CHANGELOG.md: "Permissions on a warehouse: none are set yet"). The
     // same lesson, more access with nothing destroyed, on what the example has: the users' rights on the
