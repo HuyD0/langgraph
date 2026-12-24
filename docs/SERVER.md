@@ -195,8 +195,11 @@ none of the settings above.
 `src/drill/server/deck-shell.html` in the app image. The server turns the embedded WebPs
 into same-origin `/art/<digest>.webp` URLs at startup. Route these requests to the course,
 preserve the deck query string (`?from=drill`) and allow same-origin and `data:` images.
-The server serves only the images in the assembled page. The browser can keep a private
-copy for a year. Changes give the image a new URL. Restart after a new build.
+Include `src/drill/server/scenes/` and its `friday/` subfolder too. Friday’s
+practice loads the three extra pictures from this same route and spoken lines
+from `/art/<digest>.mp3` when used. Allow same-origin and `data:` media.
+The server serves only media named in the assembled pages. The browser can keep
+a private copy for a year. Changes give the asset a new URL. Restart after a new build.
 
 For the public course and its matching standalone deck, one hostname can route exactly
 `/deck.html` to the deck service and the other course paths to the app. Keep the app's

@@ -239,6 +239,7 @@ function click(e) {
     case "go": return go();
     case "return": close(); return D.lookup.back();
     case "pause": close(); return D.lookup.go("mission", 0);
+    case "friday": return D.friday.open(b);
     case "diagram": close(); return D.map.openBig(true);
   }
 }
@@ -278,6 +279,7 @@ function open(message, finished) {
     (message ? '<div class="route-stop" role="status"><div>' + message + result + '</div><button type="button" data-route="pause">Pause here</button></div>' : '') +
     '<div class="route-grid"><div><nav class="route-panel" aria-label="Training route">' +
     [shift, ...chapters, project].map(part => row(part, current, at)).join("") +
+    (D.friday?.available() ? '<button type="button" data-route="friday">' + D.friday.label() + '</button>' : '') +
     '<details ' + (more.includes(current) ? "open" : "") + '><summary>Optional training</summary>' + extra +
     '</details></nav></div><div><section class="route-work" aria-label="Plan your session" tabindex="-1"></section>' +
     '<p class="route-note">' + saved + '</p></div>' + trace + '</div></div>';

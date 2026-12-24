@@ -1,0 +1,285 @@
+/* The chapter map stays open behind Friday so a return never moves the bookmark. */
+#chapters [data-route="friday"] {
+  width:100%; min-height:48px; border-top:1px solid var(--aside-line); color:var(--track-ink);
+  display:flex; align-items:center; justify-content:space-between; font:600 16px/1.3 var(--body);
+}
+#chapters [data-route="friday"]::after {content:"›"; font:500 24px/1 var(--body)}
+#friday-shift {
+  color-scheme:dark; color:var(--fg); background:var(--bg); margin:0; border:0; padding:0;
+  width:100%; max-width:none; height:100%; max-height:none; overflow:auto; overscroll-behavior:contain;
+  font:400 18px/1.44 var(--body); touch-action:manipulation;
+}
+#friday-shift::backdrop {background:var(--bg)}
+#friday,#friday *{box-sizing:border-box}
+#friday{position:relative;min-height:100svh;isolation:isolate;--thin:color-mix(in srgb,var(--muted) 32%,transparent)}
+#friday header span{font:600 13px/1.4 var(--mono);display:flex;align-items:center;gap:12px;color:var(--sky-title);letter-spacing:.09em;text-transform:uppercase;text-shadow:0 1px 5px var(--bg)}
+#friday button{color:var(--fg);font:500 18px/1.36 var(--body);display:flex;align-items:center;text-align:left;justify-content:center;gap:10px;min-height:46px;min-width:46px;border:0;cursor:pointer;touch-action:manipulation;border-radius:12px;padding:10px 16px;background:none;transition:background-color .15s,border-color .15s}
+#friday button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#friday button svg{width:19px;height:19px;flex-shrink:0}
+#friday article{min-width:0}
+#friday .recname code{color:var(--muted);font:500 14px var(--mono);overflow-wrap:anywhere}
+#friday .read{border-top:1px solid var(--thin);margin-top:13px;padding:14px 0 1px;display:grid;grid-template-columns:1fr 14% 1fr;align-items:center;gap:4px}
+#friday .read small{color:var(--muted);font-size:15px;display:block;line-height:1.3}
+#friday .read b{display:block;letter-spacing:-.028em;white-space:nowrap}
+#friday .read svg{width:26px;color:var(--track-ink);align-self:end;margin-bottom:6px}
+#friday .detail{font:400 16px/1.45 var(--body);color:var(--muted);margin:8px 0 0;text-wrap:pretty}
+#friday .answers button{width:100%;text-wrap:pretty}
+#friday .answers button::before{content:"";width:11px;height:11px;border:1.5px solid var(--muted);border-radius:3px;transform:rotate(45deg);flex-shrink:0}
+#friday .help{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px}
+#friday .help button{padding-inline:3px;font-size:16px;color:var(--muted);font-weight:500}
+#friday .tip{margin:18px 0 0;line-height:1.45;border-left:2px solid var(--hint);color:var(--hint);padding:1px 0 1px 12px;font-size:16px;outline:none;text-wrap:pretty}
+#friday .tip:empty{display:none}
+#friday .go{background:var(--accent);color:var(--accent-ink);font-weight:600;min-height:54px;margin-top:24px;padding:13px 22px;gap:17px}
+#friday .go svg{width:24px;height:24px}
+#friday .explain{font-size:19px;line-height:1.5;color:var(--muted);text-wrap:pretty;margin:0 0 16px}
+#friday .proof{font-size:18px;color:var(--fg);line-height:1.43;padding:12px 0 0;margin:12px 0 0;border-top:1px solid var(--thin)}
+#friday .proof b{font-weight:600;display:block;margin-bottom:4px}
+
+#friday dialog{color:var(--fg);background:var(--card-bg);border:1px solid var(--card-line);padding:26px;width:min(94%,480px);backdrop-filter:var(--pop-blur);border-radius:22px;box-shadow:var(--pop-shadow);max-height:90dvh}
+#friday dialog::backdrop{background:var(--veil)}
+#friday dialog h2{margin:0 0 14px;font:800 29px/1.1 var(--display);letter-spacing:-.03em}
+#friday dialog button{margin:16px 0 0 auto;border:1px solid var(--line)}
+@keyframes friday-in{from{opacity:.2;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(hover:hover){
+  #friday .help button:hover{color:var(--fg)}
+  #friday .go:hover{background:var(--sky-rim)}
+}
+
+#friday .commands button::before{display:none}
+#friday .slide{animation:friday-in var(--dur-slide) var(--ease-enter)}
+#friday h1{margin:0;color:var(--fg);outline:none;text-wrap:balance}
+#friday .speaker span{text-transform:uppercase}
+@media(max-width:900px){
+ #friday .recname{font-size:14px}
+ #friday .recname code{font-size:12px}
+ #friday .read small{font-size:14px}
+ #friday .read svg{width:21px;margin-bottom:5px}
+ #friday .detail{font-size:15px;margin-top:6px}
+ #friday .explain{font-size:17px}
+ #friday .proof{font-size:16px;margin-top:10px;padding-top:10px}
+ #friday .go{width:100%;font-size:17px;margin-top:18px}
+}
+#friday{
+ --metal:color-mix(in srgb,var(--sky-dawn) 75%,var(--sky-title));
+ --bright:color-mix(in srgb,var(--sky-rim) 28%,var(--muted));
+ --edge:clamp(32px,5.6vw,120px);
+ --cut:13px;
+ --chamfer:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+ --trim:color-mix(in srgb,var(--sky-rim) 57%,var(--line));
+}
+#friday header{z-index:3}
+#friday header span{letter-spacing:.12em;filter:drop-shadow(0 1px 2px var(--bg))}
+#friday header button {gap:9px;border-radius:5px;background:color-mix(in srgb,var(--bg) 80%,transparent);border-color:color-mix(in srgb,var(--track-ink) 60%,transparent);box-shadow:var(--card-shadow)}
+#friday #note-total{color:var(--track-ink);font:600 16px var(--mono)}
+#friday .station{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2;
+  object-fit:cover;object-position:94% center;background:var(--viaduct) 94% center / cover;
+}
+#friday::before{content:"";position:absolute;z-index:-1;inset:0;height:100%;background:linear-gradient(90deg,transparent 24%,color-mix(in srgb,var(--bg) 20%,transparent) 44%,var(--bg) 81%),linear-gradient(180deg,var(--veil) 0,transparent 26%,transparent 50%,var(--bg) 101%)}
+#friday .cast{background-image:var(--reviewer);position:absolute;left:0;bottom:0;width:min(54vw,82svh);aspect-ratio:1;background-position:left bottom;background-size:200% auto;background-repeat:no-repeat;pointer-events:none;z-index:-1;opacity:0;transition:opacity 300ms;mask-image:linear-gradient(to bottom,var(--bg) 75%,transparent)}
+#friday.talking .cast{opacity:1}
+#friday[data-scene="resolved"] .cast{background-position:right bottom}
+#friday section{position:relative;display:grid;grid-template-columns:51% 41.5%;grid-template-rows:1fr auto auto 1fr;grid-template-areas:" . . " " . proof " " . act " " . .";gap:0 7.5%;align-items:center;min-height:100svh;padding:96px var(--edge) 58px;max-width:1760px}
+#friday .source{display:contents}
+#friday .prompt{grid-area:act;width:100%;max-width:none}
+#friday .conversation{position:absolute;bottom:7svh;left:var(--edge);width:45%;max-width:720px;--outline:color-mix(in srgb,var(--metal) 82%,transparent);padding:28px 28px 24px;isolation:isolate;filter:drop-shadow(0 7px 19px var(--bg))}
+#friday .conversation:before,#friday .conversation:after{content:"";position:absolute;z-index:-2;inset:0;clip-path:var(--chamfer);background:linear-gradient(130deg,var(--outline),var(--thin) 54%,var(--outline))}
+#friday .conversation:after{inset:1px;background:linear-gradient(108deg,var(--sky),var(--card-bg) 70%);z-index:-1}
+#friday .speaker{position:absolute;left:24px;top:0;transform:translateY(-50%);width:max-content;display:flex;align-items:center;gap:13px;color:var(--muted);padding:4px 22px 6px 18px;letter-spacing:.1em;font:600 12px/1.4 var(--mono);clip-path:polygon(0 0,100% 0, calc(100% - 13px) 100%,0 100%);background:var(--sky);border-left:3px solid var(--metal);box-shadow:inset 0 -1px var(--outline)}
+#friday .speaker strong{font:800 24px/1.2 var(--head);text-transform:none;letter-spacing:.01em;color:var(--metal)}
+#friday .say{color:var(--fg);text-wrap:pretty;font:500 clamp(20px,1.65vw,29px)/1.4 var(--body);margin:2px 0 0;letter-spacing:-.01em;text-shadow:none}
+#friday .record{grid-area:proof;margin-bottom:30px;border:0;background:linear-gradient(110deg,color-mix(in srgb,var(--sky) 88%,var(--track-soft)),var(--sunk));border-radius:0;padding:18px 26px 19px;box-shadow:inset 0 1px var(--thin),inset 0 -1px var(--thin),var(--card-shadow);position:relative;isolation:isolate}
+#friday .record:before{position:absolute;content:"";inset:0 auto 0 0;width:2px;background:linear-gradient(0deg,transparent,var(--track),var(--track-ink) 90%,transparent)}
+#friday .recname{font-weight:600;color:var(--track-ink);justify-content:flex-start}
+#friday .recname code{margin-left:auto}
+#friday .recname:before{content:"";width:11px;height:11px;background:var(--track-ink);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%,30% 0,40% 16%,16% 40%,16% 60%,40% 84%,60% 84%,84% 60%,84% 40%,60% 16%,40% 16%)}
+#friday .read{grid-template-columns:1fr 16% 1fr}
+#friday .read b{font:600 clamp(21px,2vw,36px)/1.38 var(--mono)}
+#friday .prompt h1{font:800 clamp(29px,2.65vw,50px)/1.16 var(--head);letter-spacing:-.035em;margin-bottom:22px;text-shadow:0 1px 12px var(--bg)}
+#friday .answers {display:block;position:relative;isolation:isolate;gap:0;padding:5px 23px;background:none;border:0;box-shadow:none;filter:drop-shadow(0 9px 11px var(--bg))}
+#friday .answers:before,#friday .answers:after{position:absolute;content:"";inset:0;z-index:-2;clip-path:var(--chamfer);background:linear-gradient(118deg,var(--sky-rim),var(--bright) 10%,var(--line) 54%,var(--trim) 96%,var(--fx-core))}
+#friday .answers:after{inset:1px;z-index:-1;background:linear-gradient(110deg,color-mix(in srgb,var(--accent-soft) 90%,var(--sky-rim)),transparent 87%),linear-gradient(180deg,var(--sky),var(--sunk));box-shadow:inset 0 0 0 3px var(--sky),inset 0 0 0 4px var(--aside-line)}
+#friday .answers button{font:500 clamp(18px,1.42vw,24px)/1.27 var(--body);cursor:pointer;position:relative;box-shadow:none;padding:16px 3px;min-height:68px;display:flex;align-items:center;gap:16px;justify-content:flex-start;background:none;border:0;border-radius:0}
+#friday .answers button+button{border-top:1px solid var(--thin)}
+#friday .answers button svg{width:23px;height:23px;color:var(--track-ink)}
+#friday .answers button svg:last-child{color:var(--bright);height:16px;width:16px;opacity:.78}
+#friday .answers button:focus-visible{outline:2px solid var(--sky-rim);outline-offset:0}
+#friday .answers:not(.commands) button:before{width:9px;height:9px;border-radius:0;border-color:var(--sky-rim)}
+#friday .answers button:focus-visible,#friday .answers button:active{background:linear-gradient(90deg,var(--accent-soft),transparent);color:var(--sky-rim)}
+#friday .answers button:focus-visible:after{content:"";position:absolute;left:-31px;top:calc(50% - 8px);width:18px;height:16px;background:var(--sky-title);clip-path:polygon(0 0,100% 50%,0 100%,18% 50%)}
+@media(hover:hover){#friday .answers button:hover{background:linear-gradient(90deg,var(--accent-soft),transparent);color:var(--sky-rim)}}
+#friday .help{margin-top:6px}
+#friday .go{clip-path:var(--chamfer);border-radius:0}
+#friday .tip{margin-top:11px}
+#friday dialog .proof{border-left:1px solid var(--track-line);border-top:0;padding:0 0 17px 18px;margin:0 0 0 6px;position:relative}
+#friday dialog .proof:before{content:"";width:8px;height:8px;border:2px solid var(--track);background:var(--track-soft);position:absolute;top:6px;left:-6px;transform:rotate(45deg)}
+#friday dialog .proof:last-child{border-color:transparent;padding-bottom:0}
+#friday dialog h2{margin-bottom:24px}
+@media(min-width:901px) and (max-height:700px){#friday section{padding:77px var(--edge) 20px}#friday .record{margin-bottom:18px}#friday .answers button{min-height:55px;padding-block:11px}}
+@media(max-width:900px){
+ #friday{--edge:max(17px,calc((100vw - 495px) / 2));--art:clamp(170px,29.8svh,306px);--cut:11px}
+ #friday .station{inset:0 0 auto;height:calc(var(--art) + 25px);object-position:68% 51%;background-position:68% 51%}
+ #friday::before{inset:0 0 auto;height:calc(var(--art) + 25px);background:linear-gradient(180deg,var(--veil) 0,transparent 24%,transparent 78%,var(--bg) 100%)}
+ #friday header{top:max(6px,env(safe-area-inset-top))}
+ #friday header span{font-size:11px;letter-spacing:.08em;gap:8px}
+ #friday header button{font-size:14px;padding:6px 11px;gap:7px}
+ #friday #note-total{font-size:14px}
+ #friday .cast{width:calc(var(--art) * 1.03);left:calc(var(--edge) - 24px);top:calc(var(--art) * .22);bottom:auto;mask-image:linear-gradient(to bottom,var(--bg) 68%,transparent 98%)}
+ #friday section{display:block;min-height:0;padding:var(--art) var(--edge) max(8px,env(safe-area-inset-bottom))}
+ #friday .conversation{position:relative;inset:auto;width:100%;padding:18px 16px 14px;margin:0 0 17px;filter:drop-shadow(0 4px 5px var(--bg))}
+ #friday .speaker{font-size:10.5px;gap:9px;left:15px;padding:3px 19px 5px 12px}
+ #friday .speaker strong{font-size:19px;letter-spacing:-.025em}
+ #friday .say{font-size:17px;line-height:1.32}
+ #friday .record{margin-bottom:19px;padding:12px 15px 13px}
+ #friday .recname{gap:8px}
+ #friday .read{margin-top:9px;padding-top:9px;grid-template-columns:1fr 14% 1fr}
+ #friday .read b{font-size:21px}
+ #friday .prompt h1{font-size:clamp(24px,6.75vw,33px);margin-bottom:14px;letter-spacing:-.037em;line-height:1.15}
+ #friday .answers{padding:3px 17px}
+ #friday .answers button{min-height:52px;font-size:16.5px;padding:12px 2px;gap:13px}
+ #friday .answers:not(.commands) button{font-size:16px;gap:10px}
+ #friday .answers button svg{height:20px;width:20px}
+ #friday .answers button:focus-visible:after{left:-24px}
+ #friday .help{margin-top:3px}
+ #friday .help button{font-size:15px;min-height:44px}
+ #friday .tip{font-size:15px;margin-top:11px}
+ #friday:has(.tip:not(:empty)){--art:clamp(146px,23svh,240px)}
+ #friday:not(.talking){--art:clamp(145px,26svh,260px)}
+ #friday[data-scene="learn"]{--art:clamp(145px,22svh,260px)}
+}
+@media(max-width:900px) and (max-height:740px),(max-width:359px){
+ #friday{--art:clamp(128px,23svh,170px);--edge:15px}
+ #friday:has(.tip:not(:empty)),#friday:not(.talking){--art:clamp(116px,19svh,146px)}
+ #friday header{top:3px}
+ #friday header span{font-size:10px}
+ #friday .cast{top:39px}
+ #friday .conversation{margin-bottom:13px;padding:15px 12px 11px}
+ #friday .speaker strong{font-size:17px}
+ #friday .say{font-size:15.5px}
+ #friday .record{margin-bottom:14px;padding:10px 12px}
+ #friday .recname{gap:5px}#friday .recname:before{display:none}
+ #friday .read{padding-top:6px;margin-top:6px}
+ #friday .read b{font-size:19px}
+ #friday .prompt h1{font-size:23px;margin-bottom:11px}
+ #friday .answers button{font-size:16px;padding:9px 0;min-height:46px}
+ #friday .answers:not(.commands) button{font-size:15px}
+}
+#friday .answers .visited{margin-left:auto;font:500 12px var(--mono);color:var(--muted)}
+#friday[data-scene="trace"] .say{letter-spacing:-.012em}
+#friday[data-scene="advise"] .say{letter-spacing:-.018em}
+
+/* Skippable handoff to Finance. */
+#shift-film{position:fixed;z-index:50000;inset:0;isolation:isolate;color:var(--fg);background:var(--bg);overflow:hidden}
+#shift-film .painting,#shift-film .trackview,#shift-film canvas{position:absolute;inset:0;width:100%;height:100%}
+#shift-film .painting{background-image:var(--transfer);background-position:left center;background-size:auto 100%;background-repeat:no-repeat}
+#shift-film .painting:after{content:"";position:absolute;inset:0;background:linear-gradient(to right,transparent min(38%,55svh),var(--bg) min(72%,100svh))}
+#shift-film .trackview{opacity:0;background:linear-gradient(0deg,var(--bg),transparent 54%,var(--veil)),var(--ride) center / cover}
+#shift-film .line{position:absolute;left:62%;top:50%;width:36%;transform:translateY(-50%);text-shadow:0 1px 6px var(--bg)}
+#shift-film .line b{font:800 clamp(24px,2vw,36px)/1.25 var(--head);color:var(--sky-dawn);letter-spacing:-.02em}
+#shift-film .line p{font:500 clamp(21px,2.05vw,36px)/1.35 var(--body);margin:10px 0}
+#shift-film #skip-film{position:absolute;right:4vw;top:max(env(safe-area-inset-top),16px);border:1px solid var(--thin,var(--line));color:var(--fg);background:var(--veil);backdrop-filter:var(--pop-blur);font:500 16px var(--body);height:44px;min-width:88px;border-radius:7px;display:flex;align-items:center;gap:5px;justify-content:center;cursor:pointer}
+#shift-film #skip-film svg{height:17px;width:17px}
+#shift-film .ticket{width:min(76vw,412px);background:linear-gradient(115deg,var(--sky-title),color-mix(in srgb,var(--sky-dawn) 24%,var(--sky-title)));border-left:5px solid var(--track-ink);color:var(--sky);padding:24px 26px;position:absolute;left:50%;top:62%;box-shadow:var(--pop-shadow);display:grid;align-items:center;grid-template-columns:auto 1fr;column-gap:20px;clip-path:polygon(0 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%)}
+#shift-film .ticket svg{grid-row:span 2;color:var(--hint)}
+#shift-film .ticket span{font:700 13px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.1em}
+#shift-film .ticket strong{font:800 36px/1.16 var(--head);letter-spacing:-.045em}
+@media(max-aspect-ratio:5/4){
+ #shift-film .painting{background-size:auto 84%;background-position:center top}
+ #shift-film .painting:after{background:linear-gradient(180deg,transparent 65%,var(--bg) 84%)}
+ #shift-film .line{top:auto;bottom:6%;left:7%;width:90%;transform:none}
+ #shift-film .line p{font-size:clamp(18px,5.35vw,28px);margin:4px 0 0}
+ #shift-film .line b{font-size:clamp(21px,5vw,29px)}
+ #shift-film .ticket{padding:20px 22px;top:63%;width:80vw}
+ #shift-film .ticket strong{font-size:30px}
+ #shift-film .trackview{background-position:77% center}
+}
+
+/* Dialogue and replay controls. */
+#friday #speech{min-width:44px;min-height:44px;padding:0;justify-content:center;margin-left:auto;margin-right:10px}
+#friday #speech[aria-pressed=true]{color:var(--track);box-shadow:inset 0 0 10px var(--track-soft)}
+#friday .again-line{position:absolute;right:8px;top:-22px;padding:0;border:1px solid var(--thin);background:var(--sky);color:var(--sky-title);border-radius:50%;width:44px;height:44px;min-height:44px;min-width:44px}
+#friday .again-line svg{height:16px;width:16px}
+@media(max-width:900px){
+ #friday .again-line{top:-26px;right:6px}
+ #friday .say{margin-top:5px}
+ #friday #speech{margin-right:7px}
+ #friday .record .read{grid-template-columns:1fr 12% 1fr}
+}
+@media(max-width:359px){#friday header span{letter-spacing:.018em;gap:4px} #friday header button{padding-inline:7px;gap:4px} #friday header button svg{height:17px;width:17px}
+}
+#friday[data-scene="predict"] .record{margin-bottom:22px}
+#friday[data-scene="predict"] .read{border:0;margin:0;padding-top:12px}
+#friday[data-scene="predict"] .read b{font-size:clamp(21px,2vw,30px)}
+#friday[data-scene="predict"] .help{margin-top:8px}
+#friday[data-scene="predict"] h1{font-size:clamp(25px,2.44vw,44px)}
+#friday .speaker span{white-space:nowrap}
+@media(max-width:900px){#friday[data-scene="predict"] h1{font-size:clamp(21px,6.3vw,29px)}
+#friday[data-scene="recommend"] .answers button{font-size:16px}
+#friday[data-scene="learn"] .explain{font-size:16px}
+#friday .answers button{hyphens:none}}
+#friday .skip-reply{position:absolute;right:8px;top:-23px;padding:0;border:1px solid var(--thin);background:var(--sky);color:var(--sky-title);border-radius:50%;width:44px;height:44px;min-height:44px;min-width:44px}
+#friday .skip-reply svg{width:19px;height:19px}
+#friday.replying .cast{filter:brightness(.72)}
+#friday.replying .conversation{--metal:var(--sky-rim);--outline:var(--sky-rim)}
+#friday.replying .answers button:not(.chosen),#friday.replying .prompt h1{opacity:.72}
+#friday.replying button.chosen{color:var(--sky-rim)}
+#friday.replying .help,#friday.replying .tip{visibility:hidden}
+@media(max-width:345px){#friday[data-scene="advise"] .speaker span{display:none}}
+
+#friday header button[data-action="map"]{margin-left:10px}
+#friday #speech{margin-right:0}
+#friday header #shift-log-button{margin-left:10px}
+#friday .help button{min-height:44px}
+#friday dialog{margin:auto}
+#friday .proof strong{color:var(--track-ink)}
+#friday .record .read.single{grid-template-columns:1fr}
+@media(max-width:540px){
+ #friday header span{font-size:12px}
+ #friday header button{font-size:14px;min-height:44px}
+ #friday header #shift-log-button,#friday header button[data-action="map"]{margin-left:6px}
+ #friday .say{margin-top:7px}
+ #friday .proof{margin-top:7px;padding-top:7px}
+ #chapters [data-route="friday"]{font-size:15px;min-height:44px}
+}
+#friday header{position:absolute;top:max(18px,env(safe-area-inset-top));left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between;height:48px}
+#friday section{margin:auto}
+#friday .recname{display:flex;align-items:center;gap:10px;font:600 16px var(--body)}
+#friday .speaker{letter-spacing:.07em}
+#friday header button[data-action="map"]{color:var(--sky-title)}
+#friday .answers.commands button{padding-inline:0}
+#friday dialog button{width:auto}
+#friday .record code{letter-spacing:0}
+#friday header button{padding:7px 14px}
+#friday .recname code{max-width:60%;text-align:right}
+#friday .recname{overflow-wrap:anywhere}
+#friday .proof:last-child{padding-bottom:0}
+@media(max-width:900px){
+ #friday header{top:max(6px,env(safe-area-inset-top));height:44px}
+ #friday header button{padding:6px 10px;gap:5px}
+ #friday .recname{font-size:14px;gap:6px}
+ #friday:has(.tip:not(:empty)) .cast{top:33px}
+ #friday:has(.tip:not(:empty)) .say{font-size:16px}
+}
+
+/* In solo work the request belongs next to the setting being checked. */
+@media(min-width:901px){
+  #friday:is([data-scene="predict"],[data-scene="recommend"],[data-scene="verify"],[data-scene="investigate"],[data-scene="evidence"],[data-scene="recheck"],[data-scene="result"]) .conversation{
+    grid-column:1;grid-row:2;position:relative;inset:auto;width:100%;margin-bottom:30px
+  }
+}
+
+/* Expand a marked decision without leaving the debrief. */
+#friday[data-scene="debrief"] .record .proof,#friday .review summary{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;
+  padding:4px 0;margin:0;font-size:clamp(15px,1.25vw,20px)
+}
+#friday[data-scene="debrief"] .record b{margin:0;font-weight:600}
+#friday .review{border-top:1px solid var(--thin)}
+#friday .review summary{cursor:pointer;list-style:none}
+#friday .review summary::-webkit-details-marker{display:none}
+#friday .review summary:focus-visible{outline:2px solid var(--accent)}
+#friday .review em{color:var(--hint);font-style:normal}
+#friday .review .detail{margin:0 0 6px}
+#friday .review .explain{color:var(--fg);font-size:16px}
+#friday[data-scene="debrief"] .record strong,#friday .review em{white-space:nowrap}
+#friday[data-scene="debrief"] .recname{padding-bottom:10px}

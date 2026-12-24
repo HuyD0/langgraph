@@ -2959,6 +2959,292 @@ body.has-cksheet:has(#cksheet .ck[data-q]) :is(#mid, #boards, #notes, #labels) {
 body.has-cksheet:has(#cksheet .ck[data-q]) #controls #b-next { display:none; }
 body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
 
+/* The chapter map stays open behind Friday so a return never moves the bookmark. */
+#chapters [data-route="friday"] {
+  width:100%; min-height:48px; border-top:1px solid var(--aside-line); color:var(--track-ink);
+  display:flex; align-items:center; justify-content:space-between; font:600 16px/1.3 var(--body);
+}
+#chapters [data-route="friday"]::after {content:"›"; font:500 24px/1 var(--body)}
+#friday-shift {
+  color-scheme:dark; color:var(--fg); background:var(--bg); margin:0; border:0; padding:0;
+  width:100%; max-width:none; height:100%; max-height:none; overflow:auto; overscroll-behavior:contain;
+  font:400 18px/1.44 var(--body); touch-action:manipulation;
+}
+#friday-shift::backdrop {background:var(--bg)}
+#friday,#friday *{box-sizing:border-box}
+#friday{position:relative;min-height:100svh;isolation:isolate;--thin:color-mix(in srgb,var(--muted) 32%,transparent)}
+#friday header span{font:600 13px/1.4 var(--mono);display:flex;align-items:center;gap:12px;color:var(--sky-title);letter-spacing:.09em;text-transform:uppercase;text-shadow:0 1px 5px var(--bg)}
+#friday button{color:var(--fg);font:500 18px/1.36 var(--body);display:flex;align-items:center;text-align:left;justify-content:center;gap:10px;min-height:46px;min-width:46px;border:0;cursor:pointer;touch-action:manipulation;border-radius:12px;padding:10px 16px;background:none;transition:background-color .15s,border-color .15s}
+#friday button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#friday button svg{width:19px;height:19px;flex-shrink:0}
+#friday article{min-width:0}
+#friday .recname code{color:var(--muted);font:500 14px var(--mono);overflow-wrap:anywhere}
+#friday .read{border-top:1px solid var(--thin);margin-top:13px;padding:14px 0 1px;display:grid;grid-template-columns:1fr 14% 1fr;align-items:center;gap:4px}
+#friday .read small{color:var(--muted);font-size:15px;display:block;line-height:1.3}
+#friday .read b{display:block;letter-spacing:-.028em;white-space:nowrap}
+#friday .read svg{width:26px;color:var(--track-ink);align-self:end;margin-bottom:6px}
+#friday .detail{font:400 16px/1.45 var(--body);color:var(--muted);margin:8px 0 0;text-wrap:pretty}
+#friday .answers button{width:100%;text-wrap:pretty}
+#friday .answers button::before{content:"";width:11px;height:11px;border:1.5px solid var(--muted);border-radius:3px;transform:rotate(45deg);flex-shrink:0}
+#friday .help{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:12px}
+#friday .help button{padding-inline:3px;font-size:16px;color:var(--muted);font-weight:500}
+#friday .tip{margin:18px 0 0;line-height:1.45;border-left:2px solid var(--hint);color:var(--hint);padding:1px 0 1px 12px;font-size:16px;outline:none;text-wrap:pretty}
+#friday .tip:empty{display:none}
+#friday .go{background:var(--accent);color:var(--accent-ink);font-weight:600;min-height:54px;margin-top:24px;padding:13px 22px;gap:17px}
+#friday .go svg{width:24px;height:24px}
+#friday .explain{font-size:19px;line-height:1.5;color:var(--muted);text-wrap:pretty;margin:0 0 16px}
+#friday .proof{font-size:18px;color:var(--fg);line-height:1.43;padding:12px 0 0;margin:12px 0 0;border-top:1px solid var(--thin)}
+#friday .proof b{font-weight:600;display:block;margin-bottom:4px}
+
+#friday dialog{color:var(--fg);background:var(--card-bg);border:1px solid var(--card-line);padding:26px;width:min(94%,480px);backdrop-filter:var(--pop-blur);border-radius:22px;box-shadow:var(--pop-shadow);max-height:90dvh}
+#friday dialog::backdrop{background:var(--veil)}
+#friday dialog h2{margin:0 0 14px;font:800 29px/1.1 var(--display);letter-spacing:-.03em}
+#friday dialog button{margin:16px 0 0 auto;border:1px solid var(--line)}
+@keyframes friday-in{from{opacity:.2;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(hover:hover){
+  #friday .help button:hover{color:var(--fg)}
+  #friday .go:hover{background:var(--sky-rim)}
+}
+
+#friday .commands button::before{display:none}
+#friday .slide{animation:friday-in var(--dur-slide) var(--ease-enter)}
+#friday h1{margin:0;color:var(--fg);outline:none;text-wrap:balance}
+#friday .speaker span{text-transform:uppercase}
+@media(max-width:900px){
+ #friday .recname{font-size:14px}
+ #friday .recname code{font-size:12px}
+ #friday .read small{font-size:14px}
+ #friday .read svg{width:21px;margin-bottom:5px}
+ #friday .detail{font-size:15px;margin-top:6px}
+ #friday .explain{font-size:17px}
+ #friday .proof{font-size:16px;margin-top:10px;padding-top:10px}
+ #friday .go{width:100%;font-size:17px;margin-top:18px}
+}
+#friday{
+ --metal:color-mix(in srgb,var(--sky-dawn) 75%,var(--sky-title));
+ --bright:color-mix(in srgb,var(--sky-rim) 28%,var(--muted));
+ --edge:clamp(32px,5.6vw,120px);
+ --cut:13px;
+ --chamfer:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+ --trim:color-mix(in srgb,var(--sky-rim) 57%,var(--line));
+}
+#friday header{z-index:3}
+#friday header span{letter-spacing:.12em;filter:drop-shadow(0 1px 2px var(--bg))}
+#friday header button {gap:9px;border-radius:5px;background:color-mix(in srgb,var(--bg) 80%,transparent);border-color:color-mix(in srgb,var(--track-ink) 60%,transparent);box-shadow:var(--card-shadow)}
+#friday #note-total{color:var(--track-ink);font:600 16px var(--mono)}
+#friday .station{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2;
+  object-fit:cover;object-position:94% center;background:var(--viaduct) 94% center / cover;
+}
+#friday::before{content:"";position:absolute;z-index:-1;inset:0;height:100%;background:linear-gradient(90deg,transparent 24%,color-mix(in srgb,var(--bg) 20%,transparent) 44%,var(--bg) 81%),linear-gradient(180deg,var(--veil) 0,transparent 26%,transparent 50%,var(--bg) 101%)}
+#friday .cast{background-image:var(--reviewer);position:absolute;left:0;bottom:0;width:min(54vw,82svh);aspect-ratio:1;background-position:left bottom;background-size:200% auto;background-repeat:no-repeat;pointer-events:none;z-index:-1;opacity:0;transition:opacity 300ms;mask-image:linear-gradient(to bottom,var(--bg) 75%,transparent)}
+#friday.talking .cast{opacity:1}
+#friday[data-scene="resolved"] .cast{background-position:right bottom}
+#friday section{position:relative;display:grid;grid-template-columns:51% 41.5%;grid-template-rows:1fr auto auto 1fr;grid-template-areas:" . . " " . proof " " . act " " . .";gap:0 7.5%;align-items:center;min-height:100svh;padding:96px var(--edge) 58px;max-width:1760px}
+#friday .source{display:contents}
+#friday .prompt{grid-area:act;width:100%;max-width:none}
+#friday .conversation{position:absolute;bottom:7svh;left:var(--edge);width:45%;max-width:720px;--outline:color-mix(in srgb,var(--metal) 82%,transparent);padding:28px 28px 24px;isolation:isolate;filter:drop-shadow(0 7px 19px var(--bg))}
+#friday .conversation:before,#friday .conversation:after{content:"";position:absolute;z-index:-2;inset:0;clip-path:var(--chamfer);background:linear-gradient(130deg,var(--outline),var(--thin) 54%,var(--outline))}
+#friday .conversation:after{inset:1px;background:linear-gradient(108deg,var(--sky),var(--card-bg) 70%);z-index:-1}
+#friday .speaker{position:absolute;left:24px;top:0;transform:translateY(-50%);width:max-content;display:flex;align-items:center;gap:13px;color:var(--muted);padding:4px 22px 6px 18px;letter-spacing:.1em;font:600 12px/1.4 var(--mono);clip-path:polygon(0 0,100% 0, calc(100% - 13px) 100%,0 100%);background:var(--sky);border-left:3px solid var(--metal);box-shadow:inset 0 -1px var(--outline)}
+#friday .speaker strong{font:800 24px/1.2 var(--head);text-transform:none;letter-spacing:.01em;color:var(--metal)}
+#friday .say{color:var(--fg);text-wrap:pretty;font:500 clamp(20px,1.65vw,29px)/1.4 var(--body);margin:2px 0 0;letter-spacing:-.01em;text-shadow:none}
+#friday .record{grid-area:proof;margin-bottom:30px;border:0;background:linear-gradient(110deg,color-mix(in srgb,var(--sky) 88%,var(--track-soft)),var(--sunk));border-radius:0;padding:18px 26px 19px;box-shadow:inset 0 1px var(--thin),inset 0 -1px var(--thin),var(--card-shadow);position:relative;isolation:isolate}
+#friday .record:before{position:absolute;content:"";inset:0 auto 0 0;width:2px;background:linear-gradient(0deg,transparent,var(--track),var(--track-ink) 90%,transparent)}
+#friday .recname{font-weight:600;color:var(--track-ink);justify-content:flex-start}
+#friday .recname code{margin-left:auto}
+#friday .recname:before{content:"";width:11px;height:11px;background:var(--track-ink);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%,30% 0,40% 16%,16% 40%,16% 60%,40% 84%,60% 84%,84% 60%,84% 40%,60% 16%,40% 16%)}
+#friday .read{grid-template-columns:1fr 16% 1fr}
+#friday .read b{font:600 clamp(21px,2vw,36px)/1.38 var(--mono)}
+#friday .prompt h1{font:800 clamp(29px,2.65vw,50px)/1.16 var(--head);letter-spacing:-.035em;margin-bottom:22px;text-shadow:0 1px 12px var(--bg)}
+#friday .answers {display:block;position:relative;isolation:isolate;gap:0;padding:5px 23px;background:none;border:0;box-shadow:none;filter:drop-shadow(0 9px 11px var(--bg))}
+#friday .answers:before,#friday .answers:after{position:absolute;content:"";inset:0;z-index:-2;clip-path:var(--chamfer);background:linear-gradient(118deg,var(--sky-rim),var(--bright) 10%,var(--line) 54%,var(--trim) 96%,var(--fx-core))}
+#friday .answers:after{inset:1px;z-index:-1;background:linear-gradient(110deg,color-mix(in srgb,var(--accent-soft) 90%,var(--sky-rim)),transparent 87%),linear-gradient(180deg,var(--sky),var(--sunk));box-shadow:inset 0 0 0 3px var(--sky),inset 0 0 0 4px var(--aside-line)}
+#friday .answers button{font:500 clamp(18px,1.42vw,24px)/1.27 var(--body);cursor:pointer;position:relative;box-shadow:none;padding:16px 3px;min-height:68px;display:flex;align-items:center;gap:16px;justify-content:flex-start;background:none;border:0;border-radius:0}
+#friday .answers button+button{border-top:1px solid var(--thin)}
+#friday .answers button svg{width:23px;height:23px;color:var(--track-ink)}
+#friday .answers button svg:last-child{color:var(--bright);height:16px;width:16px;opacity:.78}
+#friday .answers button:focus-visible{outline:2px solid var(--sky-rim);outline-offset:0}
+#friday .answers:not(.commands) button:before{width:9px;height:9px;border-radius:0;border-color:var(--sky-rim)}
+#friday .answers button:focus-visible,#friday .answers button:active{background:linear-gradient(90deg,var(--accent-soft),transparent);color:var(--sky-rim)}
+#friday .answers button:focus-visible:after{content:"";position:absolute;left:-31px;top:calc(50% - 8px);width:18px;height:16px;background:var(--sky-title);clip-path:polygon(0 0,100% 50%,0 100%,18% 50%)}
+@media(hover:hover){#friday .answers button:hover{background:linear-gradient(90deg,var(--accent-soft),transparent);color:var(--sky-rim)}}
+#friday .help{margin-top:6px}
+#friday .go{clip-path:var(--chamfer);border-radius:0}
+#friday .tip{margin-top:11px}
+#friday dialog .proof{border-left:1px solid var(--track-line);border-top:0;padding:0 0 17px 18px;margin:0 0 0 6px;position:relative}
+#friday dialog .proof:before{content:"";width:8px;height:8px;border:2px solid var(--track);background:var(--track-soft);position:absolute;top:6px;left:-6px;transform:rotate(45deg)}
+#friday dialog .proof:last-child{border-color:transparent;padding-bottom:0}
+#friday dialog h2{margin-bottom:24px}
+@media(min-width:901px) and (max-height:700px){#friday section{padding:77px var(--edge) 20px}#friday .record{margin-bottom:18px}#friday .answers button{min-height:55px;padding-block:11px}}
+@media(max-width:900px){
+ #friday{--edge:max(17px,calc((100vw - 495px) / 2));--art:clamp(170px,29.8svh,306px);--cut:11px}
+ #friday .station{inset:0 0 auto;height:calc(var(--art) + 25px);object-position:68% 51%;background-position:68% 51%}
+ #friday::before{inset:0 0 auto;height:calc(var(--art) + 25px);background:linear-gradient(180deg,var(--veil) 0,transparent 24%,transparent 78%,var(--bg) 100%)}
+ #friday header{top:max(6px,env(safe-area-inset-top))}
+ #friday header span{font-size:11px;letter-spacing:.08em;gap:8px}
+ #friday header button{font-size:14px;padding:6px 11px;gap:7px}
+ #friday #note-total{font-size:14px}
+ #friday .cast{width:calc(var(--art) * 1.03);left:calc(var(--edge) - 24px);top:calc(var(--art) * .22);bottom:auto;mask-image:linear-gradient(to bottom,var(--bg) 68%,transparent 98%)}
+ #friday section{display:block;min-height:0;padding:var(--art) var(--edge) max(8px,env(safe-area-inset-bottom))}
+ #friday .conversation{position:relative;inset:auto;width:100%;padding:18px 16px 14px;margin:0 0 17px;filter:drop-shadow(0 4px 5px var(--bg))}
+ #friday .speaker{font-size:10.5px;gap:9px;left:15px;padding:3px 19px 5px 12px}
+ #friday .speaker strong{font-size:19px;letter-spacing:-.025em}
+ #friday .say{font-size:17px;line-height:1.32}
+ #friday .record{margin-bottom:19px;padding:12px 15px 13px}
+ #friday .recname{gap:8px}
+ #friday .read{margin-top:9px;padding-top:9px;grid-template-columns:1fr 14% 1fr}
+ #friday .read b{font-size:21px}
+ #friday .prompt h1{font-size:clamp(24px,6.75vw,33px);margin-bottom:14px;letter-spacing:-.037em;line-height:1.15}
+ #friday .answers{padding:3px 17px}
+ #friday .answers button{min-height:52px;font-size:16.5px;padding:12px 2px;gap:13px}
+ #friday .answers:not(.commands) button{font-size:16px;gap:10px}
+ #friday .answers button svg{height:20px;width:20px}
+ #friday .answers button:focus-visible:after{left:-24px}
+ #friday .help{margin-top:3px}
+ #friday .help button{font-size:15px;min-height:44px}
+ #friday .tip{font-size:15px;margin-top:11px}
+ #friday:has(.tip:not(:empty)){--art:clamp(146px,23svh,240px)}
+ #friday:not(.talking){--art:clamp(145px,26svh,260px)}
+ #friday[data-scene="learn"]{--art:clamp(145px,22svh,260px)}
+}
+@media(max-width:900px) and (max-height:740px),(max-width:359px){
+ #friday{--art:clamp(128px,23svh,170px);--edge:15px}
+ #friday:has(.tip:not(:empty)),#friday:not(.talking){--art:clamp(116px,19svh,146px)}
+ #friday header{top:3px}
+ #friday header span{font-size:10px}
+ #friday .cast{top:39px}
+ #friday .conversation{margin-bottom:13px;padding:15px 12px 11px}
+ #friday .speaker strong{font-size:17px}
+ #friday .say{font-size:15.5px}
+ #friday .record{margin-bottom:14px;padding:10px 12px}
+ #friday .recname{gap:5px}#friday .recname:before{display:none}
+ #friday .read{padding-top:6px;margin-top:6px}
+ #friday .read b{font-size:19px}
+ #friday .prompt h1{font-size:23px;margin-bottom:11px}
+ #friday .answers button{font-size:16px;padding:9px 0;min-height:46px}
+ #friday .answers:not(.commands) button{font-size:15px}
+}
+#friday .answers .visited{margin-left:auto;font:500 12px var(--mono);color:var(--muted)}
+#friday[data-scene="trace"] .say{letter-spacing:-.012em}
+#friday[data-scene="advise"] .say{letter-spacing:-.018em}
+
+/* Skippable handoff to Finance. */
+#shift-film{position:fixed;z-index:50000;inset:0;isolation:isolate;color:var(--fg);background:var(--bg);overflow:hidden}
+#shift-film .painting,#shift-film .trackview,#shift-film canvas{position:absolute;inset:0;width:100%;height:100%}
+#shift-film .painting{background-image:var(--transfer);background-position:left center;background-size:auto 100%;background-repeat:no-repeat}
+#shift-film .painting:after{content:"";position:absolute;inset:0;background:linear-gradient(to right,transparent min(38%,55svh),var(--bg) min(72%,100svh))}
+#shift-film .trackview{opacity:0;background:linear-gradient(0deg,var(--bg),transparent 54%,var(--veil)),var(--ride) center / cover}
+#shift-film .line{position:absolute;left:62%;top:50%;width:36%;transform:translateY(-50%);text-shadow:0 1px 6px var(--bg)}
+#shift-film .line b{font:800 clamp(24px,2vw,36px)/1.25 var(--head);color:var(--sky-dawn);letter-spacing:-.02em}
+#shift-film .line p{font:500 clamp(21px,2.05vw,36px)/1.35 var(--body);margin:10px 0}
+#shift-film #skip-film{position:absolute;right:4vw;top:max(env(safe-area-inset-top),16px);border:1px solid var(--thin,var(--line));color:var(--fg);background:var(--veil);backdrop-filter:var(--pop-blur);font:500 16px var(--body);height:44px;min-width:88px;border-radius:7px;display:flex;align-items:center;gap:5px;justify-content:center;cursor:pointer}
+#shift-film #skip-film svg{height:17px;width:17px}
+#shift-film .ticket{width:min(76vw,412px);background:linear-gradient(115deg,var(--sky-title),color-mix(in srgb,var(--sky-dawn) 24%,var(--sky-title)));border-left:5px solid var(--track-ink);color:var(--sky);padding:24px 26px;position:absolute;left:50%;top:62%;box-shadow:var(--pop-shadow);display:grid;align-items:center;grid-template-columns:auto 1fr;column-gap:20px;clip-path:polygon(0 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%)}
+#shift-film .ticket svg{grid-row:span 2;color:var(--hint)}
+#shift-film .ticket span{font:700 13px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.1em}
+#shift-film .ticket strong{font:800 36px/1.16 var(--head);letter-spacing:-.045em}
+@media(max-aspect-ratio:5/4){
+ #shift-film .painting{background-size:auto 84%;background-position:center top}
+ #shift-film .painting:after{background:linear-gradient(180deg,transparent 65%,var(--bg) 84%)}
+ #shift-film .line{top:auto;bottom:6%;left:7%;width:90%;transform:none}
+ #shift-film .line p{font-size:clamp(18px,5.35vw,28px);margin:4px 0 0}
+ #shift-film .line b{font-size:clamp(21px,5vw,29px)}
+ #shift-film .ticket{padding:20px 22px;top:63%;width:80vw}
+ #shift-film .ticket strong{font-size:30px}
+ #shift-film .trackview{background-position:77% center}
+}
+
+/* Dialogue and replay controls. */
+#friday #speech{min-width:44px;min-height:44px;padding:0;justify-content:center;margin-left:auto;margin-right:10px}
+#friday #speech[aria-pressed=true]{color:var(--track);box-shadow:inset 0 0 10px var(--track-soft)}
+#friday .again-line{position:absolute;right:8px;top:-22px;padding:0;border:1px solid var(--thin);background:var(--sky);color:var(--sky-title);border-radius:50%;width:44px;height:44px;min-height:44px;min-width:44px}
+#friday .again-line svg{height:16px;width:16px}
+@media(max-width:900px){
+ #friday .again-line{top:-26px;right:6px}
+ #friday .say{margin-top:5px}
+ #friday #speech{margin-right:7px}
+ #friday .record .read{grid-template-columns:1fr 12% 1fr}
+}
+@media(max-width:359px){#friday header span{letter-spacing:.018em;gap:4px} #friday header button{padding-inline:7px;gap:4px} #friday header button svg{height:17px;width:17px}
+}
+#friday[data-scene="predict"] .record{margin-bottom:22px}
+#friday[data-scene="predict"] .read{border:0;margin:0;padding-top:12px}
+#friday[data-scene="predict"] .read b{font-size:clamp(21px,2vw,30px)}
+#friday[data-scene="predict"] .help{margin-top:8px}
+#friday[data-scene="predict"] h1{font-size:clamp(25px,2.44vw,44px)}
+#friday .speaker span{white-space:nowrap}
+@media(max-width:900px){#friday[data-scene="predict"] h1{font-size:clamp(21px,6.3vw,29px)}
+#friday[data-scene="recommend"] .answers button{font-size:16px}
+#friday[data-scene="learn"] .explain{font-size:16px}
+#friday .answers button{hyphens:none}}
+#friday .skip-reply{position:absolute;right:8px;top:-23px;padding:0;border:1px solid var(--thin);background:var(--sky);color:var(--sky-title);border-radius:50%;width:44px;height:44px;min-height:44px;min-width:44px}
+#friday .skip-reply svg{width:19px;height:19px}
+#friday.replying .cast{filter:brightness(.72)}
+#friday.replying .conversation{--metal:var(--sky-rim);--outline:var(--sky-rim)}
+#friday.replying .answers button:not(.chosen),#friday.replying .prompt h1{opacity:.72}
+#friday.replying button.chosen{color:var(--sky-rim)}
+#friday.replying .help,#friday.replying .tip{visibility:hidden}
+@media(max-width:345px){#friday[data-scene="advise"] .speaker span{display:none}}
+
+#friday header button[data-action="map"]{margin-left:10px}
+#friday #speech{margin-right:0}
+#friday header #shift-log-button{margin-left:10px}
+#friday .help button{min-height:44px}
+#friday dialog{margin:auto}
+#friday .proof strong{color:var(--track-ink)}
+#friday .record .read.single{grid-template-columns:1fr}
+@media(max-width:540px){
+ #friday header span{font-size:12px}
+ #friday header button{font-size:14px;min-height:44px}
+ #friday header #shift-log-button,#friday header button[data-action="map"]{margin-left:6px}
+ #friday .say{margin-top:7px}
+ #friday .proof{margin-top:7px;padding-top:7px}
+ #chapters [data-route="friday"]{font-size:15px;min-height:44px}
+}
+#friday header{position:absolute;top:max(18px,env(safe-area-inset-top));left:var(--edge);right:var(--edge);display:flex;align-items:center;justify-content:space-between;height:48px}
+#friday section{margin:auto}
+#friday .recname{display:flex;align-items:center;gap:10px;font:600 16px var(--body)}
+#friday .speaker{letter-spacing:.07em}
+#friday header button[data-action="map"]{color:var(--sky-title)}
+#friday .answers.commands button{padding-inline:0}
+#friday dialog button{width:auto}
+#friday .record code{letter-spacing:0}
+#friday header button{padding:7px 14px}
+#friday .recname code{max-width:60%;text-align:right}
+#friday .recname{overflow-wrap:anywhere}
+#friday .proof:last-child{padding-bottom:0}
+@media(max-width:900px){
+ #friday header{top:max(6px,env(safe-area-inset-top));height:44px}
+ #friday header button{padding:6px 10px;gap:5px}
+ #friday .recname{font-size:14px;gap:6px}
+ #friday:has(.tip:not(:empty)) .cast{top:33px}
+ #friday:has(.tip:not(:empty)) .say{font-size:16px}
+}
+
+/* In solo work the request belongs next to the setting being checked. */
+@media(min-width:901px){
+  #friday:is([data-scene="predict"],[data-scene="recommend"],[data-scene="verify"],[data-scene="investigate"],[data-scene="evidence"],[data-scene="recheck"],[data-scene="result"]) .conversation{
+    grid-column:1;grid-row:2;position:relative;inset:auto;width:100%;margin-bottom:30px
+  }
+}
+
+/* Expand a marked decision without leaving the debrief. */
+#friday[data-scene="debrief"] .record .proof,#friday .review summary{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:46px;
+  padding:4px 0;margin:0;font-size:clamp(15px,1.25vw,20px)
+}
+#friday[data-scene="debrief"] .record b{margin:0;font-weight:600}
+#friday .review{border-top:1px solid var(--thin)}
+#friday .review summary{cursor:pointer;list-style:none}
+#friday .review summary::-webkit-details-marker{display:none}
+#friday .review summary:focus-visible{outline:2px solid var(--accent)}
+#friday .review em{color:var(--hint);font-style:normal}
+#friday .review .detail{margin:0 0 6px}
+#friday .review .explain{color:var(--fg);font-size:16px}
+#friday[data-scene="debrief"] .record strong,#friday .review em{white-space:nowrap}
+#friday[data-scene="debrief"] .recname{padding-bottom:10px}
+
 </style>
 
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -43939,6 +44225,7 @@ function click(e) {
     case "go": return go();
     case "return": close(); return D.lookup.back();
     case "pause": close(); return D.lookup.go("mission", 0);
+    case "friday": return D.friday.open(b);
     case "diagram": close(); return D.map.openBig(true);
   }
 }
@@ -43978,6 +44265,7 @@ function open(message, finished) {
     (message ? '<div class="route-stop" role="status"><div>' + message + result + '</div><button type="button" data-route="pause">Pause here</button></div>' : '') +
     '<div class="route-grid"><div><nav class="route-panel" aria-label="Training route">' +
     [shift, ...chapters, project].map(part => row(part, current, at)).join("") +
+    (D.friday?.available() ? '<button type="button" data-route="friday">' + D.friday.label() + '</button>' : '') +
     '<details ' + (more.includes(current) ? "open" : "") + '><summary>Optional training</summary>' + extra +
     '</details></nav></div><div><section class="route-work" aria-label="Plan your session" tabindex="-1"></section>' +
     '<p class="route-note">' + saved + '</p></div>' + trace + '</div></div>';
@@ -44234,6 +44522,1187 @@ D.find = {
     aim = aim == null || Math.abs(aim - y) > 200 ? y : THREE.MathUtils.damp(aim, y, 9, dt);
     return aim;
   },
+};
+
+})(window.Deck, window.THREE);
+/* ---- src/engine/44-friday.js ---- */
+(function (Deck, THREE) {
+"use strict";
+// Friday is optional practice. Keep its evidence and progress separate from the
+// course bookmark, the chapter stopping point and the scored review questions.
+const storageKey = "deck.friday.v1";
+const skills = {
+  read: "Read a plan",
+  trace: "Trace the change",
+  advise: "Choose a safe action",
+  verify: "Check the live result",
+};
+const steps = [
+  "learn",
+  "brief",
+  "trace",
+  "contact",
+  "advise",
+  "resolved",
+  "predict",
+  "recommend",
+  "run",
+  "verify",
+  "investigate",
+  "evidence",
+  "recheck",
+  "result",
+  "debrief",
+];
+function fresh(replay = false, mismatchFirst = false) {
+  return { step: "learn", replay, mismatchFirst, ticket: 0, inspected: false, history: false, practice: {} };
+}
+function restore(data) {
+  if (!data || !steps.includes(data.step) || ![0, 1].includes(data.ticket)) return fresh();
+  const practice = {};
+  for (const skill of Object.keys(skills)) {
+    const mark = data.practice?.[skill];
+    if (!mark || !steps.includes(mark.step) || ![0, 1].includes(mark.ticket)) continue;
+    const q = decision({ step: mark.step, ticket: mark.ticket, replay: data.replay === true });
+    if (q?.skill === skill) practice[skill] = { step: mark.step, ticket: mark.ticket, retry: mark.retry === true };
+  }
+  return {
+    step: data.step,
+    replay: data.replay === true,
+    ticket: data.ticket,
+    inspected: data.inspected === true,
+    history: data.history === true,
+    mismatchFirst: data.mismatchFirst === true,
+    practice,
+  };
+}
+function load() {
+  try {
+    return Deck.state.still ? fresh() : restore(JSON.parse(localStorage.getItem(storageKey)));
+  } catch {
+    return fresh();
+  }
+}
+let state;
+function save() {
+  if (Deck.state.still) return;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state));
+  } catch {
+    /* Keep the in-tab state. */
+  }
+}
+function label() {
+  // The boot script creates Deck.state after the scene files load.
+  state ??= load();
+  if (state.step === "debrief") return "Friday’s shift · Debrief";
+  if (state.step === "learn") return "Friday’s shift · Practice";
+  return (
+    "Resume Friday · " +
+    (steps.indexOf(state.step) < steps.indexOf("predict") ? "With Nao" : "Ticket " + (state.ticket + 1) + " of 2")
+  );
+}
+
+// Each ticket starts with its own 30-minute warehouse. Swap the requests on
+// replay so the player also sees a successful run with matching evidence.
+function finance(s) {
+  const shorten = s.ticket === (s.replay ? 0 : 1);
+  const expected = shorten ? 10 : 30;
+  const corrected = s.step === "recheck" || s.step === "result";
+  const mismatch = s.ticket === (s.mismatchFirst ? 0 : 1);
+  const actual = mismatch && !corrected ? (shorten ? 30 : 10) : expected;
+  return {
+    mismatch,
+    id: s.ticket ? "dev-finance-b" : "dev-finance-a",
+    request: shorten
+      ? "Shut this warehouse off after 10 minutes without work."
+      : "We take a 20-minute break. No one uses the warehouse then, but we need it to stay on.",
+    shorten,
+    expected,
+    actual,
+    matches: actual === expected,
+  };
+}
+const lines = {
+  opening: "Wait… nobody’s touched this file in a month. Where’d this resize come from?",
+  guess: "Yeah, I thought so too. Could’ve been a script, though.",
+  early: "Hang on. I haven’t confirmed anything. Look at the arrow.",
+  find: "Okay, I’ll hold off. Can you see which account changed it?",
+  file: "Huh. Same size in the file all month.",
+  live: "Small. Yeah, that’s what the plan found, too.",
+  log: "Oh! It was an automated job. I almost blamed the last person who edited the file.",
+  ask: "Wait. What if they still need the bigger warehouse?",
+  wait: "Whew. I was this close to hitting confirm. I’ll wait till seven.",
+  restore: "That would’ve run again tomorrow. Glad you called. Let’s check the new plan.",
+  pass: "Hey. You take Finance. I’ll back you up.",
+  learn: "Auto stop turns off a warehouse after it sits idle. The timer sets how long it waits.",
+  site: "Someone changed it on the website.",
+  match: "The sizes don’t match. I can’t tell why yet.",
+  fixed: "Oh, Terraform already fixed it.",
+  call: "Hey, why’d your job resize the warehouse?",
+  confirm: "I’d go ahead and confirm.",
+  stay: "Let’s keep it at Small till seven.",
+  shrink: "Let’s review a plan to go back to 2X-Small.",
+  holdFinance: "Wait. They need twenty minutes. Let’s hold this run and ask for a plan that keeps thirty.",
+  okFinance: "Ten minutes. That’s what they asked for.",
+  needed: "Oh, you caught me. Yeah, I scheduled it. We need that extra power till the report wraps at seven.",
+  mistake: "That one’s on me. An old schedule ran. I’ve turned it off. Our usual size is fine.",
+};
+
+const warehouse = "dev-data-science";
+const replies = {
+  brief: ["site", "match", "fixed"],
+  contact: ["call", "confirm"],
+  advise: ["stay", "shrink"],
+};
+function decision(s) {
+  const ticket = finance(s);
+  switch (s.step) {
+    case "brief":
+      return {
+        skill: "read",
+        question: "What can you tell Nao?",
+        options: replies.brief.map((k) => lines[k]),
+        right: 1,
+        next: "trace",
+        misses: ["You could blame the wrong person.", "", "You could report a fix before it happens."],
+        clue: "Does the plan name who changed the size or show that the change was applied?",
+        answer: "The sizes differ. The plan shows what Terraform found and proposes, but it doesn’t tell us why.",
+      };
+    case "trace":
+      return {
+        skill: "trace",
+        question: "Where can you check who changed it?",
+        options: ["Inspect the live size", "Read the file history", "Check the audit log"],
+        right: 2,
+        next: "contact",
+        icons: ["warehouse", "file", "log"],
+        clue: "Look for a record of actions inside Databricks.",
+        answer:
+          "The audit log records the action and the account that made the change. Ask a teammate with access if you can’t open it.",
+      };
+    case "contact":
+      return {
+        skill: "trace",
+        question: "What do you do next?",
+        options: ["Ask the job’s owner why", "Recommend shrinking it now"],
+        right: 0,
+        next: "advise",
+        icons: ["chat", "send"],
+        misses: ["", "Shrinking now might slow a report."],
+        clue: "The log names the account. Does it tell you what the team needs?",
+        answer: "Ask the owner why the size changed before you recommend shrinking the warehouse.",
+      };
+    case "advise":
+      return {
+        skill: "advise",
+        question: "What do you recommend?",
+        options: ["Keep Small until 19:00", "Review a return to 2X-Small"],
+        right: s.replay ? 1 : 0,
+        next: "resolved",
+        icons: ["pause", "repeat"],
+        misses: ["You’d keep extra capacity running longer than needed.", "Shrinking now could slow the report."],
+        clue: "Does the owner still need the extra capacity?",
+        answer: s.replay
+          ? "Review a fresh plan to return to 2X-Small. The old schedule is off."
+          : "Keep Small until 19:00. Review a fresh plan after the report finishes.",
+      };
+    case "predict":
+      return {
+        skill: "read",
+        question: ticket.shorten
+          ? "With the proposed timer, when would the warehouse shut off?"
+          : "Would the proposed timer keep the warehouse on for the whole break?",
+        options: ticket.shorten
+          ? ["After 10 minutes without work", "After 30 minutes without work"]
+          : ["Yes, it would still be on.", "No, it would shut off early."],
+        right: ticket.shorten ? 0 : 1,
+        next: "recommend",
+        misses: ticket.shorten
+          ? ["", "That’s the current wait. The plan would shorten it."]
+          : ["They’d come back to a stopped warehouse. Check the proposed wait.", ""],
+        clue: ticket.shorten
+          ? "Which timer is on the right of the arrow?"
+          : "Compare the proposed wait with the length of the break.",
+        answer:
+          "The new timer would stop the warehouse after 10 minutes without work." +
+          (ticket.shorten ? "" : " That’s halfway through the break."),
+      };
+    case "recommend":
+      return {
+        skill: "advise",
+        question: "Which timer should you recommend?",
+        options: ["Keep the 30-minute timer", "Use the 10-minute timer"],
+        right: ticket.shorten ? 1 : 0,
+        next: "run",
+        icons: ["chat", "send"],
+        misses: [
+          "You’d keep the warehouse running longer than requested.",
+          "The warehouse would stop halfway through the break.",
+        ],
+        clue: "Which wait would meet this team’s request?",
+        answer: ticket.shorten
+          ? "Send the plan for review. It matches the requested 10 minutes."
+          : "Keep 30 minutes. That covers the full break. Ask the team to correct the file so the next plan won’t shorten it.",
+      };
+    case "verify":
+    case "recheck":
+      return {
+        skill: "verify",
+        question: "Does the live timer meet the request?",
+        options: ["Yes, it matches.", "No, it needs another look."],
+        right: ticket.matches ? 0 : 1,
+        next: ticket.matches ? "result" : "investigate",
+        misses: ["You’d mark an unmet request as complete.", "You’d reopen a change that already meets the request."],
+        clue: "Compare the timer in Databricks with the team’s request, even if the run finished.",
+        answer: ticket.matches
+          ? ticket.shorten
+            ? "Yes. The live timer is the requested 10 minutes."
+            : "Yes. The live 30-minute timer covers the entire break."
+          : ticket.shorten
+            ? "No. It still waits 30 minutes. Finance asked for 10."
+            : "No. It would stop 10 minutes into a 20-minute break.",
+      };
+    case "investigate":
+      return {
+        skill: "verify",
+        question: "What should you do before closing the ticket?",
+        options: ["Run the same plan again", "Check the run log and recent edits"],
+        right: 1,
+        next: "evidence",
+        misses: ["You could overwrite a later change or repeat the same mistake.", ""],
+        clue: "How could you tell whether someone edited the timer after the run?",
+        answer:
+          "Compare the run log and audit log for this warehouse. Check with the owner before confirming another run.",
+      };
+    default:
+      return null;
+  }
+}
+
+const path = {
+  chat: "M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-6 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 9h9m-9 4h6",
+  arrow: "M3 12h18m-7-7 7 7-7 7",
+  back: "M20 12H4m7-7-7 7 7 7",
+  arrow2: "m9 5 7 7-7 7",
+  clue: "M9 18h6m-5 3h4m1-6c0-2 3-2 3-7a6 6 0 0 0-12 0c0 5 3 5 3 7z",
+  file: "M5 2h10l4 4v16H5zM8 8h4m-4 4h8m-8 4h6",
+  repeat: "M4 5v6h6m-6 0a8 8 0 1 1 2 7",
+  log: "M16 2H3v18h6M6 6h7m-7 4h3m11 5a4.5 4.5 0 1 0-9 0 4.5 4.5 0 1 0 9 0m-1 3 4 4",
+  warehouse: "M3 20h18M4 20V8l8-5 8 5v12M8 20V12h8v8m-8-4h8",
+  check: "m4 12 5 5L20 6",
+  send: "M2 11 21 3l-6 18-4-7zM11 14 21 3",
+  pause: "M8 5v14m8-14v14",
+};
+const icon = (n) =>
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="' +
+  path[n] +
+  '"/></svg>';
+const speakIcon = (on) =>
+  '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9v6h4l6 5V4L7 9Z"/><path d="' +
+  (on ? "M16 8q4 4 0 8M19 5q7 7 0 14" : "m17 10 5 5m0-5-5 5") +
+  '"/></svg>';
+
+function runHandoff() {
+  speak("pass");
+  const cut = document.createElement("div");
+  cut.id = "shift-film";
+  cut.setAttribute("role", "dialog");
+  cut.setAttribute("aria-modal", "true");
+  cut.setAttribute("aria-label", "Nao hands you the Finance ticket");
+  cut.innerHTML =
+    '<div class="painting"></div><div class="trackview"></div><canvas aria-hidden="true"></canvas><div class="line"><b>Nao</b><p>' +
+    lines.pass.replace(" I’ll", "<br>I’ll") +
+    '</p></div><div class="ticket"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" stroke="currentColor" stroke-width="2" fill="none"><path d="M15 3h18l12 12v18L33 45H15L3 33V15zM16 10l4 28m8-28 4 28M10 15h27M11 21h27M12 27h27M13 33h27"/></svg><span>Solo ticket</span><strong>Finance</strong></div><button id="skip-film">Skip ' +
+    icon("arrow2") +
+    "</button>";
+  dialog.append(cut);
+  city.sync();
+  $("#friday").inert = true;
+  const cn = cut.querySelector("canvas"),
+    ctx = cn.getContext("2d");
+  const token = (k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+  const pale = token("--sky-title"),
+    edge = token("--track-ink"),
+    warm = token("--sky-dawn");
+  const a = cut.querySelector(".painting"),
+    b = cut.querySelector(".trackview"),
+    line = cut.querySelector(".line"),
+    tag = cut.querySelector(".ticket");
+  const clip = (x) => Math.min(1, Math.max(0, x));
+  const smooth = (x) => {
+    x = clip(x);
+    return x * x * (3 - 2 * x);
+  };
+  let w = 0,
+    h = 0,
+    start,
+    raf,
+    done = false;
+  function render(ms) {
+    if (w !== cut.clientWidth || h !== cut.clientHeight) {
+      w = cut.clientWidth;
+      h = cut.clientHeight;
+      let scale = Math.min(2, devicePixelRatio);
+      cn.width = w * scale;
+      cn.height = h * scale;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    }
+    const street = smooth((ms - 2740) / 200),
+      lead = smooth(ms / 160);
+    line.style.opacity = smooth((ms - 100) / 170) * (1 - street);
+    tag.style.opacity = smooth((ms - 2790) / 180);
+    let u = 1 - Math.pow(1 - clip((ms - 2750) / 460), 3);
+    tag.style.transform =
+      "translate(-50%,-50%) perspective(750px) translateY(" + (1 - u) * 65 + "px) rotateX(" + (1 - u) * -50 + "deg)";
+    ctx.clearRect(0, 0, w, h);
+    ctx.lineCap = "round";
+    let seconds = ms / 1000;
+    for (let j = 1; j < Math.ceil((w * h) / 1400); j++) {
+      const near = 0.28 + (0.72 * ((j * 197) % 89)) / 89;
+      const velocity = 440 + near * 800;
+      const y = ((j * 113.59 + seconds * velocity) % (h + 90)) - 40;
+      const x = ((j * 163.25 + w + 80 - y * 0.055 + 18 * Math.sin(j * 0.12)) % (w + 50)) - 25;
+      const alpha = x > w * 0.29 && x < w * 0.75 ? 0.27 : 1;
+      ctx.globalAlpha = (0.035 + 0.16 * near) * alpha * lead;
+      ctx.strokeStyle = x < w * 0.16 ? warm : j % 4 === 0 ? edge : pale;
+      ctx.lineWidth = 0.28 + 0.75 * near * near;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - near * 1.7, y + velocity / 52);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const fadeOut = 1 - smooth((ms - 3820) / 180);
+    b.style.opacity = street * fadeOut;
+    a.style.opacity = lead * (1 - street);
+    tag.style.opacity *= fadeOut;
+    cn.style.opacity = fadeOut;
+  }
+  function finish() {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(raf);
+    cut.remove();
+    city.sync();
+    silence();
+    $("#friday").inert = false;
+    dialog.removeEventListener("keydown", key);
+    show("predict");
+  }
+  function key(e) {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      finish();
+    } else if (e.key === "Tab") {
+      e.preventDefault();
+      $("#skip-film").focus();
+    }
+  }
+  function tick(t) {
+    if (start == null) start = t;
+    let dt = t - start;
+    if (dt >= 4000) {
+      finish();
+      return;
+    }
+    render(dt);
+    raf = requestAnimationFrame(tick);
+  }
+  cut.querySelector("#skip-film").onclick = finish;
+  dialog.addEventListener("keydown", key);
+  cut.querySelector("#skip-film").focus({ preventScroll: true });
+  render(0);
+  raf = requestAnimationFrame(tick);
+}
+
+let dialog, launcher, clips, pending, city;
+let hint,
+  line,
+  finding,
+  voiced = false;
+const $ = (selector) => dialog.querySelector(selector);
+let player;
+function silence() {
+  if (!player) return;
+  player.onended = player.onerror = null;
+  player.pause();
+}
+function speak(key, done) {
+  silence();
+  line = key;
+  if (!voiced || !key || document.hidden) return done?.();
+  if (!player) player = new Audio();
+  const fail = () => {
+    if (player.onerror !== fail) return;
+    voiced = false;
+    updateSpeaker();
+    done?.();
+  };
+  if (!clips[key]) {
+    voiced = false;
+    updateSpeaker();
+    return done?.();
+  }
+  player.src = clips[key];
+  player.onended = done || null;
+  player.onerror = fail;
+  player.play().catch(fail);
+}
+function updateSpeaker() {
+  const b = $("#speech");
+  b.innerHTML = speakIcon(voiced);
+  b.setAttribute("aria-label", voiced ? "Mute dialogue" : "Turn on dialogue");
+  b.setAttribute("aria-pressed", String(voiced));
+}
+const action = (key, text, cls = "") =>
+  '<button type="button" class="' + cls + '" data-action="' + key + '">' + text + "</button>";
+const go = (key, text) => action(key, text + icon("arrow"), "go");
+const title = (s) => '<h1 tabindex="-1">' + s + "</h1>";
+const note = (s) => '<p class="explain">' + s + "</p>";
+const detail = (s) => '<p class="detail">' + s + "</p>";
+const proof = (head, text) => '<div class="proof"><b>' + head + "</b>" + text + "</div>";
+const panel = (head, id, content) =>
+  '<div class="record"><div class="recname">' + head + "<code>" + id + "</code></div>" + content + "</div>";
+const reading = (head, value) => "<div><small>" + head + "</small><b>" + value + "</b></div>";
+const plan = (id, unit, before, after, explanation) =>
+  panel(
+    "Terraform plan",
+    id,
+    '<div class="read">' +
+      reading(unit === "Timer" ? "Current timer" : "Size found", before) +
+      icon("arrow") +
+      reading("Proposed " + unit.toLowerCase(), after) +
+      "</div>" +
+      detail(explanation || (id === warehouse
+        ? "Small has more power than 2X-Small."
+        : "The timer starts when work stops. When it runs out, the warehouse shuts off.")),
+  );
+function say(who, role, key, copy) {
+  line = key;
+  return (
+    '<div class="conversation"><div class="speaker"><strong>' +
+    who +
+    "</strong><span>" +
+    role +
+    "</span></div>" +
+    '<p class="say">' +
+    (key ? lines[key] : copy) +
+    "</p>" +
+    (key
+      ? '<button type="button" class="again-line" data-action="play" aria-label="Play this line">' +
+        icon("repeat") +
+        "</button>"
+      : "") +
+    "</div>"
+  );
+}
+const nao = (k) => say("Nao", "Reviewer", k);
+const log = () =>
+  panel(
+    "Databricks audit log",
+    "17:31",
+    proof(
+      "Warehouse resized to Small",
+      "<code>" + warehouse + "</code>" + detail("The reports-job account made this change automatically."),
+    ),
+  );
+function question(q) {
+  const buttons = q.options.map((text, i) => {
+    const seen = state.step === "trace" && ((i === 0 && state.inspected) || (i === 1 && state.history));
+    const end = seen ? '<small class="visited">Read</small>' : icon("arrow2");
+    return (
+      '<button type="button" data-pick="' + i + '">' + (q.icons ? icon(q.icons[i]) + text + end : text) + "</button>"
+    );
+  });
+  return (
+    title(q.question) +
+    '<div class="answers' +
+    (q.icons ? " commands" : "") +
+    '">' +
+    buttons.join("") +
+    '</div><div class="tip" role="status"></div><div class="help">' +
+    action("hint", "Ask for a clue") +
+    (state.step === "predict" && !state.ticket ? action("film", "Replay handoff") : "") +
+    "</div>"
+  );
+}
+function solo(t) {
+  const request = say("Finance", "Ticket " + (state.ticket + 1) + " of 2", null, t.request);
+  const prediction = t.shorten
+    ? "With this plan, the warehouse would shut off after 10 minutes without work."
+    : "With this plan, the warehouse would shut off halfway through the 20-minute break.";
+  const status = t.shorten ? "Run finished" : "Unconfirmed";
+  const live = (extra) =>
+    panel(
+      "Databricks",
+      t.id,
+      '<div class="read single">' + reading("Live auto stop", t.actual + " min") + "</div>" + detail(extra),
+    );
+  switch (state.step) {
+    case "predict":
+    case "recommend":
+      return [request + plan(t.id, "Timer", "30 min", "10 min", state.step === "recommend" ? prediction : "")];
+    case "run":
+      return [
+        say("You", "Finance", t.shorten ? "okFinance" : "holdFinance") +
+          panel(
+            "Spacelift",
+            t.id,
+            proof(
+              status,
+              t.shorten
+                ? "The reviewer confirmed the plan. The run finished."
+                : "The reviewer put the run on hold. The team needs to correct the file so the next plan keeps 30 minutes.",
+            ),
+          ),
+        title("Check the result.") +
+          note("Look up the live timer for this warehouse in Databricks.") +
+          go("verify", "Inspect the live timer"),
+      ];
+    case "verify":
+      return [request + live("Spacelift · " + status)];
+    case "investigate":
+      return [request + live("The timer doesn’t meet the request. We don’t yet know why.")];
+    case "evidence":
+      return [
+        request +
+          panel(
+            "Change history",
+            t.id,
+            proof(
+              "18:05 · Spacelift run log",
+              t.shorten
+                ? "The reviewer confirmed the plan. The run set the timer to 10 minutes."
+                : "The run is on hold. The timer stayed at 30 minutes.",
+            ) + proof("18:12 · Databricks audit log", "A scheduled job set the timer to " + t.actual + " minutes."),
+          ),
+        title("A job changed the timer.") +
+          note("The person who manages that job stopped it. The team reviewed and applied a fresh plan.") +
+          go("recheck", "Check the live timer again"),
+      ];
+    case "recheck":
+      return [request + live("After the team applied the new plan.")];
+    case "result":
+      return [
+        request + live("You checked the live setting against the ticket."),
+        title(t.shorten ? "The timer matches." : "The break is covered.") +
+          note(
+            t.shorten
+              ? "The warehouse will stop after 10 idle minutes, as requested."
+              : "A 30-minute timer keeps it on through the team’s 20-minute break.",
+          ) +
+          (state.ticket ? go("debrief", "Review your shift") : go("next", "Check a different warehouse")),
+      ];
+    case "debrief": {
+      const summary = Object.entries(skills)
+        .map(([key, name]) => {
+          const mark = state.practice[key];
+          if (!mark) return proof(name, "<strong>On your own</strong>");
+          const q = decision({ ...state, ...mark });
+          const where =
+            steps.indexOf(mark.step) < steps.indexOf("predict") ? "With Nao" : "Ticket " + (mark.ticket + 1);
+          return (
+            '<details class="review"><summary><b>' +
+            name +
+            "</b><em>" +
+            (mark.retry ? "Retried" : "Used help") +
+            " ›</em></summary>" +
+            detail(where + " · " + q.question) +
+            note(q.answer) +
+            "</details>"
+          );
+        })
+        .join("");
+      const next = Object.keys(state.practice).length
+        ? "Select a marked decision to review it."
+        : "You compared both requests with live settings without a clue or a retry.";
+      return [
+        say("Friday", "Debrief", null, "You checked both tickets and caught a later edit.") +
+          panel("Your decisions", "2 tickets", summary),
+        title("Shift complete.") +
+          note(next) +
+          go("map", "Return to the map") +
+          '<div class="help">' +
+          action("retry", "Try a different shift") +
+          "</div>",
+      ];
+    }
+  }
+}
+function content() {
+  const sizes = plan(warehouse, "Size", "Small", "2X-Small");
+  switch (state.step) {
+    case "learn":
+      return [
+        say("Learn", "Platform", "learn") + plan("dev-sales", "Timer", "5 min", "15 min"),
+        title("Read the arrow.") +
+          note(
+            "A SQL warehouse answers questions about data. Terraform proposes changing its timer from 5 to 15 minutes. A plan alone changes nothing.",
+          ) +
+          note("Nao reviews changes in Spacelift. Help her decide whether to confirm a run in this simulation.") +
+          go("brief", "Start Friday’s shift"),
+      ];
+    case "brief":
+      return [nao(finding || "opening") + sizes];
+    case "trace":
+      if (finding === "live")
+        return [
+          nao("live") +
+            panel(
+              "Databricks",
+              warehouse,
+              proof("Live size", "Small. This shows the size now. It doesn’t name the account that changed it."),
+            ),
+        ];
+      if (finding === "file")
+        return [
+          nao("file") +
+            panel(
+              "File history",
+              "warehouses.yml",
+              proof("Last edit · 30 days ago", "2X-Small. The file history only records edits to the file."),
+            ),
+        ];
+      return [nao("find") + sizes];
+    case "contact":
+      return [nao(finding || "log") + log()];
+    case "advise":
+      return [say("Report owner", "17:45", state.replay ? "mistake" : "needed") + sizes];
+    case "resolved":
+      return [
+        nao(state.replay ? "restore" : "wait") + sizes,
+        title(state.replay ? "You caught a scheduling mistake." : "The report can run at Small.") +
+          note(
+            state.replay
+              ? "The team will review a fresh plan and check the size after the run."
+              : "After 19:00, the team will check that the report finished before reviewing a fresh plan.",
+          ) +
+          go("film", "Take the Finance ticket"),
+      ];
+    default:
+      return solo(finance(state));
+  }
+}
+
+function notes() {
+  const reached = (id) => steps.indexOf(state.step) >= steps.indexOf(id);
+  const list = [proof("Plan · " + warehouse, "Terraform found Small and proposes 2X-Small.")];
+  if (state.history) list.push(proof("File history", "The last edit was 30 days ago."));
+  if (state.inspected) list.push(proof("Warehouse", "The live size was Small."));
+  if (reached("contact")) list.push(proof("Audit log · 17:31", "The reports-job account changed the size to Small."));
+  if (reached("advise")) list.push(proof("Report owner · 17:45", lines[state.replay ? "mistake" : "needed"]));
+  if (reached("resolved")) list.push(proof("Your recommendation", lines[state.replay ? "shrink" : "stay"]));
+  if (reached("predict")) {
+    for (let ticket = 0; ticket <= state.ticket; ticket++) {
+      const t = finance({ ...state, ticket });
+      const checked = ticket < state.ticket || reached("result");
+      list.push(proof(t.id, t.request + (checked ? " You verified " + t.expected + " min." : "")));
+      if (t.mismatch && (checked || reached("evidence")))
+        list.push(
+          proof(t.id + " · 18:12", "A scheduled job changed the timer after the run. The owner stopped the job."),
+        );
+    }
+  }
+  $("#records").innerHTML = list.join("");
+  $("#note-total").textContent = list.length;
+  $("#shift-log-button").hidden = state.step === "learn";
+}
+function show(step) {
+  state.step = step;
+  save();
+  hint = 0;
+  finding = null;
+  draw();
+}
+function draw() {
+  const q = decision(state);
+  const main = $("#friday");
+  main.dataset.scene = state.step;
+  main.classList.toggle("talking", ["brief", "trace", "contact", "resolved"].includes(state.step));
+  const [left, right] = content();
+  $("#encounter").innerHTML =
+    '<article class="source">' +
+    left +
+    '</article><article class="prompt slide">' +
+    (q ? question(q) : right) +
+    "</article>";
+  notes();
+  $("h1").focus({ preventScroll: true });
+  dialog.scrollTop = 0;
+  speak(line);
+}
+function help(q, miss) {
+  const b = $('[data-action="hint"]');
+  const tip = $(".tip");
+  if (!miss && hint === 2) {
+    tip.textContent = "";
+    hint = 0;
+    b.textContent = "Ask for a clue";
+    return;
+  }
+  if (!state.practice[q.skill]) state.practice[q.skill] = { step: state.step, ticket: state.ticket, retry: !!miss };
+  save();
+  const hard = Deck.ui.mode() === "hard";
+  if (miss && hard) {
+    tip.textContent = miss;
+    hint = 0;
+    b.textContent = "Ask for a clue";
+  } else if (miss || !hint) {
+    tip.textContent = (miss ? miss + " " : "") + q.clue;
+    hint = 1;
+    b.textContent = "Show answer";
+  } else {
+    tip.textContent = q.answer;
+    hint = 2;
+    b.textContent = "Hide answer";
+  }
+  if (b.getBoundingClientRect().bottom > innerHeight) b.scrollIntoView({ block: "nearest" });
+}
+function respond(q, n) {
+  if (n === q.right) return show(q.next);
+  if (state.step === "trace") {
+    // Looking up a file or a live setting is useful investigation, not a miss.
+    if (n === 0) state.inspected = true;
+    else state.history = true;
+    finding = n === 0 ? "live" : "file";
+    hint = 0;
+    save();
+    draw();
+    return;
+  }
+  if (state.step === "brief" || state.step === "contact") {
+    finding = state.step === "contact" ? "ask" : n === 0 ? "guess" : "early";
+    draw();
+  }
+  help(q, q.misses[n]);
+}
+function finishReply() {
+  if (!pending) return;
+  const done = pending;
+  pending = null;
+  silence();
+  done();
+}
+function choose(button) {
+  const q = decision(state);
+  const n = Number(button.dataset.pick);
+  const key = replies[state.step]?.[n];
+  if (!voiced || !key) return respond(q, n);
+  // Play only the chosen reply. The next speaker waits for it, but Skip,
+  // mute or an unavailable audio device must never block the decision.
+  const main = $("#friday"),
+    box = $(".conversation"),
+    prompt = $(".prompt");
+  const previous = box.innerHTML,
+    previousLine = line;
+  main.classList.add("replying");
+  button.classList.add("chosen");
+  prompt.inert = true;
+  box.innerHTML =
+    '<div class="speaker"><strong>You</strong><span>' +
+    (key === "call" ? "Calling the owner" : "To Nao") +
+    '</span></div><p class="say" role="status">' +
+    lines[key] +
+    "</p>" +
+    '<button type="button" class="skip-reply" data-action="skip" aria-label="Skip line">' +
+    icon("arrow2") +
+    "</button>";
+  $(".skip-reply").focus({ preventScroll: true });
+  if (box.getBoundingClientRect().top < 0) dialog.scrollTop = 0;
+  pending = () => {
+    prompt.inert = false;
+    main.classList.remove("replying");
+    button.classList.remove("chosen");
+    box.innerHTML = previous;
+    line = previousLine;
+    button.focus({ preventScroll: true });
+    respond(q, n);
+  };
+  speak(key, finishReply);
+}
+function leave() {
+  finishReply();
+  silence();
+  dialog.close();
+  city.sync();
+  launcher.textContent = label();
+  launcher.focus({ preventScroll: true });
+}
+function click(event) {
+  const b = event.target.closest("button");
+  if (!b || b.closest("form") || $("#shift-film")) return;
+  if (b.dataset.pick != null && !pending) return choose(b);
+  switch (b.dataset.action) {
+    case "skip":
+      return finishReply();
+    case "play":
+      voiced = true;
+      updateSpeaker();
+      return speak(line);
+    case "voice":
+      voiced = !voiced;
+      updateSpeaker();
+      return pending ? finishReply() : speak(line);
+    case "notes":
+      finishReply();
+      silence();
+      $("#friday-notes").showModal();
+      return city.sync();
+    case "map":
+      return leave();
+    case "hint":
+      return help(decision(state));
+    case "film":
+      return runHandoff();
+    case "next":
+      state.ticket = 1;
+      return show("predict");
+    case "retry":
+      state = fresh(!state.replay, state.replay ? !state.mismatchFirst : state.mismatchFirst);
+      return show("learn");
+    case "brief":
+    case "verify":
+    case "recheck":
+    case "debrief":
+      return show(b.dataset.action);
+  }
+}
+function mount() {
+  dialog = document.createElement("dialog");
+  dialog.id = "friday-shift";
+  dialog.setAttribute("aria-label", "Friday’s shift in Akihabara");
+  dialog.innerHTML =
+    '<main id="friday"><header><span>Friday</span>' +
+    '<button id="speech" data-action="voice"></button>' +
+    '<button id="shift-log-button" data-action="notes">Notes <b id="note-total"></b></button>' +
+    action("map", "Map") +
+    '</header><canvas class="station" aria-hidden="true"></canvas><div class="cast" aria-hidden="true"></div><section id="encounter"></section>' +
+    '<dialog id="friday-notes" aria-labelledby="notehead"><h2 id="notehead">Shift notes</h2><div id="records"></div>' +
+    '<form method="dialog"><button>Close</button></form></dialog></main>';
+  const art = document.getElementById("friday-art").content.querySelectorAll("img");
+  const rail = document.querySelector('[data-view="rail"]');
+  for (const [name, img] of [
+    ["reviewer", art[0]],
+    ["transfer", art[1]],
+    ["ride", rail],
+    ["viaduct", art[2]],
+  ]) {
+    dialog.style.setProperty("--" + name, 'url("' + img.src + '")');
+  }
+  try {
+    clips = JSON.parse(document.getElementById("friday-voices").textContent);
+  } catch {
+    clips = {};
+  }
+  updateSpeaker();
+  dialog.addEventListener("click", click);
+  dialog.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    if ($("#skip-film")) $("#skip-film").click();
+    else leave();
+  });
+  for (const type of ["touchstart", "touchend", "pointerdown", "pointerup", "keydown"]) {
+    dialog.addEventListener(type, (e) => {
+      e.stopPropagation();
+      if (type !== "keydown" || $("#shift-film") || $("#friday-notes").open) return;
+      if (e.key === "Escape" && pending) {
+        e.preventDefault();
+        finishReply();
+        return;
+      }
+      if (e.key === "m" || e.key === "M") return leave();
+      if (!e.target.matches("[data-pick]") || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
+      e.preventDefault();
+      const choices = [...dialog.querySelectorAll("[data-pick]")];
+      choices[(choices.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1) + choices.length) % choices.length].focus();
+    });
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      finishReply();
+      silence();
+    }
+  });
+  window.addEventListener("pagehide", silence);
+  document.body.append(dialog);
+  city = Deck.viaduct($(".station"));
+}
+function open(button) {
+  state ??= load();
+  if (!dialog) mount();
+  launcher = button;
+  dialog.showModal();
+  show(state.step);
+  city.sync();
+}
+Deck.friday = { available: () => !!document.getElementById("friday-art"), open, label };
+
+})(window.Deck, window.THREE);
+/* ---- src/engine/45-viaduct.js ---- */
+(function (Deck, THREE) {
+"use strict";
+// Friday's fixed camera. The canvas and painting share the same view box and
+// cover crop. All coordinates below are measured on the 1915 × 821 painting.
+Deck.viaduct = function (canvas) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return { sync() {} };
+  const root = getComputedStyle(document.documentElement);
+  const ink = name => root.getPropertyValue("--" + name).trim();
+  const [dark, shadow, slate, steel, water, teal, sky, paper, gold, pink, violet] =
+    ["tour-ink", "tour-shadow", "tour-slate", "tour-steel", "tour-water", "tour-teal",
+     "sky-rim", "sky-title", "tour-lamp", "city-orchid", "tour-violet"].map(ink);
+  const { sin, cos, PI } = Math;
+
+  function glow(x, y, w, h, color, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(w, h);
+    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    light.addColorStop(0, color);
+    light.addColorStop(1, "transparent");
+    ctx.fillStyle = light;
+    ctx.globalAlpha = alpha;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+
+  // A train moves at constant speed along the curve. Its apparent length,
+  // track height and the depth of the visible cab change with distance.
+  const track = x => 350 + .000075 * (x - 300) ** 2;
+  const height = x => 19 + .000058 * x * x;
+  const project = u => 780 * Math.tan(Math.min(1.25, Math.max(-.25, u)));
+  function carriage(left, right, index) {
+    const front = index === 0;
+    const length = right - left;
+    const h = height(right), y = track(right);
+    const alpha = Math.min(1, .73 + right / 4000);
+    const point = (x, z) => {
+      const pos = left + length * x;
+      return [pos, track(pos) - height(pos) * z];
+    };
+    function band(start, end, bottom, top, color, brightness = 1) {
+      ctx.beginPath();
+      ctx.moveTo(...point(start, top));
+      ctx.lineTo(...point(end, top));
+      ctx.lineTo(...point(end, bottom));
+      ctx.lineTo(...point(start, bottom));
+      ctx.closePath();
+      ctx.globalAlpha = alpha * brightness;
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    band(0, 1, 0, .96, dark);
+    band(.012, .988, .12, .95, slate);
+    band(.014, .985, .57, .87, steel, .11);
+    band(.014, .985, .18, .26, dark, .30);
+    for (const x of [.07,.79]) {
+      band(x, x+.15, .019, .11, shadow);
+      band(x+.016, x+.14, .029, .066, slate, .55);
+    }
+    band(.025, .96, .94, .985, shadow);
+    band(.12, .39, .97, 1.015, slate);
+    band(.58, .85, .97, 1.015, slate);
+    band(.014, .985, .87, .925, steel, .56);
+    band(.014, .985, .275, .36, water);
+    band(.014, .985, .36, .375, teal, .44);
+    band(.014, .985, .125, .162, shadow);
+    band(.014, .985, .17, .18, steel, .56);
+    for (let i=0; i<4; ++i) {
+      const a = .03 + i*.24;
+      // Recessed sliding doors, two lit panes and a wider passenger window.
+      band(a, a+.085, .17, .843, shadow);
+      band(a+.004, a+.081, .20, .82, slate);
+      band(a+.041, a+.044, .18, .82, dark);
+      for (const b of [a+.012, a+.051]) band(b, b+.023, .49, .765, sky, .48);
+      const brightness = .58 + .12 * sin(index*14+i*9);
+      band(a+.099, a+.219, .434, .807, dark);
+      band(a+.105, a+.214, .46, .783, sky, brightness);
+      band(a+.106, a+.213, .737, .778, paper, .42);
+      band(a+.157, a+.162, .455, .78, shadow, .75);
+      band(a+.108, a+.204, .465, .53+.055*cos(index+i), slate, .47);
+      band(a+.124, a+.132, .51, .73, paper, .21);
+      band(a+.181, a+.190, .535, .728, paper, .13);
+      band(a+.013, a+.073, .794, .811, steel, .60);
+      band(a+.104, a+.128, .84, .862, steel, .68);
+    }
+    if (!front) return;
+
+    // The cab's far edge sits on the other rail. Both headlamps illuminate
+    // the carriage and wet rails. The painted signal is masked out below.
+    ctx.save();
+    ctx.translate(right-1, y);
+    ctx.scale(h, h);
+    function face(x, top, w, depth, r, color, strength=1) {
+      ctx.beginPath();
+      ctx.roundRect(x, top, w, depth, r);
+      ctx.fillStyle = color;
+      ctx.globalAlpha = alpha * strength;
+      ctx.fill();
+    }
+    face(0,-.99,.72,.94,.08,dark);
+    face(.012,-.966,.70,.82,.075,steel);
+    face(.034,-.921,.66,.52,.045,shadow);
+    face(.06,-.805,.61,.36,.015,water,.47);
+    face(.07,-.798,.265,.34,.01,slate);
+    face(.08,-.79,.23,.31,.01,sky,.16);
+    face(.386,-.798,.253,.34,.01,shadow);
+    face(.395,-.79,.232,.31,.01,sky,.13);
+    face(.19,-.90,.34,.057,.01,water,.89);
+    for(let i=0; i<7;i++) face(.213+.043*i,-.892,.03,.03,.004,sky,.8);
+    face(.028,-.941,.66,.017,.008,paper,.54);
+    face(.033,-.422,.65,.021,.006,dark);
+    face(.061,-.307,.602,.093,.023,slate);
+    face(.24,-.296,.24,.072,.012,dark);
+    face(.282,-.278,.156,.025,.008,steel,.55);
+    face(.06,-.185,.593,.019,.008,shadow,.8);
+    face(.158,-.104,.404,.019,.008,steel,.5);
+    face(.019,-.389,.682,.054,.005,water);
+    face(.137,-.121,.46,.115,.014,shadow);
+    face(.263,-.092,.19,.087,.012,dark);
+    ctx.globalCompositeOperation="lighter";
+    for (const x of [.116,.596]) {
+      face(x-.045,-.294,.09,.064,.012,gold);
+      glow(x,-.26,.18,.17,gold,.48);
+      glow(x+.11,.012,.26,.033,gold,.32);
+    }
+    ctx.restore();
+  }
+
+  // Cut openings in the train layer so the painted gantries, red lamps
+  // and the post at the right stay in front of every passing carriage.
+  const trackMask = new Path2D();
+  trackMask.rect(0, 0, 1915, 821);
+  for (const [x, width] of [[130,4],[219,4],[322,6],[431,5],[550,6],[667,6],[789,7],[917,11],[1129,16]]) {
+    trackMask.rect(x, 225, width, 242);
+  }
+  for (const x of [1180,1549]) {
+    trackMask.rect(x-3, 388, 6, 95);
+    trackMask.roundRect(x-9, 356, 18, 32, 8);
+  }
+  trackMask.moveTo(1687,200);
+  trackMask.lineTo(1768,200);
+  trackMask.lineTo(1751,615);
+  trackMask.lineTo(1660,615);
+  trackMask.closePath();
+  function train(t) {
+    const u = (.883 + t * .064) % 2.29;
+    ctx.save();
+    ctx.clip(trackMask,"evenodd");
+    for (let i=7; i>=0; --i) {
+      const end = u - i*.123;
+      if (end < 0 || end > 1.32) continue;
+      carriage(project(end-.122), project(end), i);
+    }
+    ctx.restore();
+  }
+
+  // Highlights travel along the existing painted filaments. Leave all
+  // decisions and the signal independent of the animation clock.
+  const path = new Path2D("M327 308 Q349 298 379 316 T463 307 T542 304 Q566 263 601 296 T677 293 Q709 269 741 289 T818 254 Q845 239 871 279 Q894 279 917 234 Q962 179 998 232 T1081 226 C1164 91 1263 54 1333 125 S1459 162 1516 88 Q1564 40 1668 12");
+  function lights(t) {
+    ctx.save();
+    ctx.globalCompositeOperation="lighter";
+    for (const [x,y,w,h] of [[624,328,32,19],[180,275,17,32],[1634,375,21,15]]) {
+      const pulse = .5 + .5*sin(t*1.12+x);
+      ctx.fillStyle = pulse>.5 ? sky : pink;
+      ctx.globalAlpha = .42 * Math.abs(2*pulse-1);
+      ctx.fillRect(x,y,w,h);
+      glow(x+w/2,y+h/2,w*2,h*3,sky,.32*pulse);
+      glow(x+w/2,y+h/2,w*2,h*3,pink,.32*(1-pulse));
+    }
+    ctx.lineCap="round";
+    for (const [width, strength, length, speed, offset] of [[32,.07,130,100,0],[16,.12,100,100,0],[7,.2,75,100,0],[2,.38,46,100,0],[1,.38,32,145,240]]) {
+      ctx.setLineDash([length,445-length]);
+      ctx.lineDashOffset = offset-t*speed+length/2;
+      ctx.globalAlpha = strength;
+      ctx.strokeStyle = width>3 ? teal : sky;
+      ctx.lineWidth = width;
+      ctx.stroke(path);
+    }
+    ctx.setLineDash([]);
+    for (let i=0; i<18; i++) {
+      const x=1100+((i*47+t*28)%532);
+      const y=142+57*sin((x-920)/87)-.12*(x-1100)+12*sin(2*t+i);
+      glow(x,y,3,3,teal,.28+.23*sin(t*2+i));
+    }
+    ctx.restore();
+  }
+
+  function rain(t) {
+    ctx.save();
+    ctx.globalCompositeOperation="lighter";
+    for (let i=0;i<220;i++) {
+      const near = (i*31%71)/71;
+      const y = (i*117.2+t*(270+480*near))%870;
+      const x = (i*733.1+19*sin(i))%1945-y*.072;
+      ctx.globalAlpha=.052+.13*near;
+      ctx.strokeStyle=sky;
+      ctx.lineWidth=.48+.68*near;
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.lineTo(x-1.5*near,y+9+14*near);
+      ctx.stroke();
+    }
+    // Broken streaks and perspective rings, confined to the three wet
+    // patches at the bottom of the frame. Each impact starts a second wave.
+    for (const [cx,cy,rx,ry,color] of [[1112,661,160,36,sky],[1345,704,214,63,teal],[445,695,76,22,violet]]) {
+      for(let i=1;i<=24;i++){
+        const x=cx+rx*sin(i*64+cy), y=cy+ry*cos(i*7);
+        const pulse=sin(t*2.4+i*41);
+        glow(x,y,17+10*pulse,2,color,.13+.11*pulse);
+      }
+      for(let i=0;i<5;i++){
+        const age=t*.73+i*.23+cx, n=Math.floor(age);
+        const x=cx+rx*.93*sin(i*7.7+n*3.7), y=cy+ry*cos(n*2.4+i);
+        const p=age-n;
+        if (p<.13) glow(x,y,5,6,color,.44*(1-p/.13));
+        for(const delay of [0,.19]){
+          const f=p-delay;
+          if(f<=0) continue;
+          const r=2+32*Math.sqrt(f);
+          ctx.strokeStyle=color;
+          ctx.lineWidth=1.75;
+          ctx.globalAlpha=.54*(1-p)**2;
+          ctx.beginPath();
+          ctx.ellipse(x,y,r,r*.19,0,0,2*PI);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  const dialog = canvas.closest("dialog");
+  let frame, last, time=0;
+  function draw() {
+    ctx.clearRect(0,0,1915,821);
+    lights(time);
+    train(time);
+    rain(time);
+  }
+  function tick(now) {
+    if (now-last >= 1000/30) {
+      time += Math.min(.1,(now-last)/1000);
+      last=now;
+      draw();
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function sync() {
+    cancelAnimationFrame(frame);
+    if (!dialog.open || document.hidden || dialog.querySelector("#shift-film, #friday-notes[open]")) return;
+    const scale=canvas.clientWidth<900 ? .5 : 1;
+    canvas.width=Math.ceil(1915*scale);
+    canvas.height=Math.ceil(821*scale);
+    ctx.setTransform(scale,0,0,scale,0,0);
+    draw();
+    last=performance.now();
+    if (!Deck.state.still) frame=requestAnimationFrame(tick);
+  }
+  document.addEventListener("visibilitychange",sync);
+  dialog.querySelector("#friday-notes").addEventListener("close",sync);
+  return {sync};
 };
 
 })(window.Deck, window.THREE);

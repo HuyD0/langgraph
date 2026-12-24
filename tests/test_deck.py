@@ -282,6 +282,66 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
 
 
+def test_friday_reads_each_request_and_checks_the_warehouse_even_after_a_finished_run():
+    """Exercise both recommendations and both live outcomes independently of ticket order."""
+    source = (DECK / "src/engine/44-friday.js").read_text(encoding="utf-8")
+    setup = """
+    const assert = require("node:assert/strict");
+    const Deck = {state:{}};
+    const saved = new Map([["deck.at","undo.0"],["deck.route.v1","prior"]]);
+    const localStorage = {getItem:k=>saved.get(k), setItem:(k,v)=>saved.set(k,v)};
+    """
+    check = """
+    assert.match(label(), /Practice/);
+    assert.deepEqual(state, fresh());
+    for (const replay of [false,true]) {
+      assert.equal(decision({...fresh(replay), step:"advise"}).right, replay ? 1 : 0);
+      for (const mismatchFirst of [false,true]) {
+        for (const ticket of [0,1]) {
+          state = {...fresh(replay, mismatchFirst), ticket, step:"verify", inspected:true};
+          const askTen = ticket === (replay ? 0 : 1);
+          const mismatch = ticket === (mismatchFirst ? 0 : 1);
+          const expected = askTen ? 10 : 30;
+          const q = step => decision({...state, step});
+          assert.equal(q("predict").right, askTen ? 0 : 1);
+          assert.equal(q("recommend").right, askTen ? 1 : 0);
+          assert.equal(finance(state).actual, mismatch ? 40 - expected : expected);
+          assert.equal(q("verify").right, mismatch ? 1 : 0);
+          assert.equal(q("verify").next, mismatch ? "investigate" : "result");
+          if (mismatch) {
+            assert.equal(q("investigate").next, "evidence");
+            state.step = "evidence";
+            const evidence = content().join("");
+            assert.ok(evidence.includes(finance(state).id));
+            assert.match(evidence, /run log.*audit log.*scheduled job/);
+            state.step = "recheck";
+            assert.equal(finance(state).actual, expected);
+            assert.equal(q("recheck").next, "result");
+          }
+          state.practice.verify = {step:"verify",ticket,retry:true};
+          save();
+          assert.deepEqual(load(), state);
+        }
+      }
+    }
+    assert.equal(saved.get("deck.at"),"undo.0");
+    assert.equal(saved.get("deck.route.v1"),"prior");
+    assert.deepEqual(restore({step:"bad",ticket:0}),fresh());
+    assert.deepEqual(restore({...fresh(),practice:{read:{step:"verify",ticket:0}}}),fresh());
+    Deck.state.still=true;
+    const prior=saved.get(storageKey);
+    state=fresh(); save();
+    assert.equal(saved.get(storageKey),prior);
+    Deck.state.still=false;
+    saved.set(storageKey,"{");
+    assert.deepEqual(load(),fresh());
+    localStorage.setItem=localStorage.getItem=()=>{throw Error("storage disabled")};
+    save();
+    assert.deepEqual(load(),fresh());
+    """
+    subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
+
+
 def test_train_only_moves_during_live_work():
     """Pause with the plan, the question and the tab, and release the video texture on exit."""
     source = (DECK / "src/engine/37-set.js").read_text(encoding="utf-8")

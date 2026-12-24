@@ -629,6 +629,23 @@ def test_the_platform_deck_is_served_beside_the_page(store, bank):
     assert small.headers.get("content-encoding") == "gzip" and int(small.headers["content-length"]) < len(small.content) // 2
 
 
+def test_friday_loads_only_the_art_and_dialogue_in_use(store, bank):
+    client = client_with(store, bank, "unused")
+    page = client.get("/deck.html").text
+    scenes = Path(__file__).resolve().parents[1] / "src/drill/server/scenes"
+    files = [scenes / f"{name}.webp" for name in ("reviewer", "transfer", "viaduct")]
+    files.extend((scenes / "friday").glob("*.mp3"))
+    for file in files:
+        data = file.read_bytes()
+        key = hashlib.sha256(data).hexdigest()
+        url = f"art/{key}{file.suffix}"
+        assert url in page
+        response = client.get("/" + url)
+        assert response.content == data and "immutable" in response.headers["cache-control"]
+        assert response.headers["content-type"] == ("image/webp" if file.suffix == ".webp" else "audio/mpeg")
+    assert client.get("/art/unknown.mp3").status_code == 404
+
+
 def test_without_a_deck_file_the_server_starts_with_no_deck(store, bank, monkeypatch, tmp_path):
     from drill.server import bank as bank_module
 

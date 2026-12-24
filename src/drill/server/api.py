@@ -686,7 +686,25 @@ def create_app(
     # no store, warehouse or model; the page then posts what its learner does (/api/deck, below). With no
     # deck file there is no route, and the server starts as before. Bank.deck is None or non-empty text.
     if bank.deck is not None:
-        film_route("deck.html", bank.deck)
+        dialogue: dict[str, bytes] = {}
+
+        def friday_url(kind: str, data: bytes) -> str:
+            key = hashlib.sha256(data).hexdigest()
+            if kind == "image/webp":
+                paintings[key] = data
+                return f"art/{key}.webp"
+            dialogue[key] = data
+            return f"art/{key}.mp3"
+
+        @app.get("/art/{key}.mp3", include_in_schema=False)
+        def spoken_line(key: str) -> Response:
+            if key not in dialogue:
+                raise HTTPException(status_code=404)
+            return Response(dialogue[key], media_type="audio/mpeg",
+                            headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+        served_deck = whole_page(bank.deck, friday_url=friday_url)
+        app.add_api_route("/deck.html", cached_page(served_deck), methods=["GET"], include_in_schema=False)
     deck = Deck(bank.deck)
 
     @app.post("/api/deck")

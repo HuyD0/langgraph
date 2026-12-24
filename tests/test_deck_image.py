@@ -82,9 +82,21 @@ def test_docker_build_stage_has_the_course_shell_and_painting(tmp_path):
     assert result.stdout == wrapper.whole_page(PAGE.read_text(encoding="utf-8")).encode("utf-8")
     for sheet in ("platform", "emblems"):
         assert base64.b64encode((PAGE.parent / f"page/{sheet}.webp").read_bytes()) in result.stdout
-    for scene in ("rooms", "shifts", "handoff", "signal", "rail", "dispatch", "vault", "junction", "sunrise"):
+    for scene in (
+        "rooms", "shifts", "handoff", "signal", "rail", "dispatch", "vault", "junction", "sunrise",
+        "reviewer", "transfer", "viaduct",
+    ):
         data = (WRAPPER.parent / "scenes" / f"{scene}.webp").read_bytes()
         assert result.stdout.count(b"data:image/webp;base64," + base64.b64encode(data)) == 1
+    dialogue = result.stdout.split(b'<script id="friday-voices" type="application/json">', 1)[1].split(b"</script>", 1)[0]
+    clips = json.loads(dialogue)
+    source = (ROOT / "deck/src/engine/44-friday.js").read_text(encoding="utf-8")
+    lines = source.split("const lines = {", 1)[1].split("};", 1)[0]
+    assert set(clips) == set(re.findall(r"^  (\w+):", lines, re.M))
+    for name, clip in clips.items():
+        assert clip.startswith("data:audio/mpeg;base64,")
+        data = base64.b64decode(clip.split(",", 1)[1], validate=True)
+        assert data and data == (WRAPPER.parent / "scenes/friday" / f"{name}.mp3").read_bytes()
     cab = (WRAPPER.parent / "scenes" / "cab.mp4").read_bytes()
     assert result.stdout.count(b"data:video/mp4;base64," + base64.b64encode(cab)) == 1
     assert b'<video id="cabLoop" hidden muted loop playsinline preload="none"' in result.stdout
