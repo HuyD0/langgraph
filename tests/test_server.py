@@ -284,6 +284,26 @@ def traces_in(experiment: str) -> list:
 
 
 @pytest.mark.mlflow
+def test_packaged_app_traces_keep_the_dotted_version(store, mlflow_store, monkeypatch):
+    """Without Git or a deployment stamp, the version comes from the installed package."""
+    import mlflow
+
+    from drill.server import observe
+
+    monkeypatch.setattr(observe, "app_version", lambda: "0.1.0")
+    observer = observe.MlflowObserver("package-test")
+    assert observer.enabled
+    router = ModelRouter(Route("local", "test", fake("answer")), None, store, observer=observer)
+    run(router.ask("hello", context={"feature": "hint"}))
+    observer.drain()
+
+    [trace] = traces_in("package-test")
+    assert trace.info.tags["app_version"] == "0.1.0"
+    model = mlflow.get_logged_model(trace.info.trace_metadata["mlflow.modelId"])
+    assert model.name == "daily-drill-0-1-0"
+
+
+@pytest.mark.mlflow
 def test_traces_are_named_tagged_versioned_and_checked(store, mlflow_store):
     from mlflow.entities import SpanType
 
@@ -1624,6 +1644,14 @@ def test_a_prepared_answer_gets_a_trace_its_feedback_can_land_on(store, bank, ml
     assert [a.value for a in mlflow.get_trace(t.info.trace_id).info.assessments if a.name == "resolved"] == [True]
     [asked] = [e for e in store.events() if e["kind"] == "asked"]  # the manager's view counts it like any question
     assert asked["detail"]["prepared"] and asked["detail"]["question"] == "When does this stop working?"
+
+
+def test_logged_model_names_keep_commit_ids_and_accept_packaged_versions():
+    from drill.mlflow_names import logged_model_name
+
+    assert logged_model_name("7246346") == "daily-drill-7246346"
+    assert logged_model_name("7246346-dirty") == "daily-drill-7246346-dirty"
+    assert logged_model_name("0.1.0") == "daily-drill-0-1-0"
 
 
 def test_names_come_from_settings(monkeypatch):

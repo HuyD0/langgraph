@@ -320,7 +320,7 @@ class MlflowObserver:
         where = uc_trace_location(chosen)
         if where:
             log.info("Traces for %s go to Unity Catalog (%s); reading them needs a SQL warehouse", experiment, where)
-        active = mlflow.set_active_model(name=f"daily-drill-{app_version()}")
+        active = mlflow.set_active_model(name=mlflow_names.logged_model_name(app_version()))
         self._prompts = load_prompt_versions(getattr(active, "model_id", None))
 
     def _off(self, exc: Exception) -> None:

@@ -222,7 +222,7 @@ def _run_with_mlflow(predict, router, tier: str, judge: bool) -> list[dict]:
     dataset = eval_dataset(mlflow, getattr(default_observer(), "experiment_id", None))
     data = dataset if dataset is not None else [{"inputs": r["inputs"]} for r in records()]
     version = app_version()
-    active = mlflow.set_active_model(name=f"daily-drill-{version}")  # the eval's metrics show on this version
+    active = mlflow.set_active_model(name=mlflow_names.logged_model_name(version))  # the eval's metrics show on this version
     with mlflow.start_run(run_name=mlflow_names.run_name("review-eval", review.REVIEW_VERSION)):
         prompt = None
         try:  # loading the registered prompt inside the run links it to the run

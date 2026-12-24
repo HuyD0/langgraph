@@ -8,7 +8,7 @@
 | ``DRILL_PROMPT_SCHEMA`` | *(unset)* | where prompts and evaluation datasets live, ``catalog.schema``; required on Databricks, where both are in Unity Catalog |
 | ``DRILL_ENVIRONMENT`` | ``app`` in a Databricks App, else ``local`` | the ``environment`` tag on every trace and run |
 
-Every trace and run is also tagged with ``app_version`` (the commit) and, in an app, the
+Every trace and run is also tagged with ``app_version`` (the commit or package version) and, in an app, the
 ``app_name`` and ``workspace_id`` the platform gives it, so traces from your personal
 workspace and from work can never be mistaken for each other. Users and sessions use
 MLflow's own fields (``mlflow.trace.user``, ``mlflow.trace.session``), and the page's id
@@ -36,6 +36,12 @@ def experiment() -> str:
 
 def cli_experiment() -> str:
     return os.getenv("DRILL_CLI_MLFLOW_EXPERIMENT", "").strip() or "daily-drill-cli"
+
+
+def logged_model_name(version: str) -> str:
+    """MLflow rejects dots in logged model names. Keep the original version in the tags."""
+    suffix = re.sub(r"[^A-Za-z0-9_-]+", "-", version).strip("-") or "unknown"
+    return f"daily-drill-{suffix}"
 
 
 def prompt_schema() -> str:

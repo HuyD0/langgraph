@@ -131,6 +131,11 @@ none of it changes in code between workspaces:
 | Scorers | `answer_rules`, registered on the app's experiment | written by `drill cloud deploy` |
 | A person's review of prepared answers | review queues `tutor-answers`, `tutor-answers-2`... (150 answers each) in the app's experiment (the Beta preview "MLflow Review Queues"), one trace per answer tagged `kind = tutor_review`, HUMAN feedback from the reviewer and LLM_JUDGE votes naming `<prompt_schema>.tutor_judge` versions | `drill tutor review send --target personal`, then `read --apply` |
 
+Deployment, tracing and evaluation use the same logged model name. Without a
+`.drill-version` file or Git history, Daily Drill uses the installed package version.
+For example, version `0.1.0` logs to `daily-drill-0-1-0` and keeps `0.1.0` in the
+`app_version` tag. Git commit names stay unchanged.
+
 **On every trace:** the name is what it was for (`ask_lesson`, `hint`, `use_case_review`...);
 tags say `feature`, `door`, `lesson_id`, `step`, `environment` (`local` or `app`), `app_name`,
 `workspace_id`, `app_version`, `model`, `route`, `cached`, and for reviews the `prompt` version,

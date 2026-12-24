@@ -526,7 +526,8 @@ def evaluate(profile: str | None, judge_model: str = JUDGE_MODEL, split: str = "
                 Feedback(name="inside_lesson_code", value=not (q["unknown_numbers"] or q["unknown_names"]),
                          rationale=(f"numbers {q['unknown_numbers']} names {q['unknown_names']}" if (q["unknown_numbers"] or q["unknown_names"]) else None), source=code)]
 
-    model = mlflow.set_active_model(name=f"daily-drill-{app_version()}")  # results show on the app version too
+    version = app_version()
+    model = mlflow.set_active_model(name=mlflow_names.logged_model_name(version))
     model_short = judge_model.removeprefix("databricks-")
     data_name = f"{split}-sample-{len(rows)}" if sample else f"{split}-{len(rows)}"
     # readable at a glance in the runs list: what was judged, by whom, where and how, on what
@@ -555,7 +556,7 @@ def evaluate(profile: str | None, judge_model: str = JUDGE_MODEL, split: str = "
             f"**Reproduce:** `{command}` (git commit {commit[:7]}).",
         ]))
         mlflow.set_tags({"question": "judge stand-in", "reproduce": command, "judge_model": judge_model})
-        mlflow.set_tags({**mlflow_names.context_tags(app_version()), "kind": EXPERIMENT_KIND, "split": split,
+        mlflow.set_tags({**mlflow_names.context_tags(version), "kind": EXPERIMENT_KIND, "split": split,
                          "mlflow.source.git.commit": commit})
         draft_models = sorted({r.get("model", "") for recs in answers.values() for r in recs.values() if r.get("model")})
         mlflow.log_params({
