@@ -13,16 +13,30 @@ function read() {
   record = {
     passed: new Set(Array.isArray(saved?.passed) ? saved.passed : []),
     stop: typeof saved?.stop === "string" ? saved.stop : "",
-    shift: saved?.shift === true
+    shift: saved?.shift === true,
+    // After a restart: the steps learned since then. Null until the learner has started again.
+    again: Array.isArray(saved?.again) ? new Set(saved.again) : null
   };
   return record;
 }
 function save() {
   if (D.state.still) return;
-  try { localStorage.setItem(storageKey, JSON.stringify({...record, passed: [...record.passed]})); } catch {}
+  try { localStorage.setItem(storageKey, JSON.stringify({...record, passed: [...record.passed], again: record.again && [...record.again]})); } catch {}
 }
+// Starting again clears the chapters too. The lights on the diagram stay lit, so the steps
+// learned before the restart are still in D.state.learned and no longer count here.
 function reset() {
-  read().stop = "";
+  const data = read();
+  data.stop = "";
+  data.passed.clear();
+  data.again = new Set();
+  save();
+}
+// Called for a step that has played to its end.
+function learned(at) {
+  const { again } = read();
+  if (!again || again.has(at)) return;
+  again.add(at);
   save();
 }
 function shiftDone() {
@@ -61,7 +75,8 @@ function route() {
   return itinerary;
 }
 function covered(s) {
-  return read().passed.has(key(s)) || !!D.state.learned[key(s)];
+  const { passed, again } = read(), at = key(s);
+  return passed.has(at) || (again ? again.has(at) : !!D.state.learned[at]);
 }
 function complete(part) {
   return part.steps.every(covered) && (part !== route().project || UI.finalAnswered());
@@ -216,11 +231,18 @@ function close() {
   dialog.close();
   D.state.paused = pausedBefore;
 }
+function midCourse(at) {
+  const { chapters, project } = route();
+  return at !== key(project.steps.at(-1)) && [...chapters, project].some(p => contains(p, at));
+}
 function go() {
   close();
   if (selected === shift) return D.shift.open(true);
   const at = D.lookup.place();
-  if (complete(selected) && at && !contains(selected, at)) return D.lookup.go(target.scene, target.beat);
+  // A finished part is a review. Optional training taken in the middle of the course is a side trip.
+  // Both keep the learner's saved step.
+  if (at && !contains(selected, at) && (complete(selected) || (route().more.includes(selected) && midCourse(at))))
+    return D.lookup.go(target.scene, target.beat);
   read().stop = stop;
   save();
   if (key(target) === at) {
@@ -294,4 +316,4 @@ function open(message, finished) {
   dialog.querySelector("#route-heading").focus({preventScroll:true});
   dialog.scrollTop = 0;
 }
-D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone };
+D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, learned, reset, shiftDone };

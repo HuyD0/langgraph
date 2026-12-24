@@ -278,6 +278,36 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     assert.equal(complete(route().project), false);
     answered = true;
     assert.equal(complete(route().project), true);
+    // Optional training keeps the saved step in the middle of the course, but not after its end.
+    const moves = [];
+    let place = "path.3";
+    Object.assign(Deck.lookup, {place: () => place, go: (...to) => moves.push(["look", ...to]), end(){}});
+    Deck.nav = {goto: (...to) => moves.push(["move", ...to])};
+    const course = {id:"merge", steps:[{scene:"merge", beat:0}], start:{scene:"merge", beat:0}};
+    route().more.push(course);
+    [selected, target] = [course, course.start];
+    record.stop = "path.4";
+    go();
+    assert.equal(record.stop, "path.4");
+    place = "end.0"; go();
+    assert.deepEqual(moves, [["look","merge",0], ["move","merge",0]]);
+    // Starting again: the lights stay on, but no chapter is done until it is done again.
+    reset();
+    answered = false;
+    assert.ok(state.learned["ticket.8"]);
+    for (const part of route().all) assert.equal(complete(part), false);
+    assert.deepEqual([progress(1).count, progress(2).count], [0, 0]);
+    record = undefined;  // the same after a reload
+    assert.deepEqual([progress(1).count, progress(2).count], [0, 0]);
+    learned("path.1");
+    record = undefined;
+    assert.equal(progress(1).count, 1);
+    for (const step of one.steps.slice(0,-1)) learned(key(step));
+    state.atKey = "path.15";
+    assert.equal(advance().celebrate, true);
+    for (const step of route().project.steps) learned(key(step));
+    answered = true;
+    assert.equal(complete(route().project), true);
     """
     subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
 
@@ -575,6 +605,10 @@ def test_train_only_moves_during_live_work():
     document.hidden=false; cab.frame("Applying");
     cab.dispose();
     assert.ok(disposed && !playing && uniforms.ink.value === painting);
+    // The next cab step opens while the clip is paused. Without an upload its window is black.
+    cabWindow(uniforms).frame("Unconfirmed");
+    assert.ok(!playing && uniforms.ink.value instanceof THREE.VideoTexture);
+    assert.equal(uniforms.ink.value.needsUpdate, true);
     """
     subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
 
@@ -599,6 +633,35 @@ def test_warehouse_values_follow_the_run():
     """
     code = "const Deck = {};\n" + source + probe
     subprocess.run([node()], input=code.encode("utf-8"), check=True, timeout=20)
+
+
+def test_a_step_seen_again_after_a_restart_reaches_the_chapters():
+    """The light is already on, so the chapters must hear of the step before that early return."""
+    boot = (DECK / "src/engine/90-boot.js").read_text(encoding="utf-8")
+    learn = boot[boot.index("function learnNow() {"):boot.index("const beatNow")]
+    probe = """
+    const heard = [], S = {p:1, delay:0, learned:{"path.1":true}}, UI = {}, keyNow = () => "path.1";
+    const D = {current: () => ({act:"story"}), waiting: () => false, chapters: {learned: k => heard.push(k)}};
+    """ + learn + """
+    learnNow();
+    require("node:assert/strict").deepEqual(heard, ["path.1"]);
+    """
+    subprocess.run([node()], input=probe.encode("utf-8"), check=True, timeout=20)
+
+
+def test_the_tag_plan_shows_what_the_learner_is_asked_to_check():
+    """merge.1 says to check that only the tags change, so both sizes show both warehouses' tags."""
+    scene = (DECK / "src/scenes/57-tags.js").read_text(encoding="utf-8")
+    capture = (DECK / "content/captured-r8/plan-tag-warehouse.txt").read_text(encoding="utf-8").splitlines()
+    call = re.search(r'source: "plan-tag-warehouse", lines: (\[\[.*?\]\]), phone: (\[\[.*?\]\]),.*?plain: (\{.*?\})', scene, re.S)
+    desktop, phone = ([n for r in json.loads(g) for n in range(r[0], r[-1] + 1)] for g in call.groups()[:2])
+    shown = "\n".join(capture[n - 1] for n in desktop)
+    for want in ("+ custom_tags {", 'value = "dev-data-science"', 'value = "dev-shared"', "Plan: 0 to add, 2 to change"):
+        assert want in shown
+    # A phone has room for one line about the tags. It names both warehouses, above the plan's own count.
+    assert phone == [17, 40]
+    for want in ("dev-data-science", "dev-shared", "warehouse` tag"):
+        assert want in call.group(3)
 
 
 def test_station_place_and_light_follow_the_step():

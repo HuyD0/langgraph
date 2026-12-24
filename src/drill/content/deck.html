@@ -43333,7 +43333,12 @@ function cabWindow(uniforms) {
       // A decoder can report ready before a video frame has reached the GPU.
       // Keep the original painting until playback has actually started.
       if(status!==undefined && !s.still && video.currentTime>0 && video.readyState>=video.HAVE_CURRENT_DATA && !video.error) {
-        texture ||= new T.VideoTexture(video);
+        if(!texture) {
+          texture=new T.VideoTexture(video);
+          // The clip is shared by every cab step. A paused clip sends no new frame,
+          // so ask for the frame it already holds or the window stays black.
+          texture.needsUpdate=true;
+        }
         uniforms.ink.value=texture;
         uniforms.tile.value.set(0,0,1,1);
       } else {
@@ -44314,16 +44319,30 @@ function read() {
   record = {
     passed: new Set(Array.isArray(saved?.passed) ? saved.passed : []),
     stop: typeof saved?.stop === "string" ? saved.stop : "",
-    shift: saved?.shift === true
+    shift: saved?.shift === true,
+    // After a restart: the steps learned since then. Null until the learner has started again.
+    again: Array.isArray(saved?.again) ? new Set(saved.again) : null
   };
   return record;
 }
 function save() {
   if (D.state.still) return;
-  try { localStorage.setItem(storageKey, JSON.stringify({...record, passed: [...record.passed]})); } catch {}
+  try { localStorage.setItem(storageKey, JSON.stringify({...record, passed: [...record.passed], again: record.again && [...record.again]})); } catch {}
 }
+// Starting again clears the chapters too. The lights on the diagram stay lit, so the steps
+// learned before the restart are still in D.state.learned and no longer count here.
 function reset() {
-  read().stop = "";
+  const data = read();
+  data.stop = "";
+  data.passed.clear();
+  data.again = new Set();
+  save();
+}
+// Called for a step that has played to its end.
+function learned(at) {
+  const { again } = read();
+  if (!again || again.has(at)) return;
+  again.add(at);
   save();
 }
 function shiftDone() {
@@ -44362,7 +44381,8 @@ function route() {
   return itinerary;
 }
 function covered(s) {
-  return read().passed.has(key(s)) || !!D.state.learned[key(s)];
+  const { passed, again } = read(), at = key(s);
+  return passed.has(at) || (again ? again.has(at) : !!D.state.learned[at]);
 }
 function complete(part) {
   return part.steps.every(covered) && (part !== route().project || UI.finalAnswered());
@@ -44517,11 +44537,18 @@ function close() {
   dialog.close();
   D.state.paused = pausedBefore;
 }
+function midCourse(at) {
+  const { chapters, project } = route();
+  return at !== key(project.steps.at(-1)) && [...chapters, project].some(p => contains(p, at));
+}
 function go() {
   close();
   if (selected === shift) return D.shift.open(true);
   const at = D.lookup.place();
-  if (complete(selected) && at && !contains(selected, at)) return D.lookup.go(target.scene, target.beat);
+  // A finished part is a review. Optional training taken in the middle of the course is a side trip.
+  // Both keep the learner's saved step.
+  if (at && !contains(selected, at) && (complete(selected) || (route().more.includes(selected) && midCourse(at))))
+    return D.lookup.go(target.scene, target.beat);
   read().stop = stop;
   save();
   if (key(target) === at) {
@@ -44595,7 +44622,7 @@ function open(message, finished) {
   dialog.querySelector("#route-heading").focus({preventScroll:true});
   dialog.scrollTop = 0;
 }
-D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone };
+D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, learned, reset, shiftDone };
 
 })(window.Deck, window.THREE);
 /* ---- src/engine/43-find.js ---- */
@@ -57795,10 +57822,12 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
       o.tags(U.seq(after, 0.78, 0.86), 0, false);
       o.creature.on("main.code").leave(U.seq(after, 0.86, 0.94));
       o.label("tag", after > 0.8 ? 1 : 0).label("service", after > 0 && after < 0.3 ? "your run" : 1);
+      // The caption asks for a check, so the plan shows each warehouse and the tag it gets.
       const fin = after > 0.78, planned = after > 0.24;
-      o.screen.show(SCR.run({ title: "", state: !did ? null : fin ? "Finished" : planned ? "Unconfirmed" : "Planning", trigger: did ? null : "show", head: { by: !!did, pill: false },
+      o.screen.show(SCR.run({ title: "", state: !did ? null : fin ? "Finished" : planned ? "Unconfirmed" : "Planning", trigger: did ? null : "show", head: { by: !!did, pill: !!did },
         buttons: fin ? null : planned ? "dim" : "wait", ctlSay: planned && !fin ? "a teammate confirms or discards" : undefined, confirmedBy: fin ? "a teammate" : undefined, note: false,
-        plan: { source: "plan-tag-warehouse", lines: [[8], [40]], phone: [[40]], wait: !planned, hot: 40, band: "plain" }, phone: ["head", "plan", "state", "ctl"] })).from("dev");
+        plan: { source: "plan-tag-warehouse", lines: [[15, 17], [31, 33], [40]], phone: [[17], [40]], join: [[16, 17], [32, 33]],
+          plain: { 17: "`~ dev-data-science` and `~ dev-shared` · each adds a `warehouse` tag" }, wait: !planned, hot: 40, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");
       point(o, s, AT, "trigger", after);
     },
   });
@@ -58527,6 +58556,7 @@ function learnNow() {
   const sc = D.current();
   if (!sc || sc.act === "detail" || D.waiting()) return;
   if (UI.feedbackLearned) UI.feedbackLearned(keyNow()); // (35-feedback.js)
+  D.chapters?.learned(keyNow());
   if (S.learned[keyNow()]) return;
   S.learned[keyNow()] = true;
   S.litVer++;
