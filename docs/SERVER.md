@@ -374,7 +374,8 @@ the page. Anyone can be sent the blueprint's link, so none of these is a learnin
 never make someone an active or new learner, never count as work on a lesson, and never make a
 weekly note due. The reports count them with their own measures.
 
-The platform deck works the same way through `POST /api/deck` (`src/drill/server/deck_feedback.py`). It
+The platform deck works the same way through `POST /api/deck` (`src/drill/server/deck_feedback.py`). Each
+request says whose it is, and one that is not the signed-in person's own is refused (`"other": true`). It
 sends ids and numbers, plus the note its learner typed (up to 500 characters). The words of a question, its choices and its right
 answer come from the server's own copy of the deck, where the build writes them (the `deck-questions`
 block); a question, wording, choice or reason that copy doesn't have is refused with `ok: false` and `unknown: true`.

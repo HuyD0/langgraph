@@ -41763,7 +41763,7 @@ MP.at = function () {
 
   // ---- sending ----
   // "yes": the server wrote it. "never": it does not know this question, or not in these words (the deck has changed
-  // since this page was opened). "no": anything else, worth another try
+  // since this page was opened). "other": somebody else is signed in now. "no": anything else, worth another try
   async function post(body) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 10000);
     try {
@@ -41772,14 +41772,16 @@ MP.at = function () {
       const r = await fetch("./api/deck", { method: "POST", credentials: "same-origin", keepalive: true, headers, signal: ctl.signal, body: JSON.stringify(body) });
       if (r.status === 422) return "never";
       const j = r.ok ? await r.json() : null;
-      return j && j.ok === true ? "yes" : j && j.unknown === true ? "never" : "no";
+      return j && j.ok === true ? "yes" : j && j.unknown === true ? "never" : j && j.other === true ? "other" : "no";
     } catch (e) {
       return "no";
     } finally {
       clearTimeout(t);
     }
   }
-  const whole = (body) => Object.assign({ visit: FB.visit, mode: UI.mode && UI.mode() === "hard" ? "hard" : "normal", phone: window.innerWidth <= 760 }, body);
+  // Every body says whose it is (who). The sign-in can change while the deck is open, and the server refuses what is not
+  // the signed-in person's own: it waits here, under its own person, until they are back
+  const whole = (body) => Object.assign({ who: FB.who, visit: FB.visit, mode: UI.mode && UI.mode() === "hard" ? "hard" : "normal", phone: window.innerWidth <= 760 }, body);
   // Ratings go one after another, so the last change made is the last one saved
   let line = Promise.resolve();
   const send = (body) => (line = line.then(() => post(whole(body))));
@@ -41793,15 +41795,19 @@ MP.at = function () {
       more = false;
       while (FB.mem.out.length) {
         const first = FB.mem.out[0];
-        if ((await post(first.body)) === "no") break; // (tried again with the next answer, or the next visit)
+        const got = await post(Object.assign({ who: FB.who }, first.body));
+        if (got === "no" || got === "other") break; // (tried again with the next answer, or the next visit)
         change((rec) => (rec.out = rec.out.filter((x) => x.n !== first.n)));
       }
     } while (more);
     going = false;
   }
+  // Only a person's first answer to a question counts, so while one waits a later one adds nothing. That keeps the
+  // list no longer than the deck, however long the connection is gone, and nothing is ever dropped to make room
   function queue(body) {
+    const same = (x) => x.body.action === body.action && (body.action === "opened" ? x.body.visit === FB.visit : x.body.question === body.question && x.body.code === body.code && x.body.chapter === body.chapter);
     change((rec) => {
-      if (rec.out.length < 60) rec.out.push({ n: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), body: whole(body) });
+      if (!rec.out.some(same)) rec.out.push({ n: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), body: whole(body) });
     });
     flush();
   }
@@ -41876,7 +41882,7 @@ MP.at = function () {
 
   // ---- one row ----
   // v the thumb; why the reasons; text the note as typed; held what the server has ({ v, why, note }); open: the reasons
-  // show; note: the note's box shows; say: "" (the question), "saved", "failed", "changed"
+  // show; note: the note's box shows; say: "" (the question), "saved", "failed", "changed", "other"
   const rowOf = (k) => (FB.rows[k] = FB.rows[k] || { v: "", why: [], text: "", held: null, say: "" });
   const noteOf = (s) => (s.held && s.held.note) || "";
   const differs = (s) => s.text.trim() !== noteOf(s);
@@ -41888,6 +41894,7 @@ MP.at = function () {
   const wordsOf = (k) => {
     const s = rowOf(k);
     if (s.say === "changed") return "This question has been updated. Reload the page to see it.";
+    if (s.say === "other") return "Someone else has signed in. Reload the page to carry on.";
     if (s.say === "failed") return "That didn’t save. Please try again.";
     if (unsent(s)) return "Your note is not sent yet.";
     return !s.v || s.say !== "saved" ? askOf(k) : noteOf(s) && !s.open ? "Thanks. Your note is saved." : "Thanks. That’s saved.";
@@ -42033,7 +42040,7 @@ MP.at = function () {
       keep(k);
       flush(); // (the server is there: whatever still waits can go)
     }
-    return got === "yes" ? "saved" : got === "never" ? "changed" : "failed";
+    return { yes: "saved", never: "changed", other: "other" }[got] || "failed";
   }
   async function tapThumb(k, v, btn) {
     const s = rowOf(k);

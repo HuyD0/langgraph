@@ -94,6 +94,16 @@ def test_each_action_is_kept_under_the_person_with_the_servers_own_words(client,
     assert chapter["chapter_name"] == Deck(PAGE).chapters[0] and chapter["value"] == "up" and "note" not in chapter
 
 
+def test_what_one_person_did_is_never_saved_under_another(client, store):
+    """The sign-in can change while the deck is open: what waits says whose it is, and the server checks."""
+    q = question()
+    mine = {**OK, "action": "answered", "question": q["id"], "code": q["code"], "picks": [0], "who": "ada@example.com"}
+    assert client.post("/api/deck", json=mine, headers=SAM).json() == {"ok": False, "other": True}
+    assert store.for_owner("sam@example.com").events() == [] and store.for_owner("ada@example.com").events() == []
+    assert client.post("/api/deck", json={**mine, "who": "sam@example.com"}, headers=SAM).json() == {"ok": True}
+    assert len(store.for_owner("sam@example.com").events()) == 1
+
+
 def test_a_question_or_reason_the_deck_does_not_have_is_dropped(client, store):
     q, code = question()["id"], question()["code"]
     for body in ({"action": "answered", "question": q, "code": "0ld", "picks": [0]}, {"action": "rated", "question": q, "value": "up"},
@@ -181,7 +191,7 @@ def test_an_answer_given_before_the_server_answered_is_still_sent():
       return { sent, note: UI.feedbackNote(), visit: session["deck.visit"] };""")
     assert [(p, a, b["action"]) for p, a, b in got["sent"]] == [("./api/deck", None, "opened"), ("./api/deck", None, "answered")]
     body = got["sent"][1][2]
-    assert body == {"action": "answered", "question": "C1", "code": "aa", "picks": [2, 0], "clue": True, "shown": False, "mode": "hard", "phone": False, "visit": got["visit"]}
+    assert body == {"action": "answered", "question": "C1", "code": "aa", "picks": [2, 0], "clue": True, "shown": False, "mode": "hard", "phone": False, "visit": got["visit"], "who": "local"}
     DeckBody(**body)  # the server's own rules accept it
     assert got["note"] == "", "on your own computer nobody else can read it, so nothing says they can"
 
@@ -191,7 +201,7 @@ def test_a_first_miss_is_told_even_when_the_page_forgets_it():
     got = run_deck("""
       kept["deck.feedback"] = JSON.stringify({ last: "local", people: { local: { miss: { C1: { code: "aa", picks: [1], clue: true }, C2: { code: "old", picks: [1], clue: true } } } } });
       await UI.feedbackConnect(HEALTH);
-      UI.feedbackAnswered("C1", { pick: 0 }); UI.feedbackAnswered("C2", { pick: 0 }); UI.feedbackAnswered("C1", { pick: 0 }); await wait();
+      UI.feedbackAnswered("C1", { pick: 0 }); UI.feedbackAnswered("C2", { pick: 0 }); await wait(); UI.feedbackAnswered("C1", { pick: 0 }); await wait();
       return sent.filter(x => x[2].action === "answered").map(x => [x[2].question, x[2].picks, x[2].clue]);""")
     assert got == [["C1", [1, 0], True], ["C2", [0], False], ["C1", [0], False]], "C2 was changed since: its old miss says nothing about it"
 
@@ -205,8 +215,30 @@ def test_an_answer_that_cannot_be_sent_waits_and_goes_later_in_order():
       mode = "busy"; UI.feedbackAnswered("C1", { pick: 0 }); await wait(); sent.length = 0;
       mode = "up"; UI.feedbackAnswered("C2", { pick: 0 }); await wait();
       return { waiting, sent: sent.map(x => [x[2].action, x[2].question, x[2].picks]), left: mine().out };""")
-    assert got["waiting"] == 2 and got["left"] == []
-    assert got["sent"] == [["opened", None, None], ["answered", "C1", [1]], ["answered", "C1", [0]], ["answered", "C2", [0]]]
+    assert got["waiting"] == 2, "a later answer to a question whose first still waits adds nothing"
+    assert got["left"] == []
+    assert got["sent"] == [["opened", None, None], ["answered", "C1", [1]], ["answered", "C2", [0]]]
+
+
+def test_nothing_is_sent_under_the_person_who_signed_in_since():
+    got = run_deck("""
+      const real = fetch; let person = "local";
+      fetch = async (p, i) => { const r = await real(p, i); return JSON.parse(i.body).who === person ? r : { ok: true, status: 200, json: async () => ({ ok: false, other: true }) }; };
+      await UI.feedbackConnect(HEALTH); await wait(); person = "sam";
+      UI.feedbackAnswered("C1", { pick: 1 }); UI.feedbackAnswered("C2", { pick: 0 }); await wait();
+      const kept_ = mine().out.length; person = "local"; sent.length = 0; UI.feedbackAnswered("C2", { pick: 0 }); await wait();
+      return { kept: kept_, sent: sent.map(x => [x[2].who, x[2].question]), left: mine().out.length };""")
+    assert got == {"kept": 2, "sent": [["local", "C1"], ["local", "C2"]], "left": 0}
+
+
+def test_a_long_time_without_a_connection_drops_no_first_answer():
+    got = run_deck("""
+      let up = false; const real = fetch; fetch = async (p, i) => { if (!up) throw new Error("offline"); return real(p, i); };
+      await UI.feedbackConnect(HEALTH);
+      for (let i = 0; i < 80; i++) UI.feedbackAnswered("C1", { pick: 1 });
+      UI.feedbackAnswered("C2", { pick: 0 }); await wait(); up = true; UI.feedbackAnswered("C2", { pick: 0 }); await wait();
+      return sent.map(x => [x[2].action, x[2].question]);""")
+    assert got == [["opened", None], ["answered", "C1"], ["answered", "C2"]]
 
 
 def test_an_answer_the_server_will_never_know_is_not_sent_for_ever():

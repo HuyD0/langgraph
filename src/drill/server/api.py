@@ -674,6 +674,8 @@ def create_app(
     @app.post("/api/deck")
     async def deck_activity(body: DeckBody, request: Request) -> dict:
         """Record one action on the platform deck as an event (``deck_opened``, ``_chapter``, ``_answered``, ``_rated``)."""
+        if body.who and body.who != owner_for(request, store.owner):  # somebody else has signed in since the page opened
+            return {"ok": False, "other": True}
         found = deck.event(body)
         if found is None:  # a question (or its wording), choice or reason this deck does not have: no use sending it again
             return {"ok": False, "unknown": True}

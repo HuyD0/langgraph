@@ -55,6 +55,7 @@ class DeckBody(BaseModel):
     """One thing someone did on the platform deck. See the module's own text for the actions."""
 
     action: Literal["opened", "chapter", "answered", "rated"]
+    who: str = Field(default="", max_length=320)  # whose this is, as /api/health named them when the page opened
     visit: str = Field(pattern=r"^[a-z0-9-]{1,40}$")
     question: str = Field(default="", max_length=60)
     code: str = Field(default="", max_length=16)  # the question's wording as this page has it (see Deck.event)
