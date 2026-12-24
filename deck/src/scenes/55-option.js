@@ -556,8 +556,8 @@
           // problem first); the ask names the entry by what it lacks, as the card's plain reading does
           // ("a missing key", not "a key an entry lacks": three lines on a 390px phone, so a clue shown again after Previous
           // and Next stays inside the card with the taller docked screen)
-          lead: "Every warehouse has one cluster today. Only the data science team wants more, and no entry sets `max_clusters` yet.",
-          q: "Which default keeps existing warehouses working as they do now?",
+          lead: "Only the data science team wants more clusters. Older entries have no `max_clusters` setting.",
+          q: "Which default keeps the limit you tested for older entries?",
           wrong: ["That lets other warehouses grow too. Check how many clusters they use today.", null, "An error would block requests that worked yesterday. Look at the older entries."],
           // (the lead says prod runs this code: the clue points at who has asked for anything, not at prod again)
           // (D112) by the story's own cause: one team's warehouse is slow when busy ("No team has asked

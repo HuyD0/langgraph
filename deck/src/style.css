@@ -2951,4 +2951,6 @@ body.doit-wait #ladder, body.doit-wait #guard { display: none; } /* (D126) the l
 #choice .why button:is(.retry, .res-go) { display:inline-block; min-height:44px; white-space:normal; }
 #choice .why button:is(.retry, .res-go)::after { content:none; }
 /* Skip and Continue already live inside the question. */
-body.has-cksheet:has(#cksheet .ck[data-q]) #controls #b-next { visibility:hidden; }
+body.has-cksheet:has(#cksheet .ck[data-q]) :is(#mid, #notes, #labels) { visibility:hidden; }
+body.has-cksheet:has(#cksheet .ck[data-q]) #controls #b-next { display:none; }
+body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
