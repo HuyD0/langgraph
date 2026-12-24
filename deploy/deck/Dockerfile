@@ -18,7 +18,7 @@ COPY src/drill/server/wrapper.py src/drill/server/deck-shell.html server/
 COPY src/drill/server/scenes/cab.mp4 src/drill/server/scenes/rooms.webp src/drill/server/scenes/shifts.webp src/drill/server/scenes/shift.bin server/scenes/
 COPY src/drill/server/scenes/handoff.bin src/drill/server/scenes/handoff.webp server/scenes/
 COPY src/drill/server/scenes/signal.webp src/drill/server/scenes/rail.webp src/drill/server/scenes/dispatch.webp src/drill/server/scenes/vault.webp src/drill/server/scenes/junction.webp src/drill/server/scenes/sunrise.webp server/scenes/
-COPY src/drill/server/scenes/reviewer.webp src/drill/server/scenes/transfer.webp src/drill/server/scenes/viaduct.webp src/drill/server/scenes/courier.webp server/scenes/
+COPY src/drill/server/scenes/reviewer.webp src/drill/server/scenes/transfer.webp src/drill/server/scenes/viaduct.webp src/drill/server/scenes/courier.webp src/drill/server/scenes/switchboard.webp server/scenes/
 COPY src/drill/server/scenes/friday/ask.mp3 src/drill/server/scenes/friday/call.mp3 src/drill/server/scenes/friday/confirm.mp3 server/scenes/friday/
 COPY src/drill/server/scenes/friday/early.mp3 src/drill/server/scenes/friday/file.mp3 src/drill/server/scenes/friday/find.mp3 server/scenes/friday/
 COPY src/drill/server/scenes/friday/fixed.mp3 src/drill/server/scenes/friday/guess.mp3 src/drill/server/scenes/friday/holdFinance.mp3 server/scenes/friday/

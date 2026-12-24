@@ -659,6 +659,27 @@ coloured segment shows minutes spent running idle. Scrubbing or skipping
 changes the same clock. A second report at minute 15 restarts a stopped
 warehouse. Restart duration and billing amounts are not simulated.
 
+**Night Watch.** Chapter 2’s game opens from the chapter card or map.
+`48-night-watch.js` saves the incident, selected station, timer, break variant,
+evidence and repair path under `deck.night-watch.v1`. It neither reads nor
+advances lesson progress. Exiting restores focus to the launcher. The game
+shares Friday’s viaduct renderer, which holds the train until the last report.
+The red signal stays fixed. Friday keeps its own continuous train loop.
+
+The player moves the courier between File, Run and Live. Dropping it on a
+command, tapping the button and using the keyboard all call the same actions.
+A failed plan leaves the warehouse alone. In the failed apply the timer changed
+before the access grant failed. The player checks Live before making a fresh
+plan. The grant came from a separate change, so reverting the timer preserves
+access. After a manual edit the player can restore the file’s value or propose
+a revert. A timer that covers the break saves the crew a restart.
+
+The rename incident assumes the entry key identifies a resource in this
+configuration, with no move recorded. Discard stops one pending run. Replanning
+still shows a replacement until the team reverts that key change. The final
+report tests access even after a clean plan. All runs, reviews, audit events
+and reports in this game are simulated.
+
 **Friday’s shift.** From the chapter map, `44-friday.js` opens a separate dialog
 styled by `friday.css`. The learner reads a plan, checks who changed a warehouse,
 asks why and uses the reply to decide whether to recommend a smaller size.

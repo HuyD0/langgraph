@@ -1336,6 +1336,10 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
   last = now;
+  if (D.nightWatch.active) {
+    requestAnimationFrame(frame);
+    return;
+  }
   if (D.firstTrain.active || D.shift.active) {
     (D.firstTrain.active ? D.firstTrain : D.shift).frame(dt);
     requestAnimationFrame(frame);

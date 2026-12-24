@@ -17,6 +17,8 @@ export const reference = new Set([
   "track-phone-dusk", "track-desktop-light",
   "deck-desktop-dusk", "deck-phone-dusk",
   "chapters-desktop-dusk", "chapters-phone-dusk",
+  ...["fault","rename"].flatMap(phase =>
+    ["desktop","phone"].map(size => "watch-" + phase + "-" + size + "-dusk")),
   ...["yard","idle"].flatMap(stop =>
     ["desktop","phone"].map(size => "train-" + stop + "-" + size + "-dusk")),
   ...["brief","predict","verify"].flatMap(step =>
@@ -211,6 +213,34 @@ async function inspect(name, cities, before, after) {
     document.querySelector('#chapters [data-route="diagram"]')?.click();
     if (!visible("#mapbig .mb-map") || Deck.chapters.isOpen()) errors.push("Cannot open the platform diagram");
     Deck.map.closeBig();
+  }
+  if (name.startsWith("watch-")) {
+    const game = document.querySelector("#night-watch[open]");
+    const lesson = () => ["deck.at","deck.route.v1","deck.first-train.v1"].map(k => localStorage.getItem(k)).join("|");
+    const prior = lesson();
+    if (!game || game.scrollWidth > innerWidth || game.scrollHeight > innerHeight + 1 ||
+        getComputedStyle(document.querySelector("#hud")).opacity !== "0") errors.push("Night Watch layout");
+    for (const b of game.querySelectorAll("input,button")) {
+      const r = b.getBoundingClientRect();
+      if (r.height && (Math.min(r.width,r.height)<44 || r.x<0 || r.right>innerWidth || r.top<0 || r.bottom>innerHeight))
+        errors.push("Night Watch target " + b.innerText);
+    }
+    const act = op => game.querySelector('[data-watch="' + op + '"]').click();
+    if (game.dataset.scene === "fault") {
+      game.querySelector('[data-where="file"]').click();
+      act("plus");
+      act("push");
+      if (game.dataset.scene !== "fault" || !game.querySelector(".notice").textContent)
+        errors.push("Missing timer feedback");
+    } else {
+      act("discard");
+      act("replan");
+      if (game.dataset.scene !== "rename") errors.push("Discard changed the merged file");
+    }
+    act("exit");
+    localStorage.removeItem("deck.night-watch.v1");
+    if (lesson() !== prior || !Deck.chapters.isOpen() || document.activeElement?.dataset.route !== "night-watch")
+      errors.push("Night Watch changed the lesson or lost focus");
   }
   if (name.startsWith("train-")) {
     const game = document.querySelector("#first-train[open]");

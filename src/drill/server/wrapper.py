@@ -55,7 +55,7 @@ def _deck_shell(friday_url: Callable[[str, bytes], str]) -> str:
         shell = shell.replace(scene.upper() + "_SCENE", base64.b64encode(source.read_bytes()).decode("ascii"))
     # Optional mission media loads on demand on the server. Single-file exports
     # use data URLs for the same assets and work without a network.
-    for scene in ("reviewer", "transfer", "viaduct", "courier"):
+    for scene in ("reviewer", "transfer", "viaduct", "courier", "switchboard"):
         source = Path(__file__).with_name("scenes") / f"{scene}.webp"
         shell = shell.replace(scene.upper() + "_SCENE", friday_url("image/webp", source.read_bytes()))
     voices = Path(__file__).with_name("scenes") / "friday"

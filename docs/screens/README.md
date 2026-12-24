@@ -229,6 +229,18 @@ clock to minute 15 and send the courier to platform 3 for the second report.
 | Route the entry | ![First Train rails](train-yard-desktop-dusk.webp) | ![Route the courier](train-yard-phone-dusk.webp) |
 | Send the update | ![After Auto Stop](train-idle-desktop-dusk.webp) | ![Platform 3](train-idle-phone-dusk.webp) |
 
+### Night Watch
+
+Select Chapter 2 on the map or use **Play Night Watch** on the chapter card.
+The game has its own save. Drag the courier or tap a station to compare the
+file, the run log and the live warehouse. Check what finished, follow the audit
+log and stop a replacement. The train leaves after the crew gets its report.
+
+| Incident | Desktop | Phone |
+|---|---|---|
+| Planning failed | ![Run log](watch-fault-desktop-dusk.webp) | ![Choose a station](watch-fault-phone-dusk.webp) |
+| A rename could replace the warehouse | ![Inspect the replacement](watch-rename-desktop-dusk.webp) | ![Discard the run](watch-rename-phone-dusk.webp) |
+
 ### Friday’s shift
 
 Choose **Friday’s shift** on the chapter map to practise without changing

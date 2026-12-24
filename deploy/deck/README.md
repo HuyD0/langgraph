@@ -17,6 +17,9 @@ The wrapper embeds the artwork and the silent train loop from
 cab locally without a separate video endpoint.
 First Train uses the courier in `src/drill/server/scenes/courier.webp` and
 shares the reviewer painting with Friday’s practice.
+Night Watch uses that courier, the reviewer and the empty track, plus
+`src/drill/server/scenes/switchboard.webp`. The labels, controls and train
+are drawn by the game. Keep the board in both Docker build lists.
 Friday’s practice uses three additional paintings in `src/drill/server/scenes/`
 and the dialogue clips under `friday/`. Keep each clip in the Dockerfile and
 its matching ignore file so the exercise works offline with the same voices.

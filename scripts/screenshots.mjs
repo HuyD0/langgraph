@@ -316,6 +316,20 @@ const SHOTS = [
       localStorage.removeItem(save);
     `, "deck.html?from=drill"
   ])),
+  ...["fault","rename"].flatMap(phase => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
+    "watch-" + phase + "-" + device + "-dusk", size, "dusk", `
+      const save = "deck.night-watch.v1";
+      localStorage.removeItem(save);
+      if ("${phase}" === "rename")
+        localStorage.setItem(save, JSON.stringify({phase:"rename",at:"run",dial:5,scanned:true,audit:2}));
+      document.querySelector('#card [data-act="chapters"]').click();
+      document.querySelector('#chapters [data-part="trouble"]').click();
+      document.querySelector('#chapters [data-route="night-watch"]').click();
+      const game = document.querySelector("#night-watch[open]");
+      if (game?.dataset.scene !== "${phase}") throw Error("Missing Night Watch incident");
+      localStorage.removeItem(save);
+    `, "deck.html?from=drill"
+  ])),
   ["chapter-open-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=path.0"],
   ["chapter-open-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=path.0"],
   ["chapter-week-desktop-dusk", DESKTOP, "dusk", weekIntro, "deck.html?from=drill&still=trouble.0"],
@@ -542,6 +556,8 @@ async function main() {
           ready = '!!document.querySelector("#chapters[open] .route-go") && !Deck.test.state().errors.length';
         } else if (name.startsWith("friday-")) {
           ready = '!!document.querySelector("#friday-shift[open] .answers") && !Deck.test.state().errors.length';
+        } else if (name.startsWith("watch-")) {
+          ready = '!!document.querySelector("#night-watch[open] .port") && !Deck.test.state().errors.length';
         } else if (name.startsWith("train-")) {
           ready = '!!document.querySelector("#first-train[open] .courier") && Deck.world.ok && !Deck.test.state().errors.length';
         } else if (name.startsWith("chapter-")) {
