@@ -196,6 +196,15 @@ def test_an_answer_given_before_the_server_answered_is_still_sent():
     assert got["note"] == "", "on your own computer nobody else can read it, so nothing says they can"
 
 
+def test_no_answer_is_lost_while_the_server_is_slow_to_say_hello():
+    got = run_deck("""
+      for (let i = 0; i < 60; i++) UI.feedbackMiss("C1", 0, true);
+      UI.feedbackAnswered("C1", { pick: 1 });
+      await UI.feedbackConnect(HEALTH); await wait();
+      return sent.map(x => [x[2].action, x[2].question]);""")
+    assert got == [["opened", None], ["answered", "C1"]], "wrong picks must not crowd the answer out"
+
+
 def test_a_first_miss_is_told_even_when_the_page_forgets_it():
     """"See it again" and a reload both clear the clue on the page. The first pick was still wrong."""
     got = run_deck("""

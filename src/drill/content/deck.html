@@ -41847,11 +41847,12 @@ MP.at = function () {
   };
   // Answers given before the server said who can see them wait here, in order. Where somebody else can, they go only
   // with the learner's next answer or rating after the page has said so: someone who stops there has sent nothing
+  // (no limit on how many wait: a slow first answer from the server must not cost the learner any of theirs)
   function release() {
     if (!FB.on || !FB.wait.length || (FB.named && !FB.told)) return;
     for (const [what, ...rest] of FB.wait.splice(0)) UI[what](...rest);
   }
-  const early = (...it) => !!(!FB.on || FB.wait.length) && (FB.wait.length < 40 && FB.wait.push(it), true);
+  const early = (...it) => !!(!FB.on || FB.wait.length) && !!FB.wait.push(it);
   // the mission card's line, after "Your place is saved on this device": answers go further than the device
   UI.feedbackNote = () => (FB.on && FB.named ? '<span class="cd-seen"> ' + (FB.managers ? "Managers can see your answers, with your name." : "Your answers are saved with your name.") + "</span>" : "");
 
