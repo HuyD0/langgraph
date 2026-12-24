@@ -592,7 +592,7 @@
           // "summary line", not "last line": the capture prints "Changes to Outputs" after it, plan-create 64 to 69)
           // (D184) "stage" meant dev, UAT or prod at path.3: the run's place is its status. And which line is the summary is
           // said by what it does (it is not the last: "Changes to Outputs" follows it)
-          lead: "Your merge started a tracked run on __DECK_ENV_DEV__'s service stack. The line that counts the plan's changes says `2 to add`, and the run's status says Unconfirmed.",
+          lead: "Your merge started a tracked run on __DECK_ENV_DEV__'s service stack. When planning finishes, the plan says `2 to add` and the run’s status is Unconfirmed.",
           q: "What has changed in Databricks so far?",
           wrong: ["Both changes still need permission to go ahead. Check the status above the plan.", null, "A stopped warehouse would already exist. Check whether the run got to Applying."],
           // (the first choice reads the evidence wrongly on purpose: it takes `2 to add` as done. D182: "What `2 to add`

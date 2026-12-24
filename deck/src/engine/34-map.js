@@ -52,8 +52,8 @@
 // without it (one switch, if the user prefers it gone); ?map=0: the deck without the map.
 //
 // The page: a small button (#map): on a phone right of the goal rings, on a wide screen bottom
-// right above the controls; a tap (or M) opens the bigger map (#mapbig): the same drawing, the
-// places named, the chapters and the three mistakes to jump to, and the legend.
+// right above the controls. In the course shell it opens the chapter planner. The planner links
+// to the diagram (#mapbig), which opens directly in the plain export. M uses the same route.
 // Deck.map.rects() gives it to UI.rects() as kind "map" (labels keep off it; tools/audit.mjs
 // rule map-ui keeps it 6 px clear of the page's words, and of a cutscene's bars on a phone).
 
@@ -764,10 +764,10 @@ MP.tick = function (force) {
     btn.hidden = hide;
     if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
   }
-  if (hide) return;
-  fitPhone(F);
+  if (hide && (dlg.hidden || !F?.row)) return;
+  if (!hide) fitPhone(F);
   const parts = F.parts || (D.strip && D.strip.at && D.strip.at().parts) || {};
-  paint(small, F, parts);
+  if (!hide) paint(small, F, parts);
   if (!dlg.hidden) {
     paint(bigI, F, parts);
     // a name gives way where the creature's mark stands now: it moves aside, it is never dimmed under it
@@ -776,7 +776,7 @@ MP.tick = function (force) {
   const say = sayState(F, parts);
   if (say !== lastSay) {
     lastSay = say;
-    btn.setAttribute("aria-label", say + ". Open the bigger map");
+    btn.setAttribute("aria-label", D.chapters?.enabled() ? "Map. Open your chapters and saved step" : say + ". Open the bigger map");
   }
   last = F;
 };
@@ -824,7 +824,8 @@ function fitPhone(F) {
     if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty();
   }
 }
-MP.openBig = function () {
+MP.openBig = function (diagram = false) {
+  if (!diagram && D.chapters?.enabled()) return D.chapters.open();
   if (!dlg || !MP.on) return;
   fillBig();
   dlg.hidden = false;
@@ -839,6 +840,7 @@ MP.openBig = function () {
   if (x) x.focus({ preventScroll: true });
 };
 MP.closeBig = function (quiet) {
+  if (D.chapters?.isOpen()) return D.chapters.close();
   if (!dlg || dlg.hidden) return;
   dlg.hidden = true;
   document.body.classList.remove("map-open");
@@ -852,7 +854,7 @@ MP.has = function () {
 };
 // what the map's looks mean, for "?" (the same lines as the bigger map's legend)
 MP.keyHtml = () => '<h2 class="mp-keyh2">The map</h2><ul class="mb-legend">' + legendHtml() + "</ul>";
-MP.bigOpen = () => !!(dlg && !dlg.hidden);
+MP.bigOpen = () => !!(dlg && !dlg.hidden) || !!D.chapters?.isOpen();
 MP.toggleBig = () => (MP.bigOpen() ? MP.closeBig() : MP.openBig());
 
 // rects(): the small map as page furniture (kind "map"), in the shape of UI.rects()
@@ -873,7 +875,7 @@ MP.audit = function (withBig) {
   };
   const out = { on: MP.on, shown: !!(btn && !btn.hidden && getComputedStyle(btn).display !== "none"), rect: btn && !btn.hidden ? box(btn) : null };
   if (!withBig || !out.shown) return out;
-  MP.openBig();
+  MP.openBig(true);
   const texts = [];
   for (const el of dlg.querySelectorAll("h2, h3, .mb-rows span, .mb-sub button, .mb-legend li > span:last-child, .mb-nm, .mb-zn, .mb-say, .mb-x")) {
     if (!el.textContent.trim() || !el.getClientRects().length) continue;

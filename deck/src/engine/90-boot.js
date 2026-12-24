@@ -73,6 +73,7 @@ function doneOut() {
 // Start over, Start again: the place, the answers and the moves are forgotten; (D80) the districts
 // already lit stay lit (what was learned stays learned), so deck.done keeps the learned steps only
 function forget() {
+  D.chapters?.reset();
   for (const k of Object.keys(STORE)) {
     if (k === "tips") continue;
     try {
@@ -214,7 +215,7 @@ D.lit = function (zone) {
 };
 // the step on screen is learned once it has played to its end with nothing left waiting
 function learnNow() {
-  if (S.still || S.p < 1 || S.delay > 0) return;
+  if (S.still || S.paused || S.p < 1 || S.delay > 0) return;
   const sc = D.current();
   if (!sc || sc.act === "detail" || D.waiting()) return;
   if (UI.feedbackLearned) UI.feedbackLearned(keyNow()); // (35-feedback.js)
@@ -1107,7 +1108,11 @@ D.nav = {
     // (D134) reading on ends a look-up that keeps no place (a fresh browser's), and one on the mission
     // card while it offers no "Pick up", as Start does: the place is saved from the next step on
     if (S.lookup && (!S.lookup.at || (S.idx === 0 && S.beat === 0 && !UI.resumeAt))) S.lookup = null;
-    if (S.beat < sc.beats.length - 1) return goto(S.idx, S.beat + 1);
+    const progress = sc.act !== "detail" && D.chapters?.advance();
+    if (S.beat < sc.beats.length - 1) {
+      goto(S.idx, S.beat + 1);
+      return D.chapters?.arrived(progress);
+    }
     if (sc.act === "detail" && S.dug) {
       // we came down from the story: finish this stop's details, then carry on with the story
       const st = D.stations[sc.station];
@@ -1120,7 +1125,10 @@ D.nav = {
     }
     // an optional run's last step leads back to Mission complete, never on into the next optional stop
     if (UI.endIsOptional && UI.atEnd() && UI.endIsOptional()) return void UI.backToFinal();
-    if (S.idx < D.order.length - 1) goto(S.idx + 1, 0);
+    if (S.idx < D.order.length - 1) {
+      goto(S.idx + 1, 0);
+      D.chapters?.arrived(progress);
+    }
   },
   prev() {
     if (UI.unpeek) UI.unpeek();

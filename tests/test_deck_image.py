@@ -85,6 +85,9 @@ def test_docker_build_stage_has_the_course_shell_and_painting(tmp_path):
     for scene in ("rooms", "shifts", "handoff", "signal", "rail", "dispatch", "vault", "junction", "sunrise"):
         data = (WRAPPER.parent / "scenes" / f"{scene}.webp").read_bytes()
         assert result.stdout.count(b"data:image/webp;base64," + base64.b64encode(data)) == 1
+    cab = (WRAPPER.parent / "scenes" / "cab.mp4").read_bytes()
+    assert result.stdout.count(b"data:video/mp4;base64," + base64.b64encode(cab)) == 1
+    assert b'<video id="cabLoop" hidden muted loop playsinline preload="none"' in result.stdout
     shift = (WRAPPER.parent / "scenes" / "shift.bin").read_bytes()
     assert len(shift) == 6 * 129**2 and result.stdout.count(base64.b64encode(shift)) == 1
     depths = (WRAPPER.parent / "scenes" / "handoff.bin").read_bytes()

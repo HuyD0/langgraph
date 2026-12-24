@@ -205,6 +205,17 @@ briefing sits below the picture. Tap the ticket or choose **Start your first shi
 `server/deck-shell.html` supplies the course styles and the return control. Check both the
 first visit and a return visit. Resume and its warm-up question take priority over decoration.
 
+### Chapter map
+
+Choose **Chapter map** on the briefing or **Map** during a step. The example
+shows Wednesday in the second chapter. The learner can finish the current
+task at step 7 or stay through step 11. The map uses `43-chapters.js` and
+the existing Akihabara rail painting in `server/deck-shell.html`.
+
+| Desktop | Phone |
+|---|---|
+| ![Route and session choices](chapters-desktop-dusk.webp) | ![Plan a shorter session](chapters-phone-dusk.webp) |
+
 ### Your first shift
 
 The same ticket follows a first-time learner through six stops. The guide blinks,

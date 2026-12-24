@@ -221,6 +221,102 @@ def _stops():
     return re.findall(r"Deck\.place\.stop\(\{\s*id: \"([a-z]+)\"", text), text
 
 
+def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
+    """Visiting a step in Review or jumping ahead should not spend a planned stop."""
+    source = (DECK / "src/engine/43-chapters.js").read_text(encoding="utf-8")
+    setup = """
+    const assert = require("node:assert/strict");
+    const document = {getElementById: () => ({})};
+    const saved = new Map();
+    const localStorage = {getItem: k => saved.get(k), setItem: (k,v) => saved.set(k,v)};
+    const state = {learned: {}, atKey: "path.4"};
+    const steps = [];
+    for (const [scene, count] of [["path",16], ["trouble",1], ["failed",2], ["manual",2],
+                                  ["undo",3], ["rename",4], ["ticket",9], ["end",1]]) {
+      for (let beat=0; beat<count; ++beat) steps.push({scene, beat, index:steps.length, def:{card:{title:scene}}});
+    }
+    let answered = false;
+    const Deck = {
+      state, map: {on:true}, esc: String, ui: {finalAnswered: () => answered}, stepList: () => steps,
+      goalList: () => ({goals: [{n:1, card:steps[0], reached:steps[15]},
+                               {n:2, card:steps[16], reached:steps[27]}], final:steps.at(-1), optional:[]})
+    };
+    saved.set("deck.at", "undo.0");
+    saved.set("deck.route.v1", JSON.stringify({stop:"path.4"}));
+    """
+    check = """
+    const [one, two] = route().chapters;
+    for (const part of [one,two]) {
+      for (const i of part.steps.keys()) assert.match(plan(part, i), /data-stop/);
+    }
+    assert.match(plan(two, 4), /Steps 5–7/);
+    assert.match(plan(two, 4), /Steps 5–11/);
+    state.lookup = {at: "undo.0"};
+    assert.equal(advance(), undefined);
+    state.lookup = null;
+    assert.equal(advance().reached, true);
+    assert.equal(advance().reached, false);
+    state.atKey = "path.15";
+    assert.equal(advance().celebrate, false);
+    assert.equal(complete(one), false);
+    for (const step of two.steps.slice(0,-1)) state.learned[key(step)] = true;
+    state.atKey = "rename.3";
+    assert.equal(advance().celebrate, true);
+    assert.equal(advance().celebrate, false);
+    assert.equal(saved.get("deck.at"), "undo.0");
+    assert.equal(JSON.parse(saved.get("deck.route.v1")).stop, "");
+    for (const step of route().project.steps) state.learned[key(step)] = true;
+    assert.equal(complete(route().project), false);
+    answered = true;
+    assert.equal(complete(route().project), true);
+    """
+    subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
+
+
+def test_train_only_moves_during_live_work():
+    """Pause with the plan, the question and the tab, and release the video texture on exit."""
+    source = (DECK / "src/engine/37-set.js").read_text(encoding="utf-8")
+    setup = """
+    const assert = require("node:assert/strict");
+    let playing = false, checking = false, disposed = false;
+    const listeners = {addEventListener(){}, removeEventListener(){}};
+    const video = {...listeners, readyState:0, currentTime:0, HAVE_CURRENT_DATA:2,
+      play(){playing=true; return Promise.resolve()}, pause(){playing=false}};
+    const document = {...listeners, getElementById: () => video, body:{classList:{contains:()=>checking}}};
+    const Deck = {state:{p:.3}, cine:{}, shift:{}};
+    const THREE = {MathUtils:{}, VideoTexture:class {dispose(){disposed=true}}};
+    """
+    check = """
+    const painting = {};
+    const uniforms = {ink:{value:painting}, tile:{value:{clone(){},set(){},copy(){}}}};
+    const cab = cabWindow(uniforms);
+    cab.frame(null);
+    assert.equal(uniforms.ink.value, painting);
+    assert.equal(playing, false);
+    video.readyState = 4;
+    Deck.state.delay = -.01;  // A frame can carry the entry delay just past zero.
+    cab.frame("Planning");
+    assert.ok(playing && uniforms.ink.value === painting);
+    video.currentTime = .1;
+    cab.frame("Planning");
+    assert.ok(playing && uniforms.ink.value instanceof THREE.VideoTexture);
+    for (const flag of ["paused", "looking", "still", "delay"]) {
+      Deck.state[flag]=true; cab.frame("Planning"); assert.equal(playing, false);
+      Deck.state[flag]=false; cab.frame("Planning"); assert.equal(playing, true);
+    }
+    for (const phase of ["Unconfirmed", "Finished", "Failed", undefined]) {
+      cab.frame(phase); assert.equal(playing, false);
+    }
+    checking=true; cab.frame("Applying"); assert.equal(playing, false);
+    checking=false; cab.frame("Applying"); assert.equal(playing, true);
+    document.hidden=true; cab.frame("Applying"); assert.equal(playing, false);
+    document.hidden=false; cab.frame("Applying");
+    cab.dispose();
+    assert.ok(disposed && !playing && uniforms.ink.value === painting);
+    """
+    subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
+
+
 def test_station_place_and_light_follow_the_step():
     """A new camera position cannot change what a plan, paused run or stopped wheel means."""
     node = shutil.which("node")

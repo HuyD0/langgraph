@@ -16,6 +16,7 @@ export const reference = new Set([
   "evaluate-desktop-dusk", "ship-desktop-dusk", "monitor-phone-dusk", "platform-desktop-dusk",
   "track-phone-dusk", "track-desktop-light",
   "deck-desktop-dusk", "deck-phone-dusk",
+  "chapters-desktop-dusk", "chapters-phone-dusk",
   ...["guide","hall","file","signal","verify","dawn"].flatMap(stop =>
     ["desktop","phone"].map(size => "night-" + stop + "-" + size + "-dusk")),
   "walk-dispatch-desktop-dusk", "walk-dispatch-phone-dusk",
@@ -194,6 +195,16 @@ async function inspect(name, cities, before, after) {
         rect("#paneText :is(.intro, .story-stage)").top > innerHeight * .5) errors.push("Lesson header or first paragraph");
     if (visible(".deckpoint") !== (platform && !wide) || rect(".deckpoint")?.height > 0 && rect(".deckpoint").height < 44)
       errors.push("Platform introduction");
+  }
+  if (name.startsWith("chapters-")) {
+    const panel = rect("#chapters .route-panel"), work = rect("#chapters .route-work");
+    const selected = document.querySelector('#chapters [data-stop="undo.2"]');
+    if (!panel || !work || (wide ? panel.right > work.left : panel.bottom > work.top) ||
+        selected?.getAttribute("aria-pressed") !== "true" || rect("#chapters .route-go")?.bottom > innerHeight)
+      errors.push("Chapter route, current task or action");
+    document.querySelector('#chapters [data-route="diagram"]')?.click();
+    if (!visible("#mapbig .mb-map") || Deck.chapters.isOpen()) errors.push("Cannot open the platform diagram");
+    Deck.map.closeBig();
   }
   if (name.startsWith("walk-ticket-")) {
     const title = rect("#card .cd-title");
@@ -397,6 +408,18 @@ async function inspect(name, cities, before, after) {
     sessionStorage.removeItem("deck.shift.v1");
   }
   if (name.startsWith("deck-")) {
+    const entry = document.querySelector('#card [data-act="chapters"]');
+    if (!entry || entry.getBoundingClientRect().height < 44) errors.push("Chapter map shortcut");
+    entry?.click();
+    const planner = document.querySelector("#chapters[open]");
+    if (!planner || !Deck.state.paused || planner.scrollWidth > planner.clientWidth)
+      errors.push("Chapter map failed to pause the deck or fit the screen");
+    planner?.querySelector('[data-part="path"]')?.click();
+    planner?.querySelector('[data-stop="path.15"]')?.click();
+    if (!planner?.querySelector('[data-stop="path.15"][aria-pressed=true]') ||
+        !planner.querySelector('[data-stop="path.4"][aria-pressed=false]')) errors.push("Chapter stopping points");
+    planner?.querySelector('[data-route="close"]')?.click();
+    if (Deck.chapters.isOpen() || Deck.current().id !== "mission") errors.push("Cannot dismiss the chapter map");
     const hit = document.querySelector(".dispatch-hit");
     const r = hit?.getBoundingClientRect();
     if (!r || document.elementFromPoint(r.x + r.width/2, r.y + r.height/2) !== hit ||

@@ -188,6 +188,7 @@ function frame(dt) {
     cost.hidden=sc.id==="path"&&!arrived;
   }
   shot.frame(dt,{
+    runState:sc._objs?.runState,
     signal:here.light,
     short:here.light==="rest",
     rest:here.light==="rest",

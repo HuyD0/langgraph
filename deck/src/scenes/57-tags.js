@@ -114,11 +114,11 @@
       },
       {
         check: ["C3.12"], checkHard: ["F10"], ticket: "Who else uses the code?",
-        words: "Nothing ran. Start the run yourself and read it all.",
+        words: "Start the run and read the whole plan.",
         objective: "Start the run and read the whole plan",
         map: ["go service", "plan yard~change:shared,change:analytics", "ping none"], // the minimap (34-map.js, D54)
         // (D154) who checked, and what the lines are, in a sentence: it read "Every line checked: your tags only."
-        caption: "You read every line: only your tags change. A teammate confirms.",
+        caption: "Check that only your tags change before a teammate confirms.",
         layer: "spacelift",
         // (D154) "a run": a runbook merge has no run of its own ("start its run")
         prevent: "After a runbook merge, start a run straight away and read every line.",
@@ -143,7 +143,7 @@
           at: 0.34,
           target: "trigger",
           say: "Your move: Trigger the run",
-          done: "✓ You started the run. Its plan shows only your change.",
+          done: "✓ You started the run. Check the plan when it appears.",
         },
       },
       // (D72) the rule taught on its own step: a plan's lines that are not yours, sorted by cause

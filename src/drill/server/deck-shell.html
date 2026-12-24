@@ -996,7 +996,163 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
   .find-box { gap:12px; } .fd-choices { gap:9px; } #choice .fd-choices button { min-height:50px; }
 }
 /*FIND-END*/
+
+/* Map opens the training route. Its diagram link opens the original technical map. */
+#chapters, #chapters * { box-sizing:border-box; }
+#chapters {
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  margin:0; padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  overflow:auto; overscroll-behavior:contain; border:0; color:var(--fg); background:var(--bg);
+  font:16px/1.4 var(--body); isolation:isolate; text-align:left; touch-action:pan-y;
+}
+#chapters::backdrop { background:var(--bg); }
+#chapters svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#chapters button.route-close {
+  position:absolute; top:0; right:0; width:44px; height:44px; border-radius:50%;
+  background:var(--card-bg); font-size:27px; justify-content:center;
+}
+#chapters .route-stop {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:14px;
+  background:var(--card-bg); padding:4px 16px; border-radius:12px; color:var(--pass); font-weight:650;
+}
+#chapters .route-stop button, #chapters button.route-back { color:var(--accent); margin:auto; }
+#chapters .route-stop button { margin:0; flex:none; }
+#chapters .route-node[aria-pressed=true] strong, #chapters details [aria-pressed=true] { color:var(--accent); }
+#chapters .route-work:focus, #chapters #route-heading:focus { outline:none; }
+#chapters details p { color:var(--muted); margin:10px 0; font-size:15px; }
+#chapters::before {
+  content:""; position:absolute; inset:0 0 auto; height:clamp(398px,50vh,515px); z-index:-1;
+  background:linear-gradient(180deg,transparent 25%,var(--bg) 100%),linear-gradient(95deg,var(--bg),transparent 74%),var(--rail) center 66% / cover;
+}
+#chapters :is(header,section,h1,h2,p,nav) {
+  margin:0; padding:0; background:none; border:0; box-shadow:none; min-height:auto; position:relative; display:block; color:inherit;
+  text-align:left;
+}
+#chapters :is(h1,h2) { font-family:var(--display); font-weight:700; text-wrap:balance; line-height:1.07; letter-spacing:-.045em; }
+#chapters .route-inner { width:min(1120px,92vw); margin:0 auto; padding:clamp(40px,7.8vh,105px) 0 28px; }
+#chapters button, #chapters summary {
+  font:inherit; color:inherit; min-height:44px; display:flex; align-items:center; justify-content:start; gap:8px; cursor:pointer;
+  text-decoration:none; border:0; background:none; padding:0; margin:0; text-align:left; box-shadow:none; letter-spacing:normal;
+  white-space:normal; width:auto; line-height:1.3; transform:none; border-radius:0;
+}
+#chapters :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+#chapters .route-kicker { color:var(--track); font:650 13px/1.4 var(--mono); letter-spacing:.11em; text-transform:uppercase; display:flex; align-items:center; gap:9px; }
+#chapters .route-icon {
+  display:inline-grid; place-items:center; width:24px; height:24px;
+  clip-path:polygon(28% 0,72% 0,100% 28%,100% 72%,72% 100%,28% 100%,0 72%,0 28%); color:var(--track-on); background:var(--track);
+  font:800 16px/1 var(--display);
+}
+#chapters h1 { font-size:clamp(44px,5vw,77px); margin:14px 0 13px; color:var(--sky-title); }
+#chapters header p { color:var(--sky-text); font-size:18px; font-weight:500; }
+#chapters .route-grid { display:grid; grid-template-columns:1.04fr 1fr; gap:0 22px; align-items:start; margin-top:36px; }
+#chapters .route-panel {
+  padding:14px 26px 12px; border:1px solid var(--pop-line); border-radius:22px; backdrop-filter:var(--aside-blur); box-shadow:var(--card-shadow);
+  background:color-mix(in srgb,var(--card-bg) 84%,transparent);
+}
+#chapters .route-node { position:relative; padding:15px 0 15px 52px; width:100%; min-height:84px; display:block; }
+#chapters .route-node+.route-node { border-top:1px solid var(--aside-line); }
+#chapters .route-node:before, #chapters .route-node:after { content:""; position:absolute; left:16px; bottom:50%; width:3px; height:calc(50% + 1px); background:var(--line); }
+#chapters .route-node:after { bottom:auto; top:50%; }
+#chapters .route-node:first-child:before, #chapters .route-node:nth-child(4):after { display:none; }
+#chapters .route-node.done:after, #chapters .done + .route-node:before { background:var(--track); }
+#chapters .route-pin {
+  position:absolute; z-index:3; left:0; top:calc(50% - 17px); width:35px; height:35px; background:var(--sunk); color:var(--muted);
+  border:2.5px solid var(--muted); border-radius:50%; font:700 14px/1 var(--mono); display:grid; place-items:center;
+}
+#chapters .route-node.done:not(.current) .route-pin { background:var(--track); border-color:var(--track); color:var(--track-on); }
+#chapters .route-node small { font:600 12px/1.3 var(--mono); display:block; letter-spacing:.06em; color:var(--muted); text-transform:uppercase; }
+#chapters .done small { color:var(--track-ink); }
+#chapters .route-node strong { font:600 19px/1.23 var(--display); display:block; letter-spacing:-.023em; margin-top:5px; padding-right:14px; }
+#chapters .route-node:hover strong, #chapters .route-node:focus-visible strong, #chapters details button:hover { color:var(--accent); }
+#chapters details { padding:0; border:none; border-top:1px solid var(--pop-line); border-radius:0; background:none; box-shadow:none; margin:0; }
+#chapters summary { font-weight:550; font-size:15px; color:var(--muted); justify-content:space-between; list-style:none; min-height:53px; }
+#chapters summary::-webkit-details-marker { display:none; }
+#chapters summary:after { content:"+"; color:var(--accent); font:500 22px/1 var(--mono); }
+#chapters details[open] summary:after { content:"−"; }
+#chapters details button { width:100%; justify-content:space-between; font-size:15px; }
+#chapters .route-work {
+  padding:32px 34px; background:var(--card-bg); box-shadow:var(--card-shadow),var(--glow-look);
+  border:1px solid color-mix(in srgb,var(--sky-dawn) 46%,var(--line)); border-radius:22px;
+}
+#chapters h2 { font-size:36px; margin:15px 0 11px; }
+#chapters .route-work p { font-size:17px; line-height:1.42; color:var(--muted); max-width:45ch; }
+#chapters .route-meter { display:flex; gap:5px; margin:17px 0 22px; }
+#chapters .route-meter i { height:5px; border-radius:2px; background:var(--line); flex:1; }
+#chapters .route-meter .read { background:var(--track); }
+#chapters .route-until { font:650 14px/1.45 var(--body); margin:0 0 7px; color:var(--fg); }
+#chapters .route-options { display:flex; gap:10px; }
+#chapters .route-options button {
+  border-radius:10px; border:1px solid var(--line); flex:1; flex-direction:column; align-items:start; justify-content:center; padding:10px 14px;
+  gap:3px; font-size:15px; font-weight:610; color:var(--fg);
+}
+#chapters .route-options small { font-size:14px; font-weight:500; color:var(--muted); }
+#chapters .route-options button[aria-pressed=true] { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+#chapters .route-go {
+  width:100%; padding:0 14px; justify-content:center; background:var(--accent); color:var(--accent-ink); border-radius:12px; min-height:52px;
+  font-weight:730; margin:23px 0 0;
+}
+#chapters .route-go:hover { box-shadow:var(--glow-current); }
+#chapters .route-trace { color:var(--accent); margin:0 auto; font-weight:570; font-size:15px; }
+@media (max-width:920px) {
+  #chapters .route-inner { width:min(580px,92vw); padding:35px 0; }
+  #chapters .route-grid { grid-template-columns:minmax(0,1fr); gap:15px; margin-top:24px; }
+  #chapters .route-panel { padding:10px 21px; }
+  #chapters .route-work { padding:23px; }
+  #chapters .route-node { min-height:68px; padding:12px 18px 12px 49px; }
+  #chapters::before { height:515px; background-position:top,center,66% 48%; }
+}
+@media (max-width:540px) {
+  #chapters .route-inner { width:100%; padding:21px 14px 0; }
+  #chapters header { margin:0 5px; }
+  #chapters h1 { font-size:37px; margin:7px 0; }
+  #chapters header p { font-size:15px; line-height:1.3; }
+  #chapters .route-kicker { font-size:11px; }
+  #chapters .route-icon { width:21px; height:21px; font-size:14px; }
+  #chapters .route-grid { margin-top:16px; gap:12px; }
+  #chapters .route-panel { padding:4px 15px 0; border-radius:16px; }
+  #chapters .route-node { padding:11px 10px 11px 39px; min-height:61px; }
+  #chapters .route-node strong { font-size:16px; margin-top:2px; }
+  #chapters .route-node small { font-size:11px; }
+  #chapters .route-pin { width:26px; height:26px; top:calc(50% - 13px); font-size:12px; }
+  #chapters .route-node:before, #chapters .route-node:after { left:12px; width:2px; }
+  #chapters summary { font-size:14px; min-height:45px; }
+  #chapters .route-work { border-radius:16px; padding:17px 16px; }
+  #chapters h2 { font-size:25px; margin:8px 0 6px; }
+  #chapters .route-work p { font-size:15px; line-height:1.35; }
+  #chapters .route-meter { margin:11px 0 13px; }
+  #chapters .route-until { margin-bottom:5px; font-size:13px; }
+  #chapters .route-options { gap:7px; }
+  #chapters .route-options button { font-size:14px; padding:7px 8px; gap:1px; }
+  #chapters .route-options small { font-size:13px; }
+  #chapters .route-go { margin:13px 0 0; min-height:46px; font-size:15px; }
+  #chapters::before {
+    height:233px; background-position:top,center,69% 44%;
+    background-image:linear-gradient(180deg,transparent 42%,var(--bg) 99%),linear-gradient(95deg,var(--bg),transparent 94%),var(--rail);
+  }
+}
+#chapters p.route-note { display:block; margin:16px auto 0; text-align:center; color:var(--muted); font:500 14px/1.3 var(--body); }
+#chapters .route-node:first-child:not(.done):not(.current) .route-pin { background:var(--track-soft); border:1px solid var(--track); color:var(--track); }
+#chapters .current .route-pin { color:var(--accent-ink); border-color:var(--accent); background:var(--accent); box-shadow:var(--glow-current); }
+#chapters .current small { color:var(--accent); }
+#chapters .route-meter .now { background:var(--accent); box-shadow:var(--glow-current); }
+#chapters .route-options button[aria-pressed=true] small { color:var(--fg); }
+@media (min-width:921px) {
+  #chapters .route-work { padding-bottom:39px; }
+  #chapters .route-meter { margin-bottom:27px; }
+}
+
+#chapters .route-work .route-kicker { color:var(--sky-dawn); }
+#chapters .route-node strong::after {
+  content:""; position:absolute; right:2px; top:50%; width:7px; height:7px; border:solid currentColor; border-width:2px 2px 0 0;
+  transform:translateY(-50%) rotate(45deg);
+}
+#chapters details button { color:var(--fg); }
+@media (max-width:920px) {
+  #chapters p.route-note { margin:10px auto 0; font-size:14px; }
+  #chapters .route-trace { margin:-8px auto 0; }
+}
 </style>
+<video id="cabLoop" hidden muted loop playsinline preload="none" src="data:video/mp4;base64,CAB_LOOP"></video>
 <img hidden alt="" id="shiftRooms" src="data:image/webp;base64,ROOMS_SCENE">
 <img hidden alt="" id="shiftGuide" data-depth="SHIFT_DEPTH" src="data:image/webp;base64,SHIFTS_SCENE">
 <img hidden alt="" id="dispatchArt" data-depth="HANDOFF_DEPTH" src="data:image/webp;base64,HANDOFF_SCENE">

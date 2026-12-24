@@ -172,6 +172,51 @@ function atmosphere(scene,index) {
     stream.needsUpdate=true;
   };
 }
+// One silent trip through Akihabara. The clip already contains the painted cab.
+// Keep the same frame at a review stop. The painted tile also works without a decoder.
+function cabWindow(uniforms) {
+  const video=document.getElementById("cabLoop");
+  if(!video) return null;
+  const still=uniforms.ink.value, tile=uniforms.tile.value.clone();
+  let texture,playing=false;
+  video.muted=true;
+  document.addEventListener("visibilitychange",pause);
+  video.addEventListener("pause",onPause);
+  function onPause() { playing=false; }
+  function pause() {
+    if(playing) video.pause();
+    playing=false;
+  }
+  return {
+    frame(status) {
+      const s=Deck.state;
+      const active=(status==="Planning" || status==="Applying") && !s.paused && !s.looking &&
+        !s.still && !Deck.cine.held && !document.hidden && !(s.delay>0) && s.p<1 &&
+        !document.body.classList.contains("has-cksheet") && !Deck.shift.active;
+      if(active && !playing && !video.error) {
+        playing=true;
+        video.play().catch(()=>{}); // The painting remains if autoplay is unavailable.
+      } else if(!active) pause();
+      // A decoder can report ready before a video frame has reached the GPU.
+      // Keep the original painting until playback has actually started.
+      if(status!==undefined && !s.still && video.currentTime>0 && video.readyState>=video.HAVE_CURRENT_DATA && !video.error) {
+        texture ||= new T.VideoTexture(video);
+        uniforms.ink.value=texture;
+        uniforms.tile.value.set(0,0,1,1);
+      } else {
+        uniforms.ink.value=still;
+        uniforms.tile.value.copy(tile);
+      }
+    },
+    dispose() {
+      pause();
+      document.removeEventListener("visibilitychange",pause);
+      video.removeEventListener("pause",onPause);
+      texture?.dispose();
+      uniforms.ink.value=still;
+    }
+  };
+}
 function create(index,view) {
   const guide=document.getElementById("shiftGuide"), rooms=document.getElementById("shiftRooms");
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(53,1,.1,3);
@@ -179,6 +224,7 @@ function create(index,view) {
   const relief=sculpt(image,index===2?"":atob(guide.dataset.depth),index);
   scene.add(relief);
   const u=relief.material.uniforms,weather=atmosphere(scene,index);
+  const cab=index===4 && !view ? cabWindow(u) : null;
   const renderer=Deck.world.renderer;
   scene.background=new T.Color(getComputedStyle(document.body).getPropertyValue("--bg").trim());
   let time=0,aimX=0,aimY=0,focus=0,start=-10;
@@ -187,6 +233,7 @@ function create(index,view) {
     greet(mood){relief.greet?.(mood);},
     point(x,y){aimX=clamp(x,-1,1);aimY=clamp(y,-1,1);},
     frame(dt,state,region) {
+      cab?.frame(state.runState);
       time+=dt;
       const w=innerWidth,h=innerHeight;
       const rect=region||(view?view.getBoundingClientRect():w<=760?
@@ -202,9 +249,10 @@ function create(index,view) {
       // Never flash the previous answer, even on the first frame after Back.
       u.danger.value=Number(state.signal==="red");
       u.done.value=index===3 || state.rest ? target : T.MathUtils.damp(u.done.value,target,4.8,dt);
-      const zoom=1.046+.125*focus+.035*entry+.009*Math.sin(time*.35)+.03*u.done.value;
+      const zoom=cab && state.runState!==undefined ? 1.046 : 1.046+.125*focus+.035*entry+.009*Math.sin(time*.35)+.03*u.done.value;
       camera.position.x=T.MathUtils.damp(camera.position.x,aimX*.032+travel+.015*entry,5,dt);
       camera.position.y=T.MathUtils.damp(camera.position.y,aimY*.024+.002*Math.sin(.8*time),5,dt);
+      if(cab && state.runState!==undefined) camera.position.set(0,0,0);
       camera.lookAt(0,0,-.97);
       camera.fov=2*Math.atan(h/(2*span*zoom))*180/Math.PI;
       camera.setViewOffset(w,h,w/2-x,h/2-y,w,h);
@@ -213,6 +261,7 @@ function create(index,view) {
       renderer.render(scene,camera);
     },
     dispose(){
+      cab?.dispose();
       relief.skeleton?.dispose();
       relief.material.uniforms.ink.value.dispose();
       scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
