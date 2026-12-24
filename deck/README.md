@@ -54,6 +54,20 @@ new wording as two rows with one code, and mark the old one Replaced. To change 
 `REASONS` in `src/drill/server/deck_feedback.py` together (`tests/test_deck_feedback.py` compares them).
 This was added in this copy too: make the same change where the deck is authored before the next export.
 
+## Questions
+
+Choose Normal or Hard at the start of chapter 1. In either mode the main route offers 20 decisions,
+including the four tasks on the ticket card. Keep each check on the step that teaches it. Next
+opens the question after the example or completed move. Use the chapter boundary for one
+last decision and the final card for three. The extra question lists under Practice use
+`opens: "cases"`. They unlock at the step named by `at` and can be repeated.
+
+For a new single-choice item in `src/scenes/05-place.js`, put a `wrong` array beside `options`
+in the same order, with `null` at the correct index. Tell the reader the consequence of each
+wrong choice and where to look. Hard waits for a clue request even when it shares an item
+with Normal. Use `show` to change display order without changing a stored index. When the
+decision changes, retire the original id and use a fresh one. Update the training review too.
+
 ## Thumbnails
 
 `thumbs/` holds the pictures on the cards of "Review a chapter" (a row of Practice and of the final

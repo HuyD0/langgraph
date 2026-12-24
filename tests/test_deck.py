@@ -321,3 +321,17 @@ def test_an_optional_practice_item_opens_only_from_its_own_part():
     reached = ui.split("function homeReached(it)", 1)[1].split("\n}", 1)[0]
     assert "now.level === sc.level" in reached
     assert ui.count("homeReached(it)") == 3, "both places that open an item ask the same question"
+
+
+def test_extra_cases_are_reachable_in_practice_and_have_distinct_feedback_ids():
+    source = (DECK / "src/scenes/05-place.js").read_text(encoding="utf-8")
+    cases = [q for row in re.findall(r'cases: (\[[^\]]+\])', source) for q in json.loads(row)]
+    assert len(cases) == len(set(cases)) == 14
+    page = PAGE.read_text(encoding="utf-8")
+    payload = re.search(r'<script [^>]*id="deck-questions"[^>]*>([^<]*)</script>', page)
+    assert payload
+    questions = json.loads(payload[1])["questions"]
+    ids = {q["id"] for q in questions}
+    assert len(ids) == len(questions) and set(cases) <= ids
+    assert ids.isdisjoint({"C3.11", "F15", "H16", "H35", "T6"})
+    assert {"C3.13", "F16", "H38", "H39", "T12"} <= ids

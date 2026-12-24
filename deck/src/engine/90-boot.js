@@ -994,7 +994,7 @@ D.pick = function (i) {
   if (b.predict.clue && i !== b.predict.answer && S.clued[key] == null && !S.still) {
     letGo(key); // (D142)
     S.clued[key] = i;
-    if (UI.feedbackMiss && !Array.isArray(b.predict.whatIf)) UI.feedbackMiss(key, i, true); // (35-feedback.js)
+    if (UI.feedbackMiss && !Array.isArray(b.predict.whatIf)) UI.feedbackMiss(key, i, UI.mode() !== "hard"); // (35-feedback.js)
     return void UI.showClue(sc, S.beat, i);
   }
   letGo(key); // (D142) the new try's decision

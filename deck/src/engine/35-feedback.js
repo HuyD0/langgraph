@@ -211,7 +211,7 @@
     if (early("feedbackMiss", id, i, clue) || !FB.ids.has(id)) return;
     change((rec) => {
       const m = rec.miss[id] || { picks: [], clue: false };
-      rec.miss[id] = { code: codeOf(id), picks: m.picks.concat([i]).slice(0, 5), clue: m.clue || !!clue };
+      rec.miss[id] = { code: codeOf(id), picks: i == null ? m.picks : m.picks.concat([i]).slice(0, 5), clue: m.clue || !!clue };
     });
   };
   // a question finished: { pick: the last choice tapped, or null when only the answer was shown; shown }

@@ -234,10 +234,14 @@ async function inspect(name, cities, before, after) {
     if (card.querySelector(".cd-title")?.textContent !== "Mission complete." || card.querySelectorAll(".cd-goals.done .cd-tick").length !== 2 ||
         card.querySelector(".cd-review") || primary.length !== 1 || r.height < 44 || r.bottom > innerHeight || r.right > innerWidth)
       errors.push("The celebration comes first, by itself");
+    if (primary[0]?.textContent.trim() !== "Answer the last 3 questions")
+      errors.push("The celebration gives the wrong review length");
   }
   if (name.startsWith("final-check-")) {
     const card = document.querySelector("#card");
     const options = [...card.querySelectorAll(".cd-review .ck-opts button")];
+    if (!card.querySelector(".ck-count")?.textContent.endsWith("1 OF 3"))
+      errors.push("The first question disagrees with the celebration");
     if (card.ariaLabel !== "Final review" || options.length !== 3 ||
         card.querySelector(".cd-title, .cd-save, .cd-btns") || visible("#controls #b-next"))
       errors.push("Final review shares the screen with the summary");
@@ -249,10 +253,10 @@ async function inspect(name, cities, before, after) {
     const plan = name.startsWith("review-plan-");
     if (!visible("#returnCourse span") || !visible("#b-prev") || !visible("#b-terms"))
       errors.push("Missing review navigation");
-    if (plan && (card.querySelectorAll(".ck-spot button code").length !== 5 ||
+    if (plan && (card.querySelectorAll(".ck-ctx .ck-l").length !== 3 ||
         [...card.querySelectorAll(".cd-review,.ck-code,.ck-spot,button code")].some(el => el.scrollWidth > el.clientWidth)))
       errors.push("Plan line hidden or clipped");
-    if (card.getAttribute("aria-label") !== "Chapter 1 review" || answers.length !== (plan ? 5 : 3) ||
+    if (card.getAttribute("aria-label") !== "Chapter 1 review" || answers.length !== 3 ||
         visible("#card .cd-title") || visible("#card .cd-done")) errors.push("Overlapping assignments");
     for (const b of [...answers, card.querySelector(".ck-skip")]) {
       const r = b.getBoundingClientRect();
@@ -497,6 +501,10 @@ export async function checkChapterReview() {
     const item = Deck.checks.byId(id);
     if (id === ids[0]) {
       pick((item.answer + 1) % item.options.length);
+      if (Deck.ui.mode() === "hard") {
+        expect(find('[data-ck="hint"]') && !find('[data-ck="show"]') && !find(".ck-next"), "Hard gave help before it was requested");
+        find('[data-ck="hint"]').click();
+      }
       expect(find(".ck-fb .reaction.clue") && !find(".ck-next"), "Expected a clue before the answer");
     }
     pick(item.answer);
@@ -518,6 +526,18 @@ export async function checkChapterReview() {
   find(".cd-btns .primary").click();
   const state = Deck.test.state();
   expect(state.id === "failed" && state.beat === 0 && !state.errors.length, "Chapter 2 did not start");
+
+  // A wide screen puts the previous example in a separate panel. It lists the answer.
+  await Deck.test.still("deep", 5, 1, 2.4, { pick: null });
+  Deck.test.live();
+  const example = document.querySelector(innerWidth >= 1000 ? "#boards" : "#mid");
+  const visible = () => getComputedStyle(example).visibility === "visible";
+  expect(visible(), "Missing example before the question");
+  Deck.nav.next();
+  const sheet = document.querySelector("#cksheet:not([hidden]) .ck[data-q]");
+  expect(sheet && !visible(), "The previous example answers the question");
+  sheet.querySelector(".ck-skip").click();
+  expect(visible(), "The example did not return after Skip");
 }
 
 export async function compare(send, gallery, name, data) {

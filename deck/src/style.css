@@ -2931,3 +2931,26 @@ body.doit-wait #ladder, body.doit-wait #guard { display: none; } /* (D126) the l
 @media (hover: hover) and (pointer: fine) { :is(#_, .fb) .fb-t:hover { color: var(--fg); } :is(#_, .fb) .fb-t:not([aria-pressed="true"]):hover::before { background: color-mix(in srgb, var(--fg) 8%, transparent); } :is(#_, .fb) .fb-t[aria-pressed="true"]:hover { color: var(--track); } :is(#_, .fb) .fb-c:hover { border-color: var(--track-ink); } }
 @keyframes fb-pop { 0% { transform: none; } 50% { transform: scale(1.12); } 100% { transform: none; } }
 @keyframes fb-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Checks share the same touch targets in a lesson, a chapter and Practice. */
+:is(#cksheet, #card, #training) .ck button,
+#choice .why button, #card .mode-b { min-height:44px; min-width:44px; }
+:is(#cksheet, #training) .ck :is(.ck-lead,.ck-why,.ck-q,.ck-opts button) { overflow-wrap:anywhere; }
+:is(#cksheet, #training) .ck-opts:not(.ck-spot) { grid-template-columns:minmax(0,1fr); }
+:is(#cksheet, #training) .ck-opts:not(.ck-spot) button { text-align:left; padding:9px 12px; }
+:is(#cksheet, #training) .ck-ctx { white-space:pre-wrap; overflow-wrap:anywhere; min-width:0; width:100%; }
+:is(#cksheet, #training) .ck-l { overflow-wrap:anywhere; }
+:is(#cksheet, #training) .ck-enc { background:var(--sunk); box-shadow:none; border-color:var(--line); }
+:is(#cksheet, #training) .ck-encrow { display:none; }
+#cksheet:not(.is-left) .ck-in { background:var(--sunk); }
+#cksheet .ck-q:focus { outline:none; }
+#cksheet .ck-opts button { font-size:15px; }
+#cksheet .ck-ticket, #cksheet .ck-cat { display:none; }
+#cksheet:not(.is-left) .ck-why { line-height:1.42; }
+:is(#cksheet, #training, #card) .ck-code { margin:0; }
+#choice .why button:is(.retry, .res-go) { display:inline-block; min-height:44px; white-space:normal; }
+#choice .why button:is(.retry, .res-go)::after { content:none; }
+/* The question carries its own evidence. Desktop examples sit outside #mid. */
+body.has-cksheet:has(#cksheet .ck[data-q]) :is(#mid, #boards, #notes, #labels) { visibility:hidden; }
+body.has-cksheet:has(#cksheet .ck[data-q]) #controls #b-next { display:none; }
+body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }

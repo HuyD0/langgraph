@@ -38,12 +38,12 @@ three repositories is the next level. It is optional and comes after Mission com
 - **Keep the evidence visible.** The [desktop shift](screens/night-signal-desktop-dusk.webp)
   puts the request and evidence beside the decision. The [phone shift](screens/night-signal-phone-dusk.webp)
   stacks them. Each wrong choice gives a specific clue before the answer is available.
-  In the longer walkthrough, Hard mode asks for a second look before the clue.
+  In the longer walkthrough, Hard mode offers a clue only on request.
 - **Then follow the two chapters.** The config repo describes what a team wants. The
   service code in the runbook reads entries and manages warehouses. The service stack passes the settings to the workspace module. The admin wrapper defines the stacks. A platform change can
   affect many teams. Practise extending the runbook only after the smaller edit.
 - **Keep the two requests separate.** The [first review](screens/review-phone-dusk.webp)
-  looks back on the first entry. Finish or skip it before the week on call begins.
+  asks for one decision before the week on call begins. Most checks now come just after the example.
 - **Use the team's process.** An isolated practice stack illustrates a branch test.
   Check the team's preview method, branch and stack before using a shared environment.
   Confirm with a reviewer only after the full plan matches the intent. Check the actual
@@ -66,23 +66,24 @@ mean it read the old value. Verify the exact branch and inputs before trusting i
 Roles, branch settings, automatic triggers, cost limits and release gates in the story
 belong to the exercise. Verify them with the stack owner before contributing elsewhere.
 
-## Review method
+## How to review the questions
 
-I checked the shipped situations, choices, keys, clues and explanations against the
-lesson and example files. Gemini reviewed the earlier bank, walkthrough prompts and
-checklist. The additional items below were reviewed separately. Its strongest findings were to separate configuration from feature work,
-explain key checks versus value rules, and avoid casual branch overrides or triggering
-runs just before logging off. I kept the rename scenario in three places because the
-tasks differ. The learner decides what to do, interprets the counts and locates a risky
-line. The grades below are my independent review of the original items. They are
-editorial judgments, not learner scores.
+The main route offers 20 decisions in either mode. Ten follow the relevant examples,
+three take place inside the story, four are optional tasks in Trace the change and
+three follow the celebration. The opening shift is a separate, unscored exercise.
+The two optional chapters have their own questions. Practice offers eight more
+cases at Mission complete and six about shared code at the end of the next level.
 
-**Q** covers setup, relevance and a single clear decision. **A** covers the keyed choice,
-alternatives and explanation. **A** means clear and supported. **B** means useful with
-wording or scope to improve. **C** means missing evidence, ambiguity or a risky inference.
-This version covers 67 questions, five in-scene decisions and 15 checklist rows.
-The five decisions in the first shift are separate and unscored. The review
-records the reason to keep a question or the improvement to check in a future edit.
+Check what a beginner can see first. Ask them to explain a decision using the
+request, file, log or plan. Have them try a wrong choice and follow its clue.
+In Hard, try the same mistake without asking for help, then ask for the clue.
+Keep the plan visible on a phone and check that the controls work with a keyboard.
+
+**Q** rates the situation and task. **A** rates the choices and explanation.
+These are editorial judgements. A means the evidence supports the decision,
+B identifies wording or context worth testing and C flags a risk of a wrong
+conclusion. The table includes all 62 bank items, five story decisions and
+the 15 checklist rows. A review note is a point to check when reading the item.
 
 ### Decisions during the walkthrough
 
@@ -100,15 +101,14 @@ records the reason to keep a question or the improvement to check in a future ed
 |---|---|---|---|---|
 | C1.1 | B | B | Revise | Make the first decision a file choice. Separate requesting a warehouse from creating it. |
 | C1.10 | A | B | Revise | Distinguish the rule in code from the separate key check. |
-| C1.3 | B | A | Revise | Ask which run can create the resource and distinguish preview from apply. |
+| C1.3 | B | A | Revise | Distinguish a successful preview, a merge and confirmation of the new plan. |
 | C1.2 | B | B | Revise | Name the waiting status and make clear the stack is blocked only while a decision is pending. |
 | C1.8 | A | A | Keep | The path in the change shows exactly which environment is affected. |
 | C1.9 | B | B | Revise | Separate a proposed deletion from an actual deletion. |
-| H16 | A | B | Revise | Use the environment prefix as evidence and avoid claiming every check passes. |
+| H38 | A | A | Review | The plan names UAT. Moving the entry changes the target environment. |
 | H12 | B | A | Revise | Ask for the missing team file using the lookup error as evidence. |
-| H26 | B | A | Revise | Use the name of the check and keep both errors to test what each check catches. |
+| H49 | B | A | Revise | Use the name of the check and keep both errors to test what each check catches. |
 | H17 | B | C | Revise | Avoid training blind confirmation. Ask a teammate to review first. |
-| H3 | B | B | Revise | A lock record gives a lead to investigate. It does not prove a process is still running. |
 
 ### Support a new setting
 
@@ -118,11 +118,10 @@ records the reason to keep a question or the improvement to check in a future ed
 | C2.8 | B | B | Revise | Replace the negative question with a decision about what a plan shows. |
 | C2.9 | C | B | Revise | Ask which check catches the typo. Check order can vary. |
 | C2.3 | A | B | Revise | Verify the exact target and value after apply. A merge alone sends no update. |
-| H4 | A | C | Revise | The replacement marker is diagnostic. Avoid inferring the fate of every data item or discarding a preview. |
-| H5 | C | B | Revise | A plan count cannot prove the cause. Present a provider default as a hypothesis. |
-| H6 | A | A | Keep | The log names the failed expectation and the hint distinguishes it from the test name. |
+| H48 | A | A | Review | Two planned updates do not identify a cause. |
+| H42 | A | A | Review | The missing refusal tells the reader that the rule allowed five. |
 | H18 | B | B | Revise | Tie the two observed increases to the fallback in the code, without generalizing to all warehouses. |
-| H7 | B | C | Revise | Restrict the override to an approved practice stack and check cleanup before the next run. |
+| H44 | A | A | Review | A saved branch setting can affect the next run on this stack. |
 
 ### Review a change and recover safely
 
@@ -132,8 +131,7 @@ records the reason to keep a question or the improvement to check in a future ed
 | C3.1 | C | C | Revise | The plan reveals a difference. It cannot identify who made an edit or how. |
 | C3.2 | A | B | Revise | Include the review needed to keep a deliberate change. |
 | F6 | A | A | Keep | A completed change needs a reviewed reversal. The distractors test common shortcuts. |
-| H19 | B | B | Revise | Investigate unexpected work without asserting who caused it. |
-| H10 | C | C | Revise | A creation log is evidence of creation, not a guarantee that state was saved. |
+| H43 | A | A | Review | Check partial work before retrying. A log alone cannot prove that state was saved. |
 | H15 | A | A | Keep | Repeated drift calls for checking ownership before repeating the repair. |
 | H11 | B | B | Revise | Name the import operation and require a review of the proposed result. |
 
@@ -144,9 +142,9 @@ records the reason to keep a question or the improvement to check in a future ed
 | F10 | C | B | Revise | State which environments rely on the default and ask what a plan would propose. |
 | F11 | A | B | Revise | Distinguish a human review from automated policy checks outside the example. |
 | F2 | B | B | Revise | Ask about the file change alone so a correct answer does not imply approval. |
-| H21 | A | B | Revise | Include the module release and the version reference between repositories. |
-| H22 | B | A | Revise | Limit the effect to entries that use the default. |
-| H24 | C | B | Revise | The resource name alone cannot establish who caused a change. Ask which change to investigate. |
+| H46 | A | A | Review | A module input alone does not make the runbook read a key. |
+| H51 | B | A | Revise | Limit the effect to entries that use the default. |
+| H47 | A | A | Review | An existing warehouse needs review. Its name cannot identify who caused the change. |
 | H23 | B | A | Revise | Keep the finished preview and later edit. Remove the irrelevant branch setting. |
 | H25 | A | B | Revise | Separate the exercise’s prod role from a universal product requirement. |
 
@@ -164,31 +162,29 @@ records the reason to keep a question or the improvement to check in a future ed
 | Item | Q | A | Decision | Reason or correction |
 |---|---|---|---|---|
 | C1.11 | A | A | Keep | The changed folder is the evidence for which stack starts a run. |
-| H35 | A | A | Keep | The access line identifies the group losing permission. |
+| H39 | A | A | Review | Removing one rule does not delete the policy or its users. |
 | C2.12 | B | A | Revise | Keep the provider version beside the unexpected change to help the reader compare. |
 | C2.15 | A | A | Keep | The next run shows the risk of taking an unpinned version. |
 | C2.14 | A | A | Keep | The missing key explains why an older entry fails without a default. |
-| H29 | A | A | Keep | The changelog and version range let the learner locate the mismatch. |
+| H50 | A | A | Keep | The release number and version range let the learner locate the mismatch. |
 | C3.12 | B | A | Revise | Emphasize which two stacks share the code before asking about scope. |
-| C3.9 | A | A | Keep | The active writer explains why it is unsafe to force a lock open. |
+| C3.9 | A | A | Keep | The lock is a reason to ask who is writing. Check before retrying. |
 | C3.7 | A | A | Keep | A completion line before the error shows which change succeeded. |
-| C3.11 | A | A | Keep | The replacement marker explains why the teammate must stop. |
+| C3.13 | A | A | Keep | The counts distinguish replacing a workspace from an edit in place. |
 | H28 | A | A | Keep | A move preserves the link to the original resource during a rename. |
-| H37 | B | A | Revise | Name the dependency beside the waiting stack for an easier first read. |
 | H31 | A | A | Keep | The log points to the module where the shared rule lives. |
 | H33 | A | A | Keep | A reviewed file edit makes the setting persist across later runs. |
-| F15 | B | A | Revise | Ask whose permissions the run uses before asking about its result. |
+| F16 | B | A | Revise | Ask whose permissions the run uses before asking about its result. |
 | C3.8 | A | A | Keep | The plan from the branch can reveal the error before merge. |
 | F14 | A | A | Keep | Automatic apply changes where a reviewer can intervene. |
 | D5 | A | A | Keep | The named warehouse connects deletion to jobs and alerts that use it. |
-| H36 | A | A | Keep | The grant shows the risk even when the plan destroys nothing. |
 | T1 | A | A | Keep | Ordering the actions links the file to the live change. |
 | T2 | B | A | Revise | Keep the names of the two plans distinct when listing the stages. |
 | T3 | A | A | Keep | Ordering the repositories follows the dependencies of the new input. |
 | T11 | A | A | Keep | The same setting is followed from the file to the running warehouse. |
-| T4 | A | A | Keep | Distinguish the action that changes the warehouse from approvals. |
+| T4 | A | A | Keep | Confirmation allows the run to apply the plan. |
 | T10 | A | A | Keep | A waiting service points to the earlier foundation run. |
-| T6 | A | A | Keep | The plan identifies which warehouse the proposed change would delete. |
+| T12 | A | A | Review | An unexpected deletion needs investigation before a merge. |
 | T7 | A | A | Keep | The run status is the first evidence to check after a merge. |
 
 ## Practice checklist

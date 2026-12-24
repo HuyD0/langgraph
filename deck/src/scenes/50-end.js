@@ -38,15 +38,9 @@
         zone: "github",
         dur: 10,
         cine: { keys: [[0, "mapOut"], [0.76, "mapOut"], [0.94, "mapIn", "push"]], bars: [0, 1] },
-        // (D107) five, not ten: chapter 3's went to rename.2. Your first solo feature, from the ask to prod:
-        // how the repos connect, how far a change reaches, the runbook merge, which check catches what, prod
-        // (D162) F14 (a stack with autodeploy on: where a person can still stop a mistake) in F9's place
-        // (D163) so the five are: how the repos connect, how far a change reaches, where a person can still stop
-        // it (a stack with autodeploy on), which check catches what, prod
-        // (D175) so the five are: who talks to Databricks when a teammate confirms (a new case), how far a change reaches,
-        // where a person can still stop it, which check catches what, prod. The three repos' order (F13, retired) is Hard's H21
-        check: ["C1.1", "F14", "F11", "F15", "D5"],
-        checkHard: ["H23", "F14", "H19", "F15", "D5"],
+        // Start with a different case in each mode, then review approval and deletion.
+        check: ["C1.1", "F14", "D5"],
+        checkHard: ["H23", "F14", "D5"],
         // (D139) Trace the change, the exercise that stood here (D129, D130), is your own ticket's opening
         // task now (45-ticket.js, ticket.0's card): you put the stages in order, then meet each yourself
         // (D131) what the questions are about (the line over the first, 33-check.js), not a third ticket.

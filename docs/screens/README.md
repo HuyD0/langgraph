@@ -243,7 +243,7 @@ choose **Check the file**. The glossary and help are under **Tools**.
 | ![A ticket of your own](walk-ticket-desktop-dusk.webp) | ![Ticket on mobile](walk-ticket-phone-dusk.webp) |
 | ![A signal at the junction](walk-junction-desktop-dusk.webp) | ![The junction on a phone](walk-junction-phone-dusk.webp) |
 | ![Daybreak above Mission complete, the celebration](walk-sunrise-desktop-dusk.webp) | ![Mission complete on mobile](walk-sunrise-phone-dusk.webp) |
-| ![The last five questions, after the celebration](final-check-desktop-dusk.webp) | ![The last questions on mobile](final-check-phone-dusk.webp) |
+| ![The last three questions, after the celebration](final-check-desktop-dusk.webp) | ![The last questions on mobile](final-check-phone-dusk.webp) |
 
 The signal at the junction also appears in the [chapter review](#chapter-review).
 `deck/src/engine/40-journey.js` selects the art on each working step.
@@ -261,7 +261,7 @@ The questions and controls remain ordinary HTML.
 
 The chapter 1 check shows the relevant request and one decision. Finish or skip the
 review to see the chapter 2 assignment. **Take it** reopens any unanswered questions.
-Each numbered plan line is a single choice, even when it wraps. **Previous** stays
+In Hard, read the proposed warehouse name and choose what to do before merging. **Previous** stays
 in the walkthrough. **Daily Drill** at the top returns to the course.
 After an answer, **Review the steps** opens the related examples.
 

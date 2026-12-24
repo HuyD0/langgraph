@@ -5,7 +5,7 @@
 //   - on a chapter card (job.0): inside the card's sheet, under the Done row;
 //   - on a story step (job.14, rename.2; Go deeper's deep.7): its own bottom sheet, once the step's
 //     picture has played (S.p 1);
-//   - on the final card (end.0): the final check's five, in place of the goals' rows, which come once
+//   - on the final card (end.0): the final questions, in place of the goals' rows, which come once
 //     the block is done or skipped, with "Steps worth another look" under them (never a count: D107).
 // Never blocking: Skip, Next, Go on or a swipe at any moment goes on, and what was not answered
 // stays blank (never marked wrong). After a pick: the right option green, a wrong pick red, the
@@ -84,7 +84,7 @@
   UI.codeLine = codeLine; // (D146) a step's own question's lines, the same way (30-ui.js)
   // (D105) a stack of options, one a row, when one holds a long name that must not break (a path)
   // (D111) and when each option has a second line (c.sub): a name over what it is
-  const stacked = (c) => !!c.sub || c.options.some((t) => /[/`]/.test(t) || t.split(" ").some((w) => w.length > 15));
+  const stacked = (c) => !!c.sub || c.options.some(t => t.length > 24) || c.options.some((t) => /[/`]/.test(t) || t.split(" ").some((w) => w.length > 15));
   // (D108) where each option stands on the page: a question's `show` (05-model.js), else as written.
   // A pick is always kept as the option's own index (data-i), so an answer stored before an order
   // changed still means the same option. A spot question's lines stay in their file's order
@@ -160,6 +160,11 @@
     return '<span class="ck-cat ck-role" title="' + esc(c.cat) + '" data-cat="' + esc(c.cat) + '">' + roleMark(r) + '<span class="ck-rn" aria-hidden="true">' + esc(r.name) + '</span><span class="ck-kn">' + esc(c.cat) + "</span></span>";
   };
 
+  const hardMode = () => UI.mode() === "hard";
+  const hintFor = (c, pick) => c.wrong?.[pick] || c.clue;
+  // A clue belongs to this attempt. A mode switch must not request one.
+  const requested = new Set();
+
   function load() {
     try {
       // only what this file writes is taken back: a check id or a step key, with a pick (an option's
@@ -206,6 +211,7 @@
     UI.finalAsked = false;
     CK.replayFrom = null;
     CK.offered = null; // (D104) a fresh visit: a card's untouched check is offered again
+    requested.clear();
     CK.miss = null; // (D108) and no first miss, no sheet brought up early, is left from before
     CK.raised = "";
     TRACE.forget(); // (D129)
@@ -226,6 +232,11 @@
     // (D98) Hard mode: the card's Hard questions, where it has them
     const list = UI.mode && UI.mode() === "hard" && beat && Array.isArray(beat.checkHard) ? beat.checkHard : beat && beat.check;
     return Array.isArray(list) && D.checks ? list.filter((id) => D.checks.byId(id)) : [];
+  };
+  // The button and the announcement use the same list as the question counter.
+  UI.finalQuestions = (sc, b) => {
+    const count = idsOf(beatOf(sc, b)).length;
+    return count + (count === 1 ? " question" : " questions");
   };
   // the question: from the steps before the saved place, the latest chapter's; one answered wrong
   // first, else one never answered, else the latest one. Worked out once a visit
@@ -326,7 +337,7 @@
     // (D94) the chapter's ticket, once, over its first question
     const ks = key.split("."), bt = D.byId && D.byId[ks[0]] ? D.byId[ks[0]].beats[parseInt(ks[1], 10) || 0] : null;
     // (D108) on a phone the final card's ticket line also names the block ("Final check": the header
-    // there has no room for it), so the frame of the five questions is said at every size
+    // there has no room for it), so the frame of the final questions is said at every size
     // (D131) one main quest: the chapter card's ticket is the story's; the line over a check's first
     // question is in the quiet ink, so two tickets never stand side by side. (D142) It was headed "Practice",
     // the name of the bar's home for the rehearsal (D141), which does not hold these questions: one name for
@@ -348,7 +359,7 @@
     // is struck, the clue shows, and the others stay open; "Show the answer" keeps the first pick
     // In Hard mode the first miss prompts another look before the clue.
     const miss = !picked && CK.miss && CK.miss[id] ? CK.miss[id] : [];
-    const clued = miss.length ? miss[0] : null;
+    const clued = miss.length ? miss[miss.length - 1] : null;
     const opts = orderOf(c)
       .map((j) => {
         const t = c.options[j];
@@ -368,11 +379,11 @@
       .join("");
     const termBtn = c.term && UI.openTermAt ? '<button type="button" class="ck-term" data-ck="term" data-term="' + esc(c.term) + '">In the codex: ' + rich(c.term) + "</button>" : "";
     let after = "";
-    if (clued != null && c.hard && miss.length === 1)
-      after = '<p class="ck-why clue"><b>Not quite. Look again.</b> Read every line once more.</p>';
+    if (clued != null && hardMode() && !requested.has(id))
+      after = '<p class="ck-why clue"><b>Not quite.</b></p><p class="ck-go ck-cluego"><button type="button" class="ck-show" data-ck="hint">Ask for a clue</button></p>';
     else if (clued != null)
       after =
-        '<p class="ck-why clue"><b>Not quite. A clue:</b> ' + rich(c.clue) + "</p>" +
+        '<p class="ck-why clue"><b>A clue</b> ' + rich(hintFor(c, clued)) + "</p>" +
         '<p class="ck-go ck-cluego">' + (namesAnswer(c) ? "" : termBtn) + '<button type="button" class="ck-show" data-ck="show">Show the answer</button></p>';
     if (picked) {
       const links = c.replay
@@ -386,7 +397,7 @@
       // primary button says where it goes, "Go on to chapter 2", and shows the chapter's start (moment 2)
       const onward = last && every && bt.card && bt.card.kind === "chapter" ? "Go on to chapter " + bt.card.goal : "";
       after =
-        '<p class="ck-why ' + (pick === c.answer ? "pass" : "fail") + '"><b>' + (pick === c.answer ? "Right." : c.spot ? "Line " + (c.answer + 1) + "." : "The answer: " + rich(c.options[c.answer]) + ".") + "</b> " + rich(c.why) + "</p>" +
+        '<p class="ck-why ' + (pick === c.answer ? "pass" : "fail") + '"><b>' + (pick === c.answer ? "Right." : c.spot ? "Line " + (c.answer + 1) + "." : "The answer: " + rich(c.options[c.answer].replace(/[.]$/, "")) + ".") + "</b> " + (pick !== c.answer && c.wrong ? rich(c.wrong[pick]) + " " : "") + rich(c.why) + "</p>" +
         // (D77) Next comes straight after the why, before the replay links: under them it fell below
         // the card's fold on a phone and had to be scrolled to
         '<p class="ck-go"><button type="button" class="ck-next' + (onward ? " primary" : "") + '" data-ck="next">' + (onward || (last ? "Done" : "Next question ›")) + "</button></p>" +
@@ -476,7 +487,7 @@
   };
   UI.checkReset = function (key) {
     TRACE.reset(key); // (D129) a Training row's Trace the change starts again
-    for (const id of idsOfKey(key)) delete CK.picks[id];
+    for (const id of idsOfKey(key)) { requested.delete(id); delete CK.picks[id]; }
     if (CK.miss) for (const id of idsOfKey(key)) delete CK.miss[id];
     delete CK.done[key];
     delete CK.pos[key];
@@ -554,7 +565,7 @@
     const sc = D.current && D.order ? D.current() : null;
     if (!sc || sc.act === "detail") return null;
     const b = D.state.beat, beat = beatOf(sc, b);
-    if (!beat || beat.card) return null;
+    if (!beat || beat.card || D.waiting()) return null;
     const ids = idsOf(beat);
     return ids.length ? { beat, ids, key: keyOf(sc, b) } : null;
   }
@@ -729,14 +740,14 @@
     if (still() && ids.length) applyStill(key, ids);
     // (D108) a replay of the check's own step (its link on the sheet) ends when the picture has played:
     // the sheet comes back (it stayed away for good, and Next went on past the questions left)
-    if (CK.replayFrom && ids.length && CK.replayFrom.id === sc.id && CK.replayFrom.beat === b && S.p >= 1) CK.replayFrom = null;
+    if (CK.replayFrom && ids.length && CK.replayFrom.id === sc.id && CK.replayFrom.beat === b && S.p >= 1) { CK.replayFrom = null; CK.raised = key; }
     // (D108) a sheet brought up early (the first Next, Take it) stays up on its own step only
     if (CK.raised && CK.raised !== key) CK.raised = "";
     const fin = ids.length > 0 && finished(key);
     const recap = !!(beat && beat.recap) && fin;
     // (D108) passed with questions left: one line stays on the step, with Take it
     const left = fin && !recap && !still() && ids.some((x) => CK.picks[x] == null);
-    const want = ids.length && (!fin || recap || left) && (S.p >= 1 || CK.raised === key || (still() && stillMode())) && !CK.replayFrom;
+    const want = ids.length && (!fin || recap || left) && ((beat.recap && S.p >= 1) || CK.raised === key || (still() && stillMode())) && !CK.replayFrom;
     if (!want) {
       if (!el.hidden) {
         el.hidden = true;
@@ -744,7 +755,7 @@
         document.body.classList.remove("has-cksheet");
       }
     } else {
-      const k2 = key + ":" + JSON.stringify(CK.picks) + ":" + (CK.pos[key] == null ? "" : CK.pos[key]) + (recap ? ":recap" : left ? ":left" : "");
+      const k2 = key + ":" + UI.mode() + ":" + JSON.stringify(CK.picks) + ":" + (CK.pos[key] == null ? "" : CK.pos[key]) + (recap ? ":recap" : left ? ":left" : "");
       if (el._key !== k2) {
         el._key = k2;
         // (D108) the sheet's own box is kept from one drawing to the next: a phone's sheet keeps its
@@ -813,6 +824,7 @@
   function idsOfKey(key) {
     // (D129) Trace the change's where-to-look cases: "trace:<host>"
     if (key.indexOf("trace:") === 0) return TRACE.where(key.slice(6));
+    if (key.startsWith("cases.")) return D.practice.items.find(it => "cases." + it.id === key)?.cases || [];
     // (D94) Training's Test yourself: "train.<row id>"
     if (key.indexOf("train.") === 0) {
       const r = (D.training || []).find((x) => "train." + x.id === key);
@@ -852,16 +864,26 @@
     if (act !== "pick" && act !== "show") UI.tapNote(null);
     // (D142) a pick on Trace the change's last task, opened again done: the new try's first move
     if ((act === "pick" || act === "show") && key.indexOf("trace:") === 0) TRACE.commit(key.slice(6));
+    if (act === "hint") {
+      const id = ids[posOf(key, ids)], y = placeOf(key);
+      requested.add(id);
+      if (UI.feedbackMiss) UI.feedbackMiss(id, null, true);
+      redraw();
+      focusIn(key, ".ck-opts button:not([disabled])");
+      keepPlace(key, y);
+      return;
+    }
     if (act === "pick") {
       const i = posOf(key, ids), id = ids[i], c = D.checks.byId(id), j = parseInt(t.dataset.i, 10) || 0;
       CK.miss = CK.miss || {};
       // (D93) a first wrong pick on a question with a clue: the clue, not the answer (this visit only);
       // Hard questions keep a second retry.
-      const ms = CK.miss[id] || [], room = c && c.hard ? 2 : 1;
-      if (CK.picks[id] == null && c && c.clue && j !== c.answer && ms.length < room && !ms.includes(j) && !still()) {
+      const ms = CK.miss[id] || [], room = hardMode() ? c.options.length - 1 : 1;
+      if (CK.picks[id] == null && c && hintFor(c, j) && j !== c.answer && ms.length < room && !ms.includes(j) && !still()) {
         const y = placeOf(key);
         CK.miss[id] = ms.concat([j]);
-        if (UI.feedbackMiss) UI.feedbackMiss(id, j, ms.length + 1 >= room); // (35-feedback.js)
+        requested.delete(id);
+        if (UI.feedbackMiss) UI.feedbackMiss(id, j, !hardMode()); // (35-feedback.js)
         CK.pos[key] = i;
         UI.tapNote(e, on);
         redraw();
@@ -909,6 +931,7 @@
     }
     if (act === "next") {
       const i = posOf(key, ids), j = nextLeft(ids, i);
+      if (j < 0 && key.startsWith("cases.")) return void UI.closeTraining();
       if (j < 0) CK.done[key] = true;
       else CK.pos[key] = j;
       if (j < 0 && key.indexOf("trace:") === 0) {
@@ -931,6 +954,7 @@
       return;
     }
     if (act === "skip") {
+      if (key.startsWith("cases.")) return void UI.closeTraining();
       CK.done[key] = true;
       if (key.indexOf("trace:") === 0) {
         TRACE.end(key.slice(6)); // (D129) Skip closes the whole exercise (and its panel)
@@ -1009,7 +1033,7 @@
         return true;
       }
       CK.offered = CK.offered || Object.create(null);
-      if (!blockEl(st.key) && !CK.offered[st.key] && untouched(st.ids)) return offerSheet(st);
+      if (!blockEl(st.key)) return offerSheet(st);
       CK.done[st.key] = true;
       save();
     }
@@ -1163,7 +1187,7 @@
     const screens = (host) => tasks(host).concat(picks(host).length ? ["where"] : []);
     function fresh() {
       // (D130) redo: moved since the last check (its marks stay where nothing moved, and the clue stays)
-      return { i: 0, done: "", arr: {}, sort: {}, solved: {}, shown: {}, sel: {}, marks: {}, tries: {}, redo: {} };
+      return { i: 0, done: "", arr: {}, sort: {}, solved: {}, shown: {}, sel: {}, marks: {}, hints: {}, tries: {}, redo: {} };
     }
     // (D140) what load() read waits here until the step that holds the exercise is known: this file
     // loads before boot builds D.order (90-boot.js), so the host can only be found once it exists. It
@@ -1273,10 +1297,12 @@
           '<p class="ck-go"><button type="button" class="ck-next" data-tr="next">' + (last ? "Done" : "Next task ›") + "</button></p></div>"
         );
       if (!tries) return "";
-      const what = c.kind === "order" ? "Green places are right; amber ones need another look." : "Green picks are right; amber ones only read or report, and one that acts may be missing.";
-      if (c.hard && c.kind === "order" && tries === 1) return '<div class="ck-fb"><p class="ck-why clue"><b>Not quite. Look again.</b> ' + what + "</p></div>";
+      const wrong = c.kind === "sort" && st.marks[c.id]?.find(j => j !== c.answer);
+      const what = c.kind === "order" ? "Green places are right. Check the amber ones again." : "Choose one stage.";
+      if (hardMode() && !st.hints[c.id])
+        return '<div class="ck-fb"><p class="ck-why clue">Not quite.</p><button type="button" class="ck-show" data-tr="hint">Ask for a clue</button></div>';
       return (
-        '<div class="ck-fb"><p class="ck-why clue"><b>Not quite. A clue:</b> ' + rich(c.clue) + " " + what + "</p>" +
+        '<div class="ck-fb"><p class="ck-why clue"><b>Not quite. A clue:</b> ' + rich(hintFor(c, wrong)) + " " + what + "</p>" +
         '<p class="ck-go ck-cluego"><button type="button" class="ck-show" data-tr="show">Show the answer</button></p></div>'
       );
     }
@@ -1300,7 +1326,7 @@
         .map((j, s) => {
           // (D130) blue wins: a stage picked up is blue on a marked place too; a place moved since the
           // check has no mark (null), an untouched one keeps its green or amber
-          const m = marks ? marks[s] : null;
+          const m = marks && (!hardMode() || st.hints[c.id]) ? marks[s] : null;
           const cls = sel === s ? "sel" : done || m === true ? "ok" : m === false ? "look" : "";
           const label = "Place " + (s + 1) + " of " + N + ": " + name(c, j) + (done ? "" : sel === s ? ". Picked up: the arrow keys move it, Enter puts it down." : ". Press to pick it up and move it.");
           return '<li data-tr-at="' + s + '">' + tileHtml(c, j, 'data-tr="slot" data-k="' + s + '"' + (done ? " disabled" : ""), cls.trim(), label, String(s + 1)) + "</li>";
@@ -1330,7 +1356,7 @@
         .map((_, j) => {
           const picked = on.includes(j);
           // (D130) marks: the stages picked at the last check; one picked since is blue, unmarked
-          const m = picked && Array.isArray(marks) && marks.includes(j);
+          const m = (!hardMode() || st.hints[c.id]) && picked && Array.isArray(marks) && marks.includes(j);
           const cls = done ? (j === c.answer ? "ok" : "") : m ? (j === c.answer ? "ok" : "look") : picked ? "on" : "";
           return '<li><button type="button" class="tr-tile' + (cls.trim() ? " " + cls.trim() : "") + '" data-tr="toggle" data-j="' + j + '" aria-pressed="' + (done ? j === c.answer : picked) + '"' + (done ? " disabled" : "") + ">" +
             '<span class="tr-n" aria-hidden="true">' + (j + 1) + '</span><span class="tr-t"><span class="ck-o">' + rich(c.options[j]) + '</span><span class="ck-sub">' + rich((c.sub || [])[j] || "") + "</span></span></button></li>";
@@ -1520,7 +1546,14 @@
         if (go) intoView(go);
         return;
       }
+      if (a === "hint") {
+        st.hints[c.id] = true;
+        redrawKeep(host, '[data-tr="show"]');
+        whyInView(host);
+        return;
+      }
       if (a === "check") {
+        st.hints[c.id] = false;
         let right;
         if (c.kind === "order") {
           st.marks[c.id] = arr.map((j, s) => j === s);
@@ -1536,7 +1569,7 @@
         roleAnswered(c); // (D136) a task checked, right or not, is answered
         save(host);
         // (D139) never a count, spoken either: what the colours mean
-        sayIt(right ? "Right." : c.kind === "order" ? "Not quite yet. Green places are right; amber ones need another look." : "Not quite.");
+        sayIt(right ? "Right." : !hardMode() && c.kind === "order" ? "Not quite yet. Green places are right; amber ones need another look." : "Not quite.");
         redrawKeep(host, right ? '[data-tr="next"]' : ".ck-show, .tr-slots button");
         if (right) whyInView(host);
         return;

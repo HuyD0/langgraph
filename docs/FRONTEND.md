@@ -682,14 +682,15 @@ Mission complete. After it come two optional parts. The next level (`level: "nex
 `job` and `merge`) follows the story's own rules for questions and moves. Go deeper (`deep`)
 does not. `tests/test_deck.py` pins the order. Step names such as `failed.0` are saved in
 learners' browsers, so a step that moves needs an entry in `Deck.stepMoves` (`05-place.js`).
-Mission complete is one step with three moments: the celebration, five questions, then what to
+Mission complete is one step with three moments: the celebration, three questions, then what to
 do next (two optional ways on, and a folded list for a first real ticket). `UI.finalSeen()`
 remembers the celebration with its own mark, never by looking at kept answers.
 The regular link opens the mission or resume card. Keep the resume and chapter
 cards independent. The first chapter review (`trouble.0`) shares a story step with the next
 chapter. While the check is open, `33-check.js` tells `30-ui.js` to show only the
-review. Finishing or skipping reveals the new request. Plan lines wrap inside
-numbered buttons. The course link stays above the scroll area on phones. It
+review. Finishing or skipping reveals the new request. The plan stays above the decision. A step with a move offers its question only after the move.
+The mode switch is on the first chapter card. Practice uses the same question controls for
+extra cases after the main ticket and the next level. The course link stays above the scroll area on phones. It
 opens the course root on the server and the neighboring index file on iOS.
 `make design` checks this transition and the exit at both sizes and difficulties.
 See the [training review](PLATFORM_TRAINING_REVIEW.md) for the

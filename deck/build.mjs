@@ -678,6 +678,9 @@ const TEST_LINES = /\brun "|\bpassed\b|\bfailed\b/;
 function setupProblems(c) {
   const out = [];
   const lead = typeof c.lead === "string" ? c.lead.trim() : "", ask = typeof c.q === "string" ? c.q : "";
+  if (c.wrong && (!Array.isArray(c.wrong) || c.wrong.length !== c.options.length ||
+      c.options.some((_, i) => i === c.answer ? c.wrong[i] !== null : typeof c.wrong[i] !== "string" || !c.wrong[i].trim() || c.wrong[i].length > 180)))
+    out.push("each incorrect choice needs feedback, and the correct choice takes null");
   if (!lead) out.push("it has no lead: every question first says its situation (who did what and where, by real names) in one or two plain sentences");
   else {
     if (lead.length > 170) out.push(`its lead is ${lead.length} characters; at most 170`);
@@ -1941,7 +1944,10 @@ if (anyModel && !arg("only", "")) {
       if (!CHECK_KINDS.includes(c.cat)) newError(`check ${id}: its kind (cat) "${c.cat}" is not one of: ${CHECK_KINDS.join(", ")}`);
       // (D162) what it asks of the learner: 1 recall, 2 the deck's own example, 3 a new case (05-model.js)
       if (![1, 2, 3].includes(c.level)) newError(`check ${id}: its level is 1 (recall), 2 (the deck's own example) or 3 (a new case), not ${JSON.stringify(c.level || null)}`);
-      if (!c.clue || !c.term) newError(`check ${id}: every question has a clue and a term (the codex word its why leans on)`);
+      // The existing drift exercises still share one clue. New choices each explain the consequence.
+      if (!c.wrong && c.kind !== "order" && !["C3.1", "C3.2", "H15", "H33", "H23", "D1"].includes(id))
+        newError(`check ${id}: give each wrong choice its own feedback`);
+      if (!(c.clue || c.wrong) || !c.term) newError(`check ${id}: every question has a clue and a term (the codex word its why leans on)`);
       // (D107) the term is a word the codex has, taught before the question is asked (its "In the
       // codex" link would open on an unlit row otherwise), or "the safety net"
       else if (c.term.toLowerCase() === "the safety net") {
@@ -1980,7 +1986,7 @@ if (anyModel && !arg("only", "")) {
           if (!c.sub) newError(`check ${id}: every stage of a ${c.kind} task has a second line (sub)`);
           if (c.kind === "order" && (!c.show || c.show.every((x, k) => x === k))) newError(`check ${id}: an order task's stages start shuffled: give a "show" that is not their right order`);
         } else if (c.options.length !== 3) newError(`check ${id}: three options, not ${c.options.length}`);
-        for (const op of c.options) if (op.length > 28) newError(`check ${id}: option "${op}" is ${op.length} characters; at most 28`);
+        for (const op of c.options) if (op.length > (c.kind ? 28 : 52)) newError(`check ${id}: option "${op}" is ${op.length} characters; at most ${c.kind ? 28 : 52}`);
       }
       if (!(c.answer >= 0 && c.answer < c.options.length)) newError(`check ${id}: answer ${c.answer} is not one of its options`);
       if (c.why.length > 170) newError(`check ${id}: its why is ${c.why.length} characters; at most 170`);
@@ -2006,30 +2012,12 @@ if (anyModel && !arg("only", "")) {
       const b = st.def, where = `${st.scene}.${st.beat}`;
       if (b.check === undefined) return;
       if (!Array.isArray(b.check) || !b.check.length) return void newError(`${where}: check is a list of check ids (Deck.checks), not ${JSON.stringify(b.check)}`);
-      if (b.doit || b.predict || b.term) newError(`${where}: a Check yourself never sits on a step with a move, a question or a term`);
-      // (D107) a card of the story asks five or six, the final card five (one sitting is enough for a
-      // learner with little to spare); Go deeper's own check is its own. (D162) A chapter's, five to seven:
-      // room for two new cases on each, and never more than seven in one sitting
-      if (teaches(st)) for (const [k, list] of [["check", b.check], ["checkHard", b.checkHard]]) {
-        if (!Array.isArray(list)) continue;
-        const fin = b.card && b.card.kind === "final";
-        if (fin ? list.length !== 5 : list.length < 5 || list.length > 7) newError(`${where}: ${k} asks ${list.length} questions; ${fin ? "the final card asks five" : "a chapter's check asks five to seven"}`);
-        // the final card puts the story together: it asks how the platform connects and which check catches what
-        if (fin) for (const kind of CHECK_KINDS.slice(-2)) if (!list.some((x) => (Deck.checks.byId(x) || {}).cat === kind)) newError(`${where}: ${k} has no question of the kind "${kind}"; the final card asks one of each of: ${CHECK_KINDS.slice(-2).join(", ")}`);
+      if (b.predict) newError(`${where}: do not ask two questions on the same step`);
+      for (const list of [b.check, b.checkHard]) {
+        if (list === undefined) continue;
+        const limit = b.card?.kind === "final" ? 3 : b.recap || where === "rename.2" ? 2 : 1;
+        if (!Array.isArray(list) || !list.length || list.length > limit) newError(`${where}: expected one to ${limit} checks after the lesson`);
       }
-      // (D108) where the right answer stands on the page (a question's `show`, else as its options are
-      // written): on no card more than half of the pick-one answers in one place, so a learner who
-      // always taps the first option does not pass. A spot question's answer is a line of its file
-      for (const [k, list] of [["check", b.check], ["checkHard", b.checkHard]]) {
-        if (!Array.isArray(list)) continue;
-        const at = list.map((x) => Deck.checks.byId(x)).filter((c) => c && !c.spot).map((c) => (Array.isArray(c.show) ? c.show.indexOf(c.answer) : c.answer));
-        for (const place of [0, 1, 2]) {
-          const n = at.filter((x) => x === place).length;
-          if (at.length > 1 && n * 2 > at.length) newError(`${where}: ${k} shows the right answer ${["first", "second", "third"][place]} in ${n} of its ${at.length} pick-one questions; at most half in one place (reorder a new question's options; give one that has shipped a "show")`);
-        }
-      }
-      const prev = steps[i - 1] && steps[i - 1].def, next = steps[i + 1] && steps[i + 1].def;
-      if (!b.card && ((prev && prev.predict) || (next && next.predict))) newError(`${where}: a Check yourself on a story step never stands next to a "Think first" question (two question screens in a row)`);
       // (D171) STORY's "A question makes sense where it is asked", rule 4: a chapter card's check asks the last
       // chapter's questions under the new chapter's quest, so its line ("looking back on ...") stands over every
       // question, not only the first (lookBack: true; 33-check.js). Every check has its line (ticket)
@@ -2087,6 +2075,27 @@ if (anyModel && !arg("only", "")) {
         lintQuestion(c, id, ttAt, {}, w);
       }
     }
+    for (const item of Deck.practice?.items || []) {
+      if (item.opens !== "cases") continue;
+      if (!Array.isArray(item.cases) || !item.cases.length) newError(`${item.id}: missing practice questions`);
+      for (const id of item.cases || []) {
+        const c = Deck.checks.byId(id);
+        if (!c || c.kind || used.has(id)) newError(`${item.id}: unknown or repeated practice question ${id}`);
+        else {
+          used.set(id, item.id);
+          lintQuestion(c, id, idx(item.at), {}, "Practice");
+        }
+      }
+    }
+    if (whole) for (const hard of [false, true]) {
+      const route = steps.filter(st => !st.def?.optional && !Deck.byId[st.scene]?.optional)
+        .flatMap(({def: b}) => [...(hard && b.checkHard || b.check || []), ...(hard && b.traceHard || b.trace || []), ...(b.predict ? [b.predict] : [])]);
+      const positions = route.map(id => typeof id === "string" ? Deck.checks.byId(id) : id)
+        .filter(c => c && !c.spot && !c.kind).map(c => c.show ? c.show.indexOf(c.answer) : c.answer);
+      for (const i of [0, 1, 2]) if (positions.filter(pos => pos === i).length * 2 > positions.length)
+        newError("More than half the answers in a mode are in the same position");
+      if (route.length !== 20 || new Set(route).size !== route.length) newError(`${hard ? "Hard" : "Normal"} needs 20 different decisions, found ${route.length}`);
+    }
     if (whole) for (const c of Deck.checks.list) if (!used.has(c.id)) newError(`check ${c.id} is defined but on no step`);
     // (D162) understanding, not recall: how many of each card's Normal questions are new cases (level 3), in
     // play order; each chapter's card or sheet holds two or more. The final card, your own ticket's Trace the
@@ -2104,7 +2113,6 @@ if (anyModel && !arg("only", "")) {
         const fin = b.card && b.card.kind === "final";
         const name = !teaches(st) ? "Go deeper" : st.optional ? "the next level" : fin ? "the final card" : b.trace ? "your own ticket's Trace the change" : `chapter ${++ch}`;
         rows.push(`${name} (${where}): ${n3} of ${cs.length} Normal questions are new cases (levels 1/2/3: ${by})`);
-        if (teaches(st) && !fin && !b.trace && n3 < 2) newError(`${where}: ${name}'s Normal questions hold ${n3} new case(s) (level 3); two or more, so a learner carries each chapter's ideas to a case the deck never shows (D162)`);
       });
       const all = Deck.checks.list.filter((c) => !c.hard);
       levelReport = `question levels (D162), Normal questions: ${all.filter((c) => c.level === 1).length} recall, ${all.filter((c) => c.level === 2).length} the deck's own example, ${all.filter((c) => c.level === 3).length} new cases; Hard: ${Deck.checks.list.filter((c) => c.hard && c.level === 3).length} of ${Deck.checks.list.filter((c) => c.hard).length} new cases\n` + rows.map((r) => "  " + r).join("\n");
@@ -2611,7 +2619,7 @@ if (!arg("only", "")) {
 // (D141) Practice (Deck.practice): its lead, and each item an id (its link "#practice/<id>", kept in this
 // browser: small letters, digits and -, never two the same), a name (one name everywhere: 48 characters at
 // most, no full stop), what it is for (one sentence, 120 characters at most), the story step where it opens
-// (`at`), and what it opens (one of steps, trace, ticket, review, each once). (D142) And what a row not open
+// (`at`), and what it opens (one of steps, trace, ticket, review, cases, each once). (D142) And what a row not open
 // yet says (`when`: "Opens ...", 48 characters at most, no full stop); the items in the order they open (the
 // story's), so the one just opened is the last open row; and the steps to tick off open only once the
 // story has taught every one of their rows, so no "Taught in" link points ahead of the learner
@@ -2637,8 +2645,8 @@ if (!arg("only", "")) {
       if (!stepIds.has(it.at)) newError(`${w}: "at" must be the story step where it opens; "${it.at}" is not one`);
       if (typeof it.when !== "string" || !/^Opens \S/.test(it.when) || it.when.length > 48 || /[.!?]$/.test(it.when)) newError(`${w}: "when" says when it opens, "Opens ...", 48 characters or fewer, with no full stop`);
       else for (const h of bannedIn(it.when)) newError(`${w}: contains ${sayBanned(h)}`);
-      if (!["steps", "trace", "ticket", "review"].includes(it.opens)) newError(`${w}: "opens" is one of steps, trace, ticket, review`);
-      else if (opens.has(it.opens)) newError(`${w}: "${it.opens}" is opened by two items`);
+      if (!["steps", "trace", "ticket", "review", "cases"].includes(it.opens)) newError(`${w}: "opens" is one of steps, trace, ticket, review, cases`);
+      else if (it.opens !== "cases" && opens.has(it.opens)) newError(`${w}: "${it.opens}" is opened by two items`);
       opens.add(it.opens);
       if (i > 0 && stepIds.has(it.at) && items[i - 1] && stepIds.has(items[i - 1].at) && stepList.indexOf(it.at) < stepList.indexOf(items[i - 1].at)) newError(`${w}: the items are listed in the order they open (the story's); it opens at ${it.at}, before the item above it (${items[i - 1].at})`);
       if (it.opens === "steps" && stepIds.has(it.at))
@@ -2905,7 +2913,7 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
   const WEDGE_FIX = `: say the plain words with the term after them ("Terraform's record of what it made, called state, still lists it"), or give the meaning a sentence of its own (STORY.md rule 7, D177)`;
   for (const st of steps) for (const { path, text } of shown(st)) for (const w of wedgeIn(text)) newError(`${st.scene}.${st.beat}: ${path} has ${w}${WEDGE_FIX}`);
   for (const c of (Deck.checks && Deck.checks.list) || [])
-    for (const [k, v] of Object.entries({ lead: c.lead, q: c.q, options: c.spot ? [] : c.options, sub: c.sub, why: c.why, clue: c.clue, results: c.results }))
+    for (const [k, v] of Object.entries({ lead: c.lead, q: c.q, options: c.spot ? [] : c.options, sub: c.sub, why: c.why, clue: c.clue, wrong: c.wrong, results: c.results }))
       for (const t of [].concat(v || [])) if (typeof t === "string") for (const w of wedgeIn(t)) newError(`check ${c.id}: its ${k} has ${w}${WEDGE_FIX}`);
   // each codex meaning, against the step that teaches it (a word taught on the same step is taught)
   for (const st of steps)
@@ -2921,11 +2929,7 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
   // (D153) and the lines a page draws outside its rows, each against the step it first shows on: the safety
   // net's note (its own step), Training's line under the checklist (the checklist's), and Your roles (the
   // first step whose card asks a question with a role, as the page's rolesAt() finds it)
-  const rolesAt = (() => {
-    const cats = new Set((Deck.roles || []).map((r) => r.cat));
-    const st = steps.find((x) => teaches(x) && [].concat(x.def.check || [], x.def.checkHard || []).some((id) => { const c = Deck.checks && Deck.checks.byId && Deck.checks.byId(id); return !!(c && cats.has(c.cat)); }));
-    return st ? st.scene + "." + st.beat : null;
-  })();
+  const rolesAt = Deck.rolesAt;
   const PAGES = { "look it up": Deck.lookItUp, "check how your team does it": Deck.teamCheck, "checklist for a change": Deck.checklist, "tool cards": Deck.toolCards, "the safety net": Deck.safetyNet, "how it connects": Deck.repoMap, "what's in each repo": Deck.repoFiles, "how terraform makes a change": Deck.terraformModel, "how spacelift runs your change": Deck.spaceliftRun, "reading a plan's symbols": Deck.planSymbols, "a good change": Deck.goodChange, "where is the problem?": Deck.ladder,
     "the safety net's note": Deck.safetyNetNote && { at: Deck.safetyNetNoteAt, t: Deck.safetyNetNote },
     "your first real ticket": Deck.firstTicket && { at: "end.0", t: [Deck.firstTicket.title, ...Deck.firstTicket.rows, Deck.firstTicket.note].join(" ") },
@@ -2962,7 +2966,7 @@ if (typeof Deck.codexFinder === "function" && !arg("only", "")) {
       for (const id of [].concat(st.def.check || [], st.def.checkHard || [], st.def.trace || [], st.def.traceHard || [])) {
         const c = Deck.checks.byId(id);
         if (!c) continue;
-        for (const [k, v] of Object.entries({ lead: c.lead, q: c.q, options: c.options, sub: c.sub, ctx: c.ctx, why: c.why, clue: c.clue, results: c.results }))
+        for (const [k, v] of Object.entries({ lead: c.lead, q: c.q, options: c.options, sub: c.sub, ctx: c.ctx, why: c.why, clue: c.clue, wrong: c.wrong, results: c.results }))
           for (const t of [].concat(v || [])) if (typeof t === "string") for (const h of finder.find(t)) if (h.index > st.index) asked.push(`question ${id} on ${st.scene}.${st.beat}  ${k}: "${h.found}" (the codex word "${h.word}", taught at ${h.at}): "${quote(t)}"`);
       }
     }
@@ -3127,6 +3131,9 @@ function questionList() {
         if (c && !c.kind) add(id, c, chapter, where, true);
       }
   });
+  for (const item of Deck.practice?.items || []) {
+    for (const id of item.cases || []) add(id, Deck.checks.byId(id), 0, item.at, true);
+  }
   return { chapters: gl.goals.map((g) => plainWords((g.card && steps[g.card.index].def.card.title) || g.long)), questions: out };
 }
 

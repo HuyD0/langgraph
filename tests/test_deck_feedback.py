@@ -320,3 +320,15 @@ def test_a_note_that_could_not_be_saved_never_reaches_the_log(store, caplog):
         conn.exec_driver_sql("DROP TABLE events")
     assert store.for_owner("sam@example.com").log("deck_rated", note="PRIVATE WORDS") is False
     assert "Could not record deck_rated" in caplog.text and "PRIVATE WORDS" not in caplog.text and "sam@example.com" not in caplog.text
+
+
+def test_requesting_a_clue_records_the_original_choice_once():
+    got = run_deck("""
+      await UI.feedbackConnect(HEALTH);
+      UI.feedbackMiss("C1", 2, false);
+      UI.feedbackMiss("C1", null, true);
+      UI.feedbackAnswered("C1", { pick: 0 });
+      UI.feedbackMiss("C2", 0, false);
+      UI.feedbackAnswered("C2", { pick: 1 }); await wait();
+      return sent.filter(x => x[2].action === "answered").map(x => [x[2].question, x[2].picks, x[2].clue]);""")
+    assert got == [["C1", [2, 0], True], ["C2", [0, 1], False]]
