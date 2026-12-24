@@ -238,6 +238,8 @@ def _page_lesson(entry: dict, note: dict | None = None) -> dict:
         out["walk"] = entry["walkthrough"]  # tool views redrawn with numbered callouts (model.screen)
     if entry.get("cards"):
         out["cards"] = entry["cards"]  # Learn as picture cards (model.card), drawn by page/cards.js
+    if entry.get("story"):
+        out["story"] = entry["story"]  # Learn as a story in painted scenes (model.beat), drawn by page/scene-story.js
     if note:
         out["trust"] = [note["trait"], note["phrase"], note["view"], note["tip"], note["rmf"], note["tevv"]]
     if entry["id"] in diagrams.DIAGRAMS:  # one picture in Learn, drawn by page/diagrams.js

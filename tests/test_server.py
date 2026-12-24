@@ -499,10 +499,10 @@ def test_web_art_is_addressed_by_content_and_cached_separately(store, bank):
 
 
 def test_the_welcomes_pictures_are_served_as_files_beside_the_page(store, bank):
-    """On a server the welcome's six pictures are files the browser fetches after the words and the button are drawn."""
+    """On a server the pictures of the welcome and its street are files the browser fetches after the words and the button are drawn."""
     client = client_with(store, bank, "unused")
     page = client.get("/").text
-    for name in ("welcome-city", "welcome-hero", "welcome-blink", "welcome-quick", "welcome-job", "welcome-projects"):
+    for name in ("welcome-city", "welcome-hero", "welcome-blink", "welcome-quick", "welcome-job", "welcome-projects", "sapporo-street", "sapporo-hotel", "paper-crane"):
         image = (PAGE_PARTS / f"{name}.webp").read_bytes()
         key = hashlib.sha256(image).hexdigest()
         assert page.count(f'url("art/{key}.webp")') == 1, name

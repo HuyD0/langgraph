@@ -388,6 +388,15 @@ const SHOTS = [
      await boardRefresh(); openBoard();`],
   ["trial-phone-dusk", PHONE, "dusk", `${BOARD} openBoard(); document.querySelector("[data-trial-start]").click();
      document.querySelectorAll("[data-trial-opt]")[0].click(); document.querySelector("[data-trial-help]")?.click(); at("#trialBox");`],
+  // The first lesson's story: the map, once it has turned and the four ideas are on it.
+  ["lesson-story-desktop-dusk", DESKTOP, "dusk", `openLesson("use_case_score", 0); storyState("use_case_score").at = 6; storyDraw("use_case_score", true); storyPick(1);
+     for (let n = 0; n < 60 && document.querySelector(".story-once"); n++) await new Promise(r => setTimeout(r, 100));
+     if (document.querySelector(".story-once") || document.querySelectorAll(".story-corners .story-tag").length !== 4) throw Error("The map must come back flat with its four ideas");`],
+  // Last, because it finishes the first lesson: the hotel window that lesson lights.
+  ["done-street-phone-dusk", PHONE, "dusk", `progress.solved.use_case_score = true; lp("use_case_score").filled = 3;
+     lp("use_case_score").first = { check: ["sign"], build: ["sign", "knot", "sign"], explain: ["sign", "sign", "curtain"] };
+     openLesson("use_case_score", 3); goNext();
+     if (!document.querySelector("#done .st-view .st-win.st-w1.st-new.st-lit")) throw Error("The first lesson's window must be lit");`],
 ];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));

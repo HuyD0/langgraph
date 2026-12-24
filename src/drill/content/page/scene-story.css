@@ -1,0 +1,175 @@
+/* ---------- a story in painted scenes: the Learn step of a lesson that has one ----------
+   A framed painting with a calm panel under it. page/scene-story.js draws both; the seven pictures come in
+   beside this part in page.html. The picture is a night scene in every look, so what is drawn on it uses the
+   night's own tokens (--sky-*, --tour-*); the panel and the gates follow the look.
+   The camera: --x and --y are the point of the painting to look at (0 to 1 across and down), --z how close.
+   Every layer is the whole 1500 by 1000 frame in the same place, and a nearer layer (--k above 1) grows and
+   travels a little further, which is the depth. --half is half the stage's height, as a share of the painting's. */
+.story { display: grid; gap: 10px; scroll-margin-top: 76px; }
+.story-stage { --paper: linear-gradient(115deg, var(--tour-lamp), color-mix(in srgb, var(--tour-lamp) 82%, var(--tour-gold))); --x: .5; --y: .5; --z: 1; --half: .4359375; position: relative; aspect-ratio: 16 / 9.3; border-radius: 16px; overflow: hidden; isolation: isolate; pointer-events: none;
+  content-visibility: auto; background: var(--sky); border: 1px solid var(--card-line); box-shadow: var(--card-shadow); color: var(--sky-title); }
+.story-world { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity var(--dur-step) var(--ease-swap), visibility 0s var(--dur-step); }
+.story-stage[data-scene="office"] .story-office, .story-stage[data-scene="suitcases"] .story-suitcases { opacity: 1; visibility: visible; transition: opacity var(--dur-step) var(--ease-swap); }
+.story-layer { --s: calc(1 + (var(--z) - 1) * var(--k)); --px: clamp(.5 / var(--s), var(--x), 1 - .5 / var(--s)); --py: clamp(var(--half) / var(--s), var(--y), 1 - var(--half) / var(--s));
+  position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 3 / 2; transform-origin: 0 0;
+  transform: translate3d(calc((.5 - var(--px) * var(--s)) * 100%), calc((var(--half) - var(--py) * var(--s)) * 100%), 0) scale(var(--s));
+  transition: transform var(--dur-moment) var(--ease-drift); }
+.story-layer > i { position: absolute; inset: 0; background-size: 100% 100%; background-repeat: no-repeat; }
+.story-stage[data-camera="wide"] { --x: .58; --y: .4; --z: 1.18; }
+.story-stage[data-camera="papers"] { --x: .41; --y: .41; --z: 1.28; }
+.story-stage[data-camera="shelves"] { --x: .27; --y: .36; --z: 1.88; }
+.story-stage[data-camera="window"] { --x: .6; --y: .3; --z: 1.3; }
+.story-stage[data-camera="warm"] { --x: .68; --y: .38; --z: 1.45; }
+.story-stage[data-camera="both"] { --x: .5; --y: .48; --z: 1.04; }
+
+/* the near things sway a little by themselves; each loop runs only in the scene on show */
+.story-stage[data-scene="office"] .story-front > i { animation: story-sway var(--dur-haze) var(--ease-breathe) var(--since, 0ms) infinite alternate; }
+.story-stage[data-scene="office"] .story-yuki > i { transform-origin: 60% 62%; animation: story-breathe var(--dur-breathe) var(--ease-breathe) var(--since, 0ms) infinite; }
+@keyframes story-sway { from { transform: translate3d(-.18%, 0, 0) } to { transform: translate3d(.18%, 0, 0) } }
+@keyframes story-breathe { 0%, 100% { transform: none } 50% { transform: scale(1.004, 1.007) } }
+/* lamplight: warm, over the desk; it swells softly, and more is on for the last part */
+.story-lamp { mix-blend-mode: screen; }
+.story-lamp > i { inset: auto; left: 48%; top: -8%; width: 64%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--tour-lamp) 55%, transparent), color-mix(in srgb, var(--tour-flare) 22%, transparent) 45%, transparent); opacity: .5; }
+.story-stage[data-scene="office"] .story-lamp > i { animation: story-lamp var(--dur-breathe) var(--ease-breathe) var(--since, 0ms) infinite; }
+@keyframes story-lamp { 0%, 100% { opacity: .42 } 50% { opacity: .6 } }
+.story-stage[data-camera="warm"] .story-lamp { opacity: 1; }
+.story-stage .story-lamp { opacity: .62; transition: transform var(--dur-moment) var(--ease-drift), opacity var(--dur-moment) var(--ease-out); }
+/* snow outside: only over the window's glass, behind Yuki and the lamp */
+.story-snow > span { position: absolute; left: 40.5%; top: 0; width: 48%; height: 46%; overflow: hidden; }
+.story-snow i { position: absolute; left: var(--x); top: 0; width: 1px; height: 100%; }
+.story-snow i::before { content: ""; position: absolute; top: 0; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(closest-side, var(--sky-title), transparent); opacity: .8; }
+.story-stage[data-scene="office"] .story-snow i { animation: story-fall calc(var(--dur-mote) * var(--d)) linear calc(var(--since, 0ms) - var(--dur-mote) * var(--y) / 100) infinite; }
+@keyframes story-fall { from { transform: translate3d(0, -6%, 0) } to { transform: translate3d(10px, 104%, 0) } }
+
+/* the wrong suitcase slides towards you, and a cyan ring stops it */
+.story-left > i { transform-origin: 30% 73%; transition: transform var(--dur-moment) var(--ease-drift); }
+.story-stage.caught .story-left > i { transform: translate3d(1.5%, 5%, 0) scale(1.12); }
+.story-ring > i { inset: auto; left: 10.5%; top: 17%; width: 40%; aspect-ratio: 1; border-radius: 50%; opacity: 0; transform: scale(.6); border: 3px solid var(--sky-rim); box-shadow: 0 0 18px var(--fx-cyan), inset 0 0 18px var(--fx-cyan); transition: opacity var(--dur-tap) var(--ease-in), transform var(--dur-step) var(--ease-pop); }
+.story-stage.caught .story-ring > i { opacity: .95; transform: none; transition: opacity var(--dur-tap) var(--ease-out) var(--dur-step), transform var(--dur-step) var(--ease-pop) var(--dur-step); }
+
+/* paper: a luggage tag carries one fact */
+.story-tag { position: absolute; display: grid; padding: 7px 14px 7px 25px; border-radius: 5px 8px 8px 5px; white-space: nowrap; color: var(--tour-ink); font: 600 13px/1.25 var(--body);
+  clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+  background: radial-gradient(circle at 13px 50%, var(--tour-shadow) 0 2.5px, var(--tour-gold) 3px 5px, transparent 5.5px), var(--paper);
+  animation: story-land var(--dur-step) var(--ease-pop) backwards; }
+.story-tag b { font-size: 16px; font-weight: 700; }
+.story-tag small { font-size: 12.5px; font-weight: 500; }
+.story-tag.good { padding-right: 32px; }
+.story-tag .ic { position: absolute; right: 9px; top: 8px; width: 16px; height: 16px; stroke-width: 3; }
+.story-tag.miss b { text-decoration: line-through; text-decoration-thickness: 2px; }
+.story-tag[data-spot="papers"] { left: 3%; top: 46%; }
+.story-tag[data-spot="shelf-high"] { left: 8%; top: 28%; }
+.story-tag[data-spot="shelf-low"] { left: 34%; top: 56%; }
+.story-tag[data-spot="case"] { right: 6%; bottom: 12%; }
+@keyframes story-land { from { opacity: 0; transform: translate3d(0, -10px, 0) rotate(-3deg) } }
+
+/* frosted glass: the map, over the cold window. Dark enough that its words pass 4.5:1 with pure white behind it
+   (tests/test_scene_story.py works that out); the blur, the pale sheen and the lit edge are what make it glass. */
+.story-glass { position: absolute; inset: 0; opacity: 0; visibility: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--sky-text) 12%, transparent), color-mix(in srgb, var(--sky-rim) 5%, transparent)), color-mix(in srgb, var(--sky) 66%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--sky-title) 55%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--sky-title) 18%, transparent); border-radius: inherit; transition: opacity var(--dur-step) var(--ease-swap), visibility 0s var(--dur-step); }
+.story-stage.glassy .story-glass { opacity: 1; visibility: visible; transition: opacity var(--dur-step) var(--ease-swap); backdrop-filter: blur(7px) saturate(1.3); -webkit-backdrop-filter: blur(7px) saturate(1.3); }
+/* what is behind the glass keeps still, so the blur is worked out once */
+.story-stage.glassy .story-layer i { animation-play-state: paused; }
+/* and Yuki steps aside, so no face sits behind the map */
+.story-yuki { transition: transform var(--dur-moment) var(--ease-drift), opacity var(--dur-step) var(--ease-swap); }
+.story-stage.glassy .story-yuki { opacity: 0; }
+.story-corners { position: absolute; inset: 12px 8px 30px 34px; transform-style: preserve-3d; display: grid; grid-template: 1fr 1fr / 1fr 1fr; }
+.story-corners::before, .story-corners::after { content: ""; position: absolute; background: color-mix(in srgb, var(--sky-title) 85%, transparent); box-shadow: 0 0 8px color-mix(in srgb, var(--sky-rim) 70%, transparent); border-radius: 2px; }
+.story-corners::before { left: 0; right: 0; top: calc(50% - 1px); height: 2px; }
+.story-corners::after { top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; }
+.story-corners > div { display: grid; align-content: center; justify-items: center; gap: 1px; padding: 4px; text-align: center; }
+/* the idea's own paper tag is the lamplight here: no glow behind the words, which would wash them out */
+.story-corners b { font: 700 15px/1.25 var(--body); }
+.story-corners small { font-size: 12.5px; line-height: 1.3; color: var(--sky-title); }
+.story-corners .story-tag { position: relative; margin-top: 5px; padding: 4px 8px 4px 21px; }
+.story-corners .story-tag b { font-size: 12.5px; }
+.story-up, .story-across { position: absolute; display: flex; align-items: center; gap: 5px; font: 600 13px/1 var(--body); }
+.story-up .ic, .story-across .ic { width: 15px; height: 15px; }
+.story-up { left: 17px; top: calc(50% - 9px); transform: translate(-50%, -50%) rotate(-90deg); }
+.story-across { left: calc(50% + 13px); bottom: 9px; transform: translateX(-50%); }
+
+/* Two flat things turn once, after the learner's own press (storyAim, fresh), each to show a fact. What stays is the
+   flat picture above; storyStill takes the rest away.
+   The map turns until only its height shows, so the ideas in the two top corners are seen to be level. The eye must be
+   exactly as high as their markers, or the nearer one looks higher and so more valuable: a quarter of the way down the
+   map is 25% + 1.5px with its insets of 12px and 30px. Change them together (a test works it out). */
+.story-glass { perspective: 900px; perspective-origin: 50% calc(25% + 1.5px); }
+.story-turn { --turn: calc(var(--dur-moment) * 2); }
+.story-turn .story-corners { animation: story-turn var(--turn) var(--ease-swap); }  /* never its opacity: that would flatten it */
+@keyframes story-turn { 0%, 12% { transform: none } 40%, 60% { transform: rotateY(76deg) } 88%, 100% { transform: none } }
+.story-turn .story-corners > div > :is(b, small), .story-turn .story-across { animation: story-words var(--turn) linear; }
+/* landing is over at once (0s) and stays in the list: without it, taking .story-turn away would land them all again */
+.story-turn .story-corners .story-tag { animation: story-land 0s, story-words var(--turn) linear; }
+.story-turn .story-corners .fresh { animation: story-land 0s, story-come var(--turn) linear; }
+.story-turn .story-corners > div:nth-child(n+3) .story-tag { animation: story-land var(--dur-step) var(--ease-pop) var(--turn) backwards; }
+@keyframes story-words { 0%, 8% { opacity: 1 } 20%, 82% { opacity: 0 } 100% { opacity: 1 } }
+@keyframes story-come { 0%, 82% { opacity: 0 } }
+.story-pane, .story-dot { position: absolute; animation: story-seen var(--turn) linear both; }
+.story-pane { inset: 0; border-radius: 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--sky-text) 14%, transparent), color-mix(in srgb, var(--sky-rim) 6%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sky-title) 40%, transparent); }
+.story-dot { left: 25%; top: 25%; width: 20px; height: 20px; margin: -10px; border-radius: 50%; border: 4px solid var(--tour-lamp); box-shadow: 0 0 14px var(--tour-gold); animation: story-seen var(--turn) linear both, story-round var(--turn) var(--ease-swap); }
+.story-dot + .story-dot { left: 75%; background: var(--tour-lamp); }  /* a ring for the new idea, a full dot for Yuki's */
+@keyframes story-seen { 0%, 8% { opacity: 0 } 20%, 82% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes story-round { 0%, 12% { transform: none } 40%, 60% { transform: rotateY(-76deg) } 88%, 100% { transform: none } }
+/* one message lifts from the pile, turns over and sinks back, and then the tag lands in its place */
+.story-sheet { --over: calc(var(--dur-moment) * 3.5); --pile: translate(44px, 42px) scale(.5); position: absolute; left: 3%; top: 41%; width: 172px; height: 78px; perspective: 700px; animation: story-lift var(--over) var(--ease-swap) both; }
+.story-sheet > div { height: 100%; transform-style: preserve-3d; animation: story-over var(--over) var(--ease-swap) both; }
+.story-sheet span { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; border-radius: 4px; color: var(--tour-ink); background: var(--paper); box-shadow: 0 8px 18px var(--tour-shadow); font: 500 12.5px/1.35 var(--body); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.story-sheet span + span { transform: rotateY(180deg); }
+.story-sheet small { font-size: inherit; } .story-sheet b { font-size: 16px; font-weight: 700; }
+.story-sheet ~ .story-tag { animation-delay: calc(var(--dur-moment) * 3.5); }
+@keyframes story-lift { 0% { opacity: 0; transform: var(--pile) } 10%, 87% { opacity: 1; transform: none } 100% { opacity: 0; transform: var(--pile) } }
+@keyframes story-over { 0%, 36% { transform: none } 54%, 100% { transform: rotateY(180deg) } }
+
+/* the gates: small signs on the frame's edge, on the page's own surface */
+.story-gates { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.story-gates span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 99px; font: 600 12px/1.3 var(--body); white-space: nowrap; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+.story-gates .ic { width: 14px; height: 14px; }
+.story-gates .now { color: var(--accent); border-color: var(--accent); }
+.story-gates .on { color: var(--pass); border-color: var(--pass); }
+
+/* the words: a calm panel in the page's own look */
+.story-panel { padding: 12px 16px 2px; gap: 12px; }
+.story-say { display: grid; gap: 14px; }
+.story-say:focus-visible { outline-offset: 5px; border-radius: 8px; }
+.story-line { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: start; }
+.story-face { width: 52px; aspect-ratio: 1; border-radius: 12px; background-color: var(--sky); background-size: cover; box-shadow: var(--aside-shadow); }
+.story-line p { margin: 0; font-size: 17px; line-height: 1.5; max-width: 60ch; text-wrap: pretty; }
+.story-who, .story-role { font: 600 13px/1.4 var(--body); color: var(--muted); }
+.story-role { font-weight: 400; }
+.story-go { min-height: 48px; border-radius: 12px; }
+.story-row { display: flex; align-items: center; justify-content: space-between; margin: -8px -8px 0; }
+.story-row .btn { min-height: 44px; padding-inline: 8px; font-size: 14px; }
+.story-at { padding-inline: 8px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.story-row .btn[data-story="prev"] { order: -1; }
+.story-back { justify-self: start; min-height: 44px; }
+@media (min-width: 700px) {
+  .story { scroll-margin-top: 86px; }
+  .story-stage { --half: .3375; aspect-ratio: 20 / 9; }
+  .story-stage[data-camera="papers"] { --x: .47; }
+  .story-tag[data-spot="papers"] { left: 9%; top: 42%; } .story-sheet { --pile: translate(112px, 116px) scale(.6); left: 9%; }
+  .story-glass { perspective: 3200px; }  /* a wider map needs a farther eye, or the near edge grows out of the frame */
+  .story-panel { padding: 13px 22px 10px; gap: 10px; }
+  .story-row { margin-block: 0; }
+  .story-go { min-width: 240px; margin-left: 64px; }
+  /* the quiet row sits beside the button, so the first part ends above the bottom bar */
+  .story-panel:has(.story-go) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .story-panel:has(.story-go) .story-say { grid-column: 1 / -1; }
+  .story-panel .story-go + .story-row { justify-content: flex-end; margin-left: 0; }
+  .story-panel .opts { margin-left: 64px; }
+  .story-tag { font-size: 14px; } .story-tag b { font-size: 18px; }
+  .story-corners b { font-size: 18px; } .story-corners small { font-size: 14px; } .story-corners .story-tag b { font-size: 15px; }
+}
+@media (max-width: 360px) {
+  .story-stage { --half: .46875; aspect-ratio: 16 / 10; }  /* the map needs the height here, and these parts scroll anyway */
+  .story-line { grid-template-columns: 40px minmax(0, 1fr); gap: 10px; }
+  .story-line :is(.portrait, .story-face) { width: 40px; }
+  .story-line p { font-size: 16px; }
+  /* once there is a way back too, the row is full: the part's number moves up beside the speaker's name */
+  .story-panel { position: relative; }
+  .story-row .btn { white-space: nowrap; }
+  .story-row:has([data-story="prev"]) .story-at { position: absolute; top: 15px; right: 16px; padding: 0; }
+  .story-gates { left: 8px; right: 8px; gap: 4px; } .story-gates span { padding: 3px 8px; } .story-gates .ic { display: none; }
+  /* a corner with an idea in it keeps its name and the idea; the few words under the name make way */
+  .story-corners .has small { display: none; }
+  .story-corners .story-tag { white-space: normal; }
+}

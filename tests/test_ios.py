@@ -28,7 +28,7 @@ def test_offline_course_bundles_the_public_page_and_its_dependencies(tmp_path):
     home = (out / "index.html").read_text(encoding="utf-8")
     assert 'name="viewport"' in home and '"use_case_score"' in home
     assert (out / "Skulpt-LICENSE.txt").read_text() == "licence"
-    for sheet in ("book", "welcome-city", "welcome-hero", "welcome-blink", "welcome-quick", "welcome-job", "welcome-projects", "dawn", "portraits", "emblems", "districts", "crossings", "platform", "atlas", "station", "arrivals", "sapporo-window", "station-seals"):
+    for sheet in ("book", "welcome-city", "welcome-hero", "welcome-blink", "welcome-quick", "welcome-job", "welcome-projects", "dawn", "portraits", "emblems", "districts", "crossings", "platform", "atlas", "station", "arrivals", "sapporo-window", "station-seals", "sapporo-street", "sapporo-hotel", "paper-crane", "office", "yuki", "office-front", "yuki-face", "suitcases", "suitcase-right", "suitcase-left"):
         data = base64.b64encode((PAGE_PARTS / f"{sheet}.webp").read_bytes()).decode("ascii")
         assert home.count("data:image/webp;base64," + data) == 1
     for script in scripts:  # the page fetches Python the first time it is needed, by a name beside itself in the bundle

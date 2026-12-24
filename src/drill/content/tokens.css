@@ -104,6 +104,11 @@
   --dur-pulse: 3400ms;     /* the ring swelling from the one button */
   --dur-sheen: 11000ms;    /* a sheen crossing a picture card */
   --dur-run: 2600ms;       /* the light running along your step */
+  /* the street of the Frame phase (page/street.css): two loops, and the one flight into a lesson's window */
+  --dur-snow: 11000ms;           /* a snowflake falling one tile */
+  --dur-glide: 19000ms;          /* the paper crane gliding one way */
+  --dur-flight: 1500ms;          /* the way in, the first time a lesson is opened */
+  --dur-flight-again: 360ms;     /* the way in to a lesson opened before */
   /* the coach's round portrait (page/coach.css) */
   --dur-coach-blink: 11000ms;   /* from one calm blink to the next */
   /* an honoured guest's hearts and gift (page/guest.css) */

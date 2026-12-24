@@ -96,7 +96,8 @@ related lessons. Keep only one question visible. The city illustration and stati
 
 ![Resume a lesson at Check on desktop in Light](resume-desktop-light.webp)
 
-**What the learner sees.** The welcome: a rainy city at night with the hero on the right, and on
+**What the learner sees.** The welcome: a rainy city at night (during the Frame phase, a snowy street
+with a hotel whose windows light up as its lessons are done) with the hero on the right, and on
 its dark side the path, a greeting, today's lesson and one button. A first visit says "Welcome to
 Daily Drill." and **Start lesson 1** on the AI path; **Change what’s next** opens the three choices,
 each naming the lesson it leads to. On later
@@ -294,16 +295,21 @@ teal comes from the `--track*` tokens.
 
 ![Five stops for a field in a settings file](learn-stops-phone-dusk.webp)
 
+![The first lesson's story: four ideas on the glass map, on desktop in Dusk](lesson-story-desktop-dusk.webp)
+
 **What the learner sees.** Back, the sticker and module, then the city, phase and lesson title
 beside a small landscape. The four steps stay in order above the lesson text and its example.
 On a phone the first platform lesson links to the four-minute first shift.
+The first AI lesson is told as a story: a painting of Yuki's office with one short passage under it,
+in eight parts. "Read this as text" shows the paragraphs instead.
 
-**What draws it.** `openLesson()` → `lessonBar()` for the line, then `setStep(0)` → `learnPane()`;
+**What draws it.** `openLesson()` → `lessonBar()` for the line, then `setStep(0)` → `learnPane()`, which hands
+over to `storyLearnPane()` (`page/scene-story.js`) for a lesson with a `story`;
 the stepper and bottom bar are `setStep()` and `renderFoot()`. Styles `.lessonbar`, `.lb-shape`,
 `.lb-t`.
 
 **Change it safely.** Lesson words live in `modules/<module>.py` (`learn=`, `example=`). The
-bottom bar has one primary button, "Next".
+bottom bar has one primary button, "Next". While a story is unfinished that button is quiet and says "Skip to Check".
 
 ## A lesson: a trust mark
 
@@ -468,9 +474,12 @@ numbers and steps don't match. A new kind of screen needs a renderer in `SL_VIEW
 |---|---|
 | ![The done screen](done-screen-phone-dusk.webp) | ![Earned sticker](sticker-phone-light.webp) |
 
+![The first lesson done: its window is lit in the hotel](done-street-phone-dusk.webp)
+
 **What the learner sees.** The reward first: a dawn scene with a tick that draws its own ring
 and the progress in the phase or track, then the sticker just earned over its city painting
-(a new grade, when there is one, sits between them). After that come how many questions they
+(a new grade, when there is one, sits between them). A lesson of "Use case and fit" shows the hotel
+on the snowy street instead, with the light of that lesson's window coming on. After that come how many questions they
 answered on their own (in words, and as a row of pills, green for each one), the next lesson
 and a recap. “Done for today” stays primary. “See each step and share” opens the marks, key and sharing controls.
 

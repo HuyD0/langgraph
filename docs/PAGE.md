@@ -245,6 +245,38 @@ and Dusk: the `--tool-*` tokens.
 annotated screenshots in the platform team's workbook, and tips checked against Spacelift's docs
 (proposed and tracked runs, run promotion, plan policies, contexts, Spacelift-managed state).
 
+## A story: Learn in painted scenes
+
+A lesson's Learn step can be told as a short story in painted scenes, beside its `learn` paragraphs:
+`lesson(..., learn=[...], story=[beat(...), ...])`. The first lesson has one: Yuki runs a hotel's
+lost-property desk, and her idea goes through the lesson's own steps in the lesson's own order.
+
+- **The paragraphs stay.** **Read this as text** shows them exactly as before, and **Back to the story**
+  returns to the same part. Search, the tutor and the MCP tools read only `learn`, so the story must say
+  the same things: change both together.
+- **One part is one `beat(scene, camera, says..., ...)`**: a painting, where its camera looks, and who says
+  what. It moves on with a `button` (and the teacher's `reply`), or asks one question with `choices`. A wrong
+  choice's reply is a clue. The last part has neither, because the bottom bar's **Next: Check** takes over there.
+- **Paper tags** (`papertag(spot, text, above=, below=, look=)`) carry one fact each in the picture;
+  `after` replaces them once the part is answered. The picture is hidden from screen readers, so the passage
+  must say the same fact. `glass(up, across, corners)` draws a map with four corners on frosted glass, and a
+  tag hangs in a corner. `gate` names what was shown ("Testable") for the row of gates.
+- **Two flat things may turn, once, to show a fact.** `turn=True` on a part with a glass map and choices turns the map
+  after the right choice until only its height shows, so the ideas in the two top corners are seen to be level.
+  `sheet=sheet((small words, fact), (small words, fact))` on a `papers` part with a button lifts one message from the
+  pile and turns it over. They play only after a fresh press, never when going back, and the reply must say what they show.
+- **Previous part** goes back one passage at a time: from a button's reply to that part's opening, then to the
+  part before. A question that was answered stays answered. The second half of a double-click never skips a reply.
+- **A swipe on the story** to the right does the same as Previous part. To the left it does nothing until the last
+  part, so nobody lands in Check by accident. A swipe anywhere else still changes the step.
+- **The trust mark** shows in the story only if a passage holds the note's exact phrase (`content/trust.py`); a test checks.
+- **One primary button.** Until the last part the bottom bar's button is quiet and says **Skip to Check**.
+- **Where the learner is** in the story is kept for this visit only and never saved. The lesson's example
+  appears under the story on its last part.
+
+`model.py` checks every field when the module loads (scene, camera, speaker, one right choice, a reply for
+each), and `tests/test_scene_story.py` checks the rest.
+
 ## Picture cards: Learn as short cards with pictures
 
 A lesson's Learn step can be short cards, one idea and one picture each, instead of paragraphs:
@@ -819,6 +851,10 @@ They decorate what already happened and never change a lesson's order, wording o
 | 15 | Placed word | You pick the right word in Explain: it settles into its gap with a small bounce (the spark still plays on it) | 0.16 s | `clozePick` → `fxMove` |
 | 16 | Clue | You ask for a clue in Check, Practice or Explain: it slides down into place under the verdict | 0.26 s | `revealFeedback(pane, true)` → `clueIn` → `fxMove` |
 | 17 | Hearts | For an honoured guest only ([CONTENT_PACKS.md](CONTENT_PACKS.md), "Honoured guests"): hearts jump out once when the welcome first shows the guest, and when the gift is pressed; three small hearts pop from the tick of a right answer in Check | 1.6 s, 1.3 s and 1.4 s | `guestOpen`, `guestTake` → `guestBurst`; `guestRight` → `fxOn(verdict, "love")` in `page/guest.js` |
+| 18 | The way in | You press the welcome's button for a lesson of the Frame phase: the street comes closer, the paper crane goes in at the lesson's window, and its light clears over the lesson, which is already open. A press, a key, the wheel or a hidden tab ends it | 1.5 s the first time, 0.36 s for a lesson opened before | `streetOpen` → `streetFly` in `page/street.js` (its own layer, `.st-fly`, not an `fx` one) |
+| 19 | The light comes on | The done screen of a `use-case` lesson opens: its hotel window flickers, then stays lit | 1.6 s | `streetDone` in `page/street.js` |
+| 20 | The map turns | You pick the right corner in part 7 of the first lesson's story: the glass map turns until only its height shows, so two ideas are seen to be equally valuable, and turns back. The other two ideas land after it | 1.8 s, then 0.4 s | `storyAim` in `page/scene-story.js` (`.story-turn`) |
+| 21 | A message turns over | You press "Look through the messages" in part 4: one message lifts from the pile, turns over to show what was given back and sinks in again. Then the paper tag lands | 3.15 s, then 0.4 s | `storyAim` in `page/scene-story.js` (`.story-sheet`) |
 
 Grades are worked out from lessons done, so nothing new is saved and they can't disagree with progress.
 

@@ -190,7 +190,7 @@ async function inspect(name, cities, before, after) {
     if (!visible("#lessonHead .arrival") || !getComputedStyle(heading.querySelector(".arrival")).backgroundImage.includes("webp") ||
         !heading.innerText.toLowerCase().includes(platform ? "akihabara" : "sapporo") ||
         rect("#lessonTitle").right > rect("#lessonHead").right ||
-        rect("#paneText .intro").top > innerHeight * .5) errors.push("Lesson header or first paragraph");
+        rect("#paneText :is(.intro, .story-stage)").top > innerHeight * .5) errors.push("Lesson header or first paragraph");
     if (visible(".deckpoint") !== (platform && !wide) || rect(".deckpoint")?.height > 0 && rect(".deckpoint").height < 44)
       errors.push("Platform introduction");
   }

@@ -132,6 +132,17 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .wl-card-pic.projects { background-image:
 /*INCLUDE page/welcome-projects.webp*/
   ; }
+/*INCLUDE page/street.css*/
+/* The street's three pictures, here for the same reason. The windows' glass is cut from the hotel's (page/street.css). */
+.st-far, .st-far::before, .st-far::after { background-image:
+/*INCLUDE page/sapporo-street.webp*/
+  ; }
+.st-near, .st-near::after, .st-win > i { background-image:
+/*INCLUDE page/sapporo-hotel.webp*/
+  ; }
+.st-crane { background-image:
+/*INCLUDE page/paper-crane.webp*/
+  ; }
 /*INCLUDE page/coach.css*/
 /*INCLUDE page/guest.css*/
 /* An honoured guest's gift: the one picture of page/guest.css, here for the same reason as the six above. */
@@ -669,6 +680,29 @@ figure.ex figcaption, .stack .meta { font-size: 14px; color: var(--muted); }
 /*INCLUDE page/walkthrough.css*/
 /*INCLUDE page/cards.css*/
 /*INCLUDE page/horizon.css*/
+/*INCLUDE page/scene-story.css*/
+/* The story's seven pictures (Yuki's office, her portrait, the two suitcases): here because a part cannot include another part. */
+.story-office .story-base i { background-image:
+/*INCLUDE page/office.webp*/
+  ; }
+.story-office .story-yuki i { background-image:
+/*INCLUDE page/yuki.webp*/
+  ; }
+.story-office .story-front i { background-image:
+/*INCLUDE page/office-front.webp*/
+  ; }
+.story-face { background-image:
+/*INCLUDE page/yuki-face.webp*/
+  ; }
+.story-stage.cases-soon .story-suitcases .story-base i { background-image:
+/*INCLUDE page/suitcases.webp*/
+  ; }
+.story-stage.cases-soon .story-right i { background-image:
+/*INCLUDE page/suitcase-right.webp*/
+  ; }
+.story-stage.cases-soon .story-left i { background-image:
+/*INCLUDE page/suitcase-left.webp*/
+  ; }
 /* One set of feedback portraits for lessons and the board. */
 .portrait {
   width: 52px; aspect-ratio: 1; border-radius: 12px; box-shadow: var(--aside-shadow);
@@ -2291,6 +2325,7 @@ function uiIcon(name) {
   return icon;
 }
 /*INCLUDE page/welcome.js*/
+/*INCLUDE page/street.js*/
 /*INCLUDE page/guest.js*/
 // ---------- Home's opening ----------
 // Home arrives in order: the welcome's scene, today's steps, the text links, then the three picture cards
@@ -2407,6 +2442,11 @@ function renderHome(late = false) {
   const step = go ? savedCount(lp(tid).step, 3) : 0;
   const { dawn, route, at, donePlat } = welcomeDay(tid, go, step, finishedToday());
   const hello = helloNode("hello" + (fresh ? "" : " returning") + (dawn ? " dawn" : "") + (plat ? " wl-track" : ""));
+  if (streetScene(tid, dawn, finishedToday())) {  // a lesson of the first phase: the welcome stands on the street (page/street.js)
+    hello.classList.add("wl-street");
+    streetDress(hello.querySelector(".wl-scene"), streetLights(tid));
+    setTimeout(() => storyWarm(tid), STORY_WARM);
+  }
   const daily = uiNode("div", resume ? "daily resume-only" : "daily", hello);
   daily.style.setProperty("--since", hello.style.getPropertyValue("--since"));  // the loops under the scene keep their place across redraws too
   const names = tid ? stepNames(tid) : STEPS, m = tid && modOf[tid];
@@ -3083,7 +3123,7 @@ function renderFoot() {
   } else if (building()) {
     mid.hidden = false; mid.textContent = "Run again"; mid.dataset.act = "run";
     label = "Next: Explain";
-  } else if (i === 0) label = "Next: Check";
+  } else if (i === 0) { quiet = storyRunning(cur.id); label = quiet ? "Skip to Check" : "Next: Check"; }
   else if (i === 1) {
     if (checkDone(cur.id)) label = "Next: " + stepNames(cur.id)[2];
     else {
@@ -3174,7 +3214,8 @@ function showDone(id, after, fresh) {
   const city = trackOf[id] ? "t" : PHASES.indexOf(ph);
   const panorama = uiNode("div", "panorama");
   panorama.setAttribute("aria-hidden", "true");
-  panorama.dataset.city = doneN === ids.length ? "dawn" : city;
+  const street = streetDone(id);  // a lesson with a window in the hotel shows its light coming on (page/street.js)
+  if (street) { panorama.classList.add("st-view"); panorama.append(street); } else panorama.dataset.city = doneN === ids.length ? "dawn" : city;
   const sticker = uiNode("span", "stk done");
   sticker.innerHTML = stickerSvg(id, "done", 24);
   // The reward comes first: the hero, then the sticker just earned and its painting (a new grade, when there is
@@ -3184,7 +3225,7 @@ function showDone(id, after, fresh) {
     uiNode("span", "eyebrow", `${PLACES[city]} · New sticker · ${doneN} of ${ids.length} in ${inPh}`),
     sticker, uiNode("h2", "", L.title),
     uiNode("p", "", `${modOf[id].title}, in the ${ph.name}${trackOf[id] ? "" : " phase"}. Every sticker in ${ph.name} has this shape.`),
-    uiNode("p", "", doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson.")),
+    uiNode("p", "", street ? "You lit this lesson’s window in the hotel, and it stays lit." : doneN === ids.length ? "The spirit is gone." : "The spirit grows weaker with each lesson.")),
     fromHtml(res ? resultHtml(res) : ""));
   if (trackOf[id]) screen.querySelector(".newstk").classList.add("track");  // a Platform lesson's sticker is teal here too
   if (after) {
@@ -3223,6 +3264,7 @@ function toast(msg, ms) { const t = $("toast"); t.textContent = msg; t.hidden = 
 // ---------- step panes ----------
 /*INCLUDE page/walkthrough.js*/
 /*INCLUDE page/cards.js*/
+/*INCLUDE page/scene-story.js*/
 /*INCLUDE page/horizon.js*/
 
 // One portrait per reply. Once a learner asks for a clue, keep their last
@@ -3247,10 +3289,11 @@ function learnPane() {
   const L = LESSONS[cur.id];
   if (L.pack) return packLearnPane(L, L.pack);
   if (L.cards) return cardsLearnPane(L);  // Learn as picture cards (page/cards.js)
+  if (storyShown(cur.id)) return storyLearnPane(L);  // Learn as a story in painted scenes (page/scene-story.js)
   const [cap, code] = L.example, [first, ...rest] = L.learn;
   closeTrust(); closeCb();
   const fig = L.diagram ? diagramHtml(L.diagram) : "", at = L.diagram ? L.diagram.after : -1;  // the picture follows paragraph `after`
-  return `${withTrust(cur.id, first, h => `<p class="intro">${h}</p>`)}${at === 0 ? fig : ""}
+  return `${storyBackHtml(L)}${withTrust(cur.id, first, h => `<p class="intro">${h}</p>`)}${at === 0 ? fig : ""}
     ${rest.map((p, i) => `<div class="prose">${withTrust(cur.id, p, learnParagraph)}</div>${at === i + 1 ? fig : ""}`).join("")}
     ${L.walk ? walkHtml(L.walk) : ""}
     <figure class="ex"><figcaption>${esc(cap)}</figcaption><pre class="code">${esc(code)}</pre></figure>
@@ -4077,6 +4120,7 @@ document.addEventListener("click", async e => {
   // "Start lesson 1" on a first visit that has not picked a path: the welcome showed the AI path, so that is the path saved
   // (openLesson, next, saves), unless the account may still answer with a path chosen earlier (firstPath).
   if (t.closest("[data-first-path]")) firstPath();
+  const go = t.closest(".wl-go"); if (go && streetOpen(go)) return;  // a lesson of the first phase opens with a flight into the hotel's window
   const open = t.closest("[data-open]"); if (open) { openLesson(knownLesson(open.dataset.open)); return; }
   const bld = t.closest("[data-build]"); if (bld) { openLesson(knownLesson(bld.dataset.build), 2); return; }
   const aq = t.closest("[data-askq]"); if (aq) { const c = askChipList[+aq.dataset.askq]; if (!aq.disabled && c) askLesson(c.q, c.how, undefined, c.key); return; }
@@ -4159,14 +4203,15 @@ document.addEventListener("touchstart", e => {
   swipe = null;
   if (!coarse.matches || $("lesson").hidden || !$("drawer").hidden || !cur || cur.kind !== "lesson" || e.touches.length !== 1) return;
   if (e.target.closest("textarea, input, pre, .keys, .tabs, #selbar, .foot, .opt")) return;
-  swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+  swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), story: !!e.target.closest(".story") };
 }, { passive: true });
 document.addEventListener("touchend", e => {
   if (!swipe) return;
-  const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, quick = Date.now() - swipe.t < 600;
+  const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, quick = Date.now() - swipe.t < 600, inStory = swipe.story;
   swipe = null;
   if (!quick || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
   const s = window.getSelection(); if (s && !s.isCollapsed) return;
+  if (inStory && storySwipe(dx)) return;
   const j = cur.step + (dx < 0 ? 1 : -1);
   if (j >= 0 && j <= 3) setStep(j);
 }, { passive: true });

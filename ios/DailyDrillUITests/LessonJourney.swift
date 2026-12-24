@@ -117,7 +117,7 @@ final class LessonJourney: XCTestCase {
         capture("Welcome")
         tap("Up to five AI lessons")
         tap("Start lesson 1")
-        tap("Next: Check")
+        tap("Skip to Check")
         XCTAssertTrue(button("Give me a clue").waitForExistence(timeout: 5))
         XCTAssertFalse(button("Skip to Practice").exists)
         tap("Give me a clue")
@@ -150,7 +150,7 @@ final class LessonJourney: XCTestCase {
         capture("Finished")
         tap("Keep going")
         XCTAssertTrue(button("Next: Check").waitForExistence(timeout: 5))
-        let title = app.webViews.descendants(matching: .any).matching(identifier: "What happened to my YAML field?")
+        let title = app.webViews.descendants(matching: .any).matching(identifier: "Write the use case down")
         XCTAssertTrue(title.firstMatch.waitForExistence(timeout: 5))
         capture("Next lesson")
     }
@@ -159,7 +159,7 @@ final class LessonJourney: XCTestCase {
         tap("Change what’s next")
         tap("Decide when AI helps")
         tap("Start lesson 1")
-        tap("Next: Check")
+        tap("Skip to Check")
         tap("Back to the path")
         tap("Change what’s next")
         tap("Close without changing")
@@ -344,7 +344,7 @@ final class LessonJourney: XCTestCase {
         XCTAssertTrue(app.staticTexts["coachNotice"].waitForExistence(timeout: 6))
         capture("Offline coach")
         app.buttons["Close"].firstMatch.tap()
-        tap("Next: Check")
+        tap("Skip to Check")
         XCTAssertTrue(button("Give me a clue").waitForExistence(timeout: 5))
     }
     #endif
@@ -368,6 +368,6 @@ final class LessonJourney: XCTestCase {
         tap("Start lesson 1")
         tap("Search lessons")
         tap("Close")
-        XCTAssertTrue(button("Next: Check").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("Skip to Check").waitForExistence(timeout: 5))
     }
 }

@@ -122,6 +122,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `progress (account when signed in, this browser otherwise)` | `progress`, `lp`, saving, streak days |
 | `home: the learning path` | `renderHome`, `todayLesson`, `lessonSteps`, phases, stickers, hover card and the platform track |
 | `the welcome` (`page/welcome.js`, `page/welcome.css`) | The top of Home: the layered scene (`welcomeScene`, `WL_SCENE`), its words (`welcomeWords` decides them, `welcomeSay` draws them), today's four steps (`welcomeRoute`), the three picture cards (`welcomeCards`), the six cities (`welcomeCities`), the scene leaning with the pointer (`welcomeLean`) and its opening (`welcomeOpen`). See "The welcome" below |
+| `the street` (`page/street.js`, `page/street.css`) | The welcome's scene while Home is about a lesson of the first phase: the painting in two planes (`streetArt`), a hotel window for each lesson of `use-case` (`ST_WINDOWS`, `streetLights`), the flight into it (`streetOpen`, `streetFly`) and its light on the done screen (`streetDone`). See "The street" below |
 | `build it for real` | The "with the real libraries" notebook panel |
 | `your own use case: the thread through Frame` | The own-idea panels (`MINE_PANELS`, `renderMine`), and the note under each form on who can read it (`privateLine`, from the backend's `shared` and `signIn`; set right by `whereKnown` when the backend answers) |
 | `feedback on drafted reviews and challenges` | Thumbs and reasons on AI drafts |
@@ -130,6 +131,7 @@ Find a section by searching for its marker, `// ---------- <name> ----------`:
 | `views` | `show(view)`, `openLesson`, `setStep`, the bottom bar `renderFoot`, `goNext`; `lessonLine` fills the 3px progress line under the top bar inside a lesson; `openHashLesson` opens the lesson a link names (`#<lesson id>`), or Home at a track's room (`#track-<id>`) |
 | `walkthrough: a tool's screens, redrawn with numbered callouts` | `walkHtml`, `SL_VIEW`: Spacelift run screens drawn from lesson data (`screen(...)`) **In `page/walkthrough.js`** (styles: `page/walkthrough.css`) |
 | `picture cards: a lesson's Learn step as short cards` | `cardsLearnPane`, `PC_PIC` (one function per kind of picture), drawn from lesson data (`card(...)`); `learnPane` hands over when a lesson has `cards` **In `page/cards.js`** (styles: `page/cards.css`) |
+| `a story in painted scenes: a lesson's Learn step told in a few short parts` | `storyLearnPane` draws the stage and the panel from lesson data (`beat(...)`); `learnPane` hands over when `storyShown(id)`. `storyDraw` changes only the panel, the tags and the camera, so the painting is never redrawn and the camera can travel. `STORY` holds the part for this visit; `storyRunning(id)` keeps the bottom bar quiet until the last part, `STORY_SETTLE` ignores a forward press that comes too soon after new words, and `storySwipe` answers a swipe that starts on the story: right is the part before, left does nothing until the last part. The camera is three numbers in CSS (`--x`, `--y`, `--z`), one rule per `data-camera`. Two parts turn something flat with CSS 3D: `storyPick` and `storyAct` pass `fresh` through `storyDraw` to `storyAim`, which adds `.story-turn` or the sheet and marks what is there only for that moment with `.story-once`; `storyStill` takes it away when it ends, when Continue is pressed halfway, and when the screen is left. The finished picture is the flat one, so nothing is missing if it does not play. The map's `perspective-origin` is the height of its two markers (25% + 1.5px, from the insets of `.story-corners`): change them together, or one idea looks more valuable than the other. After an answer `storySee` scrolls only as far as Continue needs to clear the bottom bar, so the picture that moves stays in view. Limit: at 320 by 640 the reply is so long that the map's top half, with its two markers, is still under the top bar while it turns; the reply says the same in words. What the map's four corners mean is also in the passage for a screen reader (`.sr`), because the picture is hidden from it. **In `page/scene-story.js`** (styles: `page/scene-story.css`; its seven pictures are included in `page.html`, and the two suitcases' are asked for one part before they are shown) |
 | `your result` | The result card on the done screen: the marks each step leaves the first time through (`firstMarks`, `finishMarks`, `resultOf`), the picture Share result copies (`resultPng`, `sharePicture`) and Copy as text (`shareText`). The Notebook's Results tab (`renderResults`). **In `page/share.js`** (styles: `page/share.css`) |
 | `the phase banner` | The strip of line art at the top of Home's phase room: a horizon per phase (`HZ`, `HZ_MARKS`, `hzScene`), the energy layer (`HZ_ENERGY`) and the cursed spirit that weakens as the phase's lessons get done (`hzSpirit`, `hzCurse`; finishing the phase breaks it up), and a white-haired, blindfolded hero in glowing outline with three stages that follow progress (`hzStage`: calm with one eye glowing under the lifted blindfold, the sign at his lips with cyan rings and a red one, arms open in a field of stars with cyan circles and galaxies) and a small touch per phase from his hand (scan, thread, blue and red orbs, measuring arcs, beam, halo) (`hzSorcerer(..., pose, unveiled)`, `hzHero`). Tapping the hero lifts his blindfold (cyan eyes, a flared aura) until tapped again (`hzAwake`, the banner's `data-awakened`). The platform track has its own teal banner (`hzTrackScene`, `hzTrackCurse`: an octagon ward drawn a little more with each lesson) and its own spirit, the drift stack (`hzDriftStack`). `hzCoach` draws the board's line portrait and `hzFigure` draws the phase stance on the done screen. `horizonHtml` in the room, `horizonDraw` after each Home render and, with the phase you came from, to morph the hills; tapping it strikes the spirit, or toggles the blindfold when the tap is on the hero (`horizonStrike(band, event)`). Decorative only (`aria-hidden`). **In `page/horizon.js`** (styles: `page/horizon.css`) |
 | `trust marks` | The ember after trust phrases in Learn and its tooltip (`withTrust`, `openTrust`, `growPop`); notes in `content/trust.py` **In `page/trust.js`** (styles: `page/trust.css`) |
@@ -174,7 +176,7 @@ its scroll position so closing it restores the open phase or lesson.
 Answering redraws the step, which removes the button that was pressed. `revealFeedback()` scrolls to
 the verdict or clue and `keepFocus()` then puts focus on it (only when nothing else has focus, and
 without scrolling), so a screen reader reads just that and Tab carries on from there. Check, Practice
-and the gaps in Explain all go through it; Next question and Try the check again focus the question.
+and the gaps in Explain all go through it, and a story in Learn focuses its new passage the same way (`storyDraw`); Next question and Try the check again focus the question.
 A step button pressed with the keyboard keeps focus on the step it opened (`setStep`). The step itself
 (`#paneText`) is not a live region: only the small notes inside it are (`aria-live` or `role="status"`).
 
@@ -278,6 +280,50 @@ still holds.
   example. The draft stays in memory and carries no credit. **Resume task** returns to
   the last draft after studying a lesson in this tab. `data-open` uses the ordinary
   lesson route. Keep one link per lifecycle phase for AI tasks, or relevant modules for Platform.
+
+### The street
+
+While Home is about a lesson of the first phase, Frame, the welcome stands on a snowy street in front
+of a hotel. "About" means the lesson on offer or, on a done day, the one just finished
+(`streetScene`). Every other phase, the Platform track, the waiting screen and a finished path keep
+the rooftops. `renderHome()` adds the class `wl-street`, and `streetDress()` swaps the scenery layers of
+`WL_SCENE`. The hero, the words, the button and the layout are the welcome's own and are left alone.
+
+- **Depth is two paintings.** `sapporo-street.webp` and `sapporo-hotel.webp` (cut out) have the same
+  size and always lie in the same box (`.st-art`), so they fit together. They lean and sway by
+  different amounts. There is no 3D library. Where the scene is wider than the painting, a mirror
+  image carries it on, under the dark side and behind the hero.
+- **The windows show saved progress.** The seven lessons of `use-case`, in order, each own one window.
+  `ST_WINDOWS` holds its centre and size in a frame of 1000 by 667. `st-lit` means done, `st-next`
+  means it is the lesson on offer and its light breathes, and no class means dark. The lit and the dark
+  glass are both cut from the hotel's own picture by background position, so if you replace that
+  picture, measure `ST_WINDOWS` and the four background positions in `street.css` again. From
+  about 1200 pixels wide, windows 1 to 6 stand between the words and the hero, and window 7 is behind him. The scene is 420px high
+  on a laptop and up to 540px on a big screen, where the hero grows and reaches further left. So the painting
+  grows more slowly than the scene and rises with it, and the dark side is measured in pixels. That keeps
+  windows 3 to 6 in the clear at every height; on the biggest screens the hero's hand covers part of
+  window 2. The greeting and a long title carry a dark shadow of their own, because they reach the first
+  windows. Limit: from 1000 to about 1200 pixels wide the scene is narrower, so windows 3 to 6 pass one by
+  one into the dark behind the words (window 1 stays clear, or partly behind his hair in a tall window).
+- **A tablet held upright** (701 to 999 pixels wide and at least 1000 high) has no room beside the words,
+  only a band above them. One row of windows fits in it, so the painting shows the row with the next
+  lesson's window: 1, 3, 5 and 7, or 2, 4 and 6. `--band` is where the words can begin, and the dark starts there. Limit: a window
+  this narrow but less than 1000 high has no such band, so there most windows are covered.
+- **On a phone** windows 1 to 6 stand to the left of the hero's hand and above the words, which start
+  212px down; the dark behind the words is measured in pixels from the top for that reason. Window 7 is
+  partly behind his hair there, and at 320px wide his hand covers a corner of window 2.
+- **The flight.** The scene's button goes through `streetOpen()`, which calls `openLesson()` first and
+  then draws `.st-fly` over the open lesson. It lasts `--dur-flight` the first time and
+  `--dur-flight-again` for a lesson opened before. It takes no taps, so a press reaches the lesson. A press, a
+  key, the wheel or a hidden tab ends it at once. Otherwise it goes when its light has finished clearing,
+  and a timer removes it if that never happens. It lands on the step the learner had reached (Learn, the first time), already drawn: while
+  Home is read, `storyWarm()` (`page/scene-story.js`) quietly fetches the first pictures of a lesson that
+  has a story, so that the light clears onto a finished painting on a slow connection too. A Frame lesson from
+  another module has no window of its own and goes in at the first.
+- **The done screen** of a lesson with a window shows the hotel instead of the panorama. The light
+  comes on as the screen opens, and one line says that it stays lit.
+
+`tests/test_street.py` holds these in place.
 
 ### The coach, everywhere
 
