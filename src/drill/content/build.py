@@ -42,7 +42,7 @@ BLUEPRINT = HERE / "blueprint.html"  # the Unity Gateway blueprint, a page of it
 _INCLUDE = re.compile(r"^/\*INCLUDE (page/[A-Za-z0-9_.-]+)\*/$", re.M)
 
 
-SIGN_IN_MARK = "<!--SIGN_IN_SCRIPT-->"  # a line of its own in page.html and blueprint.html, just before the page's script
+SIGN_IN_MARK = "<!--SIGN_IN_SCRIPT-->"  # a line of its own in page.html, blueprint.html and deck/src/page.html, just before the page's script
 
 
 def with_sign_in(template: str, script: str = "") -> str:
@@ -58,6 +58,14 @@ def with_sign_in(template: str, script: str = "") -> str:
     lowered = script.lower()
     assert "</script" not in lowered and "<!--" not in lowered, "a sign-in script may not hold </script or <!--"
     return template.replace(SIGN_IN_MARK + "\n", "<script>\n" + script.strip() + "\n</script>\n" if script.strip() else "", 1)
+
+
+def deck_with_sign_in(deck: str, script: str = "") -> str:
+    """The platform deck with a pack's sign-in helper in it, where one is needed and the deck has a place for it.
+
+    A deck built before the marker was there (a work copy's own ``deck/deck.html``) is sent as it is: it
+    still opens, and only its answers and thumbs are not saved."""
+    return with_sign_in(deck, script) if SIGN_IN_MARK + "\n" in deck else deck
 
 
 def blueprint_source(sign_in_script: str = "") -> str:

@@ -175,13 +175,14 @@ NOBODY = {"x-forwarded-email": "  "}
     lambda c, h: c.post("/api/served", json={"trace": {"feature": "ask_lesson"}, "answer": "a", "model": "m"}, headers=h),
     lambda c, h: c.post("/api/feedback", json={"request": "r", "name": "helpful", "value": True}, headers=h),
     lambda c, h: c.post("/api/blueprint", json={"action": "finished", "visit": "v", "seen": 1}, headers=h),
+    lambda c, h: c.post("/api/deck", json={"action": "opened", "visit": "v"}, headers=h),
     lambda c, h: c.get("/api/docs/progress", headers=h),
     lambda c, h: c.put("/api/docs/progress", json={"a": 1}, headers=h),
     lambda c, h: c.get("/api/collections/cache", headers=h),
     lambda c, h: c.get("/api/board", headers=h),
     lambda c, h: c.put("/api/board", json={}, headers=h),
     lambda c, h: c.delete("/api/board", headers=h),
-], ids=["ask", "served", "feedback", "blueprint", "get_doc", "put_doc", "collections", "board", "board_put", "board_leave"])
+], ids=["ask", "served", "feedback", "blueprint", "deck", "get_doc", "put_doc", "collections", "board", "board_put", "board_leave"])
 @pytest.mark.parametrize("headers", [{}, NOBODY], ids=["no_header", "blank_header"])
 def test_behind_the_login_a_request_that_names_nobody_is_refused(store, bank, monkeypatch, call, headers):
     model = Recorder()

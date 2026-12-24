@@ -21,7 +21,7 @@ running the whole Daily Drill server.
 - **Anyone with the address can open it.** There is no sign-in. The deck is already public in this
   repository, so nothing new is shown. A deck built with a work copy's own words is different:
   don't host that one this way.
-- **Nothing is saved on the server.** A learner's place and answers stay in their own browser, and
+- **Nothing is saved on the server.** The thumbs under each question don't show here. A learner's place and answers stay in their own browser, and
   the web server keeps no record of who visited.
 - **You create it once, with your own Azure sign-in.** After that, a merge to `main` can deploy
   each new deck by itself, if you give the repository a narrow Azure identity (see

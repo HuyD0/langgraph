@@ -2189,7 +2189,7 @@ const deckStartHtml = () => deckOn
       <span><b>Platform deck</b><small>Start with a 4-minute first shift</small></span>${ic("arrowr")}</a>` : "";
 const deckPointerHtml = id => deckOn && id === firstPlatformLesson()
   ? `<a class="callout deckpoint" href="${deckLink("deck.html?from=drill")}">${ic("play")}Platform deck: your first shift<span class="meta">4 min</span>${ic("arrowr")}</a>` : "";
-const TEAM_LINE = "At work, your manager can see your progress, your study list and the questions you ask the tutor.";
+const TEAM_LINE = "At work, your manager can see your progress, your study list, the questions you ask the tutor, and your answers, ratings and notes on the platform deck.";
 function aiOffNote() {
   let hidden = false; try { hidden = sessionStorage.getItem("drill-aihide") === "1"; } catch {}
   if (!aiOff || hidden) return "";

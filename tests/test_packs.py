@@ -234,7 +234,7 @@ def test_a_pack_can_carry_one_sign_in_script_and_only_the_server_puts_it_in_a_pa
     bank = Bank.load()
     store = DocStore(f"sqlite:///{tmp_path / 'd.db'}")
     client = TestClient(create_app(store=store, router=ModelRouter(None, None, store), bank=bank, with_mcp=False))
-    for path in ("/", "/blueprint.html"):
+    for path in ("/", "/blueprint.html", "/deck.html"):
         page = client.get(path).text
         assert page.count("<script>\n" + HELPER.strip() + "\n</script>\n<script>") == 1, f"{path}: in a block of its own, just before the page's script"
         assert build.SIGN_IN_MARK not in page
@@ -246,6 +246,7 @@ def test_a_pack_can_carry_one_sign_in_script_and_only_the_server_puts_it_in_a_pa
         for name in ("daily-drill.html", "blueprint.html"):
             built = (out / name).read_text(encoding="utf-8")
             assert "drillAuth = {" not in built and build.SIGN_IN_MARK not in built, name
+        assert HELPER.strip() not in (out / "deck.html").read_text(encoding="utf-8")
 
 
 def test_a_page_with_no_sign_in_script_has_nothing_in_its_place(core):

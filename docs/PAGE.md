@@ -347,7 +347,7 @@ Closing the picker keeps that choice. Browsing the underlined map tabs changes o
 **At work, one more line.** When the server runs in team mode (a shared database, so managers
 have a view: [SERVER.md](SERVER.md), "The manager's view"), the first lesson preview
 and the Notebook's Settings show one line: "At work, your manager can see your progress, your
-study list and the questions you ask the tutor." At home, with one person's SQLite file, it
+study list, the questions you ask the tutor, and your answers, ratings and notes on the platform deck." At home, with one person's SQLite file, it
 isn't shown.
 
 ## Tracks

@@ -246,7 +246,7 @@ def test_the_dashboard_hangs_together():
                     assert bound <= names, f"{widget['name']} binds {bound} but its query {query['name']} selects {names}"
                     assert _plain_fields(query) == bound, f"{widget['name']} selects more than {bound} and its companion"
     assert [p["displayName"] for p in board["pages"]] == ["Filters", "How it's going", "Do they come back?", "How far they get",
-                                                           "Where they're stuck", "Team", "Questions and the tutor", "Weekly notes"]
+                                                           "Where they're stuck", "Team", "Questions and the tutor", "Platform deck", "Weekly notes"]
     assert board["uiSettings"]["theme"]["visualizationColors"] and board["uiSettings"]["genieSpace"] == {"isEnabled": False}
     linked = dashboard.dashboard("ins", "0123abcd")["uiSettings"]["genieSpace"]
     assert linked == {"isEnabled": True, "overrideId": "0123abcd", "enablementMode": "ENABLED"}
@@ -634,3 +634,48 @@ def test_blueprint_actions_never_count_as_work_on_a_lesson():
     assert "WHERE a.activity_code NOT LIKE 'blueprint%'" in dict(layer.VIEWS)["learners"], "a blueprint visit alone makes no learner"
     assert "blueprint_visit_reached_end THEN blueprint_visit" in layer.METRIC_VIEW[1], "a visit finishes on the day it was opened"
     assert "blueprint_visit" in genie.HIDDEN_COLUMNS["activity"]
+
+
+def test_the_platform_deck_has_views_of_its_own_and_changes_no_other_number():
+    """The deck's rows never reach `activity`, so active learners, days studied and stuck lessons stay what they were."""
+    views = dict(layer.VIEWS)
+    assert "AND ev.kind NOT LIKE 'deck%'" in views["activity"]
+    for name, kind in {"deck_answers": "deck_answered", "deck_ratings": "deck_rated"}.items():
+        assert f"ev.kind = '{kind}'" in views[name]
+    assert "raw.at, raw.id) AS nth" in views["deck_answers"], "the first answer counts: a second go already knows it"
+    assert "raw.at DESC, raw.id DESC) AS nth" in views["deck_ratings"], "the newest rating counts"
+    assert "k.value IN ('up', 'down')" in views["deck_ratings"], "a rating that was taken back is left out"
+    for name in ("deck_answers", "deck_ratings", "deck_questions"):  # a changed question starts again as a new one
+        assert "wording_code" in views[name].split("\nAS\n", 1)[1], name
+    assert "COUNT(da.first_pick) AS people_answered" in views["deck_questions"], "reading past a question is not a wrong answer"
+    assert "COUNT(da.first_pick) AS questions" in views["deck_learners"]
+
+
+def test_the_deck_reports_read_the_fields_the_server_writes():
+    from drill.server.deck_feedback import REASONS, Deck, DeckBody
+
+    page = (Path(__file__).resolve().parents[1] / "src/drill/content/deck.html").read_text(encoding="utf-8")
+    deck = Deck(page)
+    q = next(q for q in deck.questions.values() if q.get("scored", True))
+    written: dict[str, set] = {}
+    for body in ({"action": "opened"}, {"action": "chapter", "chapter": 1}, {"action": "answered", "question": q["id"], "code": q["code"], "picks": [0]},
+                 {"action": "rated", "question": q["id"], "code": q["code"], "value": "down"}):
+        kind, detail = deck.event(DeckBody(visit="v", **body))
+        written[kind] = set(detail)
+    views = dict(layer.VIEWS)
+    for name, kinds in {"deck_answers": ["deck_answered"], "deck_ratings": ["deck_rated"], "deck_learners": ["deck_opened", "deck_chapter"],
+                        "deck_questions": ["deck_answered", "deck_rated"]}.items():
+        read, has = set(re.findall(r"'\$\.(\w+)'", views[name])), set().union(*(written[k] for k in kinds))
+        assert read and read <= has, f"{name} reads {read - has}, which the server never writes on {kinds}"
+    for words in REASONS.values():
+        for word in words.values():
+            assert word in views["deck_ratings"], f"the reasons column does not explain {word}"
+    assert {"learner", "learner_name", "note"} <= set(genie.PRIVATE_COLUMNS["deck_ratings"])
+
+
+def test_the_older_managers_dashboard_does_not_count_the_deck_as_study():
+    from drill import manager_view
+
+    sql = manager_view.datasets("cat_x")
+    for name in ("ds_learners", "ds_weekly"):
+        assert manager_view.STUDY in sql[name], f"{name} counts days active, and opening a shared link is not one"

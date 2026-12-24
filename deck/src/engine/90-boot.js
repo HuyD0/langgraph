@@ -216,7 +216,9 @@ D.lit = function (zone) {
 function learnNow() {
   if (S.still || S.p < 1 || S.delay > 0) return;
   const sc = D.current();
-  if (!sc || sc.act === "detail" || S.learned[keyNow()] || D.waiting()) return;
+  if (!sc || sc.act === "detail" || D.waiting()) return;
+  if (UI.feedbackLearned) UI.feedbackLearned(keyNow()); // (35-feedback.js)
+  if (S.learned[keyNow()]) return;
   S.learned[keyNow()] = true;
   S.litVer++;
   save("done");
@@ -441,6 +443,7 @@ D.reveal = function () {
   if (S.picks[k] != null) return false;
   letGo(k); // (D142)
   S.picks[k] = b.predict.answer;
+  if (UI.feedbackAnswered && !Array.isArray(b.predict.whatIf)) UI.feedbackAnswered(k, { pick: null, shown: true });
   S.revealed[k] = true;
   (S.pickT || (S.pickT = Object.create(null)))[k] = S.t;
   save("picks");
@@ -991,10 +994,16 @@ D.pick = function (i) {
   if (b.predict.clue && i !== b.predict.answer && S.clued[key] == null && !S.still) {
     letGo(key); // (D142)
     S.clued[key] = i;
+    if (UI.feedbackMiss && !Array.isArray(b.predict.whatIf)) UI.feedbackMiss(key, i, true); // (35-feedback.js)
     return void UI.showClue(sc, S.beat, i);
   }
   letGo(key); // (D142) the new try's decision
   S.picks[key] = i;
+  // (35-feedback.js) "Show the answer" keeps the first miss as the pick: told already, so it is not told again
+  if (UI.feedbackAnswered && !Array.isArray(b.predict.whatIf)) {
+    const told = !!(S.told && S.told[key]);
+    UI.feedbackAnswered(key, { pick: told ? null : i, shown: told });
+  }
   delete S.revealed[key];
   save("picks");
   // when it was picked (the deck's clock): what a step shows after the answer may take a moment

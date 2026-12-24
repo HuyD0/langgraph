@@ -3103,6 +3103,33 @@ if (hasDD) {
 const ddJs = hasDD ? "window.__DD=" + ddWrapped + ";window.__DD_CSS=" + JSON.stringify(rawRead(join(ddDir, "horizon.css"))) + ";" : "";
 const data = ddJs + "window.__DECK_SOURCES=" + JSON.stringify(embedded).replace(/\u2028|\u2029/g, " ") + ";window.__DECK_THUMBS=" + JSON.stringify(thumbs) + ";";
 
+// Every question a learner can answer, for the server that saves the answers and the thumbs (src/drill/server/
+// deck_feedback.py reads this block; 35-feedback.js reads the ids). The words a report shows come from here, so they
+// are plain: no code marks. chapter: the one the question is about (0: the end of the deck, or an optional stop)
+const plainWords = (t) => String(t).replace(/`/g, "").replace(/\*\*/g, "");
+function questionList() {
+  const steps = Deck.stepList(story), gl = Deck.goalList(story), out = [], seen = new Set();
+  const chapterOf = (i) => gl.goals.filter((g) => g.card && g.card.index <= i && g.reached && i <= g.reached.index).map((g) => g.n).pop() || 0;
+  // changes with the question's words, its choices or its right answer: from then on it is a new question to the reports
+  const codeOf = (q) => createHash("sha256").update(JSON.stringify([q.q, q.options, q.answer])).digest("hex").slice(0, 8);
+  const add = (id, q, chapter, step, scored) => {
+    if (seen.has(id) || !Array.isArray(q.options) || !Number.isInteger(q.answer)) return;
+    seen.add(id);
+    out.push(Object.assign({ id, q: plainWords(q.q), options: q.options.map(plainWords), answer: q.answer, chapter, step }, { code: codeOf(q) }, scored ? {} : { scored: false }));
+  };
+  steps.forEach((st, i) => {
+    const b = st.def, where = st.scene + "." + st.beat;
+    const chapter = b.lookBack === true && b.card ? b.card.goal - 1 : chapterOf(i);
+    if (b.predict) add(where, b.predict, chapter, where, !Array.isArray(b.predict.whatIf));
+    for (const k of ["check", "checkHard", "trace", "traceHard"])
+      for (const id of [].concat(b[k] || [])) {
+        const c = Deck.checks.byId(id);
+        if (c && !c.kind) add(id, c, chapter, where, true);
+      }
+  });
+  return { chapters: gl.goals.map((g) => plainWords((g.card && steps[g.card.index].def.card.title) || g.long)), questions: out };
+}
+
 let page = read(join(here, "src/page.html"));
 const put = (marker, value) => {
   if (!page.includes(marker)) throw new Error("page.html is missing " + marker);
@@ -3111,6 +3138,7 @@ const put = (marker, value) => {
 put("/*__CSS__*/", read(join(here, "src/style.css")));
 put("<!--__THREE__-->", "<script>" + safe(rawRead(join(here, "vendor", vendor))) + "</script>");
 put("/*__DATA__*/", safe(data));
+put("/*__QUESTIONS__*/", JSON.stringify(questionList()).replace(/</g, "\\u003c"));
 put("/*__JS__*/", safe(js));
 if (LEFT_RE.test(page)) fatal(`the page still holds a token (${LEFT_RE.exec(page)[0]}): every word token must be one of words.json's keys, in a file build.mjs reads`);
 for (const k of WORD_KEYS) if (!tokensSeen.has(k)) console.log(`warning: word "${k}" is in words.json, but no source uses its token (__DECK_${tokenName(k)}__)`);

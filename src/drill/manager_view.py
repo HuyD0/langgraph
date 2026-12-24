@@ -19,6 +19,8 @@ from typing import Any
 
 DASHBOARD_NAME = "Daily Drill: learners"
 LEARNER = "owner LIKE '%@%'"  # a person, not the app's own service principal (cache and usage rows)
+# opening the platform deck or the blueprint is not a day of study: anyone can be sent their links
+STUDY = "kind NOT LIKE 'deck%' AND kind NOT LIKE 'blueprint%'"
 
 
 def datasets(catalog: str) -> dict[str, str]:
@@ -31,7 +33,7 @@ WITH p AS (
   SELECT owner, from_json(body, '{progress_type}') AS doc
   FROM {t('docs')} WHERE path LIKE 'data/users/%/progress' AND {LEARNER}
 ), e AS (
-  SELECT owner, timestamp_seconds(at) AS at, kind, lesson_id, detail FROM {t('events')} WHERE {LEARNER}
+  SELECT owner, timestamp_seconds(at) AS at, kind, lesson_id, detail FROM {t('events')} WHERE {LEARNER} AND {STUDY}
 ), act AS (
   SELECT owner, MAX(at) AS last_active,
     COUNT(DISTINCT CASE WHEN at >= current_timestamp() - INTERVAL 7 DAYS THEN to_date(at) END) AS days_active_7d,
@@ -67,7 +69,7 @@ LEFT JOIN focus ON focus.owner = p.owner""",
 SELECT e.owner AS learner, date_trunc('WEEK', timestamp_seconds(e.at)) AS week,
   COUNT_IF(e.kind = 'lesson_done') AS lessons_done, COUNT_IF(e.kind = 'solved') AS exercises_solved,
   COUNT_IF(e.kind = 'asked') AS asked, COUNT(DISTINCT to_date(timestamp_seconds(e.at))) AS days_active
-FROM {t('events')} e WHERE e.{LEARNER}
+FROM {t('events')} e WHERE e.{LEARNER} AND {STUDY}
 GROUP BY 1, 2""",
         "ds_wrong_checks": f"""
 SELECT e.owner AS learner, timestamp_seconds(e.at) AS at, l.no || ' ' || l.title AS lesson, l.phase,

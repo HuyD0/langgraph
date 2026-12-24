@@ -747,7 +747,8 @@ def test_with_no_other_decks_the_server_starts_as_before(store, bank, monkeypatc
 
 
 def test_reading_the_deck_touches_no_store_and_no_model(store, bank):
-    """The deck makes no requests, and serving it records nothing: no document, event, warehouse write or model call."""
+    """Serving the deck records nothing: no document, event, warehouse write or model call. (What a learner does on it
+    is posted by the page itself: tests/test_deck_feedback.py.)"""
     calls = []
     for name in ("get", "set", "update", "add", "delete", "list", "log", "board_set", "board_rows", "for_owner"):
         real = getattr(store, name)

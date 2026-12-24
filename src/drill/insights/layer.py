@@ -23,13 +23,14 @@ OPTIONAL_TABLES: dict[str, tuple[str, str]] = {
 }
 
 # In dependency order: a view only reads views listed before it.
-VIEW_ORDER = ("lessons", "progress_docs", "activity", "learner_lessons", "study_items", "learners", "lesson_summary", "weekly_notes")
+VIEW_ORDER = ("lessons", "progress_docs", "activity", "learner_lessons", "study_items", "learners", "lesson_summary", "weekly_notes",
+              "deck_answers", "deck_ratings", "deck_questions", "deck_learners")
 FUNCTION_ORDER = ("retention_by_start_week", "who_is_stuck", "lessons_needing_work", "team_week")
 METRIC_VIEW_NAME = "engagement_metrics"
 
-# What Genie is given: the metric view plus these four views and the four functions. The rest are
-# helpers (progress_docs), dashboard-only (study_items, weekly_notes) or carried by lesson_summary (lessons).
-GENIE_VIEWS = ("learners", "learner_lessons", "lesson_summary", "activity")
+# What Genie is given: the metric view plus these seven views and the four functions. The rest are helpers
+# (progress_docs, deck_answers), dashboard-only (study_items, weekly_notes) or carried by lesson_summary (lessons).
+GENIE_VIEWS = ("learners", "learner_lessons", "lesson_summary", "activity", "deck_questions", "deck_ratings", "deck_learners")
 
 SCHEMA_COMMENT = ("Daily Drill insights: commented views over the app data for the programme owner, managers, the dashboard "
                   "and the Genie agent. Shows every learner, so it is shared with the managers group only.")

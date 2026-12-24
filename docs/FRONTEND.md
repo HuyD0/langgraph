@@ -637,6 +637,11 @@ opens the course root on the server and the neighboring index file on iOS.
 See the [training review](PLATFORM_TRAINING_REVIEW.md) for the
 question grades, replay checks and ownership assumptions. Run `tests/test_deck_image.py` to check that the image assembles in isolation.
 
+**The deck's thumbs.** `35-feedback.js` draws the row under an answered question and after a chapter,
+and posts to `/api/deck`. After changing it, look at a live server with and without
+`DRILL_TEAM_SUMMARIES=1`: the line that says managers can see the answers appears only with it.
+See [deck/README.md](../deck/README.md), "Thumbs and recorded answers".
+
 **Platform map.** `PLATFORM_STAGES` in `page.html` groups the core topics by task.
 Add a new core Platform topic to a stage in course order. **All topics** reads the
 whole track, including extra modules from content packs. Opening a stage only

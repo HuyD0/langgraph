@@ -40,10 +40,12 @@ Lakebase. Coming back is `uv run drill cloud start` (or **Start** on the app's p
 workspace), then a minute or two while it boots. For this, `drill cloud deploy` gives the
 app's service principal `CAN_MANAGE` on its own app.
 
-**Sharing the platform deck.** `/deck.html` makes no requests once it has loaded, so the idle stop
-still comes 30 minutes after the last one, even while someone reads it or you present it. Start the
+**Sharing the platform deck.** `/deck.html` asks the server for something only when someone opens it, answers or
+rates a question or finishes a chapter, so the idle stop
+still comes 30 minutes after the last of those, even while someone reads it or you present it. Start the
 app (`uv run drill cloud start`) before you share the deck's link or begin a talk. A tab that is
-already open keeps working after the app stops; only a reload needs the app running again. The
+already open keeps working after the app stops, and answers given then wait in the browser until the deck is next open with the app
+running; a rating says it didn't save; a reload needs the app running again. The
 30-minute idle stop stays: keeping the app up for the deck would bill for every hour it is up.
 To share the deck without starting the app, host it on its own:
 [deploy/deck/README.md](../deploy/deck/README.md).
@@ -76,8 +78,9 @@ To share the deck without starting the app, host it on its own:
 - **`src/drill/content/deck.html`** is the platform deck ("The platform, one ticket at a time"), a
   page of its own built from `deck/` on a developer machine (`node deck/build.mjs`; `deck/**` is not
   synced, and the app runs no Node or npm). The server reads it once when it starts and serves it at
-  `/deck.html` from memory, so opening it touches no warehouse, model or Lakebase, and nothing is
-  recorded. The Platform track room on Home links to it, and its last card links back to that room
+  `/deck.html` from memory, so opening the page touches no warehouse or model. Opening it, answers, ratings and
+  finished chapters are saved as events in Lakebase under the signed-in person (`POST /api/deck`, see SERVER.md),
+  and the managers' dashboard shows them on its Platform deck page. The Platform track room on Home links to it, and its last card links back to that room
   (`./#track-platform`). A work copy can
   put its own build, with its own words, in its overlay pack at `deck/deck.html`
   ([PORTING.md](PORTING.md)); that one is served instead. With no deck file the app starts as before,
@@ -341,6 +344,6 @@ written while the app runs, at most once a day per learner and only after new ac
 same model and daily token cap as the tutor; a week nobody studies costs nothing.
 `DRILL_TEAM_SUMMARIES=0` in `app.yaml` turns them off.
 
-Learners are told up front: in team mode the page says "At work, your manager can see your progress, your study list and the questions you ask the tutor" on the first-visit card and in the Notebook's Settings.
+Learners are told up front: in team mode the page says "At work, your manager can see your progress, your study list, the questions you ask the tutor, and your answers, ratings and notes on the platform deck" on the first-visit card and in the Notebook's Settings.
 
 **Insights.** The next step up from this dashboard is a commented layer over the same catalog, a Genie Agent that answers questions about the whole programme, and this dashboard rebuilt on top: `uv run drill cloud insights`, described in [INSIGHTS.md](INSIGHTS.md) (every statement there is a draft until the owner runs it).

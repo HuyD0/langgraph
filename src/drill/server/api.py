@@ -50,6 +50,7 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from drill.config import PROJECT_ROOT
 from drill.server.bank import Bank, deck_title
+from drill.server.deck_feedback import Deck, DeckBody
 from drill.server import identity
 from drill.server.guard import LimitReached, PersonLimits, is_off_topic, with_rules
 from drill.server.router import PAGE_TIERS, ModelRouter, NoModelAvailable, PromptTooLong, estimate_tokens, parse_json, to_messages
@@ -90,7 +91,7 @@ class SecurityHeaders:
 
 # The biggest request body each route takes, in bytes. A progress document for every lesson
 # is well under 1 MB; a tutor request is a lesson's text plus the learner's code.
-BODY_LIMITS = {"/api/docs/": 2_000_000, "/api/ask": 400_000, "/api/feedback": 20_000, "/api/board": 8_000}
+BODY_LIMITS = {"/api/docs/": 2_000_000, "/api/ask": 400_000, "/api/feedback": 20_000, "/api/board": 8_000, "/api/deck": 8_000}
 # The tiers the page may ask for. "complex" starts with the hosted (paid) model, so only the
 # server's own features choose it; the page never sends it, and a request that does gets "default".
 
@@ -663,11 +664,22 @@ def create_app(
     for name, source in bank.films.items():
         film_route(name, source)
 
-    # The platform deck (/deck.html): a page of its own, served the same way, from memory. It makes no
-    # requests and nothing is recorded, so reading it touches no store, warehouse or model. With no deck
-    # file there is no route, and the server starts as before. Bank.deck is None or non-empty text.
+    # The platform deck (/deck.html): a page of its own, served the same way, from memory. Serving it touches
+    # no store, warehouse or model; the page then posts what its learner does (/api/deck, below). With no
+    # deck file there is no route, and the server starts as before. Bank.deck is None or non-empty text.
     if bank.deck is not None:
         film_route("deck.html", bank.deck)
+    deck = Deck(bank.deck)
+
+    @app.post("/api/deck")
+    async def deck_activity(body: DeckBody, request: Request) -> dict:
+        """Record one action on the platform deck as an event (``deck_opened``, ``_chapter``, ``_answered``, ``_rated``)."""
+        found = deck.event(body)
+        if found is None:  # a question (or its wording), choice or reason this deck does not have: no use sending it again
+            return {"ok": False, "unknown": True}
+        kind, detail = found
+        # ok is what the page's "Thanks. That's saved." rests on, so it is true only once the row is written
+        return {"ok": await asyncio.to_thread(mine(request).log, kind, "", **detail)}
 
     # The other decks (/decks/<name>.html), served the same way: one fixed route per deck found at start, so a
     # name that is not a deck is a 404 and no request ever names a file (Bank.decks).
@@ -724,6 +736,7 @@ def create_app(
             "team": team.enabled(store),  # true at work: managers see progress, study lists and questions
             "app": behind_login(),  # behind a login (the Databricks App): the learner can't start a model themselves
             "deck": bank.deck is not None,  # /deck.html is served: the platform track links to it
+            "deck_feedback": deck.records,  # the deck's answers and thumbs can be saved (POST /api/deck)
             "decks": [{"name": n, "title": deck_title(s, n)} for n, s in bank.decks.items()],  # /decks/<name>.html
         }
         note = identity.auth_note()

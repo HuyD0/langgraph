@@ -19,8 +19,8 @@ with the same wrapper, ETag and gzip as the page, as are the films ("The Watch":
 `/the-watch.html` and one short film per phase at `/the-watch-<phase>.html`, built from
 `src/drill/content/story/` by `build.story_sources()`; they only play, and record nothing),
 and so is the platform deck at `/deck.html` (`src/drill/content/deck.html`, built from `deck/` by
-`node deck/build.mjs`, or a content pack's own `deck/deck.html` when one is there; it records
-nothing, and with no deck file there is simply no `/deck.html`: `deck` in `/api/health` says which,
+`node deck/build.mjs`, or a content pack's own `deck/deck.html` when one is there; what
+people do on it is recorded through `POST /api/deck`, below, and with no deck file there is simply no `/deck.html`: `deck` in `/api/health` says which,
 and the platform track's room links to it only then), and so is each other deck at
 `/decks/<name>.html` (`src/drill/content/decks/<name>.html`, or a content pack's own
 `decks/<name>/deck.html` first; a name is lowercase letters, digits and dashes, and `decks` in
@@ -186,8 +186,8 @@ an example and the page's side are in
 container needs nothing but the repository installed editable from a checkout (`-e .`, the
 last line of `requirements.txt`: the code finds its page, `.env` and state next to the checkout).
 
-**Only the platform deck.** The deck is one page that asks the server for nothing, so it can be hosted
-without the server: [deploy/deck/README.md](../deploy/deck/README.md) builds it into a small container
+**Only the platform deck.** The deck is one page that works without the server, so it can be hosted on its own,
+with no thumbs and nothing recorded: [deploy/deck/README.md](../deploy/deck/README.md) builds it into a small container
 image (the page behind nginx) and gives the steps for Azure Container Apps. No sign-in, no database,
 none of the settings above.
 
@@ -362,6 +362,10 @@ row per thing that happened, which is what a dashboard counts:
 | `blueprint_layer` | the blueprint showed a layer for the first time in this visit | `visit`, `step`, `layer` name (filled in by the server), `seen` (layers shown so far) |
 | `blueprint_finished` | the blueprint reached the whole system | `visit`, `seen` |
 | `blueprint_lesson` | tapped a lesson link in the blueprint (the lesson is the event's lesson; it never counts as work on it) | `visit`, `step`, `layer` |
+| `deck_opened` | opened the platform deck (`/deck.html`). A reload in the same tab carries on the same visit | `visit`, `version` (a short code of the deck's text), `mode`: normal or hard, `phone` |
+| `deck_chapter` | finished one of the deck's two chapters | the same, and `chapter`, `chapter_name` |
+| `deck_answered` | answered a deck question, or was shown its answer | the same, and `question` (its id), `code` (changes when the question's words, choices or right answer change), `asked` (its words), `chapter`, `picked` (the choices tapped, in order, in words), `right`, `first_right`, `last_right`, `clue`, `shown` |
+| `deck_rated` | gave a deck question or chapter a thumbs up or down, changed it, or took it back | the same (for a question: `question`, `code`, `asked`, `chapter`), and `value`: up, down or none; for a thumbs down, `reasons` and the `note` the learner typed. Each change is a new row with the whole rating, so the newest one counts |
 
 The blueprint posts these to `POST /api/blueprint` only when this server sent the page (it
 checks `/api/health` first), so the claude.ai copies record nothing. It sends no text: just
@@ -369,6 +373,17 @@ step numbers and a random id per visit, and the server names the layer from its 
 the page. Anyone can be sent the blueprint's link, so none of these is a learning action: they
 never make someone an active or new learner, never count as work on a lesson, and never make a
 weekly note due. The reports count them with their own measures.
+
+The platform deck works the same way through `POST /api/deck` (`src/drill/server/deck_feedback.py`). It
+sends ids and numbers, plus the note its learner typed (up to 500 characters). The words of a question, its choices and its right
+answer come from the server's own copy of the deck, where the build writes them (the `deck-questions`
+block); a question, wording, choice or reason that copy doesn't have is refused with `ok: false` and `unknown: true`.
+An answer that could not be sent waits in the browser and goes with the next one. The thumbs show
+only when `/api/health` says `deck_feedback: true`: the server has a deck with that block, and it knows who
+is asking. So the copies on claude.ai, in the phone app and in the deck's own container show no thumbs and
+send nothing. Where the team reports are on, the deck tells learners that managers see their
+answers and ratings with their name. Deck events are never learning actions either
+([INSIGHTS.md](INSIGHTS.md)).
 
 **Setting up the workspace (once, by an admin).** Create the project; it comes with a
 `production` branch and a `databricks_postgres` database:

@@ -2,8 +2,8 @@
 
 The managers' dashboard shows each learner. This layer answers the next question: how is the whole
 programme doing? It is a thin, commented schema, `<insights catalog>.drill_insights`, built over the
-read-only catalog of the app's Lakebase database: eight views, one metric view and four trusted SQL
-functions. A Genie Agent, **Daily Drill insights**, reads five of those objects and the four functions,
+read-only catalog of the app's Lakebase database: twelve views, one metric view and four trusted SQL
+functions. A Genie Agent, **Daily Drill insights**, reads eight of those objects and the four functions,
 so the owner and managers can ask in plain words how many people learn each week, whether they come
 back, how far they get, where they get stuck and whether the tutor helps. The managers' dashboard is
 rebuilt on the same layer, in place, so it keeps its link. One command builds all of it:
@@ -57,11 +57,19 @@ content fix.
 | `learners` (view) | person | Started or not, status in words (Active, Drifting, Gone quiet, Not started, Started before tracking began), why to check in, days active, streak, lessons finished per course part, current lesson, stuck lessons, tutor and study use. |
 | `lesson_summary` (view) | lesson, zeros included | Learners who opened, passed Learn, reached Build and Explain, finished, are working on it, stalled, stuck or left after struggling; Check, practice, code hint and Explain rates; tutor use. |
 | `weekly_notes` (view) | learner × week | The model-written weekly note. Dashboard only, kept out of Genie: an opinion, not a measure. |
+| `deck_answers` (view, helper) | person × platform deck question | The first answer only: the first pick, the right answer, how it ended, clue, device, deck version. A question whose words, choices or right answer changed starts again as a new one. |
+| `deck_ratings` (view) | person × rated question or chapter of the deck | Thumbs up or down as it stands now, the reasons tapped, the note, and what the person had answered. A rating taken back is left out. |
+| `deck_questions` (view) | deck question and wording | People who answered, right first time, the wrong choice picked most, thumbs up and down (and how many down came from people who were right), the main reason. An old wording is marked as replaced. Which questions to rewrite first. |
+| `deck_learners` (view) | person who opened the deck | Visits, chapters finished, questions answered, right first time, questions read past without an answer (never counted against the person), thumbs. |
 | `engagement_metrics` (metric view) | action, recounted at any grain | Active and new learners, days studied per learner, lessons finished, exercises passed, Check question 1 right first time, tutor requests, typed questions, Got it rate, blueprint visits, viewers, visits that reached the whole system and lessons opened from it, by day, week, month, start week, person, lesson, phase or help type. |
 | `retention_by_start_week(weeks_back)` (function) | start week × weeks later | Do people come back? Of those who started in a week, how many did a learning action 1, 2, 3 weeks later. |
 | `who_is_stuck(lesson_search)` (function) | learner × stuck lesson | Who is held up right now, on which lesson, and what tripped them up, in words. |
 | `lessons_needing_work(min_learners)` (function) | lesson with enough learners | Which lessons to look at first: six warning signs and the main problem in words. Returns nothing until 10 lessons qualify. |
 | `team_week(for_week)` (function) | started learner, one week | How did everyone do this week or last week, next to the week before. |
+
+**The platform deck** has views of its own, and `activity` leaves its events out. Anyone can be sent the
+deck's link, so using it never makes someone an active or new learner, never adds a day studied and never
+makes a weekly note due. SERVER.md lists the `deck_` events these views read.
 
 Days and weeks are **UTC days**, worked out from the seconds themselves
 (`date_from_unix_date(floor(at / 86400))`), so a warehouse whose session time zone an admin changed cannot
@@ -79,7 +87,8 @@ A **warning sign** in `lessons_needing_work` counts only when its number is abov
 ## The Genie Agent
 
 `drill.insights.genie` builds the agent (`serialized_space` version 2). It knows the metric view and the
-`learners`, `learner_lessons`, `lesson_summary` and `activity` views, join specs between them, a few SQL
+`learners`, `learner_lessons`, `lesson_summary` and `activity` views, the deck's `deck_questions`,
+`deck_ratings` and `deck_learners`, join specs between them, a few SQL
 snippets (this week, last week, last 7 days, started learners, stuck now, and the two rates that combine
 across lessons), twelve example queries (one per query shape), one text instruction, and the four
 functions as **trusted assets**: an answer that uses one is marked verified, which is the pattern the
@@ -108,9 +117,10 @@ Example questions (also the agent's sample questions):
 - On average, how many days a week do active learners study?
 - Which lessons should we look at first, and why?
 - Who is stuck on lesson 2.11, and what tripped them up?
+- Which platform deck questions should we rewrite first, and what do people say is wrong with them?
 - Is the tutor helping: what share of rated answers were Got it, week by week?
 
-`genie.BENCHMARKS` holds 36 test questions, worded differently from the examples, with 2 to 4 phrasings
+`genie.BENCHMARKS` holds 38 test questions, worded differently from the examples, with 2 to 4 phrasings
 per core question and every expected answer naming its columns. One asks about a lesson nobody is stuck
 on (the right answer is "nobody"), and one asks for the Got it rate by lesson (the right answer is an
 explanation, graded by a note, not SQL). They travel inside the agent; run them from its Benchmarks tab
@@ -131,6 +141,7 @@ on a 12-column grid, every dataset reading the layer by its full name. A Filters
 | Where they're stuck | Which lessons and questions trip people up, and who is stuck right now? Lessons to look at first, Check questions missed, wrong first picks in words, practice questions missed, who is stuck. |
 | Team | Where is each person this week and overall, and what did they save to come back to? |
 | Questions and the tutor | How much do people use the tutor, what for, and do its answers help? Got it next to how many ratings it rests on. |
+| Platform deck | Is the platform deck clear, and which questions should be rewritten first? Every question with its thumbs, how many got it right first time and the wrong choice picked most; the reasons people tapped; how far each person got; every rating and note. |
 | Weekly notes | What does the weekly note say about each person? |
 
 Ask Genie on the dashboard is **off** until the curated agent exists; with `insights_genie_id` saved, the
@@ -208,7 +219,7 @@ step 1, the test as a principal with no raw grant, cannot run in a one-person wo
    guesses `instructions.sql_functions`); check at the same time whether a table entry carries any key
    beyond `identifier` and `column_configs`. Delete the scratch agent and schema afterwards.
 2. **The layer:** `drill cloud insights --step layer --insights-catalog <catalog> --managers <group>`
-   creates the schema, the eight views, the four functions and the metric view, then runs the grants.
+   creates the schema, the twelve views, the four functions and the metric view, then runs the grants.
    Each statement goes through the SQL statement API, not the CLI's query tool: that tool reads a leading
    `-- comment` as a flag and did not carry the metric view's YAML through whole from a file (the
    personal build found both). If the Lakebase catalog has no `board` table yet (the app creates it the first time a

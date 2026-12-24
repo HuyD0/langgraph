@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 from drill.content import build_data, deck_file, render_page
-from drill.content.build import blueprint_source, story_sources
+from drill.content.build import blueprint_source, deck_with_sign_in, story_sources
 
 log = logging.getLogger("drill.server")
 
@@ -171,7 +171,8 @@ class Bank:
         no file is usable: the server starts without the deck rather than not at all. Never raises."""
         if not self._deck_read:
             self._deck_read = True
-            self._deck = read_deck()
+            deck = read_deck()
+            self._deck = deck and deck_with_sign_in(deck, self.sign_in_script)
         return self._deck
 
     @property
