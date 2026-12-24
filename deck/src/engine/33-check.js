@@ -5,7 +5,7 @@
 //   - on a chapter card (job.0): inside the card's sheet, under the Done row;
 //   - on a story step (job.14, rename.2; Go deeper's deep.7): its own bottom sheet, once the step's
 //     picture has played (S.p 1);
-//   - on the final card (end.0): the final check's five, in place of the goals' rows, which come once
+//   - on the final card (end.0): the final questions, in place of the goals' rows, which come once
 //     the block is done or skipped, with "Steps worth another look" under them (never a count: D107).
 // Never blocking: Skip, Next, Go on or a swipe at any moment goes on, and what was not answered
 // stays blank (never marked wrong). After a pick: the right option green, a wrong pick red, the
@@ -233,6 +233,11 @@
     const list = UI.mode && UI.mode() === "hard" && beat && Array.isArray(beat.checkHard) ? beat.checkHard : beat && beat.check;
     return Array.isArray(list) && D.checks ? list.filter((id) => D.checks.byId(id)) : [];
   };
+  // The button and the announcement use the same list as the question counter.
+  UI.finalQuestions = (sc, b) => {
+    const count = idsOf(beatOf(sc, b)).length;
+    return count + (count === 1 ? " question" : " questions");
+  };
   // the question: from the steps before the saved place, the latest chapter's; one answered wrong
   // first, else one never answered, else the latest one. Worked out once a visit
   // (D110) "From last time" is only what this browser has met: a question answered before, or one
@@ -332,7 +337,7 @@
     // (D94) the chapter's ticket, once, over its first question
     const ks = key.split("."), bt = D.byId && D.byId[ks[0]] ? D.byId[ks[0]].beats[parseInt(ks[1], 10) || 0] : null;
     // (D108) on a phone the final card's ticket line also names the block ("Final check": the header
-    // there has no room for it), so the frame of the five questions is said at every size
+    // there has no room for it), so the frame of the final questions is said at every size
     // (D131) one main quest: the chapter card's ticket is the story's; the line over a check's first
     // question is in the quiet ink, so two tickets never stand side by side. (D142) It was headed "Practice",
     // the name of the bar's home for the rehearsal (D141), which does not hold these questions: one name for

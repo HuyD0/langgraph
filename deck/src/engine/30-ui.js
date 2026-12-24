@@ -4039,7 +4039,7 @@ function cardHtml(c, sc, b) {
       '<div class="cd-scroll" data-moment="1"><h2 class="cd-title">' + cardRich(plain(c.title || "Mission complete.")) + "</h2>" +
       '<p class="cd-youll">' + cardRich(own.mine * 2 < own.total ? c.watched : c.celebrate) + "</p>" +
       '<ol class="cd-goals done">' + goals.map((g) => '<li><i class="cd-tick">' + CHECK + "</i><span><b>" + rich(chapterTitle(g) || g.short) + "</b></span></li>").join("") + "</ol></div>" +
-      '<div class="cd-btns">' + btn("next", "Answer the last five questions", true) + '<button type="button" data-act="skipcheck" class="cd-link">Skip the questions</button></div>'
+      '<div class="cd-btns">' + btn("next", "Answer the last " + UI.finalQuestions(sc, b), true) + '<button type="button" data-act="skipcheck" class="cd-link">Skip the questions</button></div>'
     );
   }
   if (ck.gate) {
@@ -4105,7 +4105,7 @@ UI.finalStart = function () {
   UI.finalAsked = true;
   if (UI.finalSeenNow) UI.finalSeenNow();
   UI.refreshCard(sc, b);
-  UI.say("Final review. Five questions.");
+  UI.say("Final review. " + UI.finalQuestions(sc, b) + ".");
   const q = document.querySelector("#card .ck-q");
   if (q) q.focus({ preventScroll: true });
   return true;

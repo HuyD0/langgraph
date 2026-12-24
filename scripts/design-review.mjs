@@ -228,10 +228,14 @@ async function inspect(name, cities, before, after) {
     if (card.querySelector(".cd-title")?.textContent !== "Mission complete." || card.querySelectorAll(".cd-goals.done .cd-tick").length !== 2 ||
         card.querySelector(".cd-review") || primary.length !== 1 || r.height < 44 || r.bottom > innerHeight || r.right > innerWidth)
       errors.push("The celebration comes first, by itself");
+    if (primary[0]?.textContent.trim() !== "Answer the last 3 questions")
+      errors.push("The celebration gives the wrong review length");
   }
   if (name.startsWith("final-check-")) {
     const card = document.querySelector("#card");
     const options = [...card.querySelectorAll(".cd-review .ck-opts button")];
+    if (!card.querySelector(".ck-count")?.textContent.endsWith("1 OF 3"))
+      errors.push("The first question disagrees with the celebration");
     if (card.ariaLabel !== "Final review" || options.length !== 3 ||
         card.querySelector(".cd-title, .cd-save, .cd-btns") || visible("#controls #b-next"))
       errors.push("Final review shares the screen with the summary");

@@ -445,7 +445,7 @@ Deck.minutes = function (story, from, to) {
 //              for options that are names of checks, tools, stacks, repos or places: what that thing
 //              is or looks at, in the codex's words (44 characters or fewer; all of them or none)
 //   A step carries its checks by id: check: ["C1.1", "C1.2"] (job.0's card; job.14 and rename.2, story
-//   steps, show theirs in a sheet); the final card's five are the final check's (final: true).
+//   steps, show theirs in a sheet); the final card holds the closing review (final: true).
 //   checkHard: the same card's questions in Hard mode. The page draws them (33-check.js); the picks
 //   stay in the viewer's browser only, under the ids.
 //   (D129) kind: "order" or "sort", a task of Trace the change (33-check.js), carried on a step by

@@ -22158,7 +22158,7 @@ Deck.minutes = function (story, from, to) {
 //              for options that are names of checks, tools, stacks, repos or places: what that thing
 //              is or looks at, in the codex's words (44 characters or fewer; all of them or none)
 //   A step carries its checks by id: check: ["C1.1", "C1.2"] (job.0's card; job.14 and rename.2, story
-//   steps, show theirs in a sheet); the final card's five are the final check's (final: true).
+//   steps, show theirs in a sheet); the final card holds the closing review (final: true).
 //   checkHard: the same card's questions in Hard mode. The page draws them (33-check.js); the picks
 //   stay in the viewer's browser only, under the ids.
 //   (D129) kind: "order" or "sort", a task of Trace the change (33-check.js), carried on a step by
@@ -37380,7 +37380,7 @@ function cardHtml(c, sc, b) {
       '<div class="cd-scroll" data-moment="1"><h2 class="cd-title">' + cardRich(plain(c.title || "Mission complete.")) + "</h2>" +
       '<p class="cd-youll">' + cardRich(own.mine * 2 < own.total ? c.watched : c.celebrate) + "</p>" +
       '<ol class="cd-goals done">' + goals.map((g) => '<li><i class="cd-tick">' + CHECK + "</i><span><b>" + rich(chapterTitle(g) || g.short) + "</b></span></li>").join("") + "</ol></div>" +
-      '<div class="cd-btns">' + btn("next", "Answer the last five questions", true) + '<button type="button" data-act="skipcheck" class="cd-link">Skip the questions</button></div>'
+      '<div class="cd-btns">' + btn("next", "Answer the last " + UI.finalQuestions(sc, b), true) + '<button type="button" data-act="skipcheck" class="cd-link">Skip the questions</button></div>'
     );
   }
   if (ck.gate) {
@@ -37446,7 +37446,7 @@ UI.finalStart = function () {
   UI.finalAsked = true;
   if (UI.finalSeenNow) UI.finalSeenNow();
   UI.refreshCard(sc, b);
-  UI.say("Final review. Five questions.");
+  UI.say("Final review. " + UI.finalQuestions(sc, b) + ".");
   const q = document.querySelector("#card .ck-q");
   if (q) q.focus({ preventScroll: true });
   return true;
@@ -38831,7 +38831,7 @@ P.audit = function () {
 //   - on a chapter card (job.0): inside the card's sheet, under the Done row;
 //   - on a story step (job.14, rename.2; Go deeper's deep.7): its own bottom sheet, once the step's
 //     picture has played (S.p 1);
-//   - on the final card (end.0): the final check's five, in place of the goals' rows, which come once
+//   - on the final card (end.0): the final questions, in place of the goals' rows, which come once
 //     the block is done or skipped, with "Steps worth another look" under them (never a count: D107).
 // Never blocking: Skip, Next, Go on or a swipe at any moment goes on, and what was not answered
 // stays blank (never marked wrong). After a pick: the right option green, a wrong pick red, the
@@ -39059,6 +39059,11 @@ P.audit = function () {
     const list = UI.mode && UI.mode() === "hard" && beat && Array.isArray(beat.checkHard) ? beat.checkHard : beat && beat.check;
     return Array.isArray(list) && D.checks ? list.filter((id) => D.checks.byId(id)) : [];
   };
+  // The button and the announcement use the same list as the question counter.
+  UI.finalQuestions = (sc, b) => {
+    const count = idsOf(beatOf(sc, b)).length;
+    return count + (count === 1 ? " question" : " questions");
+  };
   // the question: from the steps before the saved place, the latest chapter's; one answered wrong
   // first, else one never answered, else the latest one. Worked out once a visit
   // (D110) "From last time" is only what this browser has met: a question answered before, or one
@@ -39158,7 +39163,7 @@ P.audit = function () {
     // (D94) the chapter's ticket, once, over its first question
     const ks = key.split("."), bt = D.byId && D.byId[ks[0]] ? D.byId[ks[0]].beats[parseInt(ks[1], 10) || 0] : null;
     // (D108) on a phone the final card's ticket line also names the block ("Final check": the header
-    // there has no room for it), so the frame of the five questions is said at every size
+    // there has no room for it), so the frame of the final questions is said at every size
     // (D131) one main quest: the chapter card's ticket is the story's; the line over a check's first
     // question is in the quiet ink, so two tickets never stand side by side. (D142) It was headed "Practice",
     // the name of the bar's home for the rehearsal (D141), which does not hold these questions: one name for
@@ -52096,17 +52101,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // (D131) two seconds more: the run, then the fix's steps as a numbered card. (D132) Seven more: the
         // card stands whole for about eight seconds before the check's sheet rises (on a phone it covers it)
         dur: 25,
-        // (D107) chapter 3's questions, here as chapter 2's sit on job.14 (its own sheet, once the
-        // picture has played): the week on call, in its order. The final card keeps five
-        // (D125) C3.6 and C3.7 in C3.4's place: read a failed run's log, and what an apply that fails
-        // leaves; C3.8, the habit that would have caught a problem met on call. C3.2 and F6 move to Go
-        // deeper's sheet, so this one stays at six. Hard: one incident
-        // question per encounter (H30, H31, H32) and a habit that would have prevented one (H33); H19,
-        // H15, H20 and H11 move to Go deeper's Hard sheet, so this one stays at six
-        // (D162) C3.9 (a state lock: never force it) in C3.6's place, the failed run; C3.11 (a setting that
-        // forces a new workspace) in C3.5's, the plan that destroys: two new cases. Hard: H37 (a run Queued
-        // behind the foundation stack's) for H30, after the failed runs; H32 retired (the rename's destroy is
-        // asked at rename.0 and by F11)
+        // Close the week on call before the learner starts the independent ticket.
         check: ["C3.1", "C3.2"],
         checkHard: ["H33", "H15"],
         // (D131) "Practice": what the questions are about, never a new ticket
@@ -52794,13 +52789,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         zone: "github",
         dur: 10,
         cine: { keys: [[0, "mapOut"], [0.76, "mapOut"], [0.94, "mapIn", "push"]], bars: [0, 1] },
-        // (D107) five, not ten: chapter 3's went to rename.2. Your first solo feature, from the ask to prod:
-        // how the repos connect, how far a change reaches, the runbook merge, which check catches what, prod
-        // (D162) F14 (a stack with autodeploy on: where a person can still stop a mistake) in F9's place
-        // (D163) so the five are: how the repos connect, how far a change reaches, where a person can still stop
-        // it (a stack with autodeploy on), which check catches what, prod
-        // (D175) so the five are: who talks to Databricks when a teammate confirms (a new case), how far a change reaches,
-        // where a person can still stop it, which check catches what, prod. The three repos' order (F13, retired) is Hard's H21
+        // Start with a different case in each mode, then review approval and deletion.
         check: ["C1.1", "F14", "D5"],
         checkHard: ["H23", "F14", "D5"],
         // (D139) Trace the change, the exercise that stood here (D129, D130), is your own ticket's opening

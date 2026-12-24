@@ -589,17 +589,7 @@
         // (D131) two seconds more: the run, then the fix's steps as a numbered card. (D132) Seven more: the
         // card stands whole for about eight seconds before the check's sheet rises (on a phone it covers it)
         dur: 25,
-        // (D107) chapter 3's questions, here as chapter 2's sit on job.14 (its own sheet, once the
-        // picture has played): the week on call, in its order. The final card keeps five
-        // (D125) C3.6 and C3.7 in C3.4's place: read a failed run's log, and what an apply that fails
-        // leaves; C3.8, the habit that would have caught a problem met on call. C3.2 and F6 move to Go
-        // deeper's sheet, so this one stays at six. Hard: one incident
-        // question per encounter (H30, H31, H32) and a habit that would have prevented one (H33); H19,
-        // H15, H20 and H11 move to Go deeper's Hard sheet, so this one stays at six
-        // (D162) C3.9 (a state lock: never force it) in C3.6's place, the failed run; C3.11 (a setting that
-        // forces a new workspace) in C3.5's, the plan that destroys: two new cases. Hard: H37 (a run Queued
-        // behind the foundation stack's) for H30, after the failed runs; H32 retired (the rename's destroy is
-        // asked at rename.0 and by F11)
+        // Close the week on call before the learner starts the independent ticket.
         check: ["C3.1", "C3.2"],
         checkHard: ["H33", "H15"],
         // (D131) "Practice": what the questions are about, never a new ticket
