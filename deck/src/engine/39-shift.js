@@ -41,6 +41,12 @@ function question(ask,right,options,why) {
     <div class="choices">${options.map(([label,clue],i)=>button(clue?"miss-"+i:right,label,state.answer&&!clue?"primary":"")).join("")}</div>
     ${state.answer?`<p class="clue">Answer: ${answer}. ${why}</p>`:state.clue!=null?`<p class="clue">${options[state.clue][1]}${button("answer","Show the answer","link")}</p>`:""}`;
 }
+// A pending decision is neutral, including a new decision after a merge.
+function signal() {
+  if(state.merged) return "unlit";
+  if(state.reviewed) return "green";
+  return state.clue!=null ? "red" : "unlit";
+}
 function content() {
   switch(state.at) {
     case 0:
@@ -62,7 +68,7 @@ function content() {
         code("warehouses.yml · __DECK_ENV_DEV__",["warehouses:","  shared:","    cluster_size: 2X-Small","    auto_stop_mins: 20","  finance:","    cluster_size: 2X-Small","    auto_stop_mins: 10"])+
         question("Which edit meets the request?","propose",[["Set cluster_size to Small","Size changes how much work the warehouse can do. Look for time instead."],["Set auto_stop_mins to 10",""],["Set auto_stop_mins to 0","Zero disables the timer. How many minutes should it wait?"]],"Keep the size and change only the idle time."),""];
       if(!state.checked) return ["Read what the check says",
-        "You ask the team to review your edit. This is called a pull request. First a small program, the config check, reads the file. You typed the name without its last s.",
+        "You ask the team to review your edit. This is called a pull request. First a small program, the config check, reads the file.",
         code("Config check · Failed",["  shared:","    cluster_size: 2X-Small","    auto_stop_min: 10","✗ no code reads auto_stop_min"])+
         question("What do you fix?","fix",[["The spelling of the key",""],["The number of minutes","10 is what the team asked for. Compare the name before the colon with the one you chose."],["Nothing: run the check again","The same file gives the same message. Which word does it name?"]],"The key is auto_stop_mins, with an s. Fix the name and the check passes."),""];
       return ["Ready for review",
@@ -70,10 +76,10 @@ function content() {
         lines("warehouses.yml · Proposed",[term("auto_stop_mins")+"<span>20 → 10 min</span>",term("cluster_size")+"<span>2X-Small</span>"]),
         next("Read the plan")];
     case 3: {
-      const safe=state.reviewed;
+      const safe=state.reviewed, lamp=state.signal;
       const plan=lines(state.merged?"Spacelift run · Unconfirmed":safe?"New plan":"Terraform plan",
-        ["<span>~ "+shared+"</span><span>20 → 10 min</span>","<span>"+(safe?finance:"− "+finance)+"</span>"+`<span class="${safe?"":"danger"}">${safe?"Keep":"− Delete"}</span>`],
-        ` <span class="signal ${safe?"clear":"warn"}">${safe?"0 deletions":"1 deletion"}</span>`);
+        ["<span>~ "+shared+"</span><span>20 → 10 min</span>","<span>"+(safe?finance:"− "+finance)+"</span>"+`<span class="${lamp==="red"?"danger":""}">${safe?"Keep":"− Delete"}</span>`],
+        lamp==="unlit"?"":` <span class="signal ${safe?"clear":"warn"}">${safe?"0 deletions":"1 deletion"}</span>`);
       if(state.live) return ["Waiting for a teammate",
         "No. The plan proposes 10 minutes. The warehouse still uses 20 until the change is applied.",plan,primary("apply","Ask a teammate to confirm")];
       if(state.merged) return ["Waiting for a teammate",
@@ -109,6 +115,7 @@ function content() {
   }
 }
 function render(changed,action) {
+  state.signal=state.at===3 ? signal() : "unlit";
   const [title,explain,info,actions]=content();
   dialog.dataset.stop=String(state.at);
   const route=dialog.querySelector(".route");
@@ -121,6 +128,7 @@ function render(changed,action) {
   for(const btn of copy.querySelectorAll(".intervals button")) btn.setAttribute("aria-pressed",String((btn.dataset.shift==="short")===!!state.short));
   dialog.querySelector("[data-shift=back]").hidden=state.at===0;
   dialog.querySelector("header [data-shift=exit]").hidden=state.at===5;
+  dialog.dataset.signal=state.signal;
   dialog.dataset.part=[state.proposed,state.checked,state.reviewed,state.merged,state.live,state.verified].filter(Boolean).length;
   if(changed) {
     stage?.dispose();
