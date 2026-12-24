@@ -1,15 +1,24 @@
 """The iPhone build should work from the bundle, even without a server or Wi-Fi."""
 
 import base64
+import datetime
 import html
 import json
+import os
 import re
 import runpy
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
+import yaml
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 
 from drill.content.build import PAGE_PARTS, page_source, story_sources
 
@@ -155,3 +164,83 @@ def test_the_page_reads_its_own_guest_before_the_first_drawing_and_survives_a_ba
     out = subprocess.run([node, "-"], input=js, capture_output=True, text=True, encoding="utf-8", timeout=30)
     assert out.returncode == 0, out.stderr[-500:]
     assert json.loads(out.stdout) == [None, None, None, {"name": "Avery"}]
+
+
+WORKFLOW = IOS.parent / ".github/workflows/ios-testflight.yml"
+
+
+def test_the_upload_workflow_runs_only_by_hand_from_main_with_pinned_actions():
+    """It holds the keys to the Apple account in a public repository."""
+    flow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    assert list(flow[True]) == ["workflow_dispatch"]  # YAML reads the key `on` as true
+    assert flow["permissions"] == {"contents": "read"}
+    job = flow["jobs"]["upload"]
+    assert job["if"] == "github.ref == 'refs/heads/main'"
+    uses = [step["uses"] for step in job["steps"] if "uses" in step]
+    assert uses and all(re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", name) for name in uses)
+    # A secret reaches a step as a variable, never as text pasted into its script.
+    assert not [step for step in job["steps"] if "${{" in step.get("run", "")]
+
+
+def test_the_upload_workflow_never_shows_or_keeps_the_build_log():
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "RequestException" in (IOS / "revoke_certificate.py").read_text(encoding="utf-8")
+    assert "upload-artifact" not in text and "archive.log" not in text and "upload.log" not in text
+    script = (IOS / "testflight.sh").read_text(encoding="utf-8")
+    shown = [line for line in script.splitlines() if re.search(r"\b(cat|tail|head|tee)\b.*\.log", line)]
+    assert not shown and "set -x" not in script
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a bash script for the Mac")
+def test_an_upload_key_is_all_or_nothing(tmp_path):
+    """Half a key stops at once, before any build, and never repeats the values."""
+    ios = tmp_path / "ios"
+    ios.mkdir()
+    shutil.copy(IOS / "testflight.sh", ios)
+    (ios / "Local.xcconfig").write_text("", encoding="utf-8")
+    env = {"PATH": os.environ["PATH"], "DRILL_ASC_KEY_ID": "KEYID12345"}
+    done = subprocess.run(["bash", str(ios / "testflight.sh"), "--check"], env=env, capture_output=True, text=True)
+    assert done.returncode == 1 and "together" in done.stderr and "KEYID12345" not in done.stdout + done.stderr
+
+
+def _certificate(name: str, serial: int, start: datetime.datetime) -> bytes:
+    key = ec.generate_private_key(ec.SECP256R1())
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)])
+    return (x509.CertificateBuilder().subject_name(subject).issuer_name(subject).public_key(key.public_key())
+            .serial_number(serial).not_valid_before(start).not_valid_after(start + datetime.timedelta(days=365))
+            .sign(key, hashes.SHA256()).public_bytes(serialization.Encoding.PEM))
+
+
+class _Apple:
+    """Stands in for App Store Connect: what it lists, and what it was asked to delete."""
+
+    def __init__(self, serials):
+        self.serials, self.deleted = serials, []
+
+    def get(self, *_, **__):
+        data = [{"id": f"id-{s}", "attributes": {"serialNumber": s, "name": "Avery Example"}} for s in self.serials]
+        return SimpleNamespace(ok=True, status_code=200, json=lambda: {"data": data})
+
+    def delete(self, url, **_):
+        self.deleted.append(url.rsplit("/", 1)[1])
+        return SimpleNamespace(status_code=204)
+
+
+def test_only_the_certificate_this_job_made_is_revoked():
+    script = runpy.run_path(str(IOS / "revoke_certificate.py"))
+    now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+    started, old = int(now.timestamp()), now - datetime.timedelta(days=30)
+    pem = (_certificate("Apple Development: Avery Example", 0xABC1, now)
+           + _certificate("Apple Development: Avery Example", 0xABC2, old)
+           + _certificate("Apple Distribution: Avery Example", 0xABC3, now))
+    mine = script["made_by_this_job"](pem, started)
+    assert mine == {"ABC1"}
+    assert script["made_by_this_job"](pem, 0) == set() == script["made_by_this_job"](b"", started)
+
+    apple = _Apple(["ABC2", "0ABC1"])
+    script["revoke"].__globals__["requests"] = apple
+    said = script["revoke"](mine, {})
+    assert apple.deleted == ["id-0ABC1"] and "Avery" not in said and "ABC1" not in said
+    # Two that fit: it cannot tell which is this job's, so it touches neither.
+    apple.deleted.clear()
+    assert script["revoke"]({"ABC1", "ABC2"}, {}).startswith("::warning::") and not apple.deleted

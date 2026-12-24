@@ -1,0 +1,145 @@
+name: iOS TestFlight
+
+# Builds the iPhone app from main and uploads it to internal TestFlight testing. Run it by hand:
+# Actions, iOS TestFlight, Run workflow. It never runs on a push or a pull request.
+#
+# It needs five repository secrets (ios/README.md, "TestFlight from GitHub Actions"). Until they are
+# all there it says which are missing and stops, green:
+#   ASC_KEY_ID, ASC_ISSUER_ID  an App Store Connect API key with the Admin role. Admin, because Apple's
+#                              cloud signs the build: this runner holds no distribution certificate.
+#   ASC_KEY_P8                 the whole text of that key's .p8 file
+#   APPLE_TEAM_ID, IOS_BUNDLE_ID  the two values in ios/Local.xcconfig
+# Two more are optional: IOS_GUEST (the text of ios/Guest.json) and IOS_COACH_CLIENT (the public client
+# ID in ios/CoachClient.txt).
+#
+# This repository is public, so anyone can read these logs. The build and upload logs name the team and
+# its owner: they stay on the runner, are never printed or kept, and go away with it.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      UV_NO_DEV: "1"  # only the app's own packages run beside the signing key
+    steps:
+      - name: Check the secrets
+        id: gate
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+        run: |
+          missing=""
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID IOS_BUNDLE_ID; do
+            [[ -n "${!name}" ]] || missing="$missing $name"
+          done
+          if [[ -n "$missing" ]]; then
+            echo "::warning::Nothing was uploaded. Add these repository secrets first:$missing (see ios/README.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+          # When this job began, for the certificate cleanup at the end.
+          echo "started=$(date -u +%s)" >> "$GITHUB_OUTPUT"
+
+      # The two actions and the tools below are pinned because this job holds signing secrets.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          enable-cache: false
+          version: "0.14.0"
+          checksum: 9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1
+
+      - name: Install the build tools
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          XCODEGEN: "2.49.1"
+          XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
+        run: |
+          set -euo pipefail
+          xcode="$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          "$xcode/Contents/Developer/usr/bin/xcodebuild" -version
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN/xcodegen.zip"
+          echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+          uv sync --locked
+
+      # A keychain of its own for the signing identity Xcode makes, unlocked for this job and deleted at
+      # the end. The API key goes in the runner's temporary folder, never in the checkout.
+      - name: Prepare signing
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
+          IOS_GUEST: ${{ secrets.IOS_GUEST }}
+          IOS_COACH_CLIENT: ${{ secrets.IOS_COACH_CLIENT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          keychain="$RUNNER_TEMP/drill-signing.keychain-db"
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security default-keychain -d user -s "$keychain"
+
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc-key.p8"
+          printf 'DEVELOPMENT_TEAM[sdk=iphoneos*] = %s\nPRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*] = %s\n' \
+            "$APPLE_TEAM_ID" "$IOS_BUNDLE_ID" > ios/Local.xcconfig
+          if [[ -n "$IOS_COACH_CLIENT" ]]; then printf '%s\n' "$IOS_COACH_CLIENT" > ios/CoachClient.txt; fi
+          if [[ -n "$IOS_GUEST" ]]; then
+            printf '%s\n' "$IOS_GUEST" > ios/Guest.json
+            echo "DRILL_IOS_GUEST=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build and upload to TestFlight
+        if: steps.gate.outputs.ready == 'true'
+        env:
+          DRILL_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          DRILL_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          DRILL_ASC_KEY_PATH: ${{ runner.temp }}/asc-key.p8
+        run: ios/testflight.sh --upload
+
+      # Xcode makes a new development certificate for every archive on a fresh runner, and a team may hold
+      # only a few, so uploads would stop once they pile up. This revokes the one this job made.
+      - name: Revoke this run's development certificate
+        if: always() && steps.gate.outputs.ready == 'true'
+        continue-on-error: true
+        env:
+          DRILL_ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          DRILL_ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          DRILL_ASC_KEY_PATH: ${{ runner.temp }}/asc-key.p8
+          JOB_STARTED: ${{ steps.gate.outputs.started }}
+        run: |
+          security find-certificate -a -p "$RUNNER_TEMP/drill-signing.keychain-db" > "$RUNNER_TEMP/certificates.pem"
+          uv run --no-sync python ios/revoke_certificate.py "$RUNNER_TEMP/certificates.pem"
+
+      - name: Clean up signing
+        if: always() && steps.gate.outputs.ready == 'true'
+        run: |
+          security delete-keychain "$RUNNER_TEMP/drill-signing.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/asc-key.p8" "$RUNNER_TEMP/certificates.pem" \
+            ios/Local.xcconfig ios/Guest.json ios/CoachClient.txt .drill/testflight

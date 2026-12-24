@@ -91,7 +91,7 @@ This cannot verify the Apple account, signing profile or live coach.
 For an explicitly requested internal release, run `ios/testflight.sh --upload` from
 the project root with the Mac unlocked. It makes a fresh signed archive, checks the
 bundle, then uploads directly to App Store Connect. Xcode manages the build number.
-This uses the local Xcode account and does not start GitHub Actions. The internal
+This does not start GitHub Actions. The internal
 testing option limits distribution to internal TestFlight testing.
 
 If Xcode cannot access the account, open **Xcode → Settings → Apple Accounts** and
@@ -101,6 +101,38 @@ explicit identifier. Keep the registration and bundle ID matched. Respond to pro
 on the Mac. Check the upload status in App Store Connect before repeating an upload
 that returned an error. Local archives and logs stay in the ignored `.drill/testflight/`
 folder and may contain signing metadata.
+
+If Xcode's sign-in keeps failing, the script can sign in with an App Store Connect API key
+instead. Keep the `.p8` file outside the project and run:
+
+```sh
+DRILL_ASC_KEY_ID=... DRILL_ASC_ISSUER_ID=... DRILL_ASC_KEY_PATH=~/path/to/AuthKey.p8 ios/testflight.sh --upload
+```
+
+## TestFlight from GitHub Actions
+
+`.github/workflows/ios-testflight.yml` does the same upload on GitHub's own Mac, with no Xcode
+sign-in. Open **Actions → iOS TestFlight → Run workflow** and choose `main`. It runs only when
+someone with write access starts it. GitHub's standard runners are free for a public repository.
+
+Set it up once. In App Store Connect open **Users and Access → Integrations → App Store Connect
+API** and make a key with the **Admin** role (Apple's cloud signing needs it). The `.p8` file can be
+downloaded only once. Then add these under **Settings → Secrets and variables → Actions**:
+
+| Secret | What it is |
+|---|---|
+| `ASC_KEY_ID` | The key's ID |
+| `ASC_ISSUER_ID` | The issuer ID above the list of keys |
+| `ASC_KEY_P8` | The whole text of the `.p8` file |
+| `APPLE_TEAM_ID` | The team ID in `ios/Local.xcconfig` |
+| `IOS_BUNDLE_ID` | The bundle ID in `ios/Local.xcconfig` |
+| `IOS_GUEST` | Optional. The text of `ios/Guest.json`. Every tester's copy then greets that guest |
+| `IOS_COACH_CLIENT` | Optional. The public client ID in `ios/CoachClient.txt` |
+
+Until the first five are there, the run says which are missing and uploads nothing. The logs of a
+public repository are public, so this one prints no names, ids or build log. When a run fails it says
+what to check in one line. For the full log, run `ios/testflight.sh --upload` on the Mac with the
+same key. The run revokes the development certificate it made, so they do not pile up.
 
 ## Everyday testing
 
