@@ -21,6 +21,7 @@ htmlcov/
 *.swo
 *~
 .env
+.langgraph_api/
 .mypy_cache/
 .ruff_cache/
 .tox/

@@ -5,7 +5,7 @@ The app and the dev group use `mlflow-skinny`: MLflow's client, tracing and trac
 a picture library this project never uses. Leaving them out keeps the install small and keeps their
 security advisories out of this project's dependency review.
 
-These tests read `uv.lock` and `pyproject.toml` only: no network and nothing is installed.
+The checks read the project files locally without installing dependencies.
 """
 
 from __future__ import annotations
@@ -75,6 +75,13 @@ def install_chains(lock: dict, groups: list[str], project: str = PROJECT) -> dic
 
 def _read(name: str) -> dict:
     return tomllib.loads((ROOT / name).read_text(encoding="utf-8"))
+
+
+def test_mac_setup_installs_the_same_locked_project():
+    """Keep the Mac bootstrap on the dependency graph checked below, even from another directory."""
+    lines = (ROOT / "setup-mac.sh").read_text(encoding="utf-8").splitlines()
+    commands = [line.strip() for line in lines if line.strip().startswith(("cd ", "uv sync"))]
+    assert commands[-2:] == ['cd "$HERE"', "uv sync --locked"]
 
 
 def test_the_default_install_has_no_full_mlflow_and_no_pillow():
