@@ -625,7 +625,19 @@ chapter progress. The deck pauses its regular animation loop while the dialog is
 open. `37-set.js` uses the same renderer and releases each set of buffers on exit.
 The same locations continue through the chapter introductions, working steps,
 optional chapter and final review. In the Daily Drill shell, `40-journey.js` selects
-one room per task and keeps its camera between steps in the same room.
+one room per task and keeps its camera between steps in the same room. Its `places`
+table supplies the room, visible tool or repository name and light for each step.
+The undo panel switches to Azure Databricks as soon as the warehouse page replaces
+the run. The wheel rests while the warehouse is stopped and during the Registry example.
+The ticket introduction uses the night platform. On phones its shade reaches the first
+line of the request sooner than on the shorter chapter cards.
+
+The first shift shows the failed file check before explaining the spelling mistake.
+It shows both plan rows in plain text. The lamp is off while the learner
+decides, red after **Run as shown** and green with the corrected plan. The merge starts
+a new decision, so the lamp goes out. The same waiting state follows Discard after
+a rename. Suppress the arrival spark on a resting wheel or an unlit signal. The lamp
+is painted red in the original image, so the shader also covers the lens and reflection.
 `41-desk.js` introduces a request and provides the first edit using lines 3–9
 from `Deck.screens.editor`. Previewing the example leaves the progress record alone.
 The insert button calls the course's existing `Deck.doit("you")`. The same lesson

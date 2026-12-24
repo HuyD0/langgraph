@@ -28,14 +28,16 @@ const fragments=[
    vec2 ray=(p-headlight)*vec2(1.,.43);
    col+=flare(ray,vec3(1.,.79,.46),.32*sin(k*3.14159));
    col+=ice*exp(-length((p-vec2(.627,.726))*vec2(6.,18.)))*(.23+.39*done);`,
-  // The lamps are at different heights. Dim the red lens when the revised
-  // plan arrives, then bring up the lower green one.
+  // The painting already contains a red lamp. Cover its lens and reflected
+  // light for both waiting and resolved plans. Only a resolution lights green.
   `vec2 red=p-vec2(.507,.363),green=p-vec2(.508,.576);
    float lens=1.-smoothstep(.046,.081,length(red));
-   float redCast=clamp((col.r-col.g)*2.,0.,1.)*(1.-smoothstep(0.,.42,abs(red.y)));
-   vec3 housing=vec3(.078,.085,.096)+col.g*.135+col.b*.18;
-   col=mix(col,housing,min(1.,lens+redCast)*done*.97);
-   col+=flare(red,vec3(1.,.09,.018),.46+.24*pulse)*(1.-done);
+   float redCast=1.-smoothstep(.1,.34,length(red));
+   vec3 housing=vec3(.068,.075,.086)+col.g*.08+col.b*.09;
+   // Keep the lightness of the sky and metal underneath the red reflection.
+   vec3 neutral=vec3(min(col.r,col.g*.94),col.g,col.b);
+   col=mix(col,mix(neutral,housing,lens),redCast*(1.-danger));
+   col+=flare(red,vec3(1.,.09,.018),.46+.24*pulse)*danger;
    col+=vec3(.11,.98,.66)*done*(.77*(1.-smoothstep(.039,.068,length(green)))+exp(-9.*length(green))*.35);
    col+=flare(green,vec3(.2,.97,.72),done);
    col+=vec3(.08,.35,.22)*done*exp(-length((green-vec2(-.09,.36))*vec2(13.,6.)));`,
@@ -69,7 +71,7 @@ function sculpt(image,depth,index) {
   if(image.complete&&image.naturalWidth) upload();
   else image.addEventListener("load",upload,{once:true});
   const mat=new T.ShaderMaterial({
-    uniforms:{ink:{value:ink},arrival:{value:-1},time:{value:0},done:{value:0},tile:{value:control?new T.Vector4(0,0,1,1):new T.Vector4(
+    uniforms:{ink:{value:ink},arrival:{value:-1},time:{value:0},done:{value:0},danger:{value:0},tile:{value:control?new T.Vector4(0,0,1,1):new T.Vector4(
       tile%2/2,guide?0:tile>=2?0:0.5,0.5,guide?1:0.5
     )}},
     vertexShader:`
@@ -82,7 +84,7 @@ function sculpt(image,depth,index) {
     fragmentShader:`
       uniform sampler2D ink;
       uniform vec4 tile;
-      uniform float time,done,arrival;
+      uniform float time,done,danger,arrival;
       ${guide?Deck.guide.expression:""}
       varying vec2 st;
       const vec3 ice=vec3(.08,.67,1.);
@@ -192,11 +194,14 @@ function create(index,view) {
       const span=Math.max(1,rect.width,rect.height);
       focus=T.MathUtils.damp(focus,state.focus||0,4.9,dt);
       const x=rect.x+rect.width/2-(index===2?.29*span:0),y=rect.y+rect.height/2-span*.034*focus;
-      u.arrival.value=(time-start)/1.18;
+      // The arrival spark otherwise lights the waiting lens or a stopped wheel.
+      u.arrival.value=(index===3 && state.signal==="unlit") || state.rest ? -1 : (time-start)/1.18;
       const entry=Math.exp(-time*2.8),travel=0.0035*Math.sin(time*.48);
-      const target=Number(!![false,state.short,state.proposed,state.reviewed,state.verified,false][index]);
+      const target=Number(!![false,state.short,state.proposed,state.signal==="green",state.verified,false][index]);
       u.time.value=time;
-      u.done.value=T.MathUtils.damp(u.done.value,target,4.8,dt);
+      // Never flash the previous answer, even on the first frame after Back.
+      u.danger.value=Number(state.signal==="red");
+      u.done.value=index===3 || state.rest ? target : T.MathUtils.damp(u.done.value,target,4.8,dt);
       const zoom=1.046+.125*focus+.035*entry+.009*Math.sin(time*.35)+.03*u.done.value;
       camera.position.x=T.MathUtils.damp(camera.position.x,aimX*.032+travel+.015*entry,5,dt);
       camera.position.y=T.MathUtils.damp(camera.position.y,aimY*.024+.002*Math.sin(.8*time),5,dt);
@@ -221,9 +226,10 @@ function titleCard(dt) {
   Deck.mentor.frame(dt);
   const body=document.body;
   const kind=body.dataset.card;
-  const active=(kind==="chapter"||kind==="final")&&!body.classList.contains("looking")&&document.getElementById("shiftGuide");
+  const active=(kind==="chapter"||kind==="final"||kind==="ticket")&&!body.classList.contains("looking")&&document.getElementById("shiftGuide");
   const id=active ? Deck.current().id : "";
-  const stop=({path:2,job:1,trouble:3,deep:4,end:5})[id];
+  const first=id ? Deck.journey.setting(id,0,{}) : null;
+  const stop=first?.room;
   if(previous!==id){
     previous=id;
     chapter?.dispose();
@@ -231,7 +237,7 @@ function titleCard(dt) {
     body.classList.toggle("station-title",stop!==undefined);
     if(stop!==undefined) chapter=create(stop,null);
   }
-  chapter?.frame(dt,{});
+  chapter?.frame(dt,{signal:first?.light});
   const lesson=Deck.journey.frame(dt);
   return !!chapter||lesson;
 }

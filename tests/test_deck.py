@@ -221,6 +221,53 @@ def _stops():
     return re.findall(r"Deck\.place\.stop\(\{\s*id: \"([a-z]+)\"", text), text
 
 
+def test_station_place_and_light_follow_the_step():
+    """A new camera position cannot change what a plan, paused run or stopped wheel means."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node is not installed")
+    source = (DECK / "src/engine/40-journey.js").read_text(encoding="utf-8")
+    for key, value in WORDS.items():
+        source = source.replace(f"__DECK_{token_name(key)}__", value)
+    config = (2, "GitHub · config repo", None)
+    module = (2, "GitHub · module repo", None)
+    runbook = (2, "GitHub · runbook repo", None)
+    local = (2, "Your computer", None)
+    waiting = (3, "Signal room", "unlit")
+    danger = (3, "Signal room", "red")
+    expected = {
+        "path.3": config, "path.4": config, "path.6": runbook, "path.7": local,
+        "path.8": module, "path.9": config, "path.10": config,
+        "path.14": (1, "Azure Databricks", "rest"), "path.15": (2, "Terraform’s record", None),
+        "trouble.0": waiting, "failed.0": danger, "failed.1": config,
+        "undo.0": (1, "Azure Databricks", "rest"), "undo.1": config, "undo.2": (4, "Spacelift", None),
+        "rename.1": danger, "rename.2": config,
+        "ticket.0": (0, "Akihabara station", None), "ticket.1": config, "ticket.2": local, "ticket.3": config,
+        "job.1": config, "job.3": (4, "Terraform Registry", None), "job.4": (1, "Terraform Registry", "rest"),
+        "job.5": module, "job.6": local, "job.7": module, "job.8": runbook,
+        "job.9": (2, "Module registry", None), "job.10": (0, "GitHub · runbook repo", None),
+        "job.13": config, "job.14": (1, "Azure Databricks", None),
+        "merge.0": (0, "GitHub · runbook repo", None), "merge.2": waiting,
+        "deep.5": (2, "Terraform provider", None), "deep.6": (2, "Terraform provider", None),
+    }
+    after = {"path.14": (1, "Azure Databricks", "running"), "undo.2": (4, "Azure Databricks", None), "rename.1": waiting}
+    check = """
+    const output = {};
+    for (const key of KEYS) {
+      const [id, index] = key.split(".");
+      output[key] = [false, true, false].map(moved => {
+        const {room, name, light} = Deck.journey.setting(id, +index, {moved, p: Number(moved)});
+        return [room, name, light];
+      });
+    }
+    console.log(JSON.stringify(output));
+    """
+    code = "const Deck = {};\n" + source + "\nconst KEYS = " + json.dumps(list(expected)) + ";\n" + check
+    got = json.loads(subprocess.check_output([node, "-e", code], encoding="utf-8", timeout=30))
+    for key, start in expected.items():
+        assert [tuple(frame) for frame in got[key]] == [start, after.get(key, start), start], key
+
+
 def test_the_story_keeps_its_order_and_ends_before_the_next_level():
     """A file renamed in deck/src/scenes changes the story's order, so the order is pinned here."""
     stops, text = _stops()

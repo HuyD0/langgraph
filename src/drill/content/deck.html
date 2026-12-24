@@ -42478,14 +42478,16 @@ const fragments=[
    vec2 ray=(p-headlight)*vec2(1.,.43);
    col+=flare(ray,vec3(1.,.79,.46),.32*sin(k*3.14159));
    col+=ice*exp(-length((p-vec2(.627,.726))*vec2(6.,18.)))*(.23+.39*done);`,
-  // The lamps are at different heights. Dim the red lens when the revised
-  // plan arrives, then bring up the lower green one.
+  // The painting already contains a red lamp. Cover its lens and reflected
+  // light for both waiting and resolved plans. Only a resolution lights green.
   `vec2 red=p-vec2(.507,.363),green=p-vec2(.508,.576);
    float lens=1.-smoothstep(.046,.081,length(red));
-   float redCast=clamp((col.r-col.g)*2.,0.,1.)*(1.-smoothstep(0.,.42,abs(red.y)));
-   vec3 housing=vec3(.078,.085,.096)+col.g*.135+col.b*.18;
-   col=mix(col,housing,min(1.,lens+redCast)*done*.97);
-   col+=flare(red,vec3(1.,.09,.018),.46+.24*pulse)*(1.-done);
+   float redCast=1.-smoothstep(.1,.34,length(red));
+   vec3 housing=vec3(.068,.075,.086)+col.g*.08+col.b*.09;
+   // Keep the lightness of the sky and metal underneath the red reflection.
+   vec3 neutral=vec3(min(col.r,col.g*.94),col.g,col.b);
+   col=mix(col,mix(neutral,housing,lens),redCast*(1.-danger));
+   col+=flare(red,vec3(1.,.09,.018),.46+.24*pulse)*danger;
    col+=vec3(.11,.98,.66)*done*(.77*(1.-smoothstep(.039,.068,length(green)))+exp(-9.*length(green))*.35);
    col+=flare(green,vec3(.2,.97,.72),done);
    col+=vec3(.08,.35,.22)*done*exp(-length((green-vec2(-.09,.36))*vec2(13.,6.)));`,
@@ -42519,7 +42521,7 @@ function sculpt(image,depth,index) {
   if(image.complete&&image.naturalWidth) upload();
   else image.addEventListener("load",upload,{once:true});
   const mat=new T.ShaderMaterial({
-    uniforms:{ink:{value:ink},arrival:{value:-1},time:{value:0},done:{value:0},tile:{value:control?new T.Vector4(0,0,1,1):new T.Vector4(
+    uniforms:{ink:{value:ink},arrival:{value:-1},time:{value:0},done:{value:0},danger:{value:0},tile:{value:control?new T.Vector4(0,0,1,1):new T.Vector4(
       tile%2/2,guide?0:tile>=2?0:0.5,0.5,guide?1:0.5
     )}},
     vertexShader:`
@@ -42532,7 +42534,7 @@ function sculpt(image,depth,index) {
     fragmentShader:`
       uniform sampler2D ink;
       uniform vec4 tile;
-      uniform float time,done,arrival;
+      uniform float time,done,danger,arrival;
       ${guide?Deck.guide.expression:""}
       varying vec2 st;
       const vec3 ice=vec3(.08,.67,1.);
@@ -42642,11 +42644,14 @@ function create(index,view) {
       const span=Math.max(1,rect.width,rect.height);
       focus=T.MathUtils.damp(focus,state.focus||0,4.9,dt);
       const x=rect.x+rect.width/2-(index===2?.29*span:0),y=rect.y+rect.height/2-span*.034*focus;
-      u.arrival.value=(time-start)/1.18;
+      // The arrival spark otherwise lights the waiting lens or a stopped wheel.
+      u.arrival.value=(index===3 && state.signal==="unlit") || state.rest ? -1 : (time-start)/1.18;
       const entry=Math.exp(-time*2.8),travel=0.0035*Math.sin(time*.48);
-      const target=Number(!![false,state.short,state.proposed,state.reviewed,state.verified,false][index]);
+      const target=Number(!![false,state.short,state.proposed,state.signal==="green",state.verified,false][index]);
       u.time.value=time;
-      u.done.value=T.MathUtils.damp(u.done.value,target,4.8,dt);
+      // Never flash the previous answer, even on the first frame after Back.
+      u.danger.value=Number(state.signal==="red");
+      u.done.value=index===3 || state.rest ? target : T.MathUtils.damp(u.done.value,target,4.8,dt);
       const zoom=1.046+.125*focus+.035*entry+.009*Math.sin(time*.35)+.03*u.done.value;
       camera.position.x=T.MathUtils.damp(camera.position.x,aimX*.032+travel+.015*entry,5,dt);
       camera.position.y=T.MathUtils.damp(camera.position.y,aimY*.024+.002*Math.sin(.8*time),5,dt);
@@ -42671,9 +42676,10 @@ function titleCard(dt) {
   Deck.mentor.frame(dt);
   const body=document.body;
   const kind=body.dataset.card;
-  const active=(kind==="chapter"||kind==="final")&&!body.classList.contains("looking")&&document.getElementById("shiftGuide");
+  const active=(kind==="chapter"||kind==="final"||kind==="ticket")&&!body.classList.contains("looking")&&document.getElementById("shiftGuide");
   const id=active ? Deck.current().id : "";
-  const stop=({path:2,job:1,trouble:3,deep:4,end:5})[id];
+  const first=id ? Deck.journey.setting(id,0,{}) : null;
+  const stop=first?.room;
   if(previous!==id){
     previous=id;
     chapter?.dispose();
@@ -42681,7 +42687,7 @@ function titleCard(dt) {
     body.classList.toggle("station-title",stop!==undefined);
     if(stop!==undefined) chapter=create(stop,null);
   }
-  chapter?.frame(dt,{});
+  chapter?.frame(dt,{signal:first?.light});
   const lesson=Deck.journey.frame(dt);
   return !!chapter||lesson;
 }
@@ -42896,6 +42902,12 @@ function question(ask,right,options,why) {
     <div class="choices">${options.map(([label,clue],i)=>button(clue?"miss-"+i:right,label,state.answer&&!clue?"primary":"")).join("")}</div>
     ${state.answer?`<p class="clue">Answer: ${answer}. ${why}</p>`:state.clue!=null?`<p class="clue">${options[state.clue][1]}${button("answer","Show the answer","link")}</p>`:""}`;
 }
+// A pending decision is neutral, including a new decision after a merge.
+function signal() {
+  if(state.merged) return "unlit";
+  if(state.reviewed) return "green";
+  return state.clue!=null ? "red" : "unlit";
+}
 function content() {
   switch(state.at) {
     case 0:
@@ -42917,7 +42929,7 @@ function content() {
         code("warehouses.yml · dev",["warehouses:","  shared:","    cluster_size: 2X-Small","    auto_stop_mins: 20","  finance:","    cluster_size: 2X-Small","    auto_stop_mins: 10"])+
         question("Which edit meets the request?","propose",[["Set cluster_size to Small","Size changes how much work the warehouse can do. Look for time instead."],["Set auto_stop_mins to 10",""],["Set auto_stop_mins to 0","Zero disables the timer. How many minutes should it wait?"]],"Keep the size and change only the idle time."),""];
       if(!state.checked) return ["Read what the check says",
-        "You ask the team to review your edit. This is called a pull request. First a small program, the config check, reads the file. You typed the name without its last s.",
+        "You ask the team to review your edit. This is called a pull request. First a small program, the config check, reads the file.",
         code("Config check · Failed",["  shared:","    cluster_size: 2X-Small","    auto_stop_min: 10","✗ no code reads auto_stop_min"])+
         question("What do you fix?","fix",[["The spelling of the key",""],["The number of minutes","10 is what the team asked for. Compare the name before the colon with the one you chose."],["Nothing: run the check again","The same file gives the same message. Which word does it name?"]],"The key is auto_stop_mins, with an s. Fix the name and the check passes."),""];
       return ["Ready for review",
@@ -42925,10 +42937,10 @@ function content() {
         lines("warehouses.yml · Proposed",[term("auto_stop_mins")+"<span>20 → 10 min</span>",term("cluster_size")+"<span>2X-Small</span>"]),
         next("Read the plan")];
     case 3: {
-      const safe=state.reviewed;
+      const safe=state.reviewed, lamp=state.signal;
       const plan=lines(state.merged?"Spacelift run · Unconfirmed":safe?"New plan":"Terraform plan",
-        ["<span>~ "+shared+"</span><span>20 → 10 min</span>","<span>"+(safe?finance:"− "+finance)+"</span>"+`<span class="${safe?"":"danger"}">${safe?"Keep":"− Delete"}</span>`],
-        ` <span class="signal ${safe?"clear":"warn"}">${safe?"0 deletions":"1 deletion"}</span>`);
+        ["<span>~ "+shared+"</span><span>20 → 10 min</span>","<span>"+(safe?finance:"− "+finance)+"</span>"+`<span class="${lamp==="red"?"danger":""}">${safe?"Keep":"− Delete"}</span>`],
+        lamp==="unlit"?"":` <span class="signal ${safe?"clear":"warn"}">${safe?"0 deletions":"1 deletion"}</span>`);
       if(state.live) return ["Waiting for a teammate",
         "No. The plan proposes 10 minutes. The warehouse still uses 20 until the change is applied.",plan,primary("apply","Ask a teammate to confirm")];
       if(state.merged) return ["Waiting for a teammate",
@@ -42964,6 +42976,7 @@ function content() {
   }
 }
 function render(changed,action) {
+  state.signal=state.at===3 ? signal() : "unlit";
   const [title,explain,info,actions]=content();
   dialog.dataset.stop=String(state.at);
   const route=dialog.querySelector(".route");
@@ -42976,6 +42989,7 @@ function render(changed,action) {
   for(const btn of copy.querySelectorAll(".intervals button")) btn.setAttribute("aria-pressed",String((btn.dataset.shift==="short")===!!state.short));
   dialog.querySelector("[data-shift=back]").hidden=state.at===0;
   dialog.querySelector("header [data-shift=exit]").hidden=state.at===5;
+  dialog.dataset.signal=state.signal;
   dialog.dataset.part=[state.proposed,state.checked,state.reviewed,state.merged,state.live,state.verified].filter(Boolean).length;
   if(changed) {
     stage?.dispose();
@@ -43100,13 +43114,31 @@ const route=[
   [4,"spacelift","Spacelift","Terraform plans the change.","Terraform shows what would change. A teammate checks that plan before anyone applies it."],
   [1,"databricks","Databricks","Your warehouse runs here.","After a teammate confirms the plan, Terraform creates the warehouse in Azure Databricks. Open SQL Warehouses to check it."]
 ];
-// Pick the setting that matches the action, including steps that cross districts.
-const sets={
-  path:[2,0,4,2,2,2,2,2,2,2,2,4,4,4,1,2],
-  job:[1,2,2,4,1,2,2,2,2,2,0,4,4,2,1],
-  ticket:[0,2,2,2,4,4,4,1,5],
-  merge:[0,4,3],failed:[3,2],manual:[1,3],undo:[1,2,4],rename:[0,3,2,5],deep:[4,4,1,4,1,2,2,4]
+// Rows follow the lesson steps, including the title at the start of a chapter.
+// A change of panel can change the name without moving the camera.
+const station=[0,"Akihabara station"], warehouse=[1,"Azure Databricks"],
+  github=[2,"GitHub"], config=[2,"GitHub · config repo"],
+  runbook=[2,"GitHub · runbook repo"], moduleRepo=[2,"GitHub · module repo"],
+  local=[2,"Your computer"], run=[4,"Spacelift"], platform=[5,"Platform"];
+const places={
+  path:[github,station,run,config,config,github,runbook,local,moduleRepo,config,config,run,run,run,
+    [1,"Azure Databricks",({p})=>p>.42?"running":"rest"],[2,"Terraform’s record"]],
+  trouble:[[3,"Signal room","unlit"]],
+  failed:[[3,"Signal room","red"],config],
+  manual:[warehouse,[3,"Signal room","red"]],
+  undo:[[1,"Azure Databricks","rest"],config,[4,({p})=>p>.72?"Azure Databricks":"Spacelift"]],
+  rename:[station,[3,"Signal room",({moved})=>moved?"unlit":"red"],config,platform],
+  ticket:[station,config,local,config,run,run,run,warehouse,platform],
+  end:[platform],
+  job:[warehouse,config,github,[4,"Terraform Registry"],[1,"Terraform Registry","rest"],
+    moduleRepo,local,moduleRepo,runbook,[2,"Module registry"],[0,"GitHub · runbook repo"],run,run,config,warehouse],
+  merge:[[0,"GitHub · runbook repo"],run,[3,"Signal room","unlit"]],
+  deep:[run,run,warehouse,run,warehouse,[2,"Terraform provider"],[2,"Terraform provider"],run]
 };
+function setting(id,at,state) {
+  const [room,name,light]=places[id]?.[at]||run;
+  return {room,name:typeof name==="function"?name(state):name,light:typeof light==="function"?light(state):light};
+}
 const hints={
   "path.11":["Admin stack","admin"],
   "rename.1":["Safe renames","tag"]
@@ -43148,17 +43180,17 @@ function reset(keepScene=false) {
   document.body.classList.remove("station-lesson","station-route","station-facts","at-desk","at-order","at-file","choosing");
   key="";
 }
-function mount(id,beat,at,look,isRoute) {
+function mount(id,beat,at,look,isRoute,settingNow) {
   const body=document.body;
   byId("mid").scrollTop=0;
   body.classList.add("station-lesson");
   // The heading names the task, and the small line names the place.
   const objective=byId("objective");
-  const room=sets[id]?.[at]??4;
+  const room=settingNow.room;
   if(!look && !objective.hidden){
     const name=document.createElement("span");
     name.className="place-name";
-    name.textContent=["Akihabara station","Azure Databricks","GitHub","Signal room","Spacelift","Platform"][room];
+    name.textContent=settingNow.name;
     objective.append(name);
   }
   panel=document.createElement("div");
@@ -43212,14 +43244,17 @@ function frame(dt) {
     if(key) reset();
     return false;
   }
+  const here=setting(sc.id,at,{p:D.state.p,moved:D.didIt()!==null});
   const next=sc.id+"."+at+"."+(look||"");
   const isRoute=sc.id==="path"&&at===1;
   if(next!==key) {
     reset(true);
     key=next;
-    mount(sc.id,beat,at,look,isRoute);
+    mount(sc.id,beat,at,look,isRoute,here);
   }
   const body=document.body;
+  const label=byId("objective").querySelector(".place-name");
+  if(label && label.textContent!==here.name) label.textContent=here.name;
   body.classList.toggle("choosing",!!D.waiting());
   if(desk) change(desk());
   if(example) {
@@ -43242,7 +43277,7 @@ function frame(dt) {
   const centre=phone?h*.205:h*(body.classList.contains("has-stage") ? .635 : .49);
   const side=phone?Math.max(w*1.05,h*.58):Math.max(.75*w,h);
   const x=phone?w*.5:w*.703;
-  const arrived=D.state.p>.42;
+  const arrived=here.light==="running";
   const state=panel.querySelector(".warehouse-state span");
   if(state) {
     const text=arrived?"Running · 2X-Small · 10 min Auto Stop":"Waiting for a teammate to confirm";
@@ -43256,14 +43291,14 @@ function frame(dt) {
     cost.hidden=sc.id==="path"&&!arrived;
   }
   shot.frame(dt,{
-    short:sc.id==="path"&&at===14&&!arrived,
-    proposed:sc.id==="path"&&at===4&&D.state.p>.8,
-    reviewed:sc.id==="rename"&&at===1&&D.didIt()!==null,
-    verified:sc.id==="job"&&at===14&&D.state.p>.75
+    signal:here.light,
+    short:here.light==="rest",
+    rest:here.light==="rest",
+    proposed:sc.id==="path"&&at===4&&D.state.p>.8
   },{x:x-side/2,y:centre-side/2,width:side,height:side});
   return true;
 }
-D.journey={frame};
+D.journey={frame,setting};
 
 })(window.Deck, window.THREE);
 /* ---- src/engine/41-desk.js ---- */

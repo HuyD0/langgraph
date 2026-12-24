@@ -134,6 +134,7 @@ body[data-card="mission"] #top { text-shadow: 0 1px 10px var(--bg); }
 }
 body.station-title #labels, body.station-title #boards,
 body[data-card="mission"]:not(.looking) #labels { visibility:hidden; }
+body.station-title[data-card=ticket] .st-rings .ring { width:44px; height:44px; }
 body.station-title #hud::before {
   background:linear-gradient(90deg,var(--bg) 12%,color-mix(in srgb,var(--bg) 94%,transparent) 41%,transparent 65%),
     linear-gradient(var(--bg),transparent 22%,transparent 78%,var(--bg));
@@ -141,6 +142,9 @@ body.station-title #hud::before {
 @media(max-width:760px) {
   body.station-title:is([data-card=chapter],[data-card=final]) #hud::before {
     background:linear-gradient(var(--bg),transparent 17%,transparent 31%,var(--bg) 49%);
+  }
+  body.station-title[data-card=ticket] #hud::before {
+    background:linear-gradient(var(--bg),transparent 10%,transparent 25%,var(--bg) 30%);
   }
 }
 /* The shift uses the same canvas as the chapter tour. Keep the previous
