@@ -853,6 +853,149 @@ body:has(#card:not([hidden]) .cd-review) #b-terms::after { content:"Terms"; }
   #card .cd-review .ck-count::before { padding-right:4px; }
   body:has(#card:not([hidden]) .cd-review) #controls button { font-size:13px; gap:3px; padding:0 3px; }
 }
+/*FIND-START*/
+/* Find it, then decide (deck/src/engine/43-find.js; Tuesday's drift step). A station board over the words. */
+#findTop { display:grid; gap:14px; width:100%; }
+.fd-over { margin:0; font:500 15px/1.35 var(--body); color:var(--muted); }
+/* one dark board, as on a platform: only the cell that disagrees is lit */
+.drift-board {
+  list-style:none; margin:-6px 0 0; padding:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); overflow:hidden;
+  border:1px solid var(--card-line); border-radius:12px; background:var(--card-bg);
+}
+.drift-cell { min-width:0; display:grid; gap:4px; padding:13px 16px 14px; color:var(--muted); font:500 14px/1.25 var(--body); transition:background var(--dur-moment),color var(--dur-moment); }
+.drift-cell + .drift-cell { border-left:1px solid var(--card-line); }
+.drift-cell b { color:var(--fg); font:600 22px/1.15 var(--mono); }
+.drift-cell.is-asking b { color:var(--track-ink); }
+.drift-cell.is-off { color:var(--fg); background:color-mix(in srgb,var(--hint) 15%,transparent); box-shadow:inset 0 -3px var(--hint); }
+.drift-cell.is-off b { color:var(--hint); }
+.drift-cell.is-back { box-shadow:inset 0 -3px var(--pass); }
+.drift-cell.is-back b { color:var(--pass); }
+.drift-cell:is(.is-off,.is-back) b { animation:drift-turn var(--dur-moment) var(--ease-pop); }
+@keyframes drift-turn { from { transform:perspective(240px) rotateX(80deg); opacity:.2; } }
+.fd-top { margin:8px 0 0; font:400 18px/1.48 var(--body); color:var(--fg); text-wrap:pretty; }
+.fd-top.is-miss { padding-left:12px; border-left:3px solid var(--hint); }
+.fd-top.is-done { display:grid; grid-template-columns:22px 1fr; gap:10px; color:var(--pass); font-weight:600; }
+.fd-top i svg { width:20px; height:20px; display:block; margin-top:3px; }
+body.finding :is(#ladder,#guard) { display:none; }
+body.finding #choice[data-kind="find"] { display:block; max-width:none; width:100%; }
+.find-box { display:grid; gap:12px; font:400 17px/1.45 var(--body); color:var(--fg); }
+.find-box p { margin:0; text-wrap:pretty; }
+.find-box .fd-clue { color:var(--hint); }
+.find-box .fd-ask { font-weight:700; font-size:19px; line-height:1.3; }
+.find-box [tabindex="-1"]:focus { outline:none; }
+#choice .find-box button {
+  all:unset; box-sizing:border-box; cursor:pointer; pointer-events:auto; min-height:44px; display:inline-flex; align-items:center;
+  color:var(--fg); font:600 16px/1.25 var(--body);
+}
+#choice .find-box button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; border-radius:8px; }
+.fd-help { display:flex; gap:10px 20px; align-items:center; flex-wrap:wrap; }
+#choice .fd-help [data-find="clue"] { border:1px solid var(--track-line); border-radius:10px; background:var(--card-bg); padding:0 18px; }
+#choice .fd-help [data-find="show"] { color:var(--muted); font-weight:500; text-decoration:underline; text-underline-offset:4px; }
+.fd-choices { display:grid; gap:8px; }
+#choice .fd-choices button { width:100%; min-height:50px; padding:8px 16px; border:1px solid var(--card-line); border-radius:12px; background:var(--card-bg); }
+#choice .fd-choices button:hover,#choice .fd-help [data-find="clue"]:hover { border-color:var(--track-ink); }
+.find-box .fd-reply { margin:0; justify-self:start; padding:11px 16px; border-radius:4px 14px 14px 14px; background:var(--card-bg); border:1px solid var(--card-line); font-weight:600; }
+#choice .find-box .fd-go { justify-self:start; min-height:48px; padding:0 22px; border-radius:12px; background:linear-gradient(110deg,var(--sky-rim),var(--accent)); color:var(--accent-ink); font-weight:700; }
+#choice .find-box .fd-go[disabled] { visibility:hidden; }
+/* one thing to do at a time: the run's own buttons are for the first look only, the cost and the narration wait for the end */
+body[data-find="found"] #choice .fd-choices button { border-color:var(--track-line); }
+body:is([data-find="found"],[data-find="asked"]) #hud .pp .find-line:is([data-id="confirm"],[data-id="discard"]) { visibility:hidden; }
+body.finding:not([data-find="done"]) #journey { display:none !important; }
+body:is([data-find="helped"],[data-find="found"],[data-find="asked"],[data-find="confirming"],[data-find="applying"]) #notes:not(:has(#peek:not([hidden]))) { display:none; }
+body.finding:is([data-find="confirming"],[data-find="applying"]) #station-tools .demonstrate { display:none !important; }
+.fd-end { display:flex; align-items:center; gap:12px; font-weight:600; }
+.fd-end .reaction { float:none; margin:0; width:44px; height:44px; }
+/* the plan's lines are the buttons: each a finger high, all alike */
+body.finding .pp .pp-ln.find-line { min-height:44px; align-items:center; border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent); }
+body.finding .pp .pp-ln.find-line.tap-me:hover { background:var(--track-soft); }
+body.finding .pp .find-line.tap-me::after { content:none; }
+body.finding .pp .pp-ellip { display:none; }
+body.finding .pp [data-id="plan-rest"] { min-height:34px; align-items:center; }
+body.finding #hud .pp .find-line:is([data-id="confirm"],[data-id="discard"]) { min-height:44px; min-width:72px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; }
+body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { min-height:56px; align-items:center; box-sizing:border-box; }
+@media(min-width:761px) {
+  body.finding #findTop,body.finding .find-box { max-width:min(100%,calc(44vw - 66px)); }
+  body.finding #words { gap:16px !important; }
+}
+/* a wide, low window: the decision needs the cost's room; the cost is back at the end */
+@media(min-width:761px) and (max-height:820px) {
+  body.finding #words { gap:12px !important; }
+  #findTop { gap:10px; }
+}
+@media(min-width:761px) and (max-width:1100px) {
+  .drift-cell { padding:10px 12px; } .drift-cell b { font-size:19px; } .fd-top { font-size:17px; } .find-box { font-size:16px; }
+}
+@media(max-width:760px) {
+  body.finding { --lamp:clamp(46px,calc(100dvh - 736px),86px); }
+  body.finding #journey { display:none !important; }
+  /* the heading keeps one place from the first tap to the green lamp, so the lamp and the tags never jump */
+  body.finding.station-lesson:not(.at-desk):not(.station-route) #hud #mid > #words {
+    margin:0; padding-top:var(--lamp); gap:9px; background:none;
+  }
+  body.finding.station-lesson:not(.at-desk):not(.station-route) #hud::before { background:linear-gradient(var(--bg),transparent 56px,transparent calc(var(--lamp) + 34px),color-mix(in srgb,var(--bg) 88%,transparent) calc(var(--lamp) + 62px),var(--bg) calc(var(--lamp) + 96px)); }
+  #findTop { gap:9px; }
+  .fd-over { font-size:14px; }
+  .drift-board { margin-top:-4px; }
+  .drift-cell { padding:9px 11px 10px; font-size:13px; gap:2px; }
+  .drift-cell b { font-size:18px; }
+  .fd-top { margin-top:3px; font-size:15px; line-height:1.38; }
+  .fd-top i svg { margin-top:0; }
+  .find-box { font-size:15px; line-height:1.38; gap:8px; }
+  .find-box .fd-ask { font-size:16px; line-height:1.25; }
+  #choice .find-box button { font-size:15px; }
+  .fd-choices { gap:6px; }
+  #choice .fd-choices button { min-height:44px; padding:6px 13px; }
+  .find-box .fd-reply { padding:9px 13px; }
+  /* the run's state stands in the panel's own title, where the clock was */
+  body.finding #dock .pp { position:relative; }
+  body.finding #dock .pp-clock { display:none; }
+  body.finding #dock .pp-ln[data-id="head"] { position:absolute; top:0; right:0; min-height:0; height:34px; padding:0 8px; align-items:center; }
+  /* the id tells a small screen nothing the name does not; once the line is found, it stands alone over the count */
+  body.finding #dock [data-id="plan-id"],
+  body.finding:not([data-find="before"],[data-find="helped"]) #dock :is([data-id="plan-kind"],[data-id="plan-name"]) { display:none; }
+  body.finding #dock .pp-body { padding-block:0; }
+  body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { min-height:50px; margin:0; padding-block:3px; }
+  body.finding #dock [data-id="plan-kind"] { border-top:0; }
+  /* a phone shows the line that matters, never the run's buttons: the choices under it are the way on */
+  body.finding #dock .pp-ln:has([data-id="confirm"]),
+  body.finding:not([data-find="before"],[data-find="helped"]) #dock [data-id="summary"],
+  body[data-find="done"] #notes:not(:has(#peek:not([hidden]))) { display:none; }
+  .find-box:has(.fd-clue) { display:block; }
+  .find-box :is(.fd-clue,.fd-clue + .fd-help) { display:inline; }
+  #choice .find-box .fd-clue + .fd-help button { margin:-12px 0 -12px 8px; vertical-align:middle; }
+}
+@media(max-width:760px) and (max-height:700px) {
+  body.finding.station-lesson:not(.at-desk):not(.station-route) #hud #mid > #words, #findTop { gap:6px; }
+  .fd-over { font-size:13px; }
+  .fd-top { margin-top:2px; }
+  .find-box { font-size:14.5px; gap:6px; }
+  .fd-end .reaction { width:38px; height:38px; }
+  .find-box .fd-reply { padding:6px 12px; }
+  #choice .find-box .fd-go { min-height:44px; }
+  body.finding #dock [data-id="plan-kind"],
+  body[data-find="before"] #notes:not(:has(#peek:not([hidden]))) { display:none; }
+}
+@media(max-width:359px) {
+  body.finding #dock .pp-head .pp-title { display:none; }
+  body.finding #dock .pp-ln[data-id="head"] { height:29px; }
+  .drift-cell { padding:7px 9px 8px; font-size:12px; }
+}
+/* a full-size window: the step's words use the room under them */
+@media(min-width:1200px) and (min-height:821px) {
+  #findTop { gap:22px; }
+  .fd-over { font-size:16px; } .drift-board { margin-top:-12px; }
+  .drift-cell { padding:16px 20px 18px; font-size:15px; } .drift-cell b { font-size:27px; }
+  .fd-top { margin-top:6px; font-size:20px; }
+  .find-box { gap:18px; font-size:18px; } .find-box .fd-ask { font-size:21px; }
+  #choice .fd-choices { gap:10px; } #choice .fd-choices button { min-height:56px; font-size:17px; }
+}
+/* a tall phone: the room the step no longer fills goes between its parts */
+@media(max-width:760px) and (min-height:780px) {
+  body.finding.station-lesson:not(.at-desk):not(.station-route) #hud #mid > #words { gap:15px; }
+  #findTop { gap:13px; } .drift-board { margin-top:-7px; }
+  .find-box { gap:12px; } .fd-choices { gap:9px; } #choice .fd-choices button { min-height:50px; }
+}
+/*FIND-END*/
 </style>
 <img hidden alt="" id="shiftRooms" src="data:image/webp;base64,ROOMS_SCENE">
 <img hidden alt="" id="shiftGuide" data-depth="SHIFT_DEPTH" src="data:image/webp;base64,SHIFTS_SCENE">

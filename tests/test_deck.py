@@ -323,6 +323,20 @@ def test_an_optional_practice_item_opens_only_from_its_own_part():
     assert ui.count("homeReached(it)") == 3, "both places that open an item ask the same question"
 
 
+def test_the_drift_step_answers_every_line_a_learner_can_tap() -> None:
+    """Tuesday's step (beat.find): each tappable plan line but the right one says what it tells you."""
+    text = (DECK / "src" / "scenes" / "40-mistakes.js").read_text(encoding="utf-8")
+    start = text.index("        find: {")
+    find = text[start : text.index("        term: [{", start)]
+    lines = re.findall(r'"([a-z-]+)"', re.search(r"lines: \[(.*?)\]", find)[1])
+    target = re.search(r'target: "([a-z-]+)"', text[start:])[1]
+    miss = re.findall(r'^\s*"?([a-z-]+)"?: \[', find[find.index("miss: {") : find.index("found:")], re.M)
+    assert target in lines
+    assert sorted(miss) == sorted(set(lines) - {target})
+    # asking comes first, and confirming too soon gets its own reason
+    assert re.search(r'choices: \["Ask who', find) and "notYet:" in find
+
+
 def test_extra_cases_are_reachable_in_practice_and_have_distinct_feedback_ids():
     source = (DECK / "src/scenes/05-place.js").read_text(encoding="utf-8")
     cases = [q for row in re.findall(r'cases: (\[[^\]]+\])', source) for q in json.loads(row)]

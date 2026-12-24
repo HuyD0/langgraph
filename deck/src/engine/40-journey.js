@@ -18,7 +18,7 @@ const places={
     [1,"Azure Databricks",({p})=>p>.42?"running":"rest"],[2,"Terraform’s record"]],
   trouble:[[3,"Signal room","unlit"]],
   failed:[[3,"Signal room","red"],config],
-  manual:[warehouse,[3,"Signal room","red"]],
+  manual:[warehouse,[3,"Spacelift",({find})=>find==="done"?"green":"unlit"]],
   undo:[[1,"Azure Databricks","rest"],config,[4,({p})=>p>.72?"Azure Databricks":"Spacelift"]],
   rename:[station,[3,"Signal room",({moved})=>moved?"unlit":"red"],config,platform],
   ticket:[station,config,local,config,run,run,run,warehouse,platform],
@@ -137,7 +137,7 @@ function frame(dt) {
     if(key) reset();
     return false;
   }
-  const here=setting(sc.id,at,{p:D.state.p,moved:D.didIt()!==null});
+  const here=setting(sc.id,at,{p:D.state.p,moved:D.didIt()!==null,find:beat.find&&D.find.phase()});
   const next=sc.id+"."+at+"."+(look||"");
   const isRoute=sc.id==="path"&&at===1;
   if(next!==key) {
@@ -148,7 +148,8 @@ function frame(dt) {
   const body=document.body;
   const label=byId("objective").querySelector(".place-name");
   if(label && label.textContent!==here.name) label.textContent=here.name;
-  body.classList.toggle("choosing",!!D.waiting());
+  const find=beat.find && D.find.frame(beat);
+  body.classList.toggle("choosing",!!D.waiting() || !!(find && find!=="done"));
   if(desk) change(desk());
   if(example) {
     const blank=example.querySelector("b");
@@ -170,6 +171,9 @@ function frame(dt) {
   const centre=phone?h*.205:h*(body.classList.contains("has-stage") ? .635 : .49);
   const side=phone?Math.max(w*1.05,h*.58):Math.max(.75*w,h);
   const x=phone?w*.5:w*.703;
+  // The lower lamp is the one that will light. On a phone it stands in the clear space over the heading,
+  // on a wide screen under the plan.
+  const lamp=find && D.find.lamp(dt,side,phone);
   const arrived=here.light==="running";
   const state=panel.querySelector(".warehouse-state span");
   if(state) {
@@ -188,7 +192,7 @@ function frame(dt) {
     short:here.light==="rest",
     rest:here.light==="rest",
     proposed:sc.id==="path"&&at===4&&D.state.p>.8
-  },{x:x-side/2,y:centre-side/2,width:side,height:side});
+  },{x:x-side/2,y:(lamp==null||!find?centre:lamp)-side/2,width:side,height:side});
   return true;
 }
 D.journey={frame,setting};

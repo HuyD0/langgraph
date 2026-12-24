@@ -239,7 +239,7 @@ D.didIt = function () {
   if (!b || !b.doit) return "auto";
   const k = keyNow();
   if (S.done[k]) return S.done[k];
-  if (S.still) return S.doitMode === "wait" ? null : S.doitMode === "you" ? "you" : "auto";
+  if (S.still) return S.doitMode === "wait" || S.doitMode === "found" || S.doitMode === "asked" ? null : S.doitMode === "you" ? "you" : "auto";
   return null;
 };
 // (D139) the moves and the answer of any step, for a step that lists them (your own ticket's last
@@ -421,6 +421,11 @@ D.doit = function (how) {
   if (!b || !b.doit) return false;
   const k = keyNow();
   if (S.done[k] || S.still) return false;
+  // a step with two things to settle (beat.find, 43-find.js): the line first, then the decision
+  if (b.find && D.find) {
+    how = D.find.step(how);
+    if (!how) return true;
+  }
   letGo(k); // (D142) the new try's first move
   S.done[k] = how === "you" ? "you" : "auto";
   S.doneT[k] = S.t;
@@ -956,6 +961,8 @@ function goto(idx, beat, o) {
     W.flyTo(pose, dur, stationChanged ? Math.min(7, dist * 0.09) : 0);
     S.p = o.back ? 1 : 0;
     S.delay = o.back ? 0 : sceneChanged ? dur * 0.6 : dist > 2 ? dur * 0.35 : 0;
+    // (43-find.js) a step already settled opens at its end, with Next there: nobody waits through it twice
+    if (sc.beats[beat] && sc.beats[beat].find && D.didIt() !== null) (S.p = 1), (S.delay = 0);
   }
   S.dur = (sc.beats[beat] && sc.beats[beat].dur) || 1.8;
   const h = holdAt();
@@ -1187,6 +1194,8 @@ D.nav = {
   // R: play the current step again from its start (a move already made stays made)
   replay() {
     if (UI.unpeek) UI.unpeek();
+    const b = beatNow();
+    if (b && b.find && D.find && !S.still) D.find.again(); // (43-find.js) its two moves are the step: they are made again
     goto(S.idx, S.beat, { replay: true });
   },
   // "Pick up at step N" (the mission card): this browser's last visit, its moves and answers
@@ -1377,7 +1386,7 @@ async function boot() {
     const pick = parseInt(q.get("pick"), 10);
     if (Number.isInteger(pick)) S.picks[sid + "." + beat] = pick;
     if (Number.isInteger(pick) && q.get("revealed") === "1") S.revealed[sid + "." + beat] = true;
-    S.doitMode = ["wait", "you", "auto"].includes(q.get("doit")) ? q.get("doit") : "auto";
+    S.doitMode = ["wait", "found", "asked", "you", "auto"].includes(q.get("doit")) ? q.get("doit") : "auto";
     UI.setNotes(q.get("notes") !== "0");
     if (q.get("ui") === "0") document.body.classList.add("bare");
     document.body.classList.add("still");
@@ -1507,7 +1516,7 @@ D.test = {
     document.body.classList.add("still");
     S.t = t == null ? 2.4 : t;
     S.dug = false;
-    S.doitMode = ["wait", "you", "auto"].includes(opts.doit) ? opts.doit : "auto";
+    S.doitMode = ["wait", "found", "asked", "you", "auto"].includes(opts.doit) ? opts.doit : "auto";
     // (deck 7 round 3) pickFor: N draws a question step N seconds after its pick (o.answeredFor()), so a
     // still picture can catch what plays after the answer; left out, it is long done
     S.pickFor = opts.pickFor == null ? null : +opts.pickFor;

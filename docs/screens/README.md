@@ -240,6 +240,7 @@ choose **Check the file**. The glossary and help are under **Tools**.
 | ![The team request](walk-dispatch-desktop-dusk.webp) | ![Following the change on mobile](walk-dispatch-phone-dusk.webp) |
 | ![The warehouse file](walk-dispatch-file-desktop-dusk.webp) | ![Editor on mobile](walk-dispatch-file-phone-dusk.webp) |
 | ![The running warehouse](walk-dispatch-engine-desktop-dusk.webp) | ![Warehouse and example cost on mobile](walk-dispatch-engine-phone-dusk.webp) |
+| ![The drift found and put back: three values agree again](walk-drift-desktop-dusk.webp) | ![The drift step on mobile](walk-drift-phone-dusk.webp) |
 | ![A ticket of your own](walk-ticket-desktop-dusk.webp) | ![Ticket on mobile](walk-ticket-phone-dusk.webp) |
 | ![A signal at the junction](walk-junction-desktop-dusk.webp) | ![The junction on a phone](walk-junction-phone-dusk.webp) |
 | ![Daybreak above Mission complete, the celebration](walk-sunrise-desktop-dusk.webp) | ![Mission complete on mobile](walk-sunrise-phone-dusk.webp) |

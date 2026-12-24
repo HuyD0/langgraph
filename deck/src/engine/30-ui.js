@@ -741,6 +741,7 @@ function setMore(open, quiet) {
   if (D.kit && D.kit._labelsDirty) D.kit._labelsDirty(); // the narration's height changed: lay the labels out again
 }
 UI.setMore = setMore;
+UI.fillNote = fillNote;
 UI.moreOpen = () => moreOpen;
 
 function setNotes(on) {
@@ -3311,6 +3312,7 @@ UI.show = function (sc, b, o) {
   const enc = !detail && !!beat.predict && !!beat.encounter;
   document.body.classList.toggle("encounter", enc);
   const choice = $("choice");
+  if (D.find) D.find.close();
   choice.replaceChildren();
   choice.hidden = true;
   delete choice.dataset.hold; // (D112) a new card takes the room it has
@@ -3356,6 +3358,11 @@ UI.show = function (sc, b, o) {
       '<p class="dz-miss" aria-live="polite" hidden></p>' + // (D140) a tap on the screen that misses the control (UI.practiceMiss)
       '<p class="dz-done" aria-live="polite"></p></div>';
     UI._chipState = "";
+  } else if (!detail && beat.doit && beat.find && D.find) {
+    // the learner finds a line, then decides (43-find.js draws the words here)
+    choice.hidden = false;
+    choice.dataset.kind = "find";
+    D.find.open(choice);
   } else if (!detail && beat.doit) {
     // a move: the chip's room is there from the step's start, empty until the hold (nothing moves)
     choice.hidden = false;
@@ -4401,7 +4408,7 @@ UI.beforeLayout = function () {
   }
   D.kit._explore(FR.labels, FR.coach);
   // the move's control: tappable from the step's start, pulsing at the hold; nothing once made
-  const target = b && b.doit && b.doit.target && D.didIt() === null ? String(b.doit.target) : "";
+  const target = b && b.doit && !b.find && b.doit.target && D.didIt() === null ? String(b.doit.target) : "";
   // (D139) your own ticket: the control takes taps from the start, but glows only once a clue is asked for
   const pulse = !!target && D.holding() && (!sc.practice || !!PRACTICE.clued[key]);
   const tk = target + (pulse ? "+" : "-");
