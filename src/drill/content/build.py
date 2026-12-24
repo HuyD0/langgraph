@@ -181,7 +181,8 @@ def page_source() -> str:
     Parts of the page live in ``page/`` (one file per section, like ``page/study-list.js``) and
     sit in page.html as a line of their own, ``/*INCLUDE page/study-list.js*/``, at the exact spot
     they belong: CSS order matters. The same comment form works inside <style> and <script>.
-    A WebP part becomes a CSS image URL, so the art travels with the single page too.
+    A WebP part becomes a CSS image URL and an M4A part a JavaScript string with a data URL, so the art
+    and the music travel with the single page too.
     Everything that reads the page (the build, the tests) reads it through here.
     """
     template = PAGE_TEMPLATE.read_text(encoding="utf-8")
@@ -191,6 +192,8 @@ def page_source() -> str:
         assert path.is_file(), f"page.html includes {m.group(1)}, which doesn't exist"
         if path.suffix == ".webp":
             return f'url("data:image/webp;base64,{base64.b64encode(path.read_bytes()).decode("ascii")}")'
+        if path.suffix == ".m4a":
+            return f'"data:audio/mp4;base64,{base64.b64encode(path.read_bytes()).decode("ascii")}"'
         text = path.read_text(encoding="utf-8")
         assert not _INCLUDE.search(text), f"{m.group(1)} includes another part; keep parts one level deep"
         return text[:-1] if text.endswith("\n") else text

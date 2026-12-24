@@ -145,7 +145,11 @@ def test_the_sprite_keeps_one_symbol_per_line():
 # CSS to 300,000 (measured 299,703) and pictures to 2,400,000 (measured 2,381,902), set just above the measured sizes:
 # the painted journey. The first phase's welcome is a snowy street whose hotel windows show which lessons are done
 # (page/street.css, three pictures), and the first lesson is told in painted scenes (page/scene-story.css, seven pictures).
-BUDGET = {"css": 300_000, "tokens": 18_000, "script": 735_000, "pictures": 2_400_000, "page": 9_500_000}
+# Music (measured 233,550): the two clips of page/music.js. Drill-server sends them only when music is on; the
+# single-file page carries them.
+# CSS to 302,000 (measured about 301,000): the music button. Page to 9,800,000 (measured 9,724,832): the painted
+# journey's pictures and the two clips fitted under the old ceiling one at a time, not together.
+BUDGET = {"css": 302_000, "tokens": 18_000, "script": 735_000, "pictures": 2_400_000, "music": 260_000, "page": 9_800_000}
 
 
 def test_the_page_stays_inside_its_weight_budget():
@@ -157,6 +161,7 @@ def test_the_page_stays_inside_its_weight_budget():
         "tokens": TOKENS.stat().st_size,
         "script": max(len(s.encode("utf-8")) for s in scripts),
         "pictures": sum(p.stat().st_size for p in PAGE_PARTS.glob("*.webp")),
+        "music": sum(p.stat().st_size for p in PAGE_PARTS.glob("*.m4a")),
         "page": len(build_page().encode("utf-8")),
     }
     over = {name: (size[name], BUDGET[name]) for name in BUDGET if size[name] > BUDGET[name]}

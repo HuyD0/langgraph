@@ -35,7 +35,7 @@ def run(body: str):
     let clock = 0, cur = {kind:"lesson", id:"a", step:3}, offered, searchFrom, searchY, wordOpen;
     const noop = () => {}, saveProgress = noop, markDay = noop, finishMarks = id => { lp(id).first ||= { date: "2026-12-22", at: ++clock }; }, fxScreen = noop,
       setStep = noop, firstMarks = noop, askGaveUp = noop, revealFeedback = noop, doneBloom = noop,
-      showDone = (_, after) => offered = after, building = () => false, canFinish = () => true,
+      showDone = (_, after) => offered = after, musicFinished = () => {}, building = () => false, canFinish = () => true,
       phaseOf = {m:{modules:["m"]}}, MOD = {m:{lessons:ALL_LESSONS}}, modOf = {a:{id:"m"},t:{id:"m"}},
       ic = () => "", md = text => text, coachDone = noop, coachSpeak = noop;
     const window = {scrollY:512, scrollTo:(x,y) => window.scrollY = y};

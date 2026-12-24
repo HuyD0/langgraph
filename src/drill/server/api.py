@@ -651,6 +651,24 @@ def create_app(
         return Response(paintings[key], media_type="image/webp",
                         headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
+    # The two music clips the same way: a learner who never turns the music on never downloads them.
+    sounds: dict[str, bytes] = {}
+
+    def sound_url(match: re.Match[str]) -> str:
+        clip = base64.b64decode(match[1], validate=True)
+        key = hashlib.sha256(clip).hexdigest()
+        sounds[key] = clip
+        return f'"music/{key}.m4a"'
+
+    served = re.sub(r'"data:audio/mp4;base64,([A-Za-z0-9+/=]+)"', sound_url, served)
+
+    @app.get("/music/{key}.m4a", include_in_schema=False)
+    def music(key: str) -> Response:
+        if key not in sounds:
+            raise HTTPException(status_code=404)
+        return Response(sounds[key], media_type="audio/mp4",
+                        headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
     app.add_api_route("/", cached_page(served), methods=["GET"], name="page")
 
     # The Unity Gateway blueprint: a second page, served the same way (rendered once, ETag, gzip).

@@ -70,6 +70,7 @@ Everything is in the package, under `src/drill/content/`:
 | `page.html` | The spine of the page: layout, styles and the script, with sections kept in `page/`. `/*DATA*/{}` is replaced with the content at build time |
 | `page/*.js`, `page/*.css` | Sections of the page in their own files, pasted back in at their `/*INCLUDE page/<file>*/` line ([FRONTEND.md](FRONTEND.md), "Parts") |
 | `page/*.webp` | Artwork embedded by the same include step as CSS, so the standalone page needs no image server |
+| `page/*.m4a` | The two music clips, put in by the same include step as a JavaScript string; drill-server sends them from `/music/` only when they are played |
 | `tokens.css` | Every colour, font and timing as a token, inlined at `/*TOKENS*/` ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)) |
 | `build.py` | Puts it together: `build_data()` is the content as one dict, `render_page()` embeds it |
 
