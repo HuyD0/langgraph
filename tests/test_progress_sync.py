@@ -497,7 +497,7 @@ def test_an_answer_in_check_saves_once_and_opening_a_step_always_saves():
 
 def test_start_lesson_1_never_replaces_a_path_saved_in_the_account():
     """A returning learner on a new device can be shown the first visit (the wait for the account ran out, or
-    the first read failed). Pressing "Start lesson 1" then must not write the default AI path over the path
+    the first read failed). Pressing "Start your first assignment" then must not write the default AI path over the path
     their account holds, whether or not that copy has time stamps."""
     got = run("""
       const out = {};

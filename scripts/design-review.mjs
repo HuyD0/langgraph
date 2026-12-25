@@ -12,6 +12,7 @@ export const reference = new Set([
   "quick-code-desktop-light", "quick-code-phone-dusk", "quick-release-desktop-dusk",
   "quick-cutoff-phone-light", "quick-pick-phone-dusk", "resume-phone-dusk", "resume-desktop-light",
   "home-desktop-dusk", "home-desktop-light", "home-phone-dusk", "home-phone-light",
+  "home-platform-phone-dusk", "home-platform-desktop-light",
   "phase-room-phone-dusk", "design-phone-light", "build-map-desktop-light",
   "evaluate-desktop-dusk", "ship-desktop-dusk", "monitor-phone-dusk", "platform-desktop-dusk",
   "track-phone-dusk", "track-desktop-light",
@@ -19,7 +20,7 @@ export const reference = new Set([
   "chapters-desktop-dusk", "chapters-phone-dusk",
   ...["fault","rename"].flatMap(phase =>
     ["desktop","phone"].map(size => "watch-" + phase + "-" + size + "-dusk")),
-  ...["yard","idle"].flatMap(stop =>
+  ...["intro","yard","preview","idle"].flatMap(stop =>
     ["desktop","phone"].map(size => "train-" + stop + "-" + size + "-dusk")),
   ...["brief","predict","verify"].flatMap(step =>
     ["desktop","phone"].map(size => "friday-" + step + "-" + size + "-dusk")),
@@ -116,9 +117,10 @@ async function inspect(name, cities, before, after) {
       if (!visible("#track-platform .stage-row")) errors.push("Cannot reach Platform from the tour");
     }
   } else if (visible(".resume-only")) {
-    if (visible("#lessonMap") || !visible("[data-browse-lessons]") || !visible(".hello .primary"))
+    const browse = ".resume-nav [data-browse-lessons]";
+    if (visible("#lessonMap") || !visible(browse) || !visible(".hello .primary") || visible(".wl-mapnote"))
       errors.push("Resume should lead with one lesson");
-    document.querySelector("[data-browse-lessons]").click();
+    document.querySelector(browse)?.click();
     if (!visible("#lessonMap") || !visible(".map-head")) errors.push("Cannot browse after resuming");
   } else if (visible("#home")) {
     const daily = rect(".daily"), atlas = rect(".atlas");
@@ -136,7 +138,29 @@ async function inspect(name, cities, before, after) {
     }
     if (visible("#mapJump") === wide) errors.push("Map shortcut");
     if (visible("#deckNav") !== wide || visible(".deckstart") !== (!wide && !!daily.height)) errors.push("Deck access");
-    if (name.startsWith("home-") && (!visible("#home [data-first-path]") || !visible("#home [data-change-path]") || visible(".stk.next"))) errors.push("First visit");
+    if (name.startsWith("home-")) {
+      const platform = name.startsWith("home-platform-");
+      const start = document.querySelector("#home .wl-go");
+      const role = platform ? "AI/ML platform engineer" : "AI engineer";
+      if (!visible("#home [data-change-path]") || !start?.hasAttribute("data-assignment") ||
+          !document.querySelector(".wl-say").textContent.includes(role) ||
+          start?.dataset.open !== (platform ? "field_status" : "use_case_score") ||
+          start.textContent.trim() !== "Start your first assignment") errors.push("First assignment must match the selected role");
+      if (!platform && (!visible("#home [data-first-path]") || visible(".stk.next"))) errors.push("First visit");
+      const guide = document.querySelector("#home .wl-guide");
+      if (!guide || guide.open || guide.querySelectorAll(".wl-card").length !== 3) errors.push("Practice should wait until the guide opens");
+      if (guide) {
+        const summary = guide.querySelector("summary");
+        summary.click();
+        const browse = guide.querySelector("[data-browse-lessons]"), shift = guide.querySelector('a[href*="deck.html"]');
+        for (const control of [summary, browse, shift, ...guide.querySelectorAll(".wl-card")]) {
+          if (!control || control.getBoundingClientRect().height < 44) errors.push("Missing or small Home guide control");
+        }
+        if (!visible("#home .wl-card") || guide.scrollWidth > guide.clientWidth) errors.push("Practice cards are hidden or overflow");
+        summary.click();
+        if (guide.open) errors.push("Cannot collapse Home guide");
+      }
+    }
     if (name.startsWith("switch-path-")) {
       const choices = [...document.querySelectorAll(".fcard .arrival")];
       if (choices.length !== 3 || choices.some(el => !getComputedStyle(el).backgroundImage.includes("webp")) ||
@@ -256,10 +280,47 @@ async function inspect(name, cities, before, after) {
         errors.push("First Train target " + b.innerText);
     }
     const act = key => game.querySelector('[data-play="' + key + '"]').click();
-    if (game.dataset.stop === "yard") {
+    const draft = () => game.querySelector(".draft");
+    if (game.dataset.stop === "intro") {
+      if (!game.querySelector(".reviewer") || !/Nao/.test(game.innerText) || !/cat/i.test(game.innerText))
+        errors.push("First Train needs to introduce the reviewer and the courier");
+      act("open");
+      if (game.dataset.stop !== "yard" || !draft()?.innerText.includes("warehouses.yml"))
+        errors.push("Nao did not open the named file");
+      act("exit");
+      const resume = document.querySelector('#chapters [data-route="first-train"]');
+      if (!resume?.innerText.includes("Resume")) errors.push("Opened file has no resume ticket");
+      resume?.click();
+      if (game.dataset.stop !== "yard") errors.push("Resume repeated the introduction");
+    } else if (game.dataset.stop === "preview") {
+      const beforeEdit = draft()?.innerText;
+      const edit = game.querySelector('[data-play="revise"]'), send = game.querySelector('[data-play="review"]');
+      if (!edit?.innerText.includes("warehouses.yml") || !send?.innerText.includes("Nao") ||
+          !send.querySelector(".nao-thumb") || edit.classList.contains("go") || send.classList.contains("go"))
+        errors.push("Missing or leading review choices");
+      act("review");
+      // The review result is posted by the animation's finish handler.
+      const sent = game.querySelector(".nao-thumb")?.getAnimations()[0];
+      if (sent) await new Promise(done => sent.addEventListener("finish", done, {once:true}));
+      const clue = game.querySelector(".notice").textContent;
+      if (!clue.includes("Nao") || clue.includes("Copy") || !game.querySelector('[data-play="fix"]')) {
+        errors.push("Review must offer a clue before the fix");
+      } else {
+        act("fix");
+        if (!game.querySelector(".notice").textContent.includes("Copy")) errors.push("Missing requested fix");
+      }
+      act("revise");
+      if (game.dataset.stop !== "yard" || draft()?.innerText !== beforeEdit)
+        errors.push("Editing lost the proposed file");
+    } else if (game.dataset.stop === "yard") {
+      if (!draft()?.querySelector(".removed") || !draft()?.innerText.includes("warehouses.yml"))
+        errors.push("Missing original file change");
       act("switch");
-      if (game.querySelector(".west.vacant") || !game.querySelector(".lever").textContent.includes("Copy"))
+      if (game.querySelector(".west.vacant") || !game.querySelector(".lever").textContent.includes("Copy") ||
+          draft()?.querySelector(".removed") || !draft()?.innerText.includes("shared"))
         errors.push("Rail switch did not preserve the original");
+      act("timer:20");
+      if (!draft()?.innerText.includes("auto_stop_mins: 20")) errors.push("Timer did not update the file");
     } else {
       const dial = game.querySelector("input");
       for (const minute of [15,9,10,15]) {
@@ -468,7 +529,17 @@ async function inspect(name, cities, before, after) {
     const pick = action => dialog.querySelector('[data-shift="' + action + '"]').click();
     const has = words => { if (!dialog.textContent.includes(words)) errors.push("Missing " + words); };
     if (name.startsWith("night-hall-")) {
-      has("Still running"); pick("short"); has("Stopped 5 minutes ago"); pick("long"); has("Still running");
+      has("Still running");
+      for (const choice of ["short","long"]) {
+        pick(choice);
+        if (!visible('#night [data-shift="find"]')) errors.push("The timer hid the next action");
+      }
+      has("Still running");
+      pick("find");
+      if (dialog.dataset.stop !== "1" || !dialog.querySelector(".clue")) errors.push("Missing timer clue");
+      pick("short"); has("Stopped 5 minutes ago");
+      pick("find");
+      if (dialog.dataset.stop !== "2") errors.push("The timer did not lead to the file");
     }
     if (name.startsWith("night-file-")) {
       has("auto_stop_mins"); pick("propose"); has("no code reads auto_stop_min");
@@ -495,6 +566,13 @@ async function inspect(name, cities, before, after) {
       pick("pause"); pick("merge"); pick("notyet"); pick("apply"); pick("verify"); has("Timer confirmed");
       pick("next"); has("Shift complete");
     }
+    if (name.startsWith("night-dawn-")) {
+      pick("again"); pick("next"); pick("exit");
+      const resume = document.querySelector('#card [data-act="start"]');
+      if (!resume?.textContent.includes("Resume")) errors.push("Missing practice resume");
+      resume?.click();
+      if (!Deck.shift.active || dialog.dataset.stop !== "1") errors.push("Replay lost its place");
+    }
     pick("exit");
     if (Deck.shift.active || document.body.classList.contains("in-shift")) errors.push("Could not leave shift");
     sessionStorage.removeItem("deck.shift.v1");
@@ -506,6 +584,10 @@ async function inspect(name, cities, before, after) {
     const planner = document.querySelector("#chapters[open]");
     if (!planner || !Deck.state.paused || planner.scrollWidth > planner.clientWidth)
       errors.push("Chapter map failed to pause the deck or fit the screen");
+    for (const game of ["first-train", "night-watch"]) {
+      const ticket = planner?.querySelector('[data-route="' + game + '"]');
+      if (!ticket || ticket.getBoundingClientRect().height < 44) errors.push("Missing mission on the map: " + game);
+    }
     planner?.querySelector('[data-part="path"]')?.click();
     planner?.querySelector('[data-stop="path.15"]')?.click();
     if (!planner?.querySelector('[data-stop="path.15"][aria-pressed=true]') ||

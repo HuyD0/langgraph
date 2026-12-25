@@ -54,11 +54,16 @@ The chapter cards use the planner's task boundaries. The first shows step ranges
 and the second shows the week on call. Keep the labels in `43-chapters.js` in sync
 with the tasks. A tick means the learner covered every step in that group.
 
-**First Train** is Chapter 1’s optional game. Start from the chapter card or
-select Chapter 1 on the map. Neither path requires the other. The game has its
-own checkpoint and never writes lesson progress, scores or stopping points.
-A player routes a file entry, reviews the proposed changes with a teammate,
-requests confirmation of a fresh plan after merge and runs two reports.
+**First Train** is Chapter 1’s optional game. Open its ticket directly on
+the chapter map or from the chapter card. The ticket tracks game completion
+separately from the chapter’s steps, scores and stopping points.
+
+On a first visit, Nao introduces herself as the teammate who reviews the
+change. The cat carries the draft. The player chooses how to add an entry
+and sets its timer. Both choices update the visible `warehouses.yml` file.
+The player can edit the same draft from the preview or send it to Nao.
+A review that needs work offers a clue before the fix. After merging,
+the player requests confirmation of a fresh plan and runs two reports.
 Replaying switches the requested idle time between 10 and 20 minutes.
 
 Keep `src/engine/46-idle.js`, `src/engine/47-first-train.js`,

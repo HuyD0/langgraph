@@ -353,16 +353,27 @@ build refuses both).
 
 ## What you practise: AI, the platform, or both
 
-A first visit opens on the welcome with the AI path chosen: **Start lesson 1** starts learning in
-one tap, and **Change what’s next** opens the three choices first.
-From its card on Home, **Quick practice** opens one short example. **Theory & code** adds a
+On a first visit, **Start your first assignment** opens the lesson for the role
+shown on Home. As an AI engineer you help Yuki decide whether AI could help
+at her hotel. As an AI/ML platform engineer you trace a team's setting through
+a file. The AI path is the default. You can switch paths before starting.
+With **Mix both**, the role follows the lesson offered today.
+
+Once you try a question in that first assignment, Home shows a tip about the
+map. Choose **Open map** to explore or **Got it** to dismiss the tip. You see
+the tip once on this device. You can always return to your saved step.
+
+Open **More ways to practise** to find the practice cards on a first visit.
+**Quick practice** opens one short example. **Theory & code** adds a
 Python exercise. **On the job** offers a decision based on sample evidence. The answers
 stay in memory. Only the ids of completed examples and passed Python exercises appear
 in saved progress. They are separate from lessons and daily counts.
-**Choose what’s next**, at the foot of Quick practice before a choice is saved, goes Home and opens the three choices: AI engineering, AI/ML platform and Mix both.
-Each card names the lesson it leads to, because the choice only decides which lesson Home offers next: nothing is locked, and progress is kept.
-The choice is saved with progress as `progress.focus`. On Home, select
-**Change what’s next** above the greeting to switch, or use the Notebook. A short message says what Home shows now. The current choice has a check.
+Before you save a choice, **Choose path** at the foot of Quick practice returns
+you to Home. The picker offers AI engineering, AI/ML platform and Mix both.
+Each card names the lesson Home will offer next. Every lesson stays open and
+you keep your progress.
+The app saves your choice in `progress.focus`. To change it, select
+**Switch path** above the greeting on Home or use the Notebook. A short message says what Home shows now. The current choice has a check.
 Closing the picker keeps that choice. Browsing the underlined map tabs changes only the view.
 
 - **Today follows it** (`todayLesson()`): the AI path's next lesson, the platform track's, or with

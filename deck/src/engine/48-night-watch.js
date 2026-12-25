@@ -234,7 +234,8 @@ function render(focus) {
     (end?"":action("help","Clue","ghost"))+'</div>'+
     '<h2 tabindex="-1" id="watch-title">'+title+'</h2><p>'+story+'</p>'+
     (end?'<p class="outcome">'+(warm(s)?"Your first timer kept the warehouse running. No one had to wait.":s.synced?"Two restarts before the repair. Matching the file still left the crew waiting.":"One restart. You changed the file in time to avoid a second wait.")+'</p>'+
-      '<div class="commands">'+action("replay","Another shift")+action("exit","Leave","ghost")+'</div>':'');
+      // The way out is the primary: back to the chapter map. Replay is the secondary, named as a replay
+      '<div class="commands">'+action("exit",!D.chapters?.enabled()?"Leave":fromMap()?"Back to chapter map":"Back to your chapter","primary")+action("replay","Replay the shift","ghost")+'</div>':'');
   const panel=find(".board");
   panel.hidden=end;
   panel.innerHTML=end?"":board(s);
@@ -251,8 +252,16 @@ function store(s) {
   state=s;
   try { localStorage.setItem(key,JSON.stringify(s)); } catch {}
 }
+// Opened from the chapter map (its ticket) or from a chapter card. The way out returns to that launcher.
+const fromMap=()=>!!caller?.closest?.("#chapters");
 function act(op,v) {
-  if (op==="exit") return close();
+  if (op==="exit") {
+    // Scores are not changed. The map stays open under the game, so closing shows it again; reopen it only if it closed.
+    const map=fromMap();
+    close();
+    if (map && D.chapters?.enabled() && !D.chapters.isOpen()) D.chapters.open();
+    return;
+  }
   if (op==="help") {
     const info=briefing(state);
     help=(help+1)%3;
@@ -384,7 +393,10 @@ function close() {
   drag=null;
   help=0;
   rewind=forecast=false;
-  for(const b of document.querySelectorAll('[data-act="night-watch"],[data-route="night-watch"]')) b.textContent=label();
-  caller.focus({preventScroll:true});
+  const launchers=[...document.querySelectorAll('[data-act="night-watch"],[data-route="night-watch"]')];
+  for(const b of launchers) b.textContent=label();
+  // Focus returns to the control that opened the game. If it was re-rendered meanwhile, use the live one.
+  const back=caller?.isConnected?caller:launchers[0];
+  back?.focus({preventScroll:true});
 }
 D.nightWatch={open,label,get active(){return !!game?.open;}};

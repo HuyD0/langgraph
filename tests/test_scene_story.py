@@ -165,6 +165,8 @@ const performance = { now: () => clock.now }, motionOn = () => true, closeTrust 
 const clock = { now: 1234 }; let feet = 0; const renderFoot = () => { feet++; };
 const focused = [], keepFocus = el => { focused.push(el && el.name); }, fxMove = () => {}, scrolled = [];
 const steps = [], setStep = i => { steps.push(i); };
+let attempts = 0;
+const markMapIntro = () => { attempts++; };
 // where things are on a 375x667 phone, and how far a press scrolls
 const rects = { ".story-stage": { top: 76 }, ".story-panel": { top: 285 }, ".story-go, .opts": { bottom: 560 }, ".top": { bottom: 61 }, foot: { top: 602 } }, scrollBy = o => { scrolled.push(o.top); };
 const part = name => ({ name, dataset: {}, innerHTML: "", replaceChildren() { this.innerHTML = ""; }, scrollIntoView(o) { scrolled.push([name, o.block]); }, getBoundingClientRect: () => rects[name],
@@ -231,8 +233,9 @@ def test_a_wrong_choice_gives_a_clue_and_stays_wrong(story):
       storyPick(0); const once = panel(), caught = stage().classes.has("caught"), tried = [...storyPart("L").tried];
       storyPick(0); storyPick(9); storyPick(NaN); const same = storyPart("L").tried.length;
       storyPick(1); const right = panel(), let_go = !stage().classes.has("caught");
-      storyPick(0); return { once, caught, tried, same, right, let_go, after: storyPart("L"), tags: kid(".story-tags").innerHTML };
+      storyPick(0); return { attempts, once, caught, tried, same, right, let_go, after: storyPart("L"), tags: kid(".story-tags").innerHTML };
     """)
+    assert got["attempts"] == 2, "only the first wrong choice and the correct retry count as attempts"
     assert "I stopped it" in got["once"] and 'class="opt wrong" data-story-pick="0" disabled' in got["once"] and "btn primary" not in got["once"]
     assert 'class="portrait clue"' in got["once"] and got["caught"] and got["tried"] == [0] and got["same"] == 1
     assert "AI must not decide it." in got["right"] and 'class="portrait right"' in got["right"] and got["let_go"]

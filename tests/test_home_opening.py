@@ -111,7 +111,7 @@ def test_progress_known_draws_home_once_and_fades_the_held_words_out_first():
 
 def test_a_returning_learner_is_never_shown_the_first_visit_while_progress_is_on_its_way():
     """Nothing saved on this device and an account that has not answered yet: Home holds its shape. The
-    first visit (the welcome with "Start lesson 1") is only drawn once progress is known."""
+    first visit (the welcome with "Start your first assignment") is only drawn once progress is known."""
     page = page_source()
     home = page[page.index("function renderHome("):]
     wait, quick = "if (homeWaits(preview)) { renderWaiting(); return; }", "if (quickMode) {"

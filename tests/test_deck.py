@@ -226,7 +226,7 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     source = (DECK / "src/engine/43-chapters.js").read_text(encoding="utf-8")
     setup = """
     const assert = require("node:assert/strict");
-    const document = {getElementById: () => ({})};
+    const document = {getElementById: () => ({}), addEventListener() {}};
     const saved = new Map();
     const localStorage = {getItem: k => saved.get(k), setItem: (k,v) => saved.set(k,v)};
     const state = {learned: {}, atKey: "path.4"};
@@ -304,6 +304,14 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
     assert.deepEqual(restore({at:"plan",timer:10,copy:true,long:true}),initial(true));
     assert.deepEqual(restore({at:"bogus",timer:10}),initial());
     assert.match(label(),/Play/);
+    state=initial(); save(); state=undefined;
+    assert.match(label(),/Resume/);  // Opening the file already started the mission.
+    const copy=move(initial(),"route:copy");
+    assert.equal(move(copy,"route:copy").copy,true);
+    assert.equal(move(copy,"route:move").copy,false);
+    const twenty=move(copy,"timer:20");
+    assert.equal(move(twenty,"timer:20").timer,20);
+    assert.deepEqual(move(twenty,"timer:10"),copy);
     let s=initial();
     for (const long of [false,true]) {
       assert.equal(s.long,long);
@@ -311,12 +319,18 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
       s=move(s,"send");
       assert.match(planLines(s),/2 to destroy/);
       assert.equal(move(s,"review"),s);
-      s=move(move(s,"revise"),"switch");
+      // Editing a proposed change returns to that same draft, including its timer.
+      const edit = move(s,"revise");
+      assert.deepEqual(edit,{...s,at:"yard"});
+      s=move(edit,"switch");
       if (!long) s=move(s,"timer");
       s=move(s,"send");
       assert.match(planLines(s),/0 to destroy/);
       assert.equal(move(s,"review"),s);
-      s=move(move(s,"revise"),"timer");
+      const editTimer = move(s,"revise");
+      assert.equal(editTimer.copy,true);
+      assert.equal(editTimer.timer,s.timer);
+      s=move(editTimer,"timer");
       s=move(move(s,"send"),"review");
       assert.equal(s.at,"review");
       assert.equal(move(s,"signal"),s);
@@ -338,6 +352,9 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
       assert.equal(s.at,"update");
       s=move(s,"depart");
       assert.equal(s.at,"dawn");
+      state=s; save(); state=undefined;
+      assert.equal(load().at,"dawn");
+      assert.match(label(),/Replay/);
       s=move(s,"again");
     }
     assert.deepEqual(s,initial());

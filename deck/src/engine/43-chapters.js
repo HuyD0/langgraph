@@ -131,6 +131,39 @@ function arrived(event) {
 const mark = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>';
 const train = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2" width="12" height="13" rx="2.5"/><path d="M4 9h12M7 12h1m4 0h1M7 15l-3 3m9-3 3 3"/></svg>';
 const trace = '<button type="button" class="route-trace" data-route="diagram">Where does my change go? ↗</button>';
+// The optional games are station tickets, shown beside their chapter on the map and on the chapter card.
+// One builder serves both, so the art and the label always match. A game's label is its own (Play, Resume
+// or Replay). Only Replay means the game is finished, and then the ticket shows its check. Chapter progress is not touched.
+const games = {
+  "first-train": {art: () => document.querySelector('[data-view="sunrise"]')?.src, label: () => D.firstTrain.label()},
+  "night-watch": {art: () => document.getElementById("friday-art")?.content.querySelectorAll("img")[2]?.src,
+    label: () => D.nightWatch.label()}
+};
+const finished = text => /^Replay/.test(text);
+// One row: the picture, a small label and the game's own button. The button's area covers the whole row.
+function ticket(id, attr) {
+  const game = games[id], text = game.label(), art = game.art();
+  return '<div class="station-ticket' + (finished(text) ? " done" : "") + '" data-ticket="' + id + '">' +
+    (art ? '<img class="ticket-art" alt="" src="' + art + '">' : "") +
+    '<div class="ticket-text"><small><span class="ticket-note">Optional game</span><span class="ticket-done">Optional game · complete</span></small>' +
+    '<button type="button" class="ticket-go" ' + attr + '="' + id + '">' + text + '</button></div>' +
+    '<i class="ticket-check" aria-hidden="true">' + mark + '</i></div>';
+}
+// A game changes its label and completion while it is open. When it closes, refresh only that game's tickets.
+// No observer watches the whole page, and the map is not re-rendered.
+function refresh(id) {
+  const text = games[id].label();
+  for (const el of document.querySelectorAll('.station-ticket[data-ticket="' + id + '"]')) {
+    const button = el.querySelector(".ticket-go");
+    if (button.textContent !== text) button.textContent = text;
+    el.classList.toggle("done", finished(text));
+  }
+}
+// A close event does not bubble, so listen in the capture phase on the document.
+document.addEventListener("close", e => {
+  const id = e.target?.id;
+  if (id === "first-train" || id === "night-watch") refresh(id);
+}, true);
 const shift = {id:"shift", label:"Practice", title:"Your first shift"};
 function row(part, current, at) {
   const done = part === shift ? read().shift : complete(part);
@@ -179,7 +212,7 @@ function select(part, focus) {
   stop = "";
   let content, action;
   if (part === shift) {
-    action = D.shift.begun() ? "Resume practice" : read().shift ? "Repeat practice" : "Start your first shift";
+    action = D.shift.begun() ? "Resume practice" : read().shift ? "Practise again" : "Start your first shift";
     content = '<div class="route-kicker">Practice · 6 stops</div><h2>After the last train</h2><p>' + descriptions.shift + '</p>';
   } else {
     const i = resumable ? part.steps.findIndex(s => key(s) === at) : review ? -1 : part.steps.findIndex(s => !covered(s));
@@ -187,7 +220,8 @@ function select(part, focus) {
     if (part === route().project && !resumable && !review && i === -1) target = part.steps.at(-1);
     if (part.number) {
       content = plan(part, Math.max(i, 0), review);
-      action = review ? "Review chapter " + part.number : target === part.start ? "Start chapter " + part.number : "Continue at step " + (i + 1);
+      // The map only opens the briefing; the card's own button starts the chapter
+      action = review ? "Review chapter " + part.number : target === part.start ? "Go to chapter " + part.number : "Continue at step " + (i + 1);
     } else {
       content = '<div class="route-kicker">' + part.label + '</div><h2>' + part.title + '</h2><p>' + descriptions[part.id] + '</p>';
       action = review ? "Review" : resumable || target !== part.start ? "Continue" : "Start";
@@ -199,9 +233,8 @@ function select(part, focus) {
     content = '<div class="route-kicker">' + part.label + '</div><h2>' + part.title + '</h2><p>Your place is saved while you review.</p>';
     action = "Back to your saved step";
   }
+  // The chapter's one primary button. The optional game's ticket is listed on the map, apart from it.
   area.innerHTML = content + '<button type="button" class="route-go" data-route="' + (returning ? "return" : "go") + '">' + action + ' →</button>' +
-    (part.number === 1 ? '<button type="button" class="route-play" data-route="first-train">' + D.firstTrain.label() + '</button>' : "") +
-    (part.number === 2 ? '<button type="button" class="route-play" data-route="night-watch">' + D.nightWatch.label() + '</button>' : "") +
     (back && !returning ? '<button type="button" class="route-back" data-route="return">Back to your saved step</button>' : "");
   const options = [...area.querySelectorAll("[data-stop]")];
   if (options.length) pickStop(options.find(b => b.dataset.stop === read().stop) || options[0]);
@@ -278,11 +311,13 @@ function open(message, finished) {
     "You traced a request to a live warehouse." :
     "You reviewed four incidents and their fixes.") + '</small>' : "";
   dialog.innerHTML = '<div class="route-inner"><header><div class="route-kicker"><span class="route-icon" aria-hidden="true">' + train +
-    '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Your chapters</h1><p>' + count + ' of ' + chapters.length +
+    '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Chapters &amp; games</h1><p>' + count + ' of ' + chapters.length +
     ' chapters complete</p><button type="button" class="route-close" data-route="close" aria-label="Close chapter map">×</button></header>' +
     (message ? '<div class="route-stop" role="status"><div>' + message + result + '</div><button type="button" data-route="pause">Pause here</button></div>' : '') +
     '<div class="route-grid"><div><nav class="route-panel" aria-label="Training route">' +
-    [shift, ...chapters, project].map(part => row(part, current, at)).join("") +
+    // The games are listed from the first open, each under its chapter, so they are found without selecting one
+    [shift, ...chapters, project].map(part => row(part, current, at) + (part.number === 1 ? ticket("first-train", "data-route") :
+      part.number === 2 ? ticket("night-watch", "data-route") : "")).join("") +
     (D.friday?.available() ? '<button type="button" data-route="friday">' + D.friday.label() + '</button>' : '') +
     '<details ' + (more.includes(current) ? "open" : "") + '><summary>Optional training</summary>' + extra +
     '</details></nav></div><div><section class="route-work" aria-label="Plan your session" tabindex="-1"></section>' +
@@ -294,4 +329,5 @@ function open(message, finished) {
   dialog.querySelector("#route-heading").focus({preventScroll:true});
   dialog.scrollTop = 0;
 }
-D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone };
+D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone,
+  practised: () => read().shift, ticket };
