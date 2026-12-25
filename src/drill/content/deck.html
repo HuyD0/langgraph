@@ -3265,13 +3265,6 @@ body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
 #night[data-stop="1"] .reading {min-height:4.6em}
 #night[data-stop="1"] .actions {display:flex;margin-top:12px}
 #night[data-stop="1"] .intervals [aria-pressed=true]::before{content:"✓ ";font-weight:bold}
-#chapters .route-play,#card.k-chapter button:is([data-act=first-train],[data-act=night-watch]) {
-  font:650 15px/1.15 var(--body);color:var(--sky-dawn);background:none;min-height:44px;cursor:pointer;
-  text-transform:none;letter-spacing:normal;border:0;margin-inline:auto;justify-content:center;padding:0 6px
-}
-#chapters .route-play {width:100%;margin:6px auto -10px}
-#card.k-chapter button:is([data-act=first-train],[data-act=night-watch]) {order:3;margin:-7px 0 -7px auto}
-#card.k-chapter button:is([data-act=first-train],[data-act=night-watch]):hover,#chapters .route-play:hover {text-decoration:underline}
 body.on-train > :not(#stage,#first-train),body.on-train #chapters {visibility:hidden}
 body.on-train #chapters::backdrop,#first-train::backdrop {background:transparent;backdrop-filter:none}
 /* The lesson strip can opt its chapter numbers back into visibility. */
@@ -3304,15 +3297,14 @@ body.on-train #stage {filter:none}
 #first-train button:focus-visible,#first-train input:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
 #first-train header button {text-shadow:0 1px 4px var(--bg);color:var(--sky-text);padding:0}
 #first-train .facts,#first-train .commands {margin-top:24px}
-#first-train .loadout {display:flex;align-items:center;justify-content:space-between;border-block:1px solid var(--line);gap:8px;padding-block:10px;font-size:17px}
-#first-train .loadout span {white-space:nowrap}
-#first-train .loadout button {border:1px solid var(--track-line);border-radius:8px;background:var(--sunk);color:var(--fg)}
 #first-train .commands {color:var(--sky-text);font-size:.95em}
 #first-train .commands:has(button){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #first-train button.go {background:var(--accent);color:var(--accent-ink);min-height:52px;padding:12px 23px;border-radius:11px;box-shadow:var(--glow-current)}
-#first-train .notice:not(:empty) {margin-top:16px;color:var(--hint)}
+/* The prompt, and any clue or handoff message, share one slot: the line is reserved so nothing jumps. */
+#first-train .notice:not(:empty) {margin-top:14px;color:var(--sky-title);font-weight:600}
+#first-train .notice.warn {color:var(--hint)}
+#first-train .group {font:600 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--sky-dawn);margin:14px 0 4px}
 #first-train .manifest {border-left:2px solid var(--track);padding-left:17px;line-height:1.65;font:500 .96em/1.7 var(--mono);overflow-wrap:anywhere}
-#first-train .manifest small,#first-train .trace {display:block;color:var(--sky-text);font:500 16px/1.4 var(--body);margin-top:12px}
 #first-train .manifest .lost {color:var(--fail)}
 #first-train .playfield {position:relative;grid-area:2/2;align-self:stretch;min-width:0}
 #first-train .reviewer {background:var(--portrait) left bottom/200% auto no-repeat;position:absolute;inset:0;mask-image:linear-gradient(to top,transparent,var(--bg) 22%);animation:train-arrive .42s both}
@@ -3346,9 +3338,13 @@ body.on-train #stage {filter:none}
 #first-train .familiar {display:block;width:100%;aspect-ratio:1;background:var(--courier) center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 0 7px var(--track));animation:float-spirit 2.7s ease-in-out infinite}
 #first-train .courier:active{cursor:grabbing}
 #first-train .draft {width:max-content;max-width:94%;font:500 clamp(14px,1.5vw,22px)/1.55 var(--mono)}
-#first-train .draft pre {font:inherit;margin:0;background:var(--tour-ink);padding:1em 1.5em;border-left:3px solid var(--sky-dawn);box-shadow:0 0 30px var(--bg)}
+#first-train .draft pre {font:inherit;margin:0;background:var(--tour-ink);padding:1em 1.5em;border-left:3px solid var(--sky-dawn);box-shadow:0 0 30px var(--bg);max-width:100%;overflow-x:auto}
 #first-train .draft .removed {color:var(--fail);text-decoration:line-through}
-#first-train .draft .familiar {position:absolute;right:-8%;top:-21%;width:32%}
+#first-train .draft .why {color:var(--sky-text)}
+#first-train .file-bar {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;background:var(--tour-slate);padding:.5em 1em;border-left:3px solid var(--sky-dawn);font:600 .95em/1.3 var(--mono);color:var(--sky-title)}
+#first-train .file-bar small {font:600 .8em/1.3 var(--body);color:var(--sky-text)}
+/* The cat hangs off the lower right corner of the file, clear of the bar and every line of text */
+#first-train .draft .familiar {position:absolute;right:-18%;top:40%;width:22%}
 #first-train .rotor {top:46%;flex-direction:column;color:var(--sky-title);background:var(--sky);border:1px solid var(--sky-rim);box-shadow:0 0 26px var(--track);width:142px;height:142px;border-radius:50%}
 #first-train .rotor .familiar {width:56%}
 #first-train .dispatch {position:absolute;inset:auto 5% 10%;height:90px}
@@ -3361,21 +3357,53 @@ body.on-train #stage {filter:none}
 #first-train .reading {min-height:4.5em}
 #first-train .reading strong {display:block}
 #first-train button:not(.station):hover {filter:brightness(1.15)}
+/* Opening handoff, Nao's and the file's buttons, and the choices in the yard */
+#first-train .facts p + p {margin-top:10px}
+#first-train .explain {color:var(--sky-text);font-size:.95em}
+#first-train .done {font:650 17px/1.4 var(--body);color:var(--track-ink);text-shadow:0 0 12px var(--track)}
+#first-train .done::before {content:"✓ ";color:var(--track)}
+#first-train .request {font:500 .95em/1.5 var(--body);color:var(--sky-text)}
+#first-train .choice {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+#first-train .choice-label {font:600 15px/1.2 var(--mono);color:var(--sky-title);min-width:6.5em}
+#first-train button.pick {min-height:44px;min-width:44px;padding:8px 14px;border:1px solid var(--track-line);border-radius:9px;background:var(--sunk);color:var(--fg);font:600 16px/1.2 var(--body)}
+/* A chosen option is neutral: a lighter panel and border, no tick, so it never reads as a right answer */
+#first-train button.pick[aria-pressed=true] {border-color:var(--sky-title);background:var(--tour-slate);color:var(--sky-title);box-shadow:none}
+#first-train button.neutral {flex:1 1 210px;min-height:52px;padding:10px 14px;justify-content:center;text-align:center;border:1px solid var(--track-line);border-radius:11px;background:linear-gradient(var(--tour-slate),var(--tour-ink));color:var(--fg);font-weight:600;box-shadow:0 5px 0 var(--tour-ink),0 0 18px var(--bg)}
+#first-train .nao-thumb {width:30px;height:30px;flex:none;border-radius:50%;background:var(--portrait) left top/200% auto no-repeat;box-shadow:0 0 0 2px var(--track-line)}
+#first-train .file-icon {width:20px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* The yard: the rail diagram and the live file sit side by side on desktop, both visible at once */
+#first-train[data-stop=yard] .playfield {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,28px);padding:0 var(--edge) 0 clamp(8px,2vw,24px)}
+#first-train[data-stop=yard] .yard {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:520px;justify-self:center}
+#first-train[data-stop=yard] .yard .station {font-size:clamp(14px,1.3vw,18px);white-space:nowrap}
+#first-train[data-stop=yard] .lever {width:clamp(64px,6.6vw,90px)}
+#first-train[data-stop=yard] .courier {top:93%;width:clamp(80px,8.8vw,120px)}
+#first-train[data-stop=yard] .courier:hover .familiar {filter:drop-shadow(0 0 12px var(--track))}
+#first-train[data-stop=yard] .draft {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:none;font-size:clamp(13px,1.1vw,16px)}
+#first-train[data-stop=yard] .draft pre {padding:.8em 1em}
 @keyframes float-spirit {50% {transform:translateY(-5px)}}
 @keyframes train-arrive {from {opacity:0;transform:translateY(12px)}}
 @media(max-width:760px),(max-aspect-ratio:4/5) {
-  #card.k-chapter .cd-head:has([data-act=first-train],[data-act=night-watch]) .chapter-size {display:none}
-  #card.k-chapter button:is([data-act=first-train],[data-act=night-watch]) {font-size:14px}
   #night[data-stop="1"] article {max-height:62dvh}
   #night[data-stop="1"] .reading {min-height:4.2em}
   #night[data-stop="1"] .idle-clock {margin:3px 0 6px}
   #first-train[open] {--edge:clamp(17px,5vw,36px);grid-template-columns:100%;grid-template-rows:auto auto 1fr;font-size:16px;
     background:linear-gradient(var(--bg),transparent 16%,transparent 29%,var(--bg) 58%)}
-  #first-train header {padding-top:max(5px,env(safe-area-inset-top))}
+  #first-train header {padding-top:max(5px,env(safe-area-inset-top));flex-wrap:wrap;gap:4px 12px}
   #first-train header span,#first-train .place {font-size:12px}
   #first-train .land {inset:0 0 44%}
   #first-train .playfield {grid-area:2/1;height:clamp(265px,45svh,60vw + 165px)}
-  #first-train[data-stop=preview] .playfield {height:clamp(205px,31svh,345px)}
+  /* Intro: the portrait fills a short band above Nao's words */
+  #first-train[data-stop=intro] .playfield {height:clamp(220px,34svh,300px)}
+  #first-train[data-stop=intro] .reviewer {background-position:left 50%}
+  /* Dawn: the playfield keeps room for replay and exit on a 375×812 phone */
+  #first-train[data-stop=dawn] .playfield {height:clamp(220px,39svh,320px)}
+  /* Preview: the file is the only thing in the band, so the words below keep their room. Solid ground starts by 210px, so the title sits clear of the painting. */
+  #first-train[data-stop=preview] {background:linear-gradient(transparent 28px,var(--bg) 210px,var(--bg))}
+  #first-train[data-stop=preview] .playfield {height:180px}
+  #first-train[data-stop=preview] .draft pre {padding:.5em 1em}
+  #first-train[data-stop=preview] article {background:var(--bg)}
+  #first-train[data-stop=preview] .place,#first-train[data-stop=yard] .place {margin-top:10px}
+  #first-train[data-stop=preview] .notice {min-height:2.9em}
   #first-train .draft {font-size:clamp(12px,3.6vw,16px)}
   #first-train .yard {left:50%;top:54%;width:min(100%,62svh);height:min(99%,75vw)}
   #first-train .station {font-size:clamp(13px,3.9vw,18px);padding:7px 8px;min-height:57px;min-width:38%}
@@ -3385,14 +3413,29 @@ body.on-train #stage {filter:none}
   #first-train .dispatch {inset:auto 2% 2%;height:80px}
   #first-train .rotor {width:112px;height:112px;font-size:14px;top:48%}
   #first-train article {grid-area:3/1;align-self:start;padding:0 var(--edge) max(env(safe-area-inset-bottom),22px);margin-inline:auto}
-  #first-train h2 {font-size:clamp(29px,8vw,39px);margin:7px 0 12px}
+  #first-train h2 {font-size:clamp(28px,8vw,36px);margin:7px 0 12px}
   #first-train .commands,#first-train .facts {margin-top:15px}
-  #first-train button,#first-train .manifest small,#first-train .trace,#first-train .loadout {font-size:15px}
+  #first-train button {font-size:15px}
   #first-train button.go {padding:10px 13px;min-height:48px}
   #first-train .manifest {font-size:15px;line-height:1.53}
-  #first-train .loadout button {padding-inline:9px}
   #first-train .notice:not(:empty) {margin-top:10px}
+  /* The plan count sits on one line at 375px: no capitals or tracking on phones */
+  #first-train .group {font-size:12px;margin:10px 0 2px;text-transform:none;letter-spacing:0}
   #first-train[data-stop=dawn] {background:linear-gradient(transparent 29%,var(--bg) 53%),var(--morning) 58% top/auto 60% no-repeat,var(--bg)}
+  /* Phones, yard: a 170px rail diagram stacked over the 130px file. Every control fits in one screen. */
+  #first-train[data-stop=yard] .playfield {display:flex;flex-direction:column;align-items:center;gap:12px;height:auto;padding:6px var(--edge) 0;grid-area:2/1}
+  #first-train[data-stop=yard] .yard {position:relative;left:auto;top:auto;transform:none;width:min(100%,330px);height:170px;margin:0 auto}
+  #first-train[data-stop=yard] .yard .station {font-size:13px;min-width:37%;min-height:58px;padding:4px;gap:2px;white-space:normal}
+  #first-train[data-stop=yard] .yard .station small {font-size:12px}
+  #first-train[data-stop=yard] .lever {width:58px;padding:4px;font-size:13px}
+  #first-train[data-stop=yard] .courier {top:90%;width:54px}
+  #first-train[data-stop=yard] .draft {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:100%;font-size:clamp(12px,3.6vw,16px)}
+  #first-train[data-stop=yard] .draft pre {padding:.6em 1em}
+  #first-train .choice {gap:6px;margin-top:8px}
+  #first-train .choice-label {min-width:5.6em}
+  #first-train .request {font-size:15px}
+  #first-train button.neutral {min-height:48px;font-size:15px}
+  #first-train .file-bar {font-size:12px}
 }
 @media(max-height:700px) and (min-aspect-ratio:7/5) {
   #first-train .yard {width:min(90%,83vh);top:49%}
@@ -37754,7 +37797,10 @@ function buildCard() {
     const act = b.dataset.act;
     if (act === "practice") return void UI.openPracticeHome(b); // (D141) the return card's Keep practising
     // (D133) Start on the mission card begins the deck: a look-up that came here is over, its place saved again
-    if (act === "start") return void (D.lookup && D.lookup.end(), D.shift.open());
+    // Practice finished: the one primary goes on to chapter 1; replay is its own link
+    // A shift left part way (a replay that was exited too) resumes first: the card says "Resume your first shift"
+    if (act === "start") return void (D.lookup && D.lookup.end(), !D.shift.begun() && D.chapters?.practised?.() ? D.nav.next() : D.shift.open());
+    if (act === "shift-again") return void (D.lookup && D.lookup.end(), D.shift.open());
     // Mission complete's two ways on, by the stop they open (never by its place in the order)
     if (act === "nextlevel") return void openOptional((s) => s.level === "next");
     if (act === "deeper") return void openOptional((s) => s.level !== "next");
@@ -37873,9 +37919,11 @@ function cardHtml(c, sc, b) {
       '<div class="cd-btns">' +
       // (D141) a learner who finished: Keep practising, next to Start from the beginning (one tap to Practice)
       (resume ? pick + (warm ? '<button type="button" data-act="warm" class="cd-link">Try a warm-up question (optional)</button>' : "") + (finishedReturn() ? '<button type="button" data-act="practice" class="cd-keep">Keep practising</button>' : "") + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : $("shiftRooms")
-        ? btn("start", D.shift.begun() ? "Resume your first shift" : "Start your first shift", true) + '<button type="button" data-act="next" class="cd-link">I know the basics</button>'
+        ? (D.chapters?.practised?.() && !D.shift.begun()
+            ? btn("start", "Go on to chapter 1", true) + '<button type="button" data-act="shift-again" class="cd-link">Practise again</button>'
+            : btn("start", D.shift.begun() ? "Resume your first shift" : "Start your first shift", true) + '<button type="button" data-act="next" class="cd-link">I know the basics</button>')
         : btn("start", esc(plain(c.button || "Start")), true)) +
-      (D.chapters?.enabled() ? '<button type="button" class="cd-link" data-act="chapters">Chapter map</button>' : "") +
+      (D.chapters?.enabled() ? '<button type="button" class="cd-link" data-act="chapters">Chapter map &amp; games</button>' : "") +
       "</div>"
     );
   }
@@ -37941,8 +37989,7 @@ function cardHtml(c, sc, b) {
       '<div class="cd-scroll"' + (c.goal > 1 && sc.beats[b] && sc.beats[b].lookBack ? ' data-moment="2"' : "") + ">" +
       '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span>" +
       (route ? '<span class="chapter-size">' + esc(len) + '</span>' : "") +
-      (route && c.goal === 1 && !look ? '<button type="button" data-act="first-train">' + D.firstTrain.label() + '</button>' : "") +
-      (route && c.goal === 2 && !look ? '<button type="button" data-act="night-watch">' + D.nightWatch.label() + '</button>' : "") + "</p>" +
+      "</p>" +
       // (D131) orientation at the boundary: what the last chapter did, in one line ("Last chapter:", the
       // card's `recap`), then the new chapter's title and its quest, then any check. It stands at every
       // size, a phone with a check too (the Done row it replaces gave way there, D108); the lessons
@@ -37959,6 +38006,8 @@ function cardHtml(c, sc, b) {
       // week on call, which is no ticket) in the card's own ink, quieter
       (c.youll ? '<p class="cd-youll">' + (D.questLabel && D.questLabel(c) ? '<b class="cd-quest' + (c.quest === true ? "" : " is-aside") + '">' + esc(D.questLabel(c)) + "</b> " : "") + cardRich(c.youll) + "</p>" : "") +
       (route ? D.chapters.opening(c.goal) : len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
+      // (the optional game's station ticket, under the chapter's steps: its own panel, apart from the one primary)
+      (route && !look && (c.goal === 1 || c.goal === 2) ? D.chapters.ticket(c.goal === 1 ? "first-train" : "night-watch", "data-act") : "") +
       // (D102) chapter 1's card: the questions' mode, chosen before the first question (also under "?")
       // (D179, E7) where the step says: modeSwitch "card" draws it here; "check" under the card's first question's
       // choices (33-check.js), where the choice first matters (the opening plan moves it to job.0's look-back)
@@ -43620,11 +43669,18 @@ const next=title=>button("next",title,"primary");
 const primary=(act,title)=>button(act,title,"primary");
 const term=key=>`<code>${key}</code>`;
 const shared=term("dev-shared"), finance=term("dev-finance");
-// From Daily Drill's map or its tour, the way out is back there
-const origin=Deck.entry.from==="drill"?Deck.entry.basics||Deck.entry.ticket:null;
-const fromMap=origin==="map"||origin==="tour";
+// The way out depends on the launch that opened this shift. Read it at each open and each render, never once at load.
+const origin=()=>Deck.entry.from==="drill"?Deck.entry.basics||Deck.entry.ticket:null;
+const fromMap=()=>origin()==="map"||origin()==="tour";
+// The exit names where it goes: the chapter map, Daily Drill, or back to the card it came from
+// At the end the exit names the place it returns to. An ordinary finished shift returns to its briefing.
+const exitName=()=>{
+  const place=fromChapters?"Back to chapter map":fromMap()?"Back to map":null;
+  if(state?.at===5) return place||"Back to briefing";
+  return place||"Exit shift";
+};
 function returnToMap() {
-  location.href=(location.protocol==="file:"?"index.html":"./")+(origin==="tour"?"#tour-platform":"#track-platform");
+  location.href=(location.protocol==="file:"?"index.html":"./")+(origin()==="tour"?"#tour-platform":"#track-platform");
 }
 const lines=(title,rows,signal="")=>`<div class="evidence"><b>${title}${signal}</b>${rows.map(row=>`<p>${row}</p>`).join("")}</div>`;
 const code=(title,rows)=>`<div class="evidence"><b>${title}</b><pre>${rows.join("\n")}</pre></div>`;
@@ -43654,8 +43710,9 @@ function content() {
       return ["Try a shorter timer",
         "Try 15 minutes without work after a report. The warehouse sits idle and can still cost money. Auto Stop turns it off after the time you set.",
         `<div class="intervals" role="group" aria-label="Auto Stop timer">
-          ${button("long","20 min")}${button("short","10 min")}</div>` + Deck.idle.face(),
-        state.short?next("Find the setting"):""];
+          ${button("long","20 min")}${button("short","10 min")}</div>` + Deck.idle.face() +
+          (state.early&&!state.short?'<p class="clue">Compare the timer you chose with the team’s request on the first stop.</p>':""),
+        primary("find","Find the setting")];
     case 2:
       if(!state.proposed) return ["Change the timer",
         "Your team keeps its settings in files on GitHub, so others can review each change. This is called infrastructure as code. This file is for dev, where changes are tried first. It uses YAML, which pairs each setting with a value.",
@@ -43705,7 +43762,8 @@ function content() {
         `<p class="order"><b>Next time</b>Propose the edit in GitHub. Read the whole plan. Once a teammate has reviewed it, merge. A teammate confirms the run. Check the result in Databricks.</p>
         <details><summary>See an example pull request note</summary><p>Shorten the idle time on ${shared} from 20 to 10 minutes. The corrected plan updates one warehouse and removes none. After the run, check Auto Stop in Databricks.</p></details>
         <p class="fresh">That was practice, on a practice copy. In chapter 1 you join the team and take your first real ticket. Its file is a fresh one that holds only ${term("shared")}.</p>`,
-        primary("training",fromChapters && Deck.current().id!=="mission"?"Back to training":ui.resumeAt>1?"Resume full training":"Go on to chapter 1")+button("exit",fromMap && !fromChapters?"Back to map":"Done","link")];
+        primary("training",fromChapters && Deck.current().id!=="mission"?"Back to your place":ui.resumeAt>1?"Resume guided progress":"Go on to chapter 1")+
+          button("again","Practise again","link")];
   }
 }
 function render(changed,action) {
@@ -43722,7 +43780,9 @@ function render(changed,action) {
   idle=state.at===1?Deck.idle.mount(copy,state.short?10:20,false):null;
   for(const btn of copy.querySelectorAll(".intervals button")) btn.setAttribute("aria-pressed",String((btn.dataset.shift==="short")===!!state.short));
   dialog.querySelector("[data-shift=back]").hidden=state.at===0;
-  dialog.querySelector("header [data-shift=exit]").hidden=state.at===5;
+  // The exit names its destination for this launch, so the label is set on every render
+  const exit=dialog.querySelector("header [data-shift=exit]");
+  exit.textContent=exitName();
   dialog.dataset.signal=state.signal;
   dialog.dataset.part=[state.proposed,state.checked,state.reviewed,state.merged,state.live,state.verified].filter(Boolean).length;
   if(changed) {
@@ -43733,7 +43793,7 @@ function render(changed,action) {
     dialog.classList.toggle("text-only",!stage);
     copy.animate([{opacity:0.1,transform:"translateY(9px)"},{opacity:1,transform:"none"}],{duration:310});
   }
-  const clue=action==="run"||action==="answer"||/^miss-/.test(action||"");
+  const clue=action==="run"||action==="answer"||/^miss-/.test(action||"")||(action==="find"&&state.early);
   if(clue) Deck.mentor.show(copy.querySelector(".clue"),"clue");
   if(["propose","fix","pause","notyet","verify"].includes(action)) Deck.mentor.show(copy.querySelector("h2 + p"),"pass");
   copy.scrollTop=0;
@@ -43761,10 +43821,18 @@ function act(action) {
   }
   // a clue belongs to the question it answers: any other move clears it
   if(action!=="answer"&&action!=="run") { state.clue=null;state.answer=false; }
+  if(action!=="find") state.early=false;
   switch(action){
     case "exit":
-      if(fromMap && !fromChapters) { remember();return returnToMap(); }
+      if(fromChapters) { leave(); return Deck.chapters?.open(); }
+      if(fromMap()) { remember();return returnToMap(); }
       return leave();
+    // a replay starts the rehearsal again; the chapter's own progress is not touched
+    case "again": state=fresh(); break;
+    // Find the setting is always there. Too early gives a clue, never the answer.
+    case "find":
+      if(!state.short){ state.early=true; return render(false,action); }
+      state.early=false; ++state.at; break;
     case "training":
       leave();
       if(fromChapters && Deck.current().id!=="mission") return;
@@ -43795,7 +43863,7 @@ function init() {
   dialog.id="night";
   dialog.setAttribute("aria-labelledby","nightHeading");
   dialog.innerHTML=`<header>${button("back","Back","link")}<div class="route"></div>
-    ${button("exit",fromMap?"Back to map":"Exit shift","link")}</header>
+    ${button("exit",exitName(),"link")}</header>
     <div class="view" aria-hidden="true"></div>
     <article aria-live="polite"></article>`;
   document.body.append(dialog);
@@ -44432,6 +44500,39 @@ function arrived(event) {
 const mark = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>';
 const train = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2" width="12" height="13" rx="2.5"/><path d="M4 9h12M7 12h1m4 0h1M7 15l-3 3m9-3 3 3"/></svg>';
 const trace = '<button type="button" class="route-trace" data-route="diagram">Where does my change go? ↗</button>';
+// The optional games are station tickets, shown beside their chapter on the map and on the chapter card.
+// One builder serves both, so the art and the label always match. A game's label is its own (Play, Resume
+// or Replay). Only Replay means the game is finished, and then the ticket shows its check. Chapter progress is not touched.
+const games = {
+  "first-train": {art: () => document.querySelector('[data-view="sunrise"]')?.src, label: () => D.firstTrain.label()},
+  "night-watch": {art: () => document.getElementById("friday-art")?.content.querySelectorAll("img")[2]?.src,
+    label: () => D.nightWatch.label()}
+};
+const finished = text => /^Replay/.test(text);
+// One row: the picture, a small label and the game's own button. The button's area covers the whole row.
+function ticket(id, attr) {
+  const game = games[id], text = game.label(), art = game.art();
+  return '<div class="station-ticket' + (finished(text) ? " done" : "") + '" data-ticket="' + id + '">' +
+    (art ? '<img class="ticket-art" alt="" src="' + art + '">' : "") +
+    '<div class="ticket-text"><small><span class="ticket-note">Optional game</span><span class="ticket-done">Optional game · complete</span></small>' +
+    '<button type="button" class="ticket-go" ' + attr + '="' + id + '">' + text + '</button></div>' +
+    '<i class="ticket-check" aria-hidden="true">' + mark + '</i></div>';
+}
+// A game changes its label and completion while it is open. When it closes, refresh only that game's tickets.
+// No observer watches the whole page, and the map is not re-rendered.
+function refresh(id) {
+  const text = games[id].label();
+  for (const el of document.querySelectorAll('.station-ticket[data-ticket="' + id + '"]')) {
+    const button = el.querySelector(".ticket-go");
+    if (button.textContent !== text) button.textContent = text;
+    el.classList.toggle("done", finished(text));
+  }
+}
+// A close event does not bubble, so listen in the capture phase on the document.
+document.addEventListener("close", e => {
+  const id = e.target?.id;
+  if (id === "first-train" || id === "night-watch") refresh(id);
+}, true);
 const shift = {id:"shift", label:"Practice", title:"Your first shift"};
 function row(part, current, at) {
   const done = part === shift ? read().shift : complete(part);
@@ -44480,7 +44581,7 @@ function select(part, focus) {
   stop = "";
   let content, action;
   if (part === shift) {
-    action = D.shift.begun() ? "Resume practice" : read().shift ? "Repeat practice" : "Start your first shift";
+    action = D.shift.begun() ? "Resume practice" : read().shift ? "Practise again" : "Start your first shift";
     content = '<div class="route-kicker">Practice · 6 stops</div><h2>After the last train</h2><p>' + descriptions.shift + '</p>';
   } else {
     const i = resumable ? part.steps.findIndex(s => key(s) === at) : review ? -1 : part.steps.findIndex(s => !covered(s));
@@ -44488,7 +44589,8 @@ function select(part, focus) {
     if (part === route().project && !resumable && !review && i === -1) target = part.steps.at(-1);
     if (part.number) {
       content = plan(part, Math.max(i, 0), review);
-      action = review ? "Review chapter " + part.number : target === part.start ? "Start chapter " + part.number : "Continue at step " + (i + 1);
+      // The map only opens the briefing; the card's own button starts the chapter
+      action = review ? "Review chapter " + part.number : target === part.start ? "Go to chapter " + part.number : "Continue at step " + (i + 1);
     } else {
       content = '<div class="route-kicker">' + part.label + '</div><h2>' + part.title + '</h2><p>' + descriptions[part.id] + '</p>';
       action = review ? "Review" : resumable || target !== part.start ? "Continue" : "Start";
@@ -44500,9 +44602,8 @@ function select(part, focus) {
     content = '<div class="route-kicker">' + part.label + '</div><h2>' + part.title + '</h2><p>Your place is saved while you review.</p>';
     action = "Back to your saved step";
   }
+  // The chapter's one primary button. The optional game's ticket is listed on the map, apart from it.
   area.innerHTML = content + '<button type="button" class="route-go" data-route="' + (returning ? "return" : "go") + '">' + action + ' →</button>' +
-    (part.number === 1 ? '<button type="button" class="route-play" data-route="first-train">' + D.firstTrain.label() + '</button>' : "") +
-    (part.number === 2 ? '<button type="button" class="route-play" data-route="night-watch">' + D.nightWatch.label() + '</button>' : "") +
     (back && !returning ? '<button type="button" class="route-back" data-route="return">Back to your saved step</button>' : "");
   const options = [...area.querySelectorAll("[data-stop]")];
   if (options.length) pickStop(options.find(b => b.dataset.stop === read().stop) || options[0]);
@@ -44579,11 +44680,13 @@ function open(message, finished) {
     "You traced a request to a live warehouse." :
     "You reviewed four incidents and their fixes.") + '</small>' : "";
   dialog.innerHTML = '<div class="route-inner"><header><div class="route-kicker"><span class="route-icon" aria-hidden="true">' + train +
-    '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Your chapters</h1><p>' + count + ' of ' + chapters.length +
+    '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Chapters &amp; games</h1><p>' + count + ' of ' + chapters.length +
     ' chapters complete</p><button type="button" class="route-close" data-route="close" aria-label="Close chapter map">×</button></header>' +
     (message ? '<div class="route-stop" role="status"><div>' + message + result + '</div><button type="button" data-route="pause">Pause here</button></div>' : '') +
     '<div class="route-grid"><div><nav class="route-panel" aria-label="Training route">' +
-    [shift, ...chapters, project].map(part => row(part, current, at)).join("") +
+    // The games are listed from the first open, each under its chapter, so they are found without selecting one
+    [shift, ...chapters, project].map(part => row(part, current, at) + (part.number === 1 ? ticket("first-train", "data-route") :
+      part.number === 2 ? ticket("night-watch", "data-route") : "")).join("") +
     (D.friday?.available() ? '<button type="button" data-route="friday">' + D.friday.label() + '</button>' : '') +
     '<details ' + (more.includes(current) ? "open" : "") + '><summary>Optional training</summary>' + extra +
     '</details></nav></div><div><section class="route-work" aria-label="Plan your session" tabindex="-1"></section>' +
@@ -44595,7 +44698,8 @@ function open(message, finished) {
   dialog.querySelector("#route-heading").focus({preventScroll:true});
   dialog.scrollTop = 0;
 }
-D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone };
+D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, reset, shiftDone,
+  practised: () => read().shift, ticket };
 
 })(window.Deck, window.THREE);
 /* ---- src/engine/43-find.js ---- */
@@ -46124,7 +46228,11 @@ function move(s, action, minute) {
   switch (s.at) {
     case "yard":
       if (action === "switch") return {...s,copy:!s.copy};
+      if (action === "route:move") return {...s,copy:false};
+      if (action === "route:copy") return {...s,copy:true};
       if (action === "timer") return {...s,timer:s.timer === 10 ? 20 : 10};
+      if (action === "timer:10") return {...s,timer:10};
+      if (action === "timer:20") return {...s,timer:20};
       if (action === "send") return {...s,at:"preview"};
       break;
     case "preview":
@@ -46155,6 +46263,8 @@ function move(s, action, minute) {
   return s;
 }
 let game, state, caller, room, stage, idle, flight, drag, travel;
+// The handoff from Nao shows once: on the first launch, before any save exists.
+let intro = false, introDone = false;
 function load() {
   try { return restore(JSON.parse(localStorage.getItem(key))); }
   catch { return initial(); }
@@ -46162,21 +46272,30 @@ function load() {
 function save() {
   try { localStorage.setItem(key,JSON.stringify(state)); } catch {}
 }
+// A missing value (null, or undefined from a storage stub) both mean no save yet.
+function hasSave() {
+  try { return localStorage.getItem(key) != null; } catch { return false; }
+}
+// Play is only for a learner who has not begun. After the handoff or any save, it is Resume.
 function label() {
   const s = state || load();
-  return (s.at === "dawn" ? "Replay" : s.at === "yard" && !s.long && !s.copy && s.timer === 10 ? "Play" : "Resume") + " First Train";
+  if (s.at === "dawn") return "Replay First Train";
+  return (introDone || hasSave() ? "Resume" : "Play") + " First Train";
 }
 const find = selector => game.querySelector(selector);
 const warehouse = "dev-data-science";
 const action = (id, name, cls = "") => '<button type="button" class="' + cls + '" data-play="' + id + '">' + name + '</button>';
 const main = (id, name) => action(id,name,"go");
 const spirit = '<span class="familiar" aria-hidden="true"></span>';
-function file(s) {
-  return `<div class="draft"><pre>warehouses:
-  <span class="${s.copy ? "" : "removed"}">shared: …</span>
-  <b>data-science:</b>
-    cluster_size: 2X-Small
-    auto_stop_mins: <b>${s.timer}</b></pre>${spirit}</div>`;
+const naoThumb = '<span class="nao-thumb" aria-hidden="true"></span>';
+const fileIcon = '<svg class="file-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg>';
+const pick = (id, name, on) => '<button type="button" class="pick" aria-pressed="' + on + '" data-play="' + id + '">' + name + '</button>';
+// The live file. Move and Copy only change the shared line and the timer, with no verdict in the text.
+function file(s, withCat = true) {
+  const kept = s.copy;
+  return '<div class="draft"><div class="file-bar"><b>warehouses.yml</b><small>Draft · not live yet</small></div>' +
+    '<pre>warehouses:\n  <span class="' + (kept ? "" : "removed") + '">shared: …</span> <span class="why"># ' + (kept ? "kept" : "removed") + '</span>\n' +
+    '  <b>data-science:</b>\n    cluster_size: 2X-Small\n    auto_stop_mins: <b>' + s.timer + '</b></pre>' + (withCat ? spirit : "") + '</div>';
 }
 const track = (d, lit) => `<g class="${lit ? "lit" : ""}"><path d="${d}" class="bed"/><path d="${d}" class="ties"/><path d="${d}" class="rims"/><path d="${d}" class="wire"/></g>`;
 function junction(s) {
@@ -46199,28 +46318,57 @@ function junction(s) {
     ${action(destination,spirit, "courier")}
   </div>`;
 }
+// The plan: what would be added, and the one thing a Move would delete. The count sits with its label.
 function planLines(s) {
-  return `<div class="manifest">
+  return `<p class="group">Plan · 2 to add, 0 to change, ${s.copy ? 0 : 2} to destroy</p>
+  <div class="manifest">
     <div><b>+</b> ${warehouse}</div><div><b>+</b> Access for the team</div>
     ${s.copy ? "" : '<div class="lost">− Delete dev-shared and its access</div>'}
-    <small>2 to add · 0 to change · ${s.copy ? 0 : 2} to destroy</small>
   </div>`;
+}
+// The team's request, in the same words the review checks against.
+function request(s) {
+  return '<p class="group">Request</p><p class="request">Keep <code>shared</code>. Add <code>data-science</code> with Auto Stop after <b>' + target(s) + ' minutes</b>.</p>';
+}
+// Both controls show the current setting only. Neither route is marked as the right one.
+function choices(s) {
+  return '<div class="choice" role="group" aria-label="Rail switch for shared"><span class="choice-label">Rail switch</span>' +
+    pick("route:move","Move",!s.copy) + pick("route:copy","Copy",s.copy) + '</div>' +
+    '<div class="choice" role="group" aria-label="Auto Stop time"><span class="choice-label">Auto Stop</span>' +
+    pick("timer:10","10 min",s.timer === 10) + pick("timer:20","20 min",s.timer === 20) + '</div>';
+}
+// Where the exit goes depends on the launcher: the chapter map, a chapter card, or Daily Drill.
+function returnName() {
+  if (caller?.closest?.("#chapters")) return "Back to chapter map";
+  if (caller?.closest?.("#card.k-chapter")) return "Back to your chapter";
+  return "Back to Daily Drill";
+}
+function introScene() {
+  return [2,"Nao · Your teammate","Meet Nao",
+    "I’m Nao. We’re on the same shift. You’ll prepare the change, and I’ll review it.",
+    '<p>The data team needs a SQL warehouse for the first train report. It provides the computing power to answer questions about data.</p>' +
+    '<p>Our warehouses are listed in <code>warehouses.yml</code>.</p>' +
+    '<p>The cat is our courier. It carries your draft to the next stop.</p>',
+    action("open","Open warehouses.yml","go"),
+    '<div class="reviewer"></div>'];
 }
 function scene(s) {
   const wait = target(s);
   switch (s.at) {
     case "yard":
-      return [2,"GitHub · dev / warehouses.yml","First Train",
-        "Give the data team a SQL warehouse to run the first train report. Keep the existing <code>shared</code> warehouse. Set the new one to stop after <b>" + wait + " minutes</b> without work.",
-        '<div class="loadout"><span>Size <b>2X-Small</b></span>' + action("timer","Auto Stop <b>"+s.timer+" min</b> ↻") + '</div>',
-        "The cat carries the <code>shared</code> entry. Tap the switch to change its route. Drag the cat to <code>data-science</code> or tap that stop.",
-        junction(s)];
+      return [2,"GitHub · Your change","Edit your draft",
+        "Keep <code>shared</code>. Add <code>data-science</code> with Auto Stop after <b>" + wait + " idle minutes</b>.",
+        '<p class="explain">' + (s.copy ? "Copy keeps shared in the file." : "Move takes shared out of the file.") + '</p>' + choices(s),
+        main("send","Preview changes"),
+        junction(s) + file(s, false)];
     case "preview":
       return [2,"GitHub · Pull request","Preview the change",
-        "A pull request asks for a review. Terraform reads the file and plans the changes. Nothing has changed yet.",
-        planLines(s) + '<p class="trace">Auto Stop · '+s.timer+' min &nbsp; / &nbsp; Requested · '+wait+' min</p>',
-        action("revise","Edit file") + main("review","Ask Nao to review"),
-        file(s)];
+        "A pull request asks for a review. This Terraform plan shows what would change. Nothing is live yet.",
+        request(s) + planLines(s),
+        action("revise", fileIcon + "<span>Edit warehouses.yml</span>", "neutral") +
+          action("review", naoThumb + "<span>Send to Nao for review</span>", "neutral"),
+        file(s),
+        "Is this change ready for review?"];
     case "review":
       return [2,"Nao · Reviewer","Cleared for merge",
         "“I checked both additions. The team gets a warehouse and access to use it. The shared warehouse stays.”",
@@ -46230,7 +46378,7 @@ function scene(s) {
       return [4,"Spacelift · Tracked run","Waiting for Nao",
         "Merging started a new run. Terraform made a fresh plan. Our team needs a second person to confirm it.",
         planLines(s),
-        "Send the cat to Nao. Once she confirms, Terraform can apply the plan and make the changes live.",junction(s)];
+        "Send the cat to Nao. Once Nao confirms, Terraform can apply the plan and make the changes live.",junction(s)];
     case "apply":
       return [4,"Spacelift · Applying","Nao confirmed",
         "Terraform is creating the warehouse and granting the team access in Databricks.",
@@ -46256,8 +46404,9 @@ function scene(s) {
     case "dawn":
       return [-1,"Akihabara · Mission complete","The first train is away",
         "The crew left on time. You gave the data team its own warehouse without taking <code>shared</code> away.",
-        "Terraform keeps a record called <b>state</b>. It links the entry in your file to the warehouse you just tested.",
-        main("again","New request") + action("exit","Leave"),""];
+        '<p class="done">Simulation complete. Your chapter score is not changed.</p>' +
+          '<p>Terraform keeps a record called <b>state</b>. It links the entry in your file to the warehouse you just tested.</p>',
+        main("exit", returnName()) + action("again","Replay the request",""),""];
   }
 }
 function mount() {
@@ -46318,9 +46467,9 @@ function mount() {
   for(const type of ["pointerup","pointercancel","lostpointercapture"]) game.addEventListener(type,release);
 }
 function display(focus) {
-  const [index,place,title,text,info,controls,objects] = scene(state);
+  const [index,place,title,text,info,controls,objects,prompt=""] = intro ? introScene() : scene(state);
   const changed = room !== index;
-  game.dataset.stop=state.at;
+  game.dataset.stop = intro ? "intro" : state.at;
   if (changed) {
     stage?.dispose();
     room=index;
@@ -46330,9 +46479,10 @@ function display(focus) {
   game.classList.toggle("plain", !stage && index!==-1);
   find(".playfield").innerHTML=objects;
   const copy=find("article");
+  // The status line holds the prompt, then any clue or handoff message, in the same slot.
   copy.innerHTML='<div class="place">'+place+'</div><h2 id="train-title" tabindex="-1">'+title+'</h2><p>'+text+'</p>'+
     (info ? '<div class="facts">'+info+'</div>' : "")+
-    '<p class="notice" role="status"></p><div class="commands">'+controls+'</div>';
+    '<p class="notice" role="status">'+prompt+'</p><div class="commands">'+controls+'</div>';
   idle=state.at==="idle" ? D.idle.mount(copy,state.timer,true,ready=>{
     for (const b of game.querySelectorAll(".dispatch button")) b.disabled=!ready;
     find(".dispatch").classList.toggle("ready",ready);
@@ -46341,7 +46491,9 @@ function display(focus) {
       "Drag the clock forward or skip to minute 15.";
   }) : null;
   if (state.at==="apply") travel=0;
-  if (find(".courier")) find(".courier").setAttribute("aria-label",state.at==="plan"?"Send to Nao":state.at==="idle"?"Run the update at platform 3":"Open a pull request");
+  // The cat in the yard is the same action as Preview changes, so it carries the same name.
+  if (find(".courier")) find(".courier").setAttribute("aria-label",
+    state.at==="yard"?"Preview changes":state.at==="plan"?"Send to Nao":state.at==="idle"?"Run the update at platform 3":"Send the copy to data-science");
   if (find(".lever")) find(".lever").setAttribute("aria-label","Rail switch: "+(state.copy?"Copy":"Move")+". Tap to change.");
   if (changed) find(".land").animate([{opacity:.42},{opacity:0}],{duration:440});
   if (!focus) game.scrollTop=0;
@@ -46349,28 +46501,50 @@ function display(focus) {
 }
 function warn(text) {
   const note=find(".notice");
+  note.classList.add("warn");
   note.textContent=text;
   note.scrollIntoView({block:"nearest"});
 }
-function act(id, dropped = false) {
-  if (id==="exit") return leave();
+// Nao's thumbnail moves once before the review runs, so the handoff is visible. The flight guard blocks double taps.
+function handoff(then) {
+  const thumb = find(".nao-thumb");
+  if (!thumb) return then();
+  find(".notice").textContent = "Sending the file to Nao.";
+  flight = thumb.animate([{transform:"translateY(0) scale(1)"},{transform:"translateY(-8px) scale(1.18)"},{transform:"translateY(0) scale(1)"}],
+    {duration:560,easing:"ease-in-out"});
+  flight.onfinish = () => { flight=null; then(); };
+}
+function act(id, dropped = false, sent = false) {
+  if (id==="exit") {
+    // Only the chapter map that was open under the game is shown again. It is never opened unless it was closed.
+    const map = caller?.closest?.("#chapters");
+    leave();
+    if (map && D.chapters?.enabled() && D.chapters.isOpen && !D.chapters.isOpen()) D.chapters.open();
+    return;
+  }
   if (flight) return;
+  if (id==="open") {
+    introDone=true;
+    intro=false;
+    save();
+    return display();
+  }
   if (id==="blocked") {
     if (!dropped) {
       const sprite=find(".courier"), gate=find(".gate");
       const y=gate.offsetTop-sprite.offsetTop+gate.offsetHeight;
       sprite.animate([{translate:"0 0"},{translate:"0 "+y+"px"},{translate:"0 0"}],490);
     }
-    find(".commands").setAttribute("role","status");
-    find(".commands").textContent="The warehouse doesn’t exist yet. Nao must confirm the plan first.";
-    return;
+    return warn("The warehouse doesn’t exist yet. Nao must confirm the plan first.");
   }
+  if (id==="review" && !sent) return handoff(() => act("review", false, true));
   if (id==="review" && !safe(state)) {
-    find(".commands").innerHTML=main("revise","Edit file")+action("fix","Show fix");
+    find(".commands").innerHTML=action("revise", fileIcon + "<span>Edit warehouses.yml</span>", "go")+action("fix","Show fix");
     find('[data-play="revise"]').focus({preventScroll:true});
+    // The first clue points at the request; the fix waits for Show fix
     return warn(!state.copy ?
-      "Nao paused the review. Removing an entry tells Terraform to delete that warehouse." :
-      "Nao paused the review. Compare the two times above.");
+      "Nao paused the review. What did the team ask you to keep?" :
+      "Nao paused the review. Compare the timer in the file with the request.");
   }
   if (id==="fix") return warn(!state.copy ?
     "Switch from Move to Copy to keep shared and its access." :
@@ -46380,7 +46554,7 @@ function act(id, dropped = false) {
   const commit=()=>{
     state=after;
     save();
-    display(["switch","timer"].includes(id) ? id : null);
+    display(/^(switch|route:|timer)/.test(id) ? id : null);
   };
   if (id==="deliver") {
     const sprite=find(".courier"), station=find(".station");
@@ -46406,12 +46580,14 @@ function leave() {
   game.close();
   document.body.classList.remove("on-train");
   for (const b of document.querySelectorAll('[data-act="first-train"], [data-route="first-train"]')) b.textContent=label();
-  caller.focus({preventScroll:true});
+  if (caller?.isConnected) caller.focus({preventScroll:true});
 }
 function open(button) {
   if (!game) mount();
   if (game.open) return;
   caller=button;
+  // A saved run, or a finished handoff, skips the introduction.
+  intro = !introDone && !hasSave();
   state ??= load();
   if (state.at==="dawn") {
     state=move(state,"again");
@@ -46672,7 +46848,8 @@ function render(focus) {
     (end?"":action("help","Clue","ghost"))+'</div>'+
     '<h2 tabindex="-1" id="watch-title">'+title+'</h2><p>'+story+'</p>'+
     (end?'<p class="outcome">'+(warm(s)?"Your first timer kept the warehouse running. No one had to wait.":s.synced?"Two restarts before the repair. Matching the file still left the crew waiting.":"One restart. You changed the file in time to avoid a second wait.")+'</p>'+
-      '<div class="commands">'+action("replay","Another shift")+action("exit","Leave","ghost")+'</div>':'');
+      // The way out is the primary: back to the chapter map. Replay is the secondary, named as a replay
+      '<div class="commands">'+action("exit",!D.chapters?.enabled()?"Leave":fromMap()?"Back to chapter map":"Back to your chapter","primary")+action("replay","Replay the shift","ghost")+'</div>':'');
   const panel=find(".board");
   panel.hidden=end;
   panel.innerHTML=end?"":board(s);
@@ -46689,8 +46866,16 @@ function store(s) {
   state=s;
   try { localStorage.setItem(key,JSON.stringify(s)); } catch {}
 }
+// Opened from the chapter map (its ticket) or from a chapter card. The way out returns to that launcher.
+const fromMap=()=>!!caller?.closest?.("#chapters");
 function act(op,v) {
-  if (op==="exit") return close();
+  if (op==="exit") {
+    // Scores are not changed. The map stays open under the game, so closing shows it again; reopen it only if it closed.
+    const map=fromMap();
+    close();
+    if (map && D.chapters?.enabled() && !D.chapters.isOpen()) D.chapters.open();
+    return;
+  }
   if (op==="help") {
     const info=briefing(state);
     help=(help+1)%3;
@@ -46822,8 +47007,11 @@ function close() {
   drag=null;
   help=0;
   rewind=forecast=false;
-  for(const b of document.querySelectorAll('[data-act="night-watch"],[data-route="night-watch"]')) b.textContent=label();
-  caller.focus({preventScroll:true});
+  const launchers=[...document.querySelectorAll('[data-act="night-watch"],[data-route="night-watch"]')];
+  for(const b of launchers) b.textContent=label();
+  // Focus returns to the control that opened the game. If it was re-rendered meanwhile, use the live one.
+  const back=caller?.isConnected?caller:launchers[0];
+  back?.focus({preventScroll:true});
 }
 D.nightWatch={open,label,get active(){return !!game?.open;}};
 

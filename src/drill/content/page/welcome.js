@@ -36,6 +36,12 @@ $("home").addEventListener("pointermove", e => {
   wlFrame = wlFrame || requestAnimationFrame(() => { wlFrame = 0; const hero = document.querySelector("#home .wl-hero"); if (hero) welcomeLean(hero); });
 }, { passive: true });
 
+// The first assignment, by the track of the lesson it opens (not the path picked), so Mix both gives the right role
+// for today. Each is a role and a plain situation; neither gives the answer.
+const ASSIGNMENT = {
+  ai: "You’re an AI engineer. Let’s help Yuki decide if AI could help her hotel return lost items.",
+  platform: "You’re an AI/ML platform engineer. Let’s find out why a setting in the team’s file had no effect.",
+};
 // What the welcome says, as plain text. One of four moments: every lesson done (no lesson), a first visit
 // (fresh), today's lesson done (dawn), or a lesson to start or carry on (go: it is started; step: where).
 // label is the one primary button's words; no label means no button.
@@ -44,11 +50,14 @@ $("home").addEventListener("pointermove", e => {
 // t: { fresh, go, dawn, plat, donePlat, step, weekday, focus, canChange, stepName, lesson, module }
 function welcomeWords(t) {
   const route = (t.dawn && t.donePlat !== undefined ? t.donePlat : t.plat) ? "AI/ML platform" : "AI", both = t.focus === "both", mix = "Mix both · " + route;  // short, so it fits a phone: the step is shown under the scene
-  const say = { lesson: t.lesson, meta: t.module, change: t.canChange ? "Change what’s next" : "",
-    changeSay: "Change what’s next. Now: " + (Object.hasOwn(PATH_NAMES, t.focus) ? PATH_NAMES[t.focus] : PATH_NAMES.ai) };
+  // Before any path is saved the control says Choose path; after that, Switch path. Both open the same picker.
+  const control = t.preview ? "Choose path" : "Switch path";
+  const say = { lesson: t.lesson, meta: t.module, change: t.canChange ? control : "",
+    changeSay: control + ". Now: " + (Object.hasOwn(PATH_NAMES, t.focus) ? PATH_NAMES[t.focus] : PATH_NAMES.ai) };
   if (!t.lesson) return Object.assign(say, { eyebrow: "Every lesson done", greeting: "Path complete.", warm: "You have finished every lesson. You can open any of them again on the map." });
-  if (t.fresh) return Object.assign(say, { eyebrow: both ? mix : "Learning: " + route, greeting: "Welcome to Daily Drill.", label: "Start lesson 1",
-    warm: "You learn by doing. One short lesson a day takes about 20 minutes." + (both ? " You will do a few AI lessons, then a few platform lessons." : "") });
+  // A first visit: the coach's line, then the lesson title, then the time and the no-experience line in place of the module and count.
+  if (t.fresh) return Object.assign(say, { eyebrow: both ? mix : "Learning: " + route, greeting: "Welcome to Daily Drill.", label: "Start your first assignment",
+    warm: ASSIGNMENT[t.plat ? "platform" : "ai"], meta: "It takes about 20 minutes. You don’t need coding experience." });
   if (t.dawn) return Object.assign(say, { eyebrow: route + " · All 4 steps done", greeting: "Done for today.", label: "Keep going", lesson: "Next: " + t.lesson,
     warm: "You finished today’s lesson. You can stop here, or start the next one now." });
   return Object.assign(say, { eyebrow: both ? mix : route + " · " + (t.go ? "Step " + (t.step + 1) + " of 4" : "About 20 minutes"), greeting: t.go ? "Welcome back." : t.weekday + "’s lesson.",
@@ -83,6 +92,68 @@ function welcomeRoute(id, step) {
   steps.innerHTML = lessonSteps(id, step);
   route.append(steps.content);
   return route;
+}
+// How to get around: a short native details under today's steps, closed. On a first visit (fresh) it also holds the
+// three picture cards, so the quiet extras sit behind one disclosure; on a returning visit the cards stay outside it.
+// Nothing about it is saved. Its links are the page's own: Browse lessons is the existing data-browse-lessons button,
+// and the deck link goes through deckLink.
+function guideMapIcon() {  // the same folded map as the Map button (#mapJump), drawn here without innerHTML
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "ic");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(svg.namespaceURI, "path");
+  path.setAttribute("d", "m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15");
+  svg.append(path);
+  return svg;
+}
+// hasLesson is false only when every lesson is done (the caller passes !!tid), so the purpose line never points at a lesson that is not there.
+function welcomeGuide(fresh, hasLesson = true, cards = null) {
+  const guide = uiNode("details", "wl-guide wl-glass", uiNode("summary", "", fresh ? "More ways to practise" : "How to get around"));
+  const browse = uiNode("button", "linkbtn wl-guide-browse", guideMapIcon(), "Browse lessons");
+  browse.type = "button";
+  browse.dataset.browseLessons = "";
+  const line = fresh ? "Start with the lesson above. You’ll see an example, try it and explain it in your own words."
+    : hasLesson ? "Continue with the lesson above." : "Every lesson is done. Browse the map to open one again.";
+  const links = uiNode("p", "wl-guide-links", browse);
+  if (deckOn) {  // the platform deck is optional, so it is a text link beside Browse lessons, never a second primary button
+    const practice = uiNode("a", "", "Try a practice shift");
+    practice.setAttribute("href", deckLink("deck.html?from=drill"));
+    practice.style.whiteSpace = "nowrap";  // one line at 375px: the link never wraps onto a second line
+    links.append(practice);
+  }
+  const body = uiNode("div", "wl-guide-body", uiNode("p", "wl-guide-line", line), links,
+    uiNode("p", "", "On the map, tap Daily Drill to return here."));
+  if (cards) body.append(cards);
+  guide.append(body);
+  return guide;
+}
+// The map, introduced once, and only for someone who pressed a fresh assignment's starter. The device flag "drill-map-intro"
+// goes "started" (that press) → "pending" (a real answer after it) → "shown" (the Home line was drawn; it never comes back).
+// An account that never had the starter has no flag, so it never sees the line. A "1" from before this rule counts as shown.
+// "Got it" or "Open map" clears the line for this visit. Nothing here touches saved progress, and the map view never shows it.
+let mapIntroOn = false;
+// The fresh assignment's starter was pressed on this device: the intro may start (once; a later press changes nothing).
+function startMapIntro() {
+  if (!store.get("drill-map-intro")) store.set("drill-map-intro", "started");
+}
+// Called on every real answer: only a device that started the intro moves on to pending.
+function markMapIntro() {
+  if (store.get("drill-map-intro") === "started") store.set("drill-map-intro", "pending");
+}
+function welcomeMapNote() {
+  if (!mapIntroOn) {
+    if (mapView || store.get("drill-map-intro") !== "pending") return null;
+    mapIntroOn = true;
+    store.set("drill-map-intro", "shown");
+  }
+  const open = uiNode("button", "linkbtn", "Open map");
+  open.type = "button";
+  open.dataset.browseLessons = "";
+  const got = uiNode("button", "linkbtn", "Got it");
+  got.type = "button";
+  got.dataset.mapIntroOk = "";
+  return uiNode("section", "wl-mapnote wl-glass", uiNode("p", "", "You can explore other lessons and come back to this one."), open, got);
 }
 // Quick practice, On the job and Explore projects: the same three shortcuts Home always had, as picture cards.
 function welcomeCards() {

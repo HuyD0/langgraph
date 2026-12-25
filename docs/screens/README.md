@@ -88,6 +88,10 @@ related lessons. Keep only one question visible. The city illustration and stati
 |---|---|
 | ![Done for today on a desktop](home-done-desktop-dusk.webp) | ![Done for today on a phone](home-done-phone-dusk.webp) |
 
+| The first AI/ML platform assignment on a phone | The same assignment on a desktop |
+|---|---|
+| ![Platform assignment in Dusk](home-platform-phone-dusk.webp) | ![Platform assignment in Light](home-platform-desktop-light.webp) |
+
 | A first visit after choosing Mix both | Returning at Check on a phone |
 |---|---|
 | ![First lesson preview](first-lesson-phone-dusk.webp) | ![Returning in Dusk](resume-phone-dusk.webp) |
@@ -96,25 +100,30 @@ related lessons. Keep only one question visible. The city illustration and stati
 
 ![Resume a lesson at Check on desktop in Light](resume-desktop-light.webp)
 
-**What the learner sees.** The welcome: a rainy city at night (during the Frame phase, a snowy street
-with a hotel whose windows light up as its lessons are done) with the hero on the right, and on
-its dark side the path, a greeting, today's lesson and one button. A first visit says "Welcome to
-Daily Drill." and **Start lesson 1** on the AI path; **Change what’s next** opens the three choices,
-each naming the lesson it leads to. On later
-visits the greeting is "Welcome back." and the button names the saved step. When a lesson was
-finished today the scene turns to first light, says "Done for today." and offers the next lesson with
-**Keep going**. Under the welcome, today's four steps light up as they are done, three picture
-cards open Quick practice, On the job and Explore projects, and a strip of the six cities opens
-any phase on the map. A first visit also gets a short note on how a lesson works and where
-progress is kept.
+**What the learner sees.** The coach welcomes the learner against a rainy city
+or the snowy hotel street. On a first visit, **Choose path** opens the path picker.
+**Start your first assignment** takes the learner straight to the lesson.
+An AI engineer helps Yuki at the hotel. An AI/ML platform engineer investigates
+a setting in a file. With **Mix both**, the role matches today's lesson.
+The greeting, assignment and lesson title are live text.
+
+**More ways to practise** holds Quick practice, On the job and Explore projects
+on the first visit. It also links to the map and, when available, the practice
+shift. The six cities open phases on the map. When a new learner uses
+**Start your first assignment** and tries a question, Home offers **Open map**
+once on that device. Returning without an attempt leaves the tip for later.
+On return visits the three practice cards sit below **How to get around**.
+**Switch path** changes the daily choice.
+The primary button resumes the saved step. Finishing a lesson brings first light,
+"Done for today." and **Keep going**. The four steps light up as they are done.
+
 On phones, **Map** replaces all of this with the lesson map and **Home** returns; the button is on
 screen without scrolling, and the city strip scrolls sideways inside itself.
 On desktop the lesson map sits under the welcome. During a saved lesson the map is put away and
 **Browse lessons** opens it. Switching maps leaves the daily choice alone. Where available,
 the Platform deck stays in the desktop header or on a card under the cities on mobile.
 
-**Where the old parts of Home went.** The path name above the lesson title is **Change what’s next** in
-the welcome. The lesson card's title, time and button are the welcome's words and button; its four
+**Where the old parts of Home went.** The path picker sits above the greeting. The lesson card's title, time and button are the welcome's words and button; its four
 bars are today's steps under the scene. The three pills are the three picture cards. The
 first-visit picker is behind the same link. Reviews due, **Browse lessons**, the Platform deck card (its painting carries a **Start shift** pill), the Study list row and the leaderboard card follow under the city strip, in
 that order. The top bar (week dots, Map, Platform deck, Search, Notebook) is unchanged.
@@ -206,7 +215,7 @@ first visit and a return visit. Resume and its warm-up question take priority ov
 
 ### Chapter map
 
-Choose **Chapter map** on the briefing or **Map** during a step. The example
+Choose **Chapter map & games** on the briefing or **Map** during a step. The example
 shows Wednesday in the second chapter. The learner can finish the current
 task at step 7 or stay through step 11. The map uses `43-chapters.js` and
 the existing Akihabara rail painting in `server/deck-shell.html`.
@@ -217,20 +226,23 @@ the existing Akihabara rail painting in `server/deck-shell.html`.
 
 ### First Train
 
-Select Chapter 1 on the map or use **Play First Train** on the chapter card.
-The game and the 15-step lesson can be played in either order or on their own.
-Move the switch, then drag the courier or tap its destination. The plan
-shows what the file would add or remove. In the engine hall, advance the
+Choose **Play First Train** on the map or on the Chapter 1 card. Each game
+has its own ticket and completion mark. Nao explains the job before you
+open `warehouses.yml`. The switch and timer update your draft as you work.
+Compare the plan with the request. You can edit the same file or send it to
+Nao for review. In the engine hall, advance the
 clock to minute 15 and send the courier to platform 3 for the second report.
 
 | Stage | Desktop | Phone |
 |---|---|---|
+| Meet Nao | ![The reviewer](train-intro-desktop-dusk.webp) | ![The first handoff](train-intro-phone-dusk.webp) |
 | Route the entry | ![First Train rails](train-yard-desktop-dusk.webp) | ![Route the courier](train-yard-phone-dusk.webp) |
+| Check the plan | ![The proposal](train-preview-desktop-dusk.webp) | ![Edit or request a review](train-preview-phone-dusk.webp) |
 | Send the update | ![After Auto Stop](train-idle-desktop-dusk.webp) | ![Platform 3](train-idle-phone-dusk.webp) |
 
 ### Night Watch
 
-Select Chapter 2 on the map or use **Play Night Watch** on the chapter card.
+Choose **Play Night Watch** directly on the map or on the Chapter 2 card.
 The game has its own save. Drag the courier or tap a station to compare the
 file, the run log and the live warehouse. Check what finished, follow the audit
 log and stop a replacement. The train leaves after the crew gets its report.
@@ -271,7 +283,9 @@ offers the ticket and waves at sunrise. Tap the face for a nod. Only the ticket
 and the action button move the learner past the opening. The paintings have depth,
 with moving light and rain. Each decision remains available from a keyboard. The timer, file, plan and
 live result are ordinary text. Choose **Back** to revisit a decision or **Exit shift** to return
-to the briefing. The same tab remembers an unfinished shift.
+to the briefing. **Find the setting** stays in place while you compare the timers.
+The same tab remembers an unfinished shift. At the end you can continue into
+the chapter or choose **Practise again**.
 
 Read both rows of the plan. The lamp stays off until you choose. Running the unsafe plan
 shows the danger in red. Pausing for review shows the corrected plan in green. After the

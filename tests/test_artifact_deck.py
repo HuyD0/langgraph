@@ -342,7 +342,7 @@ def test_a_reload_of_the_deck_alone_still_knows_the_way_back():
 def test_every_reader_in_the_deck_uses_the_one_answer():
     engine = ROOT / "deck" / "src" / "engine"
     shift, boot = ((engine / name).read_text(encoding="utf-8") for name in ("39-shift.js", "90-boot.js"))
-    assert 'const origin=Deck.entry.from==="drill"?Deck.entry.basics||Deck.entry.ticket:null;' in shift
+    assert 'const origin=()=>Deck.entry.from==="drill"?Deck.entry.basics||Deck.entry.ticket:null;' in shift
     assert 'if (!still && !asked && D.entry.from === "drill") {' in boot
     assert 'if (["map", "tour"].includes(D.entry.basics || D.entry.ticket)) D.shift.open();' in boot
     for text in (shift, boot, DECK_CORE):
@@ -376,7 +376,26 @@ def test_the_return_links_work_without_a_query():
     assert "/^#drill(-|$)/.test(location.hash)" in line, "and the plain #name"
     assert 'back.href = location.protocol === "file:" ? "index.html" : "./";' in SHELL
     shift = (ROOT / "deck" / "src" / "engine" / "39-shift.js").read_text(encoding="utf-8")
-    assert '(location.protocol==="file:"?"index.html":"./")+(origin==="tour"?"#tour-platform":"#track-platform")' in shift
+    # Reopen the shift from several launchers without reloading the same deck.
+    routes = node_run("""
+      const Deck = {entry: {from: "drill", basics: "tour"}}, location = {protocol:"file:"};
+      let fromChapters=false, state={at:1};
+    """ + shift[shift.index("const origin="):shift.index("const lines=")] + """
+      const back = () => { returnToMap(); return [exitName(),location.href]; };
+      const tour = back();
+      Deck.entry.basics = "map";
+      location.protocol = "https:";
+      const map = back();
+      fromChapters = true;
+      const chapter = exitName();
+      fromChapters = false;
+      Deck.entry.basics = null;
+      const practice = exitName();
+      state.at = 5;
+      console.log(JSON.stringify([tour,map,chapter,practice,exitName()]));
+    """)
+    assert routes == [["Back to map", "index.html#tour-platform"], ["Back to map", "./#track-platform"],
+                      "Back to chapter map", "Exit shift", "Back to briefing"]
     engine = (build.STORY / "engine.js").read_text(encoding="utf-8")
     assert 'href="${APP_URL}#${esc(B.start.lesson)}"' in engine and 'const APP_URL = "./"' in "".join(build.story_sources().values())
     page = page_source()

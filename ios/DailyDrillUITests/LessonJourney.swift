@@ -36,8 +36,18 @@ final class LessonJourney: XCTestCase {
         }
     }
 
+    // On a first visit the three picture cards sit inside a closed "More ways to practise" disclosure. Open it once,
+    // and only if its cards are not out yet (a returning visit shows them without it).
+    private func openMoreWays() {
+        if button("Quick practice").exists { return }
+        let summary = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", "More ways to practise")).firstMatch
+        XCTAssertTrue(summary.waitForExistence(timeout: 10), "Missing More ways to practise")
+        summary.tap()
+    }
+
     // Home opens on the welcome. Quick practice is one of its three cards.
     private func openQuickPractice() {
+        openMoreWays()
         tap("Quick practice", scroll: true)
         XCTAssertTrue(button("On the job").waitForExistence(timeout: 5))
     }
@@ -50,6 +60,7 @@ final class LessonJourney: XCTestCase {
     }
 
     func testExperimentAndLeakage() {
+        openMoreWays()
         tap("Explore projects", scroll: true)
         tap("Run an AI experiment", scroll: true)
         tap("NIST · Govern 2.1", scroll: true)
@@ -63,6 +74,7 @@ final class LessonJourney: XCTestCase {
     }
 
     func testProjectAndReturn() {
+        openMoreWays()
         tap("Explore projects", scroll: true)
         tap("Check an AI answer")
         tap("The time", scroll: true)
@@ -106,17 +118,18 @@ final class LessonJourney: XCTestCase {
         XCTAssertTrue(example.waitForExistence(timeout: 5))
         tap("Full lesson", scroll: true)
         tap("Back to the path")
+        openMoreWays()
         tap("Resume task", scroll: true)
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         XCTAssertEqual(field.value as? String, "Try 0.7")
     }
 
     func testLessonAndResume() {
-        tap("Change what’s next")
+        tap("Choose path")
         XCTAssertTrue(button("Up to five AI lessons").waitForExistence(timeout: 15))
         capture("Welcome")
         tap("Up to five AI lessons")
-        tap("Start lesson 1")
+        tap("Start your first assignment")
         tap("Skip to Check")
         XCTAssertTrue(button("Give me a clue").waitForExistence(timeout: 5))
         XCTAssertFalse(button("Skip to Practice").exists)
@@ -156,18 +169,18 @@ final class LessonJourney: XCTestCase {
     }
 
     func testChangeDailyPathAndResume() {
-        tap("Change what’s next")
+        tap("Choose path")
         tap("Decide when AI helps")
-        tap("Start lesson 1")
+        tap("Start your first assignment")
         tap("Skip to Check")
         tap("Back to the path")
-        tap("Change what’s next")
+        tap("Switch path")
         tap("Close without changing")
         XCTAssertTrue(button("Continue at Check").waitForExistence(timeout: 5))
-        tap("Change what’s next")
+        tap("Switch path")
         tap("Set up Databricks")
         XCTAssertTrue(button("Start today’s lesson").waitForExistence(timeout: 5))
-        tap("Change what’s next")
+        tap("Switch path")
         tap("Decide when AI helps")
         tap("Continue at Check")
         XCTAssertTrue(button("Give me a clue").waitForExistence(timeout: 5))
@@ -194,7 +207,7 @@ final class LessonJourney: XCTestCase {
         XCTAssertEqual(app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Watch")).count, 0)
         home.tap()
         XCTAssertTrue(button("Browse lesson map").waitForExistence(timeout: 5))
-        XCTAssertTrue(button("Start lesson 1").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("Start your first assignment").waitForExistence(timeout: 5))
         XCTAssertTrue(app.webViews.links["Start shift, Platform deck, 4-minute simulation"].firstMatch.waitForExistence(timeout: 5))
     }
 
@@ -244,12 +257,12 @@ final class LessonJourney: XCTestCase {
         tap("View lessons")
         XCTAssertTrue(app.webViews.switches["AI/ML platform"].firstMatch.waitForExistence(timeout: 5))
         tap("Back to Home")
-        XCTAssertTrue(button("Change what’s next. Now: AI engineering").waitForExistence(timeout: 5))
-        XCTAssertTrue(button("Start lesson 1").exists)
+        XCTAssertTrue(button("Now: AI engineering").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("Start your first assignment").exists)
     }
 
     func testBundledDeckAndReturn() {
-        tap("Change what’s next")
+        tap("Choose path")
         tap("Set up Databricks")
         let deck = app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Platform deck")).firstMatch
         XCTAssertTrue(deck.waitForExistence(timeout: 10))
@@ -290,10 +303,10 @@ final class LessonJourney: XCTestCase {
         XCTAssertTrue(button("Go on to chapter 1").waitForExistence(timeout: 5))
         capture("Shift complete")
         tap("Go on to chapter 1")
-        XCTAssertTrue(button("Go on with a short tour").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.webViews.buttons["Go on"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(button("With a short tour").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.webViews.buttons["Start chapter 1"].firstMatch.waitForExistence(timeout: 5))
         capture("Dispatch room")
-        app.webViews.buttons["Go on"].firstMatch.tap()
+        app.webViews.buttons["Start chapter 1"].firstMatch.tap()
         let archive = app.webViews.buttons["GitHub"].firstMatch
         XCTAssertTrue(archive.waitForExistence(timeout: 10))
         XCTAssertTrue(app.webViews.buttons["Spacelift"].firstMatch.exists)
@@ -305,7 +318,11 @@ final class LessonJourney: XCTestCase {
         archive.tap()
         XCTAssertTrue(detail.waitForNonExistence(timeout: 5))
         tap("Follow the change")
-        tap("Next step")
+        tap("Next step")  // Follow the route to the team's folder.
+        tap("Next step")  // Open the question about that folder.
+        XCTAssertTrue(button("Skip").waitForExistence(timeout: 5))
+        tap("Skip")
+        XCTAssertTrue(button("Take it").waitForExistence(timeout: 5))
         tap("Next step")
         XCTAssertTrue(button("Add data-science here").waitForExistence(timeout: 5))
         capture("Warehouse editor")
@@ -322,16 +339,16 @@ final class LessonJourney: XCTestCase {
         let back = app.webViews.links["Back to Daily Drill"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 10))
         back.tap()
-        XCTAssertTrue(button("Start lesson 1").waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Start your first assignment").waitForExistence(timeout: 10))
         XCTAssertTrue(deck.exists)
         capture("Back from deck")
     }
 
     #if LESSON_COACH && targetEnvironment(simulator)
     func testCoachRequiresExplicitSendAndFallsBack() {
-        tap("Change what’s next")
+        tap("Choose path")
         tap("Up to five AI lessons")
-        tap("Start lesson 1")
+        tap("Start your first assignment")
         tap("AI coach")
         let send = app.buttons["Send to Haiku"].firstMatch
         XCTAssertTrue(send.waitForExistence(timeout: 5))
@@ -356,7 +373,7 @@ final class LessonJourney: XCTestCase {
     #endif
 
     func testSearchAndAppearance() {
-        XCTAssertTrue(button("Start lesson 1").waitForExistence(timeout: 15))
+        XCTAssertTrue(button("Start your first assignment").waitForExistence(timeout: 15))
         let notebook = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Notebook")).firstMatch
         XCTAssertTrue(notebook.waitForExistence(timeout: 5))
         notebook.tap()
@@ -369,9 +386,9 @@ final class LessonJourney: XCTestCase {
         light.tap()
         XCTAssertEqual(light.value as? String, "1")
         tap("Close")
-        XCTAssertTrue(button("Start lesson 1").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("Start your first assignment").waitForExistence(timeout: 5))
         capture("Light")
-        tap("Start lesson 1")
+        tap("Start your first assignment")
         tap("Search lessons")
         tap("Close")
         XCTAssertTrue(button("Skip to Check").waitForExistence(timeout: 5))

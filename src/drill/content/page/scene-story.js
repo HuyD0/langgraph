@@ -29,14 +29,17 @@ const storyRunning = id => storyShown(id) && storyState(id).at < LESSONS[id].sto
 
 // What the panel says now: the part's own passage, or the teacher's reply to what was pressed.
 // { says: [[who, text, and who that is the first time]], mood: the teacher's portrait }
-function storySays(b, part) {
+// The first assignment's first right decision (use_case_score) gets one warm line before the lesson's own reply: praise for the goal, not a claimed result.
+const STORY_FIRST_WIN = "Good call. You set a clear goal. ";
+function storySays(b, part, first) {
   const right = b.choices && b.choices.find(c => c.right);
-  if (part.solved) return { says: [["teacher", right ? right.reply : b.reply]], mood: "right" };
+  if (part.solved) return { says: [["teacher", (first ? STORY_FIRST_WIN : "") + (right ? right.reply : b.reply)]], mood: "right" };
   if (part.tried.length) return { says: [["teacher", b.choices[part.tried[part.tried.length - 1]].reply]], mood: "clue" };
   return { says: b.says, mood: "" };
 }
 function storyPanel(id) {
-  const story = LESSONS[id].story, st = storyState(id), b = story[st.at], part = storyPart(id), { says, mood } = storySays(b, part);
+  const story = LESSONS[id].story, st = storyState(id), b = story[st.at], part = storyPart(id),
+    first = id === "use_case_score" && b === story.find(x => x.choices && x.choices.some(c => c.right)), { says, mood } = storySays(b, part, first);
   const said = says.map(([who, text, role]) => `<div class="story-line ${who === "yuki" ? "yuki" : "teacher"}">
       <span class="${who === "yuki" ? "story-face" : "portrait " + mood}" aria-hidden="true"></span>
       <div><b class="story-who">${esc(STORY_WHO[who])}</b>${role ? ` <span class="story-role">${esc(role)}</span>` : ""}${withTrust(id, text, h => `<p>${h}</p>`)}</div></div>`).join("");
@@ -204,6 +207,7 @@ function storySwipe(dx) {
 function storyPick(k) {
   const id = cur.id, b = LESSONS[id].story[storyState(id).at], part = storyPart(id), pick = b.choices && b.choices[k];
   if (!pick || part.solved || part.tried.includes(k)) return;
+  markMapIntro();  // a real answer: the map is introduced on the next Home (welcomeMapNote)
   if (pick.right) part.solved = true; else part.tried.push(k);
   storyDraw(id, false, part.solved);
 }

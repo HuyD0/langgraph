@@ -18,13 +18,6 @@
 #night[data-stop="1"] .reading {min-height:4.6em}
 #night[data-stop="1"] .actions {display:flex;margin-top:12px}
 #night[data-stop="1"] .intervals [aria-pressed=true]::before{content:"✓ ";font-weight:bold}
-#chapters .route-play,#card.k-chapter button:is([data-act=first-train],[data-act=night-watch]) {
-  font:650 15px/1.15 var(--body);color:var(--sky-dawn);background:none;min-height:44px;cursor:pointer;
-  text-transform:none;letter-spacing:normal;border:0;margin-inline:auto;justify-content:center;padding:0 6px
-}
-#chapters .route-play {width:100%;margin:6px auto -10px}
-#card.k-chapter button:is([data-act=first-train],[data-act=night-watch]) {order:3;margin:-7px 0 -7px auto}
-#card.k-chapter button:is([data-act=first-train],[data-act=night-watch]):hover,#chapters .route-play:hover {text-decoration:underline}
 body.on-train > :not(#stage,#first-train),body.on-train #chapters {visibility:hidden}
 body.on-train #chapters::backdrop,#first-train::backdrop {background:transparent;backdrop-filter:none}
 /* The lesson strip can opt its chapter numbers back into visibility. */
@@ -57,15 +50,14 @@ body.on-train #stage {filter:none}
 #first-train button:focus-visible,#first-train input:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
 #first-train header button {text-shadow:0 1px 4px var(--bg);color:var(--sky-text);padding:0}
 #first-train .facts,#first-train .commands {margin-top:24px}
-#first-train .loadout {display:flex;align-items:center;justify-content:space-between;border-block:1px solid var(--line);gap:8px;padding-block:10px;font-size:17px}
-#first-train .loadout span {white-space:nowrap}
-#first-train .loadout button {border:1px solid var(--track-line);border-radius:8px;background:var(--sunk);color:var(--fg)}
 #first-train .commands {color:var(--sky-text);font-size:.95em}
 #first-train .commands:has(button){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #first-train button.go {background:var(--accent);color:var(--accent-ink);min-height:52px;padding:12px 23px;border-radius:11px;box-shadow:var(--glow-current)}
-#first-train .notice:not(:empty) {margin-top:16px;color:var(--hint)}
+/* The prompt, and any clue or handoff message, share one slot: the line is reserved so nothing jumps. */
+#first-train .notice:not(:empty) {margin-top:14px;color:var(--sky-title);font-weight:600}
+#first-train .notice.warn {color:var(--hint)}
+#first-train .group {font:600 12px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--sky-dawn);margin:14px 0 4px}
 #first-train .manifest {border-left:2px solid var(--track);padding-left:17px;line-height:1.65;font:500 .96em/1.7 var(--mono);overflow-wrap:anywhere}
-#first-train .manifest small,#first-train .trace {display:block;color:var(--sky-text);font:500 16px/1.4 var(--body);margin-top:12px}
 #first-train .manifest .lost {color:var(--fail)}
 #first-train .playfield {position:relative;grid-area:2/2;align-self:stretch;min-width:0}
 #first-train .reviewer {background:var(--portrait) left bottom/200% auto no-repeat;position:absolute;inset:0;mask-image:linear-gradient(to top,transparent,var(--bg) 22%);animation:train-arrive .42s both}
@@ -99,9 +91,13 @@ body.on-train #stage {filter:none}
 #first-train .familiar {display:block;width:100%;aspect-ratio:1;background:var(--courier) center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 0 7px var(--track));animation:float-spirit 2.7s ease-in-out infinite}
 #first-train .courier:active{cursor:grabbing}
 #first-train .draft {width:max-content;max-width:94%;font:500 clamp(14px,1.5vw,22px)/1.55 var(--mono)}
-#first-train .draft pre {font:inherit;margin:0;background:var(--tour-ink);padding:1em 1.5em;border-left:3px solid var(--sky-dawn);box-shadow:0 0 30px var(--bg)}
+#first-train .draft pre {font:inherit;margin:0;background:var(--tour-ink);padding:1em 1.5em;border-left:3px solid var(--sky-dawn);box-shadow:0 0 30px var(--bg);max-width:100%;overflow-x:auto}
 #first-train .draft .removed {color:var(--fail);text-decoration:line-through}
-#first-train .draft .familiar {position:absolute;right:-8%;top:-21%;width:32%}
+#first-train .draft .why {color:var(--sky-text)}
+#first-train .file-bar {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;background:var(--tour-slate);padding:.5em 1em;border-left:3px solid var(--sky-dawn);font:600 .95em/1.3 var(--mono);color:var(--sky-title)}
+#first-train .file-bar small {font:600 .8em/1.3 var(--body);color:var(--sky-text)}
+/* The cat hangs off the lower right corner of the file, clear of the bar and every line of text */
+#first-train .draft .familiar {position:absolute;right:-18%;top:40%;width:22%}
 #first-train .rotor {top:46%;flex-direction:column;color:var(--sky-title);background:var(--sky);border:1px solid var(--sky-rim);box-shadow:0 0 26px var(--track);width:142px;height:142px;border-radius:50%}
 #first-train .rotor .familiar {width:56%}
 #first-train .dispatch {position:absolute;inset:auto 5% 10%;height:90px}
@@ -114,21 +110,53 @@ body.on-train #stage {filter:none}
 #first-train .reading {min-height:4.5em}
 #first-train .reading strong {display:block}
 #first-train button:not(.station):hover {filter:brightness(1.15)}
+/* Opening handoff, Nao's and the file's buttons, and the choices in the yard */
+#first-train .facts p + p {margin-top:10px}
+#first-train .explain {color:var(--sky-text);font-size:.95em}
+#first-train .done {font:650 17px/1.4 var(--body);color:var(--track-ink);text-shadow:0 0 12px var(--track)}
+#first-train .done::before {content:"✓ ";color:var(--track)}
+#first-train .request {font:500 .95em/1.5 var(--body);color:var(--sky-text)}
+#first-train .choice {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+#first-train .choice-label {font:600 15px/1.2 var(--mono);color:var(--sky-title);min-width:6.5em}
+#first-train button.pick {min-height:44px;min-width:44px;padding:8px 14px;border:1px solid var(--track-line);border-radius:9px;background:var(--sunk);color:var(--fg);font:600 16px/1.2 var(--body)}
+/* A chosen option is neutral: a lighter panel and border, no tick, so it never reads as a right answer */
+#first-train button.pick[aria-pressed=true] {border-color:var(--sky-title);background:var(--tour-slate);color:var(--sky-title);box-shadow:none}
+#first-train button.neutral {flex:1 1 210px;min-height:52px;padding:10px 14px;justify-content:center;text-align:center;border:1px solid var(--track-line);border-radius:11px;background:linear-gradient(var(--tour-slate),var(--tour-ink));color:var(--fg);font-weight:600;box-shadow:0 5px 0 var(--tour-ink),0 0 18px var(--bg)}
+#first-train .nao-thumb {width:30px;height:30px;flex:none;border-radius:50%;background:var(--portrait) left top/200% auto no-repeat;box-shadow:0 0 0 2px var(--track-line)}
+#first-train .file-icon {width:20px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* The yard: the rail diagram and the live file sit side by side on desktop, both visible at once */
+#first-train[data-stop=yard] .playfield {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,28px);padding:0 var(--edge) 0 clamp(8px,2vw,24px)}
+#first-train[data-stop=yard] .yard {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:520px;justify-self:center}
+#first-train[data-stop=yard] .yard .station {font-size:clamp(14px,1.3vw,18px);white-space:nowrap}
+#first-train[data-stop=yard] .lever {width:clamp(64px,6.6vw,90px)}
+#first-train[data-stop=yard] .courier {top:93%;width:clamp(80px,8.8vw,120px)}
+#first-train[data-stop=yard] .courier:hover .familiar {filter:drop-shadow(0 0 12px var(--track))}
+#first-train[data-stop=yard] .draft {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:none;font-size:clamp(13px,1.1vw,16px)}
+#first-train[data-stop=yard] .draft pre {padding:.8em 1em}
 @keyframes float-spirit {50% {transform:translateY(-5px)}}
 @keyframes train-arrive {from {opacity:0;transform:translateY(12px)}}
 @media(max-width:760px),(max-aspect-ratio:4/5) {
-  #card.k-chapter .cd-head:has([data-act=first-train],[data-act=night-watch]) .chapter-size {display:none}
-  #card.k-chapter button:is([data-act=first-train],[data-act=night-watch]) {font-size:14px}
   #night[data-stop="1"] article {max-height:62dvh}
   #night[data-stop="1"] .reading {min-height:4.2em}
   #night[data-stop="1"] .idle-clock {margin:3px 0 6px}
   #first-train[open] {--edge:clamp(17px,5vw,36px);grid-template-columns:100%;grid-template-rows:auto auto 1fr;font-size:16px;
     background:linear-gradient(var(--bg),transparent 16%,transparent 29%,var(--bg) 58%)}
-  #first-train header {padding-top:max(5px,env(safe-area-inset-top))}
+  #first-train header {padding-top:max(5px,env(safe-area-inset-top));flex-wrap:wrap;gap:4px 12px}
   #first-train header span,#first-train .place {font-size:12px}
   #first-train .land {inset:0 0 44%}
   #first-train .playfield {grid-area:2/1;height:clamp(265px,45svh,60vw + 165px)}
-  #first-train[data-stop=preview] .playfield {height:clamp(205px,31svh,345px)}
+  /* Intro: the portrait fills a short band above Nao's words */
+  #first-train[data-stop=intro] .playfield {height:clamp(220px,34svh,300px)}
+  #first-train[data-stop=intro] .reviewer {background-position:left 50%}
+  /* Dawn: the playfield keeps room for replay and exit on a 375×812 phone */
+  #first-train[data-stop=dawn] .playfield {height:clamp(220px,39svh,320px)}
+  /* Preview: the file is the only thing in the band, so the words below keep their room. Solid ground starts by 210px, so the title sits clear of the painting. */
+  #first-train[data-stop=preview] {background:linear-gradient(transparent 28px,var(--bg) 210px,var(--bg))}
+  #first-train[data-stop=preview] .playfield {height:180px}
+  #first-train[data-stop=preview] .draft pre {padding:.5em 1em}
+  #first-train[data-stop=preview] article {background:var(--bg)}
+  #first-train[data-stop=preview] .place,#first-train[data-stop=yard] .place {margin-top:10px}
+  #first-train[data-stop=preview] .notice {min-height:2.9em}
   #first-train .draft {font-size:clamp(12px,3.6vw,16px)}
   #first-train .yard {left:50%;top:54%;width:min(100%,62svh);height:min(99%,75vw)}
   #first-train .station {font-size:clamp(13px,3.9vw,18px);padding:7px 8px;min-height:57px;min-width:38%}
@@ -138,14 +166,29 @@ body.on-train #stage {filter:none}
   #first-train .dispatch {inset:auto 2% 2%;height:80px}
   #first-train .rotor {width:112px;height:112px;font-size:14px;top:48%}
   #first-train article {grid-area:3/1;align-self:start;padding:0 var(--edge) max(env(safe-area-inset-bottom),22px);margin-inline:auto}
-  #first-train h2 {font-size:clamp(29px,8vw,39px);margin:7px 0 12px}
+  #first-train h2 {font-size:clamp(28px,8vw,36px);margin:7px 0 12px}
   #first-train .commands,#first-train .facts {margin-top:15px}
-  #first-train button,#first-train .manifest small,#first-train .trace,#first-train .loadout {font-size:15px}
+  #first-train button {font-size:15px}
   #first-train button.go {padding:10px 13px;min-height:48px}
   #first-train .manifest {font-size:15px;line-height:1.53}
-  #first-train .loadout button {padding-inline:9px}
   #first-train .notice:not(:empty) {margin-top:10px}
+  /* The plan count sits on one line at 375px: no capitals or tracking on phones */
+  #first-train .group {font-size:12px;margin:10px 0 2px;text-transform:none;letter-spacing:0}
   #first-train[data-stop=dawn] {background:linear-gradient(transparent 29%,var(--bg) 53%),var(--morning) 58% top/auto 60% no-repeat,var(--bg)}
+  /* Phones, yard: a 170px rail diagram stacked over the 130px file. Every control fits in one screen. */
+  #first-train[data-stop=yard] .playfield {display:flex;flex-direction:column;align-items:center;gap:12px;height:auto;padding:6px var(--edge) 0;grid-area:2/1}
+  #first-train[data-stop=yard] .yard {position:relative;left:auto;top:auto;transform:none;width:min(100%,330px);height:170px;margin:0 auto}
+  #first-train[data-stop=yard] .yard .station {font-size:13px;min-width:37%;min-height:58px;padding:4px;gap:2px;white-space:normal}
+  #first-train[data-stop=yard] .yard .station small {font-size:12px}
+  #first-train[data-stop=yard] .lever {width:58px;padding:4px;font-size:13px}
+  #first-train[data-stop=yard] .courier {top:90%;width:54px}
+  #first-train[data-stop=yard] .draft {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:100%;font-size:clamp(12px,3.6vw,16px)}
+  #first-train[data-stop=yard] .draft pre {padding:.6em 1em}
+  #first-train .choice {gap:6px;margin-top:8px}
+  #first-train .choice-label {min-width:5.6em}
+  #first-train .request {font-size:15px}
+  #first-train button.neutral {min-height:48px;font-size:15px}
+  #first-train .file-bar {font-size:12px}
 }
 @media(max-height:700px) and (min-aspect-ratio:7/5) {
   #first-train .yard {width:min(90%,83vh);top:49%}

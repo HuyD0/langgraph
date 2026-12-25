@@ -104,7 +104,7 @@ function coachToday(d) {
 function coachWhere(d) {
   if (!d.tid) return coachPara(COACH_ALL_DONE);
   const button = `The ${coachName(d.label)} button`;
-  if (d.fresh) return coachPara(`This is your first lesson, so you start at the ${esc(d.names[0])} step. ${button} takes you there.`);
+  if (d.fresh) return coachPara(`This is your first assignment, so you start at the ${esc(d.names[0])} step. ${button} takes you there.`);
   if (d.dawn && d.done) return coachPara(`You finished all four steps of ${coachName(d.done)} today. ${button} starts the next lesson when you want it.`);
   if (d.go) return coachPara(`You are in ${coachName(d.title)}, at step ${d.step + 1} of 4, which is ${esc(d.names[d.step])}. ${button} takes you back there.`);
   return coachPara(`You have not started ${coachName(d.title)} yet. ${button} opens it at the ${esc(d.names[0])} step.`);

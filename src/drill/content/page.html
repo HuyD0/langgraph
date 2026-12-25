@@ -1800,7 +1800,7 @@ async function connectProgress(doc, merged) {  // merged() is called as soon as 
       migrateAliases();
       coachSettle(true);  // the coach's saved settings are the account's now (page/coach.js)
       progressWaiting = null; progressDoc = doc;
-      firstPathSettle();  // a first press of "Start lesson 1" that was waiting for this copy (firstPath)
+      firstPathSettle();  // a first press of "Start your first assignment" that was waiting for this copy (firstPath)
       if (merged) merged();
     } catch { progressWaiting = doc; saveFailed(true); return false; }
     await saveProgress();
@@ -1808,7 +1808,7 @@ async function connectProgress(doc, merged) {  // merged() is called as soon as 
   })().finally(() => { connecting = null; });
   return connecting;
 }
-// "Start lesson 1" on a first visit that has not picked a path saves the AI path, the one the welcome showed.
+// "Start your first assignment" on a first visit that has not picked a path saves the AI path, the one the welcome showed.
 // But nothing saved on this device may only mean a new device: the account may hold a path chosen earlier.
 // So until the account copy is merged in (progressDoc), or is known not to be coming (accountKnown, when
 // boot ends), the press only asks for the AI path (firstPathPending), and a path saved in the account is kept.
@@ -2429,20 +2429,27 @@ function renderHome(late = false) {
   const daily = uiNode("div", resume ? "daily resume-only" : "daily", hello);
   daily.style.setProperty("--since", hello.style.getPropertyValue("--since"));  // the loops under the scene keep their place across redraws too
   const names = tid ? stepNames(tid) : STEPS, m = tid && modOf[tid];
-  const say = welcomeWords({ fresh, go, dawn, plat, donePlat, step, weekday: wd, focus: progress.focus, canChange: TRACKS.length > 0, stepName: names[step],
+  const say = welcomeWords({ fresh, preview, go, dawn, plat, donePlat, step, weekday: wd, focus: progress.focus, canChange: TRACKS.length > 0, stepName: names[step],
     lesson: tid ? LESSONS[tid].title : "", module: tid ? `${m.title} · Lesson ${m.lessons.indexOf(tid) + 1} of ${m.lessons.length}` : "" });
   if (say.label) {  // the one primary button on Home
     const label = say.label;
     const start = uiNode("button", "btn primary wl-go", label, uiIcon("arrowr"));
     start.dataset.open = tid;
     if (preview) start.dataset.firstPath = "";
+    if (fresh) start.dataset.assignment = "";  // marks the first assignment's button: pressing it starts the map intro (startMapIntro); a real answer then queues it (markMapIntro)
     say.start = start;
   }
   const fond = guestSay(say, { lesson: !!tid, fresh, dawn });  // an honoured guest's own words (page/guest.js); null for everyone else
   hello.append(welcomeSay(say), musicButton());
   if (fond) guestScene(hello, fond);
   if (route) daily.append(welcomeRoute(route, at));
-  daily.append(welcomeCards(), welcomeCities(!plat));
+  // A first visit keeps the picture cards inside the How to get around disclosure; a returning one shows them under it.
+  if (mapView) mapIntroOn = false;
+  const note = fresh ? null : welcomeMapNote(), cards = welcomeCards();
+  if (note) daily.append(note);
+  daily.append(welcomeGuide(fresh, !!tid, fresh ? cards : null));
+  if (!fresh) daily.append(cards);
+  daily.append(welcomeCities(!plat));
   const due = fresh ? 0 : dueList().length;
   if (due || resume) {
     const nav = uiNode("div", "resume-nav");
@@ -2460,12 +2467,11 @@ function renderHome(late = false) {
     daily.append(nav);
   }
   if (tid && fresh) {
-    const activity = names[2] === "Practice" ? "try it on an example" : "write a little Python";
     const notes = uiNode("ul", "first-notes", uiNode("li", "", "You can ask for a clue before you see an answer."),
       uiNode("li", "", "Select a sentence to save it to your Study list."));
     if (location.protocol === "file:") notes.append(uiNode("li", "", "Progress stays on this device."));
     if (teamOn) notes.append(uiNode("li", "", uiNode("b", "", "Who sees it:"), " " + TEAM_LINE));
-    daily.append(uiNode("section", "wl-notes wl-glass", uiNode("p", "howto", `In each lesson you learn the idea, answer a few questions, ${activity}, then explain it in one sentence.`), notes));
+    daily.append(uiNode("section", "wl-notes wl-glass", notes));
   }
   const extras = document.createElement("template");
   extras.innerHTML = `${deckStartHtml()}
@@ -3347,7 +3353,9 @@ function checkPane() {
     const cls = "opt" + (solved && k === ans ? " right" : tried.includes(k) ? " wrong" : "");
     return `<button class="${cls}" data-opt="${k}"${off ? " disabled" : ""}><span class="k">${letter(k)}</span><span>${md(opts[k])}</span></button>`;
   }).join("");
-  const verdict = solved ? lessonCoach(help === 2 ? "answer" : "right", `<div class="verdict ok">${ic("check")}<div><b>${help === 2 ? `The answer is ${letter(ans)}.` : "Right."}</b> ${md(why)}</div></div>`)
+  // The first question of the platform's first lesson, solved by the learner's own pick (not a shown answer), gets a warmer word.
+  const praise = id === "field_status" && i === 0 && help !== 2 ? "Good work. You found where the setting stopped." : "Right.";
+  const verdict = solved ? lessonCoach(help === 2 ? "answer" : "right", `<div class="verdict ok">${ic("check")}<div><b>${help === 2 ? `The answer is ${letter(ans)}.` : praise}</b> ${md(why)}</div></div>`)
     : lessonCoach("wrong", tried.length ? `<div class="verdict no">${ic("x")}<div><b>Not quite.</b> Try another one${help ? "" : ", or ask for a clue"}.</div></div>` : "", help ? clue : "");
   const helpHtml = solved ? "" : help === 0 ? `<button class="linkbtn" data-chk-help>Give me a clue</button>`
     : `<button class="linkbtn" data-chk-help>Tell me the answer</button>`;
@@ -3365,6 +3373,7 @@ function checkSolve(id, i, how) {
 function checkPick(k) {
   const id = cur.id, s = lp(id), st = checkState(id), i = st.at, [, , ans] = checkQs(id)[i];
   if (st.solved[i] || (st.tried[i] || []).includes(k)) return;
+  markMapIntro();  // a real answer: the map is introduced on the next Home (welcomeMapNote)
   if (!(st.tried[i] || []).length && !st.help[i]) askNextTry(k === ans);
   if (i === 0 && s.checked === null) s.checked = k;
   if (k === ans) checkSolve(id, i, (st.tried[i] || []).length || st.help[i] ? "knot" : "sign");
@@ -4095,9 +4104,11 @@ document.addEventListener("click", async e => {
     return;
   }
   if (t.closest("[data-aihide]")) { try { sessionStorage.setItem("drill-aihide", "1"); } catch {} t.closest(".aioff").remove(); return; }
-  // "Start lesson 1" on a first visit that has not picked a path: the welcome showed the AI path, so that is the path saved
+  // "Start your first assignment" on a first visit that has not picked a path: the welcome showed the AI path, so that is the path saved
   // (openLesson, next, saves), unless the account may still answer with a path chosen earlier (firstPath).
   if (t.closest("[data-first-path]")) firstPath();
+  if (t.closest("[data-map-intro-ok]")) { mapIntroOn = false; t.closest(".wl-mapnote")?.remove(); return; }
+  if (t.closest("[data-assignment]")) startMapIntro();  // only the fresh starter starts the intro; the press still opens the lesson below
   const go = t.closest(".wl-go"); if (go && streetOpen(go)) return;  // a lesson of the first phase opens with a flight into the hotel's window
   const open = t.closest("[data-open]"); if (open) { openLesson(knownLesson(open.dataset.open)); return; }
   const bld = t.closest("[data-build]"); if (bld) { openLesson(knownLesson(bld.dataset.build), 2); return; }
