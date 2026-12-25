@@ -45338,6 +45338,10 @@ function controls(t, i) {
 }
 function finance() {
   const i = state.selected, t = selected();
+  // The file dial replaces the clock. Always show the crew's return while
+  // editing, including when a saved edit is reopened or the player switches rows.
+  const editing = !playing && t.stage === "edit";
+  if (editing) minute = 20;
   const problem = state.result && !ready(state);
   const showStory = state.result && !playing && (ready(state) || state.lanes.every((l, j) => l.live === state.result[j]));
   const source = playing && !preview ? say("Finance", "On break", null, "We’ll be back in twenty minutes.") :
@@ -45350,7 +45354,7 @@ function finance() {
   if (t.stage === "edit") name = "Set the timer.";
   if (t.audit !== null) name = "Trace the change.";
   if (playing) name = preview ? "Preview only." : "The crew steps out.";
-  return [source, kicker(tickets[i] + " · Auto stop") + heading(name) + board() +
+  return [source, kicker(tickets[i] + (editing ? " · At minute 20" : " · Auto stop")) + heading(name) + board() +
     ((t.stage === "edit" || t.audit !== null) && !playing ? "" : clock()) +
     (playing ? '<p class="detail consequence" role="status"></p>' +
       commands(action("skip", "Jump to return")) : controls(t, i))];

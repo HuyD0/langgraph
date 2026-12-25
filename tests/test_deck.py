@@ -571,9 +571,11 @@ def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
       assert.match(story(), /restart.*10 extra/);
     }
     start(false);
-    set(20);
-    assert.match(prediction(selected(), 0), /Auto stop/);
-    minute = 20;
+    doMove("edit"); doMove("dial", 20);
+    minute = 0;
+    assert.match(finance()[1], /At minute 20/);
+    assert.ok(timedOut(timerFor(selected(), 0), minute));
+    doMove("review");
     assert.match(prediction(selected(), 0), /just as the crew gets back/);
     assert.match(editEffect(0, 20), /need it on/);
     doMove("send"); doMove("inspect");
