@@ -8,7 +8,8 @@
 //   - a panel row is cut that was not cut before the tap;
 //   - "What each choice does" does not open as a sheet, or closing it loses the keyboard's place;
 //   - "See it again" leaves the fresh question with something still given up;
-//   - a wide window (1366x860) draws any of the phone's folds, rows or links.
+//   - a wide window (1366x860) draws any of the phone's folds, rows or links;
+//   - a choice moves when a situation gives way to its panel, or is opened again under a clue.
 // It prints where a clue or a second miss still runs over on the smallest screens (allowed: it scrolls).
 // The rule is in docs/DESIGN_SYSTEM.md, "A question on a phone". Not part of `make check`: it needs Chrome.
 import { spawn, execFileSync } from "node:child_process";
@@ -39,6 +40,11 @@ let n = 0;
 const waiting = new Map();
 ws.addEventListener("message", (ev) => { const m = JSON.parse(ev.data), w = m.id && waiting.get(m.id); if (w) (waiting.delete(m.id), m.error ? w[1](new Error(JSON.stringify(m.error))) : w[0](m.result)); });
 const send = (method, params = {}, sessionId) => new Promise((ok, no) => { const id = ++n; waiting.set(id, [ok, no]); ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })); });
+// every frame for 1.2 s after a tap: how far any choice that can still be tapped has moved
+const WATCH = `window.__moved = 0; (() => { const bs = [...document.querySelectorAll("#choice ol button")], y0 = bs.map((x) => x.getBoundingClientRect().top), t0 = performance.now();
+  const f = () => { bs.forEach((x, i) => { if (!x.disabled && x.getClientRects().length) window.__moved = Math.max(window.__moved, Math.abs(x.getBoundingClientRect().top - y0[i])); }); if (performance.now() - t0 < 1200) requestAnimationFrame(f); };
+  requestAnimationFrame(f); })()`;
+
 let latest = null;
 async function open(key, W, H) {
   const { browserContextId } = await send("Target.createBrowserContext");
@@ -58,6 +64,15 @@ async function open(key, W, H) {
     try { there = await ev(`!!(window.Deck && Deck.order?.length && Deck.current() && (${latest === null} || Deck.current().id + "." + Deck.state.beat === ${JSON.stringify(key)}) && document.querySelector("#choice[data-kind=predict] ol button") && (${W > 760} || document.body.classList.contains("station-lesson")))`); } catch {}
   }
   if (!there) throw new Error("the step did not open");
+  // a situation that repeats the panel stays until the panel shows its facts: no choice moves when it goes
+  if (W <= 760 && (await ev(`!!document.querySelector("#choice .pq-lead.rep")`))) {
+    await ev(WATCH.replace("< 1200", "< 15000"));
+    for (let i = 0; i < 100 && !(await ev(`document.getElementById("choice").classList.contains("rep-seen")`)); i++) await sleep(150);
+    await sleep(600);
+    const moved = Math.round(await ev("window.__moved || 0"));
+    if (!(await ev(`document.getElementById("choice").classList.contains("rep-seen")`))) throw new Error("the panel never showed the facts the situation repeats");
+    if (moved > 1) throw new Error(`a choice moved ${moved}px when the situation gave way to the panel`);
+  }
   await sleep(3000); // the step's arrival has played
   return { ev, close: () => send("Target.disposeBrowserContext", { browserContextId }) };
 }
@@ -70,11 +85,6 @@ const STATE = `JSON.stringify((() => {
     tiers: [...document.body.classList].filter((x) => /^q-t/.test(x)).join(" "),
     extras: [...c.querySelectorAll(".q-sit, .q-all, .q-miss")].filter((x) => x.getClientRects().length).map((x) => x.className).join(" ") };
 })())`;
-// every frame for 1.2 s after a tap: how far any choice that can still be tapped has moved
-const WATCH = `window.__moved = 0; (() => { const bs = [...document.querySelectorAll("#choice ol button")], y0 = bs.map((x) => x.getBoundingClientRect().top), t0 = performance.now();
-  const f = () => { bs.forEach((x, i) => { if (!x.disabled && x.getClientRects().length) window.__moved = Math.max(window.__moved, Math.abs(x.getBoundingClientRect().top - y0[i])); }); if (performance.now() - t0 < 1200) requestAnimationFrame(f); };
-  requestAnimationFrame(f); })()`;
-
 const SIZES = [[375, 667], [390, 690], [360, 740], [375, 812], [390, 844], [402, 874]];
 // "shown" misses with the first wrong choice and "twice" with the last, so each wrong choice's clue is seen
 const PATHS = ["right", "shown", "twice", "then-right", "again"];
@@ -124,6 +134,13 @@ async function run(key, W, H, path) {
     if (!c.whyFirst) problems.push(`${at}: the clue is not above the choices`);
     if (c.cut > a.cut) problems.push(`${at}: the clue cut a panel row`);
     if (c.over) notes.push(`${at}: the clue runs over by ${c.over}px (it scrolls)`);
+    if (path === "shown" && /q-t3/.test(c.tiers)) {
+      // the situation, folded for the clue, opened again by the learner: the choices stay under the finger
+      await tap("#choice button[data-sit]");
+      const o = await state();
+      if (o.moved > 1) problems.push(`${at}: a choice moved ${o.moved}px when the situation was opened under a clue`);
+      await tap("#choice button[data-sit]");
+    }
     if (path === "again") {
       // "See it again" draws the question afresh: nothing the clue made it give up stays given up
       if (!(await tap("#choice button[data-retry]"))) return;

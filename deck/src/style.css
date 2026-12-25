@@ -2979,7 +2979,7 @@ body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
   body.station-lesson #choice[data-kind="predict"] .pq-res { display: none; }
   body.station-lesson #choice .res-go .res-down { display: none; }
   /* a lead that only repeats the panel is read out, not drawn */
-  body.station-lesson #choice .pq-lead.rep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.station-lesson #choice.rep-seen .pq-lead.rep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* once answered: the choices nobody touched fold away, and the situation folds to its row */
   body.station-lesson.picked #choice:not([data-all]) li.q-rest { display: none; }
   body.station-lesson.picked #choice:not([data-sit]) .pq-lead:not(.rep),
@@ -2999,4 +2999,5 @@ body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
   html body.station-lesson.has-predict.q-t1 #headline { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   body.station-lesson.picked.q-t2 #choice:not([data-all]) li.q-missed { display: none; }
   body.station-lesson.picked.q-t2 #choice:not([data-all]) .q-miss { display: inline; }
+  body.station-lesson.q-t4:not(.at-desk):not(.station-route) #hud #mid > #words { padding-top: 0; background: var(--bg); }
 }

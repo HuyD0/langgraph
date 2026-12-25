@@ -579,11 +579,14 @@ UI.init = function () {
     // (D187) "The situation" opens and closes the folded situation; "Show all choices" brings back the folded choices
     const sit = e.target.closest("button[data-sit]");
     if (sit) {
-      const ch = $("choice"), open = ch.dataset.sit !== "1";
+      const ch = $("choice"), open = ch.dataset.sit !== "1", list = ch.querySelector("ol"), y = list ? list.getBoundingClientRect().top : 0;
       if (open) ch.dataset.sit = "1";
       else delete ch.dataset.sit;
       sit.setAttribute("aria-expanded", open ? "true" : "false");
-      return void UI.fitQuestion(); // (opened by the learner, the step may scroll: the row stays where it was tapped)
+      UI.fitQuestion();
+      // while a choice can still be tapped (a clue is showing), the page scrolls by what the choices would have moved
+      if (list && !document.body.classList.contains("picked") && $("mid")) $("mid").scrollTop += list.getBoundingClientRect().top - y;
+      return;
     }
     if (e.target.closest("button[data-all]")) {
       $("choice").dataset.all = "1";
@@ -3342,6 +3345,9 @@ UI.show = function (sc, b, o) {
   delete choice.dataset.hold; // (D112) a new card takes the room it has
   delete choice.dataset.sit; // (D187) and starts with nothing folded or opened by hand
   delete choice.dataset.all;
+  delete choice.dataset.whatif; // (a what-if left by Previous, not by "Go back", is not the next question's)
+  choice.classList.remove("rep-seen");
+  clearInterval(repWatch);
   UI.closeResults(true);
   if (!detail && beat.predict) {
     const key = sc.id + "." + b;
@@ -3373,6 +3379,21 @@ UI.show = function (sc, b, o) {
     UI.setFace("clue");
     // (D69) an open question: the scene falls back (dim, a soft blur) until an answer is picked
     document.body.classList.toggle("asking", picked == null);
+    // (D187) a lead that repeats the step's screen gives way to it only once the screen shows it: the plan's rows
+    // come some seconds after the choices, and until then the lead is the only place the facts stand (D111)
+    if (pr.lead && pr.leadRepeats) {
+      const want = String(pr.screen[pr.screen.length - 1] || "").replace(/\s+/g, " ").trim();
+      const seen = () => {
+        const dock = $("dock");
+        // (innerText: what is drawn. The rows are in the page before they are shown)
+        if (!want || !dock || !(dock.innerText || "").replace(/\s+/g, " ").includes(want)) return false;
+        clearInterval(repWatch);
+        choice.classList.add("rep-seen");
+        UI.fitQuestion();
+        return true;
+      };
+      if (!seen()) repWatch = setInterval(seen, 250);
+    }
     if (picked != null) UI.showPick(sc, b, picked, { revealed: !!D.state.revealed[key], back: true });
     else UI.fitQuestion(); // (D187) a question drawn again ("See it again", a replay) gives way for itself, not for the clue it had
   } else if (!detail && beat.doit && sc.practice) {
@@ -3620,7 +3641,8 @@ function phoneQuestion() {
   const choice = $("choice");
   return !!choice && !choice.hidden && choice.dataset.kind === "predict" && innerWidth <= 760 && document.body.classList.contains("station-lesson");
 }
-const Q_TIERS = ["q-t0", "q-t1", "q-t2", "q-t3"];
+const Q_TIERS = ["q-t0", "q-t1", "q-t2", "q-t3", "q-t4"];
+let repWatch = 0;
 UI.fitQuestion = function () {
   const body = document.body, mid = $("mid");
   body.classList.remove(...Q_TIERS);
@@ -3631,6 +3653,7 @@ UI.fitQuestion = function () {
   const steps = ["q-t0", "q-t1"];
   if (answered && !choice.dataset.all && choice.querySelector("li.q-missed")) steps.push("q-t2");
   if (clue && !choice.dataset.sit && choice.querySelector(".q-sit")) steps.push("q-t3");
+  steps.push("q-t4"); // the last of the room above the words
   for (const s of steps) {
     if (!over()) break;
     body.classList.add(s);
@@ -3742,6 +3765,7 @@ UI.showPick = function (sc, b, i, o) {
   if (UI.atEnd() && D.current() === sc && D.state.beat === b && nb && nb.dataset.end !== "1") setTimeout(() => UI.show(sc, b, { instant: true }), 0);
   // the explanation takes the narration's place, so the two never collide
   const choice = $("choice");
+  const held = choice.contains(document.activeElement); // (D187) the keyboard was in the card before its choices closed
   const was = whyPlace(choice); // (D112) before anything changes: the "Your turn" tag goes with the answer
   document.body.classList.add("picked");
   document.body.classList.remove("asking", "clued");
@@ -3804,7 +3828,7 @@ UI.showPick = function (sc, b, i, o) {
   if (missed.length) {
     const said = (k) => "“" + rich(beat.predict.options[k]) + "”";
     const lbl = why.querySelector("b.lbl");
-    const say = '<span class="q-miss">' + (missed.length === 2 ? "You tried " + said(missed[0]) + ", then " + said(missed[1]) + "." : (i === beat.predict.answer ? "You tried " : "You picked ") + said(missed[0]) + ".") + " </span>";
+    const say = '<span class="q-miss">' + (missed.length === 2 ? "You tried " + said(missed[0]) + ", then " + said(missed[1]) + "." : (i === beat.predict.answer ? "You tried " + said(missed[0]) + ", then got it right." : "You picked " + said(missed[0]) + ".")) + " </span>";
     if (lbl) lbl.insertAdjacentHTML("afterend", say);
     else why.insertAdjacentHTML("afterbegin", say);
   }
@@ -3832,7 +3856,7 @@ UI.showPick = function (sc, b, i, o) {
   settleWhy(choice, was, !!(o && o.back));
   // (D187) the keyboard was on a choice that a phone has folded away: it goes to the coach's line
   const act = document.activeElement;
-  if (!(o && o.back) && phoneQuestion() && act && choice.contains(act) && !act.getClientRects().length) (why.tabIndex = -1), why.focus({ preventScroll: true });
+  if (!(o && o.back) && held && phoneQuestion() && (!act || act === document.body || act.disabled || !act.getClientRects().length)) (why.tabIndex = -1), why.focus({ preventScroll: true });
 };
 
 // the guide's portrait (Daily Drill's hzFace): blindfolded for the question, then right or the answer

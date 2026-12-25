@@ -1038,9 +1038,10 @@ def test_a_question_gives_way_in_one_order_and_only_on_a_phone() -> None:
     assert 'if (answered && !choice.dataset.all && choice.querySelector("li.q-missed")) steps.push("q-t2");' in fit
     assert 'if (clue && !choice.dataset.sit && choice.querySelector(".q-sit")) steps.push("q-t3");' in fit
     assert "if (!over()) break;" in fit
+    assert fit.index('steps.push("q-t3")') < fit.index('steps.push("q-t4")')
     # every fold is inside the phone query and names the phone layout, so a wide window draws the card whole
     phone = css[css.index("@media (max-width: 760px)") :]
-    for sel in ("li.q-rest", "li.q-missed", ".pq-lead.rep", ".q-t1 #headline", ".pq-res { display: none; }"):
+    for sel in ("li.q-rest", "li.q-missed", ".rep-seen .pq-lead.rep", ".q-t1 #headline", ".pq-res { display: none; }"):
         assert sel in phone and sel not in css[: css.index("@media (max-width: 760px)")], sel
     for line in phone.splitlines():
         if "{" in line and not line.lstrip().startswith(("/*", "@media", "all:", "border:")):
@@ -1063,6 +1064,8 @@ def test_folded_choices_can_be_read_again() -> None:
     assert "if (!Array.isArray(beat.predict.results) && choice.querySelector(\"li.q-rest, li.q-missed\"))" in ui
     assert '"You tried " + said(missed[0]) + ", then " + said(missed[1]) + "."' in ui
     assert "if (missed.length === 2 && first !== null && missed[0] !== first) missed.reverse();" in ui
+    # a what-if left on one question is not the next question's (it kept the clue from its place)
+    assert "delete choice.dataset.whatif; // (a what-if left by Previous" in ui
     page = PAGE.read_text(encoding="utf-8")
     assert '<div id="qsheet" role="dialog" aria-modal="true" aria-labelledby="qs-h" hidden></div>' in page
 
@@ -1078,6 +1081,8 @@ def test_only_the_first_plan_leaves_its_situation_undrawn_on_a_phone() -> None:
     assert "What has changed in Databricks so far?" in block and "screen: [" in block
     ui, css = _phone_rule()
     assert "(pr.leadRepeats ? \" rep\" : \"\")" in ui
-    assert "body.station-lesson #choice .pq-lead.rep { position: absolute; width: 1px;" in css
+    assert "body.station-lesson #choice.rep-seen .pq-lead.rep { position: absolute; width: 1px;" in css
+    # the situation is drawn until the screen shows the same facts: the plan's rows come after the choices
+    assert 'if (!seen()) repWatch = setInterval(seen, 250);' in ui and 'choice.classList.add("rep-seen");' in ui
     build = (DECK / "build.mjs").read_text(encoding="utf-8")
     assert "pr.leadRepeats !== true || !pr.lead || !Array.isArray(pr.screen)" in build
