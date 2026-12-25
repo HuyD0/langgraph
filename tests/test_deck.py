@@ -1025,7 +1025,7 @@ def test_a_clue_stands_above_the_choices_and_the_answer_after_them() -> None:
     assert not re.search(r"(?<![-\w])order\s*:", css), "the coach's line is moved in the page, never by a style's order"
     # a question drawn before the phone layout was on takes its places when it comes on
     journey = (DECK / "src" / "engine" / "40-journey.js").read_text(encoding="utf-8")
-    assert "D.ui.placeQuestion?.()" in journey
+    assert "D.ui.placeQuestion?.(); // (30-ui.js, D187) the step's phone layout is whole now" in journey
 
 
 def test_a_question_gives_way_in_one_order_and_only_on_a_phone() -> None:

@@ -327,6 +327,8 @@
         const last = [...ch.children].filter((x) => x.matches("ol, .why, .pq-res:not([hidden])")).pop();
         for (const x of ch.querySelectorAll(".fb-seen")) x.remove(); // (the row says it now)
         if (last) last.after(rowEl(k));
+        // (30-ui.js, D187) the row makes the step taller: a phone's question gives way for it too, and it comes into view
+        if (last && UI.fitQuestion) (UI.fitQuestion(), settle(ch.querySelector(".fb")));
       }
     }
     const card = document.getElementById("card"), beat = sc && sc.beats[D.state.beat], c = beat && beat.card;

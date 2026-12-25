@@ -126,7 +126,6 @@ function mount(id,beat,at,look,isRoute,settingNow) {
   const body=document.body;
   byId("mid").scrollTop=0;
   body.classList.add("station-lesson");
-  D.ui.placeQuestion?.(); // (30-ui.js, D187) a question drawn before this layout was on takes its phone places now
   // The heading names the task, and the small line names the place.
   const objective=byId("objective");
   const room=settingNow.room;
@@ -206,6 +205,7 @@ function frame(dt) {
     reset(true);
     key=next;
     mount(sc.id,beat,at,look,isRoute,here);
+    D.ui.placeQuestion?.(); // (30-ui.js, D187) the step's phone layout is whole now: a question drawn before it takes its places and its room
   }
   const body=document.body;
   const label=byId("objective").querySelector(".place-name");

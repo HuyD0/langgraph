@@ -552,6 +552,8 @@ UI.init = function () {
     const on = q && D.current() ? "step:" + D.current().id + "." + D.state.beat : "";
     if (q && UI.tapTwice && UI.tapTwice(e, on)) return;
     if (q && UI.tapNote) UI.tapNote(e, on);
+    // (D187) the links a phone draws once a choice is tapped may stand where that choice was: the second tap of a double tap opens none of them
+    if (!q && D.current() && UI.tapTwice && e.target.closest("button[data-res], button[data-sit], button[data-all]") && UI.tapTwice(e, "step:" + D.current().id + "." + D.state.beat)) return;
     if (p) return D.pick(parseInt(p.dataset.pick, 10));
     if (e.target.closest("button[data-retry]")) return void D.retry();
     if (e.target.closest("button[data-hint]")) {
@@ -581,12 +583,15 @@ UI.init = function () {
       if (open) ch.dataset.sit = "1";
       else delete ch.dataset.sit;
       sit.setAttribute("aria-expanded", open ? "true" : "false");
-      return;
+      return void UI.fitQuestion(); // (opened by the learner, the step may scroll: the row stays where it was tapped)
     }
     if (e.target.closest("button[data-all]")) {
       $("choice").dataset.all = "1";
       const f = $("choice").querySelector(".why");
       if (f) (f.tabIndex = -1), f.focus({ preventScroll: true });
+      UI.fitQuestion();
+      const m = $("mid"), r = f && f.getBoundingClientRect(), v = m && m.getBoundingClientRect();
+      if (r && v && r.bottom > v.bottom) m.scrollTop += r.bottom - v.bottom; // the coach's line stays in view under the choices come back
       return;
     }
     // (D139) your own ticket: "A clue", "Go back" after a choice's what-if, "Do it again"
@@ -3369,6 +3374,7 @@ UI.show = function (sc, b, o) {
     // (D69) an open question: the scene falls back (dim, a soft blur) until an answer is picked
     document.body.classList.toggle("asking", picked == null);
     if (picked != null) UI.showPick(sc, b, picked, { revealed: !!D.state.revealed[key], back: true });
+    else UI.fitQuestion(); // (D187) a question drawn again ("See it again", a replay) gives way for itself, not for the clue it had
   } else if (!detail && beat.doit && sc.practice) {
     // (D139) your own ticket: the move says the stage, never where to tap; nothing glows until the
     // learner asks for a clue (a quiet button, 44px), and the chip itself is no button (a tap on it
@@ -3653,7 +3659,7 @@ UI.openResults = function (from) {
   const sheet = $("qsheet"), sc = D.current && D.current(), beat = sc && sc.beats[D.state.beat], pr = beat && beat.predict;
   if (!sheet || !pr || !Array.isArray(pr.results)) return;
   sheet.innerHTML =
-    '<div class="qs-in"><header><h2 id="qs-h">What each choice does</h2><button type="button" class="mb-x qs-x">Close</button></header><ol class="qs-rows">' +
+    '<div class="qs-in" tabindex="-1"><header><h2 id="qs-h">What each choice does</h2><button type="button" class="mb-x qs-x">Close</button></header><ol class="qs-rows">' +
     pr.results.map((t, k) => "<li" + (k === pr.answer ? ' class="right"' : "") + '><kbd aria-hidden="true">' + (k + 1) + '</kbd><div><p class="qs-o">' + rich(pr.options[k]) + (k === pr.answer ? ' <span class="qs-tag">The answer</span>' : "") + '</p><p class="qs-r">' + rich(t) + "</p></div></li>").join("") +
     "</ol></div>";
   if (!sheet.dataset.wired) {
@@ -3669,6 +3675,7 @@ UI.openResults = function (from) {
   }
   resultsFrom = from || null;
   sheet.hidden = false;
+  if ($("hud")) $("hud").inert = true; // the page behind is out of reach of the keyboard and a screen reader
   sheet.querySelector(".qs-x").focus({ preventScroll: true });
 };
 UI.closeResults = function (quiet) {
@@ -3676,6 +3683,7 @@ UI.closeResults = function (quiet) {
   if (!sheet || sheet.hidden) return;
   sheet.hidden = true;
   sheet.replaceChildren();
+  if ($("hud")) $("hud").inert = false;
   const el = resultsFrom;
   resultsFrom = null;
   if (quiet) return;
@@ -3822,6 +3830,9 @@ UI.showPick = function (sc, b, i, o) {
   why.className = "why " + (told ? "told" : i === beat.predict.answer ? "pass" : "fail");
   D.mentor.show(why,!told && i === beat.predict.answer ? "pass":"clue");
   settleWhy(choice, was, !!(o && o.back));
+  // (D187) the keyboard was on a choice that a phone has folded away: it goes to the coach's line
+  const act = document.activeElement;
+  if (!(o && o.back) && phoneQuestion() && act && choice.contains(act) && !act.getClientRects().length) (why.tabIndex = -1), why.focus({ preventScroll: true });
 };
 
 // the guide's portrait (Daily Drill's hzFace): blindfolded for the question, then right or the answer

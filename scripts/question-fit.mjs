@@ -6,7 +6,9 @@
 //   - the coach's line is on the wrong side of the choices for the state;
 //   - the open question, a right answer or the answer shown does not fit above the controls;
 //   - a panel row is cut that was not cut before the tap;
-//   - "What each choice does" does not open as a sheet, or closing it loses the keyboard's place.
+//   - "What each choice does" does not open as a sheet, or closing it loses the keyboard's place;
+//   - "See it again" leaves the fresh question with something still given up;
+//   - a wide window (1366x860) draws any of the phone's folds, rows or links.
 // It prints where a clue or a second miss still runs over on the smallest screens (allowed: it scrolls).
 // The rule is in docs/DESIGN_SYSTEM.md, "A question on a phone". Not part of `make check`: it needs Chrome.
 import { spawn, execFileSync } from "node:child_process";
@@ -47,13 +49,13 @@ async function open(key, W, H) {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
-  await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: 2, mobile: true }, sessionId);
+  await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: W > 760 ? 1 : 2, mobile: W <= 760 }, sessionId);
   // "@<n>" names the step as it is numbered today (a bare "#job.9" may be an older name for another step)
   await send("Page.navigate", { url: `${page}?from=drill&mode=normal#${key}${latest === null ? "" : "@" + latest}` }, sessionId);
   let there = false;
   for (let i = 0; i < 160 && !there; i++) {
     await sleep(150);
-    try { there = await ev(`!!(window.Deck && Deck.order?.length && Deck.current() && (${latest === null} || Deck.current().id + "." + Deck.state.beat === ${JSON.stringify(key)}) && document.querySelector("#choice[data-kind=predict] ol button") && document.body.classList.contains("station-lesson"))`); } catch {}
+    try { there = await ev(`!!(window.Deck && Deck.order?.length && Deck.current() && (${latest === null} || Deck.current().id + "." + Deck.state.beat === ${JSON.stringify(key)}) && document.querySelector("#choice[data-kind=predict] ol button") && (${W > 760} || document.body.classList.contains("station-lesson")))`); } catch {}
   }
   if (!there) throw new Error("the step did not open");
   await sleep(3000); // the step's arrival has played
@@ -64,7 +66,9 @@ const STATE = `JSON.stringify((() => {
   return { over: Math.max(0, mid.scrollHeight - mid.clientHeight), moved: Math.round(window.__moved || 0),
     whyFirst: !!why && !why.hidden && !!(why.compareDocumentPosition(ol) & Node.DOCUMENT_POSITION_FOLLOWING),
     cut: (JSON.stringify(Deck.kit._panelRects ? Deck.kit._panelRects() : []).match(/not shown/g) || []).length,
-    inline: !!c.querySelector(".pq-res") && c.querySelector(".pq-res").getClientRects().length > 0 };
+    inline: !!c.querySelector(".pq-res") && c.querySelector(".pq-res").getClientRects().length > 0,
+    tiers: [...document.body.classList].filter((x) => /^q-t/.test(x)).join(" "),
+    extras: [...c.querySelectorAll(".q-sit, .q-all, .q-miss")].filter((x) => x.getClientRects().length).map((x) => x.className).join(" ") };
 })())`;
 // every frame for 1.2 s after a tap: how far any choice that can still be tapped has moved
 const WATCH = `window.__moved = 0; (() => { const bs = [...document.querySelectorAll("#choice ol button")], y0 = bs.map((x) => x.getBoundingClientRect().top), t0 = performance.now();
@@ -73,7 +77,7 @@ const WATCH = `window.__moved = 0; (() => { const bs = [...document.querySelecto
 
 const SIZES = [[375, 667], [390, 690], [360, 740], [375, 812], [390, 844], [402, 874]];
 // "shown" misses with the first wrong choice and "twice" with the last, so each wrong choice's clue is seen
-const PATHS = ["right", "shown", "twice", "then-right"];
+const PATHS = ["right", "shown", "twice", "then-right", "again"];
 const problems = [], notes = [];
 async function run(key, W, H, path) {
   const t = await open(key, W, H), at = `${key} at ${W}x${H}, ${path}`;
@@ -84,6 +88,15 @@ async function run(key, W, H, path) {
     const pick = (i) => tap(`#choice ol li:nth-child(${i + 1}) button`);
     const a = await state();
     if (a.over) problems.push(`${at}: the open question is ${a.over}px taller than its room`);
+    if (a.extras) problems.push(`${at}: the open question already draws ${a.extras}`);
+    if (W > 760) {
+      // a wide window: the card is whole, with none of the phone's folds, rows or links
+      await pick(pr.whatIf ? 0 : pr.answer);
+      const d = await state();
+      if (d.extras || d.tiers) problems.push(`${at}: a wide window draws the phone's parts (${d.extras} ${d.tiers})`);
+      if (!pr.whatIf && (await t.ev(`[...document.querySelectorAll("#choice ol li")].filter((x) => x.getClientRects().length).length`)) !== pr.n) problems.push(`${at}: a wide window folded a choice away`);
+      return;
+    }
     if (pr.whatIf) return; // (a decision with no wrong answer has its own way of answering)
     const wrong = [...Array(pr.n).keys()].filter((i) => i !== pr.answer);
     const answered = async (what) => {
@@ -111,6 +124,15 @@ async function run(key, W, H, path) {
     if (!c.whyFirst) problems.push(`${at}: the clue is not above the choices`);
     if (c.cut > a.cut) problems.push(`${at}: the clue cut a panel row`);
     if (c.over) notes.push(`${at}: the clue runs over by ${c.over}px (it scrolls)`);
+    if (path === "again") {
+      // "See it again" draws the question afresh: nothing the clue made it give up stays given up
+      if (!(await tap("#choice button[data-retry]"))) return;
+      for (let i = 0; i < 60 && !(await t.ev(`!!document.querySelector("#choice ol button:not([disabled])") && !document.body.classList.contains("clued") && document.querySelectorAll("#choice ol button[disabled]").length === 0`)); i++) await sleep(200);
+      await sleep(2500);
+      const s = await state();
+      if (s.tiers !== a.tiers || s.extras) problems.push(`${at}: after "See it again" the open question is drawn as "${s.tiers} ${s.extras}", not "${a.tiers}" as when first opened`);
+      return;
+    }
     if (path === "shown") {
       await tap("#choice button[data-show]");
       const s = await answered("the answer shown");
@@ -136,7 +158,7 @@ try {
   latest = await first.ev(`Deck.stepMovesLatest ? Deck.stepMovesLatest() : 0`);
   await first.close();
   if (!keys.length) throw new Error("no question with choices was found in the deck");
-  const jobs = keys.flatMap((key) => SIZES.flatMap(([W, H]) => PATHS.map((path) => [key, W, H, path])));
+  const jobs = keys.flatMap((key) => SIZES.flatMap(([W, H]) => PATHS.map((path) => [key, W, H, path])).concat([[key, 1366, 860, "wide"]]));
   for (let i = 0; i < jobs.length; i += 12) await Promise.all(jobs.slice(i, i + 12).map((j) => run(...j).catch((e) => problems.push(`${j[0]} at ${j[1]}x${j[2]}, ${j[3]}: ${String(e.message || e).slice(0, 160)}`))));
   console.log(`checked ${keys.length} question(s) (${keys.join(", ")}) at ${SIZES.length} phone sizes, ${PATHS.length} ways through each`);
   for (const x of notes) console.log("note: " + x);
