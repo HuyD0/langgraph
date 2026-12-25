@@ -110,6 +110,14 @@ opens the question after the example or completed move. Use the chapter boundary
 last decision and the final card for three. The extra question lists under Practice use
 `opens: "cases"`. They unlock at the step named by `at` and can be repeated.
 
+A step's own question (`predict`) may set `leadRepeats: true` when its `lead` only repeats what the
+step's `screen` already shows: a phone then reads the lead out but does not draw it, so the fact is
+said once. The build refuses the flag on a question with no lead or no screen. On a phone a question
+also folds what was not picked, opens `results` as a sheet and gives way in a fixed order
+(`UI.placeQuestion` and `UI.fitQuestion` in `src/engine/30-ui.js`; the rule is in
+`docs/DESIGN_SYSTEM.md`, "A question on a phone"). This was added in this copy: make the same change
+where the deck is authored before the next export.
+
 For a new single-choice item in `src/scenes/05-place.js`, put a `wrong` array beside `options`
 in the same order, with `null` at the correct index. Tell the reader the consequence of each
 wrong choice and where to look. Hard waits for a clue request even when it shares an item

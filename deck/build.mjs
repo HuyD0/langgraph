@@ -1329,6 +1329,8 @@ for (const s of Deck.scenes) {
           // question is answered (never before: as second lines they would give the answer away). Each a
           // full sentence or two, 150 characters at most, that names its choice's move ("Confirm
           // destroys ..."). Not with whatIf: your own ticket's decision says only what a wrong choice would do
+          // (D187) leadRepeats: the lead only repeats what the step's own screen shows, so a phone does not draw it
+          if (pr.leadRepeats !== undefined && (pr.leadRepeats !== true || !pr.lead || !Array.isArray(pr.screen))) newError(`${where}: predict.leadRepeats is true, and only where the question has a lead and a screen that shows the same facts`);
           if (pr.results !== undefined) {
             if (pr.whatIf !== undefined) newError(`${where}: predict.results and predict.whatIf both say what the choices do: one or the other`);
             if (!Array.isArray(pr.results) || !Array.isArray(pr.options) || pr.results.length !== pr.options.length) newError(`${where}: predict.results has one entry for each option, in their order`);

@@ -878,6 +878,10 @@ The mode switch is on the first chapter card. Practice uses the same question co
 extra cases after the main ticket and the next level. The course link stays above the scroll area on phones. It
 opens the course root on the server and the neighboring index file on iOS.
 `make design` checks this transition and the exit at both sizes and difficulties.
+A question with choices has its own phone layout (where the clue and the coach's line stand, what
+folds once it is answered, what gives way on a small screen): the rule is in
+[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md#a-question-on-a-phone), and
+`node scripts/question-fit.mjs` checks it in Chrome at six phone sizes (about a minute and a half; it needs the built deck, and is not part of `make check`).
 See the [training review](PLATFORM_TRAINING_REVIEW.md) for the
 question grades, replay checks and ownership assumptions. Run `tests/test_deck_image.py` to check that the image assembles in isolation.
 

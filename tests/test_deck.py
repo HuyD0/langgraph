@@ -1000,3 +1000,84 @@ def test_extra_cases_are_reachable_in_practice_and_have_distinct_feedback_ids():
     assert len(ids) == len(questions) and set(cases) <= ids
     assert ids.isdisjoint({"C3.11", "F15", "H16", "H35", "T6"})
     assert {"C3.13", "F16", "H38", "H39", "T12"} <= ids
+
+
+# ---- a question on a phone (docs/DESIGN_SYSTEM.md, "A question on a phone") ----
+# These pin the rule's parts in the source and the built page. How the page then lays out (nothing
+# moves under the finger, every state fits) needs a browser: `node scripts/question-fit.mjs`.
+
+
+def _phone_rule() -> tuple[str, str]:
+    ui = (DECK / "src" / "engine" / "30-ui.js").read_text(encoding="utf-8")
+    css = (DECK / "src" / "style.css").read_text(encoding="utf-8")
+    return ui, css[css.index("(D187) a question on a phone") :]
+
+
+def test_a_clue_stands_above_the_choices_and_the_answer_after_them() -> None:
+    """While a choice can still be tapped the clue goes above the choices, so none moves under the
+    finger; once none can, the coach's line goes after them, in the page and not only by a style."""
+    ui, css = _phone_rule()
+    place = ui[ui.index("UI.placeQuestion = function") : ui.index("const resultsOpen")]
+    assert "if (answered && why.previousElementSibling !== ol) ol.after(why);" in place
+    assert "else if (!answered && why.nextElementSibling !== ol) ol.before(why);" in place
+    # the choices keep their place by the page scrolling exactly what they would have moved
+    assert "mid.scrollTop += ol.getBoundingClientRect().top-was.y;" in ui
+    assert not re.search(r"(?<![-\w])order\s*:", css), "the coach's line is moved in the page, never by a style's order"
+    # a question drawn before the phone layout was on takes its places when it comes on
+    journey = (DECK / "src" / "engine" / "40-journey.js").read_text(encoding="utf-8")
+    assert "D.ui.placeQuestion?.()" in journey
+
+
+def test_a_question_gives_way_in_one_order_and_only_on_a_phone() -> None:
+    """The fade above the words, the headline, a missed choice's row (answered only), the situation
+    (a clue only): in that order, each only while the step is still taller than its room."""
+    ui, css = _phone_rule()
+    fit = ui[ui.index("UI.fitQuestion = function") : ui.index("UI.placeQuestion = function")]
+    assert 'const steps = ["q-t0", "q-t1"];' in fit
+    assert fit.index('steps.push("q-t2")') < fit.index('steps.push("q-t3")')
+    assert 'if (answered && !choice.dataset.all && choice.querySelector("li.q-missed")) steps.push("q-t2");' in fit
+    assert 'if (clue && !choice.dataset.sit && choice.querySelector(".q-sit")) steps.push("q-t3");' in fit
+    assert "if (!over()) break;" in fit
+    # every fold is inside the phone query and names the phone layout, so a wide window draws the card whole
+    phone = css[css.index("@media (max-width: 760px)") :]
+    for sel in ("li.q-rest", "li.q-missed", ".pq-lead.rep", ".q-t1 #headline", ".pq-res { display: none; }"):
+        assert sel in phone and sel not in css[: css.index("@media (max-width: 760px)")], sel
+    for line in phone.splitlines():
+        if "{" in line and not line.lstrip().startswith(("/*", "@media", "all:", "border:")):
+            assert "body.station-lesson" in line, line
+    assert "font-size" not in phone, "giving way never makes the type smaller"
+    # a missed choice's row folds only once the question is answered: a row is never taken from a list still in use
+    assert "body.station-lesson.picked.q-t2 #choice:not([data-all]) li.q-missed { display: none; }" in phone
+
+
+def test_folded_choices_can_be_read_again() -> None:
+    """A fold never loses a choice: a question with a list of what each choice does opens it as a
+    sheet with every choice; one without keeps a "Show all choices" link. A missed choice's row is
+    named in the coach's line, in the order the misses were made."""
+    ui, _ = _phone_rule()
+    assert "if (phoneQuestion()) return void UI.openResults(" in ui
+    sheet = ui[ui.index("UI.openResults = function") : ui.index("UI.closeResults = function")]
+    assert "rich(pr.options[k])" in sheet and "rich(t)" in sheet
+    assert 'if (e.key === "Escape")' in sheet and 'e.key === "Tab"' in sheet
+    assert "|| resultsOpen();" in ui and "if (resultsOpen()) return void UI.closeResults();" in ui
+    assert "if (!Array.isArray(beat.predict.results) && choice.querySelector(\"li.q-rest, li.q-missed\"))" in ui
+    assert '"You tried " + said(missed[0]) + ", then " + said(missed[1]) + "."' in ui
+    assert "if (missed.length === 2 && first !== null && missed[0] !== first) missed.reverse();" in ui
+    page = PAGE.read_text(encoding="utf-8")
+    assert '<div id="qsheet" role="dialog" aria-modal="true" aria-labelledby="qs-h" hidden></div>' in page
+
+
+def test_only_the_first_plan_leaves_its_situation_undrawn_on_a_phone() -> None:
+    """`leadRepeats` is for a situation that only repeats the step's own screen: today the first
+    plan's (path.13), whose screen shows the plan's summary and the run's status. The words stay in
+    the page for a screen reader."""
+    flagged = [p.name for p in sorted((DECK / "src" / "scenes").glob("*.js")) if "leadRepeats: true" in p.read_text(encoding="utf-8")]
+    assert flagged == ["20-path.js"]
+    path = (DECK / "src" / "scenes" / "20-path.js").read_text(encoding="utf-8")
+    block = path[path.index("leadRepeats: true") : path.index("leadRepeats: true") + 900]
+    assert "What has changed in Databricks so far?" in block and "screen: [" in block
+    ui, css = _phone_rule()
+    assert "(pr.leadRepeats ? \" rep\" : \"\")" in ui
+    assert "body.station-lesson #choice .pq-lead.rep { position: absolute; width: 1px;" in css
+    build = (DECK / "build.mjs").read_text(encoding="utf-8")
+    assert "pr.leadRepeats !== true || !pr.lead || !Array.isArray(pr.screen)" in build

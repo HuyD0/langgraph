@@ -147,6 +147,34 @@ artifact gets updated.
    (`scripts/contrast.py` checks the main pairs).
 6. **Motion marks real moments** and never blocks a tap. Motion is for everyone: there's no Motion switch, and the device's reduced-motion setting isn't followed. That was the owner's choice (2026-10-15), knowing it fails WCAG 2.2.2 for the looping glows and embers; opening a trust mark still rests its embers.
 7. **Plain words.** No Big-O, no maths notation, a term explained the first time it appears.
+8. **One step fits one phone screen.** A step shows only what its next decision needs, above the
+   controls, with nothing to scroll for. The platform deck's questions follow "A question on a
+   phone" below.
+
+### A question on a phone
+
+For a question with choices in the platform deck, at 760px wide and under. The code is
+`UI.placeQuestion` and `UI.fitQuestion` in `deck/src/engine/30-ui.js`, with the styles at the end
+of `deck/src/style.css`. Check a change with `node scripts/question-fit.mjs`.
+
+1. **Say each fact once.** A situation that only repeats the panel above it is read out by a screen
+   reader but not drawn (`leadRepeats: true` on the question). One that carries a fact the panel
+   lacks stays.
+2. **A choice never moves under the finger.** While a choice can still be tapped, a clue stands
+   above the choices and the page scrolls by exactly what was added. Once none can be tapped
+   ("Right", the answer), the coach's line stands after the choices, so the question stays with them.
+3. **Explanations wait behind a tap.** "What each choice does" opens a sheet over the page.
+4. **Answering leaves less on screen.** The choices nobody touched fold away, and the situation
+   folds to a row, "The situation", that opens again. A choice that was missed keeps its row.
+5. **Give way in one order, only as far as needed.** A step still taller than its room gives up,
+   in turn: the fade above the words, the headline, a missed choice's row once the question is
+   answered (the coach's line then names it), and the situation while a clue shows.
+6. **Never** make the type smaller, cut real tool output, or hide the situation before the first
+   pick. **A fold never loses a choice:** the sheet lists every one, and a question without a
+   sheet keeps a "Show all choices" link.
+
+On the smallest screens (375 by 667) a clue or a second miss can still be a few pixels taller
+than its room. The step then scrolls, with the choices kept in place.
 
 ### Reading comfort
 
