@@ -452,13 +452,23 @@ function clock() {
     '</span><output></output><input aria-label="Preview minutes without work" type="range" min="0" max="20" value="' +
     minute + '"' + (playing ? " disabled" : "") + "></label>";
 }
+function returnTime(i) {
+  return assets[i] + " would shut off just as the crew gets back. They need it on when they return.";
+}
+function editEffect(i, timer) {
+  if (short(state, i)) return "Shorter waits cost less. Match Finance’s requested time.";
+  if (timer === 20) return returnTime(i);
+  if (timer < 20) return assets[i] + " would shut off " + (20 - timer) + " minutes before the crew gets back.";
+  return timer === 25 ? "The crew has 5 minutes to spare before auto stop." :
+    "The crew has 10 minutes to spare. Waiting longer can cost more.";
+}
 function prediction(t, i) {
   const id = assets[i];
   if (minute < 1) return "Auto stop shuts " + id + " off after " + t.live + " minutes without work. The file asks for " + t.file + ".";
   const live = " Live is still " + t.live + " min.";
   if (t.live === t.file) return "Live already matches the file. No change to apply.";
   if (minute < t.file) return id + " would still be on at minute " + Math.floor(minute) + "." + live;
-  if (!short(state, i) && t.file < 20) return id + " would shut off " + (20 - t.file) + " minutes before the crew gets back." + live;
+  if (!short(state, i) && t.file <= 20) return editEffect(i, t.file) + live;
   return id + " would shut off at minute " + t.file + "." + live;
 }
 function light() {
@@ -522,8 +532,7 @@ function controls(t, i) {
   if (t.stage === "edit") return (
     '<label class="dial">Auto stop in file<output>' + t.draft + ' min</output>' +
     '<input type="range" min="5" max="30" step="5" aria-label="Auto stop in minutes" value="' + t.draft + '"></label>' +
-    detail(short(state, i) ? "Shorter waits cost less. Match Finance’s requested time." :
-      "25 minutes gives the crew 5 to spare. 30 buys more time but can cost more.") +
+    '<p class="detail effect" role="status">' + editEffect(i, t.draft) + "</p>" +
     commands(mainAction("review", "Review new plan")) +
     advice("The timer starts when work stops.", short(state, i) ? "Set 10 minutes." : "25 or 30 minutes will cover the break.")
   );
@@ -545,8 +554,7 @@ function controls(t, i) {
     text = "Run log · " + t.file + " min. Live now reads " + t.live + " min. Something changed.";
     buttons = mainAction("trace", "Trace the change");
   } else if (!correct(state, i)) {
-    text = short(state, i) ? "The timer misses Finance’s 10-minute limit." :
-      "At " + t.live + " minutes the warehouse won’t stay on for the whole break.";
+    text = short(state, i) ? "The timer misses Finance’s 10-minute limit." : editEffect(i, t.live);
     buttons = mainAction("edit", "Repair file");
   } else {
     text = "Live checked · " + t.live + " min. " + (short(state, i) ? "No extra idle time." : "The whole break is covered.");
@@ -728,6 +736,7 @@ function mount() {
     if (e.target.closest(".dial")) {
       move(state, "dial", Number(e.target.value));
       $(".dial output").textContent = selected().draft + " min";
+      $(".effect").textContent = editEffect(state.selected, selected().draft);
       save();
     } else if (e.target.closest(".audit")) {
       move(state, "seek", Number(e.target.value));

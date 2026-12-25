@@ -570,7 +570,16 @@ def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
       assert.equal(state.phase, "end");
       assert.match(story(), /restart.*10 extra/);
     }
-    assert.ok(!meets(fresh(), 0, 20));
+    start(false);
+    set(20);
+    assert.match(prediction(selected(), 0), /Auto stop/);
+    minute = 20;
+    assert.match(prediction(selected(), 0), /just as the crew gets back/);
+    assert.match(editEffect(0, 20), /need it on/);
+    doMove("send"); doMove("inspect");
+    assert.equal(correct(state, 0), false);
+    assert.match(controls(selected(), 0), /just as the crew gets back/);
+    for (const n of [25, 30]) assert.ok(meets(state, 0, n));
     assert.ok(!timedOut(10, 9) && timedOut(10, 10));
     assert.equal(saved.get("deck.at"),"undo.0");
     assert.equal(saved.get("deck.route.v1"),"prior");
