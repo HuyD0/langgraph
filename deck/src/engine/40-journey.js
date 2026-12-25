@@ -205,6 +205,7 @@ function frame(dt) {
     reset(true);
     key=next;
     mount(sc.id,beat,at,look,isRoute,here);
+    D.ui.placeQuestion?.(); // (30-ui.js, D187) the step's phone layout is whole now: a question drawn before it takes its places and its room
   }
   const body=document.body;
   const label=byId("objective").querySelector(".place-name");

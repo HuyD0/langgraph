@@ -2954,3 +2954,50 @@ body.doit-wait #ladder, body.doit-wait #guard { display: none; } /* (D126) the l
 body.has-cksheet:has(#cksheet .ck[data-q]) :is(#mid, #boards, #notes, #labels) { visibility:hidden; }
 body.has-cksheet:has(#cksheet .ck[data-q]) #controls #b-next { display:none; }
 body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
+
+/* ---- (D187) a question on a phone: what stands where, and what gives way (30-ui.js, "a question on a phone") ---- */
+#choice .q-sit, #choice .q-miss { display: none; }
+/* (stronger than the rule that draws a .retry link in the coach's line) */
+#choice .why button.retry.q-all { display: none; }
+#qsheet[hidden] { display: none !important; }
+#qsheet { position: fixed; inset: 0; z-index: 6; display: grid; place-items: end stretch; background: rgba(7, 7, 15, 0.72); }
+.qs-in:focus { outline: none; }
+.qs-in { box-sizing: border-box; max-height: calc(100% - 40px); overflow-y: auto; display: grid; gap: 14px; padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); border-radius: 14px 14px 0 0; background: var(--card-bg); border-top: 1px solid var(--card-line); box-shadow: var(--card-shadow, none); color: var(--fg); }
+.qs-in header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.qs-in h2 { margin: 0; font: 700 19px/1.2 var(--head); }
+.qs-in button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qs-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.qs-rows li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; }
+.qs-rows kbd { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--sunk); color: var(--muted); font: 600 13px/1 var(--mono); }
+.qs-rows li.right kbd { background: var(--pass); color: #04201d; }
+.qs-rows p { margin: 0; }
+.qs-o { font: 600 15px/1.35 var(--body); }
+.qs-r { margin-top: 3px !important; font: 400 15px/1.45 var(--body); color: var(--fg); }
+.qs-tag { margin-left: 6px; font: 600 12px/1 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--pass); white-space: nowrap; }
+@media (max-width: 760px) {
+  /* the list of what each choice does opens as a sheet, so it is never drawn under the choices */
+  body.station-lesson #choice[data-kind="predict"] .pq-res { display: none; }
+  body.station-lesson #choice .res-go .res-down { display: none; }
+  /* a lead that only repeats the panel is read out, not drawn */
+  body.station-lesson #choice.rep-seen .pq-lead.rep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* once answered: the choices nobody touched fold away, and the situation folds to its row */
+  body.station-lesson.picked #choice:not([data-all]) li.q-rest { display: none; }
+  body.station-lesson.picked #choice:not([data-sit]) .pq-lead:not(.rep),
+  body.station-lesson.q-t3 #choice:not([data-sit]) .pq-lead:not(.rep) { display: none; }
+  body.station-lesson.picked #choice .q-sit, body.station-lesson.q-t3 #choice .q-sit, body.station-lesson #choice[data-sit] .q-sit {
+    all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 0 12px; cursor: pointer;
+    border: 1px solid var(--card-line); border-radius: 10px; font: 600 15px/1.2 var(--body); color: var(--fg);
+  }
+  body.station-lesson #choice .q-sit::after { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0 0; }
+  body.station-lesson #choice[data-sit] .q-sit::after { transform: rotate(-135deg); margin-top: 4px; }
+  body.station-lesson #choice .q-sit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  body.station-lesson.picked #choice:not([data-all]):has(li.q-rest) .why button.retry.q-all,
+  body.station-lesson.picked.q-t2 #choice:not([data-all]) .why button.retry.q-all { display: inline-block; }
+  /* giving way, only as far as the step needs (UI.fitQuestion): the fade above the words, the headline,
+     a missed choice's row (the coach's line names it), the situation while a clue shows */
+  body.station-lesson.q-t0:not(.at-desk):not(.station-route) #hud #mid > #words { padding-top: 12px; background: linear-gradient(transparent, var(--bg) 12px); }
+  html body.station-lesson.has-predict.q-t1 #headline { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.station-lesson.picked.q-t2 #choice:not([data-all]) li.q-missed { display: none; }
+  body.station-lesson.picked.q-t2 #choice:not([data-all]) .q-miss { display: inline; }
+  body.station-lesson.q-t4:not(.at-desk):not(.station-route) #hud #mid > #words { padding-top: 0; background: var(--bg); }
+}
