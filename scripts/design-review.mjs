@@ -252,10 +252,13 @@ async function inspect(name, cities, before, after) {
     const act = op => game.querySelector('[data-watch="' + op + '"]').click();
     if (game.dataset.scene === "fault") {
       game.querySelector('[data-where="file"]').click();
-      act("plus");
       act("push");
       if (game.dataset.scene !== "fault" || !game.querySelector(".notice").textContent)
         errors.push("Missing timer feedback");
+      act("set-8");
+      act("push");
+      if (game.dataset.scene !== "plan" || !game.innerText.includes("10 → 8 min"))
+        errors.push("Draft timer did not reach the plan");
     } else {
       act("discard");
       act("replan");
@@ -282,8 +285,8 @@ async function inspect(name, cities, before, after) {
     const act = key => game.querySelector('[data-play="' + key + '"]').click();
     const draft = () => game.querySelector(".draft");
     if (game.dataset.stop === "intro") {
-      if (!game.querySelector(".reviewer") || !/Nao/.test(game.innerText) || !/cat/i.test(game.innerText))
-        errors.push("First Train needs to introduce the reviewer and the courier");
+      if (!game.querySelector(".reviewer") || !/Nao/.test(game.innerText) || !/shared/.test(game.innerText))
+        errors.push("First Train needs to introduce the reviewer and the warehouse to keep");
       act("open");
       if (game.dataset.stop !== "yard" || !draft()?.innerText.includes("warehouses.yml"))
         errors.push("Nao did not open the named file");
@@ -293,7 +296,7 @@ async function inspect(name, cities, before, after) {
       resume?.click();
       if (game.dataset.stop !== "yard") errors.push("Resume repeated the introduction");
     } else if (game.dataset.stop === "preview") {
-      const fileText = () => draft()?.textContent.replace(" ↻","");
+      const fileText = () => draft()?.textContent.replace(" ↻","").replace("Restore entry","# removed");
       const beforeEdit = fileText();
       const edit = game.querySelector('[data-play="revise"]'), send = game.querySelector('[data-play="review"]');
       if (!edit?.innerText.includes("warehouses.yml") || !send?.innerText.includes("Nao") ||
@@ -304,11 +307,11 @@ async function inspect(name, cities, before, after) {
       const sent = game.querySelector(".nao-thumb")?.getAnimations()[0];
       if (sent) await new Promise(done => sent.addEventListener("finish", done, {once:true}));
       const clue = game.querySelector(".notice").textContent;
-      if (!clue.includes("Nao") || clue.includes("Copy") || !game.querySelector('[data-play="fix"]')) {
+      if (!clue.includes("Nao") || clue.includes("Restore") || !game.querySelector('[data-play="fix"]')) {
         errors.push("Review must offer a clue before the fix");
       } else {
         act("fix");
-        if (!game.querySelector(".notice").textContent.includes("Copy")) errors.push("Missing requested fix");
+        if (!game.querySelector(".notice").textContent.includes("Restore")) errors.push("Missing requested fix");
       }
       act("revise");
       if (game.dataset.stop !== "yard" || fileText() !== beforeEdit)
@@ -317,9 +320,9 @@ async function inspect(name, cities, before, after) {
       if (!draft()?.querySelector(".removed") || !draft()?.innerText.includes("warehouses.yml"))
         errors.push("Missing original file change");
       act("switch");
-      if (game.querySelector(".west.vacant") || !game.querySelector(".lever").textContent.includes("Copy") ||
+      if (!draft()?.querySelector('[data-play="switch"]')?.textContent.includes("Remove entry") ||
           draft()?.querySelector(".removed") || !draft()?.innerText.includes("shared"))
-        errors.push("Rail switch did not preserve the original");
+        errors.push("Restoring shared did not preserve the original");
       act("timeKey"); act("runbook"); act("auto_stop_mins"); act("timer");
       if (!draft()?.textContent.includes("auto_stop_mins: 10")) errors.push("Timer did not update the file");
     } else {

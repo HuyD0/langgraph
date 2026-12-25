@@ -650,24 +650,28 @@ step leaves any gaps in the count.
 
 **First Train.** The Chapter 1 card and map open the same optional game in
 `47-first-train.js`. The lesson and game each work from a fresh browser. The
-game keeps the stage, draft keys, repository, timer, copy switch and
+game keeps the stage, draft keys, repository, timer, shared entry and
 post-merge review under `deck.first-train.v1`. Keep chapter completion, checkpoints and
 questions out of this save. Closing the dialog restores the opener. Leaving
 during the cab ride resumes at the warehouse. The game uses the deck’s own
 frame loop and disposes the current room on exit.
 
-On first launch, Nao explains who reviews the change and what the cat carries.
+On first launch, Nao explains why two crews need separate warehouses.
 Opening `warehouses.yml` saves the draft. A saved draft or preview opens
 directly. Opening a key lets the player copy a spelling from the runbook.
-The file check rejects a key in the wrong place. The rail switch and timer
-update the draft in place. The player
-can use buttons, drag the courier or use a keyboard. The preview offers
+The file check rejects a key in the wrong place. Edit the shared entry and
+timer directly. On the first assignment the guidance changes as each problem
+is fixed. Replay leaves the player to inspect the same file independently.
+The courier carries a request to Nao and delivers the update on platform 3.
+Only that last delivery has an optional drag. All actions work by tap or keyboard. The preview offers
 **Edit warehouses.yml** and **Send to Nao for review** with equal emphasis.
 Editing restores the same draft. If the proposal removes the existing
 warehouse or misses the requested timer, Nao gives a clue before **Show fix**.
 After merge the team checks a fresh plan. The first request has a new deletion
 to flag. Nao discards the run. Running the same file still proposes the
-deletion until the team restores the entry. The next request changes the
+deletion. Opening the team file starts a repair draft with the shared entry
+missing. The player must restore it, preview, request review and merge again.
+Only this merge clears the risk. The next request changes the
 misspelling and the timer, and its fresh plan is clean. Earlier saves without
 key names start with valid spellings.
 
@@ -688,8 +692,11 @@ advances lesson progress. Exiting restores focus to the launcher. The game
 shares Friday’s viaduct renderer, which holds the train until the last report.
 The red signal stays fixed. Friday keeps its own continuous train loop.
 
-The player moves the courier between File, Run and Live. Dropping it on a
-command, tapping the button and using the keyboard all call the same actions.
+File shows the team's draft or saved setting. Run shows a proposal or the
+record of an attempt. Live shows what the crew can use. Each station is
+tappable. On a first shift Nao offers links between related records. Replay
+keeps the tabs and optional clues. The cat marks requests to Nao.
+Select a number of idle minutes in File to cover the crew's break.
 A failed plan leaves the warehouse alone. In a failed apply either the timer
 or the grant succeeded. The player must pin a denied operation in Run and
 attach the corresponding reading from Live. The fresh plan keeps the successful
@@ -699,8 +706,11 @@ match the warehouse. Reapplying a timer shorter than the break can leave the cre
 waiting even when the warehouse matches the file.
 
 The rename incident assumes the entry key identifies a resource in this
-configuration, with no move recorded. Discard stops one pending run. Replanning
-still shows a replacement until the team reverts that key change. The final
+configuration, with no move recorded. Start at Live to see the warehouse and
+access that need protecting. Compare the saved edit and the proposed actions.
+Discard stops one pending run. Replanning repeats the proposal until the
+team reverts the responsible edit. New replays can threaten crew access instead
+of identity. Old saves without the variant still use the rename. The final
 report tests access even after a clean plan. All runs, reviews, audit events
 and reports in this game are simulated.
 
@@ -713,7 +723,11 @@ The player can open the file, the live warehouse and the audit log in any
 order. The account in the log leads to a call. The player decides when to review
 a resize based on whether the report still needs the extra capacity.
 
-Select either warehouse. GitHub holds the file and the changes that led to it.
+Select either warehouse. Opening the other request starts at its live reading.
+Only the selected crew's request appears at the desk. Nao explains the records
+during the first investigation. After the first verified reading or on replay
+the player can ask for a clue and then a specific next move.
+File shows the saved setting and its history in GitHub.
 Run shows the last successful apply or a fresh plan. Live shows the current
 timer and audit log. Radio starts the break and receives the handoff. One file
 matches Live but fails the request. Reverting a specific edit creates a reviewed
@@ -724,6 +738,8 @@ request. The two causes trade places on replay. Every second replay also swaps
 the two requests.
 
 The break records the live values once. The player can skip the animation.
+Closing the shift mid-break saves its elapsed time. A page reload can replay
+the animation from the last save without changing the recorded values.
 Closing out requires both verified readings. Repairing a timer after the break
 preserves its effect on the crew. There is no real-time deadline.
 

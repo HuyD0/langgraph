@@ -564,7 +564,7 @@ async function main() {
           ready = '!!document.querySelector("#friday-shift[open] .desk") && !Deck.test.state().errors.length';
         } else if (name.startsWith("watch-")) {
           ready = '!!document.querySelector("#night-watch[open] .port") && !Deck.test.state().errors.length';
-        } else if (/^train-(intro|preview)-/.test(name)) {
+        } else if (/^train-(intro|yard|preview)-/.test(name)) {
           ready = '!!document.querySelector("#first-train[open] .commands button") && Deck.world.ok && !Deck.test.state().errors.length';
         } else if (name.startsWith("train-")) {
           ready = '!!document.querySelector("#first-train[open] .courier") && Deck.world.ok && !Deck.test.state().errors.length';

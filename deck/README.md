@@ -63,11 +63,16 @@ In the first two games you can also drag the courier.
 
 | Mission and skill | Shortcut in the previous design | What the player must do now |
 | --- | --- | --- |
-| **First Train** · take a change from a file to a working warehouse | Toggle Copy and a timer, then follow the handoffs | Repair a misspelled setting from the runbook, keep shared, inspect a fresh plan after merge and test the new warehouse. A new deletion can appear between plans. |
-| **Night Watch** · recover from a failed apply | Open Live and advance the clock to unlock the retry | Pair the failed operation with its live reading, trace a later change to the right operator and revert the edit that would replace the warehouse. The surviving operation and the operator change on replay. |
+| **First Train** · take a change from a file to a working warehouse | Toggle Copy and a timer, then follow the handoffs | Repair a misspelled setting from the runbook, keep shared, inspect a fresh plan after merge and test the new warehouse. If a new deletion appears, restore the entry in the team file and get the repair reviewed before merging again. |
+| **Night Watch** · recover from a failed apply | Open Live and advance the clock to unlock the retry | Pair the failed operation with its live reading, trace a later change to the right operator and revert the edit that would replace the warehouse. Replay changes the surviving operation and the operator, and can put access at risk instead of the name. |
 | **Friday’s shift** · distinguish a wrong file from a later change | Follow the suggested response and drag a timer until the lights match | Act on the report owner’s explanation, diagnose two Finance requests in either order and send both live readings. Fix a bad file in GitHub. Stop a recurring job with its owner. Replay changes which warehouse has each problem. |
 
-Starting the Finance break records both live timers. A late repair helps the next
+Each mission teaches its controls through the work. File holds a draft or the
+team’s saved settings. Run shows what Terraform proposes or what it did.
+Live shows the warehouse the crew uses. Nao gives less direction on replay.
+The cat carries requests. Every action works without a drag.
+
+Starting the Finance break records both live timers. Closing mid-break saves the clock. A late repair helps the next
 shift and leaves the restart or extra idle time in the report. A clean plan alone
 cannot prove that a warehouse meets the crew’s needs.
 

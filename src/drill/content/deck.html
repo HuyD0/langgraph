@@ -3166,7 +3166,6 @@ body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
 #friday .ledger button{display:flex;justify-content:space-between;width:100%;font:500 16px/1.3 var(--mono);border-radius:0;border-top:1px solid var(--thin);padding:9px 0;text-align:left}
 #friday .ledger button:after{content:"›";color:var(--track-ink)}
 #friday .ledger button:hover,#friday .channels button:hover{background:var(--track-soft)}
-#friday .terminal .response{color:var(--metal)}
 #friday .lane{box-sizing:border-box;align-items:center}
 @media(max-width:760px){
  #friday .terminal{padding:10px 14px 4px}
@@ -3174,6 +3173,15 @@ body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
  #friday .terminal .proof{margin:12px 0}
  #friday .channels button{font-size:15px;min-width:0}
  #friday .ledger button{font-size:14px}
+}
+
+#friday .assignment {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#friday .assignment h1 {margin:0}
+#friday .assignment button {color:var(--sky-rim);padding:5px;min-height:44px;font-size:16px}
+#friday .terminal .response {color:var(--sky-text);font-size:.95em;line-height:1.35}
+@media(max-width:760px) {
+ #friday .terminal .response {font-size:15px}
+ #friday .terminal .proof {margin:10px 0}
 }
 
 /* The lesson and the mission share only the hall's clock. */
@@ -3239,14 +3247,7 @@ body.on-train #stage {filter:none}
 #first-train .manifest .lost {color:var(--fail)}
 #first-train .playfield {position:relative;grid-area:2/2;align-self:stretch;min-width:0}
 #first-train .reviewer {background:var(--portrait) left bottom/200% auto no-repeat;position:absolute;inset:0;mask-image:linear-gradient(to top,transparent,var(--bg) 22%);animation:train-arrive .42s both}
-#first-train .yard {width:min(95%,82vh);aspect-ratio:360/256;position:absolute;left:48%;top:56%;transform:translate(-50%,-50%);isolation:isolate}
-#first-train .lines {position:absolute;width:100%;height:100%;overflow:visible;stroke-linecap:round;fill:none;z-index:-1}
-#first-train .bed {stroke:var(--tour-ink);stroke-width:17}
-#first-train .ties {stroke:var(--tour-stone);stroke-width:13;stroke-dasharray:1 5;stroke-linecap:butt}
-#first-train .rims {stroke:var(--tour-stone);stroke-width:9}
-#first-train .wire {stroke:var(--sky);stroke-width:5}
-#first-train .lit .wire {stroke:var(--track);stroke-width:3;filter:drop-shadow(0 0 4px var(--track))}
-#first-train :is(.lever,.courier,.station,.gate,.rotor,.draft) {position:absolute;transform:translate(-50%,-50%);left:50%;top:52.34%}
+#first-train :is(.courier,.station,.draft) {position:absolute;transform:translate(-50%,-50%);left:50%;top:52.34%}
 #first-train .station {
   display:flex;flex-direction:column;justify-content:center;align-items:center;top:21.875%;gap:4px;
   background:linear-gradient(var(--tour-slate),var(--tour-ink));border:2px solid var(--track-ink);border-radius:11px;
@@ -3254,17 +3255,8 @@ body.on-train #stage {filter:none}
   padding:10px;box-shadow:0 5px 0 var(--tour-ink),0 0 22px var(--bg);
 }
 #first-train .station small {font:550 15px var(--body);color:var(--sky-text)}
-#first-train .station.west {left:21.11%}
 #first-train .station.east {left:78.89%}
-#first-train .vacant {border-style:dashed;border-color:var(--muted)}
 #first-train button.station:is(:hover,.over){box-shadow:0 0 24px var(--sky-rim);border-color:var(--sky-title)}
-#first-train .lever,#first-train .gate {
-  width:clamp(78px,8vw,110px);aspect-ratio:1;border:3px double var(--sky-dawn);border-radius:50%;
-  background:radial-gradient(var(--tour-slate),var(--tour-ink) 68%);color:var(--sky-dawn);box-shadow:0 5px 0 var(--sky),0 0 18px var(--bg);
-  display:flex;flex-direction:column;gap:1px;font:650 17px/1.2 var(--body);
-}
-#first-train .lever svg {width:46%;overflow:visible;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-#first-train .gate {width:auto;aspect-ratio:auto;border-radius:7px;padding:9px 12px;border:1px solid var(--line);color:var(--sky-title)}
 #first-train .courier {top:86.72%;width:clamp(88px,11vw,160px);aspect-ratio:1;touch-action:none;cursor:grab;padding:0}
 #first-train .familiar {display:block;width:100%;aspect-ratio:1;background:var(--courier) center/contain no-repeat;pointer-events:none;filter:drop-shadow(0 0 7px var(--track));animation:float-spirit 2.7s ease-in-out infinite}
 #first-train .courier:active{cursor:grabbing}
@@ -3274,10 +3266,7 @@ body.on-train #stage {filter:none}
 #first-train .draft .why {color:var(--sky-text)}
 #first-train .file-bar {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;background:var(--tour-slate);padding:.5em 1em;border-left:3px solid var(--sky-dawn);font:600 .95em/1.3 var(--mono);color:var(--sky-title)}
 #first-train .file-bar small {font:600 .8em/1.3 var(--body);color:var(--sky-text)}
-/* The cat hangs off the lower right corner of the file, clear of the bar and every line of text */
-#first-train .draft .familiar {position:absolute;right:-18%;top:40%;width:22%}
-#first-train .rotor {top:46%;flex-direction:column;color:var(--sky-title);background:var(--sky);border:1px solid var(--sky-rim);box-shadow:0 0 26px var(--track);width:142px;height:142px;border-radius:50%}
-#first-train .rotor .familiar {width:56%}
+#first-train .commands .familiar {width:36px;height:36px}
 #first-train .dispatch {position:absolute;inset:auto 5% 10%;height:90px}
 #first-train .dispatch .rail {position:absolute;left:18%;right:22%;top:50%;height:11px;transform:translateY(-50%);background:var(--tour-ink);border-block:2px solid var(--tour-stone)}
 #first-train .dispatch.ready .rail {border-color:var(--track);box-shadow:0 0 13px var(--track)}
@@ -3297,14 +3286,8 @@ body.on-train #stage {filter:none}
 #first-train button.neutral {flex:1 1 210px;min-height:52px;padding:10px 14px;justify-content:center;text-align:center;border:1px solid var(--track-line);border-radius:11px;background:linear-gradient(var(--tour-slate),var(--tour-ink));color:var(--fg);font-weight:600;box-shadow:0 5px 0 var(--tour-ink),0 0 18px var(--bg)}
 #first-train .nao-thumb {width:30px;height:30px;flex:none;border-radius:50%;background:var(--portrait) left top/200% auto no-repeat;box-shadow:0 0 0 2px var(--track-line)}
 #first-train .file-icon {width:20px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* The yard: the rail diagram and the live file sit side by side on desktop, both visible at once */
-#first-train[data-stop=yard] .playfield {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:clamp(12px,2vw,28px);padding:0 var(--edge) 0 clamp(8px,2vw,24px)}
-#first-train[data-stop=yard] .yard {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:520px;justify-self:center}
-#first-train[data-stop=yard] .yard .station {font-size:clamp(14px,1.3vw,18px);white-space:nowrap}
-#first-train[data-stop=yard] .lever {width:clamp(64px,6.6vw,90px)}
-#first-train[data-stop=yard] .courier {top:93%;width:clamp(80px,8.8vw,120px)}
-#first-train[data-stop=yard] .courier:hover .familiar {filter:drop-shadow(0 0 12px var(--track))}
-#first-train[data-stop=yard] .draft {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:none;font-size:clamp(13px,1.1vw,16px)}
+/* Keep the request visible beside the lines that actually change. */
+#first-train[data-stop=yard] .draft {width:min(90%,520px);font-size:clamp(14px,1.25vw,20px)}
 #first-train[data-stop=yard] .draft pre {padding:.8em 1em}
 @keyframes float-spirit {50% {transform:translateY(-5px)}}
 @keyframes train-arrive {from {opacity:0;transform:translateY(12px)}}
@@ -3331,13 +3314,10 @@ body.on-train #stage {filter:none}
   #first-train[data-stop=preview] .place,#first-train[data-stop=yard] .place {margin-top:10px}
   #first-train[data-stop=preview] .notice {min-height:2.9em}
   #first-train .draft {font-size:clamp(12px,3.6vw,16px)}
-  #first-train .yard {left:50%;top:54%;width:min(100%,62svh);height:min(99%,75vw)}
   #first-train .station {font-size:clamp(13px,3.9vw,18px);padding:7px 8px;min-height:57px;min-width:38%}
   #first-train .station small {font-size:13px}
-  #first-train .lever {font-size:15px;width:72px;padding:7px}
   #first-train .courier {width:96px}
   #first-train .dispatch {inset:auto 2% 2%;height:80px}
-  #first-train .rotor {width:112px;height:112px;font-size:14px;top:48%}
   #first-train article {grid-area:3/1;align-self:start;padding:0 var(--edge) max(env(safe-area-inset-bottom),22px);margin-inline:auto}
   #first-train h2 {font-size:clamp(28px,8vw,36px);margin:7px 0 12px}
   #first-train .commands,#first-train .facts {margin-top:15px}
@@ -3348,13 +3328,7 @@ body.on-train #stage {filter:none}
   /* The plan count sits on one line at 375px: no capitals or tracking on phones */
   #first-train .group {font-size:12px;margin:10px 0 2px;text-transform:none;letter-spacing:0}
   #first-train[data-stop=dawn] {background:linear-gradient(transparent 29%,var(--bg) 53%),var(--morning) 58% top/auto 60% no-repeat,var(--bg)}
-  /* Phones, yard: a 170px rail diagram stacked over the 130px file. Every control fits in one screen. */
-  #first-train[data-stop=yard] .playfield {display:flex;flex-direction:column;align-items:center;gap:12px;height:auto;padding:6px var(--edge) 0;grid-area:2/1}
-  #first-train[data-stop=yard] .yard {position:relative;left:auto;top:auto;transform:none;width:min(100%,330px);height:170px;margin:0 auto}
-  #first-train[data-stop=yard] .yard .station {font-size:13px;min-width:37%;min-height:58px;padding:4px;gap:2px;white-space:normal}
-  #first-train[data-stop=yard] .yard .station small {font-size:12px}
-  #first-train[data-stop=yard] .lever {width:58px;padding:4px;font-size:13px}
-  #first-train[data-stop=yard] .courier {top:90%;width:54px}
+  #first-train[data-stop=yard] .playfield {min-height:clamp(245px,46svh,470px);display:flex;align-items:flex-end;justify-content:center;height:auto;padding:0 var(--edge) 4px;grid-area:2/1}
   #first-train[data-stop=yard] .draft {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:100%;font-size:clamp(12px,3.6vw,16px)}
   #first-train[data-stop=yard] .draft pre {padding:.6em 1em}
   #first-train .request {font-size:15px}
@@ -3362,12 +3336,11 @@ body.on-train #stage {filter:none}
   #first-train .file-bar {font-size:12px}
 }
 @media(max-height:700px) and (min-aspect-ratio:7/5) {
-  #first-train .yard {width:min(90%,83vh);top:49%}
   #first-train article {font-size:16px;padding-top:8px}
   #first-train h2 {font-size:34px}
 }
 
-/* A file line and its source are the controls. The rail switch still edits the original entry. */
+/* A file line and its source are the controls. The original entry can be restored in place. */
 #first-train .draft .edit-key,#first-train .draft .edit-value {
   padding:0 5px;min-width:44px;min-height:44px;font:inherit;background:var(--track-soft);
   border-bottom:1px solid var(--track-ink);color:var(--sky-title);border-radius:4px
@@ -3382,16 +3355,15 @@ body.on-train #stage {filter:none}
 #first-train .reference button:hover,#first-train .diff:hover {background:var(--track-soft)}
 #first-train .idle-clock input {display:none}
 @media(min-width:761px) and (min-aspect-ratio:4/5) {
-  #first-train[data-stop=yard] .playfield {grid-template-columns:minmax(0,1fr) minmax(305px,1.05fr)}
   #first-train[data-stop=yard] .draft pre {padding:.7em}
 }
 @media(max-width:760px),(max-aspect-ratio:4/5) {
   #first-train[data-stop=lookup] .playfield {height:185px}
   #first-train[data-stop=yard] .playfield {gap:8px}
-  #first-train[data-stop=yard] .yard {height:148px}
   #first-train[data-stop=yard] .draft pre {font-size:13px;padding:.45em .8em}
   #first-train[data-stop=yard] h2 {margin-bottom:6px}
   #first-train[data-stop=yard] :is(.facts,.commands) {margin-top:9px}
+  #first-train[data-stop=engine] .playfield,
   #first-train[data-stop=plan] .playfield {height:clamp(220px,34svh,310px)}
   #first-train .diff {font-size:14px}
 }
@@ -3409,7 +3381,7 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
 }
 #night-watch .city {
   position:absolute;inset:0 0 auto;z-index:-2;pointer-events:none;
-  width:100%;height:74%;object-fit:cover;object-position:60% 50%;background:var(--city) 60% 50% / cover;
+  width:100%;height:84%;object-fit:cover;object-position:60% 50%;background:var(--city) 60% 50% / cover;
 }
 #night-watch::before {
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
@@ -3447,40 +3419,17 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
 #night-watch .board {
   grid-area:3/2;position:relative;justify-self:center;width:min(100%,85svh,888px);min-width:0;
   background:var(--panel) center/100% 100% no-repeat;filter:drop-shadow(0 12px 20px var(--bg));
-  padding:3.5% 7% 6%;font-size:clamp(16px,1.35vw,21px);
+  padding:6% 8% 7%;font-size:clamp(16px,1.35vw,21px);
 }
-#night-watch .circuit {
-  position:relative;display:grid;grid-template-columns:repeat(3,31%);justify-content:space-between;
-  align-items:end;padding-top:clamp(68px,7.4vw,121px);isolation:isolate;
-}
-#night-watch .circuit svg {position:absolute;inset:20% 0 auto;width:100%;height:55%;z-index:-1;overflow:visible;fill:none;stroke:var(--tour-steel);stroke-width:2}
-#night-watch .circuit .break,#night-watch[data-scene=partial] .access {stroke:var(--fail);stroke-width:3}
-#night-watch[data-scene=partial] .timer {stroke:var(--pass)}
-#night-watch[data-scene=partial] .spark {display:none}
-#night-watch[data-scene=drift] .timer {stroke:var(--hint)}
-#night-watch .commands button.over {outline:3px solid var(--sky-dawn);outline-offset:3px}
-#night-watch .circuit .spark {stroke:var(--track);stroke-width:1.45;stroke-dasharray:18 67;animation:watch-wire 3s linear infinite}
-#night-watch .circuit[data-health=danger] .spark {stroke:var(--fail);animation-play-state:paused}
-@keyframes watch-wire {to {stroke-dashoffset:-85}}
-#night-watch .spirit {
-  --x:50%;position:absolute;left:var(--x);bottom:42%;transform:translateX(-50%);
-  width:clamp(92px,9vw,143px);aspect-ratio:1;cursor:grab;touch-action:none;z-index:2;
-  filter:drop-shadow(0 0 7px var(--track));background:var(--courier) center/contain no-repeat;
-  animation:watch-float 2.7s ease-in-out infinite
-}
-@keyframes watch-float {50% {margin-bottom:4px}}
-#night-watch .spirit:active {cursor:grabbing;opacity:.78}
-#night-watch [data-at=file] .spirit {--x:15.5%}
-#night-watch [data-at=live] .spirit {--x:84.5%}
+#night-watch .circuit {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#night-watch .spirit {width:36px;aspect-ratio:1;flex:none;background:var(--courier) center/contain no-repeat}
 #night-watch .port {
   flex-direction:column;gap:5px;border:2px solid var(--tour-steel);border-radius:9px;min-height:70px;
   background:linear-gradient(var(--tour-slate),var(--tour-ink));color:var(--sky-text);box-shadow:0 4px 0 var(--bg);padding:7px 3px
 }
-#night-watch .port b {font:600 clamp(16px,1.45vw,23px)/1.12 var(--mono);color:var(--sky-title)}
-#night-watch .port[aria-pressed=true],#night-watch .port.over {border-color:var(--sky-dawn);color:var(--sky-dawn);box-shadow:0 0 14px color-mix(in srgb,var(--sky-dawn) 28%,transparent)}
-#night-watch [data-health=danger] [data-where=run] b,#night-watch .risk {color:var(--fail)}
-#night-watch [data-health=clear] [data-where=run] b {color:var(--pass)}
-#night-watch .instrument {margin-top:5%;display:grid;gap:8px;min-height:210px;grid-template-rows:auto 1fr auto}
+#night-watch .port b {font:450 .88em/1.25 var(--body);color:var(--sky-text)}
+#night-watch .port[aria-pressed=true] {border-color:var(--track-ink);color:var(--track-ink);background:linear-gradient(var(--track-soft),var(--tour-ink));box-shadow:inset 0 -3px var(--track-ink)}
+#night-watch .instrument {margin-top:5%;display:grid;gap:8px;min-height:186px;grid-template-rows:auto 1fr auto}
 #night-watch .legend {display:flex;align-items:center;gap:12px;color:var(--track-ink)}
 #night-watch .legend::after {content:"";flex:1;border-top:1px solid var(--line)}
 #night-watch .readings {align-self:center;overflow-wrap:anywhere;font:500 1em/1.55 var(--mono)}
@@ -3491,14 +3440,18 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
 #night-watch .change strong {display:block;font-size:1.35em}
 #night-watch .change small {font:500 1em/1.25 var(--body);text-transform:none;letter-spacing:0;color:var(--sky-text)}
 #night-watch .commands {min-height:46px;display:flex;justify-content:center;align-items:center;gap:10px;text-align:center;color:var(--sky-text);font-size:.94em}
-#night-watch .dial {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:5px}
-#night-watch .dial button {border:1px solid var(--tour-steel);border-radius:50%;color:var(--sky-title);font:650 26px/1 var(--body);padding:0;background:var(--tour-slate)}
-#night-watch output {font:650 1.55em/1.15 var(--mono);color:var(--track-ink)}
-#night-watch input {display:block;width:100%;height:44px;cursor:pointer;accent-color:var(--track);margin:0}
-#night-watch button.brake {
-  border:2px solid var(--fail);background:var(--tour-ink);border-radius:7px;color:var(--sky-title);gap:9px
-}
-#night-watch .brake::before {content:"";display:block;width:9px;height:24px;border-block:4px solid var(--fail);border-radius:4px;background:var(--fail)}
+#night-watch .dial {display:flex;justify-content:space-between;gap:6px;margin-top:8px}
+#night-watch .dial button {flex:1;border:1px solid var(--tour-steel);border-radius:8px;color:var(--sky-title);background:var(--tour-slate)}
+#night-watch .dial [aria-pressed=true] {color:var(--track-ink);border-color:currentColor;box-shadow:inset 0 -3px currentColor}
+#night-watch .instrument .commands:empty {display:none}
+#night-watch .instrument button.ghost {flex:auto;border:1px solid var(--tour-steel);border-radius:8px;background:linear-gradient(var(--tour-slate),var(--tour-ink))}
+#night-watch .commands button {min-height:50px}
+#night-watch .instrument .primary {width:100%}
+#night-watch .entry {padding:10px 0;border-top:1px solid var(--track-line)}
+#night-watch .record .entry {padding:0;border:0}
+#night-watch .entry strong {font-size:.92em}
+#night-watch .record .entry::after {content:"›";color:var(--sky-rim)}
+#night-watch .record .entry strong {margin-left:auto}
 #night-watch[data-scene=away] section {grid-column:1/-1;justify-self:center;max-width:640px}
 #night-watch[data-scene=away] .city {height:88%}
 #night-watch .outcome {margin:10px 0 20px;color:var(--track-ink)}
@@ -3508,21 +3461,25 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
   #night-watch header {padding:env(safe-area-inset-top) 7px 0}
   #night-watch header span,#night-watch small,#night-watch .legend {font-size:12px}
   #night-watch header small {margin-left:5px}
-  #night-watch .city {height:clamp(222px,36svh,420px);object-position:63% 52%;background-position:63% 52%}
-  #night-watch::before {background:linear-gradient(180deg,var(--bg),transparent 10%,transparent 18%,var(--bg) min(35svh,420px))}
+  #night-watch .city {height:min(42svh,460px);object-position:63% 52%;background-position:63% 52%}
+  #night-watch::before {background:linear-gradient(180deg,var(--bg),transparent 10%,transparent 23%,var(--bg) min(41svh,460px))}
   #night-watch section {padding:0 8px 14px;max-width:570px;justify-self:center;width:100%}
   #night-watch .portrait {width:54px}
   #night-watch .operator {gap:10px}
   #night-watch .operator strong {font-size:16px}
   #night-watch h2 {font-size:clamp(25px,7.2vw,36px);margin:7px 0 9px}
-  #night-watch .board {grid-area:4/1;width:min(100%,530px);padding:16px min(6.8%,38px) 23px;font-size:15px}
+  #night-watch .board {grid-area:4/1;width:min(100%,530px);padding:28px 7.5% 31px;font-size:15px}
   #night-watch button {font-size:15px;padding-inline:9px}
-  #night-watch .circuit {padding-top:61px}
+  #night-watch .circuit {gap:6px}
   #night-watch .port {min-height:54px;font-size:14px;padding:6px 1px;gap:3px}
   #night-watch .port b {font-size:clamp(13px,3.9vw,17px);letter-spacing:-.03em}
-  #night-watch .spirit {width:80px;bottom:42%}
+  #night-watch .spirit {width:28px}
   #night-watch .instrument {min-height:175px;gap:6px;margin-top:15px}
   #night-watch .commands {gap:6px}
+  #night-watch .commands button.ghost {font-size:14px;padding:6px;gap:4px}
+  #night-watch .entry strong {font-size:13px}
+  #night-watch .legend {letter-spacing:.025em}
+  #night-watch .change strong {font-size:1.1em}
   #night-watch button.primary {padding-inline:13px}
   #night-watch .readings {line-height:1.45}
   #night-watch .readings code {font-size:14px}
@@ -3533,8 +3490,6 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
   #night-watch[open] {--edge:3vw;font-size:15px}
   #night-watch .board {width:100%;padding-block:16px 20px}
   #night-watch .instrument {min-height:152px;margin-top:12px}
-  #night-watch .spirit {width:75px}
-  #night-watch .circuit {padding-top:52px}
   #night-watch .port {min-height:50px}
   #night-watch h2 {font-size:30px}
 }
@@ -3543,9 +3498,6 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
 #night-watch button.record {width:100%;padding:4px 6px;text-align:left;color:var(--sky-title);border-bottom:1px solid var(--track-line)}
 #night-watch .record .entry {width:100%;margin:0}
 #night-watch button.record:hover {background:var(--track-soft)}
-#night-watch .instrument button.ghost {border:1px solid var(--track-line);border-radius:7px}
-#night-watch.timer-failed[data-scene=partial] .timer {stroke:var(--fail)}
-#night-watch.timer-failed[data-scene=partial] .access {stroke:var(--pass)}
 
 </style>
 
@@ -44927,6 +44879,7 @@ const scheduled = (s,i) => i === (s.replay ? 0 : 1);
 const timer = (s,i) => scheduled(s,i) || s.lanes[i].merged ? wanted(s,i) : mismatch(s,i);
 const lastRun = (s,i) => scheduled(s,i) || s.lanes[i].applied ? wanted(s,i) : mismatch(s,i);
 const live = (s,i) => s.lanes[i].prior ?? (s.lanes[i].applied ? wanted(s,i) : mismatch(s,i));
+const meets = (s,i,n) => short(s,i) ? n===10 : n>20;
 const ready = s => s.lanes.every(t => t.verified);
 function fresh(replay = false, swap = false) {
   return {
@@ -44949,10 +44902,17 @@ function move(s, key) {
     return s;
   }
   if (desks.includes(key)) s.desk=key;
-  if (key==="a" || key==="b") s.selected=key==="a"?0:1;
+  if (key==="a" || key==="b") {
+    s.selected=key==="a"?0:1;
+    s.desk="live";
+  }
   const i=s.selected, t=s.lanes[i];
-  if (key==="break" && !s.result) s.result=s.lanes.map((_,j)=>live(s,j));
-  if (key==="report" && ready(s) && s.result) s.phase="end";
+  if (key==="break" && !s.result) {
+    s.result=s.lanes.map((_,j)=>live(s,j));
+    s.breakMinute=0;
+  }
+  if (key==="skip") delete s.breakMinute;
+  if (key==="report" && ready(s) && s.result) {s.phase="end";delete s.breakMinute;}
   if (t.verified) return s;
   if (s.desk==="git") {
     if (key==="timer" || key==="access") t.diff=key;
@@ -44969,7 +44929,7 @@ function move(s, key) {
       t.stopped=true;
       t.pending=false;
     }
-    if (key==="send-live" && live(s,i)===wanted(s,i)) t.verified=true;
+    if (key==="send-live" && meets(s,i,live(s,i))) t.verified=true;
   }
   if (s.desk==="run") {
     if (key==="plan") t.pending=true;
@@ -44996,6 +44956,8 @@ function restore(s) {
         [t.merged,t.stopped,t.applied,t.verified,t.overwritten,t.pending].every(v=>typeof v==="boolean") &&
         (!t.applied || (scheduled(s,i)?t.stopped:t.merged)) && (!t.verified || t.applied)) ||
       (s.phase==="end" && !ready(s))) return fresh();
+  if (!s.result || s.phase!=="finance" || !Number.isFinite(s.breakMinute) ||
+      s.breakMinute<0 || s.breakMinute>=20) delete s.breakMinute;
   return s;
 }
 // Keep prior handoffs and closed requests. Open work resumes at the matching
@@ -45268,7 +45230,7 @@ let hint = 0, minute = 0, frame, playing = false, feedback = "";
 const selected = () => state.lanes[state.selected];
 const request = i => short(state, i)
   ? "Shut us down after 10 minutes without work. Every extra minute costs us."
-  : "We’re taking a 20-minute break. Keep the warehouse on until we get back.";
+  : "We’ll be idle for a 20-minute break. Set the timer longer so we won’t have to restart.";
 const evidence = {
   file: ["File history", "2X-Small · Last edited 30 days ago."],
   live: ["Live warehouse", "Small · More power than 2X-Small."],
@@ -45296,20 +45258,20 @@ function briefing() {
     heading("Finance is calling.") + plan +
     detail(state.replay ? "The owner stopped the schedule. Nao has the fresh plan." :
       "The report keeps its extra power until seven.") +
-    detail("Fix two warehouse timers and send Finance the live readings before the crew takes a break.") +
+    detail("Two crews need different timers. Auto Stop turns off a warehouse after that many minutes without work. Check each crew’s request against Live.") +
     commands(mainAction("film", "Take the shift")),
   ];
   if (state.called) return [
     say("Report owner", "On the line", state.replay ? "mistake" : "needed"),
     heading("Clear the resize?") + plan +
-    detail(feedback || "The plan hasn’t changed the warehouse. Nao needs a time to review the cut.") +
+    detail(feedback || "Nothing has changed yet. When can we safely review a smaller size?") +
     commands(action("replan","Review now") + action("wait","Hold until 7 pm")) +
     advice("Does the report still need that extra power?", state.replay ? "Review the new plan now." : "Hold until 7 pm."),
   ];
   return [
     nao(last || "opening"),
     heading("Trace the resize.") + plan +
-    detail("A warehouse runs data jobs. Small has more power. Find out who changed it before Nao confirms the cut.") +
+    detail("Live shows the size now. Small has more computing power than 2X-Small. Find who increased it before I confirm the change.") +
     '<div class="tools">' + records.map((key, i) =>
       action(key, icon(["file", "warehouse", "log"][i]) + ["File", "Live", "Audit log"][i], last === key ? "lit" : "")
     ).join("") + "</div>" +
@@ -45328,7 +45290,7 @@ function story() {
       stop < 10 ? " " + assets[1 - long] + " shut off too soon." : " " + assets[1 - long] + " stopped on time.");
 }
 function debrief() {
-  const clean = state.result?.every((n, i) => short(state,i) ? n === 10 : n > 20);
+  const clean = state.result?.every((n, i) => meets(state,i,n));
   return [
     say("Finance", "Shift report", null, story()),
     kicker("Akihabara · End of shift") + heading(!state.result ? "Shift complete." :
@@ -45365,54 +45327,72 @@ function response(key) {
     if (key === "replan" && !state.replay) return "The report is still running. Downsizing now could delay it.";
     return "";
   }
-  if (key === "merge" && t.diff === "access") return "Nao held the revert. It would lock out the crew and leave the timer untouched.";
-  if (key === "merge" && scheduled(state,i)) return "Nao held the revert. This file already matches the request. Check what changed after the run.";
-  if (key === "merge") return "Nao merged your revert. Only the file has changed.";
-  if (key === "operator") return "The owner stopped the job. The timer is still " + live(state,i) + " min.";
-  if (key === "deploy") return "Terraform applied the value in the file. Check the file history and any later events.";
-  if (key === "send") return "Nao confirmed. Terraform applied " + timer(state,i) + " min. Check what’s live now.";
-  if (key === "send-live" && live(state,i) !== wanted(state,i)) return short(state,i)
+  if (key === "merge" && t.diff === "access") return "I held the revert. It would lock out the crew and leave the timer untouched.";
+  if (key === "merge" && scheduled(state,i)) return "I held the revert. This file already matches the request. Check what changed after the run.";
+  if (key === "merge") return "I merged your revert. Check the new plan against the request.";
+  if (key === "operator") return "The owner stopped the old schedule. Live is still " + live(state,i) + " min.";
+  if (key === "deploy") return "The run applied the file. Did another event change this timer later?";
+  if (key === "send") return "I confirmed the run. Terraform applied " + timer(state,i) + " min. Did it stick?";
+  if (key === "send-live" && !meets(state,i,live(state,i))) return short(state,i)
     ? "Finance needs it off at minute 10. At that point this warehouse would still be running."
-    : "We’d have to restart it. We need more than 20 minutes to find it still on.";
+    : "It would stop before the crew returns. They need more than 20 minutes.";
   return "";
 }
 function historyView(i, t) {
   const file = timer(state,i);
-  if (t.merged) return pair("warehouses.yml · Revert merged", "auto_stop_mins: " + file + " · Crew access kept");
+  if (t.merged) return pair("GitHub · Revert merged", "Auto Stop is " + file + " min in the file. Crew access stayed in place.") +
+    commands(action(t.applied?"live":"run", t.applied?"Check Live":"Inspect the run"));
   if (t.diff) return pair("Preview revert · warehouses.yml", t.diff === "access" ?
     "Remove the Finance crew’s access." : "auto_stop_mins: " + file + " → " + otherTimer(file)) +
     commands(action("close","Back") + mainAction("merge","Request revert"));
   const change = action("timer","Auto stop · " + otherTimer(file) + " → " + file + " min");
   const grant = action("access","Grant crew access");
-  return pair("warehouses.yml", "auto_stop_mins: " + file) +
-    '<div class="ledger">' + (i ? change + grant : grant + change) + "</div>" + detail("Open an edit to preview undoing it.");
+  return pair("GitHub · warehouses.yml", "Saved Auto Stop · " + file + " min") +
+    '<div class="ledger">' + (i ? change + grant : grant + change) + "</div>" + detail("Tap an edit to preview a revert. It undoes just that edit.");
 }
 function runView(i, t) {
   const file = timer(state,i), now = live(state,i);
+  if (!t.pending && (t.applied || (t.overwritten && !t.stopped))) return pair("Spacelift · Apply finished",
+    "Terraform set Auto Stop to "+lastRun(state,i)+" min.") + commands(mainAction("live","Verify in Live"));
   if (!t.pending) return pair("Spacelift · Last run finished", "Terraform set auto stop to " + lastRun(state,i) + " min.") +
     commands(action("plan","Get fresh plan"));
-  if (file === now) return pair("Terraform plan · No changes", "Live and file agree at " + now + " min. Does that cover the request?") +
-    commands(action("discard","Close plan"));
+  if (file === now) return pair("Terraform plan · No changes", "Live and File agree at " + now + " min. Does that meet the request?") +
+    commands(action("discard","Close plan")+action("git","Inspect File"));
   return pair("Terraform plan · Auto stop", "Live " + now + " min → Proposed " + file + " min") +
-    detail("Confirming applies the file to this warehouse.") +
-    commands(action("discard","Discard") + mainAction("send","Ask Nao to confirm"));
+    commands(action("discard","Discard run") + action("send","Ask Nao to confirm"));
 }
 function auditView(i, t) {
   const later = scheduled(state,i) && !t.applied;
   const log = action("deploy", (t.applied || t.overwritten ? "New run" : "18:05") + " · Terraform set " + lastRun(state,i) + " min") +
     (later ? (t.stopped ? detail("Job stopped after setting " + live(state,i) + " min.") :
       action("operator", (t.overwritten ? "Again" : "18:12") + " · Job set " + live(state,i) + " min<br>Call the job owner")) : "");
-  return pair("Databricks · Auto stop", "Shuts off after " + live(state,i) + " minutes without work.") +
+  return pair("Azure Databricks · Auto Stop", live(state,i) + " minutes without work") +
     '<div class="ledger" aria-label="Audit log">' + log + "</div>" +
-    commands(action("send-live","Send reading to Finance"));
+    commands(t.stopped && !t.applied ? action("run","Inspect Run") :
+      action("send-live","Send reading to Finance"));
+}
+// Teach each record in context on the first investigation. The next crew
+// gets the same tools and only receives directions if the player asks.
+function coach(i,t) {
+  if (state.replay || state.lanes.some(l=>l.verified)) return "";
+  if (t.applied) return state.desk==="live" ? "Compare the live timer with the request before you send it." : "";
+  if (state.desk==="live") {
+    if (t.overwritten && !t.stopped) return "The run finished. What changed the timer again?";
+    if (t.stopped) return "The schedule stopped. The file still needs to be applied.";
+    return "Live shows the current timer. Tap an event to investigate, or compare it with the saved setting in File.";
+  }
+  if (state.desk==="run" && !t.pending) return "Run shows what Terraform last applied. Live can change afterwards.";
+  if (state.desk==="run" && timer(state,i)!==live(state,i)) return "This is a preview. Would the proposed timer meet the crew’s request?";
+  return "";
 }
 function guidance(i,t) {
   if (t.applied) return advice("Did the repair last?", "Send the Live reading to Finance.");
+  if (t.overwritten && !t.stopped) return advice("A job can overwrite a successful run.", "In Live, call the job owner. Then make a fresh plan in Run.");
   if (t.merged || t.stopped) return advice("The live timer still needs to change.",
     "Open Run. Get a fresh plan if needed, then ask Nao to confirm.");
   return advice("Compare the file and last run with Live." + (short(state,i) ? "" : " At 20 minutes it would stop just as they return. Leave extra time."),
     scheduled(state,i) ? "In Live, call the timer job owner. Then get a fresh plan in Run." :
-      "In GitHub, open the auto stop edit and request a revert.");
+      "In File, open the Auto Stop edit and request a revert.");
 }
 function finance() {
   const i = state.selected, t = selected();
@@ -45426,9 +45406,9 @@ function finance() {
     say("Finance " + assets[i], "Request", null, request(i));
   const strip = (name, keys, labels, active) => '<div class="channels" role="group" aria-label="' + name + '">' +
     keys.map((k,j) => '<button data-action="' + k + '" aria-pressed="' + (k === active) + '">' + labels[j] + '</button>').join("") + "</div>";
-  const head = strip("Warehouse", ["a","b"], assets.map((id,j) => id + " · " +
-    (state.lanes[j].verified ? "Sent" : short(state,j) ? "Off at 10" : "On through 20")), i ? "b" : "a") +
-    heading(tickets[i]) + strip("Station",desks,["GitHub","Run","Live","Radio"],state.desk);
+  const head = '<div class="assignment">' + heading(tickets[i]) +
+    action(i?"a":"b", "Open " + assets[1-i] + (state.lanes[1-i].verified?" · Sent":"") ) + "</div>" +
+    strip("Station",desks,["File","Run","Live","Radio"],state.desk);
   let body;
   if (radio) {
     body = pair("Nao · Dispatch", ready(state) ? "Finance has both live readings." :
@@ -45437,10 +45417,11 @@ function finance() {
         ready(state) ? mainAction("report","Hand back the shift") : action("live","Return to Live"));
   } else if (t.verified) {
     body = pair("Finance · Reading received", "Confirmed " + live(state,i) + " min in " + assets[i] + ".") +
-      commands(ready(state) ? mainAction("radio","Call dispatch") : action(i ? "a" : "b","Open " + assets[1-i]));
+      commands(ready(state) ? mainAction("radio","Call dispatch") : mainAction(i ? "a" : "b","Take the other request"));
   } else {
     body = state.desk === "git" ? historyView(i,t) : state.desk === "run" ? runView(i,t) : auditView(i,t);
-    if (feedback && !hint) body += '<p role="status" class="detail response">' + feedback + "</p>";
+    const note = feedback || coach(i,t);
+    if (note && !hint) body += '<p role="status" class="detail response">Nao · ' + note + "</p>";
     body += guidance(i,t);
   }
   return [source, '<div class="terminal">' + head + body + "</div>"];
@@ -45480,10 +45461,10 @@ function stopClock() {
   cancelAnimationFrame(frame);
   playing = false;
 }
-function startClock() {
+function startClock(from = 0) {
   let last;
   playing = true;
-  minute = 0;
+  minute = from;
   draw();
   function tick(now) {
     if (last && !document.hidden && !$("#friday-notes").open) minute += Math.min(80, now - last) / 260;
@@ -45505,6 +45486,10 @@ function finishReply() {
   act(key, true);
 }
 function leave() {
+  if (playing) {
+    state.breakMinute = minute;
+    save();
+  }
   reply = null;
   stopClock();
   silence();
@@ -45624,7 +45609,8 @@ function open(button) {
   minute = state.result ? 20 : 0;
   line = undefined;
   dialog.showModal();
-  draw();
+  if (state.breakMinute !== undefined) startClock(state.breakMinute);
+  else draw();
   city.sync();
 }
 Deck.friday = {
@@ -45993,7 +45979,7 @@ const safe = s => valid(s) && s.copy && s.timer === target(s);
 // One shift includes a teammate's unrelated change between preview and merge.
 const replacement = s => !s.long && !s.cleared;
 function initial(long = false) {
-  return {at:"yard", copy:false, timer:long ? 10 : 20, long, cleared:false,
+  return {at:"yard", copy:false, timer:long ? 10 : 20, long, cleared:false, repairing:false,
     sizeKey:long ? "cluster_sizes" : keys[0], timeKey:long ? keys[1] : "auto_stop_min"};
 }
 function restore(data) {
@@ -46001,7 +45987,9 @@ function restore(data) {
   const s = {...initial(data.long === true),at:data.at, copy:data.copy === true, timer:data.timer,
     sizeKey:[...keys,"cluster_sizes"].includes(data.sizeKey) ? data.sizeKey : keys[0],
     timeKey:[...keys,"auto_stop_min"].includes(data.timeKey) ? data.timeKey : keys[1],
-    cleared:data.cleared === true};
+    cleared:data.cleared === true,
+    repairing:data.repairing===true && !data.cleared && !data.long &&
+      ["yard","lookup","preview","review"].includes(data.at)};
   if (s.at==="lookup") {
     s.field=data.field==="sizeKey"?"sizeKey":"timeKey";
     s.repo=["config","runbook","module"].includes(data.repo)?data.repo:"config";
@@ -46030,11 +46018,12 @@ function move(s, action, minute) {
       if (action === "review" && safe(s)) return {...s,at:"review"};
       break;
     case "review":
-      if (action === "merge") return {...s,at:"plan"};
+      if (action === "merge") return {...s,at:"plan",cleared:s.cleared || s.repairing,repairing:false};
       break;
     case "held":
       if (action === "replan") return {...s,at:"plan"};
-      if (action === "restore") return {...s,at:"plan",cleared:true};
+      // Discard protected Live. The player still has to repair and review the merged file.
+      if (action === "restore") return {...s,at:"yard",copy:false,repairing:true};
       break;
     case "plan":
       if (action === "flag-delete" && replacement(s)) return {...s,at:"held"};
@@ -46086,47 +46075,29 @@ const naoThumb = '<span class="nao-thumb" aria-hidden="true"></span>';
 const fileIcon = '<svg class="file-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg>';
 function file(s, editable = false) {
   const key = field => editable ? action(field,s[field],"edit-key") : s[field];
+  const shared = '<span class="' + (s.copy ? "" : "removed") + '">shared: …</span>';
+  const control = editable ? action("switch",s.copy?"Remove entry":"Restore entry","edit-key") :
+    '<span class="why"># ' + (s.copy ? "kept" : "removed") + '</span>';
   const timer = editable ? action("timer",s.timer+" ↻","edit-value") : "<b>"+s.timer+"</b>";
   return '<div class="draft"><div class="file-bar"><b>warehouses.yml</b><small>Draft · not live yet</small></div>' +
-    '<pre>warehouses:\n  <span class="' + (s.copy ? "" : "removed") + '">shared: …</span> <span class="why"># ' + (s.copy ? "kept" : "removed") + '</span>\n' +
+    '<pre>warehouses:\n  '+shared+' '+control+'\n' +
     '  <b>data-science:</b>\n    '+key("sizeKey")+': 2X-Small\n    '+key("timeKey")+': '+timer+'</pre>' +
-    (editable ? "" : spirit) + '</div>';
+    '</div>';
 }
 function lookup(s) {
   const value = s.field === "sizeKey" ? "2X-Small" : s.timer;
   const tabs = ["config","runbook","module"].map(r=>action(r,r,s.repo===r?"current":"")).join("");
   const source = {
-    config:"<b>warehouses.yml</b><p>This file lists what each team wants. It can contain a typo. Look for the code that reads the file.</p>",
+    config:"<b>warehouses.yml</b><p>This is the team’s request. The runbook reads it. Check which spelling the runbook accepts.</p>",
     runbook:'<b>config.tf · Keys read from YAML</b>' +
       action(keys[0],'<code>cluster_size</code> · size') + action(keys[1],'<code>auto_stop_mins</code> · minutes'),
     module:"<b>warehouses.tf</b><p>The module builds warehouses from values passed to it. It doesn’t read your YAML file.</p>",
   };
   return [2,"GitHub · Repositories","Trace a setting",
-    "Find the key the code reads for this value. Tap it to copy the exact spelling into your draft.",
+    "You’re editing "+(s.field==="sizeKey"?"warehouse size":"Auto Stop in minutes")+". Compare the draft with the runbook. Select the name for that setting.",
     '<div class="sources">'+tabs+'</div><div class="reference">'+source[s.repo]+'</div>',
     action("back","Back to draft"),
-    '<div class="draft"><div class="file-bar">Editing warehouses.yml</div><pre>'+s[s.field]+': <b>'+value+'</b></pre>'+spirit+'</div>'];
-}
-const track = (d, lit) => `<g class="${lit ? "lit" : ""}"><path d="${d}" class="bed"/><path d="${d}" class="ties"/><path d="${d}" class="rims"/><path d="${d}" class="wire"/></g>`;
-function junction(s) {
-  const plan = s.at === "plan";
-  const destination = plan ? "signal" : "send";
-  const active = plan || s.copy;
-  // Curve from the spirit to the switch, then fan out to the two sidings.
-  return `<div class="yard">
-    <svg class="lines" aria-hidden="true" viewBox="0 0 360 256" preserveAspectRatio="none">
-      ${track("M180 222V134",true)}
-      ${track("M180 134C180 91 76 106 76 56",active)}
-      ${track("M180 134C180 91 284 106 284 56",!plan)}
-    </svg>
-    ${plan ? action("signal","Nao","station west") :
-      '<span class="station west '+ (s.copy ? "" : "vacant") +'">shared<small>'+(s.copy?"Keep in file":"Remove from file")+'</small></span>'}
-    ${plan ? action("blocked","Warehouse","station east vacant") :
-      action("send","data-science<small>New entry</small>","station east")}
-    ${plan ? '<span class="gate">Unconfirmed</span>' :
-      action("switch",`<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 34V22Q20 15 33 6M24 6H34V16${s.copy?"M20 24Q20 16 7 6M16 6H6V16":""}"/></svg><span>${s.copy?"Copy":"Move"}</span>`,"lever")}
-    ${action(destination,spirit, "courier")}
-  </div>`;
+    '<div class="draft"><div class="file-bar">Editing warehouses.yml</div><pre>'+s[s.field]+': <b>'+value+'</b></pre></div>'];
 }
 function planLines(s) {
   if (s.at==="plan") {
@@ -46150,26 +46121,32 @@ function returnName() {
 }
 function introScene() {
   return [2,"Nao · Your teammate","Meet Nao",
-    "I’m Nao. We’re on the same shift. You’ll prepare the change, and I’ll review it.",
-    '<p>The data team needs a SQL warehouse for the first train report. It provides the computing power to answer questions about data.</p>' +
-    '<p>One setting name, or key, is misspelled in <code>warehouses.yml</code>. The runbook is the code that reads those keys.</p>' +
-    '<p>The cat is our courier. It carries your draft to the next stop.</p>',
+    "I’m Nao, your reviewer. The first train needs a report. The data team needs its own SQL warehouse to run it.",
+    '<p>A warehouse provides the computing power for a report. Another crew already uses <code>shared</code>. They still need it.</p>' +
+    '<p>You’ll edit a file to request a new warehouse. Before we change anything live, we’ll check what the plan says will happen.</p>',
     action("open","Open warehouses.yml","go"),
     '<div class="reviewer"></div>'];
 }
 function scene(s) {
   const wait = target(s);
+  const coach = s.repairing ? "This draft starts from the team’s latest file. Protect both crews. Leave the new warehouse settings alone." :
+    s.long ? "Inspect the draft and preview your changes. The runbook lists the setting names." :
+    !s.copy ? "The draft crosses out shared. Removing its entry could delete the other crew’s warehouse. Edit that line to keep it." :
+    !valid(s) ? "One setting name is wrong. Tap a name to compare it with the runbook, the code that reads this file." :
+    s.timer!==wait ? "Auto Stop turns the warehouse off after this many minutes without work. Tap the number to change it." :
+    "Preview the draft. The plan will show what it would add or remove.";
   switch (s.at) {
     case "yard":
-      return [2,"GitHub · config repo / dev","Prepare the file",
+      return [2,"File · GitHub / dev",s.repairing?"Repair the team file":"Prepare the file",
         "Keep <code>shared</code>. Add <code>data-science</code> with Auto Stop after <b>" + wait + " idle minutes</b>.",
-        "Use the rail switch to keep or remove the original. Tap a key to look it up, or the number to edit it.",
+        coach,
         main("send","Preview changes") + action("clue","Clue"),
-        junction(s) + file(s, true)];
+        file(s, true)];
     case "lookup": return lookup(s);
     case "preview":
       return [2,"GitHub · Pull request","Preview the change",
-        "A pull request asks for a review. This Terraform plan shows what would change. Nothing is live yet.",
+        s.repairing ? "This preview compares your repair with Live. The shared warehouse still exists. We only need the new warehouse and its access." :
+          "A pull request asks for review. In this plan, + adds something and − removes it. Nothing has changed yet.",
         request(s) + planLines(s),
         action("revise", fileIcon + "<span>Edit warehouses.yml</span>", "neutral") +
           action("review", naoThumb + "<span>Send to Nao for review</span>", "neutral"),
@@ -46178,30 +46155,31 @@ function scene(s) {
     case "review":
       return [2,"Nao · Reviewer","Cleared for merge",
         "“I checked both additions. The team gets a warehouse and access to use it. The shared warehouse stays.”",
-        "Merge your file into the team’s main copy. Spacelift, the tool that runs Terraform, will start a new run.",
+        s.repairing ? "Merge your repair so the next run reads the corrected file." :
+          "Merging saves the file in the team’s main copy. Spacelift will run Terraform again. Another edit could have arrived since our preview.",
         main("merge","Merge to main"),'<div class="reviewer"></div>'];
     case "held":
       return [2,"Nao · Run discarded","The crew is safe",
-        "“I stopped this run. Another edit removed shared from the main file. The live warehouse is still there.”",
+        "“I discarded this run. It didn’t change the live warehouse. Another edit removed shared from the team file. A new plan will read that same file.”",
         '<p class="group">GitHub · warehouses.yml</p><div class="manifest"><div>− shared</div><div>+ data-science</div></div>',
-        action("replan","Run the same file","neutral") + action("restore","Ask for shared back in the file","neutral"),
+        action("replan","Run the same file","neutral") + action("restore","Open the team file","neutral"),
         '<div class="reviewer"></div>'];
     case "plan":
-      return [4,"Spacelift · Tracked run",s.cleared?"New plan ready":"Check the fresh plan",
-        s.cleared ? "The team merged the repair. This new run keeps shared. Check the additions before Nao confirms." :
-          "Keep shared. Add data-science and its access. Check for changes that landed since review.",
+      return [4,"Run · Spacelift",s.cleared?"New plan ready":"Check the fresh plan",
+        s.cleared ? "Your repair is merged. Check this run against the request. Keep shared and add data-science with a "+wait+"-minute timer and team access." :
+          "Keep shared. Add data-science with a "+wait+"-minute timer and grant team access. Does this plan still match?",
         planLines(s),
-        "Tap a line to flag it. If the plan fits, send the cat to Nao for confirmation.",junction(s)];
+        action("signal",spirit+"Ask Nao to confirm","neutral"),'<div class="reviewer"></div>',
+        "Tap any unexpected line to flag it. Send the plan only when it matches."];
     case "apply":
       return [4,"Spacelift · Applying","Nao confirmed",
         "Terraform is creating the warehouse and granting the team access in Databricks.",
         "",action("arrive","Skip journey"),""];
     case "engine":
-      return [1,"Databricks · SQL Warehouses","Test the warehouse",
-        "The run finished. Check the live settings, then use the team’s access to run the first train report.",
+      return [1,"Live · Azure Databricks","Test the warehouse",
+        "The run finished. The data team needs proof it can use its own warehouse. Where will you run the first train report?",
         '<div class="manifest"><strong>'+warehouse+'</strong><div>2X-Small · Auto Stop '+s.timer+' min</div><small>dev-shared is still here.</small></div>',
-        action("shared","Run on shared","neutral"),
-        action("run",spirit+"Run on<br>data-science","rotor")];
+        action("shared","Run on shared","neutral") + action("run","Run on data-science","neutral"),""];
     case "idle":
       return [1,"Engine hall · Auto Stop "+s.timer+" min","Report ready",
         "The crew needs an update after <b>15 quiet minutes</b>. The ring shows time until Auto Stop. An idle warehouse can still cost money.",
@@ -46304,10 +46282,8 @@ function display(focus) {
       "The crew returns at minute 15.";
   }) : null;
   if (state.at==="apply") travel=0;
-  // The cat in the yard is the same action as Preview changes, so it carries the same name.
-  if (find(".courier")) find(".courier").setAttribute("aria-label",
-    state.at==="yard"?"Preview changes":state.at==="plan"?"Send to Nao":state.at==="idle"?"Run the update at platform 3":"Send the copy to data-science");
-  if (find(".lever")) find(".lever").setAttribute("aria-label","Rail switch: "+(state.copy?"Copy":"Move")+". Tap to change.");
+  // Dispatch can also be completed with a tap or keyboard.
+  find(".courier")?.setAttribute("aria-label","Run the update at platform 3");
   if (changed) find(".land").animate([{opacity:.42},{opacity:0}],{duration:440});
   if (!focus) game.scrollTop=0;
   (focus && find('[data-play="'+focus+'"]') || find("h2")).focus({preventScroll:true});
@@ -46347,23 +46323,15 @@ function act(id, dropped = false, sent = false) {
     find('[data-play="solution"]').textContent="Show fix";
     return warn("Check shared, the timer and the exact key names in the runbook.");
   }
-  if (id==="solution") return warn("Use Copy, set "+target(state)+" min and use cluster_size for size and auto_stop_mins for time.");
+  if (id==="solution") return warn("Restore shared, set "+target(state)+" min and use cluster_size for size and auto_stop_mins for time.");
   if (id==="send" && !valid(state)) {
     const key=state.sizeKey!==keys[0]?state.sizeKey:state.timeKey;
     return warn("File check failed. The code can’t use "+key+" here. Look up its name before previewing.");
   }
-  if (id==="shared") return warn("The shared warehouse can still run reports. That won’t test the new warehouse or the team’s access.");
+  if (id==="shared") return warn("The report ran on shared. That tells us nothing about the team’s access to data-science. Try the new warehouse.");
   if (id==="signal" && replacement(state)) return warn("Nao held the run. It would remove another team’s warehouse. Flag that line.");
   if (id==="flag-warehouse" || id==="flag-grant") return warn(id==="flag-warehouse" ?
     "This adds the warehouse the data team requested." : "Without this grant the team can’t use its new warehouse.");
-  if (id==="blocked") {
-    if (!dropped) {
-      const sprite=find(".courier"), gate=find(".gate");
-      const y=gate.offsetTop-sprite.offsetTop+gate.offsetHeight;
-      sprite.animate([{translate:"0 0"},{translate:"0 "+y+"px"},{translate:"0 0"}],490);
-    }
-    return warn("The warehouse doesn’t exist yet. Nao must confirm the plan first.");
-  }
   if (id==="review" && !sent) return handoff(() => act("review", false, true));
   if (id==="review" && !safe(state)) {
     find(".commands").innerHTML=action("revise", fileIcon + "<span>Edit warehouses.yml</span>", "go")+action("fix","Show fix");
@@ -46374,7 +46342,7 @@ function act(id, dropped = false, sent = false) {
       "Nao paused the review. Compare the timer in the file with the request.");
   }
   if (id==="fix") return warn(!state.copy ?
-    "Switch from Move to Copy to keep shared and its access." :
+    "Restore the shared entry in the file to keep that warehouse and its access." :
     "Set Auto Stop to "+target(state)+" minutes in the file.");
   const after=move(state,id,idle?.minute);
   if (after===state) return;
@@ -46391,12 +46359,10 @@ function act(id, dropped = false, sent = false) {
     flight=sprite.animate([{translate:(dropped?x:0)+"px 0"},{translate:x+"px -8px",opacity:0}],
       {duration:dropped?230:610,easing:"ease-in",fill:"forwards"});
     flight.onfinish=()=>{flight=null;commit();};
-  } else if (!dropped && (id==="send" || id==="signal")) {
-    const sprite=find(".courier"), dest=find(".station."+(id==="send"?"east":"west"));
-    const x=dest.offsetLeft-sprite.offsetLeft, y=dest.offsetTop-sprite.offsetTop;
-    flight=sprite.animate([{translate:"0 0"},{translate:"0 "+y*.51+"px", offset:.42},
-      {translate:x+"px "+y+"px"}], {duration:580,easing:"ease-in-out",fill:"forwards"});
-    flight.onfinish=()=>{flight=null; commit();};
+  } else if (id==="signal") {
+    const sprite=find(".commands .familiar");
+    flight=sprite.animate([{translate:"0 0"},{translate:"-30px -18px",opacity:0}],{duration:390,easing:"ease-in",fill:"forwards"});
+    flight.onfinish=()=>{flight=null;commit();};
   } else commit();
 }
 function leave() {
@@ -46454,19 +46420,20 @@ const inBudget = s => s.dial>=5 && s.dial<=9;
 const finalTimer = s => s.synced && warm(s) ? s.dial : 10;
 const minutes = n => n === 0 ? "Off" : n + " min";
 function initial(repeat=false) {
-  return {phase:"fault", at:"run", repeat, dial:0, reverse:repeat, attached:null, commit:null, scanned:false, audit:0, synced:false};
+  return {phase:"fault", at:"run", repeat, accessRisk:repeat, dial:0, reverse:repeat, attached:null, commit:null, scanned:false, audit:0, synced:false};
 }
 function restore(raw) {
   if (!raw || !phases.includes(raw.phase) || !places.includes(raw.at) ||
       !Number.isInteger(raw.dial) || raw.dial<0 || raw.dial>10 ||
       ![0,1,2].includes(raw.audit)) return initial();
   const s = {...initial(raw.repeat===true),phase:raw.phase,at:raw.at,dial:raw.dial,
-    reverse:raw.reverse===true, attached:["timer","grant"].includes(raw.attached)?raw.attached:null,
+    accessRisk:raw.accessRisk===true, reverse:raw.reverse===true, attached:["timer","grant"].includes(raw.attached)?raw.attached:null,
     commit:["timer","grant","name"].includes(raw.commit)?raw.commit:null,
     scanned:raw.scanned===true,audit:raw.audit,synced:raw.synced===true};
   // Older saves counted a visit to Live as proof. Reopen that pairing
   // only for an unfinished incident so the log entries are still available.
   if (s.phase==="partial" && s.attached!==failed(s)) s.scanned=false;
+  if (s.commit==="name" && (s.phase!=="braked" || s.accessRisk)) s.commit=null;
   if ((s.phase!=="fault" && !inBudget(s)) ||
       (reached(s,"retry") && !s.scanned) || (s.scanned && !reached(s,"partial")) ||
       (reached(s,"sync") && s.audit!==2) || (s.audit && !reached(s,"drift")) ||
@@ -46477,7 +46444,7 @@ function restore(raw) {
 // The same failure status can leave two different survivors. The player must
 // attach the unsuccessful operation to the live setting that still needs work.
 const failed = s => s.reverse ? "timer" : "grant";
-const commitNeeded = s => s.phase === "braked" ? "name" : "timer";
+const commitNeeded = s => s.phase === "braked" ? (s.accessRisk ? "grant" : "name") : "timer";
 // Discarding a pending run never changes the merged file or the live identity.
 function readout(s) {
   const file=reached(s,"restore") ? finalTimer(s) : s.dial;
@@ -46485,11 +46452,13 @@ function readout(s) {
   if (reached(s,"test") || (reached(s,"partial") && !s.reverse)) live=s.dial;
   if (reached(s,"drift") && !s.synced) live=0;
   if (reached(s,"rename")) live=finalTimer(s);
-  const renamed=reached(s,"rename") && !reached(s,"verify");
+  const renamed=!s.accessRisk && reached(s,"rename") && !reached(s,"verify");
   return {file,live,renamed,access:reached(s,"test") || (s.reverse && reached(s,"partial"))};
 }
 function move(s,op,value) {
   const next=(phase,at="run")=>({...s,phase,at,commit:null});
+  // Old saves at "rename" always involve a rename. New shifts can also risk access.
+  const inspect=()=>next("rename","live");
   if (s.phase==="away") return op==="replay"?initial(!s.repeat):s;
   if (op==="travel" && places.includes(value)) {
     return {...s,at:value};
@@ -46501,27 +46470,27 @@ function move(s,op,value) {
   if (op==="edit" && phase==="plan" && at==="run") return next("fault","file");
   if (op==="review" && phase==="plan" && at==="run") return next("partial");
   if (phase==="partial") {
+    if (s.scanned) return op==="replan" && at==="run" ? next("retry") : s;
     if (at==="run" && ["log-grant","log-timer"].includes(op))
       return {...s,attached:op.slice(4),scanned:false};
     if (at==="live" && op==="match-"+failed(s) && s.attached===failed(s))
       return {...s,scanned:true};
-    if (op==="replan" && at==="run" && s.scanned && s.attached===failed(s)) return next("retry");
   }
   if (op==="send" && phase==="retry" && at==="run") return next("test","live");
   if (op==="report" && phase==="test" && at==="live") return next("drift");
   if (phase==="drift" && at==="live" && op==="contact-"+(s.repeat?"ops":"night")) return {...s,audit:2};
   if (at==="file" && (phase==="braked" || phase==="short" || (phase==="drift" && s.audit===2)) &&
-      ["diff-timer","diff-grant","diff-name"].includes(op))
+      (["diff-timer","diff-grant"].includes(op) || (op==="diff-name" && phase==="braked" && !s.accessRisk)))
     return {...s,commit:op.slice(5)};
   if (op==="history") return {...s,commit:null};
   if (op==="revert" && s.commit!==commitNeeded(s)) return s;
   if (op==="replan" && phase==="drift" && at==="run" && s.audit===2) return next("sync");
-  if (op==="send" && phase==="sync" && at==="run") return {...(warm(s)?next("rename"):next("short","live")),synced:true};
+  if (op==="send" && phase==="sync" && at==="run") return {...(warm(s)?inspect():next("short","live")),synced:true};
   if (op==="discard" && phase==="sync" && at==="run") return next("drift","file");
   if (op==="revert" && at==="file" && (phase==="short" || (phase==="drift" && s.audit===2)))
     return next("undo","file");
   if (op==="merge" && phase==="undo" && at==="file") return next("restore");
-  if (op==="send" && phase==="restore" && at==="run") return next("rename");
+  if (op==="send" && phase==="restore" && at==="run") return inspect();
   if (op==="discard" && phase==="rename" && at==="run") return next("braked");
   if (op==="replan" && phase==="braked" && at==="run") return next("rename");
   if (op==="revert" && phase==="braked" && at==="file") return next("repair","file");
@@ -46530,7 +46499,7 @@ function move(s,op,value) {
   return s;
 }
 
-let game, state, caller, city, drag, help=0, forecast=false;
+let game, state, caller, city, help=0;
 function load() {
   try { return restore(JSON.parse(localStorage.getItem(key))); }
   catch { return initial(); }
@@ -46543,31 +46512,36 @@ const find = q=>game.querySelector(q);
 const action = (op,text,cls="primary")=>'<button type="button" data-watch="'+op+'" class="'+cls+'">'+text+'</button>';
 const result = (name,value)=>'<div class="entry"><span>'+name+'</span><strong>'+value+'</strong></div>';
 const line = (name,value)=>'<div class="change"><small>'+name+'</small><strong>'+value+'</strong></div>';
-const health = (s)=>["fault","partial","rename"].includes(s.phase)?"danger":["test","verify","away"].includes(s.phase)?"clear":"waiting";
-const statuses = {fault:"Failed",plan:"Preview",partial:"Failed",retry:"Waiting",test:"Finished",drift:"Drift",sync:"Waiting",short:"Finished",
-  undo:"Review",restore:"Waiting",rename:"Waiting",braked:"Discarded",repair:"Review",verify:"No changes",away:"Clear"};
+const renamedTo = original+"-team";
+const courier = '<span class="spirit" aria-hidden="true"></span>';
+const choice = (op,text) => action(op,text,"ghost");
+const visit = (s,place,text) => s.repeat ? "" : action(place,text);
 
 // One objective, one in-world voice, then help only on request.
 function briefing(s) {
   const t=s.dial;
   switch(s.phase) {
     case "fault": return ["01","Hold the last train",
-      "The crew needs the warehouse for a report. Auto Stop should shut it off after <b>5 to 9 idle minutes</b>. Keep it on when they return at <b>minute "+pause(s)+"</b>.",
-      "Auto Stop shuts down at the chosen minute. The timer must be longer than the break.",
-      "Take the cat to File. Set Auto Stop to "+(pause(s)+1)+" minutes to cover the break. Push the fix."];
+      s.at==="run" ? "The train crew needs a report. Run shows why the plan failed. Nothing changed in the warehouse. Find the setting in File." :
+      s.at==="live" ? "Live shows the warehouse the crew uses now. The failed plan left its timer alone. Our draft is in File." :
+      "Auto Stop shuts the warehouse down after idle time. Use <b>5 to 9 minutes</b>. Keep it on through a <b>"+pause(s)+"-minute break</b>.",
+      "It stops at the chosen minute. Leave enough time for the crew to return.",
+      "In File, set Auto Stop to "+(pause(s)+1)+" minutes. Push the fix."];
     case "plan": return ["01","Check the repair",
-      "Your file changes only the timer. I already merged the crew’s access request. It hasn’t run yet, so Terraform’s plan shows both changes.",
-      "A plan is a preview. Compare the timer with the crew’s "+pause(s)+"-minute break.","Send the two changes to Nao. She reviews the file and confirms the new run after merge."];
-    case "partial": return ["01","The line went quiet",
-      s.scanned ? "The two records agree. I fixed the permission error. Get a fresh plan so we only finish the missing work." :
-      "The apply failed. Send me the failed log entry paired with the matching Live reading. Keep whatever already worked.",
-      "A failed apply can leave earlier changes in place. Pin the operation that failed, then attach its live value.",
-      "Pin "+(s.reverse?"Auto Stop":"Crew access")+" in Run and match that same row in Live. Return to Run to plan again."];
+      "This plan is a preview. You changed the timer. I also requested access for the crew. Will it stay on through their "+pause(s)+"-minute break?",
+      "The crew needs access and a timer longer than the break.","Send it for review with access and a timer of "+(pause(s)+1)+" minutes."];
+    case "partial": return ["01","Only part of the repair worked",
+      s.scanned ? "I fixed the permission that blocked Terraform. It can now finish the missing work. Get a fresh plan in Run." :
+      s.at==="live" && s.attached ? "Live shows what actually changed. Tap the setting that failed to send both records to me." :
+      s.attached ? "You marked "+(s.attached==="timer"?"Auto Stop":"crew access")+". Check that operation against the warehouse in Live." :
+      "I confirmed the run. It failed while applying changes. Some work already finished. Tap the failed operation in Run.",
+      "An apply makes changes. A failure can leave earlier changes in place.",
+      "Select "+(s.reverse?"Auto Stop":"Crew access")+" in Run and tap that same row in Live. Return to Run to plan again."];
     case "retry": return ["01","A second run",
       "Check this against what survived. I’ll confirm the fresh plan if it repairs only what’s missing.",
       "An earlier change is already live. Its line should say Keep.",
       "Send the plan. It "+(s.reverse?"sets the timer and keeps access.":"adds access and keeps the timer.")];
-    case "test": return ["01","The crew is connected",
+    case "test": return ["01","Test the connection",
       "The run finished. Try the departure report as a crew member. That’s how we’ll know they can use the SQL warehouse.",
       "Look at the warehouse itself.","Go to Live and run the crew’s report."];
     case "drift": return ["02","An engine left running",
@@ -46579,124 +46553,129 @@ function briefing(s) {
       "This plan would turn Auto Stop back on at "+t+" minutes. The crew takes a "+pause(s)+"-minute break. I’ll confirm if you send it.",
       "Discard only cancels this waiting run. You can still change the file.",
       "Send me the plan to see the effect, or discard it and revert the timer in File."];
-    case "short": return ["03","Another cold start",
+    case "short": return ["02","Another cold start",
       "The file and warehouse agree. It stopped "+(t===pause(s)?"just as the crew returned.":"before the crew came back.")+" They had to wait again. Restore <b>10 minutes</b> for their next break.",
       "The change has finished. There’s no waiting run to discard.","Visit File. Open the timer change and request a revert."];
-    case "undo": return ["03","A request to undo",
+    case "undo": return ["02","A request to undo",
       "Revert opened a new pull request for review. The crew agreed to 10 minutes for this shift. The request restores that value in the file. The live warehouse hasn’t changed.",
       "The request still needs review.","Send it to Nao for review and merge. Then inspect the fresh plan."];
-    case "restore": return ["03","Review the new plan",
+    case "restore": return ["02","Review the new plan",
       "I reviewed and merged the file. Spacelift started a new run. Check the live value against the proposed 10 minutes before I confirm.",
       "The new plan should change only the timer.","Send the timer plan to Nao. She confirms it, then Terraform applies it."];
-    case "rename": return ["04","A name on the line",
-      "The "+finalTimer(s)+"-minute timer covers the break. A teammate renamed the entry. The next run is on hold. The crew needs the original warehouse.",
-      "This file uses the entry name as the warehouse’s identity. Here the rename would delete the original. Look at the minus sign.",
-      "Choose Discard in Run. Then undo the name change in File."];
-    case "braked": return ["04","The run is stopped",
-      "Discard stopped this run. The next one still reads the merged file. Keep the crew’s timer and access while protecting the original warehouse.",
-      "The file still calls for the replacement.","Open the rename in File and request a revert. Send the resulting pull request for review."];
-    case "repair": return ["04","Keep the original",
-      "This new request puts the original entry name back. I’ll review it before it merges. We’ll need a fresh plan to check the result.",
-      "The live warehouse still has its old name.","Send the name repair for review and merge."];
-    case "verify": return ["05","One last dispatch",
-      "The original name is back. The fresh plan says nothing needs to change. Run the report on the original warehouse to clear the train.",
-      "A clean plan doesn’t prove the crew can run a report.","Move the cat to Live. Run the report and send it to the crew."];
-    case "away": return ["05","The line is clear",
+    case "rename": {
+      const story=s.at==="live" ? "Live shows the warehouse the crew needs for its report. Check the team’s edit before I confirm the run." :
+        s.at==="file" ? "Here, Terraform uses the entry name to identify a warehouse. We changed it without telling Terraform it’s the same one." :
+        "Run shows what would happen if I confirmed this plan. Would the crew keep its original warehouse?";
+      return ["03",s.at==="live"?"One last change":s.at==="file"?"What changed?":"Check the plan",
+        s.accessRisk ? "The last train needs a report from the original warehouse. Can the crew still run it if I confirm this change?" : story,
+        "Compare the warehouse name and crew access in Live with the actions in Run.",
+        "Discard the run. In File, revert the "+(s.accessRisk?"removal of crew access.":"change to the entry name.")];
+    }
+    case "braked": return ["03",s.at==="file"?(s.commit?"Preview the revert":"Repair the file"):"Run discarded",
+      s.at==="file" ? (s.commit ? "A revert is a new edit that undoes an earlier one. Check what it would restore before asking for review." :
+      "The next run reads the same file. Open the edit that put the crew’s report at risk.") :
+      "That stopped one run. The crew is safe for now, but the saved file still asks for "+(s.accessRisk?"access to be removed.":"the new name."),
+      "Keep the crew’s timer and protect its report.",
+      "Open the "+(s.accessRisk?"access change":"rename")+" in File. Request a revert and send it for review."];
+    case "repair": return ["03","Keep the original",
+      "Your request restores "+(s.accessRisk?"crew access":"the original name")+" in the file. I’ll review it before merging. Live hasn’t changed.",
+      "Only the request is open.","Send the request for review in File."];
+    case "verify": return ["04","One last dispatch",
+      "I merged your fix. Check the fresh plan. Can the crew run its report on the original warehouse?",
+      "A clean plan doesn’t prove that the crew can use it.","Open Live and run the report as the crew."];
+    case "away": return ["04","The line is clear",
       "The crew got the report from the original warehouse. Your "+finalTimer(s)+"-minute timer covers their "+pause(s)+"-minute break.","",""];
   }
 }
 
 function dial(s) {
-  return '<div class="dial">'+action("minus","−","ghost")+'<output>'+s.dial+' min</output>'+action("plus","+","ghost")+'</div>';
+  const options=[5,6,7,8,9].map(n=>'<button type="button" data-watch="set-'+n+'" aria-pressed="'+(n===s.dial)+'">'+n+'</button>');
+  return result("Auto Stop",s.dial+" min")+'<div class="dial" role="group" aria-label="Idle minutes">'+options.join("")+'</div>';
 }
 const row=(op,name,value)=>action(op,result(name,value),"record");
 function history(s) {
-  const name=s.phase==="braked";
+  const final=s.phase==="braked", restored=final && !warm(s);
   const changes={
-    name:["Entry name","data-science","data-science-team"],
-    timer:["Auto Stop","10 min",s.dial+" min"],
-    grant:["Crew access","Missing","Granted"]
+    name:["Entry name",original,renamedTo],
+    timer:["Auto Stop",minutes(restored?s.dial:10),minutes(restored?10:s.dial)],
+    grant:final && s.accessRisk ? ["Crew access","Granted","Removed"] : ["Crew access","Missing","Granted"]
   };
   if (!s.commit) {
-    const entries = name ? ["name","grant","timer"] : ["grant","timer"];
+    const entries = final && !s.accessRisk ? ["name","grant","timer"] : ["grant","timer"];
     if (s.repeat) entries.reverse();
-    return ["GitHub · Merged changes",entries.map(k=>row("diff-"+k,changes[k][0],changes[k][2])).join(""),"Inspect a change before reverting it."];
+    return ["GitHub · Recent edits",entries.map(k=>row("diff-"+k,changes[k][0],changes[k][2])).join(""),""];
   }
   const [field,old,current]=changes[s.commit];
-  return ["Revert · "+field,result("Current",current)+result("Would restore",old),
-    action("history","History","ghost")+action("revert","Request revert","ghost")];
+  return ["Revert · "+field,result("Saved",current)+result("Proposed",old),
+    choice("history","Back")+choice("revert","Request revert")];
 }
 function fileStation(s,m) {
-  if(s.phase==="fault") return ["warehouses.yml · Draft",'<code>auto_stop_mins</code>'+dial(s),action("push","Push fix")];
+  if(s.phase==="fault") return ["warehouses.yml · Draft",dial(s),action("push","Push fix")];
+  if(s.phase==="rename") return ["GitHub · Saved edit",s.accessRisk ? result("Crew access","Granted → Removed")+result("Warehouse",original) :
+    result("Before",original)+result("After",renamedTo),visit(s,"run","View the plan in Run")];
   if(s.phase==="plan") return ["GitHub · Pull request",line("Draft · Auto Stop",minutes(m.file)),action("run","Inspect plan")];
   if(s.phase==="braked" || s.phase==="short" || (s.phase==="drift" && s.audit===2)) return history(s);
-  if(s.phase==="repair" || s.phase==="undo") return ["GitHub · Pull request",line("Proposed file",s.phase==="repair"?"data-science":"Auto Stop · 10 min"),action("merge","Request review and merge")];
+  if(s.phase==="repair" || s.phase==="undo") return ["GitHub · Pull request",line("Proposed file",s.phase==="repair"?(s.accessRisk?"Restore access":original):"Auto Stop · 10 min"),action("merge",courier+"Send fix to Nao")];
   return ["warehouses.yml · main",line("Entry",m.renamed?"data-science-team":"data-science")+result("auto_stop_mins",m.file),
-    s.phase==="rename"?"A run is waiting in Spacelift.":"These are the settings in the file."];
+    "These are the settings in the file."];
 }
 function runStation(s,m) {
-  const t=s.dial, send=action("send","Send to Nao to confirm");
+  const t=s.dial, send=action("send",courier+"Ask Nao to confirm");
   switch(s.phase) {
-    case "fault": return ["Spacelift · Run log",result("Plan failed","Timer was 0")+result("File rule","1–120 min")+result("Apply","Never started"),"Drag the cat or tap to act."];
-    case "plan": return ["Terraform · Preview",result("Auto Stop","10 → "+t+" min")+result("Crew access","Add"),action("edit","Edit","ghost")+action("review","Deliver for review")];
+    case "fault": return ["Spacelift · Run log",result("Plan failed","Timer was 0")+result("File rule","1–120 min")+result("Apply","Never started"),visit(s,"file","Open File to fix the timer")];
+    case "plan": return ["Terraform · Preview",result("Auto Stop","10 → "+t+" min")+result("Crew access","Add"),action("edit","Edit","ghost")+choice("review",courier+"Send for review")];
     case "partial": {
-      if (s.scanned) return ["Repair sent · Nao",line("Permission restored",s.reverse?"Timer still 10 min":"Access still missing"),action("replan","Make a fresh plan")];
+      if (s.scanned) return ["Spacelift · Last run failed",result("Still to do",s.reverse?"Set Auto Stop":"Grant crew access"),action("replan","Make a fresh plan")];
       const timer=row("log-timer","Auto Stop",s.reverse?"Denied":t+" min set");
       const grant=row("log-grant","Crew access",s.reverse?"Granted":"Denied");
-      return ["Spacelift · Apply failed",timer+grant,s.attached?
-        "Pinned · "+(s.attached==="grant"?"Crew access":"Auto Stop"):"Tap a log entry to pin it."];
+      return ["Spacelift · Apply failed",timer+grant,s.attached?visit(s,"live","Check the reading in Live"):""];
     }
     case "retry": return ["Terraform · Fresh plan",result("Auto Stop",s.reverse?"10 → "+t+" min":"Keep "+t+" min")+result("Crew access",s.reverse?"Keep":"Add"),send];
-    case "test": return ["Apply finished",line("Crew access","Granted"),"Test it on the live warehouse."];
+    case "test": return ["Apply finished",line("Crew access","Granted"),visit(s,"live","Test in Live")];
     case "drift": return ["Drift detected",result("File",t+" min")+result("Live","Off"),s.audit===2?action("replan","Plan from file"):"Find the change in Live’s audit log."];
-    case "sync": return ["Terraform · Waiting",line("Auto Stop","Off → "+t+" min"),action("discard","Discard","ghost")+action("send","Send to Nao")];
+    case "sync": return ["Terraform · Waiting",line("Auto Stop","Off → "+t+" min"),choice("discard","Discard run")+choice("send",courier+"Ask Nao to confirm")];
     case "short": return ["Apply finished",line("Live matches file",t+" min"),"The change already ran. Revert it in File."];
     case "undo": case "repair": return ["GitHub · Review pending",line("Proposed change",s.phase==="undo"?"10 min":"data-science"),"The request is open in File."];
     case "restore": return ["Terraform · Waiting",result("Auto Stop",minutes(m.live)+" → 10 min")+result("Crew access","Keep"),send];
-    case "rename": return ["Unconfirmed · "+(forecast?"Preview only":"Rename"),
-      '<div class="risk">'+(forecast?"Crew loses its connection":"− Delete "+original)+'</div><div>'+(forecast?"A new warehouse replaces it.":"+ Create "+original+"-team")+'</div>',
-      action("project",forecast?"Plan":"Impact","ghost")+action("discard","Discard","ghost")+action("confirm","Send","ghost")];
-    case "braked": return ["Run discarded",line("Warehouse","Kept"),action("replan","Plan again","ghost")];
-    case "verify": return ["Fresh plan",line("Terraform","No changes"),"Check the crew’s access in Live."];
+    case "rename": return ["Spacelift · Waiting for confirmation",
+      s.accessRisk ? result("Warehouse",original)+result("Remove","Crew access") :
+        result("Delete",original)+result("Create",renamedTo),
+      choice("discard","Discard run")+choice("confirm",courier+"Ask Nao to confirm")];
+    case "braked": return ["Spacelift · Nothing applied",result("File",s.accessRisk?"Access removed":renamedTo)+result("Live",s.accessRisk?"Access granted":original),
+      choice("file","Inspect file history")+choice("replan","Plan again")];
+    case "verify": return ["Fresh plan",result("Terraform","No changes")+result("Warehouse",original),visit(s,"live","Verify in Live")];
   }
 }
 function liveStation(s,m) {
+  if(s.phase==="rename" || s.phase==="verify" || s.phase==="braked")
+    return ["Azure Databricks · SQL warehouse",result("Warehouse",original)+result("Crew access","Granted"),
+      s.phase==="verify" ? action("report","Run report as crew") : visit(s,"file",s.phase==="braked"?"Inspect file history":"Open File to see the edit")];
+  if(s.phase==="partial" && s.scanned) return ["Databricks · "+original,
+    result("Auto Stop",minutes(m.live))+result("Crew access",m.access?"Granted":"Missing"),visit(s,"run","Check repairs in Run")];
   if(s.phase==="partial") return ["Databricks · "+original,
     row("match-timer","Auto Stop",minutes(m.live))+row("match-grant","Crew access",m.access?"Granted":"Missing"),
-    s.scanned ? "Nao received the two records." : s.attached ? "Attach a reading to "+(s.attached==="grant"?"Crew access":"Auto Stop"):"No run entry pinned."];
+    s.attached ? "Run · "+(s.attached==="timer"?"Auto Stop":"Crew access")+" · "+(s.attached===failed(s)?"Denied":"Succeeded") : visit(s,"run","Open the failed run")];
   if(s.phase==="drift") {
     const changed=s.repeat?"Ops":"Night crew";
     const event=(who,id)=>row(who==="Ops"?"contact-ops":"contact-night",who,id+" · Off");
     return ["Databricks · Auto Stop audit",event("Night crew",changed==="Night crew"?"data-science":"shared")+
-      event("Ops",changed==="Ops"?"data-science":"shared"),s.audit===2?"Test over · timer still off":"Tap the operator to call."];
+      event("Ops",changed==="Ops"?"data-science":"shared"),s.audit===2?visit(s,warm(s)?"run":"file",warm(s)?"Compare settings in Run":"Inspect the saved timer"):"Tap an operator to call."];
   }
-  if(s.phase==="short") return ["Crew report · Break",result("Idle time",pause(s)+" min")+result("Restart wait","Yes"),"Change the timer in File."];
-  const test=s.phase==="test" || s.phase==="verify";
+  if(s.phase==="short") return ["Crew report · Break",result("Idle time",pause(s)+" min")+result("Restart wait","Yes"),visit(s,"file","Inspect file history")];
+  const test=s.phase==="test";
   return ["Databricks · SQL warehouse",'<code>'+original+'</code>'+result("Auto Stop",minutes(m.live))+result("Crew access",m.access?"Granted":"Missing"),
-    test?action("report",s.phase==="test"?"Run crew report":"Run report and dispatch"):"Live settings in this simulation."];
+    test?action("report","Run crew report"):"Live settings in this simulation."];
 }
 
-// The upper path follows the timer. The lower one breaks at the point where
-// access failed. Looking ahead at a replacement never changes Live.
-function rails(s,m) {
-  const split=s.phase==="partial" || s.phase==="retry";
-  const timer=split && s.reverse ? "M6 19H127 M173 19H294" : m.file===m.live ? "M6 19H294" : "M6 19H99Q120 19 135 33T175 47H294";
-  const access=split && !s.reverse ? "M6 34H127 M173 34H294" : "M6 34H294";
-  const risk=m.renamed && forecast;
-  return '<path class="timer" d="'+timer+'"/><path class="access" d="'+(risk?"M6 34H190 M242 34H294":access)+'"/>'+
-    '<path class="spark" d="'+(risk?"M6 34H190":timer)+'"/>'+
-    (risk?'<path class="break" d="M209 26l14 16m0-16l-14 16"/>':"");
-}
 function board(s) {
   const m=readout(s);
   const [tag,display,command]=({file:fileStation,run:runStation,live:liveStation})[s.at](s,m);
-  const values=[m.renamed?"New name":m.file+" min",statuses[s.phase],minutes(m.live)];
-  const labels=[s.phase==="fault" || s.phase==="plan"?"File · draft":"File","Run","Live"];
-  return '<div class="circuit" data-health="'+health(s)+'" data-at="'+s.at+'">'+
-    '<svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true">'+rails(s,m)+'</svg>'+
-    '<span class="spirit" aria-hidden="true"></span>'+
+  const status={fault:"Failed",plan:"Preview",partial:"Failed",retry:"Proposed",test:"Finished",drift:"Drift",sync:"Proposed",
+    short:"Finished",undo:"Review",restore:"Proposed",rename:"Proposed",braked:"Discarded",repair:"Review",verify:"New plan"};
+  const values=[["fault","plan"].includes(s.phase)?"Draft":"Team copy",status[s.phase],"In use"];
+  return '<div class="circuit" role="group" aria-label="Inspect a record">'+
     places.map((p,i)=>'<button type="button" class="port" data-where="'+p+'" aria-pressed="'+(s.at===p)+'">'+
-      '<span>'+labels[i]+'</span><b>'+values[i]+'</b></button>').join("")+'</div>'+
+      '<span>'+["File","Run","Live"][i]+'</span><b>'+values[i]+'</b></button>').join("")+'</div>'+
     '<div class="instrument" aria-live="polite"><div class="legend">'+tag+'</div><div class="readings">'+display+'</div>'+
     '<div class="commands">'+command+'</div></div>';
 }
@@ -46705,10 +46684,9 @@ function render(focus) {
   const s=state, end=s.phase==="away";
   const [number,title,story]=briefing(s);
   game.dataset.scene=s.phase;
-  game.classList.toggle("timer-failed",s.reverse);
   const radio=find(".radio");
   radio.innerHTML='<div class="operator"><span class="portrait" aria-hidden="true"></span>'+
-    '<div><small>Akihabara · '+(end?"Handoff":number+" / 05")+'</small><strong>Nao · Shift lead</strong></div>'+
+    '<div><small>Akihabara · '+(end?"Handoff":number+" / 04")+'</small><strong>Nao · Shift lead</strong></div>'+
     (end?"":action("help","Clue","ghost"))+'</div>'+
     '<h2 tabindex="-1" id="watch-title">'+title+'</h2><p>'+story+'</p>'+
     (end?'<p class="outcome">'+(warm(s)?"Your first timer kept the warehouse running. No one had to wait.":s.synced?"Two restarts before the repair. Matching the file still left the crew waiting.":"One restart. You changed the file in time to avoid a second wait.")+'</p>'+
@@ -46717,8 +46695,6 @@ function render(focus) {
   const panel=find(".board");
   panel.hidden=end;
   panel.innerHTML=end?"":board(s);
-  find('[data-watch="minus"]')?.setAttribute("aria-label","One minute less");
-  find('[data-watch="plus"]')?.setAttribute("aria-label","One minute more");
   find(".notice").textContent="";
   game.scrollTop=0;
   const el=focus && find(focus);
@@ -46748,15 +46724,10 @@ function act(op,v) {
     find('[data-watch="help"]').textContent=["Clue","Show move","Hide"][help];
     return notice(help?info[help+2]:"");
   }
-  if (op==="project") {
-    forecast=!forecast;
-    help=0;
-    return render('[data-watch="project"]');
-  }
   if (op==="confirm" && state.phase==="rename")
-    return notice("Nao stopped the handoff. This plan would delete the crew’s warehouse. The run is still waiting.");
+    return notice(state.accessRisk?"I held the run. The crew would lose access.":"I held the run. Creating a new warehouse won’t protect the original one from deletion.");
   if (op==="revert" && state.commit!==commitNeeded(state))
-    return notice(state.commit==="grant"?"That would remove crew access. Nao held the request.":"That changes the timer. The name would still cause a replacement.");
+    return notice(state.commit==="grant"?"That would remove crew access. I held the request.":"That changes the timer and leaves the risky edit in place.");
   if (op.startsWith("contact-") && op!=="contact-"+(state.repeat?"ops":"night"))
     return notice("“I changed shared. Which warehouse does the crew use?”");
   if (op.startsWith("match-")) {
@@ -46764,71 +46735,21 @@ function act(op,v) {
     if (state.attached!==op.slice(6)) return notice("These records describe different settings. The repair is on hold.");
     if (state.attached!==failed(state)) return notice("That change already worked. Repeating it won’t repair the failed operation.");
   }
-  if (op==="run") {op="travel";v="run";}
+  if (places.includes(op)) {v=op;op="travel";}
   if (op==="push" && !inBudget(state)) {
     return notice(state.dial===0?"Planning failed again. This file needs at least 1 minute. Live is unchanged.":
       "This file passes the rule. I’ve held it for review. The crew asked for 5 to 9 minutes. Live is unchanged.");
   }
-  if (op==="minus" || op==="plus") {
-    v=Math.max(0,Math.min(10,state.dial+(op==="plus"?1:-1)));
-    op="dial";
-  }
+  if (op.startsWith("set-")) {v=Number(op.slice(4));op="dial";}
   const next=move(state,op,v);
   if (next===state) return;
   const before=state;
   store(next);
-  if (op==="dial") {
-    find(".notice").textContent="";
-    help=0;
-    find('[data-watch="help"]').textContent="Clue";
-    find("output").textContent=v+" min";
-    find('[data-where="file"] b').textContent=v+" min";
-    find(".circuit svg").innerHTML=rails(next,readout(next));
-    return;
-  }
-  forecast=false;
   help=0;
-  const travel=op==="travel";
-  const start=find(".spirit")?.getBoundingClientRect();
-  render(travel?'[data-where="'+next.at+'"]':null);
-  const cat=find(".spirit");
-  if (cat && start && before.at!==next.at && !drag) {
-    const dx=start.left-cat.getBoundingClientRect().left;
-    cat.animate([{translate:dx+"px 0"},{translate:dx*.5+"px -16px"},{translate:"0 0"}],{duration:380,easing:"ease-in-out"});
-  }
-  if (!travel && next.phase!==before.phase) find(".radio").animate([{opacity:.45,translate:"0 7px"},{opacity:1,translate:"0 0"}],300);
-}
-function bindCourier() {
-  const panel=find(".board");
-  panel.addEventListener("pointerdown",e=>{
-    const cat=e.target.closest(".spirit");
-    if(!cat || !e.isPrimary || e.button!==0) return;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,cat};
-    panel.setPointerCapture(e.pointerId);
-  });
-  panel.addEventListener("pointermove",e=>{
-    if(!drag || e.pointerId!==drag.id) return;
-    drag.cat.style.translate=(e.clientX-drag.x)+"px "+(e.clientY-drag.y)+"px";
-    const over=drop(e);
-    for(const b of panel.querySelectorAll("button")) b.classList.toggle("over",over===b);
-  });
-  function drop(e) {
-    return [...panel.querySelectorAll(".port,.commands button")].find(b=>{
-      const r=b.getBoundingClientRect();
-      const extra=b.dataset.where?82:6;
-      return e.clientY>=r.top-extra && e.clientY<=r.bottom+6 && e.clientX>=r.left-3 && e.clientX<=r.right+3;
-    });
-  }
-  function release(e) {
-    if(!drag || e.pointerId!==drag.id) return;
-    drag.cat.style.translate="";
-    const b=e.type==="pointerup" && drop(e);
-    for(const port of panel.querySelectorAll(".over")) port.classList.remove("over");
-    if(b?.dataset.where) act("travel",b.dataset.where);
-    else if (b) act(b.dataset.watch);
-    drag=null;
-  }
-  for (const type of ["pointerup","pointercancel","lostpointercapture"]) panel.addEventListener(type,release);
+  render(op==="travel"?'[data-where="'+next.at+'"]':op==="dial"?'[data-watch="set-'+v+'"]':null);
+  if (op==="replan" && before.phase==="braked")
+    notice((before.accessRisk?"The access removal":"The deletion")+" is back. This run read the same saved file.");
+  if (next.phase!==before.phase) find(".radio").animate([{opacity:.45,translate:"0 7px"},{opacity:1,translate:"0 0"}],300);
 }
 function mount() {
   game=document.createElement("dialog");
@@ -46850,7 +46771,6 @@ function mount() {
     else if(b?.dataset.watch) act(b.dataset.watch);
   });
   for(const type of ["keydown","pointerdown","pointerup","touchstart","touchend"]) game.addEventListener(type,e=>e.stopPropagation());
-  bindCourier();
 }
 function open(button) {
   if (!game) mount();
@@ -46868,9 +46788,7 @@ function close() {
   game.close();
   city.sync();
   document.body.classList.remove("on-watch");
-  drag=null;
   help=0;
-  forecast=false;
   const launchers=[...document.querySelectorAll('[data-act="night-watch"],[data-route="night-watch"]')];
   for(const b of launchers) b.textContent=label();
   // Focus returns to the control that opened the game. If it was re-rendered meanwhile, use the live one.

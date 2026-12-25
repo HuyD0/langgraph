@@ -13,6 +13,7 @@ const scheduled = (s,i) => i === (s.replay ? 0 : 1);
 const timer = (s,i) => scheduled(s,i) || s.lanes[i].merged ? wanted(s,i) : mismatch(s,i);
 const lastRun = (s,i) => scheduled(s,i) || s.lanes[i].applied ? wanted(s,i) : mismatch(s,i);
 const live = (s,i) => s.lanes[i].prior ?? (s.lanes[i].applied ? wanted(s,i) : mismatch(s,i));
+const meets = (s,i,n) => short(s,i) ? n===10 : n>20;
 const ready = s => s.lanes.every(t => t.verified);
 function fresh(replay = false, swap = false) {
   return {
@@ -35,10 +36,17 @@ function move(s, key) {
     return s;
   }
   if (desks.includes(key)) s.desk=key;
-  if (key==="a" || key==="b") s.selected=key==="a"?0:1;
+  if (key==="a" || key==="b") {
+    s.selected=key==="a"?0:1;
+    s.desk="live";
+  }
   const i=s.selected, t=s.lanes[i];
-  if (key==="break" && !s.result) s.result=s.lanes.map((_,j)=>live(s,j));
-  if (key==="report" && ready(s) && s.result) s.phase="end";
+  if (key==="break" && !s.result) {
+    s.result=s.lanes.map((_,j)=>live(s,j));
+    s.breakMinute=0;
+  }
+  if (key==="skip") delete s.breakMinute;
+  if (key==="report" && ready(s) && s.result) {s.phase="end";delete s.breakMinute;}
   if (t.verified) return s;
   if (s.desk==="git") {
     if (key==="timer" || key==="access") t.diff=key;
@@ -55,7 +63,7 @@ function move(s, key) {
       t.stopped=true;
       t.pending=false;
     }
-    if (key==="send-live" && live(s,i)===wanted(s,i)) t.verified=true;
+    if (key==="send-live" && meets(s,i,live(s,i))) t.verified=true;
   }
   if (s.desk==="run") {
     if (key==="plan") t.pending=true;
@@ -82,6 +90,8 @@ function restore(s) {
         [t.merged,t.stopped,t.applied,t.verified,t.overwritten,t.pending].every(v=>typeof v==="boolean") &&
         (!t.applied || (scheduled(s,i)?t.stopped:t.merged)) && (!t.verified || t.applied)) ||
       (s.phase==="end" && !ready(s))) return fresh();
+  if (!s.result || s.phase!=="finance" || !Number.isFinite(s.breakMinute) ||
+      s.breakMinute<0 || s.breakMinute>=20) delete s.breakMinute;
   return s;
 }
 // Keep prior handoffs and closed requests. Open work resumes at the matching
@@ -354,7 +364,7 @@ let hint = 0, minute = 0, frame, playing = false, feedback = "";
 const selected = () => state.lanes[state.selected];
 const request = i => short(state, i)
   ? "Shut us down after 10 minutes without work. Every extra minute costs us."
-  : "We’re taking a 20-minute break. Keep the warehouse on until we get back.";
+  : "We’ll be idle for a 20-minute break. Set the timer longer so we won’t have to restart.";
 const evidence = {
   file: ["File history", "2X-Small · Last edited 30 days ago."],
   live: ["Live warehouse", "Small · More power than 2X-Small."],
@@ -382,20 +392,20 @@ function briefing() {
     heading("Finance is calling.") + plan +
     detail(state.replay ? "The owner stopped the schedule. Nao has the fresh plan." :
       "The report keeps its extra power until seven.") +
-    detail("Fix two warehouse timers and send Finance the live readings before the crew takes a break.") +
+    detail("Two crews need different timers. Auto Stop turns off a warehouse after that many minutes without work. Check each crew’s request against Live.") +
     commands(mainAction("film", "Take the shift")),
   ];
   if (state.called) return [
     say("Report owner", "On the line", state.replay ? "mistake" : "needed"),
     heading("Clear the resize?") + plan +
-    detail(feedback || "The plan hasn’t changed the warehouse. Nao needs a time to review the cut.") +
+    detail(feedback || "Nothing has changed yet. When can we safely review a smaller size?") +
     commands(action("replan","Review now") + action("wait","Hold until 7 pm")) +
     advice("Does the report still need that extra power?", state.replay ? "Review the new plan now." : "Hold until 7 pm."),
   ];
   return [
     nao(last || "opening"),
     heading("Trace the resize.") + plan +
-    detail("A warehouse runs data jobs. Small has more power. Find out who changed it before Nao confirms the cut.") +
+    detail("Live shows the size now. Small has more computing power than 2X-Small. Find who increased it before I confirm the change.") +
     '<div class="tools">' + records.map((key, i) =>
       action(key, icon(["file", "warehouse", "log"][i]) + ["File", "Live", "Audit log"][i], last === key ? "lit" : "")
     ).join("") + "</div>" +
@@ -414,7 +424,7 @@ function story() {
       stop < 10 ? " " + assets[1 - long] + " shut off too soon." : " " + assets[1 - long] + " stopped on time.");
 }
 function debrief() {
-  const clean = state.result?.every((n, i) => short(state,i) ? n === 10 : n > 20);
+  const clean = state.result?.every((n, i) => meets(state,i,n));
   return [
     say("Finance", "Shift report", null, story()),
     kicker("Akihabara · End of shift") + heading(!state.result ? "Shift complete." :
@@ -451,54 +461,72 @@ function response(key) {
     if (key === "replan" && !state.replay) return "The report is still running. Downsizing now could delay it.";
     return "";
   }
-  if (key === "merge" && t.diff === "access") return "Nao held the revert. It would lock out the crew and leave the timer untouched.";
-  if (key === "merge" && scheduled(state,i)) return "Nao held the revert. This file already matches the request. Check what changed after the run.";
-  if (key === "merge") return "Nao merged your revert. Only the file has changed.";
-  if (key === "operator") return "The owner stopped the job. The timer is still " + live(state,i) + " min.";
-  if (key === "deploy") return "Terraform applied the value in the file. Check the file history and any later events.";
-  if (key === "send") return "Nao confirmed. Terraform applied " + timer(state,i) + " min. Check what’s live now.";
-  if (key === "send-live" && live(state,i) !== wanted(state,i)) return short(state,i)
+  if (key === "merge" && t.diff === "access") return "I held the revert. It would lock out the crew and leave the timer untouched.";
+  if (key === "merge" && scheduled(state,i)) return "I held the revert. This file already matches the request. Check what changed after the run.";
+  if (key === "merge") return "I merged your revert. Check the new plan against the request.";
+  if (key === "operator") return "The owner stopped the old schedule. Live is still " + live(state,i) + " min.";
+  if (key === "deploy") return "The run applied the file. Did another event change this timer later?";
+  if (key === "send") return "I confirmed the run. Terraform applied " + timer(state,i) + " min. Did it stick?";
+  if (key === "send-live" && !meets(state,i,live(state,i))) return short(state,i)
     ? "Finance needs it off at minute 10. At that point this warehouse would still be running."
-    : "We’d have to restart it. We need more than 20 minutes to find it still on.";
+    : "It would stop before the crew returns. They need more than 20 minutes.";
   return "";
 }
 function historyView(i, t) {
   const file = timer(state,i);
-  if (t.merged) return pair("warehouses.yml · Revert merged", "auto_stop_mins: " + file + " · Crew access kept");
+  if (t.merged) return pair("GitHub · Revert merged", "Auto Stop is " + file + " min in the file. Crew access stayed in place.") +
+    commands(action(t.applied?"live":"run", t.applied?"Check Live":"Inspect the run"));
   if (t.diff) return pair("Preview revert · warehouses.yml", t.diff === "access" ?
     "Remove the Finance crew’s access." : "auto_stop_mins: " + file + " → " + otherTimer(file)) +
     commands(action("close","Back") + mainAction("merge","Request revert"));
   const change = action("timer","Auto stop · " + otherTimer(file) + " → " + file + " min");
   const grant = action("access","Grant crew access");
-  return pair("warehouses.yml", "auto_stop_mins: " + file) +
-    '<div class="ledger">' + (i ? change + grant : grant + change) + "</div>" + detail("Open an edit to preview undoing it.");
+  return pair("GitHub · warehouses.yml", "Saved Auto Stop · " + file + " min") +
+    '<div class="ledger">' + (i ? change + grant : grant + change) + "</div>" + detail("Tap an edit to preview a revert. It undoes just that edit.");
 }
 function runView(i, t) {
   const file = timer(state,i), now = live(state,i);
+  if (!t.pending && (t.applied || (t.overwritten && !t.stopped))) return pair("Spacelift · Apply finished",
+    "Terraform set Auto Stop to "+lastRun(state,i)+" min.") + commands(mainAction("live","Verify in Live"));
   if (!t.pending) return pair("Spacelift · Last run finished", "Terraform set auto stop to " + lastRun(state,i) + " min.") +
     commands(action("plan","Get fresh plan"));
-  if (file === now) return pair("Terraform plan · No changes", "Live and file agree at " + now + " min. Does that cover the request?") +
-    commands(action("discard","Close plan"));
+  if (file === now) return pair("Terraform plan · No changes", "Live and File agree at " + now + " min. Does that meet the request?") +
+    commands(action("discard","Close plan")+action("git","Inspect File"));
   return pair("Terraform plan · Auto stop", "Live " + now + " min → Proposed " + file + " min") +
-    detail("Confirming applies the file to this warehouse.") +
-    commands(action("discard","Discard") + mainAction("send","Ask Nao to confirm"));
+    commands(action("discard","Discard run") + action("send","Ask Nao to confirm"));
 }
 function auditView(i, t) {
   const later = scheduled(state,i) && !t.applied;
   const log = action("deploy", (t.applied || t.overwritten ? "New run" : "18:05") + " · Terraform set " + lastRun(state,i) + " min") +
     (later ? (t.stopped ? detail("Job stopped after setting " + live(state,i) + " min.") :
       action("operator", (t.overwritten ? "Again" : "18:12") + " · Job set " + live(state,i) + " min<br>Call the job owner")) : "");
-  return pair("Databricks · Auto stop", "Shuts off after " + live(state,i) + " minutes without work.") +
+  return pair("Azure Databricks · Auto Stop", live(state,i) + " minutes without work") +
     '<div class="ledger" aria-label="Audit log">' + log + "</div>" +
-    commands(action("send-live","Send reading to Finance"));
+    commands(t.stopped && !t.applied ? action("run","Inspect Run") :
+      action("send-live","Send reading to Finance"));
+}
+// Teach each record in context on the first investigation. The next crew
+// gets the same tools and only receives directions if the player asks.
+function coach(i,t) {
+  if (state.replay || state.lanes.some(l=>l.verified)) return "";
+  if (t.applied) return state.desk==="live" ? "Compare the live timer with the request before you send it." : "";
+  if (state.desk==="live") {
+    if (t.overwritten && !t.stopped) return "The run finished. What changed the timer again?";
+    if (t.stopped) return "The schedule stopped. The file still needs to be applied.";
+    return "Live shows the current timer. Tap an event to investigate, or compare it with the saved setting in File.";
+  }
+  if (state.desk==="run" && !t.pending) return "Run shows what Terraform last applied. Live can change afterwards.";
+  if (state.desk==="run" && timer(state,i)!==live(state,i)) return "This is a preview. Would the proposed timer meet the crew’s request?";
+  return "";
 }
 function guidance(i,t) {
   if (t.applied) return advice("Did the repair last?", "Send the Live reading to Finance.");
+  if (t.overwritten && !t.stopped) return advice("A job can overwrite a successful run.", "In Live, call the job owner. Then make a fresh plan in Run.");
   if (t.merged || t.stopped) return advice("The live timer still needs to change.",
     "Open Run. Get a fresh plan if needed, then ask Nao to confirm.");
   return advice("Compare the file and last run with Live." + (short(state,i) ? "" : " At 20 minutes it would stop just as they return. Leave extra time."),
     scheduled(state,i) ? "In Live, call the timer job owner. Then get a fresh plan in Run." :
-      "In GitHub, open the auto stop edit and request a revert.");
+      "In File, open the Auto Stop edit and request a revert.");
 }
 function finance() {
   const i = state.selected, t = selected();
@@ -512,9 +540,9 @@ function finance() {
     say("Finance " + assets[i], "Request", null, request(i));
   const strip = (name, keys, labels, active) => '<div class="channels" role="group" aria-label="' + name + '">' +
     keys.map((k,j) => '<button data-action="' + k + '" aria-pressed="' + (k === active) + '">' + labels[j] + '</button>').join("") + "</div>";
-  const head = strip("Warehouse", ["a","b"], assets.map((id,j) => id + " · " +
-    (state.lanes[j].verified ? "Sent" : short(state,j) ? "Off at 10" : "On through 20")), i ? "b" : "a") +
-    heading(tickets[i]) + strip("Station",desks,["GitHub","Run","Live","Radio"],state.desk);
+  const head = '<div class="assignment">' + heading(tickets[i]) +
+    action(i?"a":"b", "Open " + assets[1-i] + (state.lanes[1-i].verified?" · Sent":"") ) + "</div>" +
+    strip("Station",desks,["File","Run","Live","Radio"],state.desk);
   let body;
   if (radio) {
     body = pair("Nao · Dispatch", ready(state) ? "Finance has both live readings." :
@@ -523,10 +551,11 @@ function finance() {
         ready(state) ? mainAction("report","Hand back the shift") : action("live","Return to Live"));
   } else if (t.verified) {
     body = pair("Finance · Reading received", "Confirmed " + live(state,i) + " min in " + assets[i] + ".") +
-      commands(ready(state) ? mainAction("radio","Call dispatch") : action(i ? "a" : "b","Open " + assets[1-i]));
+      commands(ready(state) ? mainAction("radio","Call dispatch") : mainAction(i ? "a" : "b","Take the other request"));
   } else {
     body = state.desk === "git" ? historyView(i,t) : state.desk === "run" ? runView(i,t) : auditView(i,t);
-    if (feedback && !hint) body += '<p role="status" class="detail response">' + feedback + "</p>";
+    const note = feedback || coach(i,t);
+    if (note && !hint) body += '<p role="status" class="detail response">Nao · ' + note + "</p>";
     body += guidance(i,t);
   }
   return [source, '<div class="terminal">' + head + body + "</div>"];
@@ -566,10 +595,10 @@ function stopClock() {
   cancelAnimationFrame(frame);
   playing = false;
 }
-function startClock() {
+function startClock(from = 0) {
   let last;
   playing = true;
-  minute = 0;
+  minute = from;
   draw();
   function tick(now) {
     if (last && !document.hidden && !$("#friday-notes").open) minute += Math.min(80, now - last) / 260;
@@ -591,6 +620,10 @@ function finishReply() {
   act(key, true);
 }
 function leave() {
+  if (playing) {
+    state.breakMinute = minute;
+    save();
+  }
   reply = null;
   stopClock();
   silence();
@@ -710,7 +743,8 @@ function open(button) {
   minute = state.result ? 20 : 0;
   line = undefined;
   dialog.showModal();
-  draw();
+  if (state.breakMinute !== undefined) startClock(state.breakMinute);
+  else draw();
   city.sync();
 }
 Deck.friday = {

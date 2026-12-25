@@ -309,6 +309,12 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
     let s = initial();
     for (const long of [false,true]) {
       assert.equal(s.long,long);
+      const draft=scene(s);
+      assert.match(draft[6],/Restore entry/);
+      assert.match(draft[3],new RegExp(target(s)+" idle minutes"));
+      assert.doesNotMatch(draft[6],/lever/);
+      assert.match(scene(move(s,"switch"))[6],/Remove entry/);
+      if (!long) assert.match(scene(move(s,"switch"))[4],/runbook/);
       assert.equal(move(s,"merge"),s);
       assert.equal(move(s,"send"),s); // A misspelled key cannot make a plan.
       const field=long?"sizeKey":"timeKey";
@@ -354,12 +360,26 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
         assert.equal(move(flagged,"signal"),flagged);
         assert.deepEqual(move(flagged,"replan"),s);
         s=move(flagged,"restore");
+        assert.equal(s.at,"yard");
+        assert.equal(s.copy,false);
+        assert.equal(s.cleared,false);
+        assert.deepEqual(restore(s),s);
+        const unchanged=move(s,"send");
+        assert.equal(move(unchanged,"review"),unchanged);
+        s=move(move(move(s,"switch"),"send"),"review");
+        assert.equal(s.cleared,false);
+        assert.deepEqual(restore(s),s);
+        s=move(s,"merge");
+        assert.equal(s.cleared,true);
         assert.deepEqual(restore(s),s);
       } else assert.equal(move(s,"flag-delete"),s);
       s=move(s,"signal");
       assert.equal(s.at,"apply");
       assert.deepEqual(restore(s),move(s,"arrive"));
-      s=move(move(s,"arrive"),"run");
+      s=move(s,"arrive");
+      assert.match(scene(s)[5],/Run on shared.*Run on data-science/);
+      assert.equal(move(s,"shared"),s);
+      s=move(s,"run");
       assert.equal(s.at,"idle");
       assert.equal(sample(s.timer,15).off,!long);
       assert.equal(move(s,"deliver",9),s);
@@ -405,8 +425,11 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
       }
     };
     const go=at=>step("travel",at);
+    const oldReplay=restore({phase:"rename",at:"run",dial:8,scanned:true,audit:2,repeat:true});
+    assert.match(board(oldReplay),/Delete/); // Older replays always used a rename.
     for (const sync of [false,true]) {
       const t=sync?6:5;
+      assert.equal(briefing(s)[0],"01");
       go("file");
       assert.match(label(),/Resume/);
       for (const bad of [0,3,-1,121,2.5]) {
@@ -434,6 +457,7 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
       assert.equal(move(s,"replan"),s);
       step("log-"+missing);
       go("live");
+      assert.match(board(s),sync?/Auto Stop · Denied/:/Crew access · Denied/);
       step("match-"+done);
       assert.equal(s.scanned,false);
       step("match-"+missing);
@@ -444,6 +468,7 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
       assert.equal(readout(s).access,true);
       step("report");
       assert.equal(readout(s).live,0);
+      assert.equal(briefing(s)[0],"02");
       assert.equal(move(s,"replan"),s);
       go("file");
       assert.equal(move(s,"revert"),s);
@@ -472,20 +497,30 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
       assert.equal(readout(s).live,sync?t:0);
       step("send");
       assert.equal(s.phase,"rename");
+      assert.equal(s.at,"live");
+      assert.equal(briefing(s)[0],"03");
+      assert.match(board(s),/Warehouse/);
+      assert.doesNotMatch(board(s),/10 min/);
+      go("file");
+      assert.match(board(s),sync?/Granted → Removed/:/data-science-team/);
+      go("run");
+      assert.match(board(s),sync?/Remove/:/Delete/);
       assert.equal(move(s,"send"),s);
       step("discard");
-      assert.equal(readout(s).renamed,true);
+      assert.equal(readout(s).renamed,!sync);
+      assert.match(board(s),sync?/Access removed/:/data-science-team/);
       step("replan");
       assert.equal(s.phase,"rename");
       step("discard");
       go("file");
       step("diff-timer");
       assert.equal(move(s,"revert"),s);
-      step("diff-name");
+      step(sync?"diff-grant":"diff-name");
       step("revert");
-      assert.equal(readout(s).renamed,true);
+      assert.equal(readout(s).renamed,!sync);
       step("merge");
       assert.equal(s.phase,"verify");
+      assert.equal(briefing(s)[0],"04");
       assert.deepEqual(readout(s),{file:10,live:10,renamed:false,access:true});
       assert.equal(move(s,"report"),s);
       go("live");
@@ -520,6 +555,8 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
     step("send");
     assert.equal(s.phase,"rename");
     assert.equal(readout(s).live,8);
+    assert.equal(briefing(s)[0],"03");
+    go("run");
     step("discard");
     go("file");
     step("diff-name");
@@ -548,6 +585,9 @@ def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
     check = """
     assert.match(label(), /Practice/);
     assert.deepEqual(state, fresh());
+    assert.equal(meets(state,0,20),false);
+    assert.equal(meets(state,0,25),true);
+    assert.equal(meets(state,1,25),false);
     const doMove = (k, value) => {
       state = move(state, k, value);
       save();
@@ -569,7 +609,12 @@ def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
       const original=state.result?.slice();
       for (const i of reverse?[1,0]:[0,1]) {
         choose(i);
+        assert.equal(state.desk,"live");
         const t=selected();
+        const first = !state.lanes.some(l=>l.verified);
+        assert.equal(!!coach(i,t),first && !runFirst);
+        assert.match(finance()[0],short(state,i)?/10 minutes/:/20-minute/);
+        assert.doesNotMatch(finance()[0],short(state,i)?/20-minute/:/10 minutes/);
         play("live send-live report");
         assert.equal(t.verified,false);
         assert.equal(state.phase,"finance");
@@ -582,6 +627,7 @@ def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
           assert.equal(t.merged,false);
           play("run plan send live send-live");
           assert.equal(t.overwritten,true);
+          assert.match(auditView(i,t),/Again/);
           assert.equal(t.verified,false);
           play("operator run send");
           assert.equal(t.applied,false);
@@ -600,6 +646,7 @@ def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
         play("send send-live");
         assert.equal(t.verified,false);
         assert.equal(live(state,i),wanted(state,i));
+        assert.match(runView(i,t),/Verify in Live/);
         play("live send-live");
         assert.equal(t.verified,true);
       }
@@ -607,7 +654,13 @@ def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
         doMove("report");
         assert.equal(state.phase,"finance");
       }
-      play("radio break report");
+      play("radio break");
+      assert.equal(state.breakMinute,0);
+      state.breakMinute=7.5;
+      save();
+      assert.equal(load().breakMinute,7.5);
+      play("skip report");
+      assert.equal(state.breakMinute,undefined);
       assert.equal(state.phase,"end");
       assert.deepEqual(state.result,early?original:[wanted(state,0),wanted(state,1)]);
       assert.match(story(),early?/restart/:/on time/);

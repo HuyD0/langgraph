@@ -228,24 +228,24 @@ the existing Akihabara rail painting in `server/deck-shell.html`.
 
 Choose **Play First Train** on the map or on the Chapter 1 card. Each game
 has its own ticket and completion mark. Nao explains the job before you
-open `warehouses.yml`. Open a setting to look up its name in the runbook.
+open `warehouses.yml`. Restore the shared entry and check setting names against the runbook.
 Compare the plan with the request. You can edit the same file or send it to
-Nao for review. Check the fresh plan for unexpected deletions. Run the
+Nao for review. Check the fresh plan for unexpected deletions. If one appears, repair the team file and get it reviewed again. Run the
 report on the new warehouse, then send the update to platform 3.
 
 | Stage | Desktop | Phone |
 |---|---|---|
 | Meet Nao | ![The reviewer](train-intro-desktop-dusk.webp) | ![The first handoff](train-intro-phone-dusk.webp) |
-| Route the entry | ![First Train rails](train-yard-desktop-dusk.webp) | ![Route the courier](train-yard-phone-dusk.webp) |
+| Edit the draft | ![Repair the file](train-yard-desktop-dusk.webp) | ![Restore the shared entry](train-yard-phone-dusk.webp) |
 | Check the plan | ![The proposal](train-preview-desktop-dusk.webp) | ![Edit or request a review](train-preview-phone-dusk.webp) |
 | Send the update | ![After Auto Stop](train-idle-desktop-dusk.webp) | ![Platform 3](train-idle-phone-dusk.webp) |
 
 ### Night Watch
 
 Choose **Play Night Watch** directly on the map or on the Chapter 2 card.
-The game has its own save. Drag the courier or tap a station to compare the
+The game has its own save. Tap File, Run or Live to compare the
 file, the run log and the live warehouse. Pair the failed operation with
-its live reading. Trace the later edit and revert the rename. The train leaves after the crew gets its report.
+its live reading. Trace the later edit and revert the rename or loss of access. The train leaves after the crew gets its report.
 
 | Incident | Desktop | Phone |
 |---|---|---|
@@ -256,8 +256,7 @@ its live reading. Trace the later edit and revert the rename. The train leaves a
 
 Choose **Friday’s shift** on the chapter map to practise without changing
 your place in the chapter. Turn on the speaker to hear the dialogue. Check
-why the size changed, then take either Finance request first. Compare the file in
-GitHub with Run and Live. Repair the file or contact the owner of a job.
+why the size changed, then take either Finance request first. Compare File with Run and Live. Nao steps back after the first repair. Repair the file or contact the owner of a job.
 Send the live readings to Finance. Use Radio to start the break. Starting the break records what happens to both teams. You can
 still repair a timer after the crew returns.
 
