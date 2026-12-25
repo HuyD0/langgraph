@@ -244,14 +244,16 @@ log and stop a replacement. The train leaves after the crew gets its report.
 
 Choose **Friday’s shift** on the chapter map to practise without changing
 your place in the chapter. Turn on the speaker to hear the dialogue. Check
-why the size changed, then handle two requests for different warehouses.
-The second request has its own timer and a different goal.
+why the size changed, then take either Finance request first. Drag the clock
+to preview both timers. Check Live after each run and trace any unexpected
+change. Starting the break records what happens to both teams. You can
+still repair a timer after the crew returns.
 
 | Desktop | Phone |
 |---|---|
 | ![Investigate the change](friday-brief-desktop-dusk.webp) | ![Read the plan with the reviewer](friday-brief-phone-dusk.webp) |
-| ![Compare the proposed timer with the break](friday-predict-desktop-dusk.webp) | ![Predict whether the warehouse stays on](friday-predict-phone-dusk.webp) |
-| ![Verify the other warehouse](friday-verify-desktop-dusk.webp) | ![Check the live timer after the run](friday-verify-phone-dusk.webp) |
+| ![Compare the proposed timer with the break](friday-predict-desktop-dusk.webp) | ![Preview both timers on the same clock](friday-predict-phone-dusk.webp) |
+| ![Compare the run log with the live timer](friday-verify-desktop-dusk.webp) | ![Check the live timer after the run](friday-verify-phone-dusk.webp) |
 
 ### Chapter openings and progress
 

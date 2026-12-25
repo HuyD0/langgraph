@@ -80,8 +80,11 @@ station art. See the [screens](../docs/screens/README.md#night-watch).
 
 **Friday’s shift** is a separate practice activity on the map. It opens over
 the planner and leaves the current chapter, stopping point and score alone.
-The learner investigates a size change with a reviewer, then checks two
-independent requests against live settings. The shift can be resumed or replayed.
+Trace a size change with Nao, then take charge of two warehouses in either
+order. Slide through a 20-minute break, edit each timer, review the plan and
+check Live after the run. Starting the break commits its outcome. Fixes after
+the crew returns change the timers but preserve what happened to the crew.
+The shift can be resumed or replayed without taking a lesson.
 Keep `src/engine/44-friday.js`, `src/engine/45-viaduct.js`, `src/friday.css`
 and the stylesheet inclusion in `build.mjs` together when exporting this copy.
 The wrapper supplies the portraits, handoff, empty track and optional dialogue. See the

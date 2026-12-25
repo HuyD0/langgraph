@@ -289,18 +289,22 @@ const SHOTS = [
     "friday-" + step + "-" + device + "-dusk", size, "dusk", `
       const tap = selector => document.querySelector(selector).click();
       const act = action => tap('#friday [data-action="' + action + '"]');
-      const pick = i => tap('#friday [data-pick="' + i + '"]');
+      const slide = value => {
+        const input = document.querySelector("#friday input");
+        input.value = value;
+        input.dispatchEvent(new Event("input", {bubbles:true}));
+      };
       tap("#map");
       tap('#chapters [data-route="friday"]');
-      act("brief");
       if ("${step}" !== "brief") {
-        pick(1); pick(2); pick(0); pick(0); act("film"); tap("#skip-film");
+        act("log"); act("call"); act("wait"); act("film"); tap("#skip-film");
+        slide(12);
       }
       if ("${step}" === "verify") {
-        pick(1); pick(0); act("verify"); pick(0);
-        act("next"); pick(0); pick(1); act("verify");
+        act("edit"); slide(25); act("review"); act("send"); act("inspect");
+        act("b"); act("send"); act("inspect");
       }
-      if (document.querySelector("#friday").dataset.scene !== "${step}") throw Error("Wrong Friday decision");
+      if (document.querySelector("#friday").dataset.scene !== "${step}") throw Error("Wrong Friday scene");
     `, "deck.html?from=drill&still=undo.0"
   ])),
   ...["yard","idle"].flatMap(stop => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
@@ -555,7 +559,7 @@ async function main() {
         if (name.startsWith("chapters-")) {
           ready = '!!document.querySelector("#chapters[open] .route-go") && !Deck.test.state().errors.length';
         } else if (name.startsWith("friday-")) {
-          ready = '!!document.querySelector("#friday-shift[open] .answers") && !Deck.test.state().errors.length';
+          ready = '!!document.querySelector("#friday-shift[open] .desk") && !Deck.test.state().errors.length';
         } else if (name.startsWith("watch-")) {
           ready = '!!document.querySelector("#night-watch[open] .port") && !Deck.test.state().errors.length';
         } else if (name.startsWith("train-")) {

@@ -680,21 +680,39 @@ still shows a replacement until the team reverts that key change. The final
 report tests access even after a clean plan. All runs, reviews, audit events
 and reports in this game are simulated.
 
-**Friday’s shift.** From the chapter map, `44-friday.js` opens a separate dialog
-styled by `friday.css`. The learner reads a plan, checks who changed a warehouse,
-asks why and uses the reply to decide whether to recommend a smaller size.
-The handoff can be skipped. Each Finance ticket has its own warehouse, initially
-set to stop after 30 minutes without work. The two teams need different outcomes.
-One timer changes after the run. The learner can compare the run log with the
-audit log and must check the live value again. Replay varies the owner's reply,
-the order of the requests and which ticket needs another check.
+**Friday’s shift.** The map opens a standalone simulation over the planner.
+`44-friday.js` handles the investigation, the skippable handoff and the two
+Finance requests. `friday.css` puts the conversation beside the desk on desktop
+and above it on phones. `90-boot.js` suspends the lesson renderer during play.
 
-`deck.friday.v1` in local storage holds the current step, variant, ticket, records
-visited and the first retry or request for help in each skill. Opening a record
-is part of the investigation. The debrief opens the related explanation for each
-marked skill. If storage is blocked, the shift stays in memory. **Map** returns
-focus to the launcher. The chapter bookmark, planned stop and scores stay intact.
-All actions are simulated. No ticket or answer leaves the page.
+The player can open the file, the live warehouse and the audit log in any
+order. The account in the log leads to a call. Replay changes the owner's
+reason for resizing, then swaps which team needs a shorter timer.
+
+Each Finance row is a button. Tap it to work on that warehouse. Both start
+with 30 minutes live and a 10-minute proposal. Preview plays the rows together
+or the player can drag the clock. Neither changes a timer. File edits create
+a fresh proposal. The simulation combines sending the plan, Nao approving it
+and Terraform applying it into one action. Keeping a matching timer needs
+no change. Check Live to see the current value. On the first change to the
+requested 10 minutes, a scheduled job overwrites the setting. Move through
+the log to find the edit seven minutes later, contact the owner to stop the
+job, review the fresh plan, send it and check again.
+
+After both runs the player can start the break, even with unchecked timers.
+The shift records both live values once. Handing back the shift needs both
+live checks, a timer longer than 20 minutes for the crew and a timer of
+exactly 10 for the other team. A restart or extra cost stays in the report
+after a repair. The break and the previews can be skipped. There is no
+real-time deadline and no answer form.
+
+`deck.friday.v2` stores the investigation, each warehouse's file, draft,
+run and live evidence, and the original break outcome. If only
+`deck.friday.v1` exists, keep resolved requests and restart an open Finance
+request at its plan. An old debrief stays complete without inventing a break
+result. The old key stays intact. If storage is blocked, progress stays in
+the tab. **Map** restores launcher focus. The lesson bookmark, planned stop,
+other games and scores stay intact. Nothing is sent to a real warehouse.
 
 `45-viaduct.js` draws a train on the empty track in `server/scenes/viaduct.webp`.
 The transparent canvas shares the painting's crop. Keep the poles and red
@@ -709,8 +727,8 @@ In the single-file export `wrapper.py` embeds the empty track,
 `server/scenes/friday/`. On the web the app supplies same-origin media URLs
 so an unopened exercise costs no additional media requests. Keep the clip names in sync with the lines
 and the deck image's two file lists. Dialogue starts silent. Turning on the
-speaker plays the current line. A chosen reply plays before the other speaker
-answers. Skip, mute and playback failure all allow the choice to proceed.
+speaker plays the current line. The learner's call and recommendation play before the reply.
+Skip, mute and playback failure all allow play to proceed.
 
 **Following a run.** The warehouse at `path.14` lights up on the same frame
 as the Running label. The comparison on `failed.1` follows the recovery steps
