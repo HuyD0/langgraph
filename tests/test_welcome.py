@@ -239,12 +239,27 @@ def test_every_way_off_home_is_still_there():
                            ("review.dataset.reviewStart", "[data-review-start]"), ("browse.dataset.browseLessons", "[data-browse-lessons]"), ("start.dataset.open = tid;", "[data-open]")):
         assert drawn in home + welcome, drawn
         assert handled in events, handled
-    for part in ("filmPoster()", "deckStartHtml()", "aiOffNote()", "studyRowHtml()", "boardCardHtml()", "TEAM_LINE", '"Progress stays on this device."', "data-map=\"platform\"", "railHtml("):
+    for part in ("deckStartHtml()", "aiOffNote()", "studyRowHtml()", "boardCardHtml()", "TEAM_LINE", '"Progress stays on this device."', "data-map=\"platform\"", "railHtml("):
         assert part in home, part
     for control in ('id="homeBtn"', 'id="week"', 'id="mapJump"', 'id="deckNav"', 'id="searchBtn"', 'id="nbBtn"', '<dialog id="pathPicker"'):
         assert control in page, control
     assert home.count('"btn primary') == 1 and '"btn primary' not in welcome, "Home makes one primary button"
     assert "focuspick" not in home and "lessonSteps(" in welcome
+
+
+def test_the_deck_card_is_one_link_to_the_deck_with_no_play_control():
+    """The Home card is one link to the regular deck, named Start shift. It carries no film or play control.
+    The page-wide check that the course never links to the films is in test_story.py."""
+    page = page_source()
+    start = page[page.index("const deckStartHtml = "):]
+    start = start[:start.index('` : "";')]
+    assert start.count("<a ") == 1 and start.count("</a>") == 1, "one link for the whole card"
+    assert 'aria-label="Start shift, Platform deck, 4-minute simulation"' in start, "the link's name"
+    assert 'deckLink("deck.html?from=drill")' in start, "the regular deck link, not the map or the tour"
+    assert "film" not in start.lower() and 'ic("play")' not in start, "the card has no film or play control"
+    pointer = page[page.index("const deckPointerHtml = "):]
+    pointer = pointer[:pointer.index('` : "";')]
+    assert 'ic("play")' not in pointer, "the lesson pointer has no play control either"
 
 
 def test_the_welcomes_pictures_are_files_in_the_page_parts_and_ride_in_the_single_page():

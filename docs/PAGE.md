@@ -403,11 +403,9 @@ shared link; the blueprint takes `#drill` off the address at once (see SERVER.md
 reads spirit sightings at night, one wrong answer, and the six phases that stop it. The overview
 (`the-watch.html`, about two and a half minutes) shows each phase once; each phase also has its own
 film (`the-watch-<phase>.html`, under a minute) with one real term, an "At work" example and the
-phase's modules. Home shows them twice, never as the primary button: every phase room's banner carries a small play button (round on a phone, "▶ 1 min" on wider screens) that glows with the banner's blue energy until that film has been watched on this device (`drill-films-seen`) (`filmOf`, the first word of the phase's
-name, as `build.film_key` does), and a first visit shows a poster under the welcome, **Watch the whole
-path** (`filmPoster`; not for the platform focus). Like the blueprint they are pages of their own, built from `story/` and served
-or published beside this one; they keep no progress, and their **Start** button opens the lesson here
-by its deep link (`./#use_case_score`). They always play in Dusk, and they tell the core path: a content
+phase's modules. Home and the lesson map no longer link to the films. Existing web links still work. Each standalone
+film keeps no progress. Its **Start** button opens the first lesson of the phase. For example, the
+overview links to `./#use_case_score`. They always play in Dusk, and they tell the core path: a content
 pack's modules don't appear in them. How they are made: FRONTEND.md, "Change a film".
 
 **Deep links.** A link that ends in `#<lesson id>` (for example `daily-drill.html#who_may_call`, or
@@ -783,10 +781,9 @@ To also check the exercises in Skulpt, which supports less Python than CPython:
 cd scripts/skulpt-check && npm install && node check_in_browser_python.js
 ```
 
-Then ask Claude Code to publish `dist/daily-drill.html` to the URL above, with `blueprint.html`,
-the films (`the-watch*.html`) and the platform deck (`deck.html`) from `dist/` as files of the same
-names beside it: Home links to the blueprint and the films, so a publish without them leaves those
-links with nowhere to go. The deck is different: the page looks for `deck.html` before it offers it,
+Then ask Claude Code to publish `dist/daily-drill.html` to the URL above, with `blueprint.html` and the platform deck (`deck.html`) from `dist/` beside it under the same names. Home links to the
+blueprint, so a publish without it leaves that link with nowhere to go. The films (`the-watch*.html`) are
+still written beside the page at their own addresses. Home does not link to them, but publish them too, so that existing standalone bookmarks to them keep working. The deck is different. The page looks for `deck.html` before it offers it,
 so a publish without it only hides the deck (the top bar's button, the card on Home, the story row
 above the Platform lessons and the **First shift** links). The build writes those files as
 whole documents (doctype, charset, viewport), because claude.ai serves a file beside the page exactly as given.

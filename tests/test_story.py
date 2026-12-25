@@ -1,8 +1,9 @@
-"""The films ("The Watch"): built from the course itself, one per phase, and found by the page's links.
+"""The films ("The Watch"): built from the course itself, one per phase, at their own URLs.
 
 The films live in ``src/drill/content/story/`` and are built by :func:`drill.content.build.story_sources`:
 the overview (``the-watch.html``) and one short film per phase (``the-watch-<phase>.html``). They are
-pages of their own, published beside the page on claude.ai and served beside it by the server.
+pages of their own, published beside the page on claude.ai and served beside it by the server. The course
+itself does not link to them: Home and the lesson map no longer offer them.
 """
 
 from __future__ import annotations
@@ -15,14 +16,17 @@ from drill.content.build import STORY, _story_course, film_files, film_key, page
 PARTS = ("template.html", "engine.js", "acts.js", "beats.js")
 
 
-def test_every_phase_has_a_film_and_the_page_finds_it():
+def test_every_phase_has_a_film_at_its_own_name():
     files = list(film_files())
     assert files[0] == "the-watch.html"
     assert files[1:] == [f"the-watch-{film_key(n)}.html" for n, _, _ in modules.LIFECYCLE]
     assert len(set(files)) == len(modules.LIFECYCLE) + 1, "two phases share a first word, so their films would share a name"
-    # The page links to each phase's film by the same rule as build.film_key.
-    assert 'ph.name.split(" ")[0].toLowerCase()' in page_source()
-    assert 'href="the-watch.html"' in page_source()
+
+
+def test_the_course_does_not_link_to_the_films():
+    """The films stay at their URLs for anyone who has one, but the course itself never points at them."""
+    page = page_source()
+    assert "the-watch" not in page and "filmPoster" not in page and "drill-films-seen" not in page
 
 
 def test_every_module_on_the_path_has_plain_words_in_the_films():
