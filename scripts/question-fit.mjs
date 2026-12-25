@@ -55,13 +55,20 @@ async function open(key, W, H) {
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
     return r.result.value;
   };
+  // a fixed function called in the page with values as arguments: no value is ever written into code
+  const call = async (fn, ...args) => {
+    const g = await send("Runtime.evaluate", { expression: "globalThis" }, sessionId);
+    const r = await send("Runtime.callFunctionOn", { functionDeclaration: fn, objectId: g.result.objectId, arguments: args.map((value) => ({ value })), returnByValue: true, awaitPromise: true }, sessionId);
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result.value;
+  };
   await send("Emulation.setDeviceMetricsOverride", { width: W, height: H, deviceScaleFactor: W > 760 ? 1 : 2, mobile: W <= 760 }, sessionId);
   // "@<n>" names the step as it is numbered today (a bare "#job.9" may be an older name for another step)
   await send("Page.navigate", { url: `${page}?from=drill&mode=normal#${key}${latest === null ? "" : "@" + latest}` }, sessionId);
   let there = false;
   for (let i = 0; i < 160 && !there; i++) {
     await sleep(150);
-    try { there = await ev(`!!(window.Deck && Deck.order?.length && Deck.current() && (${latest === null} || Deck.current().id + "." + Deck.state.beat === ${JSON.stringify(key)}) && document.querySelector("#choice[data-kind=predict] ol button") && (${W > 760} || document.body.classList.contains("station-lesson")))`); } catch {}
+    try { there = await call(`function (key, any, wide) { return !!(window.Deck && Deck.order?.length && Deck.current() && (any || Deck.current().id + "." + Deck.state.beat === key) && document.querySelector("#choice[data-kind=predict] ol button") && (wide || document.body.classList.contains("station-lesson"))); }`, key, latest === null, W > 760); } catch {}
   }
   if (!there) throw new Error("the step did not open");
   // a situation that repeats the panel stays until the panel shows its facts: no choice moves when it goes
@@ -74,7 +81,7 @@ async function open(key, W, H) {
     if (moved > 1) throw new Error(`a choice moved ${moved}px when the situation gave way to the panel`);
   }
   await sleep(3000); // the step's arrival has played
-  return { ev, close: () => send("Target.disposeBrowserContext", { browserContextId }) };
+  return { ev, call, close: () => send("Target.disposeBrowserContext", { browserContextId }) };
 }
 const STATE = `JSON.stringify((() => {
   const c = document.getElementById("choice"), mid = document.getElementById("mid"), ol = c.querySelector("ol"), why = c.querySelector(".why");
@@ -94,7 +101,7 @@ async function run(key, W, H, path) {
   try {
     const pr = JSON.parse(await t.ev(`JSON.stringify((() => { const p = Deck.current().beats[Deck.state.beat].predict; return { answer: p.answer, n: p.options.length, whatIf: Array.isArray(p.whatIf), results: Array.isArray(p.results) }; })())`));
     const state = async () => JSON.parse(await t.ev(STATE));
-    const tap = async (sel) => { await t.ev(WATCH); const ok = await t.ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (e) e.click(); return !!e; })()`); await sleep(1500); return ok; };
+    const tap = async (sel) => { await t.ev(WATCH); const ok = await t.call(`function (sel) { const e = document.querySelector(sel); if (e) e.click(); return !!e; }`, sel); await sleep(1500); return ok; };
     const pick = (i) => tap(`#choice ol li:nth-child(${i + 1}) button`);
     const a = await state();
     if (a.over) problems.push(`${at}: the open question is ${a.over}px taller than its room`);
@@ -122,7 +129,7 @@ async function run(key, W, H, path) {
       if (s.over) problems.push(`${at}: a right answer is ${s.over}px taller than its room`);
       if (pr.results) {
         await tap("#choice button[data-res]");
-        if (!(await t.ev(`!document.getElementById("qsheet").hidden && document.activeElement.classList.contains("qs-x") && document.querySelectorAll("#qsheet li").length === ${pr.n}`))) problems.push(`${at}: "What each choice does" did not open as a sheet with every choice and the keyboard on Close`);
+        if (!(await t.call(`function (n) { return !document.getElementById("qsheet").hidden && document.activeElement.classList.contains("qs-x") && document.querySelectorAll("#qsheet li").length === n; }`, pr.n))) problems.push(`${at}: "What each choice does" did not open as a sheet with every choice and the keyboard on Close`);
         await tap("#qsheet .qs-x");
         if (!(await t.ev(`document.getElementById("qsheet").hidden && !!document.activeElement.dataset.res`))) problems.push(`${at}: closing the sheet did not give the keyboard back to its link`);
       }
