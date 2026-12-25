@@ -72,9 +72,7 @@ To share the deck without starting the app, host it on its own:
   signed-in person, so the manager's reports count it (`POST /api/blueprint`, see SERVER.md).
 - **`src/drill/content/story/`** holds the films ("The Watch"): an overview of the path (about two and a half minutes)
   and one short film per phase, which the server builds when it starts and serves at
-  `/the-watch.html` and `/the-watch-<phase>.html` (Home links to them). They ship with the app the
-  same way and need no setting, secret or resource. They only play: nothing is recorded, so
-  watching never counts as studying. Their Start button opens the lesson in the app (`./#<lesson id>`).
+  `/the-watch.html` and `/the-watch-<phase>.html`. Existing web links still work. The course no longer links to the films and the iPhone app leaves them out. These pages need no additional configuration. Watching a film does not count as studying. Their Start button opens the lesson in the app (`./#<lesson id>`).
 - **`src/drill/content/deck.html`** is the platform deck ("The platform, one ticket at a time"), a
   page of its own built from `deck/` on a developer machine (`node deck/build.mjs`; `deck/**` is not
   synced, and the app runs no Node or npm). The server reads it once when it starts and serves it at

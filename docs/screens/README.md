@@ -116,8 +116,7 @@ the Platform deck stays in the desktop header or on a card under the cities on m
 **Where the old parts of Home went.** The path name above the lesson title is **Change what’s next** in
 the welcome. The lesson card's title, time and button are the welcome's words and button; its four
 bars are today's steps under the scene. The three pills are the three picture cards. The
-first-visit picker is behind the same link. Reviews due, **Browse lessons**, the film poster, the
-Platform deck card, the Study list row and the leaderboard card follow under the city strip, in
+first-visit picker is behind the same link. Reviews due, **Browse lessons**, the Platform deck card (its painting carries a **Start shift** pill), the Study list row and the leaderboard card follow under the city strip, in
 that order. The top bar (week dots, Map, Platform deck, Search, Notebook) is unchanged.
 
 **What draws it.** `renderHome()` in `home: the learning path` calls `todayLesson()` and
@@ -162,7 +161,7 @@ room shows only the stain (`horizonFinale`, remembered on the device as `drill-h
 three seconds end with the banner still on screen (`horizonFinaleEnd`): if Home is drawn again while it plays, the finale starts again,
 and if you leave before the end it plays on your next visit. Changing phase reshapes the hills; tapping the banner strikes the
 spirit. The current phase's landmark is lit in blue. Then its emblem in the title card, what
-you come out with, then one scene per module. A small play button on the banner's top right, ringed in blue energy until watched, opens the phase's film (`the-watch-<phase>.html`). The scene with the next lesson is open; the
+you come out with, then one scene per module. The scene with the next lesson stays open. The
 others fold to a topic title and one completion count. On the stickers, a done lesson is filled with the path's colour and has a tick on its corner, the Next lesson has a ring and a glow that breathe, and lessons not started yet are quieter but open with one tap. The line after a done lesson glows.
 
 **What draws it.** `phasePage()` (scenes and `sticker()`, which adds the tick and the ring and glow layer), `.book.room`, `.paperN` (each

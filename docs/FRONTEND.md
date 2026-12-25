@@ -563,7 +563,7 @@ handler, change state, call the render function. Keep one primary button per scr
 
 **Add an effect.** [PAGE.md](PAGE.md), "Motion". Only through `fxScreen` / `fxOn` / `fxMove`.
 
-**Change a film.** The films ("The Watch") are pages of their own in `src/drill/content/story/`:
+**Change a film.** The standalone films in `src/drill/content/story/` still work at their web addresses. The course no longer links to them. Their source files are
 `template.html` (layout and styles), `engine.js` (camera, sky, controls, captions), `acts.js` (what
 each phase's landmark does) and `beats.js` (the words and timing, as data, and `PLAIN`: a few plain
 words under each module). `build.story_sources()` stitches `tokens.css`, `page/horizon.css`,

@@ -20,7 +20,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 
-from drill.content.build import PAGE_PARTS, page_source, story_sources
+from drill.content.build import PAGE_PARTS, film_files, page_source
 
 IOS = Path(__file__).resolve().parents[1] / "ios"
 
@@ -43,8 +43,9 @@ def test_offline_course_bundles_the_public_page_and_its_dependencies(tmp_path):
     for script in scripts:  # the page fetches Python the first time it is needed, by a name beside itself in the bundle
         assert f'"{script}"' in home and (out / script).read_text() == script
     assert "cdn.jsdelivr.net" not in home, "the offline copy still asks another site for Python"
-    for name in story_sources():
-        assert 'const APP_URL = "index.html"' in (out / name).read_text(encoding="utf-8")
+    for name in film_files():  # a fresh bundle: the films are not in the app, and Home does not point at them
+        assert not (out / name).exists(), name
+    assert "the-watch" not in home
     assert "data-bundled-deck" in home.split("<head>", 1)[0]
     assert 'href="deck.html?from=drill"' in home
     deck = (out / "deck.html").read_text(encoding="utf-8")
@@ -69,6 +70,27 @@ def test_offline_course_bundles_the_public_page_and_its_dependencies(tmp_path):
     for page in out.glob("*.html"):
         assert not re.search(r'<(?:script|link|img)\b[^>]*?(?:src|href)="https?://', page.read_text(encoding="utf-8"))
     assert not (tmp_path / "Coach.json").exists()
+
+
+def test_a_repeat_package_removes_only_the_films_it_knows_by_name(tmp_path):
+    """A bundle made before the films were left out still has them. Only their exact names go."""
+    prepare = runpy.run_path(str(IOS / "prepare.py"))
+    skulpt = tmp_path / "skulpt"
+    (skulpt / "dist").mkdir(parents=True)
+    (skulpt / "LICENSE").write_text("licence")
+    for name in ("skulpt.min.js", "skulpt-stdlib.js"):
+        (skulpt / "dist" / name).write_text(name)
+    course = tmp_path / "Course"
+    course.mkdir()
+    for name in film_files():
+        (course / name).write_text("an old film")
+    (course / "the-watch-draft.html").write_text("not a name the build knows")
+    (course / "notes.txt").write_text("kept")
+    prepare["package"](course, skulpt)
+    assert [name for name in film_files() if (course / name).exists()] == []
+    assert (course / "the-watch-draft.html").read_text() == "not a name the build knows"
+    assert (course / "notes.txt").read_text() == "kept"
+    assert (course / "index.html").exists() and (course / "blueprint.html").exists()
 
 
 def test_coach_only_packages_public_lessons_and_a_public_registration(tmp_path):

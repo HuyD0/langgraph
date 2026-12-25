@@ -174,22 +174,28 @@ final class LessonJourney: XCTestCase {
     }
 
     func testMapSwipeAndReturn() {
+        // First load: the Platform deck card is one named link, and no film link is on Home.
+        let deckCard = app.webViews.links["Start shift, Platform deck, 4-minute simulation"].firstMatch
+        XCTAssertTrue(deckCard.waitForExistence(timeout: 10))
+        XCTAssertEqual(app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Watch")).count, 0)
         tap("Browse lesson map")
         let home = button("Back to Home")
         XCTAssertTrue(home.waitForExistence(timeout: 5))
         let art = app.webViews.switches["Interactive drawing"].firstMatch
         XCTAssertTrue(art.waitForExistence(timeout: 5))
         let origin = art.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        // Swipe the painting, clear of the draggable miniature and the film button.
+        // Swipe the painting, clear of the draggable miniature.
         let from = origin.withOffset(CGVector(dx: -10, dy: -55))
         let to = origin.withOffset(CGVector(dx: -128, dy: -55))
         from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
         let tokyo = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Tokyo")).firstMatch
         XCTAssertTrue(tokyo.waitForExistence(timeout: 5))
         capture("Tokyo map")
+        XCTAssertEqual(app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Watch")).count, 0)
         home.tap()
         XCTAssertTrue(button("Browse lesson map").waitForExistence(timeout: 5))
         XCTAssertTrue(button("Start lesson 1").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.webViews.links["Start shift, Platform deck, 4-minute simulation"].firstMatch.waitForExistence(timeout: 5))
     }
 
     private func openTour() {
