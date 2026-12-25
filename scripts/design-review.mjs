@@ -338,22 +338,24 @@ async function inspect(name, cities, before, after) {
   }
   if (name.startsWith("friday-")) {
     const dialog = document.querySelector("#friday-shift[open]");
-    if (!dialog || dialog.scrollWidth > dialog.clientWidth || rect("#friday .answers")?.bottom > innerHeight)
-      errors.push("Friday question or answers outside the viewport");
-    for (const b of dialog.querySelectorAll("button")) {
+    if (!dialog || dialog.scrollWidth > dialog.clientWidth || rect("#friday .desk")?.bottom > innerHeight)
+      errors.push("Friday desk outside the viewport");
+    for (const b of dialog.querySelectorAll("button,input")) {
       const r = b.getBoundingClientRect();
       if (r.height && (r.height < 44 || r.width < 44 || r.left < 0 || r.right > innerWidth))
         errors.push("Friday control size: " + b.innerText);
     }
-    const choose = n => dialog.querySelector('[data-pick="' + n + '"]').click();
     const act = key => dialog.querySelector('[data-action="' + key + '"]').click();
     if (name.startsWith("friday-verify-")) {
-      choose(0);
-      if (!visible("#friday .tip")) errors.push("Closing an unresolved ticket needs feedback");
-      choose(1); choose(1);
-      if (!dialog.querySelector(".record").innerText.includes("audit log")) errors.push("Missing evidence of the edit");
-      act("recheck"); choose(0); act("debrief");
-      if (!visible("#friday .review summary")) errors.push("Missing retry in the debrief");
+      if (dialog.querySelector('[data-action="report"]')) errors.push("Can report an unresolved timer");
+      act("trace");
+      const seek = dialog.querySelector(".audit input");
+      seek.value = 7;
+      seek.dispatchEvent(new Event("input", {bubbles:true}));
+      if (!visible("#friday .event") || !dialog.querySelector(".event").innerText.includes("schedule"))
+        errors.push("Missing audit evidence for the timer change");
+      act("stop"); act("send"); act("inspect"); act("break"); act("skip"); act("report");
+      if (!visible('#friday [data-action="again"]')) errors.push("Missing Friday debrief");
     }
     act("map");
     if (dialog.open || !Deck.chapters.isOpen() || Deck.current().id !== "undo" ||

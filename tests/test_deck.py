@@ -492,8 +492,8 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
     subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
 
 
-def test_friday_reads_each_request_and_checks_the_warehouse_even_after_a_finished_run():
-    """Exercise both recommendations and both live outcomes independently of ticket order."""
+def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
+    """Direct the dispatch desk in both orders, with a clean handoff and a recovery."""
     source = (DECK / "src/engine/44-friday.js").read_text(encoding="utf-8")
     setup = """
     const assert = require("node:assert/strict");
@@ -504,50 +504,126 @@ def test_friday_reads_each_request_and_checks_the_warehouse_even_after_a_finishe
     check = """
     assert.match(label(), /Practice/);
     assert.deepEqual(state, fresh());
-    for (const replay of [false,true]) {
-      assert.equal(decision({...fresh(replay), step:"advise"}).right, replay ? 1 : 0);
-      for (const mismatchFirst of [false,true]) {
-        for (const ticket of [0,1]) {
-          state = {...fresh(replay, mismatchFirst), ticket, step:"verify", inspected:true};
-          const askTen = ticket === (replay ? 0 : 1);
-          const mismatch = ticket === (mismatchFirst ? 0 : 1);
-          const expected = askTen ? 10 : 30;
-          const q = step => decision({...state, step});
-          assert.equal(q("predict").right, askTen ? 0 : 1);
-          assert.equal(q("recommend").right, askTen ? 1 : 0);
-          assert.equal(finance(state).actual, mismatch ? 40 - expected : expected);
-          assert.equal(q("verify").right, mismatch ? 1 : 0);
-          assert.equal(q("verify").next, mismatch ? "investigate" : "result");
-          if (mismatch) {
-            assert.equal(q("investigate").next, "evidence");
-            state.step = "evidence";
-            const evidence = content().join("");
-            assert.ok(evidence.includes(finance(state).id));
-            assert.match(evidence, /run log.*audit log.*scheduled job/);
-            state.step = "recheck";
-            assert.equal(finance(state).actual, expected);
-            assert.equal(q("recheck").next, "result");
-          }
-          state.practice.verify = {step:"verify",ticket,retry:true};
-          save();
-          assert.deepEqual(load(), state);
-        }
-      }
+    const doMove = (k, value) => {
+      state = move(state, k, value);
+      save();
+      assert.deepEqual(load(), state);
+    };
+    const choose = i => doMove(i ? "b" : "a");
+    const set = n => {
+      doMove("edit");
+      doMove("dial", n);
+      doMove("review");
+    };
+    function start(replay) {
+      state = fresh(replay);
+      doMove("call"); doMove("wait"); doMove("handoff");
+      assert.equal(state.phase, "brief");
+      assert.equal(state.called, false);
+      doMove("file"); doMove("live"); doMove("file");
+      assert.deepEqual(state.evidence, ["live", "file"]);
+      doMove("log"); doMove("call");
+      doMove(replay ? "wait" : "replan");
+      assert.equal(state.released, false);
+      doMove(replay ? "replan" : "wait"); doMove("handoff");
+      assert.equal(state.phase, "finance");
     }
+    const trace = () => {
+      const t = selected();
+      assert.equal(t.job, true);
+      assert.equal(t.live, 30);
+      assert.equal(t.file, 10);
+      doMove("edit"); doMove("trace"); doMove("seek", 6); doMove("stop");
+      assert.equal(t.stopped, false);
+      doMove("seek", 7); doMove("stop");
+      assert.equal(t.live, 30); // stopping the job did not roll back its edit
+      assert.equal(t.stage, "plan");
+      doMove("send"); doMove("report");
+      assert.equal(state.phase, "finance");
+      doMove("inspect");
+      assert.equal(t.live, 10);
+    };
+    for (const replay of [false, true]) {
+      const ten = replay ? 0 : 1, keep = 1 - ten;
+      for (const order of [[ten, keep], [keep, ten]]) {
+        start(replay);
+        for (const i of order) {
+          choose(i);
+          if (i === keep) {
+            doMove("edit"); doMove("dial", 26);
+            assert.equal(selected().draft, 10);
+            doMove("dial", replay ? 25 : 30);
+            choose(ten); choose(keep);
+            assert.equal(selected().draft, replay ? 25 : 30);
+            doMove("review");
+          }
+          assert.equal(selected().live, 30);
+          doMove("send"); doMove("trace"); doMove("stop");
+          assert.equal(correct(state, i), false);
+          doMove("inspect");
+          if (i === ten) trace();
+          assert.ok(correct(state, i));
+        }
+        assert.equal(ready(state), true);
+        doMove("report");
+        assert.equal(state.phase, "finance");
+        doMove("break"); doMove("report");
+        assert.equal(state.phase, "end");
+        assert.match(story(), /stopped on time/);
+        doMove("again");
+        assert.deepEqual(state, fresh(!replay));
+      }
+      start(replay);
+      choose(keep); doMove("send"); doMove("break");
+      assert.equal(state.result, null);
+      choose(ten); doMove("send"); doMove("break"); doMove("report");
+      assert.equal(state.phase, "finance");
+      assert.match(story(), /restart.*10 extra/);
+      choose(keep); doMove("inspect");
+      assert.equal(correct(state, keep), false);
+      set(25); doMove("send"); doMove("inspect");
+      choose(ten); doMove("inspect"); trace();
+      doMove("break"); doMove("report");
+      assert.equal(state.phase, "end");
+      assert.match(story(), /restart.*10 extra/);
+    }
+    start(false);
+    doMove("edit"); doMove("dial", 20);
+    minute = 0;
+    assert.match(finance()[1], /At minute 20/);
+    assert.ok(timedOut(timerFor(selected(), 0), minute));
+    doMove("review");
+    assert.match(prediction(selected(), 0), /just as the crew gets back/);
+    assert.match(editEffect(0, 20), /need it on/);
+    doMove("send"); doMove("inspect");
+    assert.equal(correct(state, 0), false);
+    assert.match(controls(selected(), 0), /just as the crew gets back/);
+    for (const n of [25, 30]) assert.ok(meets(state, 0, n));
+    assert.ok(!timedOut(10, 9) && timedOut(10, 10));
     assert.equal(saved.get("deck.at"),"undo.0");
     assert.equal(saved.get("deck.route.v1"),"prior");
-    assert.deepEqual(restore({step:"bad",ticket:0}),fresh());
-    assert.deepEqual(restore({...fresh(),practice:{read:{step:"verify",ticket:0}}}),fresh());
-    Deck.state.still=true;
-    const prior=saved.get(storageKey);
-    state=fresh(); save();
-    assert.equal(saved.get(storageKey),prior);
-    Deck.state.still=false;
-    saved.set(storageKey,"{");
-    assert.deepEqual(load(),fresh());
-    localStorage.setItem=localStorage.getItem=()=>{throw Error("storage disabled")};
+    const old = JSON.stringify({step:"verify", ticket:1});
+    saved.set("deck.friday.v1", old);
+    saved.delete(storageKey);
+    state = load();
+    assert.equal(state.selected, 1);
+    assert.ok(correct(state, 0));
+    assert.equal(state.lanes[1].stage, "plan");
     save();
-    assert.deepEqual(load(),fresh());
+    assert.equal(saved.get("deck.friday.v1"), old);
+    assert.equal(migrate({step:"debrief",ticket:1}).phase, "end");
+    assert.deepEqual(restore({...fresh(), lanes:[{},{}]}), fresh());
+    assert.deepEqual(restore({...fresh(), result:[10, "invalid"]}), fresh());
+    Deck.state.still = true;
+    const prior = saved.get(storageKey);
+    state = fresh(); save();
+    assert.equal(saved.get(storageKey), prior);
+    Deck.state.still = false;
+    saved.set(storageKey, "{");
+    assert.deepEqual(load(), fresh());
+    localStorage.setItem = localStorage.getItem = () => {throw Error("storage disabled")};
+    save();
+    assert.deepEqual(load(), fresh());
     """
     subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
 
