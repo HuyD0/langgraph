@@ -82,6 +82,103 @@ does not log the question, answer, access token or raw errors. Offline clues and
 answers stay available. The simulator exercises the unsupported-device path without
 requesting a token or using the network.
 
+### The coach's face
+
+The sheet header shows one portrait with four faces. `prepare.py` copies the shared
+`src/drill/content/page/portraits.webp` into the coach build as `coach-portraits.webp`
+without changing it. The app cuts the sheet into equal quarters the first time the sheet
+shows a face. The upper left face is listening, the upper right points to a clue, the lower
+left is delighted and the lower right explains calmly. An offline build does not include the
+picture, and a missing picture shows a sparkle symbol.
+
+The face comes from the reply the app already received, in `CoachExpression.swift`. No
+extra request, no response field and no tag from the model are involved. The rules are as follows.
+
+- Listening is the resting face, shown while a reply is on its way, after an error and
+  when a reply looks unusual. Text in the draft never changes the face.
+- A quiz question from the coach keeps the face listening, because the coach is waiting.
+- Delighted needs every one of these. The coach's previous reply was a quiz question. The
+  learner's new message is a typed answer with no question mark and no request for help,
+  a clue, an example or a skip. The reply starts with "Correct. " and has no question mark
+  and no word of contrast or missing part, such as "but", "not", "only" or "missing".
+  Anything less than all of these shows another face, so an unclear signal never laughs.
+- A reply that opens with a clue, corrects the learner or ends in a question points to a clue.
+- Any other explanatory reply explains calmly.
+
+The rule trusts the model's wording, because the app does not check the answer itself. A
+reply that drops the "Correct. " opening, or that qualifies it, never laughs. A reply that
+claims a correct answer the learner did not give can still show delight, so the tutor
+instructions and the tests are the guard. The app sends nothing extra to check the answer.
+
+The tutor instructions ask for a warm, lightly witty, patient voice that praises one
+specific step of reasoning and never teases. They also say when "Correct." may open a reply.
+The lesson, clue before answer, no solutions or code, one short quiz question, the 100 word
+limit, the privacy text, the credential check and the manual Send are unchanged. The sheet
+opens with a short greeting. The header holds the portrait and lesson title. The voice controls sit below the title. Below the header is a scrolling part with the draft, the examples and the quiz. The Send
+bar stays below that part, so the draft stays above Send when the keyboard is open. Focusing the draft
+scrolls it into view, and a new reply scrolls into view. At the largest text sizes the header and the
+starter buttons stack, and the portrait keeps its size under 112 points.
+
+The Debug build on the simulator has two settings for tests. The UI tests set
+`DRILL_COACH_FIXTURE` to a list of canned replies about the lesson that opens on the
+simulator, so the header can be checked without a model. The largest text size test also sets
+`DRILL_COACH_TYPE_SIZE`, because the launch argument for text size does not reach the sheet on
+iOS 27. `CoachFixture.swift` is compiled only for a Debug simulator build, so release and
+device builds never contain it, and `CoachTextSize` keeps the system size everywhere else.
+
+### The coach's voice
+
+The coach build speaks six short prerecorded clips. Nothing is generated and nothing is recorded. Only
+these prerecorded reactions are spoken. The AI response stays in writing. The clips and their timing are
+in the `ios/CoachVoice/` folder, which only `coach.yml` bundles as a folder resource. The offline build
+has no clips and shows no voice control.
+
+- `lines.json` maps each key to `{ "text", "mouth" }`. The keys, which are also the `.mp3` names, are
+  `welcome`, `quiz`, `example`, `clue`, `correct` and `explain`. `mouth` is a list of `[start, end]`
+  seconds, in time order and never overlapping. The 50 spans across the six clips are mouth openings on
+  the recording, not a literal count of syllables, because some sounds blend into one opening. A boolean,
+  a reversed or overlapping pair drops that whole entry. Silence between openings keeps the mouth shut.
+- The sheet opens silent, with the welcome line ready. **Play coach** plays the line the sheet is on,
+  and it changes to **Replay coach** once that line has played. The control sits in the header beside the
+  portrait at ordinary text sizes and stacks under it at accessibility sizes. It stays there when a reply
+  arrives or the sheet scrolls.
+- The first Play or Replay opts in. Each later successful reply that has a clip then speaks on its own.
+  **Stop coach** stops the clip and turns the voice off, and so does **Turn off coach voice**. Leaving the
+  app interrupts playback but keeps the opt-in while the sheet stays open. Closing the sheet ends the
+  opt-in. A new question silences the clip but keeps the opt-in. Clear the conversation returns to the
+  welcome line.
+- Only a usual, successful reply can speak. The quiz request speaks its quiz line, a clue speaks its clue
+  line, and a delighted reply speaks its correct line. An example request in the explaining state speaks
+  its example line, and any other explanation speaks its explain line. A quiz request speaks only when its
+  reply is a question. A neutral, empty, long or code reply stays silent. A dynamic reply is never spoken.
+  Its text stays on screen only.
+- Sending a question withdraws the old line at once: nothing stale is shown, spoken or replayed while the
+  reply is pending. A reply that arrives while the app is not active is shown, but Play must start it.
+- While a clip plays, its exact words appear under the portrait as a caption.
+- The mouth is drawn over the painted face by `CoachMouthView.swift`. Its openness comes from the
+  playback clock (`AVAudioPlayer.currentTime`) and the `mouth` ranges (`CoachLipSync`): each span is one
+  smooth opening that rises to fully open once and closes once. The speaking opening is a thin, tapered
+  shape that follows the lip line. The laughing face moves its own painted grin from its top edge, like a
+  jaw, so no teeth are drawn over. The overlay is hidden from VoiceOver, and at rest the painting is unchanged.
+- Mouth positions in `CoachExpression.mouth` are fractions of each 208 by 208 face crop (pixel values divided
+  by 208), with a `tilt` for each lip line. Change them only from a measured crop.
+- Backgrounding silences the clip and keeps the opt-in. On iOS 27 and later the app's `didBecomeInactive`
+  notification does this; on iOS 17 to 26 the older interruption notification does. The session is unchanged.
+- The app changes no audio session setting. It uses the default playback, so the iPhone's silent switch
+  mutes the clips. It needs no network, recording, speech synthesis or permission.
+- On every iOS version, a clip is prepared on a background queue (`AVAudioPlayer` and `prepareToPlay()`), so the
+  main run loop never waits on it. The prepared clip is handed back to the main queue, which checks the
+  generation before it starts. A start that is silenced or superseded before that handoff never plays later. On
+  failure the control shows Replay and no mouth. No audio session activation is called.
+- Missing or invalid clips fail quietly: an entry that is malformed or has no audio is dropped alone.
+  With no clips, the control is not shown at all.
+- The header scrolls with the rest of the sheet at the accessibility text sizes or on a sheet that opens
+  shorter than 700 points. Otherwise it stays pinned. A speaking reply brings its top into view.
+- The tests in `DailyDrillTests/CoachVoiceTests.swift` cover the key mapping, the timing (one peak per span), the
+  parser, the state the control follows, and the bundled clips (skipped in a build without them).
+  `CoachHeaderTests` drives Play, Stop, Replay, opt-in, turning the voice off, Clear, closing, backgrounding
+  and the header at the largest text size. `tests/test_ios.py` requires the clip folder and checks its 50 spans.
+
 ## Internal TestFlight from this Mac
 
 Run `ios/testflight.sh --check` to prepare the current deck and course, create an
@@ -183,8 +280,17 @@ lesson, the first lesson, the clue, a relaunch, alternating
 paths, Search, Light, the map swipe, the Japan tour, the first shift and a
 round trip through the bundled platform deck. The path picker test checks cancellation,
 switching tracks and resuming the saved Check step. The optional coach test verifies that the
-learner chooses when to send, checks the possible-credential warning and exercises
-the offline fallback. The test report includes screenshots.
+learner chooses when to send, checks the possible-credential warning, keeps the draft above
+the Send bar and exercises the offline fallback. The test report includes screenshots.
+
+The unit tests in `DailyDrillTests` need no simulator model or account. They check every
+face, the fallback, the rules that keep delight for a clear correct answer to the coach's own
+quiz, and the regression replies that once laughed by mistake, such as mixed praise, a
+correction, and a help request. They run with Product → Test on the DailyDrill scheme, and
+`ios/sim.sh --test` runs them too. `CoachHeaderTests` in `DailyDrillUITests` runs on the coach
+build in the simulator. It drives each face through the Debug fixture, checks that drafts do
+not change the face, forces the largest text size and checks that the header and starter
+buttons stack and that the editor can be scrolled to. It saves a screenshot for each face.
 
 An unsigned build for the iPhone hardware checks compilation and packaging.
 

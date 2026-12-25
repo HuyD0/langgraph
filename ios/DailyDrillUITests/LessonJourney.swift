@@ -353,13 +353,24 @@ final class LessonJourney: XCTestCase {
         let send = app.buttons["Send to Haiku"].firstMatch
         XCTAssertTrue(send.waitForExistence(timeout: 5))
         XCTAssertFalse(send.isEnabled)
+        // The coach opens silent: its voice control waits for Play.
+        XCTAssertTrue(app.buttons.matching(identifier: "coachVoice").firstMatch.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons.matching(identifier: "coachVoice").firstMatch.label, "Play coach")
         let field = app.textFields["coachQuestion"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText("password=example")
+        // The Send bar sits below the scrolling part, so the draft stays visible above it while the keyboard is open.
+        XCTAssertTrue(field.isHittable, "The draft should stay above the Send bar")
         XCTAssertTrue(app.staticTexts["Remove the possible key or password before sending."].waitForExistence(timeout: 4))
         XCTAssertFalse(send.isEnabled)
-        app.buttons["Give an example"].firstMatch.tap()
+        let example = app.buttons["Give an example"].firstMatch
+        let sheet = app.scrollViews.containing(.textField, identifier: "coachQuestion").firstMatch
+        for _ in 0..<4 where !example.isHittable {
+            sheet.swipeDown()
+        }
+        XCTAssertTrue(example.isHittable, "The example button should scroll into view")
+        example.tap()
         capture("Coach preview")
         XCTAssertTrue(send.isEnabled)
         XCTAssertFalse(app.staticTexts["coachNotice"].exists)

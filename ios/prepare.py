@@ -58,9 +58,13 @@ def package(out: Path, skulpt: Path, *, client: str = "", guest: dict | None = N
         (out / name).unlink(missing_ok=True)
     data = build.build_data()
     config = out.parent / "Coach.json"
+    portrait = out.parent / "coach-portraits.webp"
     config.unlink(missing_ok=True)
+    portrait.unlink(missing_ok=True)
     if client:
         config.write_text(json.dumps(coach_config(client, data["lessons"]), ensure_ascii=False), encoding="utf-8")
+        # The coach's one portrait sheet, reused as it is. Only a coach build bundles it.
+        shutil.copyfile(build.PAGE_PARTS / "portraits.webp", portrait)
     own = f' data-bundled-guest="{html.escape(json.dumps(guest, ensure_ascii=False))}"' if guest else ""
     home = whole_page(build.build_page(data)).replace('<html lang="en">', f'<html lang="en" data-bundled-deck{own}>', 1)
     deck = (build.HERE / "deck.html").read_text(encoding="utf-8")
