@@ -14,7 +14,11 @@ function move(s, action, minute) {
   switch (s.at) {
     case "yard":
       if (action === "switch") return {...s,copy:!s.copy};
+      if (action === "route:move") return {...s,copy:false};
+      if (action === "route:copy") return {...s,copy:true};
       if (action === "timer") return {...s,timer:s.timer === 10 ? 20 : 10};
+      if (action === "timer:10") return {...s,timer:10};
+      if (action === "timer:20") return {...s,timer:20};
       if (action === "send") return {...s,at:"preview"};
       break;
     case "preview":
@@ -45,6 +49,8 @@ function move(s, action, minute) {
   return s;
 }
 let game, state, caller, room, stage, idle, flight, drag, travel;
+// The handoff from Nao shows once: on the first launch, before any save exists.
+let intro = false, introDone = false;
 function load() {
   try { return restore(JSON.parse(localStorage.getItem(key))); }
   catch { return initial(); }
@@ -52,21 +58,30 @@ function load() {
 function save() {
   try { localStorage.setItem(key,JSON.stringify(state)); } catch {}
 }
+// A missing value (null, or undefined from a storage stub) both mean no save yet.
+function hasSave() {
+  try { return localStorage.getItem(key) != null; } catch { return false; }
+}
+// Play is only for a learner who has not begun. After the handoff or any save, it is Resume.
 function label() {
   const s = state || load();
-  return (s.at === "dawn" ? "Replay" : s.at === "yard" && !s.long && !s.copy && s.timer === 10 ? "Play" : "Resume") + " First Train";
+  if (s.at === "dawn") return "Replay First Train";
+  return (introDone || hasSave() ? "Resume" : "Play") + " First Train";
 }
 const find = selector => game.querySelector(selector);
 const warehouse = "__DECK_ENV_DEV__-data-science";
 const action = (id, name, cls = "") => '<button type="button" class="' + cls + '" data-play="' + id + '">' + name + '</button>';
 const main = (id, name) => action(id,name,"go");
 const spirit = '<span class="familiar" aria-hidden="true"></span>';
-function file(s) {
-  return `<div class="draft"><pre>warehouses:
-  <span class="${s.copy ? "" : "removed"}">shared: …</span>
-  <b>data-science:</b>
-    cluster_size: 2X-Small
-    auto_stop_mins: <b>${s.timer}</b></pre>${spirit}</div>`;
+const naoThumb = '<span class="nao-thumb" aria-hidden="true"></span>';
+const fileIcon = '<svg class="file-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg>';
+const pick = (id, name, on) => '<button type="button" class="pick" aria-pressed="' + on + '" data-play="' + id + '">' + name + '</button>';
+// The live file. Move and Copy only change the shared line and the timer, with no verdict in the text.
+function file(s, withCat = true) {
+  const kept = s.copy;
+  return '<div class="draft"><div class="file-bar"><b>warehouses.yml</b><small>Draft · not live yet</small></div>' +
+    '<pre>warehouses:\n  <span class="' + (kept ? "" : "removed") + '">shared: …</span> <span class="why"># ' + (kept ? "kept" : "removed") + '</span>\n' +
+    '  <b>data-science:</b>\n    cluster_size: 2X-Small\n    auto_stop_mins: <b>' + s.timer + '</b></pre>' + (withCat ? spirit : "") + '</div>';
 }
 const track = (d, lit) => `<g class="${lit ? "lit" : ""}"><path d="${d}" class="bed"/><path d="${d}" class="ties"/><path d="${d}" class="rims"/><path d="${d}" class="wire"/></g>`;
 function junction(s) {
@@ -89,28 +104,57 @@ function junction(s) {
     ${action(destination,spirit, "courier")}
   </div>`;
 }
+// The plan: what would be added, and the one thing a Move would delete. The count sits with its label.
 function planLines(s) {
-  return `<div class="manifest">
+  return `<p class="group">Plan · 2 to add, 0 to change, ${s.copy ? 0 : 2} to destroy</p>
+  <div class="manifest">
     <div><b>+</b> ${warehouse}</div><div><b>+</b> Access for the team</div>
     ${s.copy ? "" : '<div class="lost">− Delete __DECK_ENV_DEV__-shared and its access</div>'}
-    <small>2 to add · 0 to change · ${s.copy ? 0 : 2} to destroy</small>
   </div>`;
+}
+// The team's request, in the same words the review checks against.
+function request(s) {
+  return '<p class="group">Request</p><p class="request">Keep <code>shared</code>. Add <code>data-science</code> with Auto Stop after <b>' + target(s) + ' minutes</b>.</p>';
+}
+// Both controls show the current setting only. Neither route is marked as the right one.
+function choices(s) {
+  return '<div class="choice" role="group" aria-label="Rail switch for shared"><span class="choice-label">Rail switch</span>' +
+    pick("route:move","Move",!s.copy) + pick("route:copy","Copy",s.copy) + '</div>' +
+    '<div class="choice" role="group" aria-label="Auto Stop time"><span class="choice-label">Auto Stop</span>' +
+    pick("timer:10","10 min",s.timer === 10) + pick("timer:20","20 min",s.timer === 20) + '</div>';
+}
+// Where the exit goes depends on the launcher: the chapter map, a chapter card, or Daily Drill.
+function returnName() {
+  if (caller?.closest?.("#chapters")) return "Back to chapter map";
+  if (caller?.closest?.("#card.k-chapter")) return "Back to your chapter";
+  return "Back to Daily Drill";
+}
+function introScene() {
+  return [2,"Nao · Your teammate","Meet Nao",
+    "I’m Nao. We’re on the same shift. You’ll prepare the change, and I’ll review it.",
+    '<p>The data team needs a SQL warehouse for the first train report. It provides the computing power to answer questions about data.</p>' +
+    '<p>Our warehouses are listed in <code>warehouses.yml</code>.</p>' +
+    '<p>The cat is our courier. It carries your draft to the next stop.</p>',
+    action("open","Open warehouses.yml","go"),
+    '<div class="reviewer"></div>'];
 }
 function scene(s) {
   const wait = target(s);
   switch (s.at) {
     case "yard":
-      return [2,"GitHub · __DECK_ENV_DEV__ / warehouses.yml","First Train",
-        "Give the data team a SQL warehouse to run the first train report. Keep the existing <code>shared</code> warehouse. Set the new one to stop after <b>" + wait + " minutes</b> without work.",
-        '<div class="loadout"><span>Size <b>2X-Small</b></span>' + action("timer","Auto Stop <b>"+s.timer+" min</b> ↻") + '</div>',
-        "The cat carries the <code>shared</code> entry. Tap the switch to change its route. Drag the cat to <code>data-science</code> or tap that stop.",
-        junction(s)];
+      return [2,"GitHub · Your change","Edit your draft",
+        "Keep <code>shared</code>. Add <code>data-science</code> with Auto Stop after <b>" + wait + " idle minutes</b>.",
+        '<p class="explain">' + (s.copy ? "Copy keeps shared in the file." : "Move takes shared out of the file.") + '</p>' + choices(s),
+        main("send","Preview changes"),
+        junction(s) + file(s, false)];
     case "preview":
       return [2,"GitHub · Pull request","Preview the change",
-        "A pull request asks for a review. Terraform reads the file and plans the changes. Nothing has changed yet.",
-        planLines(s) + '<p class="trace">Auto Stop · '+s.timer+' min &nbsp; / &nbsp; Requested · '+wait+' min</p>',
-        action("revise","Edit file") + main("review","Ask Nao to review"),
-        file(s)];
+        "A pull request asks for a review. This Terraform plan shows what would change. Nothing is live yet.",
+        request(s) + planLines(s),
+        action("revise", fileIcon + "<span>Edit warehouses.yml</span>", "neutral") +
+          action("review", naoThumb + "<span>Send to Nao for review</span>", "neutral"),
+        file(s),
+        "Is this change ready for review?"];
     case "review":
       return [2,"Nao · Reviewer","Cleared for merge",
         "“I checked both additions. The team gets a warehouse and access to use it. The shared warehouse stays.”",
@@ -120,7 +164,7 @@ function scene(s) {
       return [4,"Spacelift · Tracked run","Waiting for Nao",
         "Merging started a new run. Terraform made a fresh plan. Our team needs a second person to confirm it.",
         planLines(s),
-        "Send the cat to Nao. Once she confirms, Terraform can apply the plan and make the changes live.",junction(s)];
+        "Send the cat to Nao. Once Nao confirms, Terraform can apply the plan and make the changes live.",junction(s)];
     case "apply":
       return [4,"Spacelift · Applying","Nao confirmed",
         "Terraform is creating the warehouse and granting the team access in Databricks.",
@@ -146,8 +190,9 @@ function scene(s) {
     case "dawn":
       return [-1,"Akihabara · Mission complete","The first train is away",
         "The crew left on time. You gave the data team its own warehouse without taking <code>shared</code> away.",
-        "Terraform keeps a record called <b>state</b>. It links the entry in your file to the warehouse you just tested.",
-        main("again","New request") + action("exit","Leave"),""];
+        '<p class="done">Simulation complete. Your chapter score is not changed.</p>' +
+          '<p>Terraform keeps a record called <b>state</b>. It links the entry in your file to the warehouse you just tested.</p>',
+        main("exit", returnName()) + action("again","Replay the request",""),""];
   }
 }
 function mount() {
@@ -208,9 +253,9 @@ function mount() {
   for(const type of ["pointerup","pointercancel","lostpointercapture"]) game.addEventListener(type,release);
 }
 function display(focus) {
-  const [index,place,title,text,info,controls,objects] = scene(state);
+  const [index,place,title,text,info,controls,objects,prompt=""] = intro ? introScene() : scene(state);
   const changed = room !== index;
-  game.dataset.stop=state.at;
+  game.dataset.stop = intro ? "intro" : state.at;
   if (changed) {
     stage?.dispose();
     room=index;
@@ -220,9 +265,10 @@ function display(focus) {
   game.classList.toggle("plain", !stage && index!==-1);
   find(".playfield").innerHTML=objects;
   const copy=find("article");
+  // The status line holds the prompt, then any clue or handoff message, in the same slot.
   copy.innerHTML='<div class="place">'+place+'</div><h2 id="train-title" tabindex="-1">'+title+'</h2><p>'+text+'</p>'+
     (info ? '<div class="facts">'+info+'</div>' : "")+
-    '<p class="notice" role="status"></p><div class="commands">'+controls+'</div>';
+    '<p class="notice" role="status">'+prompt+'</p><div class="commands">'+controls+'</div>';
   idle=state.at==="idle" ? D.idle.mount(copy,state.timer,true,ready=>{
     for (const b of game.querySelectorAll(".dispatch button")) b.disabled=!ready;
     find(".dispatch").classList.toggle("ready",ready);
@@ -231,7 +277,9 @@ function display(focus) {
       "Drag the clock forward or skip to minute 15.";
   }) : null;
   if (state.at==="apply") travel=0;
-  if (find(".courier")) find(".courier").setAttribute("aria-label",state.at==="plan"?"Send to Nao":state.at==="idle"?"Run the update at platform 3":"Open a pull request");
+  // The cat in the yard is the same action as Preview changes, so it carries the same name.
+  if (find(".courier")) find(".courier").setAttribute("aria-label",
+    state.at==="yard"?"Preview changes":state.at==="plan"?"Send to Nao":state.at==="idle"?"Run the update at platform 3":"Send the copy to data-science");
   if (find(".lever")) find(".lever").setAttribute("aria-label","Rail switch: "+(state.copy?"Copy":"Move")+". Tap to change.");
   if (changed) find(".land").animate([{opacity:.42},{opacity:0}],{duration:440});
   if (!focus) game.scrollTop=0;
@@ -239,28 +287,50 @@ function display(focus) {
 }
 function warn(text) {
   const note=find(".notice");
+  note.classList.add("warn");
   note.textContent=text;
   note.scrollIntoView({block:"nearest"});
 }
-function act(id, dropped = false) {
-  if (id==="exit") return leave();
+// Nao's thumbnail moves once before the review runs, so the handoff is visible. The flight guard blocks double taps.
+function handoff(then) {
+  const thumb = find(".nao-thumb");
+  if (!thumb) return then();
+  find(".notice").textContent = "Sending the file to Nao.";
+  flight = thumb.animate([{transform:"translateY(0) scale(1)"},{transform:"translateY(-8px) scale(1.18)"},{transform:"translateY(0) scale(1)"}],
+    {duration:560,easing:"ease-in-out"});
+  flight.onfinish = () => { flight=null; then(); };
+}
+function act(id, dropped = false, sent = false) {
+  if (id==="exit") {
+    // Only the chapter map that was open under the game is shown again. It is never opened unless it was closed.
+    const map = caller?.closest?.("#chapters");
+    leave();
+    if (map && D.chapters?.enabled() && D.chapters.isOpen && !D.chapters.isOpen()) D.chapters.open();
+    return;
+  }
   if (flight) return;
+  if (id==="open") {
+    introDone=true;
+    intro=false;
+    save();
+    return display();
+  }
   if (id==="blocked") {
     if (!dropped) {
       const sprite=find(".courier"), gate=find(".gate");
       const y=gate.offsetTop-sprite.offsetTop+gate.offsetHeight;
       sprite.animate([{translate:"0 0"},{translate:"0 "+y+"px"},{translate:"0 0"}],490);
     }
-    find(".commands").setAttribute("role","status");
-    find(".commands").textContent="The warehouse doesn’t exist yet. Nao must confirm the plan first.";
-    return;
+    return warn("The warehouse doesn’t exist yet. Nao must confirm the plan first.");
   }
+  if (id==="review" && !sent) return handoff(() => act("review", false, true));
   if (id==="review" && !safe(state)) {
-    find(".commands").innerHTML=main("revise","Edit file")+action("fix","Show fix");
+    find(".commands").innerHTML=action("revise", fileIcon + "<span>Edit warehouses.yml</span>", "go")+action("fix","Show fix");
     find('[data-play="revise"]').focus({preventScroll:true});
+    // The first clue points at the request; the fix waits for Show fix
     return warn(!state.copy ?
-      "Nao paused the review. Removing an entry tells Terraform to delete that warehouse." :
-      "Nao paused the review. Compare the two times above.");
+      "Nao paused the review. What did the team ask you to keep?" :
+      "Nao paused the review. Compare the timer in the file with the request.");
   }
   if (id==="fix") return warn(!state.copy ?
     "Switch from Move to Copy to keep shared and its access." :
@@ -270,7 +340,7 @@ function act(id, dropped = false) {
   const commit=()=>{
     state=after;
     save();
-    display(["switch","timer"].includes(id) ? id : null);
+    display(/^(switch|route:|timer)/.test(id) ? id : null);
   };
   if (id==="deliver") {
     const sprite=find(".courier"), station=find(".station");
@@ -296,12 +366,14 @@ function leave() {
   game.close();
   document.body.classList.remove("on-train");
   for (const b of document.querySelectorAll('[data-act="first-train"], [data-route="first-train"]')) b.textContent=label();
-  caller.focus({preventScroll:true});
+  if (caller?.isConnected) caller.focus({preventScroll:true});
 }
 function open(button) {
   if (!game) mount();
   if (game.open) return;
   caller=button;
+  // A saved run, or a finished handoff, skips the introduction.
+  intro = !introDone && !hasSave();
   state ??= load();
   if (state.at==="dawn") {
     state=move(state,"again");

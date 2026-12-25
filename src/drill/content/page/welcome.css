@@ -106,7 +106,7 @@
 .wl-glass { position: relative; background: var(--card-bg); border: 1px solid var(--card-line); box-shadow: var(--card-shadow); backdrop-filter: var(--aside-blur); border-radius: 14px; }
 /* a bright top edge, as if lit from the scene above */
 .wl-glass::before { content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--sky-rim) 70%, transparent) 30%, color-mix(in srgb, var(--sky-rim) 70%, transparent) 70%, transparent); opacity: .55; pointer-events: none; }
-.wl-route, .wl-cards, .wl-cities { max-width: var(--workspace); width: 100%; margin-inline: auto; }
+.wl-route, .wl-cards, .wl-cities, .wl-guide { max-width: var(--workspace); width: 100%; margin-inline: auto; }
 .wl-route { min-height: 68px; padding: 0 20px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 24px; }
 .wl-route-label { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .07em; color: var(--muted); white-space: nowrap; }
 .wl-route .stepper { gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -166,6 +166,29 @@
 .wl-notes p, .wl-notes ul { margin: 0; }
 .wl-notes ul { padding: 0; list-style: none; display: grid; gap: 6px; }
 
+/* ---------- how to get around: a native details under today's steps, closed. On a first visit it holds the picture cards too ---------- */
+.wl-guide > summary { min-height: 44px; padding: 0 20px; display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; font: 800 17px/1.2 var(--display); letter-spacing: -.01em; color: var(--fg); border-radius: 14px; }
+.wl-guide > summary::-webkit-details-marker { display: none; }
+.wl-guide > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translate3d(0, -2px, 0) rotate(45deg); transition: transform var(--dur-tap) var(--ease-out); flex: none; }
+.wl-guide[open] > summary::after { transform: translate3d(0, 2px, 0) rotate(-135deg); }
+.wl-guide > summary:focus-visible, .wl-guide-browse:focus-visible, .wl-guide-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wl-guide-body { padding: 0 20px 18px; display: grid; gap: 12px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.wl-guide-body p { margin: 0; text-wrap: pretty; }
+.wl-guide-line { color: var(--fg); }
+/* the two ways on are compact text links, never a second primary button */
+.wl-guide-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; }
+.wl-guide .wl-guide-browse, .wl-guide-links a { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0; color: var(--accent); font: 600 15px/1.2 var(--body); text-decoration: underline; text-underline-offset: 3px; }
+.wl-guide-browse .ic { width: 18px; height: 18px; flex: none; }
+/* on a first visit the picture cards sit inside the disclosure: they fill its body, edge to edge with the text */
+.wl-guide .wl-cards { max-width: none; margin-inline: 0; }
+@media (max-width: 700px) { .wl-guide > summary, .wl-guide-body { padding-inline: 16px; } }
+
+/* ---------- the map, introduced once: one quiet line under today's steps ---------- */
+.wl-mapnote { max-width: var(--workspace); width: 100%; margin-inline: auto; padding: 10px 14px 10px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.wl-mapnote p { margin: 0; flex: 1 1 200px; text-wrap: pretty; }
+.wl-mapnote .linkbtn { min-height: 44px; flex: none; color: var(--accent); }
+.wl-mapnote .linkbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* ---------- done for today: first light, and the rain easing off ---------- */
 .wl-hero.dawn .wl-rain.front, .wl-hero.dawn .wl-flash { display: none; }
 .wl-hero.dawn .wl-rain.back { opacity: .16; }
@@ -207,6 +230,16 @@
   .wl-route .stepbtn { font-size: 13px; }
   .wl-cards { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .wl-card { height: 84px; padding: 14px 16px 0; }
+  /* under 360px (a 320px phone): the job and its button stay higher; the type shrinks a step, the 44px targets do not */
+  @media (max-width: 359px) {
+    .hello.wl-hero { min-height: 340px; }
+    .wl-say { padding: 196px 14px 14px; }
+    .wl-say h1 { font-size: 24px; }
+    .wl-say .wl-lesson { font-size: 17px; }
+    .wl-say .wl-meta { font-size: 13px; }
+    .wl-say .wl-warm { font-size: 14px; line-height: 1.4; }
+    .wl-go { margin-top: 12px; min-height: 44px; }
+  }
   .wl-card-pic { left: 56%; }
   .wl-card-txt { max-width: 60%; }
   .wl-card-t { font-size: 17px; }

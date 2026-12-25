@@ -52,7 +52,7 @@ $("mapJump").onclick = () => {
   document.querySelector(target)?.focus({ preventScroll: true });
 };
 
-// Swipe only the painted strip, never its film or drawing controls. Keep native vertical
+// Swipe only the painted strip, never its drawing controls. Keep native vertical
 // scrolling and edge gestures, and route the result through the existing accessible tabs.
 function swipedPhase(index, count, dx, dy) {
   if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.6) return index;

@@ -68,7 +68,9 @@ def test_the_welcome_says_the_right_thing_in_each_moment():
     got = run(f"""
       const base = {BASE};
       return {{ returning: welcomeWords({{ ...base, go: true, step: 3, stepName: "Explain" }}),
-        first: welcomeWords({{ ...base, fresh: true, focus: undefined }}),
+        first: welcomeWords({{ ...base, fresh: true, preview: true, focus: undefined }}),
+        firstPlatform: welcomeWords({{ ...base, fresh: true, plat: true, focus: "platform" }}),
+        bothPlatform: welcomeWords({{ ...base, fresh: true, plat: true, focus: "both" }}),
         both: welcomeWords({{ ...base, fresh: true, focus: "both" }}),
         mixing: welcomeWords({{ ...base, plat: true, focus: "both" }}),
         done: welcomeWords({{ ...base, dawn: true, lesson: "Write the use case down", module: "Use case and fit · Lesson 2 of 7" }}),
@@ -76,15 +78,24 @@ def test_the_welcome_says_the_right_thing_in_each_moment():
         platform: welcomeWords({{ ...base, plat: true, go: true, step: 1, stepName: "Check", focus: "platform" }}),
         complete: welcomeWords({{ ...base, lesson: "", module: "" }}),
         onePath: welcomeWords({{ ...base, canChange: false }}) }};
-    """, "welcomeWords")
+    """, "ASSIGNMENT", "welcomeWords")
     r = got["returning"]
-    assert (r["eyebrow"], r["greeting"], r["label"], r["change"]) == ("AI · Step 4 of 4", "Welcome back.", "Continue at Explain", "Change what’s next")
+    assert (r["eyebrow"], r["greeting"], r["label"], r["change"]) == ("AI · Step 4 of 4", "Welcome back.", "Continue at Explain", "Switch path")
     assert r["lesson"] == "Is this a good AI use case?" and r["meta"] == "Use case and fit · Lesson 1 of 7" and "warm" not in r
     f = got["first"]
-    assert (f["eyebrow"], f["greeting"], f["label"], f["change"]) == ("Learning: AI", "Welcome to Daily Drill.", "Start lesson 1", "Change what’s next")
-    assert f["warm"] == "You learn by doing. One short lesson a day takes about 20 minutes."
-    assert f["changeSay"] == "Change what’s next. Now: AI engineering", "a first visit is on AI until another choice is made"
-    assert got["both"]["eyebrow"] == "Mix both · AI" and got["mixing"]["eyebrow"] == "Mix both · AI/ML platform" and got["both"]["warm"].endswith("You will do a few AI lessons, then a few platform lessons.")
+    assert (f["eyebrow"], f["greeting"], f["label"], f["change"]) == ("Learning: AI", "Welcome to Daily Drill.", "Start your first assignment", "Choose path")
+    for welcome in (f, got["firstPlatform"], got["both"], got["bothPlatform"]):
+        assert "20 minutes" in welcome["meta"] and "coding experience" in welcome["meta"]
+        assert "Lesson 1 of" not in welcome["meta"]
+        assert welcome["label"] == "Start your first assignment"
+    for ai in (f, got["both"]):
+        assert "AI engineer" in ai["warm"] and "Yuki" in ai["warm"] and "one hour" not in ai["warm"]
+    for platform in (got["firstPlatform"], got["bothPlatform"]):
+        assert "AI/ML platform engineer" in platform["warm"] and "file" in platform["warm"]
+        assert "Yuki" not in platform["warm"] and "dropped" not in platform["warm"].lower()
+    assert f["changeSay"] == "Choose path. Now: AI engineering"
+    assert got["firstPlatform"]["changeSay"] == "Switch path. Now: AI/ML platform"
+    assert got["both"]["eyebrow"] == "Mix both · AI" and got["mixing"]["eyebrow"] == "Mix both · AI/ML platform"
     d = got["done"]
     assert (d["eyebrow"], d["greeting"], d["label"]) == ("AI · All 4 steps done", "Done for today.", "Keep going")
     assert d["lesson"] == "Next: Write the use case down" and d["warm"] == "You finished today’s lesson. You can stop here, or start the next one now."
@@ -97,10 +108,31 @@ def test_the_welcome_says_the_right_thing_in_each_moment():
         assert state.get("warm", ".").endswith(".")
 
 
+def test_home_guide_can_be_reopened_without_losing_the_lesson():
+    assert "welcomeGuide(fresh, !!tid, fresh ? cards : null)" in page_source()
+    got = run("""
+      const read = (fresh, lesson) => {
+        const guide = welcomeGuide(fresh, lesson, fresh ? uiNode("button", "wl-card", "Quick practice") : null);
+        const browse = all(guide).find(e => "browseLessons" in e.dataset);
+        return [!!guide.open, text(guide), browse?.type, all(guide).find(e => e.tag === "a")?.attrs.href];
+      };
+      const fresh = read(true, true), returning = read(false, true);
+      deckOn = false;
+      return { fresh, returning, finished: read(false, false) };
+    """, "uiNode", "guideMapIcon", "welcomeGuide", before="let deckOn=true; const deckLink=href=>href;")
+    assert not got["fresh"][0] and "More ways to practise" in got["fresh"][1]
+    assert "Quick practice" in got["fresh"][1] and "Quick practice" not in got["returning"][1]
+    assert not got["returning"][0] and "Continue with the lesson" in got["returning"][1]
+    assert not got["finished"][0] and "Every lesson is done" in got["finished"][1]
+    assert all(row[2] == "button" for row in got.values())
+    assert got["fresh"][3] == got["returning"][3] == "deck.html?from=drill"
+    assert got["finished"][3] is None
+
+
 def test_each_ordinary_state_has_exactly_one_primary_button_and_the_words_go_in_as_text():
     got = run(f"""
       const base = {BASE}, out = {{}};
-      const states = {{ returning: {{ ...base, go: true, step: 3, stepName: "Explain" }}, first: {{ ...base, fresh: true, focus: undefined }}, done: {{ ...base, dawn: true }},
+      const states = {{ returning: {{ ...base, go: true, step: 3, stepName: "Explain" }}, first: {{ ...base, fresh: true, preview: true, focus: undefined }}, done: {{ ...base, dawn: true }},
         complete: {{ ...base, lesson: "", module: "" }}, nasty: {{ ...base, lesson: '<img src=x onerror=alert(1)>', module: '"><script>' }} }};
       for (const [name, t] of Object.entries(states)) {{
         const say = welcomeWords(t);
@@ -114,7 +146,7 @@ def test_each_ordinary_state_has_exactly_one_primary_button_and_the_words_go_in_
           scene: nodes.find(n => n.className === "wl-scene").attrs, hero: hello.className, since: hello.style.props["--since"], lean: [hello.style.props["--mx"], hello.style.props["--my"]] }};
       }}
       return out;
-    """, "uiNode", "uiIcon", "welcomeWords", "welcomeSay", "welcomeScene", "welcomeLean", "helloNode", "welcomeCards", "welcomeCities", "badge", "badgeSvg",
+    """, "uiNode", "uiIcon", "ASSIGNMENT", "welcomeWords", "welcomeSay", "welcomeScene", "welcomeLean", "helloNode", "welcomeCards", "welcomeCities", "badge", "badgeSvg",
         before="""
       const WL_SCENE = "<i></i>"; let wlAt = [0.25, -0.5];
       const jobResumes = () => false, projectResumes = () => null, phState = i => i === 0 ? "now" : "", phShape = () => "<circle/>", shIcon = () => "", PH_ICON = [];
@@ -124,7 +156,7 @@ def test_each_ordinary_state_has_exactly_one_primary_button_and_the_words_go_in_
         state = got[name]
         assert state["primary"] == 1 and state["inSay"], f"{name}: exactly one primary button, inside the scene's words"
         assert state["open"] == ["lesson_id"]
-    assert got["returning"]["label"] == ["Continue at Explain"] and got["first"]["label"] == ["Start lesson 1"] and got["done"]["label"] == ["Keep going"]
+    assert got["returning"]["label"] == ["Continue at Explain"] and got["first"]["label"] == ["Start your first assignment"] and got["done"]["label"] == ["Keep going"]
     assert got["complete"]["primary"] == 0
     assert [tag for tag, _, _ in got["returning"]["words"]] == ["p", "h1", "h2", "p", "button"], "eyebrow, greeting, lesson title, its line, the button"
     assert [tag for tag, _, _ in got["first"]["words"]] == ["p", "h1", "p", "h2", "p", "button"]
@@ -239,12 +271,27 @@ def test_every_way_off_home_is_still_there():
                            ("review.dataset.reviewStart", "[data-review-start]"), ("browse.dataset.browseLessons", "[data-browse-lessons]"), ("start.dataset.open = tid;", "[data-open]")):
         assert drawn in home + welcome, drawn
         assert handled in events, handled
-    for part in ("filmPoster()", "deckStartHtml()", "aiOffNote()", "studyRowHtml()", "boardCardHtml()", "TEAM_LINE", '"Progress stays on this device."', "data-map=\"platform\"", "railHtml("):
+    for part in ("deckStartHtml()", "aiOffNote()", "studyRowHtml()", "boardCardHtml()", "TEAM_LINE", '"Progress stays on this device."', "data-map=\"platform\"", "railHtml("):
         assert part in home, part
     for control in ('id="homeBtn"', 'id="week"', 'id="mapJump"', 'id="deckNav"', 'id="searchBtn"', 'id="nbBtn"', '<dialog id="pathPicker"'):
         assert control in page, control
     assert home.count('"btn primary') == 1 and '"btn primary' not in welcome, "Home makes one primary button"
     assert "focuspick" not in home and "lessonSteps(" in welcome
+
+
+def test_the_deck_card_is_one_link_to_the_deck_with_no_play_control():
+    """The Home card is one link to the regular deck, named Start shift. It carries no film or play control.
+    The page-wide check that the course never links to the films is in test_story.py."""
+    page = page_source()
+    start = page[page.index("const deckStartHtml = "):]
+    start = start[:start.index('` : "";')]
+    assert start.count("<a ") == 1 and start.count("</a>") == 1, "one link for the whole card"
+    assert 'aria-label="Start shift, Platform deck, 4-minute simulation"' in start, "the link's name"
+    assert 'deckLink("deck.html?from=drill")' in start, "the regular deck link, not the map or the tour"
+    assert "film" not in start.lower() and 'ic("play")' not in start, "the card has no film or play control"
+    pointer = page[page.index("const deckPointerHtml = "):]
+    pointer = pointer[:pointer.index('` : "";')]
+    assert 'ic("play")' not in pointer, "the lesson pointer has no play control either"
 
 
 def test_the_welcomes_pictures_are_files_in_the_page_parts_and_ride_in_the_single_page():
@@ -366,7 +413,82 @@ def test_narrow_windows_keep_the_words_whole():
 
 def test_choose_a_daily_path_in_quick_practice_opens_the_path_picker():
     quick = (PAGE_PARTS / "quick.js").read_text(encoding="utf-8")
-    assert '${progress.focus || progress.current ? "Back to lessons" : "Choose what’s next"}' in quick
+    assert '${progress.focus || progress.current ? "Back to lessons" : "Choose path"}' in quick
     click = quick[quick.index("function quickClick("):]
     opens = 'const change = quick === "path" && !(progress.focus || progress.current) && $("home").querySelector("[data-change-path]");\n    if (change) changePath(change);'
-    assert opens in click and click.index("goHome(") < click.index(opens), "the button that says Choose what’s next goes Home and opens the picker there"
+    assert opens in click and click.index("goHome(") < click.index(opens), "the button that says Choose path goes Home and opens the picker there"
+
+
+def test_first_story_praises_the_goal_only_after_a_correct_decision():
+    got = run("""
+        const beat = { says: [["teacher", "What should change?"]], choices: [
+          { reply: "Try again." }, { right: true, reply: "This is the goal." }] };
+        const reply = (solved, tried, first) => storySays(beat, { solved, tried }, first).says[0][1];
+        return [reply(false, [], true), reply(false, [0], true), reply(true, [0], true), reply(true, [], false)];
+    """, "STORY_FIRST_WIN", "storySays")
+    assert got[:2] == ["What should change?", "Try again."]
+    assert got[2] == "Good call. You set a clear goal. This is the goal."
+    assert got[3] == "This is the goal."
+
+
+def test_platform_feedback_distinguishes_a_correct_choice_from_a_revealed_answer():
+    got = run("""
+        const show = (id, at, solved, help) => {
+          cur.id = id;
+          state = { at, solved: [solved, solved], tried: [], help: [help, help] };
+          return checkPane();
+        };
+        return [show("field_status", 0, false, 1), show("field_status", 0, true, 2),
+                show("field_status", 0, true, 0), show("field_status", 0, true, 1),
+                show("field_status", 1, true, 0), show("other", 0, true, 0)];
+    """, "checkPane", before="""
+        const cur = {}, q = ["Question", ["One", "Two"], 1, "Reason"];
+        let state;
+        const checkQs = () => [q, q], checkState = () => state, checkOrder = () => [0, 1],
+          checkClue = () => "A clue", checkDone = () => false, lessonCoach = (_, text, extra) => text + (extra || ""),
+          askPanel = () => "", md = text => text;
+    """)
+    assert "Give me a clue" not in got[0] and "Tell me the answer" in got[0]
+    assert "The answer is B." in got[1]
+    assert ["You found where the setting stopped." in pane for pane in got] == [False, False, True, True, False, False]
+
+
+def test_only_a_new_learner_attempt_queues_the_map_intro_and_it_survives_a_redraw():
+    page = page_source()
+    assert 'if (fresh) start.dataset.assignment = "";' in page
+    click = page[page.index('if (t.closest("[data-first-path]"))'):page.index('const bld = t.closest("[data-build]")')]
+    got = run("""
+        const t = { closest: sel => [".wl-go", "[data-assignment]", "[data-open]"].includes(sel) ? {dataset: {open: "field_status"}} : null };
+        let opened;
+        const streetOpen = () => false, knownLesson = id => id, openLesson = id => { opened = id; };
+        const click = () => {
+    """ + click + """
+        };
+        markMapIntro();
+        const returning = welcomeMapNote();
+        saved.set("drill-map-intro", "1");
+        click();
+        markMapIntro();
+        const legacy = welcomeMapNote();
+        saved.clear();
+        click();
+        const before = welcomeMapNote();
+        markMapIntro();
+        mapView = "platform";
+        const browsing = welcomeMapNote();
+        mapView = null;
+        const note = welcomeMapNote(), again = welcomeMapNote();
+        mapIntroOn = false;
+        startMapIntro();
+        markMapIntro();
+        return [returning, before, browsing, text(note), text(again),
+                all(note).filter(e => e.tag === "button").map(e => Object.keys(e.dataset)),
+                welcomeMapNote(), legacy, opened];
+    """, "uiNode", "startMapIntro", "markMapIntro", "welcomeMapNote", before="""
+        let mapView = null, mapIntroOn = false;
+        const saved = new Map(), store = { get: k => saved.get(k), set: (k, v) => saved.set(k, v), remove: k => saved.delete(k) };
+    """)
+    assert got[:3] == [None, None, None]
+    assert got[3] == got[4] and "Open map" in got[3] and "Got it" in got[3]
+    assert got[5] == [["browseLessons"], ["mapIntroOk"]]
+    assert got[6:] == [None, None, "field_status"]

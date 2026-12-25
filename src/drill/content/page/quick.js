@@ -75,7 +75,7 @@ function renderQuick() {
       `<button data-topic="${i}">${ic(task.icon)}${task.name}</button>`).join("")}</nav>
     <div id="quickActivity"></div>
     <div id="jobPanel" hidden></div>
-    <footer>${projectLink()}<button class="linkbtn" data-quick="path">${ic("compass")} ${progress.focus || progress.current ? "Back to lessons" : "Choose what’s next"} ${ic("arrowr")}</button></footer>
+    <footer>${projectLink()}<button class="linkbtn" data-quick="path">${ic("compass")} ${progress.focus || progress.current ? "Back to lessons" : "Choose path"} ${ic("arrowr")}</button></footer>
   `;
   const held = !!document.querySelector("#home > .daily.waiting");  // Home was holding its shape for saved progress (renderWaiting)
   $("home").replaceChildren(practice);
@@ -276,7 +276,7 @@ function quickClick(event) {
   if (quick === "lessons" || quick === "path") {
     goHome(quick === "lessons" ? (trackOf[todayLesson()] ? "platform" : "ai") : null);
     $("home").querySelector(".hello .primary, .wl-card")?.focus({preventScroll:true});
-    // "Choose what’s next" does what it says: with no choice saved yet, Home's picker opens (behind "Change what’s next").
+    // "Choose path" does what it says: with no choice saved yet, Home's picker opens (the same control as Choose path / Switch path on Home).
     const change = quick === "path" && !(progress.focus || progress.current) && $("home").querySelector("[data-change-path]");
     if (change) changePath(change);
     return;

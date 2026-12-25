@@ -353,16 +353,27 @@ build refuses both).
 
 ## What you practise: AI, the platform, or both
 
-A first visit opens on the welcome with the AI path chosen: **Start lesson 1** starts learning in
-one tap, and **Change what’s next** opens the three choices first.
-From its card on Home, **Quick practice** opens one short example. **Theory & code** adds a
+On a first visit, **Start your first assignment** opens the lesson for the role
+shown on Home. As an AI engineer you help Yuki decide whether AI could help
+at her hotel. As an AI/ML platform engineer you trace a team's setting through
+a file. The AI path is the default. You can switch paths before starting.
+With **Mix both**, the role follows the lesson offered today.
+
+Once you try a question in that first assignment, Home shows a tip about the
+map. Choose **Open map** to explore or **Got it** to dismiss the tip. You see
+the tip once on this device. You can always return to your saved step.
+
+Open **More ways to practise** to find the practice cards on a first visit.
+**Quick practice** opens one short example. **Theory & code** adds a
 Python exercise. **On the job** offers a decision based on sample evidence. The answers
 stay in memory. Only the ids of completed examples and passed Python exercises appear
 in saved progress. They are separate from lessons and daily counts.
-**Choose what’s next**, at the foot of Quick practice before a choice is saved, goes Home and opens the three choices: AI engineering, AI/ML platform and Mix both.
-Each card names the lesson it leads to, because the choice only decides which lesson Home offers next: nothing is locked, and progress is kept.
-The choice is saved with progress as `progress.focus`. On Home, select
-**Change what’s next** above the greeting to switch, or use the Notebook. A short message says what Home shows now. The current choice has a check.
+Before you save a choice, **Choose path** at the foot of Quick practice returns
+you to Home. The picker offers AI engineering, AI/ML platform and Mix both.
+Each card names the lesson Home will offer next. Every lesson stays open and
+you keep your progress.
+The app saves your choice in `progress.focus`. To change it, select
+**Switch path** above the greeting on Home or use the Notebook. A short message says what Home shows now. The current choice has a check.
 Closing the picker keeps that choice. Browsing the underlined map tabs changes only the view.
 
 - **Today follows it** (`todayLesson()`): the AI path's next lesson, the platform track's, or with
@@ -403,11 +414,9 @@ shared link; the blueprint takes `#drill` off the address at once (see SERVER.md
 reads spirit sightings at night, one wrong answer, and the six phases that stop it. The overview
 (`the-watch.html`, about two and a half minutes) shows each phase once; each phase also has its own
 film (`the-watch-<phase>.html`, under a minute) with one real term, an "At work" example and the
-phase's modules. Home shows them twice, never as the primary button: every phase room's banner carries a small play button (round on a phone, "▶ 1 min" on wider screens) that glows with the banner's blue energy until that film has been watched on this device (`drill-films-seen`) (`filmOf`, the first word of the phase's
-name, as `build.film_key` does), and a first visit shows a poster under the welcome, **Watch the whole
-path** (`filmPoster`; not for the platform focus). Like the blueprint they are pages of their own, built from `story/` and served
-or published beside this one; they keep no progress, and their **Start** button opens the lesson here
-by its deep link (`./#use_case_score`). They always play in Dusk, and they tell the core path: a content
+phase's modules. Home and the lesson map no longer link to the films. Existing web links still work. Each standalone
+film keeps no progress. Its **Start** button opens the first lesson of the phase. For example, the
+overview links to `./#use_case_score`. They always play in Dusk, and they tell the core path: a content
 pack's modules don't appear in them. How they are made: FRONTEND.md, "Change a film".
 
 **Deep links.** A link that ends in `#<lesson id>` (for example `daily-drill.html#who_may_call`, or
@@ -783,10 +792,9 @@ To also check the exercises in Skulpt, which supports less Python than CPython:
 cd scripts/skulpt-check && npm install && node check_in_browser_python.js
 ```
 
-Then ask Claude Code to publish `dist/daily-drill.html` to the URL above, with `blueprint.html`,
-the films (`the-watch*.html`) and the platform deck (`deck.html`) from `dist/` as files of the same
-names beside it: Home links to the blueprint and the films, so a publish without them leaves those
-links with nowhere to go. The deck is different: the page looks for `deck.html` before it offers it,
+Then ask Claude Code to publish `dist/daily-drill.html` to the URL above, with `blueprint.html` and the platform deck (`deck.html`) from `dist/` beside it under the same names. Home links to the
+blueprint, so a publish without it leaves that link with nowhere to go. The films (`the-watch*.html`) are
+still written beside the page at their own addresses. Home does not link to them, but publish them too, so that existing standalone bookmarks to them keep working. The deck is different. The page looks for `deck.html` before it offers it,
 so a publish without it only hides the deck (the top bar's button, the card on Home, the story row
 above the Platform lessons and the **First shift** links). The build writes those files as
 whole documents (doctype, charset, viewport), because claude.ai serves a file beside the page exactly as given.

@@ -1,5 +1,21 @@
 # Daily Drill journey review
 
+## Finding the first task
+
+Give a new learner the phone on [Home](screens/home-phone-dusk.webp).
+Ask who they are helping and what they will decide. Can they switch to the
+[AI/ML platform assignment](screens/home-platform-phone-dusk.webp) and tell you
+what they will investigate in the file? Let them choose a role and start.
+After their first decision, ask them to find the map and return to their place.
+Check that opening a practice shift leaves their lesson intact.
+
+In [First Train](screens/train-intro-phone-dusk.webp), ask who will review the
+draft and what the courier carries. Have them change one setting, point to the
+line that changed and describe what would happen before requesting review.
+Check that [editing the proposal](screens/train-preview-phone-dusk.webp) keeps
+their choices. After finishing, ask which activity they completed and how they
+would continue the guided chapter.
+
 ## From quick practice to a working project
 
 [Explore projects](screens/project-list-desktop-dusk.webp) is optional. Seven tasks

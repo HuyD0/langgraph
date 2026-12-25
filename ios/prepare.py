@@ -20,7 +20,6 @@ def offline(page: str) -> str:
     """Use the system font fallbacks and resolve all links relative to the app bundle."""
     page = re.sub(r'<link [^>]*href="https://fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>', "", page)
     return (page.replace("https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/", "")
-            .replace('const APP_URL = "./"', 'const APP_URL = "index.html"')
             .replace("var LESSONS_BASE = './'", "var LESSONS_BASE = 'index.html'")
             .replace('id="backToDrill" href="./"', 'id="backToDrill" href="index.html"'))
 
@@ -53,6 +52,10 @@ def own_guest(text: str) -> dict:
 
 def package(out: Path, skulpt: Path, *, client: str = "", guest: dict | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
+    # The films are not in the app. A bundle made before they were left out still has them: remove only
+    # those exact names (build.film_files), never a pattern, so nothing else in the folder is touched.
+    for name in build.film_files():
+        (out / name).unlink(missing_ok=True)
     data = build.build_data()
     config = out.parent / "Coach.json"
     config.unlink(missing_ok=True)
@@ -63,8 +66,7 @@ def package(out: Path, skulpt: Path, *, client: str = "", guest: dict | None = N
     deck = (build.HERE / "deck.html").read_text(encoding="utf-8")
     pages = {"index.html": home,
              "deck.html": whole_page(deck.replace('"./#track-platform"', '"index.html#track-platform"')),
-             "blueprint.html": build.standalone(build.blueprint_source()),
-             **{name: build.standalone(src) for name, src in build.story_sources().items()}}
+             "blueprint.html": build.standalone(build.blueprint_source())}
     for name, page in pages.items():
         (out / name).write_text(offline(page), encoding="utf-8")
     for name in ("skulpt.min.js", "skulpt-stdlib.js"):

@@ -120,7 +120,7 @@ def deck_page(packs: Iterable[Path] = ()) -> str | None:
 def film_key(phase_name: str) -> str:
     """A phase's film name: the first word of its name, lower case ("Build and trace" -> "build").
 
-    The page links to ``the-watch-<key>.html`` by the same rule, so a renamed phase still finds its film.
+    The file is ``the-watch-<key>.html``. The course does not link to it, but it keeps its address for anyone who has one.
     """
     return phase_name.split()[0].lower()
 

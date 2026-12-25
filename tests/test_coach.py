@@ -117,7 +117,7 @@ def run(js: str) -> object:
     if not node:
         pytest.skip("node is not installed")
     page = page_source()
-    script = (HARNESS + lifted(page, "esc", "inline", "md", "welcomeDay", "welcomeWords") + "\n" + COACH_JS.read_text(encoding="utf-8")
+    script = (HARNESS + lifted(page, "esc", "inline", "md", "welcomeDay", "ASSIGNMENT", "welcomeWords") + "\n" + COACH_JS.read_text(encoding="utf-8")
               + "\n(async () => { const out = await (async () => { " + js + " })(); console.log(JSON.stringify(out)); })();")
     # sent on standard input: Windows allows a command line only about 32,000 characters
     out = subprocess.run([node, "-"], input=script, capture_output=True, text=True, encoding="utf-8")
@@ -132,7 +132,7 @@ def run_tabs(js: str) -> object:
     if not node:
         pytest.skip("node is not installed")
     page = page_source()
-    tab = HARNESS + lifted(page, "esc", "inline", "md", "welcomeDay", "welcomeWords") + "\n" + COACH_JS.read_text(encoding="utf-8")
+    tab = HARNESS + lifted(page, "esc", "inline", "md", "welcomeDay", "ASSIGNMENT", "welcomeWords") + "\n" + COACH_JS.read_text(encoding="utf-8")
     script = ("function makeTab() {\n" + tab + "\nreturn src => eval(src);\n}\n"
               "(async () => { const out = await (async () => { " + js + " })(); console.log(JSON.stringify(out)); })();")
     out = subprocess.run([node, "-"], input=script, capture_output=True, text=True, encoding="utf-8")
@@ -232,7 +232,7 @@ def test_the_answers_are_true_for_the_learners_own_state():
       out.allDone = both(); out.nextNone = coachChips("map")[0].a();
       return out;
     """)
-    assert "This is your first lesson, so you start at the Learn step. The “Start lesson 1” button takes you there." in got["fresh"][1]
+    assert "This is your first assignment, so you start at the Learn step. The “Start your first assignment” button takes you there." in got["fresh"][1]
     assert got["fresh"][0] == "<p>Today’s lesson is “Is this a good AI use case?”. It is lesson 1 of 2 in “Use case and fit”, and it takes about 20 minutes.</p>"
     assert got["started"][1] == ("<p>You are in “Is this a good AI use case?”, at step 3 of 4, which is Practice. "
                                  "The “Continue at Practice” button takes you back there.</p>")

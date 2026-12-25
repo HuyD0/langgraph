@@ -218,11 +218,11 @@ And these keep a press from redoing work:
 ### Practice and the full course
 
 During boot, `renderHome()` draws the welcome for everyone, a first visit included: its one button
-says **Start lesson 1**, and Quick practice opens from its card (`quickMode`). When nothing is saved on this device but an account may still answer (`progressDue`: the
+says **Start your first assignment**, and Quick practice opens from its card (`quickMode`). When nothing is saved on this device but an account may still answer (`progressDue`: the
 page runs on claude.ai, or was opened over http and may have a server), Home first holds its shape
 with `renderWaiting()`, so a returning learner never sees the first visit flash by; asking for
 Home again during the wait keeps waiting (`homeWaits`). If the first visit is shown anyway (the wait
-ran out, or the first read failed), **Start lesson 1** does not save the AI path until the account
+ran out, or the first read failed), **Start your first assignment** does not save the AI path until the account
 copy is merged in or is known not to be coming (`firstPath`, `accountKnown`), so a path saved in the
 account is never replaced by the default.
 `progressKnown()` ends the wait: `connectProgress()` calls it as soon as the account copy is merged,
@@ -241,13 +241,24 @@ still holds.
 - **Who makes what.** `renderHome()` works out the moment (first visit, a lesson to start or carry
   on, today's lesson done, every lesson done), asks `welcomeWords()` for the words, and makes the one
   primary button itself (`start.dataset.open = tid;`). `welcomeSay()` puts the words in as text.
-  Under the scene come `welcomeRoute()` (today's four steps, from `lessonSteps()`), `welcomeCards()`
-  (Quick practice, On the job, Explore projects: the same `data-quick-open`, `data-pick-job` or
-  `data-resume-job`, and `data-projects` the old pills had) and `welcomeCities()` (one stop per
-  phase, from `PHASES` and `PLACES`; a stop opens that phase on the map with `data-phase-go`).
-- **A first visit starts on the AI path.** The button carries `data-first-path`; pressing it saves
-  `progress.focus = "ai"` and opens lesson 1. **Change what’s next** opens the picker
-  (`changePath`): each card asks `todayLesson(choice)` for the lesson it would lead to.
+  On a first visit the assignment uses the actual lesson's track, even for Mix both.
+  The coach gives a situation and the learner's role before the lesson title.
+  Only the first assignment button has `data-assignment`. Pressing it sets
+  the local `drill-map-intro` flag to `started`. A story or Check answer changes it to
+  `pending`. The next Home outside the map marks it `shown` and offers
+  **Open map** and **Got it**. Redrawing Home keeps the tip until dismissal.
+  Existing learners who never pressed that button keep their usual resume view.
+  Feedback on a correct choice in the first story names the goal.
+  The platform lesson acknowledges tracing the setting only after a correct choice.
+- **Practice and navigation.** Under the steps from `welcomeRoute()`, `welcomeGuide()`
+  draws a closed disclosure. On a first visit **More ways to practise** contains
+  `welcomeCards()`. On later visits the cards follow **How to get around**.
+  The cards open Quick practice, On the job or Explore projects. In both cases,
+  `welcomeCities()` opens each phase on the map with `data-phase-go`.
+- **Changing paths.** The default AI button carries `data-first-path`.
+  Pressing it starts the first assignment. **Choose path** opens the picker
+  before a choice is saved. **Switch path** opens it afterwards. Each card asks
+  `todayLesson(choice)` for the lesson it would lead to.
 - **The scene** is fixed markup (`WL_SCENE`), all of it decoration (`aria-hidden`, no pointer
   events). The city is `.hello::before`, the hero is a cut-out over it (`.wl-cut`) with a blink patch
   (`.wl-blink`), and rain, haze, neon, mist and motes are layers between. Every loop changes only
@@ -427,7 +438,7 @@ else, your own computer, the claude.ai page) `guest` stays `null` and every func
   markup from data: its one markup string, for the hearts beside a right answer, is fixed numbers.
 - **The welcome.** `guestScene` adds two layers of hearts to the scene (five behind the hero, seven
   in front), a heart in his eye, and classes on the banner: `gs-on` (warm rim, beating orb),
-  `gs-words` (the line above the greeting is a sentence, so "Change what’s next" moves to the lesson's
+  `gs-words` (the line above the greeting is a sentence, so "Switch path" moves to the lesson's
   line) and `gs-gifted` (the plate). The plate is a real button, so it sits outside the
   `aria-hidden` scene, after the words in the page's order. `guestGiftFits()` hides it from 701 to
   1179px wide, where it would lie on the words; the hearts are masked out before the words at every
@@ -563,7 +574,7 @@ handler, change state, call the render function. Keep one primary button per scr
 
 **Add an effect.** [PAGE.md](PAGE.md), "Motion". Only through `fxScreen` / `fxOn` / `fxMove`.
 
-**Change a film.** The films ("The Watch") are pages of their own in `src/drill/content/story/`:
+**Change a film.** The standalone films in `src/drill/content/story/` still work at their web addresses. The course no longer links to them. Their source files are
 `template.html` (layout and styles), `engine.js` (camera, sky, controls, captions), `acts.js` (what
 each phase's landmark does) and `beats.js` (the words and timing, as data, and `PLAIN`: a few plain
 words under each module). `build.story_sources()` stitches `tokens.css`, `page/horizon.css`,
@@ -647,12 +658,18 @@ questions out of this save. Closing the dialog restores the opener. Leaving
 during the cab ride resumes at the warehouse. The game uses the deck’s own
 frame loop and disposes the current room on exit.
 
-The rail switch controls whether the original entry survives. The player
-can drag the courier, tap a stop or use a keyboard. A proposed plan that
-deletes the original warehouse or misses the requested timer comes back
-for repair before merge. The tracked run needs a separate confirmation.
-The teammate represents this team’s workflow. The player never approves
-their own change.
+On first launch, Nao explains who reviews the change and what the cat carries.
+Opening `warehouses.yml` saves the draft. A saved draft or preview opens
+directly. The rail switch and timer update that file in place. The player
+can use buttons, drag the courier or use a keyboard. The preview offers
+**Edit warehouses.yml** and **Send to Nao for review** with equal emphasis.
+Editing restores the same draft. If the proposal removes the existing
+warehouse or misses the requested timer, Nao gives a clue before **Show fix**.
+After merge, this simulated team requires a separate confirmation.
+
+The map shows both optional game tickets on first open. Each ticket also
+appears on its chapter card. Its completion mark belongs to that game alone.
+On exit, return focus to the ticket that opened the game.
 
 The game and first shift share `46-idle.js`. The clock starts at the end of
 a report and simulates 15 minutes without work. The ring in `37-set.js`
@@ -753,6 +770,11 @@ The undo panel switches to Azure Databricks as soon as the warehouse page replac
 the run. The wheel rests while the warehouse is stopped and during the Registry example.
 The ticket introduction uses the night platform. On phones its shade reaches the first
 line of the request sooner than on the shorter chapter cards.
+
+**Find the setting** stays visible for both timers. If the selected time
+misses the request, a clue keeps the learner at the timer. After practice,
+the main action leads into the guided route. **Practise again** starts
+another shift. An unfinished replay resumes at its saved stop.
 
 The first shift shows the failed file check before explaining the spelling mistake.
 It shows both plan rows in plain text. The lamp is off while the learner

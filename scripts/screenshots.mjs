@@ -172,7 +172,10 @@ const SHOTS = [
     if (!$("projectExport").value.includes("mlflow.log_metric") || JSON.stringify(progress) !== JSON.stringify(prior)) throw Error("Project handoff or lesson drift");
   `],
   ...[["desktop", DESKTOP], ["phone", PHONE]].flatMap(([device, size]) => ["dusk", "light"].map(look => ["quick-" + device + "-" + look, size, look, `
-      goHome(); document.querySelector("#home .wl-card[data-quick-open]").click();
+      goHome();
+      const guide = document.querySelector("#home .wl-guide");
+      if (!guide.open) guide.querySelector("summary").click();
+      document.querySelector("#home .wl-card[data-quick-open]").click();
       if (!$("quickPractice")) throw Error("The Quick practice card should open a short task.");
     `])),
   ["quick-code-desktop-light", DESKTOP, "light", `
@@ -247,6 +250,8 @@ const SHOTS = [
   ["home-desktop-dusk", DESKTOP, "dusk", `goHome();`],
   ["home-phone-light", PHONE, "light", `goHome();`],
   ["home-desktop-light", DESKTOP, "light", `goHome();`],
+  ["home-platform-phone-dusk", PHONE, "dusk", `progress.focus = "platform"; goHome();`],
+  ["home-platform-desktop-light", DESKTOP, "light", `progress.focus = "platform"; goHome();`],
   // Today's lesson finished: the welcome turns to first light and offers the next lesson.
   ...[["desktop", DESKTOP], ["phone", PHONE]].map(([device, size]) => ["home-done-" + device + "-dusk", size, "dusk", `
     progress.focus = "ai"; Object.assign(lp("use_case_score"), { opened: true, step: 3, done: true, first: { date: today(), day: 1 } }); progress.days = [today()]; goHome();
@@ -303,12 +308,12 @@ const SHOTS = [
       if (document.querySelector("#friday").dataset.scene !== "${step}") throw Error("Wrong Friday decision");
     `, "deck.html?from=drill&still=undo.0"
   ])),
-  ...["yard","idle"].flatMap(stop => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
+  ...["intro","yard","preview","idle"].flatMap(stop => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
     "train-" + stop + "-" + device + "-dusk", size, "dusk", `
       const save = "deck.first-train.v1";
-      localStorage.setItem(save, JSON.stringify({at:"${stop}", copy:"${stop}"==="idle", timer:10, long:false}));
+      if ("${stop}" === "intro") localStorage.removeItem(save);
+      else localStorage.setItem(save, JSON.stringify({at:"${stop}", copy:"${stop}"==="idle", timer:10, long:false}));
       document.querySelector('#card [data-act="chapters"]').click();
-      document.querySelector('#chapters [data-part="path"]').click();
       document.querySelector('#chapters [data-route="first-train"]').click();
       const game = document.querySelector("#first-train[open]");
       if (game?.dataset.stop !== "${stop}") throw Error("Missing First Train stage");
@@ -343,10 +348,11 @@ const SHOTS = [
   ...["guide","hall","file","signal","verify","dawn"].flatMap((stop,n) => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
     "night-" + stop + "-" + device + "-dusk", size, "dusk", `
       sessionStorage.removeItem("deck.shift.v1");
-      document.querySelector('#card [data-act="start"]').click();
+      // An earlier scene in this disposable profile may already have completed practice.
+      (document.querySelector('#card [data-act="shift-again"]') || document.querySelector('#card [data-act="start"]')).click();
       const shift = document.querySelector("#night[open]");
       const pick = act => shift.querySelector('[data-shift="' + act + '"]').click();
-      const path = [["next"],["short","next"],["propose","fix","next"],["pause","merge","notyet","apply","verify"],["next"]];
+      const path = [["next"],["short","find"],["propose","fix","next"],["pause","merge","notyet","apply","verify"],["next"]];
       for (const action of path.slice(0,${n}).flat()) pick(action);
       if (shift.dataset.stop !== "${n}") throw Error("Shift stopped at " + shift.dataset.stop);
       sessionStorage.removeItem("deck.shift.v1");`, "deck.html?from=drill"
@@ -558,6 +564,8 @@ async function main() {
           ready = '!!document.querySelector("#friday-shift[open] .answers") && !Deck.test.state().errors.length';
         } else if (name.startsWith("watch-")) {
           ready = '!!document.querySelector("#night-watch[open] .port") && !Deck.test.state().errors.length';
+        } else if (/^train-(intro|preview)-/.test(name)) {
+          ready = '!!document.querySelector("#first-train[open] .commands button") && Deck.world.ok && !Deck.test.state().errors.length';
         } else if (name.startsWith("train-")) {
           ready = '!!document.querySelector("#first-train[open] .courier") && Deck.world.ok && !Deck.test.state().errors.length';
         } else if (name.startsWith("chapter-")) {

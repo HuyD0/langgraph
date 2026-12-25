@@ -1,8 +1,8 @@
 # Daily Drill for iPhone
 
 The iPhone app runs the [public course](../docs/PAGE.md) inside a SwiftUI app using WebKit.
-The lessons, Check and Practice questions, Python exercises, 3D platform deck, blueprint and films live in the
-app bundle. The reading and exercise screens come from the same source as the web app.
+The lessons, Check and Practice questions, Python exercises, 3D platform deck and blueprint live in the
+app bundle. The iPhone app omits the films from "The Watch". The build script removes old copies when it prepares the course. The reading and exercise screens come from the same source as the web app.
 
 The project workspace runs the same Python checks offline. It stores drafts on this
 device. The optional project coach receives the linked lesson ID through the same

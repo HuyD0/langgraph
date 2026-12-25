@@ -3828,7 +3828,10 @@ function buildCard() {
     const act = b.dataset.act;
     if (act === "practice") return void UI.openPracticeHome(b); // (D141) the return card's Keep practising
     // (D133) Start on the mission card begins the deck: a look-up that came here is over, its place saved again
-    if (act === "start") return void (D.lookup && D.lookup.end(), D.shift.open());
+    // Practice finished: the one primary goes on to chapter 1; replay is its own link
+    // A shift left part way (a replay that was exited too) resumes first: the card says "Resume your first shift"
+    if (act === "start") return void (D.lookup && D.lookup.end(), !D.shift.begun() && D.chapters?.practised?.() ? D.nav.next() : D.shift.open());
+    if (act === "shift-again") return void (D.lookup && D.lookup.end(), D.shift.open());
     // Mission complete's two ways on, by the stop they open (never by its place in the order)
     if (act === "nextlevel") return void openOptional((s) => s.level === "next");
     if (act === "deeper") return void openOptional((s) => s.level !== "next");
@@ -3947,9 +3950,11 @@ function cardHtml(c, sc, b) {
       '<div class="cd-btns">' +
       // (D141) a learner who finished: Keep practising, next to Start from the beginning (one tap to Practice)
       (resume ? pick + (warm ? '<button type="button" data-act="warm" class="cd-link">Try a warm-up question (optional)</button>' : "") + (finishedReturn() ? '<button type="button" data-act="practice" class="cd-keep">Keep practising</button>' : "") + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : $("shiftRooms")
-        ? btn("start", D.shift.begun() ? "Resume your first shift" : "Start your first shift", true) + '<button type="button" data-act="next" class="cd-link">I know the basics</button>'
+        ? (D.chapters?.practised?.() && !D.shift.begun()
+            ? btn("start", "Go on to chapter 1", true) + '<button type="button" data-act="shift-again" class="cd-link">Practise again</button>'
+            : btn("start", D.shift.begun() ? "Resume your first shift" : "Start your first shift", true) + '<button type="button" data-act="next" class="cd-link">I know the basics</button>')
         : btn("start", esc(plain(c.button || "Start")), true)) +
-      (D.chapters?.enabled() ? '<button type="button" class="cd-link" data-act="chapters">Chapter map</button>' : "") +
+      (D.chapters?.enabled() ? '<button type="button" class="cd-link" data-act="chapters">Chapter map &amp; games</button>' : "") +
       "</div>"
     );
   }
@@ -4015,8 +4020,7 @@ function cardHtml(c, sc, b) {
       '<div class="cd-scroll"' + (c.goal > 1 && sc.beats[b] && sc.beats[b].lookBack ? ' data-moment="2"' : "") + ">" +
       '<p class="cd-head">' + ringGlyph(c.goal) + "<span>CHAPTER " + c.goal + " OF " + Math.max(goals.length, c.goal) + "</span>" +
       (route ? '<span class="chapter-size">' + esc(len) + '</span>' : "") +
-      (route && c.goal === 1 && !look ? '<button type="button" data-act="first-train">' + D.firstTrain.label() + '</button>' : "") +
-      (route && c.goal === 2 && !look ? '<button type="button" data-act="night-watch">' + D.nightWatch.label() + '</button>' : "") + "</p>" +
+      "</p>" +
       // (D131) orientation at the boundary: what the last chapter did, in one line ("Last chapter:", the
       // card's `recap`), then the new chapter's title and its quest, then any check. It stands at every
       // size, a phone with a check too (the Done row it replaces gave way there, D108); the lessons
@@ -4033,6 +4037,8 @@ function cardHtml(c, sc, b) {
       // week on call, which is no ticket) in the card's own ink, quieter
       (c.youll ? '<p class="cd-youll">' + (D.questLabel && D.questLabel(c) ? '<b class="cd-quest' + (c.quest === true ? "" : " is-aside") + '">' + esc(D.questLabel(c)) + "</b> " : "") + cardRich(c.youll) + "</p>" : "") +
       (route ? D.chapters.opening(c.goal) : len ? '<p class="cd-len">' + esc(len) + "</p>" : "") +
+      // (the optional game's station ticket, under the chapter's steps: its own panel, apart from the one primary)
+      (route && !look && (c.goal === 1 || c.goal === 2) ? D.chapters.ticket(c.goal === 1 ? "first-train" : "night-watch", "data-act") : "") +
       // (D102) chapter 1's card: the questions' mode, chosen before the first question (also under "?")
       // (D179, E7) where the step says: modeSwitch "card" draws it here; "check" under the card's first question's
       // choices (33-check.js), where the choice first matters (the opening plan moves it to job.0's look-back)

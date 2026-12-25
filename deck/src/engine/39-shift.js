@@ -26,11 +26,18 @@ const next=title=>button("next",title,"primary");
 const primary=(act,title)=>button(act,title,"primary");
 const term=key=>`<code>${key}</code>`;
 const shared=term("__DECK_ENV_DEV__-shared"), finance=term("__DECK_ENV_DEV__-finance");
-// From Daily Drill's map or its tour, the way out is back there
-const origin=Deck.entry.from==="drill"?Deck.entry.basics||Deck.entry.ticket:null;
-const fromMap=origin==="map"||origin==="tour";
+// The way out depends on the launch that opened this shift. Read it at each open and each render, never once at load.
+const origin=()=>Deck.entry.from==="drill"?Deck.entry.basics||Deck.entry.ticket:null;
+const fromMap=()=>origin()==="map"||origin()==="tour";
+// The exit names where it goes: the chapter map, Daily Drill, or back to the card it came from
+// At the end the exit names the place it returns to. An ordinary finished shift returns to its briefing.
+const exitName=()=>{
+  const place=fromChapters?"Back to chapter map":fromMap()?"Back to map":null;
+  if(state?.at===5) return place||"Back to briefing";
+  return place||"Exit shift";
+};
 function returnToMap() {
-  location.href=(location.protocol==="file:"?"index.html":"./")+(origin==="tour"?"#tour-platform":"#track-platform");
+  location.href=(location.protocol==="file:"?"index.html":"./")+(origin()==="tour"?"#tour-platform":"#track-platform");
 }
 const lines=(title,rows,signal="")=>`<div class="evidence"><b>${title}${signal}</b>${rows.map(row=>`<p>${row}</p>`).join("")}</div>`;
 const code=(title,rows)=>`<div class="evidence"><b>${title}</b><pre>${rows.join("\n")}</pre></div>`;
@@ -60,8 +67,9 @@ function content() {
       return ["Try a shorter timer",
         "Try 15 minutes without work after a report. The warehouse sits idle and can still cost money. Auto Stop turns it off after the time you set.",
         `<div class="intervals" role="group" aria-label="Auto Stop timer">
-          ${button("long","20 min")}${button("short","10 min")}</div>` + Deck.idle.face(),
-        state.short?next("Find the setting"):""];
+          ${button("long","20 min")}${button("short","10 min")}</div>` + Deck.idle.face() +
+          (state.early&&!state.short?'<p class="clue">Compare the timer you chose with the team’s request on the first stop.</p>':""),
+        primary("find","Find the setting")];
     case 2:
       if(!state.proposed) return ["Change the timer",
         "Your team keeps its settings in files on GitHub, so others can review each change. This is called infrastructure as code. This file is for __DECK_ENV_DEV__, where changes are tried first. It uses YAML, which pairs each setting with a value.",
@@ -111,7 +119,8 @@ function content() {
         `<p class="order"><b>Next time</b>Propose the edit in GitHub. Read the whole plan. Once a teammate has reviewed it, merge. A teammate confirms the run. Check the result in Databricks.</p>
         <details><summary>See an example pull request note</summary><p>Shorten the idle time on ${shared} from 20 to 10 minutes. The corrected plan updates one warehouse and removes none. After the run, check Auto Stop in Databricks.</p></details>
         <p class="fresh">That was practice, on a practice copy. In chapter 1 you join the team and take your first real ticket. Its file is a fresh one that holds only ${term("shared")}.</p>`,
-        primary("training",fromChapters && Deck.current().id!=="mission"?"Back to training":ui.resumeAt>1?"Resume full training":"Go on to chapter 1")+button("exit",fromMap && !fromChapters?"Back to map":"Done","link")];
+        primary("training",fromChapters && Deck.current().id!=="mission"?"Back to your place":ui.resumeAt>1?"Resume guided progress":"Go on to chapter 1")+
+          button("again","Practise again","link")];
   }
 }
 function render(changed,action) {
@@ -128,7 +137,9 @@ function render(changed,action) {
   idle=state.at===1?Deck.idle.mount(copy,state.short?10:20,false):null;
   for(const btn of copy.querySelectorAll(".intervals button")) btn.setAttribute("aria-pressed",String((btn.dataset.shift==="short")===!!state.short));
   dialog.querySelector("[data-shift=back]").hidden=state.at===0;
-  dialog.querySelector("header [data-shift=exit]").hidden=state.at===5;
+  // The exit names its destination for this launch, so the label is set on every render
+  const exit=dialog.querySelector("header [data-shift=exit]");
+  exit.textContent=exitName();
   dialog.dataset.signal=state.signal;
   dialog.dataset.part=[state.proposed,state.checked,state.reviewed,state.merged,state.live,state.verified].filter(Boolean).length;
   if(changed) {
@@ -139,7 +150,7 @@ function render(changed,action) {
     dialog.classList.toggle("text-only",!stage);
     copy.animate([{opacity:0.1,transform:"translateY(9px)"},{opacity:1,transform:"none"}],{duration:310});
   }
-  const clue=action==="run"||action==="answer"||/^miss-/.test(action||"");
+  const clue=action==="run"||action==="answer"||/^miss-/.test(action||"")||(action==="find"&&state.early);
   if(clue) Deck.mentor.show(copy.querySelector(".clue"),"clue");
   if(["propose","fix","pause","notyet","verify"].includes(action)) Deck.mentor.show(copy.querySelector("h2 + p"),"pass");
   copy.scrollTop=0;
@@ -167,10 +178,18 @@ function act(action) {
   }
   // a clue belongs to the question it answers: any other move clears it
   if(action!=="answer"&&action!=="run") { state.clue=null;state.answer=false; }
+  if(action!=="find") state.early=false;
   switch(action){
     case "exit":
-      if(fromMap && !fromChapters) { remember();return returnToMap(); }
+      if(fromChapters) { leave(); return Deck.chapters?.open(); }
+      if(fromMap()) { remember();return returnToMap(); }
       return leave();
+    // a replay starts the rehearsal again; the chapter's own progress is not touched
+    case "again": state=fresh(); break;
+    // Find the setting is always there. Too early gives a clue, never the answer.
+    case "find":
+      if(!state.short){ state.early=true; return render(false,action); }
+      state.early=false; ++state.at; break;
     case "training":
       leave();
       if(fromChapters && Deck.current().id!=="mission") return;
@@ -201,7 +220,7 @@ function init() {
   dialog.id="night";
   dialog.setAttribute("aria-labelledby","nightHeading");
   dialog.innerHTML=`<header>${button("back","Back","link")}<div class="route"></div>
-    ${button("exit",fromMap?"Back to map":"Exit shift","link")}</header>
+    ${button("exit",exitName(),"link")}</header>
     <div class="view" aria-hidden="true"></div>
     <article aria-live="polite"></article>`;
   document.body.append(dialog);

@@ -58,7 +58,7 @@ private struct CourseView: UIViewRepresentable {
         #if LESSON_COACH
         if CoachCatalog.bundled != nil {
             // Only a real tap can open the native sheet. No function for sending text to a model
-            // is available to page scripts, frames, the platform deck or the films.
+            // is available to page scripts, frames or the platform deck.
             let open = WKUserScript(source: """
                 for (const coach of document.querySelectorAll("#openCoach, #projectCoach")) {
                     coach.dataset.native = "true";
