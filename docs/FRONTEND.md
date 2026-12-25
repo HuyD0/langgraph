@@ -651,21 +651,34 @@ names what the learner did and offers **Pause here**. Skipping to the last
 step leaves any gaps in the count.
 
 **First Train.** The Chapter 1 card and map open the same optional game in
-`47-first-train.js`. The lesson and game each work from a fresh browser. The
-game keeps only the stage, file operation, requested interval and selected
-timer under `deck.first-train.v1`. Keep chapter completion, checkpoints and
-questions out of this save. Closing the dialog restores the opener. Leaving
-during the cab ride resumes at the warehouse. The game uses the deck’s own
-frame loop and disposes the current room on exit.
+`47-first-train.js`. Learners can start the game before they finish the lesson.
+The game keeps the stage, draft keys, repository, timer, shared entry and
+post-merge review under `deck.first-train.v1`. Keep chapter completion, checkpoints and
+questions out of this save. Closing the dialog restores the opener. If the
+player leaves while the change is being applied, they resume at the warehouse.
+The game uses the deck’s own frame loop and disposes the current room on exit.
 
-On first launch, Nao explains who reviews the change and what the cat carries.
+On first launch, Nao explains why two crews need separate warehouses.
 Opening `warehouses.yml` saves the draft. A saved draft or preview opens
-directly. The rail switch and timer update that file in place. The player
-can use buttons, drag the courier or use a keyboard. The preview offers
+directly. Tapping a setting name opens the runbook with the selected line
+highlighted. The value identifies the line even if an older save has the
+same name twice. Choosing a name previews the edit. **Apply change** writes
+only that name to the draft. **Back to draft** cancels the choice.
+The file check identifies a misplaced name by its value. Edit the shared entry and
+timer directly. On the first assignment the guidance changes as each problem
+is fixed. Replay leaves the player to inspect the same file independently.
+The courier carries a request to Nao and delivers the update on platform 3.
+Only that last delivery has an optional drag. All actions work by tap or keyboard. The preview offers
 **Edit warehouses.yml** and **Send to Nao for review** with equal emphasis.
 Editing restores the same draft. If the proposal removes the existing
 warehouse or misses the requested timer, Nao gives a clue before **Show fix**.
-After merge, this simulated team requires a separate confirmation.
+After merge the team checks a fresh plan. The first request has a new deletion
+to flag. Nao discards the run. Running the same file still proposes the
+deletion. Opening the team file starts a repair draft with the shared entry
+missing. The player must restore it, preview, request review and merge again.
+Only this merge clears the risk. The next request changes the
+misspelling and the timer, and its fresh plan is clean. Earlier saves without
+key names start with valid spellings.
 
 The map shows both optional game tickets on first open. Each ticket also
 appears on its chapter card. Its completion mark belongs to that game alone.
@@ -673,9 +686,8 @@ On exit, return focus to the ticket that opened the game.
 
 The game and first shift share `46-idle.js`. The clock starts at the end of
 a report and simulates 15 minutes without work. The ring in `37-set.js`
-tracks time left until Auto Stop. The slider shows elapsed time and its
-coloured segment shows minutes spent running idle. Scrubbing or skipping
-changes the same clock. A second report at minute 15 restarts a stopped
+tracks time left until Auto Stop. The lesson supports scrubbing. The game
+plays the interval automatically and offers skip and replay. A second report at minute 15 restarts a stopped
 warehouse. Restart duration and billing amounts are not simulated.
 
 **Night Watch.** Chapter 2’s game opens from the chapter card or map.
@@ -685,35 +697,63 @@ advances lesson progress. Exiting restores focus to the launcher. The game
 shares Friday’s viaduct renderer, which holds the train until the last report.
 The red signal stays fixed. Friday keeps its own continuous train loop.
 
-The player moves the courier between File, Run and Live. Dropping it on a
-command, tapping the button and using the keyboard all call the same actions.
-A failed plan leaves the warehouse alone. In the failed apply the timer changed
-before the access grant failed. The player checks Live before making a fresh
-plan. The grant came from a separate change, so reverting the timer preserves
-access. After a manual edit the player can restore the file’s value or propose
-a revert. A timer that covers the break saves the crew a restart.
+File shows the team's draft or saved setting. Run shows a proposal or the
+record of an attempt. Live shows what the crew can use. Each station is
+tappable. On a first shift Nao offers links between related records. Replay
+keeps the tabs and optional clues. The cat marks requests to Nao.
+Select a number of idle minutes in File to cover the crew's break.
+A failed plan leaves the warehouse alone. In a failed apply either the timer
+or the grant succeeded. The player must pin a denied operation in Run and
+attach the corresponding reading from Live. The fresh plan keeps the successful
+change. Older unfinished saves that counted a visit as evidence reopen this step.
+The crew report tests access. For later changes, the operator in the audit must
+match the warehouse. Reapplying a timer shorter than the break can leave the crew
+waiting even when the warehouse matches the file.
 
 The rename incident assumes the entry key identifies a resource in this
-configuration, with no move recorded. Discard stops one pending run. Replanning
-still shows a replacement until the team reverts that key change. The final
+configuration, with no move recorded. Start at Live to see the warehouse and
+access that need protecting. Compare the saved edit and the proposed actions.
+Discard stops one pending run. Replanning repeats the proposal until the
+team reverts the responsible edit. New replays can threaten crew access instead
+of identity. Old saves without the variant still use the rename. The final
 report tests access even after a clean plan. All runs, reviews, audit events
 and reports in this game are simulated.
 
-**Friday’s shift.** From the chapter map, `44-friday.js` opens a separate dialog
-styled by `friday.css`. The learner reads a plan, checks who changed a warehouse,
-asks why and uses the reply to decide whether to recommend a smaller size.
-The handoff can be skipped. Each Finance ticket has its own warehouse, initially
-set to stop after 30 minutes without work. The two teams need different outcomes.
-One timer changes after the run. The learner can compare the run log with the
-audit log and must check the live value again. Replay varies the owner's reply,
-the order of the requests and which ticket needs another check.
+**Friday’s shift.** The map opens a standalone simulation over the planner.
+`44-friday.js` handles the investigation, the skippable handoff and the two
+Finance requests. `friday.css` puts the conversation beside the desk on desktop
+and above it on phones. `90-boot.js` suspends the lesson renderer during play.
 
-`deck.friday.v1` in local storage holds the current step, variant, ticket, records
-visited and the first retry or request for help in each skill. Opening a record
-is part of the investigation. The debrief opens the related explanation for each
-marked skill. If storage is blocked, the shift stays in memory. **Map** returns
-focus to the launcher. The chapter bookmark, planned stop and scores stay intact.
-All actions are simulated. No ticket or answer leaves the page.
+The player can open the file, the live warehouse and the audit log in any
+order. The account in the log leads to a call. The player decides when to review
+a resize based on whether the report still needs the extra capacity.
+
+Select either warehouse. Opening the other request starts at its live reading.
+Only the selected crew's request appears at the desk. Nao explains the records
+during the first investigation. After the first verified reading or on replay
+the player can ask for a clue and then a specific next move.
+File shows the saved setting and its history in GitHub.
+Run shows the last successful apply or a fresh plan. Live shows the current
+timer and audit log. Radio starts the break and receives the handoff. One file
+matches Live but fails the request. Reverting a specific edit creates a reviewed
+file change and another plan. In the other warehouse the file is right and a
+scheduled job has overwritten the last apply. Applying again before the owner
+stops that job repeats the overwrite. Nao confirms the plan on the player's
+request. The two causes trade places on replay. Every second replay also swaps
+the two requests.
+
+The break records the live values once. The player can skip the animation.
+Closing the shift mid-break saves its elapsed time. A page reload can replay
+the animation from the last save without changing the recorded values.
+Closing out requires both verified readings. Repairing a timer after the break
+preserves its effect on the crew. There is no real-time deadline.
+
+`deck.friday.v3` stores the investigation, active warehouse, station, repair
+history and break outcome. A v1 or v2 handoff keeps closed requests and any
+recorded break. An open request resumes as a new investigation at that warehouse.
+The old keys stay intact. If storage is blocked, progress stays in the tab.
+**Map** restores launcher focus. The lesson bookmark, planned stop,
+other games and scores stay intact. Nothing is sent to a real warehouse.
 
 `45-viaduct.js` draws a train on the empty track in `server/scenes/viaduct.webp`.
 The transparent canvas shares the painting's crop. Keep the poles and red
@@ -728,8 +768,8 @@ In the single-file export `wrapper.py` embeds the empty track,
 `server/scenes/friday/`. On the web the app supplies same-origin media URLs
 so an unopened exercise costs no additional media requests. Keep the clip names in sync with the lines
 and the deck image's two file lists. Dialogue starts silent. Turning on the
-speaker plays the current line. A chosen reply plays before the other speaker
-answers. Skip, mute and playback failure all allow the choice to proceed.
+speaker plays the current line. The learner's call and recommendation play before the reply.
+Skip, mute and playback failure all allow play to proceed.
 
 **Following a run.** The warehouse at `path.14` lights up on the same frame
 as the Running label. The comparison on `failed.1` follows the recovery steps

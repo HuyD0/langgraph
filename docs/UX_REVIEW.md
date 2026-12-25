@@ -10,8 +10,10 @@ After their first decision, ask them to find the map and return to their place.
 Check that opening a practice shift leaves their lesson intact.
 
 In [First Train](screens/train-intro-phone-dusk.webp), ask who will review the
-draft and what the courier carries. Have them change one setting, point to the
-line that changed and describe what would happen before requesting review.
+draft and what the courier carries. Show them a [draft with two identical
+names](screens/train-lookup-phone-dusk.webp). Can they tell which line is
+selected and what its value means? Have them try a name, cancel, then apply
+an edit. Ask them to point to what changed before requesting review.
 Check that [editing the proposal](screens/train-preview-phone-dusk.webp) keeps
 their choices. After finishing, ask which activity they completed and how they
 would continue the guided chapter.

@@ -11,7 +11,7 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
 }
 #night-watch .city {
   position:absolute;inset:0 0 auto;z-index:-2;pointer-events:none;
-  width:100%;height:74%;object-fit:cover;object-position:60% 50%;background:var(--city) 60% 50% / cover;
+  width:100%;height:84%;object-fit:cover;object-position:60% 50%;background:var(--city) 60% 50% / cover;
 }
 #night-watch::before {
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
@@ -49,40 +49,17 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
 #night-watch .board {
   grid-area:3/2;position:relative;justify-self:center;width:min(100%,85svh,888px);min-width:0;
   background:var(--panel) center/100% 100% no-repeat;filter:drop-shadow(0 12px 20px var(--bg));
-  padding:3.5% 7% 6%;font-size:clamp(16px,1.35vw,21px);
+  padding:6% 8% 7%;font-size:clamp(16px,1.35vw,21px);
 }
-#night-watch .circuit {
-  position:relative;display:grid;grid-template-columns:repeat(3,31%);justify-content:space-between;
-  align-items:end;padding-top:clamp(68px,7.4vw,121px);isolation:isolate;
-}
-#night-watch .circuit svg {position:absolute;inset:20% 0 auto;width:100%;height:55%;z-index:-1;overflow:visible;fill:none;stroke:var(--tour-steel);stroke-width:2}
-#night-watch .circuit .break,#night-watch[data-scene=partial] .access {stroke:var(--fail);stroke-width:3}
-#night-watch[data-scene=partial] .timer {stroke:var(--pass)}
-#night-watch[data-scene=partial] .spark {display:none}
-#night-watch[data-scene=drift] .timer {stroke:var(--hint)}
-#night-watch .commands button.over {outline:3px solid var(--sky-dawn);outline-offset:3px}
-#night-watch .circuit .spark {stroke:var(--track);stroke-width:1.45;stroke-dasharray:18 67;animation:watch-wire 3s linear infinite}
-#night-watch .circuit[data-health=danger] .spark {stroke:var(--fail);animation-play-state:paused}
-@keyframes watch-wire {to {stroke-dashoffset:-85}}
-#night-watch .spirit {
-  --x:50%;position:absolute;left:var(--x);bottom:42%;transform:translateX(-50%);
-  width:clamp(92px,9vw,143px);aspect-ratio:1;cursor:grab;touch-action:none;z-index:2;
-  filter:drop-shadow(0 0 7px var(--track));background:var(--courier) center/contain no-repeat;
-  animation:watch-float 2.7s ease-in-out infinite
-}
-@keyframes watch-float {50% {margin-bottom:4px}}
-#night-watch .spirit:active {cursor:grabbing;opacity:.78}
-#night-watch [data-at=file] .spirit {--x:15.5%}
-#night-watch [data-at=live] .spirit {--x:84.5%}
+#night-watch .circuit {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#night-watch .spirit {width:36px;aspect-ratio:1;flex:none;background:var(--courier) center/contain no-repeat}
 #night-watch .port {
   flex-direction:column;gap:5px;border:2px solid var(--tour-steel);border-radius:9px;min-height:70px;
   background:linear-gradient(var(--tour-slate),var(--tour-ink));color:var(--sky-text);box-shadow:0 4px 0 var(--bg);padding:7px 3px
 }
-#night-watch .port b {font:600 clamp(16px,1.45vw,23px)/1.12 var(--mono);color:var(--sky-title)}
-#night-watch .port[aria-pressed=true],#night-watch .port.over {border-color:var(--sky-dawn);color:var(--sky-dawn);box-shadow:0 0 14px color-mix(in srgb,var(--sky-dawn) 28%,transparent)}
-#night-watch [data-health=danger] [data-where=run] b,#night-watch .risk {color:var(--fail)}
-#night-watch [data-health=clear] [data-where=run] b {color:var(--pass)}
-#night-watch .instrument {margin-top:5%;display:grid;gap:8px;min-height:210px;grid-template-rows:auto 1fr auto}
+#night-watch .port b {font:450 .88em/1.25 var(--body);color:var(--sky-text)}
+#night-watch .port[aria-pressed=true] {border-color:var(--track-ink);color:var(--track-ink);background:linear-gradient(var(--track-soft),var(--tour-ink));box-shadow:inset 0 -3px var(--track-ink)}
+#night-watch .instrument {margin-top:5%;display:grid;gap:8px;min-height:186px;grid-template-rows:auto 1fr auto}
 #night-watch .legend {display:flex;align-items:center;gap:12px;color:var(--track-ink)}
 #night-watch .legend::after {content:"";flex:1;border-top:1px solid var(--line)}
 #night-watch .readings {align-self:center;overflow-wrap:anywhere;font:500 1em/1.55 var(--mono)}
@@ -93,14 +70,18 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
 #night-watch .change strong {display:block;font-size:1.35em}
 #night-watch .change small {font:500 1em/1.25 var(--body);text-transform:none;letter-spacing:0;color:var(--sky-text)}
 #night-watch .commands {min-height:46px;display:flex;justify-content:center;align-items:center;gap:10px;text-align:center;color:var(--sky-text);font-size:.94em}
-#night-watch .dial {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:5px}
-#night-watch .dial button {border:1px solid var(--tour-steel);border-radius:50%;color:var(--sky-title);font:650 26px/1 var(--body);padding:0;background:var(--tour-slate)}
-#night-watch output {font:650 1.55em/1.15 var(--mono);color:var(--track-ink)}
-#night-watch input {display:block;width:100%;height:44px;cursor:pointer;accent-color:var(--track);margin:0}
-#night-watch button.brake {
-  border:2px solid var(--fail);background:var(--tour-ink);border-radius:7px;color:var(--sky-title);gap:9px
-}
-#night-watch .brake::before {content:"";display:block;width:9px;height:24px;border-block:4px solid var(--fail);border-radius:4px;background:var(--fail)}
+#night-watch .dial {display:flex;justify-content:space-between;gap:6px;margin-top:8px}
+#night-watch .dial button {flex:1;border:1px solid var(--tour-steel);border-radius:8px;color:var(--sky-title);background:var(--tour-slate)}
+#night-watch .dial [aria-pressed=true] {color:var(--track-ink);border-color:currentColor;box-shadow:inset 0 -3px currentColor}
+#night-watch .instrument .commands:empty {display:none}
+#night-watch .instrument button.ghost {flex:auto;border:1px solid var(--tour-steel);border-radius:8px;background:linear-gradient(var(--tour-slate),var(--tour-ink))}
+#night-watch .commands button {min-height:50px}
+#night-watch .instrument .primary {width:100%}
+#night-watch .entry {padding:10px 0;border-top:1px solid var(--track-line)}
+#night-watch .record .entry {padding:0;border:0}
+#night-watch .entry strong {font-size:.92em}
+#night-watch .record .entry::after {content:"›";color:var(--sky-rim)}
+#night-watch .record .entry strong {margin-left:auto}
 #night-watch[data-scene=away] section {grid-column:1/-1;justify-self:center;max-width:640px}
 #night-watch[data-scene=away] .city {height:88%}
 #night-watch .outcome {margin:10px 0 20px;color:var(--track-ink)}
@@ -110,21 +91,25 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
   #night-watch header {padding:env(safe-area-inset-top) 7px 0}
   #night-watch header span,#night-watch small,#night-watch .legend {font-size:12px}
   #night-watch header small {margin-left:5px}
-  #night-watch .city {height:clamp(222px,36svh,420px);object-position:63% 52%;background-position:63% 52%}
-  #night-watch::before {background:linear-gradient(180deg,var(--bg),transparent 10%,transparent 18%,var(--bg) min(35svh,420px))}
+  #night-watch .city {height:min(42svh,460px);object-position:63% 52%;background-position:63% 52%}
+  #night-watch::before {background:linear-gradient(180deg,var(--bg),transparent 10%,transparent 23%,var(--bg) min(41svh,460px))}
   #night-watch section {padding:0 8px 14px;max-width:570px;justify-self:center;width:100%}
   #night-watch .portrait {width:54px}
   #night-watch .operator {gap:10px}
   #night-watch .operator strong {font-size:16px}
   #night-watch h2 {font-size:clamp(25px,7.2vw,36px);margin:7px 0 9px}
-  #night-watch .board {grid-area:4/1;width:min(100%,530px);padding:16px min(6.8%,38px) 23px;font-size:15px}
+  #night-watch .board {grid-area:4/1;width:min(100%,530px);padding:28px 7.5% 31px;font-size:15px}
   #night-watch button {font-size:15px;padding-inline:9px}
-  #night-watch .circuit {padding-top:61px}
+  #night-watch .circuit {gap:6px}
   #night-watch .port {min-height:54px;font-size:14px;padding:6px 1px;gap:3px}
   #night-watch .port b {font-size:clamp(13px,3.9vw,17px);letter-spacing:-.03em}
-  #night-watch .spirit {width:80px;bottom:42%}
+  #night-watch .spirit {width:28px}
   #night-watch .instrument {min-height:175px;gap:6px;margin-top:15px}
   #night-watch .commands {gap:6px}
+  #night-watch .commands button.ghost {font-size:14px;padding:6px;gap:4px}
+  #night-watch .entry strong {font-size:13px}
+  #night-watch .legend {letter-spacing:.025em}
+  #night-watch .change strong {font-size:1.1em}
   #night-watch button.primary {padding-inline:13px}
   #night-watch .readings {line-height:1.45}
   #night-watch .readings code {font-size:14px}
@@ -135,8 +120,11 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
   #night-watch[open] {--edge:3vw;font-size:15px}
   #night-watch .board {width:100%;padding-block:16px 20px}
   #night-watch .instrument {min-height:152px;margin-top:12px}
-  #night-watch .spirit {width:75px}
-  #night-watch .circuit {padding-top:52px}
   #night-watch .port {min-height:50px}
   #night-watch h2 {font-size:30px}
 }
+
+/* Pin a real run entry, attach a live reading, or open a specific commit. */
+#night-watch button.record {width:100%;padding:4px 6px;text-align:left;color:var(--sky-title);border-bottom:1px solid var(--track-line)}
+#night-watch .record .entry {width:100%;margin:0}
+#night-watch button.record:hover {background:var(--track-soft)}

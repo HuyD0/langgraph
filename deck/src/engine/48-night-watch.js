@@ -13,14 +13,20 @@ const inBudget = s => s.dial>=5 && s.dial<=9;
 const finalTimer = s => s.synced && warm(s) ? s.dial : 10;
 const minutes = n => n === 0 ? "Off" : n + " min";
 function initial(repeat=false) {
-  return {phase:"fault", at:"run", repeat, dial:0, scanned:false, audit:0, synced:false};
+  return {phase:"fault", at:"run", repeat, accessRisk:repeat, dial:0, reverse:repeat, attached:null, commit:null, scanned:false, audit:0, synced:false};
 }
 function restore(raw) {
   if (!raw || !phases.includes(raw.phase) || !places.includes(raw.at) ||
       !Number.isInteger(raw.dial) || raw.dial<0 || raw.dial>10 ||
       ![0,1,2].includes(raw.audit)) return initial();
   const s = {...initial(raw.repeat===true),phase:raw.phase,at:raw.at,dial:raw.dial,
+    accessRisk:raw.accessRisk===true, reverse:raw.reverse===true, attached:["timer","grant"].includes(raw.attached)?raw.attached:null,
+    commit:["timer","grant","name"].includes(raw.commit)?raw.commit:null,
     scanned:raw.scanned===true,audit:raw.audit,synced:raw.synced===true};
+  // Older saves counted a visit to Live as proof. Reopen that pairing
+  // only for an unfinished incident so the log entries are still available.
+  if (s.phase==="partial" && s.attached!==failed(s)) s.scanned=false;
+  if (s.commit==="name" && (s.phase!=="braked" || s.accessRisk)) s.commit=null;
   if ((s.phase!=="fault" && !inBudget(s)) ||
       (reached(s,"retry") && !s.scanned) || (s.scanned && !reached(s,"partial")) ||
       (reached(s,"sync") && s.audit!==2) || (s.audit && !reached(s,"drift")) ||
@@ -28,22 +34,27 @@ function restore(raw) {
       (s.phase==="short" && !s.synced)) return initial();
   return s;
 }
-// File means the draft until review. On an apply error only the timer has landed.
+// The same failure status can leave two different survivors. The player must
+// attach the unsuccessful operation to the live setting that still needs work.
+const failed = s => s.reverse ? "timer" : "grant";
+const commitNeeded = s => s.phase === "braked" ? (s.accessRisk ? "grant" : "name") : "timer";
 // Discarding a pending run never changes the merged file or the live identity.
 function readout(s) {
   const file=reached(s,"restore") ? finalTimer(s) : s.dial;
   let live=10;
-  if (reached(s,"partial")) live=s.dial;
+  if (reached(s,"test") || (reached(s,"partial") && !s.reverse)) live=s.dial;
   if (reached(s,"drift") && !s.synced) live=0;
   if (reached(s,"rename")) live=finalTimer(s);
-  const renamed=reached(s,"rename") && !reached(s,"verify");
-  return {file,live,renamed,access:reached(s,"test")};
+  const renamed=!s.accessRisk && reached(s,"rename") && !reached(s,"verify");
+  return {file,live,renamed,access:reached(s,"test") || (s.reverse && reached(s,"partial"))};
 }
 function move(s,op,value) {
-  const next=(phase,at="run")=>({...s,phase,at});
+  const next=(phase,at="run")=>({...s,phase,at,commit:null});
+  // Old saves at "rename" always involve a rename. New shifts can also risk access.
+  const inspect=()=>next("rename","live");
   if (s.phase==="away") return op==="replay"?initial(!s.repeat):s;
   if (op==="travel" && places.includes(value)) {
-    return {...s,at:value,scanned:s.scanned || (s.phase==="partial" && value==="live")};
+    return {...s,at:value};
   }
   const {at,phase}=s;
   if (op==="dial" && phase==="fault" && at==="file" && Number.isInteger(value) && value>=0 && value<=10)
@@ -51,17 +62,28 @@ function move(s,op,value) {
   if (op==="push" && phase==="fault" && at==="file" && inBudget(s)) return next("plan");
   if (op==="edit" && phase==="plan" && at==="run") return next("fault","file");
   if (op==="review" && phase==="plan" && at==="run") return next("partial");
-  if (op==="replan" && phase==="partial" && at==="run" && s.scanned) return next("retry");
+  if (phase==="partial") {
+    if (s.scanned) return op==="replan" && at==="run" ? next("retry") : s;
+    if (at==="run" && ["log-grant","log-timer"].includes(op))
+      return {...s,attached:op.slice(4),scanned:false};
+    if (at==="live" && op==="match-"+failed(s) && s.attached===failed(s))
+      return {...s,scanned:true};
+  }
   if (op==="send" && phase==="retry" && at==="run") return next("test","live");
   if (op==="report" && phase==="test" && at==="live") return next("drift");
-  if (op==="trace" && phase==="drift" && at==="live" && [0,1,2].includes(value)) return {...s,audit:value};
+  if (phase==="drift" && at==="live" && op==="contact-"+(s.repeat?"ops":"night")) return {...s,audit:2};
+  if (at==="file" && (phase==="braked" || phase==="short" || (phase==="drift" && s.audit===2)) &&
+      (["diff-timer","diff-grant"].includes(op) || (op==="diff-name" && phase==="braked" && !s.accessRisk)))
+    return {...s,commit:op.slice(5)};
+  if (op==="history") return {...s,commit:null};
+  if (op==="revert" && s.commit!==commitNeeded(s)) return s;
   if (op==="replan" && phase==="drift" && at==="run" && s.audit===2) return next("sync");
-  if (op==="send" && phase==="sync" && at==="run") return {...(warm(s)?next("rename"):next("short","live")),synced:true};
+  if (op==="send" && phase==="sync" && at==="run") return {...(warm(s)?inspect():next("short","live")),synced:true};
   if (op==="discard" && phase==="sync" && at==="run") return next("drift","file");
   if (op==="revert" && at==="file" && (phase==="short" || (phase==="drift" && s.audit===2)))
     return next("undo","file");
   if (op==="merge" && phase==="undo" && at==="file") return next("restore");
-  if (op==="send" && phase==="restore" && at==="run") return next("rename");
+  if (op==="send" && phase==="restore" && at==="run") return inspect();
   if (op==="discard" && phase==="rename" && at==="run") return next("braked");
   if (op==="replan" && phase==="braked" && at==="run") return next("rename");
   if (op==="revert" && phase==="braked" && at==="file") return next("repair","file");
@@ -70,7 +92,7 @@ function move(s,op,value) {
   return s;
 }
 
-let game, state, caller, city, drag, help=0, forecast=false, rewind=false;
+let game, state, caller, city, help=0;
 function load() {
   try { return restore(JSON.parse(localStorage.getItem(key))); }
   catch { return initial(); }
@@ -83,143 +105,170 @@ const find = q=>game.querySelector(q);
 const action = (op,text,cls="primary")=>'<button type="button" data-watch="'+op+'" class="'+cls+'">'+text+'</button>';
 const result = (name,value)=>'<div class="entry"><span>'+name+'</span><strong>'+value+'</strong></div>';
 const line = (name,value)=>'<div class="change"><small>'+name+'</small><strong>'+value+'</strong></div>';
-const health = (s)=>["fault","partial","rename"].includes(s.phase)?"danger":["test","verify","away"].includes(s.phase)?"clear":"waiting";
-const statuses = {fault:"Failed",plan:"Preview",partial:"Failed",retry:"Waiting",test:"Finished",drift:"Drift",sync:"Waiting",short:"Finished",
-  undo:"Review",restore:"Waiting",rename:"Waiting",braked:"Discarded",repair:"Review",verify:"No changes",away:"Clear"};
+const renamedTo = original+"-team";
+const courier = '<span class="spirit" aria-hidden="true"></span>';
+const choice = (op,text) => action(op,text,"ghost");
+const visit = (s,place,text) => s.repeat ? "" : action(place,text);
 
 // One objective, one in-world voice, then help only on request.
 function briefing(s) {
   const t=s.dial;
   switch(s.phase) {
     case "fault": return ["01","Hold the last train",
-      "The crew can’t run the departure report. Give them access and set the warehouse to stop after <b>5 to 9 minutes</b> without work. Their break lasts <b>"+pause(s)+" minutes</b>.",
-      "Planning failed before Terraform could change anything. Auto Stop counts minutes without work. Allow time for the whole break.",
-      "Take the cat to File. Set Auto Stop to "+(pause(s)+1)+" minutes to cover the break. Push the fix."];
+      s.at==="run" ? "The train crew needs a report. Run shows why the plan failed. Nothing changed in the warehouse. Find the setting in File." :
+      s.at==="live" ? "Live shows the warehouse the crew uses now. The failed plan left its timer alone. Our draft is in File." :
+      "Auto Stop shuts the warehouse down after idle time. Use <b>5 to 9 minutes</b>. Keep it on through a <b>"+pause(s)+"-minute break</b>.",
+      "It stops at the chosen minute. Leave enough time for the crew to return.",
+      "In File, set Auto Stop to "+(pause(s)+1)+" minutes. Push the fix."];
     case "plan": return ["01","Check the repair",
-      "Your file changes only the timer. I already merged the crew’s access request. It hasn’t run yet, so Terraform’s plan shows both changes.",
-      "A plan is a preview. Compare the timer with the crew’s "+pause(s)+"-minute break.","Send the two changes to Nao. She reviews the file and confirms the new run after merge."];
-    case "partial": return ["01","A broken connection",
-      "I merged your file. Spacelift started a fresh run and I confirmed its plan. The apply failed while making changes. Find out what finished.",
-      "An apply can fail after some work is done. Compare the log with the live warehouse.",
-      "Visit Live to check the timer and access. Then return to Run and make a fresh plan."];
-    case "retry": return ["01","Only one gap left",
-      "I fixed the permissions that blocked the run. This fresh plan should only give the crew access. Check it before I confirm.",
-      "The live timer already matches the file.","Send the access grant to Nao for confirmation."];
-    case "test": return ["01","The crew is connected",
+      "This plan is a preview. You changed the timer. I also requested access for the crew. Will it stay on through their "+pause(s)+"-minute break?",
+      "The crew needs access and a timer longer than the break.","Send it for review with access and a timer of "+(pause(s)+1)+" minutes."];
+    case "partial": return ["01","Only part of the repair worked",
+      s.scanned ? "I fixed the permission that blocked Terraform. It can now finish the missing work. Get a fresh plan in Run." :
+      s.at==="live" && s.attached ? "Live shows what actually changed. Tap the setting that failed to send both records to me." :
+      s.attached ? "You marked "+(s.attached==="timer"?"Auto Stop":"crew access")+". Check that operation against the warehouse in Live." :
+      "I confirmed the run. It failed while applying changes. Some work already finished. Tap the failed operation in Run.",
+      "An apply makes changes. A failure can leave earlier changes in place.",
+      "Select "+(s.reverse?"Auto Stop":"Crew access")+" in Run and tap that same row in Live. Return to Run to plan again."];
+    case "retry": return ["01","A second run",
+      "Check this against what survived. I’ll confirm the fresh plan if it repairs only what’s missing.",
+      "An earlier change is already live. Its line should say Keep.",
+      "Send the plan. It "+(s.reverse?"sets the timer and keeps access.":"adds access and keeps the timer.")];
+    case "test": return ["01","Test the connection",
       "The run finished. Try the departure report as a crew member. That’s how we’ll know they can use the SQL warehouse.",
       "Look at the warehouse itself.","Go to Live and run the crew’s report."];
-    case "drift": return ["02","Who changed the timer?",
-      s.audit===2 ? "An operator turned off Auto Stop outside the file. The mismatch is called <b>drift</b>. Idle time can cost money. Restore "+t+" minutes in Run or undo your edit in File to get 10." :
-        "The report ran. "+(warm(s)?"The warehouse stayed on through the break.":"The crew had to wait for a restart.")+" Now the timer disagrees with the file. Trace what changed.",
-      s.audit===2?"Compare the file’s timer with the "+pause(s)+"-minute break.":"The audit log records who changed a live setting. Look in Live.",
-      s.audit===2?(warm(s)?"Go to Run and plan from the file. "+t+" minutes covers the break.":"Rewind your timer change in File. Open a revert request to restore 10 minutes."):"Go to Live. Slide through the audit log to the last event."];
+    case "drift": return ["02","An engine left running",
+      s.audit===2 ? "The operator says the test is over. They changed the live timer outside the file. That mismatch is called drift. Cover the crew’s "+pause(s)+"-minute break." :
+      (warm(s)?"The report ran on time.":"The crew waited for a restart.")+" The file and warehouse now disagree. Find who turned off Auto Stop for <b>data-science</b>.",
+      s.audit===2?"Reapplying the file restores its timer. Would it cover the break?":"Match the warehouse and the setting in the Live audit log. Shared is a different warehouse.",
+      s.audit===2?(warm(s)?"Go to Run and plan from the file.":"Open the timer change in File and revert it to 10 minutes."):"Open Live and contact "+(s.repeat?"Ops":"Night crew")+"."];
     case "sync": return ["02","The file says "+t+" minutes",
       "This plan would turn Auto Stop back on at "+t+" minutes. The crew takes a "+pause(s)+"-minute break. I’ll confirm if you send it.",
       "Discard only cancels this waiting run. You can still change the file.",
       "Send me the plan to see the effect, or discard it and revert the timer in File."];
-    case "short": return ["03","Another cold start",
-      "The file and warehouse agree. The warehouse still stopped after "+t+" minutes. The crew waited again. Restore <b>10 minutes</b> for their next break.",
-      "The change has finished. There’s no waiting run to discard.","Visit File. Rewind the timer change and open a revert request."];
-    case "undo": return ["03","A request to undo",
-      "Revert opened a new pull request for review. It proposes putting 10 minutes back in the file. The live warehouse hasn’t changed.",
+    case "short": return ["02","Another cold start",
+      "The file and warehouse agree. It stopped "+(t===pause(s)?"just as the crew returned.":"before the crew came back.")+" They had to wait again. Restore <b>10 minutes</b> for their next break.",
+      "The change has finished. There’s no waiting run to discard.","Visit File. Open the timer change and request a revert."];
+    case "undo": return ["02","A request to undo",
+      "Revert opened a new pull request for review. The crew agreed to 10 minutes for this shift. The request restores that value in the file. The live warehouse hasn’t changed.",
       "The request still needs review.","Send it to Nao for review and merge. Then inspect the fresh plan."];
-    case "restore": return ["03","Review the new plan",
+    case "restore": return ["02","Review the new plan",
       "I reviewed and merged the file. Spacelift started a new run. Check the live value against the proposed 10 minutes before I confirm.",
       "The new plan should change only the timer.","Send the timer plan to Nao. She confirms it, then Terraform applies it."];
-    case "rename": return ["04","A name on the line",
-      "The "+finalTimer(s)+"-minute timer covers the break. A teammate changed the file entry’s name. The next run is on hold. Protect the original warehouse.",
-      "This file uses the entry name as the warehouse’s identity. Here the rename would delete the original. Look at the minus sign.",
-      "Pull the brake in Run to discard this plan. Then undo the name change in File."];
-    case "braked": return ["04","The run is stopped",
-      "Discard stopped one run. The new name is still in the merged file. Planning again would propose the same deletion.",
-      "The file still calls for the replacement.","Rewind the rename in File. Send the resulting pull request for review."];
-    case "repair": return ["04","Keep the original",
-      "This new request puts the original entry name back. I’ll review it before it merges. We’ll need a fresh plan to check the result.",
-      "The live warehouse still has its old name.","Send the name repair for review and merge."];
-    case "verify": return ["05","One last dispatch",
-      "The original name is back. The fresh plan says nothing needs to change. Run the report on the original warehouse to clear the train.",
-      "A clean plan doesn’t prove the crew can run a report.","Move the cat to Live. Run the report and send it to the crew."];
-    case "away": return ["05","The line is clear",
+    case "rename": {
+      const story=s.at==="live" ? "Live shows the warehouse the crew needs for its report. Check the team’s edit before I confirm the run." :
+        s.at==="file" ? "Here, Terraform uses the entry name to identify a warehouse. We changed it without telling Terraform it’s the same one." :
+        "Run shows what would happen if I confirmed this plan. Would the crew keep its original warehouse?";
+      return ["03",s.at==="live"?"One last change":s.at==="file"?"What changed?":"Check the plan",
+        s.accessRisk ? "The last train needs a report from the original warehouse. Can the crew still run it if I confirm this change?" : story,
+        "Compare the warehouse name and crew access in Live with the actions in Run.",
+        "Discard the run. In File, revert the "+(s.accessRisk?"removal of crew access.":"change to the entry name.")];
+    }
+    case "braked": return ["03",s.at==="file"?(s.commit?"Preview the revert":"Repair the file"):"Run discarded",
+      s.at==="file" ? (s.commit ? "A revert is a new edit that undoes an earlier one. Check what it would restore before asking for review." :
+      "The next run reads the same file. Open the edit that put the crew’s report at risk.") :
+      "That stopped one run. The crew is safe for now, but the saved file still asks for "+(s.accessRisk?"access to be removed.":"the new name."),
+      "Keep the crew’s timer and protect its report.",
+      "Open the "+(s.accessRisk?"access change":"rename")+" in File. Request a revert and send it for review."];
+    case "repair": return ["03","Keep the original",
+      "Your request restores "+(s.accessRisk?"crew access":"the original name")+" in the file. I’ll review it before merging. Live hasn’t changed.",
+      "Only the request is open.","Send the request for review in File."];
+    case "verify": return ["04","One last dispatch",
+      "I merged your fix. Check the fresh plan. Can the crew run its report on the original warehouse?",
+      "A clean plan doesn’t prove that the crew can use it.","Open Live and run the report as the crew."];
+    case "away": return ["04","The line is clear",
       "The crew got the report from the original warehouse. Your "+finalTimer(s)+"-minute timer covers their "+pause(s)+"-minute break.","",""];
   }
 }
 
 function dial(s) {
-  return '<div class="dial"><button data-watch="minus" aria-label="One minute less">−</button>'+
-    '<output>'+s.dial+' min</output><button data-watch="plus" aria-label="One minute more">+</button></div>'+
-    '<input type="range" data-knob="dial" min="0" max="10" value="'+s.dial+'" aria-label="Auto Stop minutes in the file">';
+  const options=[5,6,7,8,9].map(n=>'<button type="button" data-watch="set-'+n+'" aria-pressed="'+(n===s.dial)+'">'+n+'</button>');
+  return result("Auto Stop",s.dial+" min")+'<div class="dial" role="group" aria-label="Idle minutes">'+options.join("")+'</div>';
 }
+const row=(op,name,value)=>action(op,result(name,value),"record");
 function history(s) {
-  const name=s.phase==="braked";
-  const old=name?"data-science":"10 min";
-  const now=name?"data-science-team":s.dial+" min";
-  return ["GitHub · Merged change",line(rewind?"Before this change":"Current file",rewind?old:now),
-    action("rewind",rewind?"Show current":"↶ Rewind","ghost")+(rewind?action("revert","Open revert request"):"")];
+  const final=s.phase==="braked", restored=final && !warm(s);
+  const changes={
+    name:["Entry name",original,renamedTo],
+    timer:["Auto Stop",minutes(restored?s.dial:10),minutes(restored?10:s.dial)],
+    grant:final && s.accessRisk ? ["Crew access","Granted","Removed"] : ["Crew access","Missing","Granted"]
+  };
+  if (!s.commit) {
+    const entries = final && !s.accessRisk ? ["name","grant","timer"] : ["grant","timer"];
+    if (s.repeat) entries.reverse();
+    return ["GitHub · Recent edits",entries.map(k=>row("diff-"+k,changes[k][0],changes[k][2])).join(""),""];
+  }
+  const [field,old,current]=changes[s.commit];
+  return ["Revert · "+field,result("Saved",current)+result("Proposed",old),
+    choice("history","Back")+choice("revert","Request revert")];
 }
 function fileStation(s,m) {
-  if(s.phase==="fault") return ["warehouses.yml · Draft",'<code>auto_stop_mins · Auto Stop</code>'+dial(s),action("push","Push fix")];
+  if(s.phase==="fault") return ["warehouses.yml · Draft",dial(s),action("push","Push fix")];
+  if(s.phase==="rename") return ["GitHub · Saved edit",s.accessRisk ? result("Crew access","Granted → Removed")+result("Warehouse",original) :
+    result("Before",original)+result("After",renamedTo),visit(s,"run","View the plan in Run")];
   if(s.phase==="plan") return ["GitHub · Pull request",line("Draft · Auto Stop",minutes(m.file)),action("run","Inspect plan")];
   if(s.phase==="braked" || s.phase==="short" || (s.phase==="drift" && s.audit===2)) return history(s);
-  if(s.phase==="repair" || s.phase==="undo") return ["GitHub · Pull request",line("Proposed file",s.phase==="repair"?"data-science":"Auto Stop · 10 min"),action("merge","Request review and merge")];
+  if(s.phase==="repair" || s.phase==="undo") return ["GitHub · Pull request",line("Proposed file",s.phase==="repair"?(s.accessRisk?"Restore access":original):"Auto Stop · 10 min"),action("merge",courier+"Send fix to Nao")];
   return ["warehouses.yml · __DECK_BRANCH__",line("Entry",m.renamed?"data-science-team":"data-science")+result("auto_stop_mins",m.file),
-    s.phase==="rename"?"A run is waiting in Spacelift.":"These are the settings in the file."];
+    "These are the settings in the file."];
 }
 function runStation(s,m) {
-  const t=s.dial, send=action("send","Send to Nao to confirm");
+  const t=s.dial, send=action("send",courier+"Ask Nao to confirm");
   switch(s.phase) {
-    case "fault": return ["Spacelift · Run log",result("Plan failed","Timer was 0")+result("File rule","1–120 min")+result("Apply","Never started"),"Drag the cat or tap to act."];
-    case "plan": return ["Terraform · Preview",result("Auto Stop","10 → "+t+" min")+result("Crew access","Add"),action("edit","Edit","ghost")+action("review","Deliver for review")];
-    case "partial": return ["Run log · Apply failed",result("Timer set","✓ "+t+" min")+result("Grant access","✕ Denied"),s.scanned?action("replan","Make a fresh plan"):"Check what reached Live."];
-    case "retry": return ["Terraform · Fresh plan",result("Auto Stop",t+" min · kept")+result("Crew access","Add"),send];
-    case "test": return ["Apply finished",line("Crew access","Granted"),"Test it on the live warehouse."];
+    case "fault": return ["Spacelift · Run log",result("Plan failed","Timer was 0")+result("File rule","1–120 min")+result("Apply","Never started"),visit(s,"file","Open File to fix the timer")];
+    case "plan": return ["Terraform · Preview",result("Auto Stop","10 → "+t+" min")+result("Crew access","Add"),action("edit","Edit","ghost")+choice("review",courier+"Send for review")];
+    case "partial": {
+      if (s.scanned) return ["Spacelift · Last run failed",result("Still to do",s.reverse?"Set Auto Stop":"Grant crew access"),action("replan","Make a fresh plan")];
+      const timer=row("log-timer","Auto Stop",s.reverse?"Denied":t+" min set");
+      const grant=row("log-grant","Crew access",s.reverse?"Granted":"Denied");
+      return ["Spacelift · Apply failed",timer+grant,s.attached?visit(s,"live","Check the reading in Live"):""];
+    }
+    case "retry": return ["Terraform · Fresh plan",result("Auto Stop",s.reverse?"10 → "+t+" min":"Keep "+t+" min")+result("Crew access",s.reverse?"Keep":"Add"),send];
+    case "test": return ["Apply finished",line("Crew access","Granted"),visit(s,"live","Test in Live")];
     case "drift": return ["Drift detected",result("File",t+" min")+result("Live","Off"),s.audit===2?action("replan","Plan from file"):"Find the change in Live’s audit log."];
-    case "sync": return ["Terraform · Waiting",line("Auto Stop","Off → "+t+" min"),action("discard","Discard","ghost")+action("send","Send to Nao")];
+    case "sync": return ["Terraform · Waiting",line("Auto Stop","Off → "+t+" min"),choice("discard","Discard run")+choice("send",courier+"Ask Nao to confirm")];
     case "short": return ["Apply finished",line("Live matches file",t+" min"),"The change already ran. Revert it in File."];
     case "undo": case "repair": return ["GitHub · Review pending",line("Proposed change",s.phase==="undo"?"10 min":"data-science"),"The request is open in File."];
     case "restore": return ["Terraform · Waiting",result("Auto Stop",minutes(m.live)+" → 10 min")+result("Crew access","Keep"),send];
-    case "rename": return ["Unconfirmed · "+(forecast?"Preview only":"Rename"),
-      '<div class="risk">'+(forecast?"Crew loses its connection":"− Delete "+original)+'</div><div>'+(forecast?"A new warehouse replaces it.":"+ Create "+original+"-team")+'</div>',
-      action("project",forecast?"Plan":"See impact","ghost")+action("discard","Brake · Discard run","brake")];
-    case "braked": return ["Run discarded",line("Warehouse","Kept"),action("replan","Plan again","ghost")];
-    case "verify": return ["Fresh plan",line("Terraform","No changes"),"Check the crew’s access in Live."];
+    case "rename": return ["Spacelift · Waiting for confirmation",
+      s.accessRisk ? result("Warehouse",original)+result("Remove","Crew access") :
+        result("Delete",original)+result("Create",renamedTo),
+      choice("discard","Discard run")+choice("confirm",courier+"Ask Nao to confirm")];
+    case "braked": return ["Spacelift · Nothing applied",result("File",s.accessRisk?"Access removed":renamedTo)+result("Live",s.accessRisk?"Access granted":original),
+      choice("file","Inspect file history")+choice("replan","Plan again")];
+    case "verify": return ["Fresh plan",result("Terraform","No changes")+result("Warehouse",original),visit(s,"live","Verify in Live")];
   }
-}
-function auditEvent(s) {
-  return ["Report ran · Timer "+s.dial+" min",warm(s)?"Minute "+pause(s)+" · Still on":"Minute "+s.dial+" · Stopped",
-    "Operator turned Auto Stop off in the Databricks settings."][s.audit];
 }
 function liveStation(s,m) {
+  if(s.phase==="rename" || s.phase==="verify" || s.phase==="braked")
+    return ["Azure Databricks · SQL warehouse",result("Warehouse",original)+result("Crew access","Granted"),
+      s.phase==="verify" ? action("report","Run report as crew") : visit(s,"file",s.phase==="braked"?"Inspect file history":"Open File to see the edit")];
+  if(s.phase==="partial" && s.scanned) return ["Databricks · "+original,
+    result("Auto Stop",minutes(m.live))+result("Crew access",m.access?"Granted":"Missing"),visit(s,"run","Check repairs in Run")];
+  if(s.phase==="partial") return ["Databricks · "+original,
+    row("match-timer","Auto Stop",minutes(m.live))+row("match-grant","Crew access",m.access?"Granted":"Missing"),
+    s.attached ? "Run · "+(s.attached==="timer"?"Auto Stop":"Crew access")+" · "+(s.attached===failed(s)?"Denied":"Succeeded") : visit(s,"run","Open the failed run")];
   if(s.phase==="drift") {
-    const event=auditEvent(s);
-    return ["Databricks · Audit log",'<div class="event">'+event+'</div><input data-knob="trace" type="range" aria-label="Audit log event" min="0" max="2" value="'+s.audit+'">',
-      action("trace",s.audit===2?"Replay events":"Next event","ghost")];
+    const changed=s.repeat?"Ops":"Night crew";
+    const event=(who,id)=>row(who==="Ops"?"contact-ops":"contact-night",who,id+" · Off");
+    return ["Databricks · Auto Stop audit",event("Night crew",changed==="Night crew"?"data-science":"shared")+
+      event("Ops",changed==="Ops"?"data-science":"shared"),s.audit===2?visit(s,warm(s)?"run":"file",warm(s)?"Compare settings in Run":"Inspect the saved timer"):"Tap an operator to call."];
   }
-  if(s.phase==="short") return ["Crew report · Break",result("Idle time",pause(s)+" min")+result("Restart wait","Yes"),"Change the timer in File."];
-  const test=s.phase==="test" || s.phase==="verify";
+  if(s.phase==="short") return ["Crew report · Break",result("Idle time",pause(s)+" min")+result("Restart wait","Yes"),visit(s,"file","Inspect file history")];
+  const test=s.phase==="test";
   return ["Databricks · SQL warehouse",'<code>'+original+'</code>'+result("Auto Stop",minutes(m.live))+result("Crew access",m.access?"Granted":"Missing"),
-    test?action("report",s.phase==="test"?"Run crew report":"Run report and dispatch"):s.phase==="partial"?"Timer verified. Replan in Run.":"Live settings in this simulation."];
+    test?action("report","Run crew report"):"Live settings in this simulation."];
 }
 
-// The upper path follows the timer. The lower one breaks at the point where
-// access failed. Looking ahead at a replacement never changes Live.
-function rails(s,m) {
-  const timer=m.file===m.live ? "M6 19H294" : "M6 19H99Q120 19 135 33T175 47H294";
-  const access=s.phase==="partial" || s.phase==="retry" ? "M6 34H127 M173 34H294" : "M6 34H294";
-  const risk=m.renamed && forecast;
-  return '<path class="timer" d="'+timer+'"/><path class="access" d="'+(risk?"M6 34H190 M242 34H294":access)+'"/>'+
-    '<path class="spark" d="'+(risk?"M6 34H190":timer)+'"/>'+
-    (risk?'<path class="break" d="M209 26l14 16m0-16l-14 16"/>':"");
-}
 function board(s) {
   const m=readout(s);
   const [tag,display,command]=({file:fileStation,run:runStation,live:liveStation})[s.at](s,m);
-  const values=[m.renamed?"New name":m.file+" min",statuses[s.phase],minutes(m.live)];
-  const labels=[s.phase==="fault" || s.phase==="plan"?"File · draft":"File","Run","Live"];
-  return '<div class="circuit" data-health="'+health(s)+'" data-at="'+s.at+'">'+
-    '<svg viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true">'+rails(s,m)+'</svg>'+
-    '<span class="spirit" aria-hidden="true"></span>'+
+  const status={fault:"Failed",plan:"Preview",partial:"Failed",retry:"Proposed",test:"Finished",drift:"Drift",sync:"Proposed",
+    short:"Finished",undo:"Review",restore:"Proposed",rename:"Proposed",braked:"Discarded",repair:"Review",verify:"New plan"};
+  const values=[["fault","plan"].includes(s.phase)?"Draft":"Team copy",status[s.phase],"In use"];
+  return '<div class="circuit" role="group" aria-label="Inspect a record">'+
     places.map((p,i)=>'<button type="button" class="port" data-where="'+p+'" aria-pressed="'+(s.at===p)+'">'+
-      '<span>'+labels[i]+'</span><b>'+values[i]+'</b></button>').join("")+'</div>'+
+      '<span>'+["File","Run","Live"][i]+'</span><b>'+values[i]+'</b></button>').join("")+'</div>'+
     '<div class="instrument" aria-live="polite"><div class="legend">'+tag+'</div><div class="readings">'+display+'</div>'+
     '<div class="commands">'+command+'</div></div>';
 }
@@ -230,7 +279,7 @@ function render(focus) {
   game.dataset.scene=s.phase;
   const radio=find(".radio");
   radio.innerHTML='<div class="operator"><span class="portrait" aria-hidden="true"></span>'+
-    '<div><small>Akihabara · '+(end?"Handoff":number+" / 05")+'</small><strong>Nao · Shift lead</strong></div>'+
+    '<div><small>Akihabara · '+(end?"Handoff":number+" / 04")+'</small><strong>Nao · Shift lead</strong></div>'+
     (end?"":action("help","Clue","ghost"))+'</div>'+
     '<h2 tabindex="-1" id="watch-title">'+title+'</h2><p>'+story+'</p>'+
     (end?'<p class="outcome">'+(warm(s)?"Your first timer kept the warehouse running. No one had to wait.":s.synced?"Two restarts before the repair. Matching the file still left the crew waiting.":"One restart. You changed the file in time to avoid a second wait.")+'</p>'+
@@ -268,86 +317,32 @@ function act(op,v) {
     find('[data-watch="help"]').textContent=["Clue","Show move","Hide"][help];
     return notice(help?info[help+2]:"");
   }
-  if (op==="rewind" || op==="project") {
-    if (op==="rewind") rewind=!rewind;
-    else forecast=!forecast;
-    help=0;
-    return render('[data-watch="'+op+'"]');
+  if (op==="confirm" && state.phase==="rename")
+    return notice(state.accessRisk?"I held the run. The crew would lose access.":"I held the run. Creating a new warehouse won’t protect the original one from deletion.");
+  if (op==="revert" && state.commit!==commitNeeded(state))
+    return notice(state.commit==="grant"?"That would remove crew access. I held the request.":"That changes the timer and leaves the risky edit in place.");
+  if (op.startsWith("contact-") && op!=="contact-"+(state.repeat?"ops":"night"))
+    return notice("“I changed shared. Which warehouse does the crew use?”");
+  if (op.startsWith("match-")) {
+    if (!state.attached) return notice("Nao needs the failed operation from the run log with this reading.");
+    if (state.attached!==op.slice(6)) return notice("These records describe different settings. The repair is on hold.");
+    if (state.attached!==failed(state)) return notice("That change already worked. Repeating it won’t repair the failed operation.");
   }
-  if (op==="run") {op="travel";v="run";}
+  if (places.includes(op)) {v=op;op="travel";}
   if (op==="push" && !inBudget(state)) {
     return notice(state.dial===0?"Planning failed again. This file needs at least 1 minute. Live is unchanged.":
       "This file passes the rule. I’ve held it for review. The crew asked for 5 to 9 minutes. Live is unchanged.");
   }
-  if (op==="trace" && v===undefined) v=(state.audit+1)%3;
-  if (op==="minus" || op==="plus") {
-    v=Math.max(0,Math.min(10,state.dial+(op==="plus"?1:-1)));
-    op="dial";
-  }
+  if (op.startsWith("set-")) {v=Number(op.slice(4));op="dial";}
   const next=move(state,op,v);
   if (next===state) return;
   const before=state;
   store(next);
-  if (op==="dial" || op==="trace") {
-    // Preserve the native slider and its pointer capture throughout a drag.
-    find(".notice").textContent="";
-    help=0;
-    find('[data-watch="help"]').textContent="Clue";
-    find("input").value=v;
-    if(op==="dial") {
-      find("output").textContent=v+" min";
-      find('[data-where="file"] b').textContent=v+" min";
-      find(".circuit svg").innerHTML=rails(next,readout(next));
-    } else {
-      find(".event").textContent=auditEvent(next);
-      find('[data-watch="trace"]').textContent=v===2?"Replay events":"Next event";
-      if ((before.audit===2)!==(next.audit===2)) find(".radio p").innerHTML=briefing(next)[2];
-    }
-    return;
-  }
-  rewind=forecast=false;
   help=0;
-  const travel=op==="travel";
-  const start=find(".spirit")?.getBoundingClientRect();
-  render(travel?'[data-where="'+next.at+'"]':null);
-  const cat=find(".spirit");
-  if (cat && start && before.at!==next.at && !drag) {
-    const dx=start.left-cat.getBoundingClientRect().left;
-    cat.animate([{translate:dx+"px 0"},{translate:dx*.5+"px -16px"},{translate:"0 0"}],{duration:380,easing:"ease-in-out"});
-  }
-  if (!travel && next.phase!==before.phase) find(".radio").animate([{opacity:.45,translate:"0 7px"},{opacity:1,translate:"0 0"}],300);
-}
-function bindCourier() {
-  const panel=find(".board");
-  panel.addEventListener("pointerdown",e=>{
-    const cat=e.target.closest(".spirit");
-    if(!cat || !e.isPrimary || e.button!==0) return;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,cat};
-    panel.setPointerCapture(e.pointerId);
-  });
-  panel.addEventListener("pointermove",e=>{
-    if(!drag || e.pointerId!==drag.id) return;
-    drag.cat.style.translate=(e.clientX-drag.x)+"px "+(e.clientY-drag.y)+"px";
-    const over=drop(e);
-    for(const b of panel.querySelectorAll("button")) b.classList.toggle("over",over===b);
-  });
-  function drop(e) {
-    return [...panel.querySelectorAll(".port,.commands button")].find(b=>{
-      const r=b.getBoundingClientRect();
-      const extra=b.dataset.where?82:6;
-      return e.clientY>=r.top-extra && e.clientY<=r.bottom+6 && e.clientX>=r.left-3 && e.clientX<=r.right+3;
-    });
-  }
-  function release(e) {
-    if(!drag || e.pointerId!==drag.id) return;
-    drag.cat.style.translate="";
-    const b=e.type==="pointerup" && drop(e);
-    for(const port of panel.querySelectorAll(".over")) port.classList.remove("over");
-    if(b?.dataset.where) act("travel",b.dataset.where);
-    else if (b) act(b.dataset.watch);
-    drag=null;
-  }
-  for (const type of ["pointerup","pointercancel","lostpointercapture"]) panel.addEventListener(type,release);
+  render(op==="travel"?'[data-where="'+next.at+'"]':op==="dial"?'[data-watch="set-'+v+'"]':null);
+  if (op==="replan" && before.phase==="braked")
+    notice((before.accessRisk?"The access removal":"The deletion")+" is back. This run read the same saved file.");
+  if (next.phase!==before.phase) find(".radio").animate([{opacity:.45,translate:"0 7px"},{opacity:1,translate:"0 0"}],300);
 }
 function mount() {
   game=document.createElement("dialog");
@@ -368,11 +363,7 @@ function mount() {
     if(b?.dataset.where) act("travel",b.dataset.where);
     else if(b?.dataset.watch) act(b.dataset.watch);
   });
-  game.addEventListener("input",e=>{
-    if(e.target.dataset.knob) act(e.target.dataset.knob,+e.target.value);
-  });
   for(const type of ["keydown","pointerdown","pointerup","touchstart","touchend"]) game.addEventListener(type,e=>e.stopPropagation());
-  bindCourier();
 }
 function open(button) {
   if (!game) mount();
@@ -390,9 +381,7 @@ function close() {
   game.close();
   city.sync();
   document.body.classList.remove("on-watch");
-  drag=null;
   help=0;
-  rewind=forecast=false;
   const launchers=[...document.querySelectorAll('[data-act="night-watch"],[data-route="night-watch"]')];
   for(const b of launchers) b.textContent=label();
   // Focus returns to the control that opened the game. If it was re-rendered meanwhile, use the live one.

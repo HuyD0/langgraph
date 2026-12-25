@@ -294,25 +294,29 @@ const SHOTS = [
     "friday-" + step + "-" + device + "-dusk", size, "dusk", `
       const tap = selector => document.querySelector(selector).click();
       const act = action => tap('#friday [data-action="' + action + '"]');
-      const pick = i => tap('#friday [data-pick="' + i + '"]');
       tap("#map");
       tap('#chapters [data-route="friday"]');
-      act("brief");
       if ("${step}" !== "brief") {
-        pick(1); pick(2); pick(0); pick(0); act("film"); tap("#skip-film");
+        act("log"); act("call"); act("wait"); act("film"); tap("#skip-film");
+        act("git");
       }
       if ("${step}" === "verify") {
-        pick(1); pick(0); act("verify"); pick(0);
-        act("next"); pick(0); pick(1); act("verify");
+        act("timer"); act("merge"); act("send"); act("live"); act("send-live");
+        act("b"); act("operator"); act("run"); act("plan");
       }
-      if (document.querySelector("#friday").dataset.scene !== "${step}") throw Error("Wrong Friday decision");
+      if (document.querySelector("#friday").dataset.scene !== "${step}") throw Error("Wrong Friday scene");
     `, "deck.html?from=drill&still=undo.0"
   ])),
-  ...["intro","yard","preview","idle"].flatMap(stop => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
+  ...["intro","yard","lookup","preview","idle"].flatMap(stop => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
     "train-" + stop + "-" + device + "-dusk", size, "dusk", `
       const save = "deck.first-train.v1";
       if ("${stop}" === "intro") localStorage.removeItem(save);
-      else localStorage.setItem(save, JSON.stringify({at:"${stop}", copy:"${stop}"==="idle", timer:10, long:false}));
+      else if ("${stop}" === "lookup") localStorage.setItem(save, JSON.stringify({
+        at:"lookup", field:"sizeKey", repo:"runbook", timer:10, copy:true,
+        sizeKey:"auto_stop_mins", timeKey:"auto_stop_mins"
+      }));
+      else localStorage.setItem(save, JSON.stringify({at:"${stop}", copy:"${stop}"==="idle", long:false,
+        timer:"${stop}"==="yard"?20:10, timeKey:"${stop}"==="yard"?"auto_stop_min":"auto_stop_mins"}));
       document.querySelector('#card [data-act="chapters"]').click();
       document.querySelector('#chapters [data-route="first-train"]').click();
       const game = document.querySelector("#first-train[open]");
@@ -561,10 +565,10 @@ async function main() {
         if (name.startsWith("chapters-")) {
           ready = '!!document.querySelector("#chapters[open] .route-go") && !Deck.test.state().errors.length';
         } else if (name.startsWith("friday-")) {
-          ready = '!!document.querySelector("#friday-shift[open] .answers") && !Deck.test.state().errors.length';
+          ready = '!!document.querySelector("#friday-shift[open] .desk") && !Deck.test.state().errors.length';
         } else if (name.startsWith("watch-")) {
           ready = '!!document.querySelector("#night-watch[open] .port") && !Deck.test.state().errors.length';
-        } else if (/^train-(intro|preview)-/.test(name)) {
+        } else if (/^train-(intro|yard|lookup|preview)-/.test(name)) {
           ready = '!!document.querySelector("#first-train[open] .commands button") && Deck.world.ok && !Deck.test.state().errors.length';
         } else if (name.startsWith("train-")) {
           ready = '!!document.querySelector("#first-train[open] .courier") && Deck.world.ok && !Deck.test.state().errors.length';

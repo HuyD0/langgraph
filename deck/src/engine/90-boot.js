@@ -1337,7 +1337,7 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
   last = now;
-  if (D.nightWatch.active) {
+  if (D.nightWatch.active || D.friday.active) {
     requestAnimationFrame(frame);
     return;
   }

@@ -1,57 +1,133 @@
-// Friday is optional practice. Keep its evidence and progress separate from the
-// course bookmark, the chapter stopping point and the scored review questions.
-const storageKey = "deck.friday.v1";
-const skills = {
-  read: "Read a plan",
-  trace: "Trace the change",
-  advise: "Choose a safe action",
-  verify: "Check the live result",
-};
-const steps = [
-  "learn",
-  "brief",
-  "trace",
-  "contact",
-  "advise",
-  "resolved",
-  "predict",
-  "recommend",
-  "run",
-  "verify",
-  "investigate",
-  "evidence",
-  "recheck",
-  "result",
-  "debrief",
-];
-function fresh(replay = false, mismatchFirst = false) {
-  return { step: "learn", replay, mismatchFirst, ticket: 0, inspected: false, history: false, practice: {} };
-}
-function restore(data) {
-  if (!data || !steps.includes(data.step) || ![0, 1].includes(data.ticket)) return fresh();
-  const practice = {};
-  for (const skill of Object.keys(skills)) {
-    const mark = data.practice?.[skill];
-    if (!mark || !steps.includes(mark.step) || ![0, 1].includes(mark.ticket)) continue;
-    const q = decision({ step: mark.step, ticket: mark.ticket, replay: data.replay === true });
-    if (q?.skill === skill) practice[skill] = { step: mark.step, ticket: mark.ticket, retry: mark.retry === true };
-  }
+// This shift owns its local save. File, last run, and current warehouse are
+// separate records. No deck bookmark or lesson result is read or written.
+const storageKey = "deck.friday.v3";
+const records = ["file", "live", "log"];
+const tickets = ["__DECK_ENV_DEV__-finance-a", "__DECK_ENV_DEV__-finance-b"];
+const assets = ["A", "B"];
+const desks = ["git", "run", "live", "radio"];
+const short = (s, i) => i === (s.swap ? 0 : 1);
+const wanted = (s, i) => short(s,i) ? 10 : 30;
+const otherTimer = value => value === 10 ? 30 : 10;
+const mismatch = (s,i) => otherTimer(wanted(s,i));
+const scheduled = (s,i) => i === (s.replay ? 0 : 1);
+const timer = (s,i) => scheduled(s,i) || s.lanes[i].merged ? wanted(s,i) : mismatch(s,i);
+const lastRun = (s,i) => scheduled(s,i) || s.lanes[i].applied ? wanted(s,i) : mismatch(s,i);
+const live = (s,i) => s.lanes[i].prior ?? (s.lanes[i].applied ? wanted(s,i) : mismatch(s,i));
+const meets = (s,i,n) => short(s,i) ? n===10 : n>20;
+const ready = s => s.lanes.every(t => t.verified);
+function fresh(replay = false, swap = false) {
   return {
-    step: data.step,
-    replay: data.replay === true,
-    ticket: data.ticket,
-    inspected: data.inspected === true,
-    history: data.history === true,
-    mismatchFirst: data.mismatchFirst === true,
-    practice,
+    phase:"brief", replay, swap, evidence:[], called:false, released:false,
+    selected:0, result:null, desk:"live", lanes:tickets.map(()=>({
+      merged:false, stopped:false, applied:false, verified:false, overwritten:false,
+      pending:false, diff:null,
+    })),
   };
+}
+// A finished run can be overwritten. A fresh plan alone cannot repair a
+// mistaken file. The two causes swap on replay without changing the controls.
+function move(s, key) {
+  if (s.phase==="end") return key==="again" ? fresh(!s.replay, s.replay ? !s.swap : s.swap) : s;
+  if (s.phase==="brief") {
+    if (records.includes(key)) s.evidence=s.evidence.filter(k=>k!==key).concat(key);
+    if (key==="call" && s.evidence.includes("log")) s.called=true;
+    if (s.called && key===(s.replay?"replan":"wait")) s.released=true;
+    if (key==="handoff" && s.released) s.phase="finance";
+    return s;
+  }
+  if (desks.includes(key)) s.desk=key;
+  if (key==="a" || key==="b") {
+    s.selected=key==="a"?0:1;
+    s.desk="live";
+  }
+  const i=s.selected, t=s.lanes[i];
+  if (key==="break" && !s.result) {
+    s.result=s.lanes.map((_,j)=>live(s,j));
+    s.breakMinute=0;
+  }
+  if (key==="skip") delete s.breakMinute;
+  if (key==="report" && ready(s) && s.result) {s.phase="end";delete s.breakMinute;}
+  if (t.verified) return s;
+  if (s.desk==="git") {
+    if (key==="timer" || key==="access") t.diff=key;
+    if (key==="close") t.diff=null;
+    if (key==="merge" && t.diff==="timer" && !scheduled(s,i) && !t.merged) {
+      t.merged=true;
+      t.diff=null;
+      t.pending=true;
+      s.desk="run";
+    }
+  }
+  if (s.desk==="live") {
+    if (key==="operator" && scheduled(s,i)) {
+      t.stopped=true;
+      t.pending=false;
+    }
+    if (key==="send-live" && meets(s,i,live(s,i))) t.verified=true;
+  }
+  if (s.desk==="run") {
+    if (key==="plan") t.pending=true;
+    if (key==="discard") t.pending=false;
+    if (key==="send" && t.pending && timer(s,i)!==live(s,i)) {
+      t.pending=false;
+      if (scheduled(s,i) && !t.stopped) t.overwritten=true;
+      else t.applied=true;
+    }
+  }
+  return s;
+}
+function restore(s) {
+  if (!s || !["brief","finance","end"].includes(s.phase) || !desks.includes(s.desk) ||
+      ![0,1].includes(s.selected) || ![s.called,s.released,s.replay,s.swap].every(v=>typeof v==="boolean") ||
+      !Array.isArray(s.evidence) || !s.evidence.every(k=>records.includes(k)) ||
+      (s.called && !s.evidence.includes("log")) || (s.released && !s.called) ||
+      (s.phase!=="brief" && !s.released) ||
+      !(s.result===null || (Array.isArray(s.result) && s.result.length===2 &&
+        s.result.every(n=>Number.isInteger(n) && n>=5 && n<=30))) ||
+      !Array.isArray(s.lanes) || s.lanes.length!==2 || !s.lanes.every((t,i)=>t &&
+        [null,"timer","access"].includes(t.diff) &&
+        (t.prior === undefined || (t.verified && [10,25,30].includes(t.prior))) &&
+        [t.merged,t.stopped,t.applied,t.verified,t.overwritten,t.pending].every(v=>typeof v==="boolean") &&
+        (!t.applied || (scheduled(s,i)?t.stopped:t.merged)) && (!t.verified || t.applied)) ||
+      (s.phase==="end" && !ready(s))) return fresh();
+  if (!s.result || s.phase!=="finance" || !Number.isFinite(s.breakMinute) ||
+      s.breakMinute<0 || s.breakMinute>=20) delete s.breakMinute;
+  return s;
+}
+// Keep prior handoffs and closed requests. Open work resumes at the matching
+// warehouse, with evidence from the new incident, never a fabricated result.
+function migrate(data) {
+  const old=["learn","brief","trace","contact","advise","resolved","predict","recommend","run",
+    "verify","investigate","evidence","recheck","result","debrief"];
+  const n=old.indexOf(data?.step);
+  const v2=["brief","finance","end"].includes(data?.phase);
+  if (!v2 && n<0) return fresh();
+  const s=fresh(false,data.replay===true);
+  s.phase=v2?data.phase:n===14?"end":n>=6?"finance":"brief";
+  s.selected=(v2?data.selected:data.ticket)===1?1:0;
+  s.released=s.phase!=="brief" || (v2?data.released===true:n>=5);
+  s.called=s.released || (v2?data.called===true:n>=4);
+  if (v2 && Array.isArray(data.evidence)) s.evidence=data.evidence.filter(k=>records.includes(k));
+  if ((s.called || (!v2 && n>=3)) && !s.evidence.includes("log")) s.evidence.push("log");
+  if (v2 && Array.isArray(data.result)) s.result=data.result;
+  s.lanes.forEach((t,i)=>{
+    const prev=data.lanes?.[i];
+    const closed=v2?prev?.stage==="checked" && prev.live===prev.file && !prev.job &&
+      (short(s,i)?prev.live===10:[25,30].includes(prev.live)):i<s.selected || data.step==="result";
+    if (s.phase==="end" || (s.phase==="finance" && closed)) {
+      Object.assign(t,{verified:true,applied:true,prior:v2 && closed?prev.live:wanted(s,i),
+        stopped:scheduled(s,i),merged:!scheduled(s,i)});
+    }
+  });
+  return restore(s);
 }
 function load() {
   try {
-    return Deck.state.still ? fresh() : restore(JSON.parse(localStorage.getItem(storageKey)));
-  } catch {
-    return fresh();
-  }
+    if (Deck.state.still) return fresh();
+    const current=localStorage.getItem(storageKey);
+    return current ? restore(JSON.parse(current)) :
+      migrate(JSON.parse(localStorage.getItem("deck.friday.v2") || localStorage.getItem("deck.friday.v1") || "null"));
+  } catch { return fresh(); }
 }
 let state;
 function save() {
@@ -63,36 +139,12 @@ function save() {
   }
 }
 function label() {
-  // The boot script creates Deck.state after the scene files load.
   state ??= load();
-  if (state.step === "debrief") return "Friday’s shift · Debrief";
-  if (state.step === "learn") return "Friday’s shift · Practice";
-  return (
-    "Resume Friday · " +
-    (steps.indexOf(state.step) < steps.indexOf("predict") ? "With Nao" : "Ticket " + (state.ticket + 1) + " of 2")
-  );
+  if (state.phase === "end") return "Friday’s shift · Debrief";
+  if (state.phase === "finance") return "Resume Friday · Finance";
+  return state.evidence.length ? "Resume Friday · With Nao" : "Friday’s shift · Practice";
 }
 
-// Each ticket starts with its own 30-minute warehouse. Swap the requests on
-// replay so the player also sees a successful run with matching evidence.
-function finance(s) {
-  const shorten = s.ticket === (s.replay ? 0 : 1);
-  const expected = shorten ? 10 : 30;
-  const corrected = s.step === "recheck" || s.step === "result";
-  const mismatch = s.ticket === (s.mismatchFirst ? 0 : 1);
-  const actual = mismatch && !corrected ? (shorten ? 30 : 10) : expected;
-  return {
-    mismatch,
-    id: s.ticket ? "__DECK_ENV_DEV__-finance-b" : "__DECK_ENV_DEV__-finance-a",
-    request: shorten
-      ? "Shut this warehouse off after 10 minutes without work."
-      : "We take a 20-minute break. No one uses the warehouse then, but we need it to stay on.",
-    shorten,
-    expected,
-    actual,
-    matches: actual === expected,
-  };
-}
 const lines = {
   opening: "Wait… nobody’s touched this file in a month. Where’d this resize come from?",
   guess: "Yeah, I thought so too. Could’ve been a script, though.",
@@ -120,149 +172,14 @@ const lines = {
 };
 
 const warehouse = "__DECK_ENV_DEV__-data-science";
-const replies = {
-  brief: ["site", "match", "fixed"],
-  contact: ["call", "confirm"],
-  advise: ["stay", "shrink"],
-};
-function decision(s) {
-  const ticket = finance(s);
-  switch (s.step) {
-    case "brief":
-      return {
-        skill: "read",
-        question: "What can you tell Nao?",
-        options: replies.brief.map((k) => lines[k]),
-        right: 1,
-        next: "trace",
-        misses: ["You could blame the wrong person.", "", "You could report a fix before it happens."],
-        clue: "Does the plan name who changed the size or show that the change was applied?",
-        answer: "The sizes differ. The plan shows what Terraform found and proposes, but it doesn’t tell us why.",
-      };
-    case "trace":
-      return {
-        skill: "trace",
-        question: "Where can you check who changed it?",
-        options: ["Inspect the live size", "Read the file history", "Check the audit log"],
-        right: 2,
-        next: "contact",
-        icons: ["warehouse", "file", "log"],
-        clue: "Look for a record of actions inside Databricks.",
-        answer:
-          "The audit log records the action and the account that made the change. Ask a teammate with access if you can’t open it.",
-      };
-    case "contact":
-      return {
-        skill: "trace",
-        question: "What do you do next?",
-        options: ["Ask the job’s owner why", "Recommend shrinking it now"],
-        right: 0,
-        next: "advise",
-        icons: ["chat", "send"],
-        misses: ["", "Shrinking now might slow a report."],
-        clue: "The log names the account. Does it tell you what the team needs?",
-        answer: "Ask the owner why the size changed before you recommend shrinking the warehouse.",
-      };
-    case "advise":
-      return {
-        skill: "advise",
-        question: "What do you recommend?",
-        options: ["Keep Small until 19:00", "Review a return to 2X-Small"],
-        right: s.replay ? 1 : 0,
-        next: "resolved",
-        icons: ["pause", "repeat"],
-        misses: ["You’d keep extra capacity running longer than needed.", "Shrinking now could slow the report."],
-        clue: "Does the owner still need the extra capacity?",
-        answer: s.replay
-          ? "Review a fresh plan to return to 2X-Small. The old schedule is off."
-          : "Keep Small until 19:00. Review a fresh plan after the report finishes.",
-      };
-    case "predict":
-      return {
-        skill: "read",
-        question: ticket.shorten
-          ? "With the proposed timer, when would the warehouse shut off?"
-          : "Would the proposed timer keep the warehouse on for the whole break?",
-        options: ticket.shorten
-          ? ["After 10 minutes without work", "After 30 minutes without work"]
-          : ["Yes, it would still be on.", "No, it would shut off early."],
-        right: ticket.shorten ? 0 : 1,
-        next: "recommend",
-        misses: ticket.shorten
-          ? ["", "That’s the current wait. The plan would shorten it."]
-          : ["They’d come back to a stopped warehouse. Check the proposed wait.", ""],
-        clue: ticket.shorten
-          ? "Which timer is on the right of the arrow?"
-          : "Compare the proposed wait with the length of the break.",
-        answer:
-          "The new timer would stop the warehouse after 10 minutes without work." +
-          (ticket.shorten ? "" : " That’s halfway through the break."),
-      };
-    case "recommend":
-      return {
-        skill: "advise",
-        question: "Which timer should you recommend?",
-        options: ["Keep the 30-minute timer", "Use the 10-minute timer"],
-        right: ticket.shorten ? 1 : 0,
-        next: "run",
-        icons: ["chat", "send"],
-        misses: [
-          "You’d keep the warehouse running longer than requested.",
-          "The warehouse would stop halfway through the break.",
-        ],
-        clue: "Which wait would meet this team’s request?",
-        answer: ticket.shorten
-          ? "Send the plan for review. It matches the requested 10 minutes."
-          : "Keep 30 minutes. That covers the full break. Ask the team to correct the file so the next plan won’t shorten it.",
-      };
-    case "verify":
-    case "recheck":
-      return {
-        skill: "verify",
-        question: "Does the live timer meet the request?",
-        options: ["Yes, it matches.", "No, it needs another look."],
-        right: ticket.matches ? 0 : 1,
-        next: ticket.matches ? "result" : "investigate",
-        misses: ["You’d mark an unmet request as complete.", "You’d reopen a change that already meets the request."],
-        clue: "Compare the timer in Databricks with the team’s request, even if the run finished.",
-        answer: ticket.matches
-          ? ticket.shorten
-            ? "Yes. The live timer is the requested 10 minutes."
-            : "Yes. The live 30-minute timer covers the entire break."
-          : ticket.shorten
-            ? "No. It still waits 30 minutes. Finance asked for 10."
-            : "No. It would stop 10 minutes into a 20-minute break.",
-      };
-    case "investigate":
-      return {
-        skill: "verify",
-        question: "What should you do before closing the ticket?",
-        options: ["Run the same plan again", "Check the run log and recent edits"],
-        right: 1,
-        next: "evidence",
-        misses: ["You could overwrite a later change or repeat the same mistake.", ""],
-        clue: "How could you tell whether someone edited the timer after the run?",
-        answer:
-          "Compare the run log and audit log for this warehouse. Check with the owner before confirming another run.",
-      };
-    default:
-      return null;
-  }
-}
-
 const path = {
-  chat: "M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-6 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7 9h9m-9 4h6",
   arrow: "M3 12h18m-7-7 7 7-7 7",
-  back: "M20 12H4m7-7-7 7 7 7",
   arrow2: "m9 5 7 7-7 7",
   clue: "M9 18h6m-5 3h4m1-6c0-2 3-2 3-7a6 6 0 0 0-12 0c0 5 3 5 3 7z",
   file: "M5 2h10l4 4v16H5zM8 8h4m-4 4h8m-8 4h6",
   repeat: "M4 5v6h6m-6 0a8 8 0 1 1 2 7",
   log: "M16 2H3v18h6M6 6h7m-7 4h3m11 5a4.5 4.5 0 1 0-9 0 4.5 4.5 0 1 0 9 0m-1 3 4 4",
   warehouse: "M3 20h18M4 20V8l8-5 8 5v12M8 20V12h8v8m-8-4h8",
-  check: "m4 12 5 5L20 6",
-  send: "M2 11 21 3l-6 18-4-7zM11 14 21 3",
-  pause: "M8 5v14m8-14v14",
 };
 const icon = (n) =>
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="' +
@@ -283,7 +200,7 @@ function runHandoff() {
   cut.innerHTML =
     '<div class="painting"></div><div class="trackview"></div><canvas aria-hidden="true"></canvas><div class="line"><b>Nao</b><p>' +
     lines.pass.replace(" I’ll", "<br>I’ll") +
-    '</p></div><div class="ticket"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" stroke="currentColor" stroke-width="2" fill="none"><path d="M15 3h18l12 12v18L33 45H15L3 33V15zM16 10l4 28m8-28 4 28M10 15h27M11 21h27M12 27h27M13 33h27"/></svg><span>Solo ticket</span><strong>Finance</strong></div><button id="skip-film">Skip ' +
+    '</p></div><div class="ticket"><svg aria-hidden="true" width="44" height="44" viewBox="0 0 48 48" stroke="currentColor" stroke-width="2" fill="none"><path d="M15 3h18l12 12v18L33 45H15L3 33V15zM16 10l4 28m8-28 4 28M10 15h27M11 21h27M12 27h27M13 33h27"/></svg><span>Two requests</span><strong>Finance</strong></div><button id="skip-film">Skip ' +
     icon("arrow2") +
     "</button>";
   dialog.append(cut);
@@ -358,7 +275,7 @@ function runHandoff() {
     silence();
     $("#friday").inert = false;
     dialog.removeEventListener("keydown", key);
-    show("predict");
+    act("handoff");
   }
   function key(e) {
     if (e.key === "Escape") {
@@ -386,11 +303,7 @@ function runHandoff() {
   raf = requestAnimationFrame(tick);
 }
 
-let dialog, launcher, clips, pending, city;
-let hint,
-  line,
-  finding,
-  voiced = false;
+let dialog, launcher, clips, city, line, voiced = false;
 const $ = (selector) => dialog.querySelector(selector);
 let player;
 function silence() {
@@ -427,27 +340,6 @@ function updateSpeaker() {
 }
 const action = (key, text, cls = "") =>
   '<button type="button" class="' + cls + '" data-action="' + key + '">' + text + "</button>";
-const go = (key, text) => action(key, text + icon("arrow"), "go");
-const title = (s) => '<h1 tabindex="-1">' + s + "</h1>";
-const note = (s) => '<p class="explain">' + s + "</p>";
-const detail = (s) => '<p class="detail">' + s + "</p>";
-const proof = (head, text) => '<div class="proof"><b>' + head + "</b>" + text + "</div>";
-const panel = (head, id, content) =>
-  '<div class="record"><div class="recname">' + head + "<code>" + id + "</code></div>" + content + "</div>";
-const reading = (head, value) => "<div><small>" + head + "</small><b>" + value + "</b></div>";
-const plan = (id, unit, before, after, explanation) =>
-  panel(
-    "Terraform plan",
-    id,
-    '<div class="read">' +
-      reading(unit === "Timer" ? "Current timer" : "Size found", before) +
-      icon("arrow") +
-      reading("Proposed " + unit.toLowerCase(), after) +
-      "</div>" +
-      detail(explanation || (id === warehouse
-        ? "Small has more power than 2X-Small."
-        : "The timer starts when work stops. When it runs out, the warehouse shuts off.")),
-  );
 function say(who, role, key, copy) {
   line = key;
   return (
@@ -468,375 +360,324 @@ function say(who, role, key, copy) {
   );
 }
 const nao = (k) => say("Nao", "Reviewer", k);
-const log = () =>
-  panel(
-    "Databricks audit log",
-    "17:31",
-    proof(
-      "Warehouse resized to Small",
-      "<code>" + warehouse + "</code>" + detail("The reports-job account made this change automatically."),
-    ),
-  );
-function question(q) {
-  const buttons = q.options.map((text, i) => {
-    const seen = state.step === "trace" && ((i === 0 && state.inspected) || (i === 1 && state.history));
-    const end = seen ? '<small class="visited">Read</small>' : icon("arrow2");
-    return (
-      '<button type="button" data-pick="' + i + '">' + (q.icons ? icon(q.icons[i]) + text + end : text) + "</button>"
-    );
-  });
-  return (
-    title(q.question) +
-    '<div class="answers' +
-    (q.icons ? " commands" : "") +
-    '">' +
-    buttons.join("") +
-    '</div><div class="tip" role="status"></div><div class="help">' +
-    action("hint", "Ask for a clue") +
-    (state.step === "predict" && !state.ticket ? action("film", "Replay handoff") : "") +
-    "</div>"
-  );
-}
-function solo(t) {
-  const request = say("Finance", "Ticket " + (state.ticket + 1) + " of 2", null, t.request);
-  const prediction = t.shorten
-    ? "With this plan, the warehouse would shut off after 10 minutes without work."
-    : "With this plan, the warehouse would shut off halfway through the 20-minute break.";
-  const status = t.shorten ? "Run finished" : "Unconfirmed";
-  const live = (extra) =>
-    panel(
-      "Databricks",
-      t.id,
-      '<div class="read single">' + reading("Live auto stop", t.actual + " min") + "</div>" + detail(extra),
-    );
-  switch (state.step) {
-    case "predict":
-    case "recommend":
-      return [request + plan(t.id, "Timer", "30 min", "10 min", state.step === "recommend" ? prediction : "")];
-    case "run":
-      return [
-        say("You", "Finance", t.shorten ? "okFinance" : "holdFinance") +
-          panel(
-            "Spacelift",
-            t.id,
-            proof(
-              status,
-              t.shorten
-                ? "The reviewer confirmed the plan. The run finished."
-                : "The reviewer put the run on hold. The team needs to correct the file so the next plan keeps 30 minutes.",
-            ),
-          ),
-        title("Check the result.") +
-          note("Look up the live timer for this warehouse in Databricks.") +
-          go("verify", "Inspect the live timer"),
-      ];
-    case "verify":
-      return [request + live("Spacelift · " + status)];
-    case "investigate":
-      return [request + live("The timer doesn’t meet the request. We don’t yet know why.")];
-    case "evidence":
-      return [
-        request +
-          panel(
-            "Change history",
-            t.id,
-            proof(
-              "18:05 · Spacelift run log",
-              t.shorten
-                ? "The reviewer confirmed the plan. The run set the timer to 10 minutes."
-                : "The run is on hold. The timer stayed at 30 minutes.",
-            ) + proof("18:12 · Databricks audit log", "A scheduled job set the timer to " + t.actual + " minutes."),
-          ),
-        title("A job changed the timer.") +
-          note("The person who manages that job stopped it. The team reviewed and applied a fresh plan.") +
-          go("recheck", "Check the live timer again"),
-      ];
-    case "recheck":
-      return [request + live("After the team applied the new plan.")];
-    case "result":
-      return [
-        request + live("You checked the live setting against the ticket."),
-        title(t.shorten ? "The timer matches." : "The break is covered.") +
-          note(
-            t.shorten
-              ? "The warehouse will stop after 10 idle minutes, as requested."
-              : "A 30-minute timer keeps it on through the team’s 20-minute break.",
-          ) +
-          (state.ticket ? go("debrief", "Review your shift") : go("next", "Check a different warehouse")),
-      ];
-    case "debrief": {
-      const summary = Object.entries(skills)
-        .map(([key, name]) => {
-          const mark = state.practice[key];
-          if (!mark) return proof(name, "<strong>On your own</strong>");
-          const q = decision({ ...state, ...mark });
-          const where =
-            steps.indexOf(mark.step) < steps.indexOf("predict") ? "With Nao" : "Ticket " + (mark.ticket + 1);
-          return (
-            '<details class="review"><summary><b>' +
-            name +
-            "</b><em>" +
-            (mark.retry ? "Retried" : "Used help") +
-            " ›</em></summary>" +
-            detail(where + " · " + q.question) +
-            note(q.answer) +
-            "</details>"
-          );
-        })
-        .join("");
-      const next = Object.keys(state.practice).length
-        ? "Select a marked decision to review it."
-        : "You compared both requests with live settings without a clue or a retry.";
-      return [
-        say("Friday", "Debrief", null, "You checked both tickets and caught a later edit.") +
-          panel("Your decisions", "2 tickets", summary),
-        title("Shift complete.") +
-          note(next) +
-          go("map", "Return to the map") +
-          '<div class="help">' +
-          action("retry", "Try a different shift") +
-          "</div>",
-      ];
-    }
-  }
-}
-function content() {
-  const sizes = plan(warehouse, "Size", "Small", "2X-Small");
-  switch (state.step) {
-    case "learn":
-      return [
-        say("Learn", "Platform", "learn") + plan("__DECK_ENV_DEV__-sales", "Timer", "5 min", "15 min"),
-        title("Read the arrow.") +
-          note(
-            "A SQL warehouse answers questions about data. Terraform proposes changing its timer from 5 to 15 minutes. A plan alone changes nothing.",
-          ) +
-          note("Nao reviews changes in Spacelift. Help her decide whether to confirm a run in this simulation.") +
-          go("brief", "Start Friday’s shift"),
-      ];
-    case "brief":
-      return [nao(finding || "opening") + sizes];
-    case "trace":
-      if (finding === "live")
-        return [
-          nao("live") +
-            panel(
-              "Databricks",
-              warehouse,
-              proof("Live size", "Small. This shows the size now. It doesn’t name the account that changed it."),
-            ),
-        ];
-      if (finding === "file")
-        return [
-          nao("file") +
-            panel(
-              "File history",
-              "warehouses.yml",
-              proof("Last edit · 30 days ago", "2X-Small. The file history only records edits to the file."),
-            ),
-        ];
-      return [nao("find") + sizes];
-    case "contact":
-      return [nao(finding || "log") + log()];
-    case "advise":
-      return [say("Report owner", "17:45", state.replay ? "mistake" : "needed") + sizes];
-    case "resolved":
-      return [
-        nao(state.replay ? "restore" : "wait") + sizes,
-        title(state.replay ? "You caught a scheduling mistake." : "The report can run at Small.") +
-          note(
-            state.replay
-              ? "The team will review a fresh plan and check the size after the run."
-              : "After 19:00, the team will check that the report finished before reviewing a fresh plan.",
-          ) +
-          go("film", "Take the Finance ticket"),
-      ];
-    default:
-      return solo(finance(state));
-  }
+let hint = 0, minute = 0, frame, playing = false, feedback = "";
+const selected = () => state.lanes[state.selected];
+const request = i => short(state, i)
+  ? "Shut us down after 10 minutes without work. Every extra minute costs us."
+  : "We’ll be idle for a 20-minute break. Set the timer longer so we won’t have to restart.";
+const evidence = {
+  file: ["File history", "2X-Small · Last edited 30 days ago."],
+  live: ["Live warehouse", "Small · More power than 2X-Small."],
+  log: ["Audit log · 17:31", "The reports-job account set the size to Small automatically."],
+};
+const pair = (name, text) => '<div class="proof"><b>' + name + "</b>" + text + "</div>";
+const kicker = str => '<div class="eyebrow">' + str + "</div>";
+const heading = text => '<h1 tabindex="-1">' + text + "</h1>";
+const commands = str => '<div class="commands">' + str + "</div>";
+const mainAction = (key, str) => action(key, str + icon("arrow"), "go");
+const detail = str => '<p class="detail">' + str + "</p>";
+function advice(clue, step) {
+  return '<div class="advice">' + (hint ? detail(hint === 1 ? clue : step) : "") +
+    action("hint", hint === 0 ? icon("clue") + "Clue" : hint === 1 ? "Show move" : "Hide help") + "</div>";
 }
 
+function briefing() {
+  const found = state.evidence.includes("log");
+  const last = state.evidence.at(-1);
+  const plan = kicker(warehouse + " · Terraform plan") +
+    '<div class="size"><span>Live<b>Small</b></span>' + icon("arrow") +
+    "<span>Proposed<b>2X-Small</b></span></div>";
+  if (state.released) return [
+    nao(state.replay ? "restore" : "wait"),
+    heading("Finance is calling.") + plan +
+    detail(state.replay ? "The owner stopped the schedule. Nao has the fresh plan." :
+      "The report keeps its extra power until seven.") +
+    detail("Two crews need different timers. Auto Stop turns off a warehouse after that many minutes without work. Check each crew’s request against Live.") +
+    commands(mainAction("film", "Take the shift")),
+  ];
+  if (state.called) return [
+    say("Report owner", "On the line", state.replay ? "mistake" : "needed"),
+    heading("Clear the resize?") + plan +
+    detail(feedback || "Nothing has changed yet. When can we safely review a smaller size?") +
+    commands(action("replan","Review now") + action("wait","Hold until 7 pm")) +
+    advice("Does the report still need that extra power?", state.replay ? "Review the new plan now." : "Hold until 7 pm."),
+  ];
+  return [
+    nao(last || "opening"),
+    heading("Trace the resize.") + plan +
+    detail("Live shows the size now. Small has more computing power than 2X-Small. Find who increased it before I confirm the change.") +
+    '<div class="tools">' + records.map((key, i) =>
+      action(key, icon(["file", "warehouse", "log"][i]) + ["File", "Live", "Audit log"][i], last === key ? "lit" : "")
+    ).join("") + "</div>" +
+    (last ? pair(...evidence[last]) : "") +
+    (found ? commands(mainAction("call", "Call the report owner")) :
+      advice("The audit log records who made each change.", "Open the audit log.")),
+  ];
+}
+
+function story() {
+  if (!state.result) return "Both requests were closed on your previous shift.";
+  const long = state.swap ? 1 : 0;
+  const keep = state.result[long], stop = state.result[1 - long];
+  return (keep <= 20 ? "We had to restart " + assets[long] + "." : assets[long] + " was still on when we got back.") +
+    (stop > 10 ? " " + assets[1 - long] + " ran " + (Math.min(20, stop) - 10) + " extra idle minutes." :
+      stop < 10 ? " " + assets[1 - long] + " shut off too soon." : " " + assets[1 - long] + " stopped on time.");
+}
+function debrief() {
+  const clean = state.result?.every((n, i) => meets(state,i,n));
+  return [
+    say("Finance", "Shift report", null, story()),
+    kicker("Akihabara · End of shift") + heading(!state.result ? "Shift complete." :
+      clean ? "Right on time." : "Back on track.") +
+    state.lanes.map((t, i) => pair(tickets[i] + " · Live " + live(state,i) + " min",
+      t.prior ? "Verified on your earlier shift." : scheduled(state,i) ? "A job overwrote the last run. Stopping it kept the repair in place." :
+        "The run matched the wrong file. Reverting the timer kept the crew’s access intact.")).join("") +
+    commands(mainAction("again", "Take another shift")),
+  ];
+}
+function lane(t, i) {
+  const what = short(state, i) ? "Off at 10" : "On through 20";
+  return '<div class="lane"><span class="badge">' + assets[i] + '</span><span class="rail">' +
+    '<span class="spec"><b>' + what + "</b><span>Live <strong>" + state.result[i] + " min</strong></span></span>" +
+    '<span class="track" aria-hidden="true"><i></i></span></span><span class="power"></span></div>';
+}
+function light() {
+  if (!playing) return;
+  const time = Math.floor(minute) + " / 20 min";
+  if ($(".clock output").textContent !== time) $(".clock output").textContent = time;
+  dialog.querySelectorAll(".lane").forEach((node, i) => {
+    const n = state.result[i], off = minute >= n;
+    node.classList.toggle("off", off);
+    const power = node.querySelector(".power"), status = off ? "Off" : "On";
+    if (power.textContent !== status) power.textContent = status;
+    node.style.setProperty("--limit", Math.min(n, 20) * 5 + "%");
+    node.style.setProperty("--elapsed", Math.min(minute, n) * 5 + "%");
+  });
+}
+function response(key) {
+  const i = state.selected, t = selected();
+  if (state.phase === "brief") {
+    if (key === "wait" && state.replay) return "The old job is off. Waiting leaves us paying for power nobody needs.";
+    if (key === "replan" && !state.replay) return "The report is still running. Downsizing now could delay it.";
+    return "";
+  }
+  if (key === "merge" && t.diff === "access") return "I held the revert. It would lock out the crew and leave the timer untouched.";
+  if (key === "merge" && scheduled(state,i)) return "I held the revert. This file already matches the request. Check what changed after the run.";
+  if (key === "merge") return "I merged your revert. Check the new plan against the request.";
+  if (key === "operator") return "The owner stopped the old schedule. Live is still " + live(state,i) + " min.";
+  if (key === "deploy") return "The run applied the file. Did another event change this timer later?";
+  if (key === "send") return "I confirmed the run. Terraform applied " + timer(state,i) + " min. Did it stick?";
+  if (key === "send-live" && !meets(state,i,live(state,i))) return short(state,i)
+    ? "Finance needs it off at minute 10. At that point this warehouse would still be running."
+    : "It would stop before the crew returns. They need more than 20 minutes.";
+  return "";
+}
+function historyView(i, t) {
+  const file = timer(state,i);
+  if (t.merged) return pair("GitHub · Revert merged", "Auto Stop is " + file + " min in the file. Crew access stayed in place.") +
+    commands(action(t.applied?"live":"run", t.applied?"Check Live":"Inspect the run"));
+  if (t.diff) return pair("Preview revert · warehouses.yml", t.diff === "access" ?
+    "Remove the Finance crew’s access." : "auto_stop_mins: " + file + " → " + otherTimer(file)) +
+    commands(action("close","Back") + mainAction("merge","Request revert"));
+  const change = action("timer","Auto stop · " + otherTimer(file) + " → " + file + " min");
+  const grant = action("access","Grant crew access");
+  return pair("GitHub · warehouses.yml", "Saved Auto Stop · " + file + " min") +
+    '<div class="ledger">' + (i ? change + grant : grant + change) + "</div>" + detail("Tap an edit to preview a revert. It undoes just that edit.");
+}
+function runView(i, t) {
+  const file = timer(state,i), now = live(state,i);
+  if (!t.pending && (t.applied || (t.overwritten && !t.stopped))) return pair("Spacelift · Apply finished",
+    "Terraform set Auto Stop to "+lastRun(state,i)+" min.") + commands(mainAction("live","Verify in Live"));
+  if (!t.pending) return pair("Spacelift · Last run finished", "Terraform set auto stop to " + lastRun(state,i) + " min.") +
+    commands(action("plan","Get fresh plan"));
+  if (file === now) return pair("Terraform plan · No changes", "Live and File agree at " + now + " min. Does that meet the request?") +
+    commands(action("discard","Close plan")+action("git","Inspect File"));
+  return pair("Terraform plan · Auto stop", "Live " + now + " min → Proposed " + file + " min") +
+    commands(action("discard","Discard run") + action("send","Ask Nao to confirm"));
+}
+function auditView(i, t) {
+  const later = scheduled(state,i) && !t.applied;
+  const log = action("deploy", (t.applied || t.overwritten ? "New run" : "18:05") + " · Terraform set " + lastRun(state,i) + " min") +
+    (later ? (t.stopped ? detail("Job stopped after setting " + live(state,i) + " min.") :
+      action("operator", (t.overwritten ? "Again" : "18:12") + " · Job set " + live(state,i) + " min<br>Call the job owner")) : "");
+  return pair("Azure Databricks · Auto Stop", live(state,i) + " minutes without work") +
+    '<div class="ledger" aria-label="Audit log">' + log + "</div>" +
+    commands(t.stopped && !t.applied ? action("run","Inspect Run") :
+      action("send-live","Send reading to Finance"));
+}
+// Teach each record in context on the first investigation. The next crew
+// gets the same tools and only receives directions if the player asks.
+function coach(i,t) {
+  if (state.replay || state.lanes.some(l=>l.verified)) return "";
+  if (t.applied) return state.desk==="live" ? "Compare the live timer with the request before you send it." : "";
+  if (state.desk==="live") {
+    if (t.overwritten && !t.stopped) return "The run finished. What changed the timer again?";
+    if (t.stopped) return "The schedule stopped. The file still needs to be applied.";
+    return "Live shows the current timer. Tap an event to investigate, or compare it with the saved setting in File.";
+  }
+  if (state.desk==="run" && !t.pending) return "Run shows what Terraform last applied. Live can change afterwards.";
+  if (state.desk==="run" && timer(state,i)!==live(state,i)) return "This is a preview. Would the proposed timer meet the crew’s request?";
+  return "";
+}
+function guidance(i,t) {
+  if (t.applied) return advice("Did the repair last?", "Send the Live reading to Finance.");
+  if (t.overwritten && !t.stopped) return advice("A job can overwrite a successful run.", "In Live, call the job owner. Then make a fresh plan in Run.");
+  if (t.merged || t.stopped) return advice("The live timer still needs to change.",
+    "Open Run. Get a fresh plan if needed, then ask Nao to confirm.");
+  return advice("Compare the file and last run with Live." + (short(state,i) ? "" : " At 20 minutes it would stop just as they return. Leave extra time."),
+    scheduled(state,i) ? "In Live, call the timer job owner. Then get a fresh plan in Run." :
+      "In File, open the Auto Stop edit and request a revert.");
+}
+function finance() {
+  const i = state.selected, t = selected();
+  if (playing) return [
+    say("Finance", "On break", null, "We’ll be back in twenty minutes."),
+    heading("The crew steps out.") + '<div class="lines">' + state.lanes.map(lane).join("") +
+    '</div><div class="clock">Time without work<output></output></div>' + commands(action("skip","Jump to return")),
+  ];
+  const radio = state.desk === "radio";
+  const source = radio && state.result ? say("Finance","Crew returned",null,story()) :
+    say("Finance " + assets[i], "Request", null, request(i));
+  const strip = (name, keys, labels, active) => '<div class="channels" role="group" aria-label="' + name + '">' +
+    keys.map((k,j) => '<button data-action="' + k + '" aria-pressed="' + (k === active) + '">' + labels[j] + '</button>').join("") + "</div>";
+  const head = '<div class="assignment">' + heading(tickets[i]) +
+    action(i?"a":"b", "Open " + assets[1-i] + (state.lanes[1-i].verified?" · Sent":"") ) + "</div>" +
+    strip("Station",desks,["File","Run","Live","Radio"],state.desk);
+  let body;
+  if (radio) {
+    body = pair("Nao · Dispatch", ready(state) ? "Finance has both live readings." :
+      "Leaving early records both timers as they are. Later fixes won’t change this break.") +
+      commands(!state.result ? (ready(state) ? mainAction("break","Start the break") : action("live","Keep working") + action("break","Leave early")) :
+        ready(state) ? mainAction("report","Hand back the shift") : action("live","Return to Live"));
+  } else if (t.verified) {
+    body = pair("Finance · Reading received", "Confirmed " + live(state,i) + " min in " + assets[i] + ".") +
+      commands(ready(state) ? mainAction("radio","Call dispatch") : mainAction(i ? "a" : "b","Take the other request"));
+  } else {
+    body = state.desk === "git" ? historyView(i,t) : state.desk === "run" ? runView(i,t) : auditView(i,t);
+    const note = feedback || coach(i,t);
+    if (note && !hint) body += '<p role="status" class="detail response">Nao · ' + note + "</p>";
+    body += guidance(i,t);
+  }
+  return [source, '<div class="terminal">' + head + body + "</div>"];
+}
 function notes() {
-  const reached = (id) => steps.indexOf(state.step) >= steps.indexOf(id);
-  const list = [proof("Plan · " + warehouse, "Terraform found Small and proposes 2X-Small.")];
-  if (state.history) list.push(proof("File history", "The last edit was 30 days ago."));
-  if (state.inspected) list.push(proof("Warehouse", "The live size was Small."));
-  if (reached("contact")) list.push(proof("Audit log · 17:31", "The reports-job account changed the size to Small."));
-  if (reached("advise")) list.push(proof("Report owner · 17:45", lines[state.replay ? "mistake" : "needed"]));
-  if (reached("resolved")) list.push(proof("Your recommendation", lines[state.replay ? "shrink" : "stay"]));
-  if (reached("predict")) {
-    for (let ticket = 0; ticket <= state.ticket; ticket++) {
-      const t = finance({ ...state, ticket });
-      const checked = ticket < state.ticket || reached("result");
-      list.push(proof(t.id, t.request + (checked ? " You verified " + t.expected + " min." : "")));
-      if (t.mismatch && (checked || reached("evidence")))
-        list.push(
-          proof(t.id + " · 18:12", "A scheduled job changed the timer after the run. The owner stopped the job."),
-        );
-    }
+  const list = [pair("Plan · " + warehouse, "Terraform found Small and proposed 2X-Small. A plan alone changes nothing.")];
+  for (const k of state.evidence) list.push(pair(...evidence[k]));
+  if (state.called) list.push(pair("Report owner", lines[state.replay ? "mistake" : "needed"]));
+  if (state.phase !== "brief") {
+    list.push(pair("Auto stop", lines.learn));
+    state.lanes.forEach((t, i) => {
+      list.push(pair(tickets[i], request(i)));
+      if (t.stopped && !t.prior) list.push(pair("Audit · " + assets[i], "The owner stopped the old schedule."));
+      if (t.merged && !t.prior) list.push(pair("GitHub · " + assets[i], "Nao merged the timer revert."));
+      if (t.verified) list.push(pair("Live · " + assets[i], live(state,i) + " min"));
+    });
+    if (state.result && !playing) list.push(pair("Break report", story()));
   }
   $("#records").innerHTML = list.join("");
   $("#note-total").textContent = list.length;
-  $("#shift-log-button").hidden = state.step === "learn";
-}
-function show(step) {
-  state.step = step;
-  save();
-  hint = 0;
-  finding = null;
-  draw();
 }
 function draw() {
-  const q = decision(state);
-  const main = $("#friday");
-  main.dataset.scene = state.step;
-  main.classList.toggle("talking", ["brief", "trace", "contact", "resolved"].includes(state.step));
-  const [left, right] = content();
-  $("#encounter").innerHTML =
-    '<article class="source">' +
-    left +
-    '</article><article class="prompt slide">' +
-    (q ? question(q) : right) +
-    "</article>";
+  const root = $("#friday");
+  const before = line;
+  const [left, right] = state.phase === "brief" ? briefing() : state.phase === "end" ? debrief() : finance();
+  root.dataset.scene = state.phase !== "finance" ? state.phase : state.desk === "run" ? "verify" : "predict";
+  root.classList.toggle("talking", state.phase !== "finance" && (!state.called || state.released));
+  root.classList.toggle("smile", state.released);
+  $("#encounter").innerHTML = left + '<article class="desk">' + right + "</article>";
   notes();
+  light();
   $("h1").focus({ preventScroll: true });
   dialog.scrollTop = 0;
-  speak(line);
+  if (line !== before) speak(line);
 }
-function help(q, miss) {
-  const b = $('[data-action="hint"]');
-  const tip = $(".tip");
-  if (!miss && hint === 2) {
-    tip.textContent = "";
-    hint = 0;
-    b.textContent = "Ask for a clue";
-    return;
-  }
-  if (!state.practice[q.skill]) state.practice[q.skill] = { step: state.step, ticket: state.ticket, retry: !!miss };
-  save();
-  const hard = Deck.ui.mode() === "hard";
-  if (miss && hard) {
-    tip.textContent = miss;
-    hint = 0;
-    b.textContent = "Ask for a clue";
-  } else if (miss || !hint) {
-    tip.textContent = (miss ? miss + " " : "") + q.clue;
-    hint = 1;
-    b.textContent = "Show answer";
-  } else {
-    tip.textContent = q.answer;
-    hint = 2;
-    b.textContent = "Hide answer";
-  }
-  if (b.getBoundingClientRect().bottom > innerHeight) b.scrollIntoView({ block: "nearest" });
+function stopClock() {
+  cancelAnimationFrame(frame);
+  playing = false;
 }
-function respond(q, n) {
-  if (n === q.right) return show(q.next);
-  if (state.step === "trace") {
-    // Looking up a file or a live setting is useful investigation, not a miss.
-    if (n === 0) state.inspected = true;
-    else state.history = true;
-    finding = n === 0 ? "live" : "file";
-    hint = 0;
-    save();
-    draw();
-    return;
+function startClock(from = 0) {
+  let last;
+  playing = true;
+  minute = from;
+  draw();
+  function tick(now) {
+    if (last && !document.hidden && !$("#friday-notes").open) minute += Math.min(80, now - last) / 260;
+    last = now;
+    if (minute >= 20) return act("skip");
+    light();
+    frame = requestAnimationFrame(tick);
   }
-  if (state.step === "brief" || state.step === "contact") {
-    finding = state.step === "contact" ? "ask" : n === 0 ? "guess" : "early";
-    draw();
-  }
-  help(q, q.misses[n]);
+  frame = requestAnimationFrame(tick);
 }
+// Use the existing learner lines for the call and briefing. Never block
+// play on the length of a recording, a missing clip or a hidden tab.
+let reply;
 function finishReply() {
-  if (!pending) return;
-  const done = pending;
-  pending = null;
+  if (!reply) return;
+  const key = reply;
+  reply = null;
   silence();
-  done();
-}
-function choose(button) {
-  const q = decision(state);
-  const n = Number(button.dataset.pick);
-  const key = replies[state.step]?.[n];
-  if (!voiced || !key) return respond(q, n);
-  // Play only the chosen reply. The next speaker waits for it, but Skip,
-  // mute or an unavailable audio device must never block the decision.
-  const main = $("#friday"),
-    box = $(".conversation"),
-    prompt = $(".prompt");
-  const previous = box.innerHTML,
-    previousLine = line;
-  main.classList.add("replying");
-  button.classList.add("chosen");
-  prompt.inert = true;
-  box.innerHTML =
-    '<div class="speaker"><strong>You</strong><span>' +
-    (key === "call" ? "Calling the owner" : "To Nao") +
-    '</span></div><p class="say" role="status">' +
-    lines[key] +
-    "</p>" +
-    '<button type="button" class="skip-reply" data-action="skip" aria-label="Skip line">' +
-    icon("arrow2") +
-    "</button>";
-  $(".skip-reply").focus({ preventScroll: true });
-  if (box.getBoundingClientRect().top < 0) dialog.scrollTop = 0;
-  pending = () => {
-    prompt.inert = false;
-    main.classList.remove("replying");
-    button.classList.remove("chosen");
-    box.innerHTML = previous;
-    line = previousLine;
-    button.focus({ preventScroll: true });
-    respond(q, n);
-  };
-  speak(key, finishReply);
+  act(key, true);
 }
 function leave() {
-  finishReply();
+  if (playing) {
+    state.breakMinute = minute;
+    save();
+  }
+  reply = null;
+  stopClock();
   silence();
   dialog.close();
   city.sync();
   launcher.textContent = label();
   launcher.focus({ preventScroll: true });
 }
-function click(event) {
-  const b = event.target.closest("button");
-  if (!b || b.closest("form") || $("#shift-film")) return;
-  if (b.dataset.pick != null && !pending) return choose(b);
-  switch (b.dataset.action) {
-    case "skip":
-      return finishReply();
-    case "play":
-      voiced = true;
+function act(key, answered = false) {
+  if (key === "map") return leave();
+  if (reply) {
+    if (key === "voice") {
+      voiced = false;
       updateSpeaker();
-      return speak(line);
-    case "voice":
-      voiced = !voiced;
-      updateSpeaker();
-      return pending ? finishReply() : speak(line);
-    case "notes":
-      finishReply();
-      silence();
-      $("#friday-notes").showModal();
-      return city.sync();
-    case "map":
-      return leave();
-    case "hint":
-      return help(decision(state));
-    case "film":
-      return runHandoff();
-    case "next":
-      state.ticket = 1;
-      return show("predict");
-    case "retry":
-      state = fresh(!state.replay, state.replay ? !state.mismatchFirst : state.mismatchFirst);
-      return show("learn");
-    case "brief":
-    case "verify":
-    case "recheck":
-    case "debrief":
-      return show(b.dataset.action);
+    }
+    finishReply();
+    if (key !== "notes") return;
   }
+  if (voiced && !answered && ["call", "wait", "replan"].includes(key)) {
+    reply = key;
+    const clip = key === "call" ? "call" : key === "wait" ? "stay" : "shrink";
+    $(".desk").inert = true;
+    $(".conversation").innerHTML = '<div class="speaker"><strong>You</strong></div>' +
+      '<p class="say" role="status">' + lines[clip] + '</p>' +
+      '<button class="again-line" data-action="skip-line" aria-label="Skip line">' + icon("arrow2") + "</button>";
+    $(".again-line").focus({ preventScroll: true });
+    return speak(clip, finishReply);
+  }
+  if (key === "voice" || key === "play") {
+    voiced = key === "play" || !voiced;
+    updateSpeaker();
+    return speak(line);
+  }
+  if (key === "notes") {
+    silence();
+    $("#friday-notes").showModal();
+    $("#records").scrollTop = 0;
+    return city.sync();
+  }
+  if (key === "film") return runHandoff();
+  if (key === "hint") {
+    hint = (hint + 1) % 3;
+    draw();
+    return $('[data-action="hint"]').focus({ preventScroll: true });
+  }
+  if (key === "skip") stopClock();
+  hint = 0;
+  feedback = response(key);
+  state = move(state, key);
+  save();
+  if (key === "break" && state.result) return startClock();
+  if (key === "skip") minute = 20;
+  if (key === "again" || key === "handoff") minute = 0;
+  draw();
 }
 function mount() {
   dialog = document.createElement("dialog");
@@ -866,26 +707,23 @@ function mount() {
     clips = {};
   }
   updateSpeaker();
-  dialog.addEventListener("click", click);
-  dialog.addEventListener("cancel", (e) => {
+  dialog.addEventListener("click", e => {
+    const b = e.target.closest("[data-action]");
+    if (b && !$("#shift-film") && !$("#friday-notes").open) act(b.dataset.action);
+  });
+  dialog.addEventListener("cancel", e => {
     e.preventDefault();
     if ($("#skip-film")) $("#skip-film").click();
     else leave();
   });
   for (const type of ["touchstart", "touchend", "pointerdown", "pointerup", "keydown"]) {
-    dialog.addEventListener(type, (e) => {
+    dialog.addEventListener(type, e => {
       e.stopPropagation();
       if (type !== "keydown" || $("#shift-film") || $("#friday-notes").open) return;
-      if (e.key === "Escape" && pending) {
+      if (reply && e.key === "Escape") {
         e.preventDefault();
         finishReply();
-        return;
-      }
-      if (e.key === "m" || e.key === "M") return leave();
-      if (!e.target.matches("[data-pick]") || !["ArrowDown", "ArrowUp"].includes(e.key)) return;
-      e.preventDefault();
-      const choices = [...dialog.querySelectorAll("[data-pick]")];
-      choices[(choices.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : -1) + choices.length) % choices.length].focus();
+      } else if (e.key === "m" || e.key === "M") leave();
     });
   }
   document.addEventListener("visibilitychange", () => {
@@ -902,8 +740,14 @@ function open(button) {
   state ??= load();
   if (!dialog) mount();
   launcher = button;
+  minute = state.result ? 20 : 0;
+  line = undefined;
   dialog.showModal();
-  show(state.step);
+  if (state.breakMinute !== undefined) startClock(state.breakMinute);
+  else draw();
   city.sync();
 }
-Deck.friday = { available: () => !!document.getElementById("friday-art"), open, label };
+Deck.friday = {
+  available: () => !!document.getElementById("friday-art"), open, label,
+  get active() { return !!dialog?.open; },
+};

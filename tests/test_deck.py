@@ -336,16 +336,57 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
     assert.match(label(),/Play/);
     state=initial(); save(); state=undefined;
     assert.match(label(),/Resume/);  // Opening the file already started the mission.
-    const copy=move(initial(),"route:copy");
-    assert.equal(move(copy,"route:copy").copy,true);
-    assert.equal(move(copy,"route:move").copy,false);
-    const twenty=move(copy,"timer:20");
-    assert.equal(move(twenty,"timer:20").timer,20);
-    assert.deepEqual(move(twenty,"timer:10"),copy);
-    let s=initial();
+    // A saved draft from the old picker can contain the same name on both lines.
+    // The player was checking the already correct timer when they left.
+    const duplicate={...initial(),copy:true,timer:10,sizeKey:"auto_stop_mins",timeKey:"auto_stop_mins"};
+    const timerEdit=restore({...duplicate,at:"lookup",field:"timeKey",repo:"runbook"});
+    assert.deepEqual(move(timerEdit,"back"),duplicate);
+    const wrongTimer=move(timerEdit,"cluster_size");
+    assert.equal(move(wrongTimer,"apply").timeKey,"auto_stop_mins");
+    const confirmed=move(timerEdit,"auto_stop_mins");
+    assert.equal(confirmed.at,"lookup");
+    assert.deepEqual(move(confirmed,"sizeKey"),move(duplicate,"sizeKey"));
+    const sizeEdit=move(duplicate,"sizeKey");
+    assert.equal(sizeEdit.repo,"runbook");
+    assert.equal(move(sizeEdit,"apply").sizeKey,"auto_stop_mins");
+    const proposed=move(sizeEdit,"cluster_size");
+    assert.equal(proposed.at,"lookup");
+    assert.equal(proposed.sizeKey,"auto_stop_mins");
+    assert.deepEqual(restore(proposed),proposed);
+    assert.equal(restore({...proposed,pick:"other"}).pick,null);
+    assert.equal(move(move(proposed,"module"),"apply").sizeKey,"auto_stop_mins");
+    assert.deepEqual(move(proposed,"back"),duplicate);
+    assert.deepEqual(move(restore(proposed),"back"),duplicate);
+    const corrected=move(proposed,"apply");
+    assert.deepEqual(corrected,{...duplicate,sizeKey:"cluster_size"});
+    assert.equal(move(corrected,"send").at,"preview");
+    let s = initial();
     for (const long of [false,true]) {
       assert.equal(s.long,long);
+      const draft=scene(s);
+      assert.match(draft[6],/Restore entry/);
+      assert.match(draft[3],new RegExp(target(s)+" idle minutes"));
+      assert.doesNotMatch(draft[6],/lever/);
+      assert.match(scene(move(s,"switch"))[6],/Remove entry/);
+      if (!long) assert.match(scene(move(s,"switch"))[4],/runbook/);
       assert.equal(move(s,"merge"),s);
+      assert.equal(move(s,"send"),s); // A misspelled key cannot make a plan.
+      const field=long?"sizeKey":"timeKey";
+      const lookup=move(s,field);
+      for (const repo of ["config","module"]) {
+        const page=move(lookup,repo);
+        assert.equal(move(page,"cluster_size"),page);
+        assert.deepEqual(restore(page),page);
+      }
+      const docs=move(lookup,"runbook");
+      const bad=move(docs,keys[long?1:0]);
+      assert.equal(move(bad,"send"),bad);
+      assert.equal(move(bad,"apply")[field],s[field]);
+      const choice=move(docs,keys[long?0:1]);
+      assert.equal(choice[field],s[field]);
+      assert.equal(choice.at,"lookup");
+      s=move(choice,"apply");
+      assert.equal(s.at,"yard");
       s=move(s,"send");
       assert.match(planLines(s),/2 to destroy/);
       assert.equal(move(s,"review"),s);
@@ -353,7 +394,6 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
       const edit = move(s,"revise");
       assert.deepEqual(edit,{...s,at:"yard"});
       s=move(edit,"switch");
-      if (!long) s=move(s,"timer");
       s=move(s,"send");
       assert.match(planLines(s),/0 to destroy/);
       assert.equal(move(s,"review"),s);
@@ -371,10 +411,34 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
       state=s; save(); state=undefined;
       assert.deepEqual(load(),s);
       assert.match(label(),/Resume/);
+      if (!long) {
+        assert.equal(move(s,"signal"),s);
+        assert.equal(move(s,"flag-add"),s);
+        const flagged=move(s,"flag-delete");
+        assert.deepEqual(restore(flagged),flagged);
+        assert.equal(move(flagged,"signal"),flagged);
+        assert.deepEqual(move(flagged,"replan"),s);
+        s=move(flagged,"restore");
+        assert.equal(s.at,"yard");
+        assert.equal(s.copy,false);
+        assert.equal(s.cleared,false);
+        assert.deepEqual(restore(s),s);
+        const unchanged=move(s,"send");
+        assert.equal(move(unchanged,"review"),unchanged);
+        s=move(move(move(s,"switch"),"send"),"review");
+        assert.equal(s.cleared,false);
+        assert.deepEqual(restore(s),s);
+        s=move(s,"merge");
+        assert.equal(s.cleared,true);
+        assert.deepEqual(restore(s),s);
+      } else assert.equal(move(s,"flag-delete"),s);
       s=move(s,"signal");
       assert.equal(s.at,"apply");
       assert.deepEqual(restore(s),move(s,"arrive"));
-      s=move(move(s,"arrive"),"run");
+      s=move(s,"arrive");
+      assert.match(scene(s)[5],/Run on shared.*Run on data-science/);
+      assert.equal(move(s,"shared"),s);
+      s=move(s,"run");
       assert.equal(s.at,"idle");
       assert.equal(sample(s.timer,15).off,!long);
       assert.equal(move(s,"deliver",9),s);
@@ -420,8 +484,11 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
       }
     };
     const go=at=>step("travel",at);
+    const oldReplay=restore({phase:"rename",at:"run",dial:8,scanned:true,audit:2,repeat:true});
+    assert.match(board(oldReplay),/Delete/); // Older replays always used a rename.
     for (const sync of [false,true]) {
       const t=sync?6:5;
+      assert.equal(briefing(s)[0],"01");
       go("file");
       assert.match(label(),/Resume/);
       for (const bad of [0,3,-1,121,2.5]) {
@@ -434,10 +501,25 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
       step("push");
       assert.equal(readout(s).live,10);
       step("review");
-      assert.equal(readout(s).live,t);
-      assert.equal(readout(s).access,false);
+      assert.equal(readout(s).live,sync?10:t);
+      assert.equal(readout(s).access,sync);
       assert.equal(move(s,"replan"),s);
+      const visitOnly=restore({...s,scanned:true,attached:undefined});
+      assert.equal(visitOnly.scanned,false);
+      assert.match(board(visitOnly),/log-grant/);
+      const missing=sync?"timer":"grant", done=sync?"grant":"timer";
+      step("log-"+done);
       go("live");
+      step("match-"+done);
+      step("match-"+missing);
+      go("run");
+      assert.equal(move(s,"replan"),s);
+      step("log-"+missing);
+      go("live");
+      assert.match(board(s),sync?/Auto Stop · Denied/:/Crew access · Denied/);
+      step("match-"+done);
+      assert.equal(s.scanned,false);
+      step("match-"+missing);
       go("run");
       step("replan");
       assert.equal(s.phase,"retry");
@@ -445,11 +527,14 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
       assert.equal(readout(s).access,true);
       step("report");
       assert.equal(readout(s).live,0);
+      assert.equal(briefing(s)[0],"02");
       assert.equal(move(s,"replan"),s);
       go("file");
       assert.equal(move(s,"revert"),s);
       go("live");
-      step("trace",2);
+      step(sync?"contact-night":"contact-ops");
+      assert.equal(s.audit,0);
+      step(sync?"contact-ops":"contact-night");
       go("run");
       step("replan");
       if (sync) {
@@ -461,6 +546,9 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
         step("discard");
         assert.equal(readout(s).live,0);
       }
+      step("diff-grant");
+      assert.equal(move(s,"revert"),s);
+      step("diff-timer");
       step("revert");
       assert.equal(readout(s).file,t);
       step("merge");
@@ -468,17 +556,30 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
       assert.equal(readout(s).live,sync?t:0);
       step("send");
       assert.equal(s.phase,"rename");
+      assert.equal(s.at,"live");
+      assert.equal(briefing(s)[0],"03");
+      assert.match(board(s),/Warehouse/);
+      assert.doesNotMatch(board(s),/10 min/);
+      go("file");
+      assert.match(board(s),sync?/Granted → Removed/:/data-science-team/);
+      go("run");
+      assert.match(board(s),sync?/Remove/:/Delete/);
       assert.equal(move(s,"send"),s);
       step("discard");
-      assert.equal(readout(s).renamed,true);
+      assert.equal(readout(s).renamed,!sync);
+      assert.match(board(s),sync?/Access removed/:/data-science-team/);
       step("replan");
       assert.equal(s.phase,"rename");
       step("discard");
       go("file");
+      step("diff-timer");
+      assert.equal(move(s,"revert"),s);
+      step(sync?"diff-grant":"diff-name");
       step("revert");
-      assert.equal(readout(s).renamed,true);
+      assert.equal(readout(s).renamed,!sync);
       step("merge");
       assert.equal(s.phase,"verify");
+      assert.equal(briefing(s)[0],"04");
       assert.deepEqual(readout(s),{file:10,live:10,renamed:false,access:true});
       assert.equal(move(s,"report"),s);
       go("live");
@@ -488,27 +589,36 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
       step("replay");
     }
     assert.deepEqual(s,initial());
+    // At the cutoff, a restart is already needed.
+    for (const repeat of [false,true]) {
+      const atLimit={...initial(repeat),dial:repeat?8:7};
+      assert.equal(warm(atLimit),false);
+      assert.equal(warm({...atLimit,dial:atLimit.dial+1}),true);
+    }
     // Covering the break on the first try keeps that timer and skips a second repair.
     go("file");
     step("dial",8);
     step("push");
     step("review");
+    step("log-grant");
     go("live");
+    step("match-grant");
     go("run");
     step("replan");
     step("send");
     step("report");
     go("live");
-    step("trace",1);
-    assert.match(auditEvent(s),/Still on/);
-    step("trace",2);
+    step("contact-night");
     go("run");
     step("replan");
     step("send");
     assert.equal(s.phase,"rename");
     assert.equal(readout(s).live,8);
+    assert.equal(briefing(s)[0],"03");
+    go("run");
     step("discard");
     go("file");
+    step("diff-name");
     step("revert");
     step("merge");
     go("live");
@@ -522,8 +632,8 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
     subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
 
 
-def test_friday_reads_each_request_and_checks_the_warehouse_even_after_a_finished_run():
-    """Exercise both recommendations and both live outcomes independently of ticket order."""
+def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
+    """Direct the dispatch desk in both orders, with a clean handoff and a recovery."""
     source = (DECK / "src/engine/44-friday.js").read_text(encoding="utf-8")
     setup = """
     const assert = require("node:assert/strict");
@@ -534,50 +644,111 @@ def test_friday_reads_each_request_and_checks_the_warehouse_even_after_a_finishe
     check = """
     assert.match(label(), /Practice/);
     assert.deepEqual(state, fresh());
-    for (const replay of [false,true]) {
-      assert.equal(decision({...fresh(replay), step:"advise"}).right, replay ? 1 : 0);
-      for (const mismatchFirst of [false,true]) {
-        for (const ticket of [0,1]) {
-          state = {...fresh(replay, mismatchFirst), ticket, step:"verify", inspected:true};
-          const askTen = ticket === (replay ? 0 : 1);
-          const mismatch = ticket === (mismatchFirst ? 0 : 1);
-          const expected = askTen ? 10 : 30;
-          const q = step => decision({...state, step});
-          assert.equal(q("predict").right, askTen ? 0 : 1);
-          assert.equal(q("recommend").right, askTen ? 1 : 0);
-          assert.equal(finance(state).actual, mismatch ? 40 - expected : expected);
-          assert.equal(q("verify").right, mismatch ? 1 : 0);
-          assert.equal(q("verify").next, mismatch ? "investigate" : "result");
-          if (mismatch) {
-            assert.equal(q("investigate").next, "evidence");
-            state.step = "evidence";
-            const evidence = content().join("");
-            assert.ok(evidence.includes(finance(state).id));
-            assert.match(evidence, /run log.*audit log.*scheduled job/);
-            state.step = "recheck";
-            assert.equal(finance(state).actual, expected);
-            assert.equal(q("recheck").next, "result");
-          }
-          state.practice.verify = {step:"verify",ticket,retry:true};
-          save();
-          assert.deepEqual(load(), state);
+    assert.equal(meets(state,0,20),false);
+    assert.equal(meets(state,0,25),true);
+    assert.equal(meets(state,1,25),false);
+    const doMove = (k, value) => {
+      state = move(state, k, value);
+      save();
+      assert.deepEqual(load(), state);
+    };
+    const choose = i => doMove(i ? "b" : "a");
+    const play = seq => seq.split(" ").forEach(doMove);
+    for (const reverse of [false,true]) for (const early of [false,true]) {
+      const runFirst=state.replay;
+      play("call handoff");
+      assert.equal(state.called,false);
+      play("log call");
+      doMove(runFirst?"wait":"replan");
+      assert.equal(state.released,false);
+      doMove(runFirst?"replan":"wait");
+      doMove("handoff");
+      assert.equal(state.phase,"finance");
+      if (early) doMove("break");
+      const original=state.result?.slice();
+      for (const i of reverse?[1,0]:[0,1]) {
+        choose(i);
+        assert.equal(state.desk,"live");
+        const t=selected();
+        const first = !state.lanes.some(l=>l.verified);
+        assert.equal(!!coach(i,t),first && !runFirst);
+        assert.match(finance()[0],short(state,i)?/10 minutes/:/20-minute/);
+        assert.doesNotMatch(finance()[0],short(state,i)?/20-minute/:/10 minutes/);
+        play("live send-live report");
+        assert.equal(t.verified,false);
+        assert.equal(state.phase,"finance");
+        play("git access merge");
+        assert.equal(t.merged,false);
+        if (scheduled(state,i)) {
+          assert.equal(lastRun(state,i),timer(state,i));
+          assert.notEqual(live(state,i),lastRun(state,i));
+          play("timer merge");
+          assert.equal(t.merged,false);
+          play("run plan send live send-live");
+          assert.equal(t.overwritten,true);
+          assert.match(auditView(i,t),/Again/);
+          assert.equal(t.verified,false);
+          play("operator run send");
+          assert.equal(t.applied,false);
+          doMove("plan");
+        } else {
+          assert.equal(timer(state,i),live(state,i));
+          play("run plan send");
+          assert.equal(t.applied,false);
+          play("git timer merge");
+          assert.equal(t.merged,true);
+          assert.notEqual(timer(state,i),live(state,i));
+          play("discard send");
+          assert.equal(t.applied,false);
+          doMove("plan");
         }
+        play("send send-live");
+        assert.equal(t.verified,false);
+        assert.equal(live(state,i),wanted(state,i));
+        assert.match(runView(i,t),/Verify in Live/);
+        play("live send-live");
+        assert.equal(t.verified,true);
       }
+      if (!early) {
+        doMove("report");
+        assert.equal(state.phase,"finance");
+      }
+      play("radio break");
+      assert.equal(state.breakMinute,0);
+      state.breakMinute=7.5;
+      save();
+      assert.equal(load().breakMinute,7.5);
+      play("skip report");
+      assert.equal(state.breakMinute,undefined);
+      assert.equal(state.phase,"end");
+      assert.deepEqual(state.result,early?original:[wanted(state,0),wanted(state,1)]);
+      assert.match(story(),early?/restart/:/on time/);
+      doMove("again");
+      assert.notEqual(state.replay,runFirst);
     }
     assert.equal(saved.get("deck.at"),"undo.0");
     assert.equal(saved.get("deck.route.v1"),"prior");
-    assert.deepEqual(restore({step:"bad",ticket:0}),fresh());
-    assert.deepEqual(restore({...fresh(),practice:{read:{step:"verify",ticket:0}}}),fresh());
-    Deck.state.still=true;
-    const prior=saved.get(storageKey);
-    state=fresh(); save();
-    assert.equal(saved.get(storageKey),prior);
-    Deck.state.still=false;
-    saved.set(storageKey,"{");
-    assert.deepEqual(load(),fresh());
-    localStorage.setItem=localStorage.getItem=()=>{throw Error("storage disabled")};
+    assert.equal(migrate({step:"recommend",ticket:1}).selected,1);
+    const priorShift={phase:"finance",selected:1,result:[10,30],
+      lanes:[{stage:"checked",live:25,file:25},{stage:"plan"}]};
+    const resume=migrate(priorShift);
+    assert.equal(resume.lanes[0].verified,true);
+    assert.equal(live(resume,0),25);
+    assert.equal(resume.lanes[1].verified,false);
+    assert.deepEqual(resume.result,priorShift.result);
+    assert.equal(migrate({step:"debrief",ticket:1}).phase, "end");
+    assert.deepEqual(restore({...fresh(), lanes:[{},{}]}), fresh());
+    assert.deepEqual(restore({...fresh(), result:[10, "invalid"]}), fresh());
+    Deck.state.still = true;
+    const prior = saved.get(storageKey);
+    state = fresh(); save();
+    assert.equal(saved.get(storageKey), prior);
+    Deck.state.still = false;
+    saved.set(storageKey, "{");
+    assert.deepEqual(load(), fresh());
+    localStorage.setItem = localStorage.getItem = () => {throw Error("storage disabled")};
     save();
-    assert.deepEqual(load(),fresh());
+    assert.deepEqual(load(), fresh());
     """
     subprocess.run([node()], input=(setup + source + check).encode("utf-8"), check=True, timeout=20)
 
