@@ -667,8 +667,7 @@ only that name to the draft. **Back to draft** cancels the choice.
 The file check identifies a misplaced name by its value. Edit the shared entry and
 timer directly. On the first assignment the guidance changes as each problem
 is fixed. Replay leaves the player to inspect the same file independently.
-The courier carries a request to Nao and delivers the update on platform 3.
-Only that last delivery has an optional drag. All actions work by tap or keyboard. The preview offers
+The courier delivers the update on platform 3. You can drag the courier or tap. All actions work by tap or keyboard. The preview offers
 **Edit warehouses.yml** and **Send to Nao for review** with equal emphasis.
 Editing restores the same draft. If the proposal removes the existing
 warehouse or misses the requested timer, Nao gives a clue before **Show fix**.
@@ -679,6 +678,20 @@ missing. The player must restore it, preview, request review and merge again.
 Only this merge clears the risk. The next request changes the
 misspelling and the timer, and its fresh plan is clean. Earlier saves without
 key names start with valid spellings.
+
+Nao speaks only when the player opts in. The introduction, approval and
+discarded run use the recordings in `server/scenes/first-train/`. The intervals
+in `mouth.json` are seconds on each final clip. Check them against the sound
+after any cut. The two painted expressions follow playback. Leaving the
+screen stops the line. **Stop Nao** and **Exit mission** turn the voice off.
+See [Writing and recording Nao](../deck/NAO.md) for the scripts and voice direction.
+The next plan has no portrait. On the last screen `46a-first-train-art.js`
+draws the departing train and the moving light. The cab travels left along
+the tracks. The gallery checks the train and the light separately. To check
+a recording, compare the cab with the bridge at the start and two seconds
+later. The cab should have moved left while the bridge stayed still.
+Keep the train, the energy trail and the reflections aligned to the painting
+when the window changes size.
 
 The map shows both optional game tickets on first open. Each ticket also
 appears on its chapter card. Its completion mark belongs to that game alone.

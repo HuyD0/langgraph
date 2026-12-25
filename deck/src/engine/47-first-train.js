@@ -86,6 +86,14 @@ function move(s, action, minute) {
   return s;
 }
 let game, state, caller, room, stage, idle, flight, drag, travel;
+// Nao's optional voice. The clips come from the page's voice script. Play Nao turns her voice on; Stop Nao turns it off,
+// and leaving the mission turns it off too. Nao has no portrait or voice on the plan screens.
+let voices = null, voiceOn = false, audio = null, cur = null, curClip = null, lastStop = null, smileNow = 1, face = null, voiceBtn = null;
+// seq numbers each line, so a late event or refused play from an old line never acts on the current one.
+// heard is the stop whose line has just finished, which makes the header say Replay.
+let seq = 0, heard = null;
+// The sunrise light (46a-first-train-art.js).
+let sun = null;
 // A one-time message for the draft, shown after a confirmed runbook change.
 let flash = "";
 // The handoff from Nao shows once: on the first launch, before any save exists.
@@ -206,8 +214,8 @@ function returnName() {
   return "Back to Daily Drill";
 }
 function introScene() {
-  return [2,"Nao · Your teammate","Meet Nao",
-    "I’m Nao, your reviewer. The first train needs a report. The data team needs its own SQL warehouse to run it.",
+  return [2,"Nao · Your reviewer","Meet Nao",
+    "Hey, I’m Nao. The data team’s got a report to run before the first train leaves. They’ll need their own SQL warehouse for that. Can you set one up? I’ll check your work.",
     '<p>A warehouse provides the computing power for a report. Another crew already uses <code>shared</code>. They still need it.</p>' +
     '<p>You’ll edit a file to request a new warehouse. Before we change anything live, we’ll check what the plan says will happen.</p>',
     action("open","Open warehouses.yml","go"),
@@ -240,13 +248,13 @@ function scene(s) {
         "Is this change ready for review?"];
     case "review":
       return [2,"Nao · Reviewer","Cleared for merge",
-        "“I checked both additions. The team gets a warehouse and access to use it. The shared warehouse stays.”",
+        "“Yeah, looks good to me. They’ll get their own warehouse and permission to use it. And the shared one stays put. Nice work.”",
         s.repairing ? "Merge your repair so the next run reads the corrected file." :
           "Merging saves the file in the team’s main copy. Spacelift will run Terraform again. Another edit could have arrived since our preview.",
         main("merge","Merge to __DECK_BRANCH__"),'<div class="reviewer"></div>'];
     case "held":
       return [2,"Nao · Run discarded","The crew is safe",
-        "“I discarded this run. It didn’t change the live warehouse. Another edit removed shared from the team file. A new plan will read that same file.”",
+        "“Oh, good catch. I stopped the run before anything changed. Someone took shared out of the file, though. If we run it again, we’ll have the same problem.”",
         '<p class="group">GitHub · warehouses.yml</p><div class="manifest"><div>− shared</div><div>+ data-science</div></div>',
         action("replan","Run the same file","neutral") + action("restore","Open the team file","neutral"),
         '<div class="reviewer"></div>'];
@@ -255,7 +263,7 @@ function scene(s) {
         s.cleared ? "Your repair is merged. Check this run against the request. Keep shared and add data-science with a "+wait+"-minute timer and team access." :
           "Keep shared. Add data-science with a "+wait+"-minute timer and grant team access. Does this plan still match?",
         planLines(s),
-        action("signal",spirit+"Ask Nao to confirm","neutral"),'<div class="reviewer"></div>',
+        action("signal",spirit+"Ask Nao to confirm","neutral"),"",
         "Tap any unexpected line to flag it. Send the plan only when it matches."];
     case "apply":
       return [4,"Spacelift · Applying","Nao confirmed",
@@ -290,14 +298,28 @@ function mount() {
   game = document.createElement("dialog");
   game.id = "first-train";
   game.setAttribute("aria-labelledby","train-title");
-  game.innerHTML = '<header><span>Chapter 1 · Simulation</span>'+action("exit","Exit mission")+'</header>' +
+  voices = readVoices();
+  game.innerHTML = '<header><span>Chapter 1<span class="sep"> · </span><span class="sim">Simulation</span></span><div class="head-actions">'+action("exit","Exit mission")+'</div></header>' +
+    '<div class="morning" aria-hidden="true"></div><canvas class="sun" aria-hidden="true"></canvas><div class="veil" aria-hidden="true"></div>' +
     '<div class="land"></div><div class="playfield"></div><article></article>';
+  // Play Nao is built once and kept out of the page. It joins the header only on a stop that has a clip (syncVoice).
+  if (voices) {
+    voiceBtn = document.createElement("button");
+    voiceBtn.type = "button";
+    voiceBtn.className = "voice";
+    voiceBtn.dataset.play = "voice";
+    voiceBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6"/></svg><span>Play Nao</span>';
+  }
   document.body.append(game);
   const art = document.getElementById("friday-art").content;
   const cat = art.querySelector("[data-courier]");
   game.style.setProperty("--courier",'url("'+cat.src+'")');
   game.style.setProperty("--portrait",'url("'+art.querySelector("img").src+'")');
-  game.style.setProperty("--morning",'url("'+document.querySelector('[data-view="sunrise"]').src+'")');
+  const morningImg = document.querySelector('[data-view="sunrise"]');
+  if (morningImg) game.style.setProperty("--morning",'url("'+morningImg.src+'")');
+  // Without the canvas (or the painting) the light is simply not drawn; the painting and words still show.
+  sun = Deck.firstTrainArt?.sunrise(game.querySelector(".morning"), game.querySelector("canvas.sun"), morningImg) ?? null;
+  game.classList.toggle("no-art", !sun);
   game.addEventListener("cancel", e=>{ e.preventDefault(); leave(); });
   game.addEventListener("click", e=>{
     const b = e.target.closest("[data-play]");
@@ -342,6 +364,9 @@ function mount() {
     if (drop) act(drop.dataset.play, true);
   }
   for(const type of ["pointerup","pointercancel","lostpointercapture"]) game.addEventListener(type,release);
+  // Nao's line stops when the tab is hidden or the page is left.
+  document.addEventListener("visibilitychange", () => { if (document.hidden) silence(); });
+  window.addEventListener("pagehide", silence);
 }
 function display(focus) {
   const [index,place,title,text,info,controls,objects,prompt=""] = intro ? introScene() : scene(state);
@@ -357,6 +382,8 @@ function display(focus) {
   }
   game.classList.toggle("plain", !stage && index!==-1);
   find(".playfield").innerHTML=objects;
+  face = find(".reviewer") || null;
+  smileNow = 1;
   const copy=find("article");
   // The status line holds the prompt, then any clue or handoff message, in the same slot.
   copy.innerHTML='<div class="place">'+place+'</div><h2 id="train-title" tabindex="-1">'+title+'</h2><p>'+text+'</p>'+
@@ -370,6 +397,8 @@ function display(focus) {
       "The crew returns at minute 15.";
   }) : null;
   if (state.at==="apply") travel=0;
+  sun?.show(game.dataset.stop === "dawn");
+  syncVoice(game.dataset.stop);
   // Dispatch can also be completed with a tap or keyboard.
   find(".courier")?.setAttribute("aria-label","Run the update at platform 3");
   if (changed) find(".land").animate([{opacity:.42},{opacity:0}],{duration:440});
@@ -401,16 +430,124 @@ function warn(text) {
   note.textContent=text;
   note.scrollIntoView({block:"nearest"});
 }
-// Nao's thumbnail moves once before the review runs, so the handoff is visible. The flight guard blocks double taps.
-function handoff(then) {
-  const thumb = find(".nao-thumb");
-  if (!thumb) return then();
-  find(".notice").textContent = "Sending the file to Nao.";
-  flight = thumb.animate([{transform:"translateY(0) scale(1)"},{transform:"translateY(-8px) scale(1.18)"},{transform:"translateY(0) scale(1)"}],
-    {duration:560,easing:"ease-in-out"});
-  flight.onfinish = () => { flight=null; then(); };
+// Nao's voice. One audio element is reused. It plays only after a tap on Play Nao, and her mouth follows its own clock:
+// open inside the page's intervals, closed everywhere else. A silent, stopped or failed voice never fakes a mouth.
+function readVoices() {
+  try {
+    const v = JSON.parse(document.getElementById("first-train-voices")?.textContent || "null");
+    return v && typeof v === "object" ? v : null;
+  } catch { return null; }
 }
-function act(id, dropped = false, sent = false) {
+function clip(k) {
+  const c = voices?.[k];
+  if (!c || typeof c.src !== "string" || !c.src) return null;
+  const mouth = Array.isArray(c.mouth) ? c.mouth.filter(p => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[1] > p[0]) : [];
+  return {src: c.src, mouth};
+}
+const speaking = () => !!audio && !!cur && !audio.paused && !audio.ended;
+const curStop = () => intro ? "intro" : state.at;
+// 1 is the closed-mouth smile (the painted right half of the sheet); 0 shows the open mouth (the left half).
+function mouth(open) {
+  const v = open ? 0 : 1;
+  if (v === smileNow) return;
+  smileNow = v;
+  face?.style.setProperty("--smile", String(v));
+}
+// The header button says what a tap will do. The label is one of three fixed names, so the button never changes size.
+function voiceName() {
+  return speaking() ? "Stop Nao" : heard ? "Replay Nao" : "Play Nao";
+}
+function refresh() {
+  if (!voiceBtn) return;
+  const name = voiceName();
+  voiceBtn.setAttribute("aria-label", name);
+  voiceBtn.querySelector("span").textContent = name;
+  voiceBtn.classList.toggle("speaking", speaking());
+}
+// Stops her line and settles her into the closed smile. Used on every action (the learner has moved on), on hide and on exit.
+// It also retires the current line's number, so anything late from that line is ignored.
+function silence() {
+  seq++;
+  if (audio) {
+    audio.onended = audio.onerror = null;
+    audio.pause();
+  }
+  cur = curClip = null;
+  mouth(false);
+  refresh();
+}
+function fail() {
+  voiceOn = false;
+  silence();
+}
+function speak(k) {
+  const c = clip(k);
+  if (!c) return silence();
+  audio ??= new Audio();
+  const my = ++seq;
+  cur = k;
+  curClip = c;
+  heard = null;
+  // She is speaking now, so the settle animation from a silent entry ends here.
+  face?.classList.remove("settle");
+  audio.onended = () => {
+    if (my !== seq) return;
+    cur = curClip = null;
+    heard = k;
+    mouth(false);
+    refresh();
+  };
+  audio.onerror = () => { if (my === seq) fail(); };
+  audio.src = c.src;
+  mouth(false);
+  // Playing is never awaited: the controls work while her line loads. A refused play turns the voice off quietly.
+  // An aborted play (the line was replaced or stopped) is ignored.
+  audio.play()?.catch(e => { if (my === seq && e?.name !== "AbortError") fail(); });
+  refresh();
+}
+// Once a frame, and only while the clip really runs: her mouth follows the clip's own clock.
+function voiceTick() {
+  if (!cur || !curClip) return;
+  if (audio.paused || audio.ended || audio.readyState < 2) return mouth(false);
+  const now = audio.currentTime;
+  mouth(curClip.mouth.some(([a, b]) => now >= a && now < b));
+}
+// The header control. While she speaks, Stop Nao mutes her: later lines stay silent until Play or Replay is tapped again.
+// Otherwise Play or Replay turns the voice on and plays her line from the start.
+function voiceTap() {
+  const k = curStop();
+  if (!clip(k)) return;
+  if (speaking()) {
+    voiceOn = false;
+    return silence();
+  }
+  voiceOn = true;
+  speak(k);
+}
+// The control is in the header only on a stop that has a clip. Elsewhere it is taken out of the page, not hidden.
+function showVoice(on) {
+  if (!voiceBtn) return;
+  if (on && !voiceBtn.isConnected) find(".head-actions").prepend(voiceBtn);
+  if (!on) voiceBtn.remove();
+  game.classList.toggle("has-voice", on);
+}
+// Each stop: a new stop starts her line when the voice is on. A stop without one (or with the voice off) gets her
+// closed smile, which settles in quietly. Nao has no voice on the plan screens.
+function syncVoice(k) {
+  const has = k !== "plan" && !!clip(k);
+  showVoice(has);
+  if (k === lastStop) return refresh();
+  lastStop = k;
+  heard = null;
+  silence();
+  if (voiceOn && has) speak(k);
+  else face?.classList.add("settle");
+  refresh();
+}
+function act(id, dropped = false) {
+  if (id === "voice") return voiceTap();
+  // Any action is the learner moving on: Nao's line stops and she settles into the closed smile.
+  silence();
   if (id==="exit") {
     // Only the chapter map that was open under the game is shown again. It is never opened unless it was closed.
     const map = caller?.closest?.("#chapters");
@@ -447,7 +584,6 @@ function act(id, dropped = false, sent = false) {
   if (id==="signal" && replacement(state)) return warn("Nao held the run. It would remove another team’s warehouse. Flag that line.");
   if (id==="flag-warehouse" || id==="flag-grant") return warn(id==="flag-warehouse" ?
     "This adds the warehouse the data team requested." : "Without this grant the team can’t use its new warehouse.");
-  if (id==="review" && !sent) return handoff(() => act("review", false, true));
   if (id==="review" && !safe(state)) {
     find(".commands").innerHTML=action("revise", fileIcon + "<span>Edit warehouses.yml</span>", "go")+action("fix","Show fix");
     find('[data-play="revise"]').focus({preventScroll:true});
@@ -475,14 +611,17 @@ function act(id, dropped = false, sent = false) {
       {duration:dropped?230:610,easing:"ease-in",fill:"forwards"});
     flight.onfinish=()=>{flight=null;commit();};
   } else if (id==="signal") {
-    const sprite=find(".commands .familiar");
-    flight=sprite.animate([{translate:"0 0"},{translate:"-30px -18px",opacity:0}],{duration:390,easing:"ease-in",fill:"forwards"});
-    flight.onfinish=()=>{flight=null;commit();};
+    // A short light crosses the stage as the run is confirmed. It only decorates the entry: the next screen does not wait for it.
+    find(".land").animate([{opacity:0,translate:"-12% 0"},{opacity:.3,translate:"0 0",offset:.45},{opacity:0,translate:"0 0"}],{duration:620,easing:"ease-in-out"});
+    commit();
   } else commit();
 }
 function leave() {
   if (flight) { flight.onfinish=null; flight.cancel(); }
   flight=drag=idle=null;
+  voiceOn=false;
+  silence();
+  sun?.show(false);
   stage?.dispose();
   stage=room=null;
   game.close();
@@ -496,6 +635,8 @@ function open(button) {
   caller=button;
   // A saved run, or a finished handoff, skips the introduction.
   intro = !introDone && !hasSave();
+  // A fresh visit starts its stop's line again, when the voice is on.
+  lastStop = null;
   state ??= load();
   if (state.at==="dawn") {
     state=move(state,"again");
@@ -513,5 +654,7 @@ function frame(dt) {
   if (state.at==="apply" && (travel+=dt)>=3.8) act("arrive");
   stage?.frame(dt, {proposed:state.at==="review", short:!!idle?.off, rest:!!idle, remaining:idle?.remaining,
     runState:state.at==="apply"?"Applying":undefined, mission:true}, find(".land").getBoundingClientRect());
+  voiceTick();
+  sun?.frame(dt);
 }
 D.firstTrain={label,open,frame,get active(){return !!game?.open;}};

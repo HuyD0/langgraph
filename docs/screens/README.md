@@ -232,9 +232,12 @@ open `warehouses.yml`. Restore the shared entry and tap a setting name.
 Compare the highlighted line with the runbook. Choose a name, check the
 proposed line and select **Apply change** to update the draft.
 Compare the plan with the request. You can edit the same file or send it to
-Nao for review. Check the fresh plan for unexpected deletions. If one
-appears, repair the team file and get it reviewed again. Run the report
-on the new warehouse, then send the update to platform 3.
+Nao for review. Tap **Play Nao** to hear her lines. You can move on while
+she speaks. **Stop Nao** silences the current and later lines. Once a line
+finishes, **Replay Nao** plays it again. Check the fresh plan for unexpected
+deletions. If one appears, repair the team file and get it reviewed again.
+Run the report on the new warehouse, then send the update to platform 3.
+Choose **See the train off** to watch it leave the bridge at sunrise.
 
 | Stage | Desktop | Phone |
 |---|---|---|
@@ -242,7 +245,9 @@ on the new warehouse, then send the update to platform 3.
 | Edit the draft | ![Repair the file](train-yard-desktop-dusk.webp) | ![Restore the shared entry](train-yard-phone-dusk.webp) |
 | Check a setting name | ![Compare the size with the runbook](train-lookup-desktop-dusk.webp) | ![Edit the highlighted line](train-lookup-phone-dusk.webp) |
 | Check the plan | ![The proposal](train-preview-desktop-dusk.webp) | ![Edit or request a review](train-preview-phone-dusk.webp) |
+| Hear Nao’s review | ![Approved repair](train-review-desktop-dusk.webp) | ![Nao reviews the repair](train-review-phone-dusk.webp) |
 | Send the update | ![After Auto Stop](train-idle-desktop-dusk.webp) | ![Platform 3](train-idle-phone-dusk.webp) |
+| See the train off | ![The bridge at sunrise](train-dawn-desktop-dusk.webp) | ![The completed mission](train-dawn-phone-dusk.webp) |
 
 ### Night Watch
 

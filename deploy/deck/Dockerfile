@@ -27,6 +27,7 @@ COPY src/drill/server/scenes/friday/match.mp3 src/drill/server/scenes/friday/mis
 COPY src/drill/server/scenes/friday/okFinance.mp3 src/drill/server/scenes/friday/opening.mp3 src/drill/server/scenes/friday/pass.mp3 server/scenes/friday/
 COPY src/drill/server/scenes/friday/restore.mp3 src/drill/server/scenes/friday/shrink.mp3 src/drill/server/scenes/friday/site.mp3 server/scenes/friday/
 COPY src/drill/server/scenes/friday/stay.mp3 src/drill/server/scenes/friday/wait.mp3 server/scenes/friday/
+COPY src/drill/server/scenes/first-train/intro.mp3 src/drill/server/scenes/first-train/review.mp3 src/drill/server/scenes/first-train/held.mp3 src/drill/server/scenes/first-train/mouth.json server/scenes/first-train/
 COPY src/drill/content/tokens.css content/tokens.css
 COPY src/drill/content/page/platform.webp src/drill/content/page/emblems.webp content/page/
 COPY src/drill/content/deck.html deck.html

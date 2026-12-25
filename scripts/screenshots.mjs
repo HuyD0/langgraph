@@ -307,7 +307,7 @@ const SHOTS = [
       if (document.querySelector("#friday").dataset.scene !== "${step}") throw Error("Wrong Friday scene");
     `, "deck.html?from=drill&still=undo.0"
   ])),
-  ...["intro","yard","lookup","preview","idle"].flatMap(stop => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
+  ...["intro","yard","lookup","preview","review","idle","dawn"].flatMap(stop => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
     "train-" + stop + "-" + device + "-dusk", size, "dusk", `
       const save = "deck.first-train.v1";
       if ("${stop}" === "intro") localStorage.removeItem(save);
@@ -315,11 +315,15 @@ const SHOTS = [
         at:"lookup", field:"sizeKey", repo:"runbook", timer:10, copy:true,
         sizeKey:"auto_stop_mins", timeKey:"auto_stop_mins"
       }));
+      else if (["review","dawn"].includes("${stop}")) localStorage.setItem(save, JSON.stringify({
+        at:"${stop}"==="dawn"?"update":"review", copy:true, timer:10, repairing:"${stop}"==="review", cleared:"${stop}"==="dawn"
+      }));
       else localStorage.setItem(save, JSON.stringify({at:"${stop}", copy:"${stop}"==="idle", long:false,
         timer:"${stop}"==="yard"?20:10, timeKey:"${stop}"==="yard"?"auto_stop_min":"auto_stop_mins"}));
       document.querySelector('#card [data-act="chapters"]').click();
       document.querySelector('#chapters [data-route="first-train"]').click();
       const game = document.querySelector("#first-train[open]");
+      if ("${stop}" === "dawn") game.querySelector('[data-play="depart"]').click();
       if (game?.dataset.stop !== "${stop}") throw Error("Missing First Train stage");
       if ("${stop}" === "idle") game.querySelector(".idle-play").click();
       localStorage.removeItem(save);
@@ -568,7 +572,7 @@ async function main() {
           ready = '!!document.querySelector("#friday-shift[open] .desk") && !Deck.test.state().errors.length';
         } else if (name.startsWith("watch-")) {
           ready = '!!document.querySelector("#night-watch[open] .port") && !Deck.test.state().errors.length';
-        } else if (/^train-(intro|yard|lookup|preview)-/.test(name)) {
+        } else if (/^train-(intro|yard|lookup|preview|review|dawn)-/.test(name)) {
           ready = '!!document.querySelector("#first-train[open] .commands button") && Deck.world.ok && !Deck.test.state().errors.length';
         } else if (name.startsWith("train-")) {
           ready = '!!document.querySelector("#first-train[open] .courier") && Deck.world.ok && !Deck.test.state().errors.length';
