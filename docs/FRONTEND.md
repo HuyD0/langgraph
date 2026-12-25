@@ -639,6 +639,8 @@ Opening the map pauses the scene. A selected stop takes effect after the
 step's own actions and checks, with the next step bookmarked. A review uses
 `Deck.lookup` to preserve that bookmark. With storage disabled the plan lasts
 until the learner leaves the page.
+Starting again clears the chapters and the stopping point. The diagram's lights
+stay lit. `again` in that key lists the steps learned since the restart.
 
 The chapter introductions in `30-ui.js` use the same task boundaries as the
 planner. Chapter 1 shows step ranges from writing the file to following the run.
@@ -745,7 +747,7 @@ frame for a review, a pause or a hidden tab. The original painted cab remains
 visible until playback starts, for still captures and if video is unavailable.
 The controls, questions and plan rows stay in the document. Check `path.13`
 and the manually started run in `merge.1`. The latter should stay still until
-the learner starts the run.
+the learner starts the run. A later cab step opens on the frame the clip stopped at.
 
 The opening pairs `handoff.webp` with `handoff.bin`. The latter is a 129 × 129
 grid of unsigned depth samples, row-major from the top left, near = 255. A local

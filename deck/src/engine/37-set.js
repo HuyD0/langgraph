@@ -207,7 +207,12 @@ function cabWindow(uniforms) {
       // A decoder can report ready before a video frame has reached the GPU.
       // Keep the original painting until playback has actually started.
       if(status!==undefined && !s.still && video.currentTime>0 && video.readyState>=video.HAVE_CURRENT_DATA && !video.error) {
-        texture ||= new T.VideoTexture(video);
+        if(!texture) {
+          texture=new T.VideoTexture(video);
+          // The clip is shared by every cab step. A paused clip sends no new frame,
+          // so ask for the frame it already holds or the window stays black.
+          texture.needsUpdate=true;
+        }
         uniforms.ink.value=texture;
         uniforms.tile.value.set(0,0,1,1);
       } else {

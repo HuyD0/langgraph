@@ -247,10 +247,12 @@
       o.tags(U.seq(after, 0.78, 0.86), 0, false);
       o.creature.on("main.code").leave(U.seq(after, 0.86, 0.94));
       o.label("tag", after > 0.8 ? 1 : 0).label("service", after > 0 && after < 0.3 ? "your run" : 1);
+      // The caption asks for a check, so the plan shows each warehouse and the tag it gets.
       const fin = after > 0.78, planned = after > 0.24;
-      o.screen.show(SCR.run({ title: "", state: !did ? null : fin ? "Finished" : planned ? "Unconfirmed" : "Planning", trigger: did ? null : "show", head: { by: !!did, pill: false },
+      o.screen.show(SCR.run({ title: "", state: !did ? null : fin ? "Finished" : planned ? "Unconfirmed" : "Planning", trigger: did ? null : "show", head: { by: !!did, pill: !!did },
         buttons: fin ? null : planned ? "dim" : "wait", ctlSay: planned && !fin ? "a teammate confirms or discards" : undefined, confirmedBy: fin ? "a teammate" : undefined, note: false,
-        plan: { source: "plan-tag-warehouse", lines: [[8], [40]], phone: [[40]], wait: !planned, hot: 40, band: "plain" }, phone: ["head", "plan", "state", "ctl"] })).from("dev");
+        plan: { source: "plan-tag-warehouse", lines: [[15, 17], [31, 33], [40]], phone: [[17], [40]], join: [[16, 17], [32, 33]],
+          plain: { 17: "`~ dev-data-science` and `~ dev-shared` · each adds a `warehouse` tag" }, wait: !planned, hot: 40, band: "plain" }, phone: ["head", "plan", "ctl"] })).from("dev");
       point(o, s, AT, "trigger", after);
     },
   });

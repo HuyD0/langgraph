@@ -219,6 +219,7 @@ function learnNow() {
   const sc = D.current();
   if (!sc || sc.act === "detail" || D.waiting()) return;
   if (UI.feedbackLearned) UI.feedbackLearned(keyNow()); // (35-feedback.js)
+  D.chapters?.learned(keyNow());
   if (S.learned[keyNow()]) return;
   S.learned[keyNow()] = true;
   S.litVer++;
