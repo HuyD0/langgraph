@@ -1040,12 +1040,11 @@
           // (D146, D147, D165, D166) the resource lines and the summary, each read out: `2 to add` counts the two
           // `+ resource` lines the screen shows (the warehouse's permission, 9, and the warehouse, 21)
           plan: { source: "plan-create", lines: [[9], [21, 22], [34], [62]], ids: { 9: "perm" },
-            plain: { 9: "`+ resource` the users' group may use the warehouse", 21: "`+ resource` `dev-data-science`, a new warehouse", 22: "`+ auto_stop_mins` set to 10, as your entry asks" }, wait: !planned, hot: 62, band: "plain",
-            // (a phone: the run's head, with its stage, the two `+ resource` lines read out, and the plan's summary line, the
-            // things the question's situation names and the evidence its first choice reads (D181: the summary alone left a
-            // phone with no `+` line in chapter 1, its narration hidden while the question waits; at 390x690 the choices
-            // still end over the controls); the footer is wide only)
-            phone: [[9], [21], [62]] }, phone: ["head", "plan"] })).from("dev");
+            plain: { 21: "`+` the new warehouse and `+` who may use it", 22: "`+ auto_stop_mins` set to 10, as your entry asks" }, wait: !planned, hot: 62, band: "plain",
+            // A phone shows four rows above a question: the run's head, one row for both `+ resource` lines, and the
+            // summary, which wraps to two in the app's system font. Two rows for the resources were cut there, and the
+            // first choice asks about them. The footer is wide only.
+            phone: [[21], [62]] }, phone: ["head", "plan"] })).from("dev");
         return;
       }
       if (b === 14) {
