@@ -681,6 +681,26 @@ def test_the_tag_plan_shows_what_the_learner_is_asked_to_check():
         assert want in call.group(3)
 
 
+def test_the_first_plan_shows_both_additions_above_its_question_on_a_phone():
+    """path.13 asks about "The 2 things the plan lists". A phone shows four rows above a question and the plan's
+    summary can wrap to two, so the run's head leaves one row for the two resources."""
+    kit = (DECK / "src/engine/10-kit.js").read_text(encoding="utf-8")
+    assert "SMALL_ROWS_ASK = 4;" in kit, "the row limit moved: check path.13 on a phone again"
+    scene = (DECK / "src/scenes/20-path.js").read_text(encoding="utf-8")
+    step = scene[scene.index('by: "started by your merge", head: { by: pressed, pill: true }'):]
+    step = step[:step.index("return;")]
+    phone = json.loads(re.search(r"phone: (\[\[.*?\]\])", step).group(1))
+    assert len(phone) == 2, "a third row is cut above the question"
+    plain = re.search(rf'plain: \{{ {phone[0][0]}: "([^"]*)"', step).group(1)
+    # The step's answer calls them this too. "Permission" here means a teammate's go-ahead.
+    assert "new warehouse" in plain and "who may use it" in plain and plain.count("`+") == 2
+    assert len(plain.replace("`", "")) <= 44, "longer than one row on a phone"
+    capture = (DECK / "content/captured-r8/plan-create.txt").read_text(encoding="utf-8").splitlines()
+    assert capture[phone[1][0] - 1].startswith("Plan: 2 to add")
+    assert '+ resource "databricks_permissions"' in capture[8]
+    assert '+ resource "databricks_sql_endpoint"' in capture[phone[0][0] - 1]
+
+
 def test_station_place_and_light_follow_the_step():
     """A new camera position cannot change what a plan, paused run or stopped wheel means."""
     node = shutil.which("node")

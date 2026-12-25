@@ -72,6 +72,18 @@ def test_offline_course_bundles_the_public_page_and_its_dependencies(tmp_path):
     assert not (tmp_path / "Coach.json").exists()
 
 
+def test_the_cab_clip_plays_inside_the_page():
+    """iPhone opens a video full screen unless both the tag and the app allow it to play in place. The setting
+    is read when the web view is made, so it must come first."""
+    shell = (IOS.parent / "src/drill/server/deck-shell.html").read_text(encoding="utf-8")
+    clip = re.search(r'<video id="cabLoop"[^>]*?src=', shell).group(0)
+    assert " playsinline " in clip and " muted " in clip
+    app = (IOS / "DailyDrill/DailyDrillApp.swift").read_text(encoding="utf-8")
+    setting = "configuration.allowsInlineMediaPlayback = true"
+    assert app.count(setting) == 1
+    assert app.index(setting) < app.index("WKWebView(frame: .zero, configuration: configuration)")
+
+
 def test_a_repeat_package_removes_only_the_films_it_knows_by_name(tmp_path):
     """A bundle made before the films were left out still has them. Only their exact names go."""
     prepare = runpy.run_path(str(IOS / "prepare.py"))
