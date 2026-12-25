@@ -3258,7 +3258,7 @@ body.on-train #hud {opacity:0}
 body.on-train #stage {filter:none}
 #first-train, #first-train * {box-sizing:border-box}
 #first-train[open] {
-  --edge:clamp(24px,5vw,105px);color-scheme:dark;position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;
+  --edge:clamp(24px,5vw,105px);color-scheme:dark;position:fixed;inset:0;isolation:isolate;overflow:auto;overscroll-behavior:contain;
   padding:0;border:none;max-width:none;max-height:none;width:100%;height:100%;margin:0;
   display:grid;grid-template-columns:43% 57%;grid-template-rows:auto 1fr;
   font:450 clamp(17px,1.42vw,21px)/1.46 var(--body);color:var(--fg);
@@ -3267,7 +3267,17 @@ body.on-train #stage {filter:none}
 }
 #first-train.plain {background:var(--bg)}
 #first-train .land {position:absolute;inset:0 0 0 39%;pointer-events:none;background:radial-gradient(ellipse closest-side,var(--sky-rim),transparent);opacity:0}
-#first-train[data-stop=dawn] {background:linear-gradient(90deg,var(--bg) 5%,color-mix(in srgb,var(--bg) 95%,transparent) 33%,transparent 70%),var(--morning) center/cover}
+/* Sunrise: the painting, the light over it (canvas), then the veil that keeps the words legible. Layers paint in that order. */
+#first-train[data-stop=dawn] {background:var(--bg)}
+#first-train[data-stop=dawn] .morning {background:var(--morning) center/cover no-repeat}
+#first-train[data-stop=dawn] .veil {background:linear-gradient(90deg,var(--bg) 5%,color-mix(in srgb,var(--bg) 95%,transparent) 33%,transparent 70%)}
+#first-train .morning,#first-train .sun,#first-train .veil {position:absolute;inset:0;z-index:0;pointer-events:none}
+/* Screen blend: the light lifts the painting's highlights instead of darkening them (the stage is isolated above). */
+#first-train .sun {width:100%;height:100%;display:block;mix-blend-mode:screen}
+/* The train canvas sits in the painting's box, under the light: normal blend, so the moving train stays solid. */
+#first-train .morning > .train {position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#first-train .morning > .train[hidden] {display:none}
+#first-train:not([data-stop=dawn]) :is(.morning,.sun,.veil),#first-train.no-art .sun {display:none}
 #first-train header {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding: max(14px,env(safe-area-inset-top)) var(--edge) 0;z-index:2}
 #first-train header span,#first-train .place {font:600 14px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--sky-dawn)}
 #first-train header span {color:var(--sky-title)}
@@ -3295,7 +3305,16 @@ body.on-train #stage {filter:none}
 #first-train .manifest {border-left:2px solid var(--track);padding-left:17px;line-height:1.65;font:500 .96em/1.7 var(--mono);overflow-wrap:anywhere}
 #first-train .manifest .lost {color:var(--fail)}
 #first-train .playfield {position:relative;grid-area:2/2;align-self:stretch;min-width:0}
-#first-train .reviewer {background:var(--portrait) left bottom/200% auto no-repeat;position:absolute;inset:0;mask-image:linear-gradient(to top,transparent,var(--bg) 22%);animation:train-arrive .42s both}
+#first-train.has-voice .playfield {overflow:clip}
+/* Nao's reviewer sheet holds two painted poses side by side: the left half is the open mouth, the right the closed smile.
+   --smile (0 to 1) fades the smile over the open mouth. Breathing is a slow scale from the feet; the hair light drifts. */
+#first-train .reviewer {--py:bottom;position:absolute;inset:0;background:var(--portrait) left var(--py)/200% auto no-repeat;mask-image:linear-gradient(to top,transparent,var(--bg) 22%);transform-origin:50% 100%;animation:nao-in .25s ease-out both,nao-breathe 6.5s ease-in-out .25s infinite}
+#first-train .reviewer::before,#first-train .reviewer::after {content:"";position:absolute;inset:0;pointer-events:none}
+#first-train .reviewer::before {background:var(--portrait) right var(--py)/200% auto no-repeat;opacity:var(--smile,1);transition:opacity .09s linear}
+/* Silent entry: she finishes her line into the closed smile, once. */
+#first-train .reviewer.settle::before {animation:nao-smile 1.4s ease-out}
+/* A soft light that moves slowly over the hair. It never changes the pose. */
+#first-train .reviewer::after {background:radial-gradient(ellipse 16% 11% at 46% 15%,var(--sky-title),transparent 72%);mix-blend-mode:screen;opacity:.12;animation:nao-hair 7s ease-in-out infinite}
 #first-train :is(.courier,.station,.draft) {position:absolute;transform:translate(-50%,-50%);left:50%;top:52.34%}
 #first-train .station {
   display:flex;flex-direction:column;justify-content:center;align-items:center;top:21.875%;gap:4px;
@@ -3339,20 +3358,32 @@ body.on-train #stage {filter:none}
 #first-train[data-stop=yard] .draft {width:min(90%,520px);font-size:clamp(14px,1.25vw,20px)}
 #first-train[data-stop=yard] .draft pre {padding:.8em 1em}
 @keyframes float-spirit {50% {transform:translateY(-5px)}}
-@keyframes train-arrive {from {opacity:0;transform:translateY(12px)}}
+/* Entry is nearly opaque from the first frame: a quick settle, never a ghosted fade-in. */
+@keyframes nao-in {from {opacity:.9}}
+@keyframes nao-breathe {50% {transform:scale(1.006)}}
+@keyframes nao-smile {from {opacity:0}}
+@keyframes nao-hair {0%,100% {opacity:.1} 50% {opacity:.22}}
 @media(max-width:760px),(max-aspect-ratio:4/5) {
   #night[data-stop="1"] article {max-height:62dvh}
   #night[data-stop="1"] .reading {min-height:4.2em}
   #night[data-stop="1"] .idle-clock {margin:3px 0 6px}
   #first-train[open] {--edge:clamp(17px,5vw,36px);grid-template-columns:100%;grid-template-rows:auto auto 1fr;font-size:16px;
     background:linear-gradient(var(--bg),transparent 16%,transparent 29%,var(--bg) 58%)}
-  #first-train header {padding-top:max(5px,env(safe-area-inset-top));flex-wrap:wrap;gap:4px 12px}
+  /* The header is one row on a phone: its label and the Play Nao and Exit controls never wrap. */
+  #first-train header {padding-top:max(5px,env(safe-area-inset-top));flex-wrap:nowrap;gap:8px}
   #first-train header span,#first-train .place {font-size:12px}
+  /* On a stop with Play Nao, the label drops its dot and sits on two short lines, so the button fits beside Exit. */
+  #first-train.has-voice header .sep {display:none}
+  #first-train.has-voice header .sim {display:block}
+  #first-train header button.voice {width:132px}
   #first-train .land {inset:0 0 44%}
   #first-train .playfield {grid-area:2/1;height:clamp(265px,45svh,60vw + 165px)}
+  /* Held: a shorter portrait, cropped to keep her eyes, so the last action sits above the fold. */
+  #first-train[data-stop=held] .playfield {height:clamp(200px,30svh,250px)}
+  #first-train[data-stop=held] .reviewer {--py:35%}
   /* Intro: the portrait fills a short band above Nao's words */
   #first-train[data-stop=intro] .playfield {height:clamp(220px,34svh,300px)}
-  #first-train[data-stop=intro] .reviewer {background-position:left 50%}
+  #first-train[data-stop=intro] .reviewer {--py:50%}
   /* Dawn: the playfield keeps room for replay and exit on a 375×812 phone */
   #first-train[data-stop=dawn] .playfield {height:clamp(220px,39svh,320px)}
   /* Preview: the file is the only thing in the band, so the words below keep their room. Solid ground starts by 210px, so the title sits clear of the painting. */
@@ -3376,7 +3407,9 @@ body.on-train #stage {filter:none}
   #first-train .notice:not(:empty) {margin-top:10px}
   /* The plan count sits on one line at 375px: no capitals or tracking on phones */
   #first-train .group {font-size:12px;margin:10px 0 2px;text-transform:none;letter-spacing:0}
-  #first-train[data-stop=dawn] {background:linear-gradient(transparent 29%,var(--bg) 53%),var(--morning) 58% top/auto 60% no-repeat,var(--bg)}
+  #first-train[data-stop=dawn] {background:var(--bg)}
+  #first-train[data-stop=dawn] .morning {background:var(--morning) 58% top/auto 60% no-repeat}
+  #first-train[data-stop=dawn] .veil {background:linear-gradient(transparent 29%,var(--bg) 53%)}
   #first-train[data-stop=yard] .playfield {min-height:clamp(245px,46svh,470px);display:flex;align-items:flex-end;justify-content:center;height:auto;padding:0 var(--edge) 4px;grid-area:2/1}
   #first-train[data-stop=yard] .draft {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:100%;font-size:clamp(12px,3.6vw,16px)}
   #first-train[data-stop=yard] .draft pre {padding:.6em 1em}
@@ -3463,6 +3496,13 @@ body.on-train #stage {filter:none}
   #first-train[data-stop=lookup] .playfield {padding-bottom:2px}
   #first-train[data-stop=lookup] .notice:not(:empty) {line-height:1.24}
 }
+/* Play Nao: in the header beside Exit, at least 44px tall. It is in the page only on stops with a clip (the script adds and removes it).
+   Its width is fixed, so Play, Stop and Replay never move Exit. */
+#first-train .head-actions {display:flex;align-items:center;gap:8px}
+#first-train header button.voice {width:140px;min-height:44px;padding:0 12px;gap:7px;border:1px solid var(--track-line);border-radius:22px;background:var(--tour-ink);color:var(--sky-title);text-shadow:0 1px 4px var(--bg);white-space:nowrap}
+#first-train header button.voice span {font:600 15px/1 var(--body);letter-spacing:0;text-transform:none;color:inherit}
+#first-train header button.voice svg {width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#first-train header button.voice.speaking {border-color:var(--track);color:var(--track-ink);box-shadow:0 0 12px var(--track-soft)}
 
 /* The moving viaduct stays above the desk, so the controls never cover the train. */
 body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
@@ -46265,6 +46305,611 @@ function mount(root, timer, autoplay, onChange) {
 Deck.idle = {face, mount, sample};
 
 })(window.Deck, window.THREE);
+/* ---- src/engine/46a-first-train-art.js ---- */
+(function (Deck, THREE) {
+"use strict";
+// The First Train's sunrise. Two transparent canvases sit over the painted morning inside its box, and only add to it:
+// a train canvas (normal blend, under the light) holds the train, sprites cut from the painting's own pixels that move
+// down the rail over the old train; the light canvas (.sun, screen-blended by first-train.css) holds the sun, the energy
+// and the river. The painting is never copied, tinted or moved. The mission's own frame(dt) drives both; nothing runs at load.
+(function () {
+  const VIEW_W = 965, VIEW_H = 413, SKY_BASE = 177, SUN = [608, 174];
+  const PHONE = "(max-width:760px),(max-aspect-ratio:4/5)";
+  const TAU = Math.PI * 2;
+  const FLOW = 3.6; // seconds for one comet to climb the whole ribbon
+  // The energy: a ribbon of cubic curves from the lead car up the sky (the quadratic end written as a cubic).
+  const RIBBON = [
+    [[501, 220], [495, 193], [429, 212], [433, 181]],
+    [[433, 181], [438, 150], [451, 147], [413, 131]],
+    [[413, 131], [374, 116], [355, 113], [371, 88]],
+    [[371, 88], [386, 57], [462, 65], [476, 23]],
+    [[476, 23], [481.33, 12.33], [479, 2.67], [469, -6]],
+  ];
+  // The visible river, in the same view. The sun's column and the glints are clipped to it.
+  const WATER = [[546, 251], [630, 244], [690, 263], [707, 290], [637, 279], [608, 282], [608, 259], [599, 255], [595, 280], [586, 281], [547, 263]];
+  const RAYS = [-50, -32, -14, 4, 21, 38, 54]; // degrees from straight up
+  const COMETS = [0, 1 / 3, 2 / 3]; // three comets, spaced along the ribbon so one is always climbing
+  // The train, in the painting's own pixels (1493 x 640). The cab's nose sits at x708..735. The first car's side runs from
+  // x735 to x826, where the bridge's upright beam (826..835) hides the join. Past x826 only a narrow band of windows
+  // under the arch is drawn (see drawTrain), so the cars can show through there and nowhere else.
+  const NOSE = [[708, 372], [710, 356], [716, 349], [726, 346], [735, 346], [735, 384], [716, 386], [709, 380]];
+  const CAR = [[735, 346], [826, 340], [826, 373], [735, 384]];
+  const CAB_X = 826;
+  // The rail the train runs on, from far to near (painting pixels). Its base is 386 at the nose.
+  const RAIL = [[250, 484], [364, 455], [510, 425], [710, 386], [826, 373], [1131, 348], [1260, 339]];
+  const SPEED = 48, CAR_LEN = 96; // the nose moves 48 world units a second at the start; one car is 96 world units long
+  // World distance s from the cab's nose (0) maps to screen x = 708 + (1 - e^(-A s)) / A. Past S_LIM the line runs straight on,
+  // so the speed levels off at about 70 px/s and never climbs without limit.
+  const A = 0.0011, S_LIM = -350, K = Math.exp(-A * S_LIM), X_LIM = 708 + (1 - K) / A;
+  // Foreground poles and the signal, copied from the painting over the moving train so they stay in front of it.
+  const POLES = [[681.5, 335, 3.5, 86], [505, 352, 6, 101], [361, 380, 4, 101], [249, 382, 8, 129], [265, 414, 19, 76]];
+  const wrap = (v, m) => ((v % m) + m) % m;
+  // A fixed pseudo-random number from 0 to 1 for each seed, so the glints scatter the same way every time.
+  const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const rgba = (c, a) => "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")";
+  // One cubic Bézier coordinate at s (0 to 1).
+  const bez = (a, b, c, d, s) => { const u = 1 - s; return u * u * u * a + 3 * u * u * s * b + 3 * u * s * s * c + s * s * s * d; };
+
+  // The ribbon as a list of points, sampled along each curve.
+  function ribbon() {
+    const out = [];
+    for (const [a, b, c, d] of RIBBON) {
+      for (let i = out.length ? 1 : 0; i <= 28; i++) {
+        const t = i / 28, u = 1 - t;
+        out.push([
+          u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0],
+          u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1],
+        ]);
+      }
+    }
+    return out;
+  }
+  // The distance from the foot of the ribbon to each point, so a comet can travel its length at an even pace.
+  function lengths(path) {
+    const cum = [0];
+    for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+    return cum;
+  }
+  // The point a given distance up the ribbon.
+  function at(path, cum, s) {
+    let i = 1;
+    while (i < cum.length - 1 && cum[i] < s) i++;
+    const f = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1);
+    const a = path[i - 1], b = path[i];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+  }
+  // A polyline as a Path2D, closed for a shape.
+  function poly(pts, close) {
+    const p = new Path2D();
+    pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y)));
+    if (close) p.closePath();
+    return p;
+  }
+  // The rail segment that x falls on (the first and last segments extend past their ends).
+  function seg(x) {
+    let i = 0;
+    while (i < RAIL.length - 2 && x > RAIL[i + 1][0]) i++;
+    return i;
+  }
+  const railY = x => {
+    const i = seg(x), a = RAIL[i], b = RAIL[i + 1];
+    return a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1]);
+  };
+  // Screen x of a world distance s, and the reverse. Both are continuous at S_LIM.
+  const worldX = s => (s < S_LIM ? X_LIM + (s - S_LIM) * K : 708 + (1 - Math.exp(-A * s)) / A);
+  const worldS = x => (x < X_LIM ? S_LIM + (x - X_LIM) / K : -Math.log(1 - A * (x - 708)) / A);
+  // The train's height grows from 38 px at the nose (x710) to 55 px nearer the camera (x250). Capped, so a long wait stays sane.
+  // Past x826 (the bridge's beam) the cars keep shrinking with distance, down to 0.61.
+  const scaleAt = x => (x > 826 ? Math.max(0.61, 0.9 - (x - 826) * 0.00068) : Math.min(1.45, Math.max(0.9, 1 + (0.447 * (710 - x)) / 460)));
+
+  // A colour token as the browser resolves it: [r, g, b], or null when it cannot be read.
+  let probe = null;
+  function tint(name) {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    if (!raw) return null;
+    probe ??= document.createElement("canvas").getContext("2d");
+    if (!probe) return null;
+    probe.fillStyle = raw;
+    const v = String(probe.fillStyle);
+    const hex = /^#([0-9a-f]{6})$/i.exec(v);
+    if (hex) {
+      const n = parseInt(hex[1], 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(v);
+    return rgb ? [+rgb[1], +rgb[2], +rgb[3]] : null;
+  }
+
+  // The amber fan of one ray, drawn once: apex at the bottom centre, feathered at the top.
+  function rayBand(warm) {
+    const cv = document.createElement("canvas");
+    cv.width = 240;
+    cv.height = 720;
+    const g = cv.getContext("2d");
+    const grad = g.createRadialGradient(120, 720, 0, 120, 720, 720);
+    grad.addColorStop(0, rgba(warm, 0.9));
+    grad.addColorStop(0.45, rgba(warm, 0.28));
+    grad.addColorStop(1, rgba(warm, 0));
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(120, 720);
+    g.lineTo(0, 0);
+    g.lineTo(240, 0);
+    g.closePath();
+    g.filter = "blur(9px)"; // softens the edges where the browser supports it
+    g.fill();
+    return cv;
+  }
+  // A soft round light, drawn once: the headlight's warm glow.
+  function dotSprite(c) {
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 32;
+    const g = cv.getContext("2d");
+    const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, rgba(c, 1));
+    grad.addColorStop(0.3, rgba(c, 0.45));
+    grad.addColorStop(1, rgba(c, 0));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 32, 32);
+    return cv;
+  }
+
+  // Sunrise light and train over the painted morning. Returns null when there is no canvas to draw on.
+  function sunrise(box, canvas, img) {
+    if (!box || !canvas || !img || !canvas.getContext) return null;
+    const ctx = canvas.getContext("2d");
+    const sky = document.createElement("canvas").getContext("2d"); // the sky layer, faded at the skyline before it is added
+    const train = document.createElement("canvas"); // the train: normal blend, mounted in the painting's box, hidden until the image is ready
+    const tc = train.getContext("2d");
+    if (!ctx || !sky || !tc) return null;
+    train.className = "train";
+    train.hidden = true;
+    train.setAttribute("aria-hidden", "true");
+    box.appendChild(train);
+    const path = ribbon(), cum = lengths(path), total = cum[cum.length - 1];
+    const ribbonPath = poly(path, false);
+    const WATER_PATH = poly(WATER, true);
+    const NOSE_PATH = poly(NOSE, true), CAR_PATH = poly(CAR, true);
+    // Glints are scattered by seed, never on a grid. They cluster around the sun's column, where the reflection is brightest.
+    const GLINTS = Array.from({ length: 46 }, (_, i) => {
+      const y = 247 + hash(i + 9) * 36;
+      const spread = 18 + (y - 247) * 2.2;
+      const x = SUN[0] + (hash(i + 1) - 0.5) * 2 * spread * (0.35 + 0.65 * hash(i + 3));
+      return {
+        x, y,
+        len: 3 + hash(i + 5) * 8,      // 3 to 11 units: short and fine
+        rate: 1.2 + hash(i + 7) * 2.4, // how fast it flickers
+        phase: hash(i + 11) * TAU,
+        near: Math.max(0, 1 - Math.abs(x - SUN[0]) / 120),
+      };
+    });
+    let on = false, t = 0, view = null, col = null, band = null, glow = null, shine = null, fade = null, lamp = null, seam = null;
+    const breathe = () => 0.5 + 0.5 * Math.sin(t * 0.9);
+
+    // Where the painting sits in the box, the same as the page's background rules: centred cover on a
+    // desktop, and 58% from the left at 60% of the height on a phone. The three canvases share one size.
+    function measure() {
+      const W = box.clientWidth, H = box.clientHeight;
+      if (!W || !H) {
+        view = null;
+        return;
+      }
+      const w = img.naturalWidth || 1493, h = img.naturalHeight || 640;
+      const phone = !!window.matchMedia && window.matchMedia(PHONE).matches;
+      let dw, dh, ox, oy;
+      if (phone) {
+        dh = H * 0.6;
+        dw = (dh * w) / h;
+        ox = (W - dw) * 0.58;
+        oy = 0;
+      } else {
+        const s = Math.max(W / w, H / h);
+        dw = w * s;
+        dh = h * s;
+        ox = (W - dw) / 2;
+        oy = (H - dh) / 2;
+      }
+      const k = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = train.width = sky.canvas.width = Math.round(W * k);
+      canvas.height = train.height = sky.canvas.height = Math.round(H * k);
+      const fx = dw / w, fy = dh / h; // painting pixels to box pixels, before the screen density
+      view = { k, sx: dw / VIEW_W, sy: dh / VIEW_H, ox, oy, fx, fy, srcL: -ox / fx };
+    }
+
+    // Colours and gradients are made once per show, from the page's tokens (so a theme change is picked up).
+    function build() {
+      const warm = tint("--sky-dawn"), pale = tint("--sky-title"), blue = tint("--track");
+      const ink = tint("--tour-ink") || [6, 5, 12];
+      col = warm && pale && blue ? { warm, pale, blue } : null;
+      if (!col) return;
+      band = rayBand(warm);
+      glow = ctx.createRadialGradient(SUN[0], SUN[1], 0, SUN[0], SUN[1], 46);
+      glow.addColorStop(0, rgba(warm, 0.9));
+      glow.addColorStop(0.3, rgba(warm, 0.35));
+      glow.addColorStop(1, rgba(warm, 0));
+      shine = ctx.createLinearGradient(0, 250, 0, 286);
+      shine.addColorStop(0, rgba(warm, 0));
+      shine.addColorStop(0.45, rgba(warm, 1));
+      shine.addColorStop(1, rgba(warm, 0));
+      // Opaque down to the skyline, fading out just below it: the sun's glow has a soft edge, not a cut.
+      fade = sky.createLinearGradient(0, SKY_BASE + 14, 0, SKY_BASE + 30);
+      fade.addColorStop(0, "rgba(0,0,0,1)");
+      fade.addColorStop(1, "rgba(0,0,0,0)");
+      lamp = dotSprite(warm);
+      seam = rgba(ink, 0.6); // the dark joint between two cars
+    }
+
+    // The sun, and the rays fanning up from it. Each ray sways on about a 7 second cycle and brightens and dims on about 8.
+    function sunlight(g, c) {
+      const breath = breathe();
+      for (let i = 0; i < RAYS.length; i++) {
+        const strength = 0.5 + 0.5 * Math.sin(t * 0.75 + i * 2.3);
+        g.save();
+        g.translate(SUN[0], SUN[1]);
+        g.rotate(((RAYS[i] + 7 * Math.sin(t * 0.9 + i * 1.9)) * Math.PI) / 180);
+        g.globalAlpha = 0.14 + 0.24 * strength;
+        g.drawImage(band, -60, -360, 120, 360);
+        g.restore();
+      }
+      g.globalAlpha = 0.5 + 0.12 * breath;
+      g.fillStyle = glow;
+      g.beginPath();
+      g.arc(SUN[0], SUN[1], 46, 0, TAU);
+      g.fill();
+      g.globalAlpha = 0.25 + 0.08 * breath;
+      g.fillStyle = c.paleS;
+      g.beginPath();
+      g.arc(SUN[0], SUN[1], 16 + 1.5 * breath, 0, TAU);
+      g.fill();
+    }
+
+    // The energy in the sky: one continuous soft path up the sky, with three comets that climb it from the lead car. Each comet
+    // is three dashes sharing one head: a long trail, a shorter middle and a short bright core, so the tail thins out.
+    // Motes drift beside the ribbon, staggered so they never move as one.
+    function energy(g, c) {
+      g.lineJoin = "round";
+      g.lineCap = "round";
+      g.strokeStyle = c.blueS;
+      g.lineWidth = 4;
+      g.globalAlpha = 0.16 + 0.05 * breathe();
+      g.stroke(ribbonPath);
+      g.strokeStyle = c.paleS;
+      g.lineWidth = 1.1;
+      g.globalAlpha = 0.26;
+      g.stroke(ribbonPath);
+      const period = total + 1000; // longer than the ribbon, so each dash is the only one on it
+      for (const phase of COMETS) {
+        const head = wrap(t / FLOW + phase, 1) * total;
+        for (const [len, w, a, colour] of [[64, 6, 0.22, c.blueS], [34, 2.6, 0.55, c.paleS], [12, 1.4, 1, c.paleS]]) {
+          // The pattern is shifted so the dash covers [head - len, head] along the ribbon.
+          g.setLineDash([len, period - len]);
+          g.lineDashOffset = wrap(len - head, period);
+          g.lineWidth = w;
+          g.strokeStyle = colour;
+          g.globalAlpha = a;
+          g.stroke(ribbonPath);
+        }
+      }
+      g.setLineDash([]);
+      g.fillStyle = c.paleS;
+      for (let m = 0; m < 7; m++) {
+        const [x, y] = at(path, cum, wrap(t / 5.5 + m / 7, 1) * total);
+        g.globalAlpha = 0.2 + 0.55 * Math.pow(Math.max(0, Math.sin(t * 2 + m * 1.7)), 2);
+        g.beginPath();
+        g.arc(x + 7 * Math.sin(t * 1.3 + m * 2.1), y + 5 * Math.cos(t * 0.9 + m * 1.7), 0.7, 0, TAU);
+        g.fill();
+      }
+    }
+
+    // The river: the sun's column first, then glints that flicker and sway on their own rhythm. Everything stays inside the river.
+    function water(g, c) {
+      g.save();
+      g.clip(WATER_PATH);
+      const breath = breathe(), wob = Math.sin(t * 1.4) * 5;
+      for (const [wd, al] of [[12, 0.3], [20, 0.18], [30, 0.09]]) {
+        g.globalAlpha = al * (0.8 + 0.2 * breath);
+        g.fillStyle = shine;
+        g.fillRect(SUN[0] - wd / 2 + wob, 250, wd, 36);
+      }
+      g.lineCap = "round";
+      for (const q of GLINTS) {
+        const sp = Math.pow(Math.max(0, Math.sin(t * q.rate + q.phase)), 4);
+        const x = q.x + 4 * Math.sin(t * 1.5 + q.phase);
+        const colour = Math.abs(q.x - SUN[0]) < 28 ? c.warmS : c.paleS;
+        const a = (0.12 + 0.85 * sp) * (0.4 + 0.6 * q.near);
+        const L = q.len * (0.5 + 0.5 * sp);
+        // Three nested strokes make a spike that tapers: a long faint halo, a middle and a short bright core.
+        for (const [reach, w, share] of [[1, 1.6, 0.25], [0.6, 0.9, 0.6], [0.25, 0.6, 1]]) {
+          g.globalAlpha = a * share;
+          g.strokeStyle = colour;
+          g.lineWidth = w;
+          g.beginPath();
+          g.moveTo(x - L * reach, q.y);
+          g.lineTo(x + L * reach, q.y);
+          g.stroke();
+        }
+      }
+      g.restore();
+    }
+
+    // A quieter reflection in the rooftop puddle: a faint sheen with two slow rings.
+    function puddle(g, c) {
+      const px = 610, py = 336;
+      g.save();
+      g.globalAlpha = 0.12;
+      g.fillStyle = c.paleS;
+      g.beginPath();
+      g.ellipse(px, py, 16, 3, 0, 0, TAU);
+      g.fill();
+      g.strokeStyle = c.paleS;
+      g.lineWidth = 0.7;
+      for (let j = 0; j < 2; j++) {
+        const f = wrap(t / 3.6 + j * 0.5, 1), rad = 4 + 22 * f;
+        g.globalAlpha = 0.16 * (1 - f);
+        g.beginPath();
+        g.ellipse(px, py, rad, rad * 0.2, 0, 0, TAU);
+        g.stroke();
+      }
+      g.globalAlpha = 0.3 * (0.5 + 0.5 * Math.sin(t * 1.9));
+      g.fillStyle = c.paleS;
+      g.fillRect(px + 12 * Math.sin(t * 0.7) - 2, py - 0.4, 4, 0.8);
+      g.restore();
+    }
+
+    // Wind flecks drifting across the sky.
+    function flecks(g, c) {
+      g.save();
+      g.strokeStyle = c.paleS;
+      g.lineWidth = 0.9;
+      for (let j = 0; j < 12; j++) {
+        const x = wrap(j * 83.7 - t * (14 + (j % 4) * 6), 1000) - 20;
+        const y = 24 + ((j * 47) % 140);
+        g.globalAlpha = 0.25 * (0.5 + 0.5 * Math.sin(t * 1.1 + j));
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x - 8 - (j % 3) * 2, y + 1.4);
+        g.stroke();
+      }
+      g.restore();
+    }
+
+    // The train canvas in the painting's pixel space: one painted pixel is fx by fy box pixels, times the screen density.
+    function base() {
+      const { k, fx, fy, ox, oy } = view;
+      tc.setTransform(k * fx, 0, 0, k * fy, k * ox, k * oy);
+    }
+    // Puts painted pixels on the rail: the painted point (anchorU, anchorV) lands on the rail at x = X, the sprite is g times its
+    // painted size, and its base is sheared from the slope it is painted at onto the rail's slope there.
+    // Sets the transform so painted pixels land on the train canvas. A strip is source columns ua..ub, its bottom running from
+    // ba to bb (painted), and its two ends land on the rail at xl and xr. The vertical scale sc is fixed for one strip.
+    function aff(ua, ub, ba, bb, xl, xr, sc) {
+      base();
+      const spread = (xr - xl) / (ub - ua);
+      const shear = (railY(xr) - railY(xl) - (bb - ba) * sc) / (ub - ua);
+      tc.transform(spread, shear, 0, sc, xl - ua * spread, railY(xl) - ba * sc - ua * shear);
+    }
+    // A piece of the train: source columns u0..u1 with bottoms b0..b1, from x=xa to x=xb. It is cut into strips of `step` columns,
+    // each clipped to the painted outline. Neighbouring strips share their ends exactly, so nothing shows between them.
+    function piece(clip, u0, u1, b0, b1, xa, xb, scFixed, step) {
+      const f = v => (v - u0) / (u1 - u0);
+      for (let ua = u0; ua < u1; ua += step) {
+        const ub = Math.min(ua + step, u1);
+        const xl = xa + (xb - xa) * f(ua), xr = xa + (xb - xa) * f(ub);
+        const ba = b0 + (b1 - b0) * f(ua), bb = b0 + (b1 - b0) * f(ub);
+        tc.save();
+        aff(ua, ub, ba, bb, xl, xr, scFixed ?? scaleAt(xl));
+        tc.clip(clip);
+        tc.drawImage(img, ua, 340, ub - ua, 46, ua, 340, ub - ua, 46);
+        tc.restore();
+      }
+    }
+    // The train: the cab's nose, then the cars behind it, each one 96 world units long, all in perspective and anchored on the rail.
+    // Each car takes its own slot, so a car's far end is the next car's near end. The cars between the view's left edge and the
+    // window band's far end are drawn; past the beam, only the narrow band of windows under the arch shows them.
+    function drawTrain(d, leftS) {
+      const sFirst = 27 - d;
+      tc.setTransform(1, 0, 0, 1, 0, 0);
+      tc.clearRect(0, 0, train.width, train.height);
+      base();
+      tc.save();
+      tc.beginPath();
+      tc.rect(-4000, 0, CAB_X + 4000, 640);
+      tc.moveTo(834, 347); tc.lineTo(1131, 329); tc.lineTo(1260, 321); tc.lineTo(1260, 335); tc.lineTo(1131, 344); tc.lineTo(834, 368);
+      tc.closePath(); // the window band under the arch, past the beam
+      tc.clip();
+      // The nose runs from the front (world distance -d) to the first car, and takes the first car's scale so it stays upright.
+      const xn = worldX(-d), x0 = worldX(sFirst), g = scaleAt(x0);
+      piece(NOSE_PATH, 708, 735, 386, 384, xn, x0, g, 9);
+      base();
+      tc.drawImage(lamp, xn - 3 * g, railY(xn) - 26 * g, 12 * g, 12 * g); // the headlight, on the moving front
+      const sCab = worldS(1260); // the cars run on to the band's far end; CAB_X stays for the source texture mapping
+      for (let n = Math.max(0, Math.floor((leftS - sFirst) / CAR_LEN) - 1); ; n++) {
+        const sl = sFirst + CAR_LEN * n;
+        if (sl >= sCab) break;
+        const xl = worldX(sl), xr = worldX(sl + CAR_LEN);
+        piece(CAR_PATH, 735, CAB_X, 384, 373, xl, xr, null, 13);
+        tc.save();
+        aff(735, CAB_X, 384, 373, xl, xr, scaleAt(xl));
+        tc.fillStyle = seam;
+        tc.fillRect(735, 346, 1.6, 38); // the door joint at the car's front
+        tc.restore();
+      }
+      // Still clipped to the band: redraw the bridge's vertical bars over the cars, from the painting.
+      base();
+      for (const x of [856, 880, 904, 925, 946, 965, 984, 1003, 1021, 1039, 1056, 1073, 1088, 1103, 1118, 1131, 1156, 1179, 1217, 1248]) {
+        tc.drawImage(img, x - 2, 319, 4, 53, x - 2, 319, 4, 53);
+      }
+      // The diagonal truss: three narrow strips, clipped from the painting once more.
+      const truss = new Path2D();
+      for (const quad of [[[830, 367], [894, 317], [899, 323], [835, 374]], [[831, 333], [858, 363], [854, 367], [828, 340]], [[1079, 300], [1084, 296], [1124, 346], [1117, 350]]]) {
+        const q = new Path2D();
+        q.moveTo(quad[0][0], quad[0][1]);
+        for (const [px, py] of quad.slice(1)) q.lineTo(px, py);
+        q.closePath();
+        truss.addPath(q);
+      }
+      tc.save();
+      tc.clip(truss);
+      tc.drawImage(img, 0, 0);
+      tc.restore();
+      tc.restore();
+    }
+    // The poles and the signal, copied from the painting on top of the train, so they stay in front of it.
+    function poles() {
+      base();
+      for (const [x, y, w, h] of POLES) tc.drawImage(img, x, y, w, h, x, y, w, h);
+    }
+    // Glints run along the rails in the train's direction, each on its own timing.
+    function rails(c, g) {
+      base();
+      tc.lineCap = "round";
+      tc.strokeStyle = c.warmS;
+      tc.lineWidth = 0.9;
+      for (let j = 0; j < 5; j++) {
+        const x = CAB_X - wrap(t * 70 + j * 131, 430);
+        const y = railY(x) + 2.5 * g;
+        tc.globalAlpha = 0.12 + 0.4 * Math.pow(Math.max(0, Math.sin(t * 1.6 + j * 2.3)), 2);
+        tc.beginPath();
+        tc.moveTo(x - 4 * g, y);
+        tc.lineTo(x + 4 * g, y);
+        tc.stroke();
+      }
+      tc.globalAlpha = 1;
+    }
+    // The energy from the train: three blue threads rise from the first car's roof, sway sideways, and carry a cyan-white
+    // head with a tapered trail. Each head climbs its own curve on its own timing and fades in and out at the ends.
+    function lift(c, RX, RY) {
+      base();
+      tc.lineCap = "round";
+      tc.strokeStyle = c.blueS;
+      for (let i = 0; i < 3; i++) {
+        const x0 = RX + 2 * i, y0 = RY;
+        const x1 = RX - 14 + 16 * Math.sin(t * 0.9 + i * 2.1), y1 = RY - 56;
+        const x2 = RX - 46 + 20 * Math.sin(t * 0.7 + i * 2.6 + 1), y2 = RY - 100;
+        const x3 = RX - 62 - 8 * i + 10 * Math.sin(t * 0.5 + i), y3 = RY - 150 - 12 * i;
+        const h = wrap(t * 0.42 + i / 3, 1), N = 10;
+        const fadeIn = Math.sin(Math.PI * h);
+        let px = x0, py = y0;
+        for (let j = 1; j <= N; j++) {
+          const s = Math.max(0, h - 0.34 * (1 - j / N));
+          const x = bez(x0, x1, x2, x3, s), y = bez(y0, y1, y2, y3, s);
+          const f = j / N; // 0 at the tail, 1 at the head
+          tc.globalAlpha = (0.05 + 0.5 * f * f) * fadeIn;
+          tc.lineWidth = 0.4 + 1.6 * f;
+          tc.beginPath();
+          tc.moveTo(px, py);
+          tc.lineTo(x, y);
+          tc.stroke();
+          px = x;
+          py = y;
+        }
+        tc.fillStyle = c.blueS;
+        tc.globalAlpha = 0.35 * fadeIn;
+        tc.beginPath();
+        tc.arc(px, py, 3.2, 0, TAU);
+        tc.fill();
+        tc.fillStyle = c.paleS;
+        tc.globalAlpha = 0.95 * fadeIn;
+        tc.beginPath();
+        tc.arc(px, py, 1.1, 0, TAU);
+        tc.fill();
+      }
+      tc.globalAlpha = 1;
+    }
+
+    function draw() {
+      const { k, sx, sy, ox, oy } = view;
+      const c = { warmS: rgba(col.warm, 1), paleS: rgba(col.pale, 1), blueS: rgba(col.blue, 1) };
+      const m = [k * sx, 0, 0, k * sy, k * ox, k * oy];
+      // The sky goes on its own layer, clipped to the painting's view. It fades out just below the skyline, so no edge is cut.
+      sky.setTransform(1, 0, 0, 1, 0, 0);
+      sky.clearRect(0, 0, sky.canvas.width, sky.canvas.height);
+      sky.setTransform(...m);
+      sky.save();
+      sky.beginPath();
+      sky.rect(0, 0, VIEW_W, VIEW_H);
+      sky.clip();
+      sky.globalCompositeOperation = "lighter";
+      sunlight(sky, c);
+      sky.globalAlpha = 1;
+      sky.globalCompositeOperation = "destination-in";
+      sky.fillStyle = fade;
+      sky.fillRect(0, 0, VIEW_W, VIEW_H);
+      sky.restore();
+      // The layers are added together on the canvas; the page's screen blend then lays the light over the painting.
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.drawImage(sky.canvas, 0, 0);
+      ctx.setTransform(...m);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, VIEW_W, VIEW_H);
+      ctx.clip();
+      energy(ctx, c);
+      water(ctx, c);
+      puddle(ctx, c);
+      flecks(ctx, c);
+      ctx.restore();
+      // The train, under the light. Until the painting has loaded it stays hidden, so the page shows the painting alone.
+      const ready = img.complete && img.naturalWidth > 0;
+      train.hidden = !ready;
+      if (!ready) return;
+      const d = SPEED * t, X0 = worldX(27 - d), g = scaleAt(X0);
+      drawTrain(d, worldS(view.srcL));
+      poles();
+      rails(c, g);
+      lift(c, X0 + 25 * g, railY(X0) - 46 * g);
+    }
+
+    const onResize = () => {
+      if (on) measure();
+    };
+    let ro = null;
+    if (typeof ResizeObserver === "function") {
+      ro = new ResizeObserver(onResize);
+      ro.observe(box);
+    }
+    window.addEventListener("resize", onResize);
+
+    return {
+      // Driven by the mission's frame(dt). The clock is capped so a long pause never jumps the light or the train.
+      frame(dt) {
+        if (!on || !view || !col) return;
+        t += Math.min(Math.max(dt, 0), 0.25);
+        draw();
+      },
+      // Each arrival starts the light and the train from the beginning. The first frame is drawn at once.
+      show(flag) {
+        flag = !!flag;
+        if (flag === on) return;
+        on = flag;
+        if (on) {
+          t = 0;
+          build();
+          measure();
+          if (view && col) draw();
+        } else {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          tc.setTransform(1, 0, 0, 1, 0, 0);
+          tc.clearRect(0, 0, train.width, train.height);
+          train.hidden = true;
+        }
+      },
+      dispose() {
+        on = false;
+        window.removeEventListener("resize", onResize);
+        ro?.disconnect();
+        train.remove();
+      },
+    };
+  }
+
+  Deck.firstTrainArt = { sunrise };
+})();
+
+})(window.Deck, window.THREE);
 /* ---- src/engine/47-first-train.js ---- */
 (function (Deck, THREE) {
 "use strict";
@@ -46356,6 +47001,14 @@ function move(s, action, minute) {
   return s;
 }
 let game, state, caller, room, stage, idle, flight, drag, travel;
+// Nao's optional voice. The clips come from the page's voice script. Play Nao turns her voice on; Stop Nao turns it off,
+// and leaving the mission turns it off too. Nao has no portrait or voice on the plan screens.
+let voices = null, voiceOn = false, audio = null, cur = null, curClip = null, lastStop = null, smileNow = 1, face = null, voiceBtn = null;
+// seq numbers each line, so a late event or refused play from an old line never acts on the current one.
+// heard is the stop whose line has just finished, which makes the header say Replay.
+let seq = 0, heard = null;
+// The sunrise light (46a-first-train-art.js).
+let sun = null;
 // A one-time message for the draft, shown after a confirmed runbook change.
 let flash = "";
 // The handoff from Nao shows once: on the first launch, before any save exists.
@@ -46476,8 +47129,8 @@ function returnName() {
   return "Back to Daily Drill";
 }
 function introScene() {
-  return [2,"Nao · Your teammate","Meet Nao",
-    "I’m Nao, your reviewer. The first train needs a report. The data team needs its own SQL warehouse to run it.",
+  return [2,"Nao · Your reviewer","Meet Nao",
+    "Hey, I’m Nao. The data team’s got a report to run before the first train leaves. They’ll need their own SQL warehouse for that. Can you set one up? I’ll check your work.",
     '<p>A warehouse provides the computing power for a report. Another crew already uses <code>shared</code>. They still need it.</p>' +
     '<p>You’ll edit a file to request a new warehouse. Before we change anything live, we’ll check what the plan says will happen.</p>',
     action("open","Open warehouses.yml","go"),
@@ -46510,13 +47163,13 @@ function scene(s) {
         "Is this change ready for review?"];
     case "review":
       return [2,"Nao · Reviewer","Cleared for merge",
-        "“I checked both additions. The team gets a warehouse and access to use it. The shared warehouse stays.”",
+        "“Yeah, looks good to me. They’ll get their own warehouse and permission to use it. And the shared one stays put. Nice work.”",
         s.repairing ? "Merge your repair so the next run reads the corrected file." :
           "Merging saves the file in the team’s main copy. Spacelift will run Terraform again. Another edit could have arrived since our preview.",
         main("merge","Merge to main"),'<div class="reviewer"></div>'];
     case "held":
       return [2,"Nao · Run discarded","The crew is safe",
-        "“I discarded this run. It didn’t change the live warehouse. Another edit removed shared from the team file. A new plan will read that same file.”",
+        "“Oh, good catch. I stopped the run before anything changed. Someone took shared out of the file, though. If we run it again, we’ll have the same problem.”",
         '<p class="group">GitHub · warehouses.yml</p><div class="manifest"><div>− shared</div><div>+ data-science</div></div>',
         action("replan","Run the same file","neutral") + action("restore","Open the team file","neutral"),
         '<div class="reviewer"></div>'];
@@ -46525,7 +47178,7 @@ function scene(s) {
         s.cleared ? "Your repair is merged. Check this run against the request. Keep shared and add data-science with a "+wait+"-minute timer and team access." :
           "Keep shared. Add data-science with a "+wait+"-minute timer and grant team access. Does this plan still match?",
         planLines(s),
-        action("signal",spirit+"Ask Nao to confirm","neutral"),'<div class="reviewer"></div>',
+        action("signal",spirit+"Ask Nao to confirm","neutral"),"",
         "Tap any unexpected line to flag it. Send the plan only when it matches."];
     case "apply":
       return [4,"Spacelift · Applying","Nao confirmed",
@@ -46560,14 +47213,28 @@ function mount() {
   game = document.createElement("dialog");
   game.id = "first-train";
   game.setAttribute("aria-labelledby","train-title");
-  game.innerHTML = '<header><span>Chapter 1 · Simulation</span>'+action("exit","Exit mission")+'</header>' +
+  voices = readVoices();
+  game.innerHTML = '<header><span>Chapter 1<span class="sep"> · </span><span class="sim">Simulation</span></span><div class="head-actions">'+action("exit","Exit mission")+'</div></header>' +
+    '<div class="morning" aria-hidden="true"></div><canvas class="sun" aria-hidden="true"></canvas><div class="veil" aria-hidden="true"></div>' +
     '<div class="land"></div><div class="playfield"></div><article></article>';
+  // Play Nao is built once and kept out of the page. It joins the header only on a stop that has a clip (syncVoice).
+  if (voices) {
+    voiceBtn = document.createElement("button");
+    voiceBtn.type = "button";
+    voiceBtn.className = "voice";
+    voiceBtn.dataset.play = "voice";
+    voiceBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6"/></svg><span>Play Nao</span>';
+  }
   document.body.append(game);
   const art = document.getElementById("friday-art").content;
   const cat = art.querySelector("[data-courier]");
   game.style.setProperty("--courier",'url("'+cat.src+'")');
   game.style.setProperty("--portrait",'url("'+art.querySelector("img").src+'")');
-  game.style.setProperty("--morning",'url("'+document.querySelector('[data-view="sunrise"]').src+'")');
+  const morningImg = document.querySelector('[data-view="sunrise"]');
+  if (morningImg) game.style.setProperty("--morning",'url("'+morningImg.src+'")');
+  // Without the canvas (or the painting) the light is simply not drawn; the painting and words still show.
+  sun = Deck.firstTrainArt?.sunrise(game.querySelector(".morning"), game.querySelector("canvas.sun"), morningImg) ?? null;
+  game.classList.toggle("no-art", !sun);
   game.addEventListener("cancel", e=>{ e.preventDefault(); leave(); });
   game.addEventListener("click", e=>{
     const b = e.target.closest("[data-play]");
@@ -46612,6 +47279,9 @@ function mount() {
     if (drop) act(drop.dataset.play, true);
   }
   for(const type of ["pointerup","pointercancel","lostpointercapture"]) game.addEventListener(type,release);
+  // Nao's line stops when the tab is hidden or the page is left.
+  document.addEventListener("visibilitychange", () => { if (document.hidden) silence(); });
+  window.addEventListener("pagehide", silence);
 }
 function display(focus) {
   const [index,place,title,text,info,controls,objects,prompt=""] = intro ? introScene() : scene(state);
@@ -46627,6 +47297,8 @@ function display(focus) {
   }
   game.classList.toggle("plain", !stage && index!==-1);
   find(".playfield").innerHTML=objects;
+  face = find(".reviewer") || null;
+  smileNow = 1;
   const copy=find("article");
   // The status line holds the prompt, then any clue or handoff message, in the same slot.
   copy.innerHTML='<div class="place">'+place+'</div><h2 id="train-title" tabindex="-1">'+title+'</h2><p>'+text+'</p>'+
@@ -46640,6 +47312,8 @@ function display(focus) {
       "The crew returns at minute 15.";
   }) : null;
   if (state.at==="apply") travel=0;
+  sun?.show(game.dataset.stop === "dawn");
+  syncVoice(game.dataset.stop);
   // Dispatch can also be completed with a tap or keyboard.
   find(".courier")?.setAttribute("aria-label","Run the update at platform 3");
   if (changed) find(".land").animate([{opacity:.42},{opacity:0}],{duration:440});
@@ -46671,16 +47345,124 @@ function warn(text) {
   note.textContent=text;
   note.scrollIntoView({block:"nearest"});
 }
-// Nao's thumbnail moves once before the review runs, so the handoff is visible. The flight guard blocks double taps.
-function handoff(then) {
-  const thumb = find(".nao-thumb");
-  if (!thumb) return then();
-  find(".notice").textContent = "Sending the file to Nao.";
-  flight = thumb.animate([{transform:"translateY(0) scale(1)"},{transform:"translateY(-8px) scale(1.18)"},{transform:"translateY(0) scale(1)"}],
-    {duration:560,easing:"ease-in-out"});
-  flight.onfinish = () => { flight=null; then(); };
+// Nao's voice. One audio element is reused. It plays only after a tap on Play Nao, and her mouth follows its own clock:
+// open inside the page's intervals, closed everywhere else. A silent, stopped or failed voice never fakes a mouth.
+function readVoices() {
+  try {
+    const v = JSON.parse(document.getElementById("first-train-voices")?.textContent || "null");
+    return v && typeof v === "object" ? v : null;
+  } catch { return null; }
 }
-function act(id, dropped = false, sent = false) {
+function clip(k) {
+  const c = voices?.[k];
+  if (!c || typeof c.src !== "string" || !c.src) return null;
+  const mouth = Array.isArray(c.mouth) ? c.mouth.filter(p => Array.isArray(p) && p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && p[1] > p[0]) : [];
+  return {src: c.src, mouth};
+}
+const speaking = () => !!audio && !!cur && !audio.paused && !audio.ended;
+const curStop = () => intro ? "intro" : state.at;
+// 1 is the closed-mouth smile (the painted right half of the sheet); 0 shows the open mouth (the left half).
+function mouth(open) {
+  const v = open ? 0 : 1;
+  if (v === smileNow) return;
+  smileNow = v;
+  face?.style.setProperty("--smile", String(v));
+}
+// The header button says what a tap will do. The label is one of three fixed names, so the button never changes size.
+function voiceName() {
+  return speaking() ? "Stop Nao" : heard ? "Replay Nao" : "Play Nao";
+}
+function refresh() {
+  if (!voiceBtn) return;
+  const name = voiceName();
+  voiceBtn.setAttribute("aria-label", name);
+  voiceBtn.querySelector("span").textContent = name;
+  voiceBtn.classList.toggle("speaking", speaking());
+}
+// Stops her line and settles her into the closed smile. Used on every action (the learner has moved on), on hide and on exit.
+// It also retires the current line's number, so anything late from that line is ignored.
+function silence() {
+  seq++;
+  if (audio) {
+    audio.onended = audio.onerror = null;
+    audio.pause();
+  }
+  cur = curClip = null;
+  mouth(false);
+  refresh();
+}
+function fail() {
+  voiceOn = false;
+  silence();
+}
+function speak(k) {
+  const c = clip(k);
+  if (!c) return silence();
+  audio ??= new Audio();
+  const my = ++seq;
+  cur = k;
+  curClip = c;
+  heard = null;
+  // She is speaking now, so the settle animation from a silent entry ends here.
+  face?.classList.remove("settle");
+  audio.onended = () => {
+    if (my !== seq) return;
+    cur = curClip = null;
+    heard = k;
+    mouth(false);
+    refresh();
+  };
+  audio.onerror = () => { if (my === seq) fail(); };
+  audio.src = c.src;
+  mouth(false);
+  // Playing is never awaited: the controls work while her line loads. A refused play turns the voice off quietly.
+  // An aborted play (the line was replaced or stopped) is ignored.
+  audio.play()?.catch(e => { if (my === seq && e?.name !== "AbortError") fail(); });
+  refresh();
+}
+// Once a frame, and only while the clip really runs: her mouth follows the clip's own clock.
+function voiceTick() {
+  if (!cur || !curClip) return;
+  if (audio.paused || audio.ended || audio.readyState < 2) return mouth(false);
+  const now = audio.currentTime;
+  mouth(curClip.mouth.some(([a, b]) => now >= a && now < b));
+}
+// The header control. While she speaks, Stop Nao mutes her: later lines stay silent until Play or Replay is tapped again.
+// Otherwise Play or Replay turns the voice on and plays her line from the start.
+function voiceTap() {
+  const k = curStop();
+  if (!clip(k)) return;
+  if (speaking()) {
+    voiceOn = false;
+    return silence();
+  }
+  voiceOn = true;
+  speak(k);
+}
+// The control is in the header only on a stop that has a clip. Elsewhere it is taken out of the page, not hidden.
+function showVoice(on) {
+  if (!voiceBtn) return;
+  if (on && !voiceBtn.isConnected) find(".head-actions").prepend(voiceBtn);
+  if (!on) voiceBtn.remove();
+  game.classList.toggle("has-voice", on);
+}
+// Each stop: a new stop starts her line when the voice is on. A stop without one (or with the voice off) gets her
+// closed smile, which settles in quietly. Nao has no voice on the plan screens.
+function syncVoice(k) {
+  const has = k !== "plan" && !!clip(k);
+  showVoice(has);
+  if (k === lastStop) return refresh();
+  lastStop = k;
+  heard = null;
+  silence();
+  if (voiceOn && has) speak(k);
+  else face?.classList.add("settle");
+  refresh();
+}
+function act(id, dropped = false) {
+  if (id === "voice") return voiceTap();
+  // Any action is the learner moving on: Nao's line stops and she settles into the closed smile.
+  silence();
   if (id==="exit") {
     // Only the chapter map that was open under the game is shown again. It is never opened unless it was closed.
     const map = caller?.closest?.("#chapters");
@@ -46717,7 +47499,6 @@ function act(id, dropped = false, sent = false) {
   if (id==="signal" && replacement(state)) return warn("Nao held the run. It would remove another team’s warehouse. Flag that line.");
   if (id==="flag-warehouse" || id==="flag-grant") return warn(id==="flag-warehouse" ?
     "This adds the warehouse the data team requested." : "Without this grant the team can’t use its new warehouse.");
-  if (id==="review" && !sent) return handoff(() => act("review", false, true));
   if (id==="review" && !safe(state)) {
     find(".commands").innerHTML=action("revise", fileIcon + "<span>Edit warehouses.yml</span>", "go")+action("fix","Show fix");
     find('[data-play="revise"]').focus({preventScroll:true});
@@ -46745,14 +47526,17 @@ function act(id, dropped = false, sent = false) {
       {duration:dropped?230:610,easing:"ease-in",fill:"forwards"});
     flight.onfinish=()=>{flight=null;commit();};
   } else if (id==="signal") {
-    const sprite=find(".commands .familiar");
-    flight=sprite.animate([{translate:"0 0"},{translate:"-30px -18px",opacity:0}],{duration:390,easing:"ease-in",fill:"forwards"});
-    flight.onfinish=()=>{flight=null;commit();};
+    // A short light crosses the stage as the run is confirmed. It only decorates the entry: the next screen does not wait for it.
+    find(".land").animate([{opacity:0,translate:"-12% 0"},{opacity:.3,translate:"0 0",offset:.45},{opacity:0,translate:"0 0"}],{duration:620,easing:"ease-in-out"});
+    commit();
   } else commit();
 }
 function leave() {
   if (flight) { flight.onfinish=null; flight.cancel(); }
   flight=drag=idle=null;
+  voiceOn=false;
+  silence();
+  sun?.show(false);
   stage?.dispose();
   stage=room=null;
   game.close();
@@ -46766,6 +47550,8 @@ function open(button) {
   caller=button;
   // A saved run, or a finished handoff, skips the introduction.
   intro = !introDone && !hasSave();
+  // A fresh visit starts its stop's line again, when the voice is on.
+  lastStop = null;
   state ??= load();
   if (state.at==="dawn") {
     state=move(state,"again");
@@ -46783,6 +47569,8 @@ function frame(dt) {
   if (state.at==="apply" && (travel+=dt)>=3.8) act("arrive");
   stage?.frame(dt, {proposed:state.at==="review", short:!!idle?.off, rest:!!idle, remaining:idle?.remaining,
     runState:state.at==="apply"?"Applying":undefined, mission:true}, find(".land").getBoundingClientRect());
+  voiceTick();
+  sun?.frame(dt);
 }
 D.firstTrain={label,open,frame,get active(){return !!game?.open;}};
 

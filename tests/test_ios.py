@@ -178,6 +178,57 @@ def test_a_bad_guest_stops_the_build_without_repeating_it(text):
     assert "Guest.json" in str(error.value) and "zelda" not in str(error.value).lower()
 
 
+def test_the_coach_portrait_is_the_shared_sheet_and_only_a_coach_build_bundles_it(tmp_path):
+    prepare = runpy.run_path(str(IOS / "prepare.py"))
+    skulpt = tmp_path / "skulpt"
+    (skulpt / "dist").mkdir(parents=True)
+    (skulpt / "LICENSE").write_text("licence")
+    for name in ("skulpt.min.js", "skulpt-stdlib.js"):
+        (skulpt / "dist" / name).write_text(name)
+    portrait = tmp_path / "coach-portraits.webp"
+    prepare["package"](tmp_path / "Course", skulpt, client="clid_" + "a" * 24)
+    assert portrait.read_bytes() == (PAGE_PARTS / "portraits.webp").read_bytes()
+    prepare["package"](tmp_path / "Course", skulpt)
+    assert not portrait.exists()
+    project = yaml.safe_load((IOS / "project.yml").read_text(encoding="utf-8"))
+    assert "DailyDrillTests" in project["targets"] and project["targets"]["DailyDrill"]["scheme"]["testTargets"][0] == "DailyDrillTests"
+    coach = yaml.safe_load((IOS / "coach.yml").read_text(encoding="utf-8"))
+    assert {"path": "../dist/ios/coach-portraits.webp", "buildPhase": "resources"} in coach["targets"]["DailyDrill"]["sources"]
+
+
+COACH_VOICE = ["welcome", "quiz", "example", "clue", "correct", "explain"]
+
+
+def test_the_coach_voice_is_a_folder_resource_of_the_coach_build_only():
+    coach = yaml.safe_load((IOS / "coach.yml").read_text(encoding="utf-8"))
+    assert {"path": "CoachVoice", "type": "folder", "buildPhase": "resources"} in coach["targets"]["DailyDrill"]["sources"]
+    assert "CoachVoice" not in (IOS / "project.yml").read_text(encoding="utf-8"), "the offline build bundles no clips"
+
+
+def test_the_coach_voice_clips_and_lines_match_what_the_app_reads():
+    folder = IOS / "CoachVoice"
+    assert folder.is_dir(), "ios/CoachVoice must hold the six clips and lines.json"
+    names = sorted(path.name for path in folder.iterdir())
+    assert names == sorted([f"{key}.mp3" for key in COACH_VOICE] + ["lines.json"])
+    lines = json.loads((folder / "lines.json").read_text(encoding="utf-8"))
+    assert set(lines) == set(COACH_VOICE)
+    spans = 0
+    for key, row in lines.items():
+        assert set(row) == {"text", "mouth"} and row["text"].strip(), key
+        previous_end = 0.0
+        for pair in row["mouth"]:
+            assert len(pair) == 2, key
+            assert all(type(value) in (int, float) for value in pair), f"{key}: a timing must be a number, not a boolean"
+            assert 0 <= pair[0] < pair[1], key
+            assert pair[0] >= previous_end, f"{key}: mouth ranges overlap or are out of order"
+            previous_end = pair[1]
+        spans += len(row["mouth"])
+    # One span per syllable opening: the supplied audio has 50 of them across the six clips.
+    assert spans == 50
+    swift = (IOS / "DailyDrill/CoachVoice.swift").read_text(encoding="utf-8")
+    assert re.findall(r"^    case (\w+)\s*$", swift, re.M) == COACH_VOICE, "the app's clip keys match the folder"
+
+
 def test_the_guest_file_stays_out_of_git_and_out_of_shared_builds():
     assert "Guest.json" in (IOS / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert 'DRILL_IOS_GUEST="${DRILL_IOS_GUEST:-0}" ios/prepare.sh' in (IOS / "testflight.sh").read_text(encoding="utf-8")

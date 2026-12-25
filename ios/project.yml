@@ -28,7 +28,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     scheme:
-      testTargets: [DailyDrillUITests]
+      testTargets: [DailyDrillTests, DailyDrillUITests]
   DailyDrillUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -40,3 +40,16 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.example.DailyDrill.UITests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
+  DailyDrillTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [DailyDrillTests]
+    dependencies:
+      - target: DailyDrill
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.example.DailyDrill.Tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/DailyDrill.app/DailyDrill"
+        BUNDLE_LOADER: "$(TEST_HOST)"

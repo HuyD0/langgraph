@@ -20,7 +20,7 @@ export const reference = new Set([
   "chapters-desktop-dusk", "chapters-phone-dusk",
   ...["fault","rename"].flatMap(phase =>
     ["desktop","phone"].map(size => "watch-" + phase + "-" + size + "-dusk")),
-  ...["intro","yard","lookup","preview","idle"].flatMap(stop =>
+  ...["intro","yard","lookup","preview","review","idle","dawn"].flatMap(stop =>
     ["desktop","phone"].map(size => "train-" + stop + "-" + size + "-dusk")),
   ...["brief","predict","verify"].flatMap(step =>
     ["desktop","phone"].map(size => "friday-" + step + "-" + size + "-dusk")),
@@ -275,7 +275,8 @@ async function inspect(name, cities, before, after) {
     const prior = lesson();
     if (getComputedStyle(document.querySelector("#hud")).opacity !== "0")
       errors.push("Lesson controls visible during First Train");
-    if (!game || game.scrollWidth > innerWidth || game.scrollHeight > innerHeight + 1)
+    if (!game) throw Error("Missing First Train dialog");
+    if (game.scrollWidth > innerWidth || game.scrollHeight > innerHeight + 1)
       errors.push("First Train overflow");
     for (const b of game.querySelectorAll("input,button")) {
       const r = b.getBoundingClientRect();
@@ -288,6 +289,9 @@ async function inspect(name, cities, before, after) {
       control.click();
     };
     const draft = () => game.querySelector(".draft");
+    const voice = () => game.querySelector('[data-play="voice"]');
+    if (!!voice() !== ["intro","review","held"].includes(game.dataset.stop))
+      errors.push("Offer Nao’s voice only when she has a line");
     if (game.dataset.stop === "intro") {
       if (!game.querySelector(".reviewer") || !/Nao/.test(game.innerText) || !/shared/.test(game.innerText))
         errors.push("First Train needs to introduce the reviewer and the warehouse to keep");
@@ -348,9 +352,6 @@ async function inspect(name, cities, before, after) {
           !send.querySelector(".nao-thumb") || edit.classList.contains("go") || send.classList.contains("go"))
         errors.push("Missing or leading review choices");
       act("review");
-      // The review result is posted by the animation's finish handler.
-      const sent = game.querySelector(".nao-thumb")?.getAnimations()[0];
-      if (sent) await new Promise(done => sent.addEventListener("finish", done, {once:true}));
       const clue = game.querySelector(".notice").textContent;
       if (!clue.includes("Nao") || clue.includes("Restore") || !game.querySelector('[data-play="fix"]')) {
         errors.push("Review must offer a clue before the fix");
@@ -361,6 +362,55 @@ async function inspect(name, cities, before, after) {
       act("revise");
       if (game.dataset.stop !== "yard" || fileText() !== beforeEdit)
         errors.push("Editing lost the proposed file");
+    } else if (game.dataset.stop === "review") {
+      if (!game.querySelector(".reviewer") || !game.innerText.includes("Cleared for merge"))
+        errors.push("Missing review of the repaired file");
+      const lines = JSON.parse(document.querySelector("#first-train-voices").textContent);
+      for (const [stop, line] of Object.entries(lines)) {
+        const sound = new Audio();
+        sound.preload = "metadata";
+        const loaded = await new Promise(resolve => {
+          const timeout = setTimeout(() => resolve(false), 4000);
+          sound.onloadedmetadata = sound.onerror = e => {
+            clearTimeout(timeout);
+            resolve(e.type === "loadedmetadata");
+          };
+          sound.src = line.src;
+        });
+        if (!loaded || !(line.mouth.at(-1)[1] <= sound.duration))
+          errors.push("Check the recording and expression times on " + stop);
+      }
+      act("merge");
+      if (game.dataset.stop !== "plan" || game.querySelector(".reviewer") || voice() ||
+          !game.querySelector('[data-play="signal"]'))
+        errors.push("After approval the fresh plan should have the stage to itself");
+      if (!wide && (game.querySelector(".playfield").clientHeight < 220 ||
+          game.querySelector("article").getBoundingClientRect().top < innerHeight * .32))
+        errors.push("Keep the plan below the bright cab on phones");
+    } else if (game.dataset.stop === "dawn") {
+      const sky = game.querySelector("canvas.sun");
+      if (!sky?.clientWidth || !game.innerText.includes("The first train is away")) {
+        errors.push("Missing animated sunrise after dispatch");
+      } else {
+        const train = game.querySelector(".morning canvas");
+        const pixels = canvas => canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+        const before = pixels(sky);
+        const cars = train?.clientWidth && pixels(train);
+        for (let i = 0; i < 12; ++i) Deck.firstTrain.frame(.05);
+        if (!pixels(sky).some((v, i) => v !== before[i])) errors.push("Sunrise is still");
+        // A moving sky can mask a frozen train. Check the carriages separately.
+        if (!cars) errors.push("Missing train at sunrise");
+        else {
+          const after = pixels(train);
+          let changed = 0;
+          for (let i = 0; i < cars.length; i += 4) {
+            if (Math.abs(after[i + 1] - cars[i + 1]) > 16 && after[i + 3] > 128) ++changed;
+          }
+          if (changed < 300) errors.push("The train did not leave the bridge");
+        }
+      }
+      act("again");
+      if (game.dataset.stop !== "yard" || !draft()) errors.push("Replay did not open the next draft");
     } else if (game.dataset.stop === "yard") {
       if (!draft()?.querySelector(".removed") || !draft()?.innerText.includes("warehouses.yml"))
         errors.push("Missing original file change");

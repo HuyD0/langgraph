@@ -25,7 +25,7 @@ body.on-train #hud {opacity:0}
 body.on-train #stage {filter:none}
 #first-train, #first-train * {box-sizing:border-box}
 #first-train[open] {
-  --edge:clamp(24px,5vw,105px);color-scheme:dark;position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;
+  --edge:clamp(24px,5vw,105px);color-scheme:dark;position:fixed;inset:0;isolation:isolate;overflow:auto;overscroll-behavior:contain;
   padding:0;border:none;max-width:none;max-height:none;width:100%;height:100%;margin:0;
   display:grid;grid-template-columns:43% 57%;grid-template-rows:auto 1fr;
   font:450 clamp(17px,1.42vw,21px)/1.46 var(--body);color:var(--fg);
@@ -34,7 +34,17 @@ body.on-train #stage {filter:none}
 }
 #first-train.plain {background:var(--bg)}
 #first-train .land {position:absolute;inset:0 0 0 39%;pointer-events:none;background:radial-gradient(ellipse closest-side,var(--sky-rim),transparent);opacity:0}
-#first-train[data-stop=dawn] {background:linear-gradient(90deg,var(--bg) 5%,color-mix(in srgb,var(--bg) 95%,transparent) 33%,transparent 70%),var(--morning) center/cover}
+/* Sunrise: the painting, the light over it (canvas), then the veil that keeps the words legible. Layers paint in that order. */
+#first-train[data-stop=dawn] {background:var(--bg)}
+#first-train[data-stop=dawn] .morning {background:var(--morning) center/cover no-repeat}
+#first-train[data-stop=dawn] .veil {background:linear-gradient(90deg,var(--bg) 5%,color-mix(in srgb,var(--bg) 95%,transparent) 33%,transparent 70%)}
+#first-train .morning,#first-train .sun,#first-train .veil {position:absolute;inset:0;z-index:0;pointer-events:none}
+/* Screen blend: the light lifts the painting's highlights instead of darkening them (the stage is isolated above). */
+#first-train .sun {width:100%;height:100%;display:block;mix-blend-mode:screen}
+/* The train canvas sits in the painting's box, under the light: normal blend, so the moving train stays solid. */
+#first-train .morning > .train {position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#first-train .morning > .train[hidden] {display:none}
+#first-train:not([data-stop=dawn]) :is(.morning,.sun,.veil),#first-train.no-art .sun {display:none}
 #first-train header {grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding: max(14px,env(safe-area-inset-top)) var(--edge) 0;z-index:2}
 #first-train header span,#first-train .place {font:600 14px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.09em;color:var(--sky-dawn)}
 #first-train header span {color:var(--sky-title)}
@@ -62,7 +72,16 @@ body.on-train #stage {filter:none}
 #first-train .manifest {border-left:2px solid var(--track);padding-left:17px;line-height:1.65;font:500 .96em/1.7 var(--mono);overflow-wrap:anywhere}
 #first-train .manifest .lost {color:var(--fail)}
 #first-train .playfield {position:relative;grid-area:2/2;align-self:stretch;min-width:0}
-#first-train .reviewer {background:var(--portrait) left bottom/200% auto no-repeat;position:absolute;inset:0;mask-image:linear-gradient(to top,transparent,var(--bg) 22%);animation:train-arrive .42s both}
+#first-train.has-voice .playfield {overflow:clip}
+/* Nao's reviewer sheet holds two painted poses side by side: the left half is the open mouth, the right the closed smile.
+   --smile (0 to 1) fades the smile over the open mouth. Breathing is a slow scale from the feet; the hair light drifts. */
+#first-train .reviewer {--py:bottom;position:absolute;inset:0;background:var(--portrait) left var(--py)/200% auto no-repeat;mask-image:linear-gradient(to top,transparent,var(--bg) 22%);transform-origin:50% 100%;animation:nao-in .25s ease-out both,nao-breathe 6.5s ease-in-out .25s infinite}
+#first-train .reviewer::before,#first-train .reviewer::after {content:"";position:absolute;inset:0;pointer-events:none}
+#first-train .reviewer::before {background:var(--portrait) right var(--py)/200% auto no-repeat;opacity:var(--smile,1);transition:opacity .09s linear}
+/* Silent entry: she finishes her line into the closed smile, once. */
+#first-train .reviewer.settle::before {animation:nao-smile 1.4s ease-out}
+/* A soft light that moves slowly over the hair. It never changes the pose. */
+#first-train .reviewer::after {background:radial-gradient(ellipse 16% 11% at 46% 15%,var(--sky-title),transparent 72%);mix-blend-mode:screen;opacity:.12;animation:nao-hair 7s ease-in-out infinite}
 #first-train :is(.courier,.station,.draft) {position:absolute;transform:translate(-50%,-50%);left:50%;top:52.34%}
 #first-train .station {
   display:flex;flex-direction:column;justify-content:center;align-items:center;top:21.875%;gap:4px;
@@ -106,20 +125,32 @@ body.on-train #stage {filter:none}
 #first-train[data-stop=yard] .draft {width:min(90%,520px);font-size:clamp(14px,1.25vw,20px)}
 #first-train[data-stop=yard] .draft pre {padding:.8em 1em}
 @keyframes float-spirit {50% {transform:translateY(-5px)}}
-@keyframes train-arrive {from {opacity:0;transform:translateY(12px)}}
+/* Entry is nearly opaque from the first frame: a quick settle, never a ghosted fade-in. */
+@keyframes nao-in {from {opacity:.9}}
+@keyframes nao-breathe {50% {transform:scale(1.006)}}
+@keyframes nao-smile {from {opacity:0}}
+@keyframes nao-hair {0%,100% {opacity:.1} 50% {opacity:.22}}
 @media(max-width:760px),(max-aspect-ratio:4/5) {
   #night[data-stop="1"] article {max-height:62dvh}
   #night[data-stop="1"] .reading {min-height:4.2em}
   #night[data-stop="1"] .idle-clock {margin:3px 0 6px}
   #first-train[open] {--edge:clamp(17px,5vw,36px);grid-template-columns:100%;grid-template-rows:auto auto 1fr;font-size:16px;
     background:linear-gradient(var(--bg),transparent 16%,transparent 29%,var(--bg) 58%)}
-  #first-train header {padding-top:max(5px,env(safe-area-inset-top));flex-wrap:wrap;gap:4px 12px}
+  /* The header is one row on a phone: its label and the Play Nao and Exit controls never wrap. */
+  #first-train header {padding-top:max(5px,env(safe-area-inset-top));flex-wrap:nowrap;gap:8px}
   #first-train header span,#first-train .place {font-size:12px}
+  /* On a stop with Play Nao, the label drops its dot and sits on two short lines, so the button fits beside Exit. */
+  #first-train.has-voice header .sep {display:none}
+  #first-train.has-voice header .sim {display:block}
+  #first-train header button.voice {width:132px}
   #first-train .land {inset:0 0 44%}
   #first-train .playfield {grid-area:2/1;height:clamp(265px,45svh,60vw + 165px)}
+  /* Held: a shorter portrait, cropped to keep her eyes, so the last action sits above the fold. */
+  #first-train[data-stop=held] .playfield {height:clamp(200px,30svh,250px)}
+  #first-train[data-stop=held] .reviewer {--py:35%}
   /* Intro: the portrait fills a short band above Nao's words */
   #first-train[data-stop=intro] .playfield {height:clamp(220px,34svh,300px)}
-  #first-train[data-stop=intro] .reviewer {background-position:left 50%}
+  #first-train[data-stop=intro] .reviewer {--py:50%}
   /* Dawn: the playfield keeps room for replay and exit on a 375×812 phone */
   #first-train[data-stop=dawn] .playfield {height:clamp(220px,39svh,320px)}
   /* Preview: the file is the only thing in the band, so the words below keep their room. Solid ground starts by 210px, so the title sits clear of the painting. */
@@ -143,7 +174,9 @@ body.on-train #stage {filter:none}
   #first-train .notice:not(:empty) {margin-top:10px}
   /* The plan count sits on one line at 375px: no capitals or tracking on phones */
   #first-train .group {font-size:12px;margin:10px 0 2px;text-transform:none;letter-spacing:0}
-  #first-train[data-stop=dawn] {background:linear-gradient(transparent 29%,var(--bg) 53%),var(--morning) 58% top/auto 60% no-repeat,var(--bg)}
+  #first-train[data-stop=dawn] {background:var(--bg)}
+  #first-train[data-stop=dawn] .morning {background:var(--morning) 58% top/auto 60% no-repeat}
+  #first-train[data-stop=dawn] .veil {background:linear-gradient(transparent 29%,var(--bg) 53%)}
   #first-train[data-stop=yard] .playfield {min-height:clamp(245px,46svh,470px);display:flex;align-items:flex-end;justify-content:center;height:auto;padding:0 var(--edge) 4px;grid-area:2/1}
   #first-train[data-stop=yard] .draft {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:100%;font-size:clamp(12px,3.6vw,16px)}
   #first-train[data-stop=yard] .draft pre {padding:.6em 1em}
@@ -230,3 +263,10 @@ body.on-train #stage {filter:none}
   #first-train[data-stop=lookup] .playfield {padding-bottom:2px}
   #first-train[data-stop=lookup] .notice:not(:empty) {line-height:1.24}
 }
+/* Play Nao: in the header beside Exit, at least 44px tall. It is in the page only on stops with a clip (the script adds and removes it).
+   Its width is fixed, so Play, Stop and Replay never move Exit. */
+#first-train .head-actions {display:flex;align-items:center;gap:8px}
+#first-train header button.voice {width:140px;min-height:44px;padding:0 12px;gap:7px;border:1px solid var(--track-line);border-radius:22px;background:var(--tour-ink);color:var(--sky-title);text-shadow:0 1px 4px var(--bg);white-space:nowrap}
+#first-train header button.voice span {font:600 15px/1 var(--body);letter-spacing:0;text-transform:none;color:inherit}
+#first-train header button.voice svg {width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#first-train header button.voice.speaking {border-color:var(--track);color:var(--track-ink);box-shadow:0 0 12px var(--track-soft)}

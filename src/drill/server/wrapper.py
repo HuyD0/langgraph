@@ -65,6 +65,14 @@ def _deck_shell(friday_url: Callable[[str, bytes], str]) -> str:
     )
     clips = {key: friday_url("audio/mpeg", (voices / f"{key}.mp3").read_bytes()) for key in names.split()}
     shell = shell.replace("FRIDAY_VOICES", json.dumps(clips))
+    # Each interval is in seconds on the final recording, including its pauses.
+    train = voices.with_name("first-train")
+    mouth = json.loads((train / "mouth.json").read_text(encoding="utf-8"))
+    dialogue = {
+        key: {"src": friday_url("audio/mpeg", (train / f"{key}.mp3").read_bytes()), "mouth": mouth[key]}
+        for key in ("intro", "review", "held")
+    }
+    shell = shell.replace("FIRST_TRAIN_VOICES", json.dumps(dialogue))
     cab = Path(__file__).with_name("scenes") / "cab.mp4"
     shell = shell.replace("CAB_LOOP", base64.b64encode(cab.read_bytes()).decode("ascii"))
     shift_depth = Path(__file__).with_name("scenes") / "shift.bin"

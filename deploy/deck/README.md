@@ -16,7 +16,10 @@ The wrapper embeds the artwork and the silent train loop from
 `src/drill/server/scenes/cab.mp4` in the same page. The browser can play the
 cab locally without a separate video endpoint.
 First Train uses the courier in `src/drill/server/scenes/courier.webp` and
-shares the reviewer painting with Friday’s practice.
+shares the reviewer painting with Friday’s practice. The three recordings
+and `mouth.json` in `src/drill/server/scenes/first-train/` travel together.
+The timing file tells the portrait when Nao speaks. Keep all four files in
+the Dockerfile and its matching ignore file.
 Night Watch uses that courier, the reviewer and the empty track, plus
 `src/drill/server/scenes/switchboard.webp`. The labels, controls and train
 are drawn by the game. Keep the board in both Docker build lists.

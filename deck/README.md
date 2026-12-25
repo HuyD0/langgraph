@@ -80,7 +80,13 @@ Keep the engines in `src/engine/` and matching stylesheets in `src/` with the
 build list. `47-first-train.js` shares `46-idle.js` with the lesson.
 `48-night-watch.js` and `44-friday.js` share the viaduct in `45-viaduct.js`.
 The wrapper supplies the courier, portraits, cab, track and optional dialogue.
-See the [screen gallery](../docs/screens/README.md#first-train).
+First Train starts silent. **Play Nao** lets the learner hear her introduction,
+review and explanation of a discarded run. The plan stays clear after the
+review. When the mission ends, the train leaves the bridge and blue light
+rises from the tracks.
+See [Writing and recording Nao](NAO.md) for the reusable prompt, scripts and
+mouth timing. The [screen gallery](../docs/screens/README.md#first-train)
+shows the mission on phones and desktops.
 
 
 The run screen passes its stage to `37-set.js` through the scene and `40-journey.js`.

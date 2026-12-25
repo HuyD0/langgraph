@@ -47,4 +47,8 @@
 !src/drill/server/scenes/friday/site.mp3
 !src/drill/server/scenes/friday/stay.mp3
 !src/drill/server/scenes/friday/wait.mp3
+!src/drill/server/scenes/first-train/intro.mp3
+!src/drill/server/scenes/first-train/review.mp3
+!src/drill/server/scenes/first-train/held.mp3
+!src/drill/server/scenes/first-train/mouth.json
 !deploy/deck/nginx.conf

@@ -13,6 +13,12 @@ targets:
     sources:
       - path: ../dist/ios/Coach.json
         buildPhase: resources
+      - path: ../dist/ios/coach-portraits.webp
+        buildPhase: resources
+      # The coach's six short voice clips and lines.json. Only the coach build bundles them.
+      - path: CoachVoice
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: ClaudeForFoundationModels
     settings:

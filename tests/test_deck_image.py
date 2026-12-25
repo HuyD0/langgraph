@@ -97,6 +97,19 @@ def test_docker_build_stage_has_the_course_shell_and_painting(tmp_path):
         assert clip.startswith("data:audio/mpeg;base64,")
         data = base64.b64decode(clip.split(",", 1)[1], validate=True)
         assert data and data == (WRAPPER.parent / "scenes/friday" / f"{name}.mp3").read_bytes()
+    train = WRAPPER.parent / "scenes/first-train"
+    timings = json.loads((train / "mouth.json").read_text(encoding="utf-8"))
+    marker = b'<script id="first-train-voices" type="application/json">'
+    speech = json.loads(result.stdout.split(marker, 1)[1].split(b"</script>", 1)[0])
+    assert set(speech) == set(timings) == {"intro", "review", "held"}
+    for name, line in speech.items():
+        assert line["src"].startswith("data:audio/mpeg;base64,")
+        assert base64.b64decode(line["src"].split(",", 1)[1], validate=True) == (train / f"{name}.mp3").read_bytes()
+        assert line["mouth"] == timings[name] and line["mouth"]
+        previous = 0
+        for start, stop in line["mouth"]:
+            assert previous <= start < stop
+            previous = stop
     cab = (WRAPPER.parent / "scenes" / "cab.mp4").read_bytes()
     assert result.stdout.count(b"data:video/mp4;base64," + base64.b64encode(cab)) == 1
     assert b'<video id="cabLoop" hidden muted loop playsinline preload="none"' in result.stdout
@@ -106,6 +119,15 @@ def test_docker_build_stage_has_the_course_shell_and_painting(tmp_path):
     assert len(depths) == 129**2 and result.stdout.count(base64.b64encode(depths)) == 1
     assert b'get("from") === "drill"' in result.stdout and b"Back to Daily Drill" in result.stdout
     assert "returnCourse" not in wrapper.whole_page("<title>Another page</title>")
+
+
+def test_first_train_spoken_lines_match_the_recording_guide():
+    guide = (ROOT / "deck/NAO.md").read_text(encoding="utf-8")
+    mission = (ROOT / "deck/src/engine/47-first-train.js").read_text(encoding="utf-8")
+    scripts = re.findall(r"^### .*?\(`(\w+)`\)\n\n> \[[^\n]+?\] (.+)$", guide, re.M)
+    assert [key for key, _ in scripts] == ["intro", "review", "held"]
+    for key, words in scripts:
+        assert words in mission, f"Check Nao's {key} recording, caption and guide together."
 
 
 def test_the_build_reads_exactly_the_files_the_dockerfile_copies():
