@@ -53,6 +53,8 @@ body.on-train #stage {filter:none}
 #first-train .commands {color:var(--sky-text);font-size:.95em}
 #first-train .commands:has(button){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #first-train button.go {background:var(--accent);color:var(--accent-ink);min-height:52px;padding:12px 23px;border-radius:11px;box-shadow:var(--glow-current)}
+/* The one next committed action on the edit screen: a warm glow from the hint token. Unpicked choices get none. */
+#first-train button.go.next {box-shadow:0 0 14px var(--hint),0 0 26px color-mix(in srgb,var(--hint) 40%,transparent)}
 /* The prompt, and any clue or handoff message, share one slot: the line is reserved so nothing jumps. */
 #first-train .notice:not(:empty) {margin-top:14px;color:var(--sky-title);font-weight:600}
 #first-train .notice.warn {color:var(--hint)}
@@ -121,10 +123,10 @@ body.on-train #stage {filter:none}
   /* Dawn: the playfield keeps room for replay and exit on a 375×812 phone */
   #first-train[data-stop=dawn] .playfield {height:clamp(220px,39svh,320px)}
   /* Preview: the file is the only thing in the band, so the words below keep their room. Solid ground starts by 210px, so the title sits clear of the painting. */
-  #first-train[data-stop=preview] {background:linear-gradient(transparent 28px,var(--bg) 210px,var(--bg))}
+  #first-train[data-stop=preview],#first-train[data-stop=lookup] {background:linear-gradient(transparent 28px,var(--bg) 210px,var(--bg))}
   #first-train[data-stop=preview] .playfield {height:180px}
   #first-train[data-stop=preview] .draft pre {padding:.5em 1em}
-  #first-train[data-stop=preview] article {background:var(--bg)}
+  #first-train[data-stop=preview] article,#first-train[data-stop=lookup] article {background:var(--bg)}
   #first-train[data-stop=preview] .place,#first-train[data-stop=yard] .place {margin-top:10px}
   #first-train[data-stop=preview] .notice {min-height:2.9em}
   #first-train .draft {font-size:clamp(12px,3.6vw,16px)}
@@ -168,11 +170,48 @@ body.on-train #stage {filter:none}
 #first-train .diff {font:inherit;line-height:1.3;color:var(--fg)}
 #first-train .reference button:hover,#first-train .diff:hover {background:var(--track-soft)}
 #first-train .idle-clock input {display:none}
+/* Each file line is a block, so its highlight covers the whole row. The name is what the learner taps. */
+#first-train .yline {display:block}
+#first-train .gloss {font:500 .8em/1.3 var(--body);color:var(--sky-text)}
+/* Hide the gloss on the read-only plan and on narrow screens, where it wraps at the edge and splits words like "size". */
+#first-train[data-stop=preview] .gloss {display:none}
+@media(max-width:1180px),(max-aspect-ratio:4/5) {
+  #first-train .gloss {display:none}
+}
+#first-train .preview {color:var(--track-ink);border-bottom:2px dashed var(--track);padding:0 2px}
+#first-train .yline.editing {background:var(--track-soft);box-shadow:inset 3px 0 0 var(--track)}
+#first-train .yline.related {box-shadow:inset 3px 0 0 var(--track-line)}
+#first-train .yline.problem {background:color-mix(in srgb,var(--fail) 16%,transparent);box-shadow:inset 3px 0 0 var(--fail)}
+#first-train .notice .clue {color:var(--hint)}
+/* Long glosses wrap inside the file on every size, so no character is cut off on desktop or tablet */
+#first-train[data-stop=lookup] .draft pre {white-space:pre-wrap;overflow-wrap:anywhere}
+/* Runbook choices: two neutral rows. Only the learner's pick looks chosen. */
+#first-train .reference button.pick {display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;margin-top:8px;padding:10px 12px;border:1px solid var(--track-line);border-radius:8px;background:var(--tour-ink);color:var(--fg);box-shadow:0 0 18px var(--bg)}
+#first-train .pick small {font:500 .9em/1.35 var(--body);color:var(--sky-text)}
+#first-train .reference button.pick.chosen {border-color:var(--track);background:var(--track-soft);box-shadow:inset 3px 0 0 var(--track)}
+#first-train .pick.chosen code::before {content:"✓ ";color:var(--track-ink)}
 @media(min-width:761px) and (min-aspect-ratio:4/5) {
   #first-train[data-stop=yard] .draft pre {padding:.7em}
+  /* The lookup is compact so its controls stay on screen at 1366×860 */
+  #first-train[data-stop=lookup] h2 {font-size:clamp(34px,3.6vw,56px);margin:6px 0 12px}
+  #first-train[data-stop=lookup] .facts,#first-train[data-stop=lookup] .commands {margin-top:14px}
+  #first-train[data-stop=lookup] .reference {padding:12px 14px}
+  #first-train[data-stop=lookup] .reference p {margin-top:6px}
+  #first-train[data-stop=lookup] .draft {max-width:min(94%,560px)}
 }
 @media(max-width:760px),(max-aspect-ratio:4/5) {
-  #first-train[data-stop=lookup] .playfield {height:185px}
+  /* The lookup shows the draft in its own flow, so the lines never overlap the controls on a small phone */
+  /* The lookup keeps the draft on the page edges and its controls within a 375×760 phone */
+  #first-train[data-stop=lookup] .playfield {height:auto;padding:4px var(--edge) 8px}
+  #first-train[data-stop=lookup] .draft {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:100%}
+  #first-train[data-stop=lookup] h2 {font-size:clamp(24px,7vw,30px);margin:4px 0 8px}
+  #first-train[data-stop=lookup] .place {margin-top:6px}
+  #first-train[data-stop=lookup] .facts,#first-train[data-stop=lookup] .commands {margin-top:10px}
+  #first-train[data-stop=lookup] .notice:not(:empty) {margin-top:8px}
+  #first-train[data-stop=lookup] .reference {padding:10px 12px}
+  #first-train[data-stop=lookup] .reference p {margin-top:4px;font-size:15px}
+  #first-train[data-stop=lookup] .reference button.pick {min-height:48px;margin-top:6px}
+  #first-train .draft pre {white-space:pre-wrap;overflow-wrap:anywhere}
   #first-train[data-stop=yard] .playfield {gap:8px}
   #first-train[data-stop=yard] .draft pre {font-size:13px;padding:.45em .8em}
   #first-train[data-stop=yard] h2 {margin-bottom:6px}
@@ -180,4 +219,14 @@ body.on-train #stage {filter:none}
   #first-train[data-stop=engine] .playfield,
   #first-train[data-stop=plan] .playfield {height:clamp(220px,34svh,310px)}
   #first-train .diff {font-size:14px}
+}
+/* Short iPhone screens (such as the iPhone 13 mini): the Show fix ran past the web view's bottom edge, so drop the redundant place label, tighten padding and keep both actions together. */
+@media(max-width:760px) and (max-height:800px) {
+  #first-train[data-stop=lookup] .place {display:none}
+  #first-train[data-stop=lookup] .draft pre {padding:.4em .85em}
+  #first-train[data-stop=lookup] .reference button.pick {padding:5px 10px}
+  #first-train[data-stop=lookup] .commands button.neutral {flex:0 1 auto}
+  #first-train[data-stop=lookup] .commands button {padding-inline:9px}
+  #first-train[data-stop=lookup] .playfield {padding-bottom:2px}
+  #first-train[data-stop=lookup] .notice:not(:empty) {line-height:1.24}
 }

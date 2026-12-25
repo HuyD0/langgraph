@@ -228,15 +228,19 @@ the existing Akihabara rail painting in `server/deck-shell.html`.
 
 Choose **Play First Train** on the map or on the Chapter 1 card. Each game
 has its own ticket and completion mark. Nao explains the job before you
-open `warehouses.yml`. Restore the shared entry and check setting names against the runbook.
+open `warehouses.yml`. Restore the shared entry and tap a setting name.
+Compare the highlighted line with the runbook. Choose a name, check the
+proposed line and select **Apply change** to update the draft.
 Compare the plan with the request. You can edit the same file or send it to
-Nao for review. Check the fresh plan for unexpected deletions. If one appears, repair the team file and get it reviewed again. Run the
-report on the new warehouse, then send the update to platform 3.
+Nao for review. Check the fresh plan for unexpected deletions. If one
+appears, repair the team file and get it reviewed again. Run the report
+on the new warehouse, then send the update to platform 3.
 
 | Stage | Desktop | Phone |
 |---|---|---|
 | Meet Nao | ![The reviewer](train-intro-desktop-dusk.webp) | ![The first handoff](train-intro-phone-dusk.webp) |
 | Edit the draft | ![Repair the file](train-yard-desktop-dusk.webp) | ![Restore the shared entry](train-yard-phone-dusk.webp) |
+| Check a setting name | ![Compare the size with the runbook](train-lookup-desktop-dusk.webp) | ![Edit the highlighted line](train-lookup-phone-dusk.webp) |
 | Check the plan | ![The proposal](train-preview-desktop-dusk.webp) | ![Edit or request a review](train-preview-phone-dusk.webp) |
 | Send the update | ![After Auto Stop](train-idle-desktop-dusk.webp) | ![Platform 3](train-idle-phone-dusk.webp) |
 

@@ -306,6 +306,30 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
     assert.match(label(),/Play/);
     state=initial(); save(); state=undefined;
     assert.match(label(),/Resume/);  // Opening the file already started the mission.
+    // A saved draft from the old picker can contain the same name on both lines.
+    // The player was checking the already correct timer when they left.
+    const duplicate={...initial(),copy:true,timer:10,sizeKey:"auto_stop_mins",timeKey:"auto_stop_mins"};
+    const timerEdit=restore({...duplicate,at:"lookup",field:"timeKey",repo:"runbook"});
+    assert.deepEqual(move(timerEdit,"back"),duplicate);
+    const wrongTimer=move(timerEdit,"cluster_size");
+    assert.equal(move(wrongTimer,"apply").timeKey,"auto_stop_mins");
+    const confirmed=move(timerEdit,"auto_stop_mins");
+    assert.equal(confirmed.at,"lookup");
+    assert.deepEqual(move(confirmed,"sizeKey"),move(duplicate,"sizeKey"));
+    const sizeEdit=move(duplicate,"sizeKey");
+    assert.equal(sizeEdit.repo,"runbook");
+    assert.equal(move(sizeEdit,"apply").sizeKey,"auto_stop_mins");
+    const proposed=move(sizeEdit,"cluster_size");
+    assert.equal(proposed.at,"lookup");
+    assert.equal(proposed.sizeKey,"auto_stop_mins");
+    assert.deepEqual(restore(proposed),proposed);
+    assert.equal(restore({...proposed,pick:"other"}).pick,null);
+    assert.equal(move(move(proposed,"module"),"apply").sizeKey,"auto_stop_mins");
+    assert.deepEqual(move(proposed,"back"),duplicate);
+    assert.deepEqual(move(restore(proposed),"back"),duplicate);
+    const corrected=move(proposed,"apply");
+    assert.deepEqual(corrected,{...duplicate,sizeKey:"cluster_size"});
+    assert.equal(move(corrected,"send").at,"preview");
     let s = initial();
     for (const long of [false,true]) {
       assert.equal(s.long,long);
@@ -327,7 +351,12 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
       const docs=move(lookup,"runbook");
       const bad=move(docs,keys[long?1:0]);
       assert.equal(move(bad,"send"),bad);
-      s=move(docs,keys[long?0:1]);
+      assert.equal(move(bad,"apply")[field],s[field]);
+      const choice=move(docs,keys[long?0:1]);
+      assert.equal(choice[field],s[field]);
+      assert.equal(choice.at,"lookup");
+      s=move(choice,"apply");
+      assert.equal(s.at,"yard");
       s=move(s,"send");
       assert.match(planLines(s),/2 to destroy/);
       assert.equal(move(s,"review"),s);

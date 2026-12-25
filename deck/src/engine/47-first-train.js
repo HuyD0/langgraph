@@ -7,6 +7,10 @@ const valid = s => s.sizeKey === keys[0] && s.timeKey === keys[1];
 const safe = s => valid(s) && s.copy && s.timer === target(s);
 // One shift includes a teammate's unrelated change between preview and merge.
 const replacement = s => !s.long && !s.cleared;
+// The name each setting must use. Size is cluster_size; the timer is auto_stop_mins.
+const expected = field => field === "sizeKey" ? keys[0] : keys[1];
+// Leave the runbook without touching the draft: the lookup fields go, nothing else changes.
+const settle = s => { const {field, repo, pick, ...draft} = s; return {...draft, at:"yard"}; };
 function initial(long = false) {
   return {at:"yard", copy:false, timer:long ? 10 : 20, long, cleared:false, repairing:false,
     sizeKey:long ? "cluster_sizes" : keys[0], timeKey:long ? keys[1] : "auto_stop_min"};
@@ -22,6 +26,9 @@ function restore(data) {
   if (s.at==="lookup") {
     s.field=data.field==="sizeKey"?"sizeKey":"timeKey";
     s.repo=["config","runbook","module"].includes(data.repo)?data.repo:"config";
+    // The learner's pending choice. Older saves have none, so it starts empty.
+    // A pick is only kept on the runbook tab, the only place it can be applied from.
+    s.pick=s.repo==="runbook"&&keys.includes(data.pick)?data.pick:null;
   }
   if (s.at === "apply") s.at = "engine";
   return ["yard","lookup","preview"].includes(s.at) || safe(s) ? s : initial(s.long);
@@ -31,15 +38,18 @@ function move(s, action, minute) {
     case "yard":
       if (action === "switch") return {...s,copy:!s.copy};
       if (action === "timer") return {...s,timer:s.timer === 10 ? 20 : 10};
-      if (action === "sizeKey" || action === "timeKey") return {...s,at:"lookup",field:action,repo:"config"};
+      if (action === "sizeKey" || action === "timeKey") return {...s,at:"lookup",field:action,repo:"runbook",pick:null};
       if (action === "send" && valid(s)) return {...s,at:"preview"};
       break;
     case "lookup": {
-      if (["config","runbook","module"].includes(action)) return {...s,repo:action};
-      if (action==="back" || (s.repo==="runbook" && keys.includes(action))) {
-        const {field,repo,...draft}=s;
-        return {...draft,at:"yard",[field]:action==="back"?s[field]:action};
-      }
+      // Leaving the runbook drops the pending pick, so nothing can be applied from another tab.
+      if (["config","runbook","module"].includes(action)) return action === s.repo ? s : {...s,repo:action,pick:null};
+      // Switching to the other line keeps the draft. A runbook tap only chooses; it never writes.
+      if (action === "sizeKey" || action === "timeKey") return {...s,field:action,repo:"runbook",pick:null};
+      if (s.repo === "runbook" && keys.includes(action)) return {...s,pick:action};
+      // Apply writes only this line, and only when the choice is the name it needs.
+      if (action === "apply" && s.repo === "runbook" && s.pick === expected(s.field) && s[s.field] !== s.pick) return {...settle(s),[s.field]:s.pick};
+      if (action === "back") return settle(s);
       break;
     }
     case "preview":
@@ -76,6 +86,8 @@ function move(s, action, minute) {
   return s;
 }
 let game, state, caller, room, stage, idle, flight, drag, travel;
+// A one-time message for the draft, shown after a confirmed runbook change.
+let flash = "";
 // The handoff from Nao shows once: on the first launch, before any save exists.
 let intro = false, introDone = false;
 function load() {
@@ -97,36 +109,81 @@ function label() {
 }
 const find = selector => game.querySelector(selector);
 const warehouse = "__DECK_ENV_DEV__-data-science";
-const action = (id, name, cls = "") => '<button type="button" class="' + cls + '" data-play="' + id + '">' + name + '</button>';
+const action = (id, name, cls = "", aria = "") => '<button type="button" class="' + cls + '" data-play="' + id + '"' + (aria ? ' aria-label="' + aria + '"' : "") + '>' + name + '</button>';
 const main = (id, name) => action(id,name,"go");
 const spirit = '<span class="familiar" aria-hidden="true"></span>';
 const naoThumb = '<span class="nao-thumb" aria-hidden="true"></span>';
 const fileIcon = '<svg class="file-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg>';
-function file(s, editable = false) {
-  const key = field => editable ? action(field,s[field],"edit-key") : s[field];
+// view.hl marks the line being edited (its partner gets a lighter mark). view.preview shows a picked name that is not applied yet.
+function file(s, editable = false, view = {}) {
+  const hl = view.hl || "", preview = view.preview || "";
+  const mark = field => !hl ? "" : field === hl ? " editing" : " related";
+  const name = field => field === hl && preview ? '<span class="preview">' + preview + '</span>' : s[field];
   const shared = '<span class="' + (s.copy ? "" : "removed") + '">shared: …</span>';
   const control = editable ? action("switch",s.copy?"Remove entry":"Restore entry","edit-key") :
     '<span class="why"># ' + (s.copy ? "kept" : "removed") + '</span>';
-  const timer = editable ? action("timer",s.timer+" ↻","edit-value") : "<b>"+s.timer+"</b>";
+  const sizeName = editable ? action("sizeKey", s.sizeKey, "edit-key", "Name for warehouse size, now " + s.sizeKey + ". Tap to check it in the runbook.") : name("sizeKey");
+  const timeName = editable ? action("timeKey", s.timeKey, "edit-key", "Name for idle minutes, now " + s.timeKey + ". Tap to check it in the runbook.") : name("timeKey");
+  const timer = editable ? action("timer",s.timer+" ↻","edit-value", "Idle minutes, now " + s.timer + ". Tap to switch between 10 and 20.") : "<b>"+s.timer+"</b>";
+  // Each line is a block with no newline between, so the highlight covers the whole row.
   return '<div class="draft"><div class="file-bar"><b>warehouses.yml</b><small>Draft · not live yet</small></div>' +
-    '<pre>warehouses:\n  '+shared+' '+control+'\n' +
-    '  <b>data-science:</b>\n    '+key("sizeKey")+': 2X-Small\n    '+key("timeKey")+': '+timer+'</pre>' +
-    '</div>';
+    '<pre><span class="yline">warehouses:</span>' +
+    '<span class="yline">  '+shared+' '+control+'</span>' +
+    '<span class="yline">  <b>data-science:</b></span>' +
+    '<span class="yline row-size'+mark("sizeKey")+'" data-line="sizeKey">    '+sizeName+': 2X-Small <span class="gloss"># warehouse size</span></span>' +
+    '<span class="yline row-time'+mark("timeKey")+'" data-line="timeKey">    '+timeName+': '+timer+' <span class="gloss"># idle minutes</span></span>' +
+    '</pre></div>';
+}
+// The teaching clue for a wrong pick. It says what the line sets, never the name itself.
+function clueFor(field) {
+  return field === "sizeKey" ?
+    "That name sets something else. Find the runbook name that sets warehouse size." :
+    "That name sets something else. Find the runbook name that sets idle minutes.";
 }
 function lookup(s) {
-  const value = s.field === "sizeKey" ? "2X-Small" : s.timer;
+  const f = s.field, pick = s.pick, size = f === "sizeKey", want = expected(f);
+  const other = size ? "timeKey" : "sizeKey";
+  const title = size ? "Edit warehouse size" : "Edit the idle timer";
+  const text = size ?
+    "2X-Small is the warehouse size. Choose the name that goes with that value." :
+    "Auto Stop shuts the warehouse down after " + s.timer + " idle minutes. Choose the name for that setting.";
+  // Both runbook rows are neutral and tappable. Only the learner's choice is marked as chosen.
+  const pickRow = k => {
+    const chosen = pick === k;
+    const meaning = k === keys[0] ? "Sets the warehouse size." : "Sets the idle time in minutes.";
+    return '<button type="button" class="pick' + (chosen ? " chosen" : "") + '" data-play="' + k + '" aria-pressed="' + chosen +
+      '" aria-label="Choose ' + k + '. ' + meaning + '"><code>' + k + '</code><small>' + meaning + '</small></button>';
+  };
   const tabs = ["config","runbook","module"].map(r=>action(r,r,s.repo===r?"current":"")).join("");
   const source = {
     config:"<b>warehouses.yml</b><p>This is the team’s request. The runbook reads it. Check which spelling the runbook accepts.</p>",
-    runbook:'<b>__DECK_FILE_PARSING__ · Keys read from YAML</b>' +
-      action(keys[0],'<code>cluster_size</code> · size') + action(keys[1],'<code>auto_stop_mins</code> · minutes'),
+    runbook:'<b>__DECK_FILE_PARSING__ · Keys read from YAML</b><p>The runbook lists the names this file accepts.</p>' +
+      pickRow(keys[0]) + pickRow(keys[1]),
     module:"<b>__DECK_FILE_MODULE_WAREHOUSES__</b><p>The module builds warehouses from values passed to it. It doesn’t read your YAML file.</p>",
   };
-  return [2,"GitHub · Repositories","Trace a setting",
-    "You’re editing "+(s.field==="sizeKey"?"warehouse size":"Auto Stop in minutes")+". Compare the draft with the runbook. Select the name for that setting.",
-    '<div class="sources">'+tabs+'</div><div class="reference">'+source[s.repo]+'</div>',
-    action("back","Back to draft"),
-    '<div class="draft"><div class="file-bar">Editing warehouses.yml</div><pre>'+s[s.field]+': <b>'+value+'</b></pre></div>'];
+  const info = '<div class="sources">'+tabs+'</div><div class="reference">'+source[s.repo]+'</div>';
+  const otherLabel = other === "sizeKey" ? "Edit size setting" : "Edit timer setting";
+  const word = size ? "size" : "timer", otherWord = size ? "timer" : "size";
+  const otherOk = s[other] === expected(other);
+  // Only a real, applicable change offers Apply. The prompt is empty until a choice is made.
+  let prompt = "", controls = action("back","Back to draft");
+  if (s.repo !== "runbook") {
+    // Off the runbook there is no pick and no Apply: point back to where the choice is made.
+    prompt = "Open the runbook to choose a name.";
+  } else if (pick === want && s[f] === want) {
+    // The line is already right: say so, and point at the other line or the draft.
+    prompt = "The " + word + " name is already right." + (otherOk ? "" : " Check the " + otherWord + " line.");
+    controls = otherOk ? action("back","Back to draft","go") : action(other, otherLabel, "go") + action("back","Back to draft");
+  } else if (pick === want) {
+    prompt = "Check the highlighted line. Apply change saves it to your draft.";
+    controls = action("apply","Apply change","go next") + action("back","Back to draft");
+  } else if (pick) {
+    // A wrong pick gets the clue and the fix only: Apply would just repeat the clue.
+    prompt = '<span class="clue">' + clueFor(f) + '</span>';
+    controls = action("answer","Show fix","neutral") + action("back","Back to draft");
+  }
+  return [2,"GitHub · Repositories",title,text,info,controls,
+    file(s,false,{hl:f,preview:pick||""}), prompt];
 }
 function planLines(s) {
   if (s.at==="plan") {
@@ -160,8 +217,8 @@ function scene(s) {
   const wait = target(s);
   const coach = s.repairing ? "This draft starts from the team’s latest file. Protect both crews. Leave the new warehouse settings alone." :
     s.long ? "Inspect the draft and preview your changes. The runbook lists the setting names." :
+    !valid(s) ? "A setting name is wrong. Tap a name to check it in the runbook." :
     !s.copy ? "The draft crosses out shared. Removing its entry could delete the other crew’s warehouse. Edit that line to keep it." :
-    !valid(s) ? "One setting name is wrong. Tap a name to compare it with the runbook, the code that reads this file." :
     s.timer!==wait ? "Auto Stop turns the warehouse off after this many minutes without work. Tap the number to change it." :
     "Preview the draft. The plan will show what it would add or remove.";
   switch (s.at) {
@@ -170,7 +227,7 @@ function scene(s) {
         "Keep <code>shared</code>. Add <code>data-science</code> with Auto Stop after <b>" + wait + " idle minutes</b>.",
         coach,
         main("send","Preview changes") + action("clue","Clue"),
-        file(s, true)];
+        file(s, true), flash];
     case "lookup": return lookup(s);
     case "preview":
       return [2,"GitHub · Pull request","Preview the change",
@@ -288,6 +345,8 @@ function mount() {
 }
 function display(focus) {
   const [index,place,title,text,info,controls,objects,prompt=""] = intro ? introScene() : scene(state);
+  // The flash is read by the yard once, then cleared so it does not come back on the next screen.
+  flash = "";
   const changed = room !== index;
   game.dataset.stop = intro ? "intro" : state.at;
   if (changed) {
@@ -316,6 +375,25 @@ function display(focus) {
   if (changed) find(".land").animate([{opacity:.42},{opacity:0}],{duration:440});
   if (!focus) game.scrollTop=0;
   (focus && find('[data-play="'+focus+'"]') || find("h2")).focus({preventScroll:true});
+}
+// Marks only the line whose name is wrong, and focuses the one new action so the keyboard is not lost.
+function failCheck() {
+  const wrong = ["sizeKey","timeKey"].filter(f => state[f] !== expected(f));
+  const row = wrong[0], size = row === "sizeKey";
+  const name = state[row], other = size ? state.timeKey : state.sizeKey;
+  const beside = size ? "2X-Small" : state.timer + " minutes";
+  for (const f of wrong) find('[data-line="'+f+'"]')?.classList.add("problem");
+  find(".commands").innerHTML = action(row, size ? "Edit size setting" : "Edit timer setting", "go") + action("clue","Clue");
+  find('.commands [data-play="'+row+'"]').focus({preventScroll:true});
+  warn(name === other ? "Both lines use " + name + ". Check the name beside " + beside + "." :
+    "Check the setting name beside " + beside + ". The runbook uses a different name.");
+  find(".commands").scrollIntoView({block:"nearest"});
+}
+function nameFixes(s) {
+  const parts = [];
+  if (s.sizeKey !== keys[0]) parts.push("warehouse size takes " + keys[0]);
+  if (s.timeKey !== keys[1]) parts.push("idle minutes take " + keys[1]);
+  return parts.join(" and ") + ".";
 }
 function warn(text) {
   const note=find(".notice");
@@ -350,12 +428,20 @@ function act(id, dropped = false, sent = false) {
   if (id==="clue") {
     find('[data-play="clue"]').dataset.play="solution";
     find('[data-play="solution"]').textContent="Show fix";
-    return warn("Check shared, the timer and the exact key names in the runbook.");
+    return warn(valid(state) ? "Check shared, the timer and the exact key names in the runbook." :
+      "Compare each name in the file with the runbook. Each name says what its line sets.");
   }
-  if (id==="solution") return warn("Restore shared, set "+target(state)+" min and use cluster_size for size and auto_stop_mins for time.");
-  if (id==="send" && !valid(state)) {
-    const key=state.sizeKey!==keys[0]?state.sizeKey:state.timeKey;
-    return warn("File check failed. The code can’t use "+key+" here. Look up its name before previewing.");
+  if (id==="solution") return warn(valid(state) ?
+    "Restore shared, set "+target(state)+" min and use cluster_size for size and auto_stop_mins for time." :
+    "Fix the names: "+nameFixes(state));
+  if (id==="answer") return warn("For this line, choose "+expected(state.field)+" in the runbook. Then apply it.");
+  if (id==="send" && !valid(state)) return failCheck();
+  if (id==="apply" && state.at==="lookup") {
+    const f=state.field;
+    if (state.repo!=="runbook" || !state.pick) return warn("Tap a name in the runbook first.");
+    if (state.pick!==expected(f)) return warn(clueFor(f));
+    if (state[f]===state.pick) return warn("That name is already in the draft.");
+    flash = "Saved "+state.pick+" in the draft.";
   }
   if (id==="shared") return warn("The report ran on shared. That tells us nothing about the team’s access to data-science. Try the new warehouse.");
   if (id==="signal" && replacement(state)) return warn("Nao held the run. It would remove another team’s warehouse. Flag that line.");
@@ -378,7 +464,7 @@ function act(id, dropped = false, sent = false) {
   const commit=()=>{
     state=after;
     save();
-    display(["switch","timer","config","runbook","module"].includes(id) ? id : null);
+    display(["switch","timer","config","runbook","module",...keys].includes(id) ? id : null);
   };
   if (id==="deliver") {
     const sprite=find(".courier"), station=find(".station");

@@ -20,7 +20,7 @@ export const reference = new Set([
   "chapters-desktop-dusk", "chapters-phone-dusk",
   ...["fault","rename"].flatMap(phase =>
     ["desktop","phone"].map(size => "watch-" + phase + "-" + size + "-dusk")),
-  ...["intro","yard","preview","idle"].flatMap(stop =>
+  ...["intro","yard","lookup","preview","idle"].flatMap(stop =>
     ["desktop","phone"].map(size => "train-" + stop + "-" + size + "-dusk")),
   ...["brief","predict","verify"].flatMap(step =>
     ["desktop","phone"].map(size => "friday-" + step + "-" + size + "-dusk")),
@@ -282,7 +282,11 @@ async function inspect(name, cities, before, after) {
       if (r.height && (Math.min(r.width,r.height)<44 || r.x<0 || r.right>innerWidth || r.top<0 || r.bottom>innerHeight))
         errors.push("First Train target " + b.innerText);
     }
-    const act = key => game.querySelector('[data-play="' + key + '"]').click();
+    const act = key => {
+      const control = game.querySelector('[data-play="' + key + '"]');
+      if (!control) throw Error("Missing First Train action " + key + " on " + game.dataset.stop);
+      control.click();
+    };
     const draft = () => game.querySelector(".draft");
     if (game.dataset.stop === "intro") {
       if (!game.querySelector(".reviewer") || !/Nao/.test(game.innerText) || !/shared/.test(game.innerText))
@@ -295,8 +299,49 @@ async function inspect(name, cities, before, after) {
       if (!resume?.innerText.includes("Resume")) errors.push("Opened file has no resume ticket");
       resume?.click();
       if (game.dataset.stop !== "yard") errors.push("Resume repeated the introduction");
+    } else if (game.dataset.stop === "lookup") {
+      const saved = () => JSON.parse(localStorage.getItem("deck.first-train.v1"));
+      const selected = () => draft()?.querySelector(".editing")?.dataset.line;
+      if (selected() !== "sizeKey" || game.querySelector('.pick[aria-pressed="true"]'))
+        errors.push("The active line must be clear without suggesting an answer");
+      act("auto_stop_mins");
+      if (game.querySelector('[data-play="apply"]') || !game.querySelector('[data-play="answer"]'))
+        errors.push("Offer a clue and a way to see the fix for a wrong name");
+      act("cluster_size");
+      const apply = game.querySelector('[data-play="apply"]');
+      if (game.dataset.stop !== "lookup" || saved()?.sizeKey !== "auto_stop_mins" ||
+          !apply || apply.disabled || !apply.innerText.includes("Apply change") ||
+          apply.getBoundingClientRect().bottom > innerHeight || apply.getBoundingClientRect().height < 44)
+        errors.push("Selecting a setting must leave the draft unchanged until Apply change");
+      act("back");
+      if (game.dataset.stop !== "yard" || saved()?.sizeKey !== "auto_stop_mins")
+        errors.push("Back did not cancel the proposed name");
+      act("timeKey"); act("auto_stop_mins");
+      if (!game.querySelector('.commands [data-play="sizeKey"]') || game.querySelector('[data-play="apply"]'))
+        errors.push("The correct timer should offer a route to the size line");
+      act("back"); act("send");
+      const fix = game.querySelector('.commands [data-play="sizeKey"]');
+      if (draft()?.querySelector(".problem")?.dataset.line !== "sizeKey" ||
+          !game.querySelector(".notice").innerText.includes("2X-Small"))
+        errors.push("The file check should point to the size line even when both names match");
+      if (fix) fix.click();
+      else {
+        errors.push("Missing shortcut to repair the size line");
+        act("sizeKey");
+      }
+      act("cluster_size"); act("apply");
+      const result = saved();
+      if (game.dataset.stop !== "yard" || result.sizeKey !== "cluster_size" ||
+          result.timeKey !== "auto_stop_mins" || result.timer !== 10 || !result.copy)
+        errors.push("The size edit must change only the name next to 2X-Small");
+      act("send");
+      if (game.dataset.stop !== "preview") errors.push("Corrected draft cannot reach preview");
     } else if (game.dataset.stop === "preview") {
-      const fileText = () => draft()?.textContent.replace(" ↻","").replace("Restore entry","# removed");
+      const fileText = () => {
+        const copy = draft().cloneNode(true);
+        copy.querySelectorAll(".gloss").forEach(el => el.remove());
+        return copy.textContent.replace(" ↻","").replace("Restore entry","# removed").replace(/\s+/g,"");
+      };
       const beforeEdit = fileText();
       const edit = game.querySelector('[data-play="revise"]'), send = game.querySelector('[data-play="review"]');
       if (!edit?.innerText.includes("warehouses.yml") || !send?.innerText.includes("Nao") ||
@@ -323,7 +368,7 @@ async function inspect(name, cities, before, after) {
       if (!draft()?.querySelector('[data-play="switch"]')?.textContent.includes("Remove entry") ||
           draft()?.querySelector(".removed") || !draft()?.innerText.includes("shared"))
         errors.push("Restoring shared did not preserve the original");
-      act("timeKey"); act("runbook"); act("auto_stop_mins"); act("timer");
+      act("timeKey"); act("auto_stop_mins"); act("apply"); act("timer");
       if (!draft()?.textContent.includes("auto_stop_mins: 10")) errors.push("Timer did not update the file");
     } else {
       const dial = game.querySelector("input");

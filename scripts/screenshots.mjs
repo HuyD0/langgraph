@@ -307,10 +307,14 @@ const SHOTS = [
       if (document.querySelector("#friday").dataset.scene !== "${step}") throw Error("Wrong Friday scene");
     `, "deck.html?from=drill&still=undo.0"
   ])),
-  ...["intro","yard","preview","idle"].flatMap(stop => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
+  ...["intro","yard","lookup","preview","idle"].flatMap(stop => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
     "train-" + stop + "-" + device + "-dusk", size, "dusk", `
       const save = "deck.first-train.v1";
       if ("${stop}" === "intro") localStorage.removeItem(save);
+      else if ("${stop}" === "lookup") localStorage.setItem(save, JSON.stringify({
+        at:"lookup", field:"sizeKey", repo:"runbook", timer:10, copy:true,
+        sizeKey:"auto_stop_mins", timeKey:"auto_stop_mins"
+      }));
       else localStorage.setItem(save, JSON.stringify({at:"${stop}", copy:"${stop}"==="idle", long:false,
         timer:"${stop}"==="yard"?20:10, timeKey:"${stop}"==="yard"?"auto_stop_min":"auto_stop_mins"}));
       document.querySelector('#card [data-act="chapters"]').click();
@@ -564,7 +568,7 @@ async function main() {
           ready = '!!document.querySelector("#friday-shift[open] .desk") && !Deck.test.state().errors.length';
         } else if (name.startsWith("watch-")) {
           ready = '!!document.querySelector("#night-watch[open] .port") && !Deck.test.state().errors.length';
-        } else if (/^train-(intro|yard|preview)-/.test(name)) {
+        } else if (/^train-(intro|yard|lookup|preview)-/.test(name)) {
           ready = '!!document.querySelector("#first-train[open] .commands button") && Deck.world.ok && !Deck.test.state().errors.length';
         } else if (name.startsWith("train-")) {
           ready = '!!document.querySelector("#first-train[open] .courier") && Deck.world.ok && !Deck.test.state().errors.length';

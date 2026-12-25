@@ -649,17 +649,20 @@ names what the learner did and offers **Pause here**. Skipping to the last
 step leaves any gaps in the count.
 
 **First Train.** The Chapter 1 card and map open the same optional game in
-`47-first-train.js`. The lesson and game each work from a fresh browser. The
-game keeps the stage, draft keys, repository, timer, shared entry and
+`47-first-train.js`. Learners can start the game before they finish the lesson.
+The game keeps the stage, draft keys, repository, timer, shared entry and
 post-merge review under `deck.first-train.v1`. Keep chapter completion, checkpoints and
-questions out of this save. Closing the dialog restores the opener. Leaving
-during the cab ride resumes at the warehouse. The game uses the deck’s own
-frame loop and disposes the current room on exit.
+questions out of this save. Closing the dialog restores the opener. If the
+player leaves while the change is being applied, they resume at the warehouse.
+The game uses the deck’s own frame loop and disposes the current room on exit.
 
 On first launch, Nao explains why two crews need separate warehouses.
 Opening `warehouses.yml` saves the draft. A saved draft or preview opens
-directly. Opening a key lets the player copy a spelling from the runbook.
-The file check rejects a key in the wrong place. Edit the shared entry and
+directly. Tapping a setting name opens the runbook with the selected line
+highlighted. The value identifies the line even if an older save has the
+same name twice. Choosing a name previews the edit. **Apply change** writes
+only that name to the draft. **Back to draft** cancels the choice.
+The file check identifies a misplaced name by its value. Edit the shared entry and
 timer directly. On the first assignment the guidance changes as each problem
 is fixed. Replay leaves the player to inspect the same file independently.
 The courier carries a request to Nao and delivers the update on platform 3.
