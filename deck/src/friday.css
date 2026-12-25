@@ -125,10 +125,8 @@
 #friday .power{font:600 17px var(--mono);width:3ch;color:var(--track-ink);text-align:center;text-shadow:0 0 10px var(--track)}
 #friday .off :is(.track,.power){color:var(--muted);text-shadow:none}
 #friday .off .track i{box-shadow:none}
-#friday :is(.clock,.dial,.audit){display:grid;align-items:center;grid-template-columns:1fr auto;color:var(--sky-text);padding-top:6px;font-weight:500}
+#friday .clock{display:grid;align-items:center;grid-template-columns:1fr auto;color:var(--sky-text);padding-top:6px;font-weight:500}
 #friday output{font:600 17px var(--mono);color:var(--metal)}
-#friday input[type=range]{accent-color:var(--accent);width:100%;min-height:46px;margin:0;grid-column:1/-1;cursor:pointer;touch-action:pan-y}
-#friday .desk .clock+.detail{margin-top:1px}
 #friday .proof{overflow-wrap:anywhere}
 @media(max-width:950px){
  #friday{--edge:3vw}
@@ -166,7 +164,7 @@
  #friday .badge{font-size:19px;width:28px;height:29px}
  #friday .power{font-size:15px}
  #friday .rail{gap:8px}
- #friday :is(.clock,.dial,.audit),#friday output{font-size:15px}
+ #friday .clock,#friday output{font-size:15px}
  #friday .advice{margin-top:2px}
  #friday .advice .detail{font-size:15px}
  #friday .advice button{font-size:15px;min-height:44px}
@@ -177,13 +175,6 @@
  #friday .commands button,#friday .tools button{font-size:15px;padding:6px}
 }
 #friday button[hidden]{display:none}
-#friday .event,#friday .seek{font-size:17px;color:var(--sky-text)}
-#friday .seek{margin-right:auto;color:var(--metal)}
-#friday .desk input[type=range]{appearance:none;border:none;border-radius:0;padding:0;
- background:linear-gradient(90deg,var(--accent) var(--progress),var(--thin) var(--progress)) center / 100% 3px no-repeat}
-#friday input[type=range]::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:17px;height:17px;
- border:2px solid var(--sky-title);border-radius:3px;transform:rotate(45deg);background:var(--accent);box-shadow:var(--glow-current)}
-#friday input[type=range]::-moz-range-thumb{width:14px;height:14px;transform:rotate(45deg);background:var(--accent);border:2px solid var(--sky-title)}
 #friday .desk{text-shadow:0 1px 4px var(--bg)}
 #friday .track:before{opacity:.8;background:linear-gradient(90deg,currentColor var(--limit),transparent var(--limit))}
 #friday .off .track{opacity:.7}
@@ -191,7 +182,7 @@
 #friday .commands button{white-space:nowrap}
 @media (max-width:760px){
  #friday .commands button{padding:8px;flex:1 0 auto}
- #friday .advice .detail,#friday .event,#friday .seek{font-size:15px}
+ #friday .advice .detail{font-size:15px}
 }
 @media(max-width:355px){
  #friday .commands button{padding:6px 4px;white-space:normal;flex-shrink:1}
@@ -203,4 +194,23 @@
  #chapters [data-route="friday"]{font-size:15px;min-height:44px}
  #friday #friday-notes[open]{padding:20px}
  #friday header #shift-log-button,#friday header button[data-action="map"]{margin-left:6px}
+}
+/* One instrument at a time. The crew request stays visible above it on a phone. */
+#friday .terminal{padding:18px 24px 12px;background:linear-gradient(130deg,var(--card-bg),var(--bg));border-block:1px solid var(--trim);box-shadow:var(--glow-current)}
+#friday .terminal h1{font:600 22px/1.35 var(--mono);color:var(--sky-title);margin:22px 0 8px;overflow-wrap:anywhere}
+#friday .channels{display:flex}
+#friday .channels button{flex:1;font-size:17px;padding:5px;border-radius:0;color:var(--sky-text);border-bottom:1px solid var(--thin)}
+#friday .channels [aria-pressed=true]{color:var(--track-ink);background:var(--track-soft);box-shadow:inset 0 -2px currentColor}
+#friday .terminal .proof{border:0;padding:0;margin:18px 0}
+#friday .ledger button{display:flex;justify-content:space-between;width:100%;font:500 16px/1.3 var(--mono);border-radius:0;border-top:1px solid var(--thin);padding:9px 0;text-align:left}
+#friday .ledger button:after{content:"›";color:var(--track-ink)}
+#friday .ledger button:hover,#friday .channels button:hover{background:var(--track-soft)}
+#friday .terminal .response{color:var(--metal)}
+#friday .lane{box-sizing:border-box;align-items:center}
+@media(max-width:760px){
+ #friday .terminal{padding:10px 14px 4px}
+ #friday .terminal h1{font-size:18px;margin:14px 0 4px}
+ #friday .terminal .proof{margin:12px 0}
+ #friday .channels button{font-size:15px;min-width:0}
+ #friday .ledger button{font-size:14px}
 }

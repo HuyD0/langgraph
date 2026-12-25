@@ -293,7 +293,8 @@ async function inspect(name, cities, before, after) {
       resume?.click();
       if (game.dataset.stop !== "yard") errors.push("Resume repeated the introduction");
     } else if (game.dataset.stop === "preview") {
-      const beforeEdit = draft()?.innerText;
+      const fileText = () => draft()?.textContent.replace(" ↻","");
+      const beforeEdit = fileText();
       const edit = game.querySelector('[data-play="revise"]'), send = game.querySelector('[data-play="review"]');
       if (!edit?.innerText.includes("warehouses.yml") || !send?.innerText.includes("Nao") ||
           !send.querySelector(".nao-thumb") || edit.classList.contains("go") || send.classList.contains("go"))
@@ -310,7 +311,7 @@ async function inspect(name, cities, before, after) {
         if (!game.querySelector(".notice").textContent.includes("Copy")) errors.push("Missing requested fix");
       }
       act("revise");
-      if (game.dataset.stop !== "yard" || draft()?.innerText !== beforeEdit)
+      if (game.dataset.stop !== "yard" || fileText() !== beforeEdit)
         errors.push("Editing lost the proposed file");
     } else if (game.dataset.stop === "yard") {
       if (!draft()?.querySelector(".removed") || !draft()?.innerText.includes("warehouses.yml"))
@@ -319,8 +320,8 @@ async function inspect(name, cities, before, after) {
       if (game.querySelector(".west.vacant") || !game.querySelector(".lever").textContent.includes("Copy") ||
           draft()?.querySelector(".removed") || !draft()?.innerText.includes("shared"))
         errors.push("Rail switch did not preserve the original");
-      act("timer:20");
-      if (!draft()?.innerText.includes("auto_stop_mins: 20")) errors.push("Timer did not update the file");
+      act("timeKey"); act("runbook"); act("auto_stop_mins"); act("timer");
+      if (!draft()?.textContent.includes("auto_stop_mins: 10")) errors.push("Timer did not update the file");
     } else {
       const dial = game.querySelector("input");
       for (const minute of [15,9,10,15]) {
@@ -348,13 +349,8 @@ async function inspect(name, cities, before, after) {
     const act = key => dialog.querySelector('[data-action="' + key + '"]').click();
     if (name.startsWith("friday-verify-")) {
       if (dialog.querySelector('[data-action="report"]')) errors.push("Can report an unresolved timer");
-      act("trace");
-      const seek = dialog.querySelector(".audit input");
-      seek.value = 7;
-      seek.dispatchEvent(new Event("input", {bubbles:true}));
-      if (!visible("#friday .event") || !dialog.querySelector(".event").innerText.includes("schedule"))
-        errors.push("Missing audit evidence for the timer change");
-      act("stop"); act("send"); act("inspect"); act("break"); act("skip"); act("report");
+      act("send"); act("live"); act("send-live"); act("radio");
+      act("break"); act("skip"); act("report");
       if (!visible('#friday [data-action="again"]')) errors.push("Missing Friday debrief");
     }
     act("map");

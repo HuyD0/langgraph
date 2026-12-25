@@ -1,26 +1,45 @@
 // A separate simulation. The lesson never consults this save, even on completion.
 const D = Deck, key = "deck.first-train.v1";
-const stops = ["yard", "preview", "review", "plan", "apply", "engine", "idle", "update", "dawn"];
+const stops = ["yard", "lookup", "preview", "review", "plan", "held", "apply", "engine", "idle", "update", "dawn"];
 const target = s => s.long ? 20 : 10;
-const safe = s => s.copy && s.timer === target(s);
-const initial = (long = false) => ({at:"yard", copy:false, timer:10, long});
+const keys = ["cluster_size", "auto_stop_mins"];
+const valid = s => s.sizeKey === keys[0] && s.timeKey === keys[1];
+const safe = s => valid(s) && s.copy && s.timer === target(s);
+// One shift includes a teammate's unrelated change between preview and merge.
+const replacement = s => !s.long && !s.cleared;
+function initial(long = false) {
+  return {at:"yard", copy:false, timer:long ? 10 : 20, long, cleared:false,
+    sizeKey:long ? "cluster_sizes" : keys[0], timeKey:long ? keys[1] : "auto_stop_min"};
+}
 function restore(data) {
   if (!data || !stops.includes(data.at) || ![10,20].includes(data.timer)) return initial();
-  const s = {at:data.at, copy:data.copy === true, timer:data.timer, long:data.long === true};
+  const s = {...initial(data.long === true),at:data.at, copy:data.copy === true, timer:data.timer,
+    sizeKey:[...keys,"cluster_sizes"].includes(data.sizeKey) ? data.sizeKey : keys[0],
+    timeKey:[...keys,"auto_stop_min"].includes(data.timeKey) ? data.timeKey : keys[1],
+    cleared:data.cleared === true};
+  if (s.at==="lookup") {
+    s.field=data.field==="sizeKey"?"sizeKey":"timeKey";
+    s.repo=["config","runbook","module"].includes(data.repo)?data.repo:"config";
+  }
   if (s.at === "apply") s.at = "engine";
-  return ["yard","preview"].includes(s.at) || safe(s) ? s : initial(s.long);
+  return ["yard","lookup","preview"].includes(s.at) || safe(s) ? s : initial(s.long);
 }
 function move(s, action, minute) {
   switch (s.at) {
     case "yard":
       if (action === "switch") return {...s,copy:!s.copy};
-      if (action === "route:move") return {...s,copy:false};
-      if (action === "route:copy") return {...s,copy:true};
       if (action === "timer") return {...s,timer:s.timer === 10 ? 20 : 10};
-      if (action === "timer:10") return {...s,timer:10};
-      if (action === "timer:20") return {...s,timer:20};
-      if (action === "send") return {...s,at:"preview"};
+      if (action === "sizeKey" || action === "timeKey") return {...s,at:"lookup",field:action,repo:"config"};
+      if (action === "send" && valid(s)) return {...s,at:"preview"};
       break;
+    case "lookup": {
+      if (["config","runbook","module"].includes(action)) return {...s,repo:action};
+      if (action==="back" || (s.repo==="runbook" && keys.includes(action))) {
+        const {field,repo,...draft}=s;
+        return {...draft,at:"yard",[field]:action==="back"?s[field]:action};
+      }
+      break;
+    }
     case "preview":
       if (action === "revise") return {...s,at:"yard"};
       if (action === "review" && safe(s)) return {...s,at:"review"};
@@ -28,8 +47,13 @@ function move(s, action, minute) {
     case "review":
       if (action === "merge") return {...s,at:"plan"};
       break;
+    case "held":
+      if (action === "replan") return {...s,at:"plan"};
+      if (action === "restore") return {...s,at:"plan",cleared:true};
+      break;
     case "plan":
-      if (action === "signal") return {...s,at:"apply"};
+      if (action === "flag-delete" && replacement(s)) return {...s,at:"held"};
+      if (action === "signal" && !replacement(s)) return {...s,at:"apply"};
       break;
     case "apply":
       if (action === "arrive") return {...s,at:"engine"};
@@ -75,13 +99,28 @@ const main = (id, name) => action(id,name,"go");
 const spirit = '<span class="familiar" aria-hidden="true"></span>';
 const naoThumb = '<span class="nao-thumb" aria-hidden="true"></span>';
 const fileIcon = '<svg class="file-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg>';
-const pick = (id, name, on) => '<button type="button" class="pick" aria-pressed="' + on + '" data-play="' + id + '">' + name + '</button>';
-// The live file. Move and Copy only change the shared line and the timer, with no verdict in the text.
-function file(s, withCat = true) {
-  const kept = s.copy;
+function file(s, editable = false) {
+  const key = field => editable ? action(field,s[field],"edit-key") : s[field];
+  const timer = editable ? action("timer",s.timer+" ↻","edit-value") : "<b>"+s.timer+"</b>";
   return '<div class="draft"><div class="file-bar"><b>warehouses.yml</b><small>Draft · not live yet</small></div>' +
-    '<pre>warehouses:\n  <span class="' + (kept ? "" : "removed") + '">shared: …</span> <span class="why"># ' + (kept ? "kept" : "removed") + '</span>\n' +
-    '  <b>data-science:</b>\n    cluster_size: 2X-Small\n    auto_stop_mins: <b>' + s.timer + '</b></pre>' + (withCat ? spirit : "") + '</div>';
+    '<pre>warehouses:\n  <span class="' + (s.copy ? "" : "removed") + '">shared: …</span> <span class="why"># ' + (s.copy ? "kept" : "removed") + '</span>\n' +
+    '  <b>data-science:</b>\n    '+key("sizeKey")+': 2X-Small\n    '+key("timeKey")+': '+timer+'</pre>' +
+    (editable ? "" : spirit) + '</div>';
+}
+function lookup(s) {
+  const value = s.field === "sizeKey" ? "2X-Small" : s.timer;
+  const tabs = ["config","runbook","module"].map(r=>action(r,r,s.repo===r?"current":"")).join("");
+  const source = {
+    config:"<b>warehouses.yml</b><p>This file lists what each team wants. It can contain a typo. Look for the code that reads the file.</p>",
+    runbook:'<b>__DECK_FILE_PARSING__ · Keys read from YAML</b>' +
+      action(keys[0],'<code>cluster_size</code> · size') + action(keys[1],'<code>auto_stop_mins</code> · minutes'),
+    module:"<b>__DECK_FILE_MODULE_WAREHOUSES__</b><p>The module builds warehouses from values passed to it. It doesn’t read your YAML file.</p>",
+  };
+  return [2,"GitHub · Repositories","Trace a setting",
+    "Find the key the code reads for this value. Tap it to copy the exact spelling into your draft.",
+    '<div class="sources">'+tabs+'</div><div class="reference">'+source[s.repo]+'</div>',
+    action("back","Back to draft"),
+    '<div class="draft"><div class="file-bar">Editing warehouses.yml</div><pre>'+s[s.field]+': <b>'+value+'</b></pre>'+spirit+'</div>'];
 }
 const track = (d, lit) => `<g class="${lit ? "lit" : ""}"><path d="${d}" class="bed"/><path d="${d}" class="ties"/><path d="${d}" class="rims"/><path d="${d}" class="wire"/></g>`;
 function junction(s) {
@@ -104,24 +143,19 @@ function junction(s) {
     ${action(destination,spirit, "courier")}
   </div>`;
 }
-// The plan: what would be added, and the one thing a Move would delete. The count sits with its label.
 function planLines(s) {
-  return `<p class="group">Plan · 2 to add, 0 to change, ${s.copy ? 0 : 2} to destroy</p>
-  <div class="manifest">
-    <div><b>+</b> ${warehouse}</div><div><b>+</b> Access for the team</div>
-    ${s.copy ? "" : '<div class="lost">− Delete __DECK_ENV_DEV__-shared and its access</div>'}
-  </div>`;
+  if (s.at==="plan") {
+    const flag = (op,label) => action("flag-"+op,label,"diff");
+    return '<div class="manifest">'+flag("warehouse","+ "+warehouse+" · "+s.timer+" min")+
+      flag("grant","+ Grant data team access")+
+      (replacement(s)?flag("delete","− Delete __DECK_ENV_DEV__-shared"):"")+"</div>";
+  }
+  return '<p class="group">Plan · 2 to add, 0 to change, '+(s.copy ? 0 : 2)+' to destroy</p>' +
+    '<div class="manifest"><div>+ '+warehouse+' · '+s.timer+' min</div><div>+ Access for the team</div>'+
+    (s.copy ? "" : '<div class="lost">− Delete __DECK_ENV_DEV__-shared and its access</div>')+'</div>';
 }
-// The team's request, in the same words the review checks against.
 function request(s) {
   return '<p class="group">Request</p><p class="request">Keep <code>shared</code>. Add <code>data-science</code> with Auto Stop after <b>' + target(s) + ' minutes</b>.</p>';
-}
-// Both controls show the current setting only. Neither route is marked as the right one.
-function choices(s) {
-  return '<div class="choice" role="group" aria-label="Rail switch for shared"><span class="choice-label">Rail switch</span>' +
-    pick("route:move","Move",!s.copy) + pick("route:copy","Copy",s.copy) + '</div>' +
-    '<div class="choice" role="group" aria-label="Auto Stop time"><span class="choice-label">Auto Stop</span>' +
-    pick("timer:10","10 min",s.timer === 10) + pick("timer:20","20 min",s.timer === 20) + '</div>';
 }
 // Where the exit goes depends on the launcher: the chapter map, a chapter card, or Daily Drill.
 function returnName() {
@@ -133,7 +167,7 @@ function introScene() {
   return [2,"Nao · Your teammate","Meet Nao",
     "I’m Nao. We’re on the same shift. You’ll prepare the change, and I’ll review it.",
     '<p>The data team needs a SQL warehouse for the first train report. It provides the computing power to answer questions about data.</p>' +
-    '<p>Our warehouses are listed in <code>warehouses.yml</code>.</p>' +
+    '<p>One setting name, or key, is misspelled in <code>warehouses.yml</code>. The runbook is the code that reads those keys.</p>' +
     '<p>The cat is our courier. It carries your draft to the next stop.</p>',
     action("open","Open warehouses.yml","go"),
     '<div class="reviewer"></div>'];
@@ -142,11 +176,12 @@ function scene(s) {
   const wait = target(s);
   switch (s.at) {
     case "yard":
-      return [2,"GitHub · Your change","Edit your draft",
+      return [2,"GitHub · __DECK_REPO_CONFIG_TITLE__ / __DECK_ENV_DEV__","Prepare the file",
         "Keep <code>shared</code>. Add <code>data-science</code> with Auto Stop after <b>" + wait + " idle minutes</b>.",
-        '<p class="explain">' + (s.copy ? "Copy keeps shared in the file." : "Move takes shared out of the file.") + '</p>' + choices(s),
-        main("send","Preview changes"),
-        junction(s) + file(s, false)];
+        "Use the rail switch to keep or remove the original. Tap a key to look it up, or the number to edit it.",
+        main("send","Preview changes") + action("clue","Clue"),
+        junction(s) + file(s, true)];
+    case "lookup": return lookup(s);
     case "preview":
       return [2,"GitHub · Pull request","Preview the change",
         "A pull request asks for a review. This Terraform plan shows what would change. Nothing is live yet.",
@@ -160,11 +195,18 @@ function scene(s) {
         "“I checked both additions. The team gets a warehouse and access to use it. The shared warehouse stays.”",
         "Merge your file into the team’s main copy. Spacelift, the tool that runs Terraform, will start a new run.",
         main("merge","Merge to __DECK_BRANCH__"),'<div class="reviewer"></div>'];
+    case "held":
+      return [2,"Nao · Run discarded","The crew is safe",
+        "“I stopped this run. Another edit removed shared from the main file. The live warehouse is still there.”",
+        '<p class="group">GitHub · warehouses.yml</p><div class="manifest"><div>− shared</div><div>+ data-science</div></div>',
+        action("replan","Run the same file","neutral") + action("restore","Ask for shared back in the file","neutral"),
+        '<div class="reviewer"></div>'];
     case "plan":
-      return [4,"Spacelift · Tracked run","Waiting for Nao",
-        "Merging started a new run. Terraform made a fresh plan. Our team needs a second person to confirm it.",
+      return [4,"Spacelift · Tracked run",s.cleared?"New plan ready":"Check the fresh plan",
+        s.cleared ? "The team merged the repair. This new run keeps shared. Check the additions before Nao confirms." :
+          "Keep shared. Add data-science and its access. Check for changes that landed since review.",
         planLines(s),
-        "Send the cat to Nao. Once Nao confirms, Terraform can apply the plan and make the changes live.",junction(s)];
+        "Tap a line to flag it. If the plan fits, send the cat to Nao for confirmation.",junction(s)];
     case "apply":
       return [4,"Spacelift · Applying","Nao confirmed",
         "Terraform is creating the warehouse and granting the team access in Databricks.",
@@ -173,8 +215,8 @@ function scene(s) {
       return [1,"Databricks · SQL Warehouses","Test the warehouse",
         "The run finished. Check the live settings, then use the team’s access to run the first train report.",
         '<div class="manifest"><strong>'+warehouse+'</strong><div>2X-Small · Auto Stop '+s.timer+' min</div><small>__DECK_ENV_DEV__-shared is still here.</small></div>',
-        "Tap the generator to run the report.",
-        action("run",spirit+"Run report","rotor")];
+        action("shared","Run on shared","neutral"),
+        action("run",spirit+"Run on<br>data-science","rotor")];
     case "idle":
       return [1,"Engine hall · Auto Stop "+s.timer+" min","Report ready",
         "The crew needs an update after <b>15 quiet minutes</b>. The ring shows time until Auto Stop. An idle warehouse can still cost money.",
@@ -183,7 +225,7 @@ function scene(s) {
         action("deliver",spirit,"courier")+'</div>'];
     case "update":
       return [1,"Databricks · Platform 3",s.timer===10?"The engine restarted":"The engine stayed on",
-        s.timer===10 ? "Auto Stop cut power after 10 quiet minutes. Your update started the warehouse again. The crew had to wait for it to start." :
+        s.timer===10 ? "Auto Stop cut power after 10 quiet minutes. Your update started the warehouse again. That saved 5 idle minutes. The crew expected a restart." :
         "The 20-minute timer hadn’t run out. Your update ran without a restart, but the warehouse spent all 15 minutes running idle.",
         "The crew got the update. The first train leaves <b>platform 3 at 05:10</b>.",
         main("depart","See the train off"),""];
@@ -274,7 +316,7 @@ function display(focus) {
     find(".dispatch").classList.toggle("ready",ready);
     find(".commands").textContent=ready ?
       "Send the cat to platform 3 to run the update." :
-      "Drag the clock forward or skip to minute 15.";
+      "The crew returns at minute 15.";
   }) : null;
   if (state.at==="apply") travel=0;
   // The cat in the yard is the same action as Preview changes, so it carries the same name.
@@ -315,6 +357,20 @@ function act(id, dropped = false, sent = false) {
     save();
     return display();
   }
+  if (id==="clue") {
+    find('[data-play="clue"]').dataset.play="solution";
+    find('[data-play="solution"]').textContent="Show fix";
+    return warn("Check shared, the timer and the exact key names in the runbook.");
+  }
+  if (id==="solution") return warn("Use Copy, set "+target(state)+" min and use cluster_size for size and auto_stop_mins for time.");
+  if (id==="send" && !valid(state)) {
+    const key=state.sizeKey!==keys[0]?state.sizeKey:state.timeKey;
+    return warn("File check failed. The code can’t use "+key+" here. Look up its name before previewing.");
+  }
+  if (id==="shared") return warn("The shared warehouse can still run reports. That won’t test the new warehouse or the team’s access.");
+  if (id==="signal" && replacement(state)) return warn("Nao held the run. It would remove another team’s warehouse. Flag that line.");
+  if (id==="flag-warehouse" || id==="flag-grant") return warn(id==="flag-warehouse" ?
+    "This adds the warehouse the data team requested." : "Without this grant the team can’t use its new warehouse.");
   if (id==="blocked") {
     if (!dropped) {
       const sprite=find(".courier"), gate=find(".gate");
@@ -340,7 +396,7 @@ function act(id, dropped = false, sent = false) {
   const commit=()=>{
     state=after;
     save();
-    display(/^(switch|route:|timer)/.test(id) ? id : null);
+    display(["switch","timer","config","runbook","module"].includes(id) ? id : null);
   };
   if (id==="deliver") {
     const sprite=find(".courier"), station=find(".station");

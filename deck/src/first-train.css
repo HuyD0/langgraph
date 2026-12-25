@@ -116,11 +116,6 @@ body.on-train #stage {filter:none}
 #first-train .done {font:650 17px/1.4 var(--body);color:var(--track-ink);text-shadow:0 0 12px var(--track)}
 #first-train .done::before {content:"✓ ";color:var(--track)}
 #first-train .request {font:500 .95em/1.5 var(--body);color:var(--sky-text)}
-#first-train .choice {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
-#first-train .choice-label {font:600 15px/1.2 var(--mono);color:var(--sky-title);min-width:6.5em}
-#first-train button.pick {min-height:44px;min-width:44px;padding:8px 14px;border:1px solid var(--track-line);border-radius:9px;background:var(--sunk);color:var(--fg);font:600 16px/1.2 var(--body)}
-/* A chosen option is neutral: a lighter panel and border, no tick, so it never reads as a right answer */
-#first-train button.pick[aria-pressed=true] {border-color:var(--sky-title);background:var(--tour-slate);color:var(--sky-title);box-shadow:none}
 #first-train button.neutral {flex:1 1 210px;min-height:52px;padding:10px 14px;justify-content:center;text-align:center;border:1px solid var(--track-line);border-radius:11px;background:linear-gradient(var(--tour-slate),var(--tour-ink));color:var(--fg);font-weight:600;box-shadow:0 5px 0 var(--tour-ink),0 0 18px var(--bg)}
 #first-train .nao-thumb {width:30px;height:30px;flex:none;border-radius:50%;background:var(--portrait) left top/200% auto no-repeat;box-shadow:0 0 0 2px var(--track-line)}
 #first-train .file-icon {width:20px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -184,8 +179,6 @@ body.on-train #stage {filter:none}
   #first-train[data-stop=yard] .courier {top:90%;width:54px}
   #first-train[data-stop=yard] .draft {position:relative;left:auto;top:auto;transform:none;width:100%;max-width:100%;font-size:clamp(12px,3.6vw,16px)}
   #first-train[data-stop=yard] .draft pre {padding:.6em 1em}
-  #first-train .choice {gap:6px;margin-top:8px}
-  #first-train .choice-label {min-width:5.6em}
   #first-train .request {font-size:15px}
   #first-train button.neutral {min-height:48px;font-size:15px}
   #first-train .file-bar {font-size:12px}
@@ -194,4 +187,33 @@ body.on-train #stage {filter:none}
   #first-train .yard {width:min(90%,83vh);top:49%}
   #first-train article {font-size:16px;padding-top:8px}
   #first-train h2 {font-size:34px}
+}
+
+/* A file line and its source are the controls. The rail switch still edits the original entry. */
+#first-train .draft .edit-key,#first-train .draft .edit-value {
+  padding:0 5px;min-width:44px;min-height:44px;font:inherit;background:var(--track-soft);
+  border-bottom:1px solid var(--track-ink);color:var(--sky-title);border-radius:4px
+}
+#first-train .sources {display:flex;border-bottom:1px solid var(--track-line);gap:4px}
+#first-train .sources button {flex:1;color:var(--sky-text);padding:6px}
+#first-train .sources .current {background:var(--track-soft);color:var(--track-ink);box-shadow:inset 0 -2px currentColor}
+#first-train .reference {padding:16px;background:var(--card-bg);border:1px solid var(--track-line)}
+#first-train .reference p {margin-top:8px}
+#first-train .reference button,#first-train .diff {width:100%;text-align:left;justify-content:flex-start;padding:8px 4px;border-bottom:1px solid var(--track-line)}
+#first-train .diff {font:inherit;line-height:1.3;color:var(--fg)}
+#first-train .reference button:hover,#first-train .diff:hover {background:var(--track-soft)}
+#first-train .idle-clock input {display:none}
+@media(min-width:761px) and (min-aspect-ratio:4/5) {
+  #first-train[data-stop=yard] .playfield {grid-template-columns:minmax(0,1fr) minmax(305px,1.05fr)}
+  #first-train[data-stop=yard] .draft pre {padding:.7em}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5) {
+  #first-train[data-stop=lookup] .playfield {height:185px}
+  #first-train[data-stop=yard] .playfield {gap:8px}
+  #first-train[data-stop=yard] .yard {height:148px}
+  #first-train[data-stop=yard] .draft pre {font-size:13px;padding:.45em .8em}
+  #first-train[data-stop=yard] h2 {margin-bottom:6px}
+  #first-train[data-stop=yard] :is(.facts,.commands) {margin-top:9px}
+  #first-train[data-stop=plan] .playfield {height:clamp(220px,34svh,310px)}
+  #first-train .diff {font-size:14px}
 }

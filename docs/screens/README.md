@@ -228,10 +228,10 @@ the existing Akihabara rail painting in `server/deck-shell.html`.
 
 Choose **Play First Train** on the map or on the Chapter 1 card. Each game
 has its own ticket and completion mark. Nao explains the job before you
-open `warehouses.yml`. The switch and timer update your draft as you work.
+open `warehouses.yml`. Open a setting to look up its name in the runbook.
 Compare the plan with the request. You can edit the same file or send it to
-Nao for review. In the engine hall, advance the
-clock to minute 15 and send the courier to platform 3 for the second report.
+Nao for review. Check the fresh plan for unexpected deletions. Run the
+report on the new warehouse, then send the update to platform 3.
 
 | Stage | Desktop | Phone |
 |---|---|---|
@@ -244,8 +244,8 @@ clock to minute 15 and send the courier to platform 3 for the second report.
 
 Choose **Play Night Watch** directly on the map or on the Chapter 2 card.
 The game has its own save. Drag the courier or tap a station to compare the
-file, the run log and the live warehouse. Check what finished, follow the audit
-log and stop a replacement. The train leaves after the crew gets its report.
+file, the run log and the live warehouse. Pair the failed operation with
+its live reading. Trace the later edit and revert the rename. The train leaves after the crew gets its report.
 
 | Incident | Desktop | Phone |
 |---|---|---|
@@ -256,16 +256,16 @@ log and stop a replacement. The train leaves after the crew gets its report.
 
 Choose **Friday’s shift** on the chapter map to practise without changing
 your place in the chapter. Turn on the speaker to hear the dialogue. Check
-why the size changed, then take either Finance request first. Drag the clock
-to preview both timers. Check Live after each run and trace any unexpected
-change. Starting the break records what happens to both teams. You can
+why the size changed, then take either Finance request first. Compare the file in
+GitHub with Run and Live. Repair the file or contact the owner of a job.
+Send the live readings to Finance. Use Radio to start the break. Starting the break records what happens to both teams. You can
 still repair a timer after the crew returns.
 
 | Desktop | Phone |
 |---|---|
 | ![Investigate the change](friday-brief-desktop-dusk.webp) | ![Read the plan with the reviewer](friday-brief-phone-dusk.webp) |
-| ![Compare the proposed timer with the break](friday-predict-desktop-dusk.webp) | ![Preview both timers on the same clock](friday-predict-phone-dusk.webp) |
-| ![Compare the run log with the live timer](friday-verify-desktop-dusk.webp) | ![Check the live timer after the run](friday-verify-phone-dusk.webp) |
+| ![Inspect the timer edit](friday-predict-desktop-dusk.webp) | ![Check which change to revert](friday-predict-phone-dusk.webp) |
+| ![Review the fresh plan](friday-verify-desktop-dusk.webp) | ![Check the repair before Nao confirms](friday-verify-phone-dusk.webp) |
 
 ### Chapter openings and progress
 

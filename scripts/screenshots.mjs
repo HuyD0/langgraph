@@ -294,20 +294,15 @@ const SHOTS = [
     "friday-" + step + "-" + device + "-dusk", size, "dusk", `
       const tap = selector => document.querySelector(selector).click();
       const act = action => tap('#friday [data-action="' + action + '"]');
-      const slide = value => {
-        const input = document.querySelector("#friday input");
-        input.value = value;
-        input.dispatchEvent(new Event("input", {bubbles:true}));
-      };
       tap("#map");
       tap('#chapters [data-route="friday"]');
       if ("${step}" !== "brief") {
         act("log"); act("call"); act("wait"); act("film"); tap("#skip-film");
-        slide(12);
+        act("git");
       }
       if ("${step}" === "verify") {
-        act("edit"); slide(25); act("review"); act("send"); act("inspect");
-        act("b"); act("send"); act("inspect");
+        act("timer"); act("merge"); act("send"); act("live"); act("send-live");
+        act("b"); act("operator"); act("run"); act("plan");
       }
       if (document.querySelector("#friday").dataset.scene !== "${step}") throw Error("Wrong Friday scene");
     `, "deck.html?from=drill&still=undo.0"
@@ -316,7 +311,8 @@ const SHOTS = [
     "train-" + stop + "-" + device + "-dusk", size, "dusk", `
       const save = "deck.first-train.v1";
       if ("${stop}" === "intro") localStorage.removeItem(save);
-      else localStorage.setItem(save, JSON.stringify({at:"${stop}", copy:"${stop}"==="idle", timer:10, long:false}));
+      else localStorage.setItem(save, JSON.stringify({at:"${stop}", copy:"${stop}"==="idle", long:false,
+        timer:"${stop}"==="yard"?20:10, timeKey:"${stop}"==="yard"?"auto_stop_min":"auto_stop_mins"}));
       document.querySelector('#card [data-act="chapters"]').click();
       document.querySelector('#chapters [data-route="first-train"]').click();
       const game = document.querySelector("#first-train[open]");

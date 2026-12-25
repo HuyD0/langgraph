@@ -54,46 +54,29 @@ The chapter cards use the planner's task boundaries. The first shows step ranges
 and the second shows the week on call. Keep the labels in `43-chapters.js` in sync
 with the tasks. A tick means the learner covered every step in that group.
 
-**First Train** is Chapter 1’s optional game. Open its ticket directly on
-the chapter map or from the chapter card. The ticket tracks game completion
-separately from the chapter’s steps, scores and stopping points.
+### Three independent missions
 
-On a first visit, Nao introduces herself as the teammate who reviews the
-change. The cat carries the draft. The player chooses how to add an entry
-and sets its timer. Both choices update the visible `warehouses.yml` file.
-The player can edit the same draft from the preview or send it to Nao.
-A review that needs work offers a clue before the fix. After merging,
-the player requests confirmation of a fresh plan and runs two reports.
-Replaying switches the requested idle time between 10 and 20 minutes.
+Each mission is a local simulation. The map opens it without a lesson prerequisite.
+The first two are also on their chapter cards. A game save never advances a
+lesson, awards points or moves a planned stop. Tap, click or use the keyboard.
+In the first two games you can also drag the courier.
 
-Keep `src/engine/46-idle.js`, `src/engine/47-first-train.js`,
-`src/first-train.css` and the build list together. The first shift also uses
-the clock. Its ring and scrubber replay a quiet interval after a report.
-The scene stops drawing power at the simulated cutoff. No live job runs.
-The Daily Drill shell supplies the courier, reviewer, cab and sunrise.
+| Mission and skill | Shortcut in the previous design | What the player must do now |
+| --- | --- | --- |
+| **First Train** · take a change from a file to a working warehouse | Toggle Copy and a timer, then follow the handoffs | Repair a misspelled setting from the runbook, keep shared, inspect a fresh plan after merge and test the new warehouse. A new deletion can appear between plans. |
+| **Night Watch** · recover from a failed apply | Open Live and advance the clock to unlock the retry | Pair the failed operation with its live reading, trace a later change to the right operator and revert the edit that would replace the warehouse. The surviving operation and the operator change on replay. |
+| **Friday’s shift** · distinguish a wrong file from a later change | Follow the suggested response and drag a timer until the lights match | Act on the report owner’s explanation, diagnose two Finance requests in either order and send both live readings. Fix a bad file in GitHub. Stop a recurring job with its owner. Replay changes which warehouse has each problem. |
 
-**Night Watch** is Chapter 2’s optional game. Start it on the map or on the
-chapter card, even in a fresh browser. A courier moves between the file, the
-run and the live warehouse. Drag the courier to a station or action, or use the
-same buttons by touch or keyboard. The timer choice changes how long the crew
-waits and which repairs they need. Run their report to release the train.
-Replay changes the length of the break. The lesson and the game save separately.
+Starting the Finance break records both live timers. A late repair helps the next
+shift and leaves the restart or extra idle time in the report. A clean plan alone
+cannot prove that a warehouse meets the crew’s needs.
 
-Keep `src/engine/48-night-watch.js`, `src/night-watch.css`, `src/engine/45-viaduct.js`
-and the build list together. The wrapper supplies the board and the shared
-station art. See the [screens](../docs/screens/README.md#night-watch).
+Keep the engines in `src/engine/` and matching stylesheets in `src/` with the
+build list. `47-first-train.js` shares `46-idle.js` with the lesson.
+`48-night-watch.js` and `44-friday.js` share the viaduct in `45-viaduct.js`.
+The wrapper supplies the courier, portraits, cab, track and optional dialogue.
+See the [screen gallery](../docs/screens/README.md#first-train).
 
-**Friday’s shift** is a separate practice activity on the map. It opens over
-the planner and leaves the current chapter, stopping point and score alone.
-Trace a size change with Nao, then take charge of two warehouses in either
-order. Slide through a 20-minute break, edit each timer, review the plan and
-check Live after the run. Starting the break commits its outcome. Fixes after
-the crew returns change the timers but preserve what happened to the crew.
-The shift can be resumed or replayed without taking a lesson.
-Keep `src/engine/44-friday.js`, `src/engine/45-viaduct.js`, `src/friday.css`
-and the stylesheet inclusion in `build.mjs` together when exporting this copy.
-The wrapper supplies the portraits, handoff, empty track and optional dialogue. See the
-[screen gallery](../docs/screens/README.md#fridays-shift).
 
 The run screen passes its stage to `37-set.js` through the scene and `40-journey.js`.
 The cab moves while the run is planning or applying. The wrapper supplies the silent clip.

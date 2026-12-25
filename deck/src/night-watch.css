@@ -140,3 +140,11 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
   #night-watch .port {min-height:50px}
   #night-watch h2 {font-size:30px}
 }
+
+/* Pin a real run entry, attach a live reading, or open a specific commit. */
+#night-watch button.record {width:100%;padding:4px 6px;text-align:left;color:var(--sky-title);border-bottom:1px solid var(--track-line)}
+#night-watch .record .entry {width:100%;margin:0}
+#night-watch button.record:hover {background:var(--track-soft)}
+#night-watch .instrument button.ghost {border:1px solid var(--track-line);border-radius:7px}
+#night-watch.timer-failed[data-scene=partial] .timer {stroke:var(--fail)}
+#night-watch.timer-failed[data-scene=partial] .access {stroke:var(--pass)}
