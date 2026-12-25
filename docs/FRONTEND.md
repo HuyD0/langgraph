@@ -748,6 +748,7 @@ visible until playback starts, for still captures and if video is unavailable.
 The controls, questions and plan rows stay in the document. Check `path.13`
 and the manually started run in `merge.1`. The latter should stay still until
 the learner starts the run. A later cab step opens on the frame the clip stopped at.
+The iPhone app sets `allowsInlineMediaPlayback`. Without it, iPhone opens the clip in its full-screen player.
 
 The opening pairs `handoff.webp` with `handoff.bin`. The latter is a 129 × 129
 grid of unsigned depth samples, row-major from the top left, near = 255. A local

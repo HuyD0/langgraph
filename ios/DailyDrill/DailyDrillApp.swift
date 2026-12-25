@@ -38,6 +38,9 @@ private struct CourseView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         // Keep WebKit's persistent store for study items, progress and the chosen look.
         let configuration = WKWebViewConfiguration()
+        // Without this, iPhone opens the deck's cab window clip in the full-screen video player.
+        // The page's own playsinline is ignored until the app allows it.
+        configuration.allowsInlineMediaPlayback = true
         #if DEBUG
         // UI tests can relaunch the app without touching the learner's progress.
         if let key = ProcessInfo.processInfo.environment["DRILL_TEST_STORE"], let id = UUID(uuidString: key) {
