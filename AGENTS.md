@@ -31,6 +31,7 @@ src/drill/content/modules/*.py  ──build.py──▶  one page: dist/daily-dr
 | The platform deck | `deck/` (a copy; `node deck/build.mjs` writes `src/drill/content/deck.html`) | [deck/README.md](deck/README.md), [docs/FRONTEND.md](docs/FRONTEND.md) ("Change the platform deck"), [deploy/deck/README.md](deploy/deck/README.md) (the deck alone in a container) |
 | Local server, API, MCP, tutor | `src/drill/server/` | [docs/SERVER.md](docs/SERVER.md) |
 | Databricks App and porting to work | `databricks.yml`, `app.yaml`, `src/drill/cloud*.py` | [docs/DATABRICKS_APP.md](docs/DATABRICKS_APP.md), [docs/PORTING.md](docs/PORTING.md) |
+| The deck's public website | `infra/deck/` (Terraform, applied by hand by whoever runs the site) | [infra/deck/README.md](infra/deck/README.md) |
 | The course in a container, on Kubernetes | `deploy/app/` (`sh deploy/app/check.sh` tries it in a throwaway cluster) | [deploy/app/README.md](deploy/app/README.md) |
 | MLflow names, traces, evals | `src/drill/mlflow_names.py`, `trace_scoring.py`, `review_eval.py` | [docs/DATABRICKS_APP.md](docs/DATABRICKS_APP.md) |
 | Insights layer, Genie Agent, managers' dashboard | `src/drill/insights/` (SQL in `sql/`), `cloud.insights()`, `drill cloud insights` | [docs/INSIGHTS.md](docs/INSIGHTS.md) |
@@ -69,7 +70,7 @@ credentials, and checks every `notebooks/m*.ipynb` still has its unsolved exerci
 scans the Python, the JavaScript and the workflows. `deck-image.yml` runs only when the deck's page, its wrapper
 (`src/drill/server/wrapper.py`) or `deploy/deck/` changes: it builds the deck's container image and reads the page back from it.
 `app-image.yml` runs only when something in the course's image or `deploy/app/` changes: it tries the course's
-image in a throwaway cluster. GitHub's secret
+image in a throwaway cluster. `infra.yml` runs only when `infra/` changes: it checks the Terraform offline. GitHub's secret
 scanning and push protection are on. `release-check.yml` runs the release check (`make release`) only when
 a `v0.*` tag is pushed or when started by hand, never on a pull request. The run on a tag cannot
 pass an advisory by name, so it is red whenever one is open.

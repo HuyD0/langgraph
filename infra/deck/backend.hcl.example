@@ -1,0 +1,5 @@
+# Copy to backend.hcl, which Git ignores: the storage account that keeps your Terraform state.
+resource_group_name  = "<group>"
+storage_account_name = "<account>"
+container_name       = "tfstate"
+use_azuread_auth     = true
