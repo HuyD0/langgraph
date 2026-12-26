@@ -17,7 +17,7 @@ export const reference = new Set([
   "evaluate-desktop-dusk", "ship-desktop-dusk", "monitor-phone-dusk", "platform-desktop-dusk",
   "track-phone-dusk", "track-desktop-light",
   "deck-desktop-dusk", "deck-phone-dusk",
-  "chapters-desktop-dusk", "chapters-phone-dusk",
+  "chapters-cleared-desktop-dusk", "chapters-cleared-phone-dusk", "chapters-desktop-dusk", "chapters-phone-dusk",
   ...["fault","rename"].flatMap(phase =>
     ["desktop","phone"].map(size => "watch-" + phase + "-" + size + "-dusk")),
   ...["intro","yard","lookup","preview","review","idle","dawn"].flatMap(stop =>
@@ -228,7 +228,8 @@ async function inspect(name, cities, before, after) {
   }
   if (name.startsWith("chapters-")) {
     const panel = rect("#chapters .route-panel"), work = rect("#chapters .route-work");
-    const selected = document.querySelector('#chapters [data-stop="undo.2"]');
+    const selected = document.querySelector(name.startsWith("chapters-cleared-") ?
+      '#chapters [data-stop="path.4"]' : '#chapters [data-stop="undo.2"]');
     if (!panel || !work || (wide ? panel.right > work.left : panel.bottom > work.top) ||
         selected?.getAttribute("aria-pressed") !== "true" || rect("#chapters .route-go")?.bottom > innerHeight)
       errors.push("Chapter route, current task or action");
@@ -433,6 +434,12 @@ async function inspect(name, cities, before, after) {
       }
     }
     act("exit");
+    if (name.startsWith("train-dawn-")) {
+      const replay = document.querySelector('#chapters .station-ticket.done [data-route="first-train"]');
+      if (!replay?.innerText.includes("Resume") || !replay.querySelector(".ticket-seal") ||
+          !document.querySelector("#chapters header p").innerText.includes("1 game cleared"))
+        errors.push("A replay must keep the clear and resume separately from the lesson");
+    }
     localStorage.removeItem("deck.first-train.v1");
     if (lesson() !== prior || !Deck.chapters.isOpen() || document.activeElement?.dataset.route !== "first-train")
       errors.push("First Train changed the lesson or lost focus");

@@ -141,16 +141,25 @@ function arrived(event) {
 const mark = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg>';
 const train = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="2" width="12" height="13" rx="2.5"/><path d="M4 9h12M7 12h1m4 0h1M7 15l-3 3m9-3 3 3"/></svg>';
 const trace = '<button type="button" class="route-trace" data-route="diagram">Where does my change go? ↗</button>';
-// The optional games are station tickets, shown beside their chapter on the map and on the chapter card.
-// One builder serves both, so the art and the label always match. A game's label is its own (Play, Resume
-// or Replay). Only Replay means the game is finished, and then the ticket shows its check. Chapter progress is not touched.
+// A game can already be cleared while another run is in progress.
+// Each game owns that record. The route only reads it.
 const games = {
-  friday: {art: () => document.querySelector('[data-view="signal"]')?.src, label: () => D.friday.label()},
-  "first-train": {art: () => document.querySelector('[data-view="sunrise"]')?.src, label: () => D.firstTrain.label()},
-  "night-watch": {art: () => document.getElementById("friday-art")?.content.querySelectorAll("img")[2]?.src,
-    label: () => D.nightWatch.label()}
+  friday: {name:"Friday’s shift", get mission() { return D.friday; }, art: () => document.querySelector('[data-view="signal"]')?.src},
+  "first-train": {name:"First Train", get mission() { return D.firstTrain; }, art: () => document.querySelector('[data-view="sunrise"]')?.src},
+  "night-watch": {name:"Night Watch", get mission() { return D.nightWatch; },
+    art: () => document.getElementById("friday-art")?.content.querySelectorAll("img")[2]?.src}
 };
-const finished = text => /^Replay|Debrief$/.test(text);
+function availableGames() {
+  const ids = ["first-train", "night-watch"];
+  if (D.friday?.available()) ids.push("friday");
+  return ids;
+}
+function totals() {
+  const {chapters} = route();
+  const count = availableGames().filter(id => games[id].mission.cleared).length;
+  return chapters.filter(complete).length + ' of ' + chapters.length + ' chapters complete' +
+    (count ? ' · <span>' + count + (count === 1 ? ' game' : ' games') + ' cleared</span>' : '');
+}
 // Prefer the game the learner just left when several are in progress. Never write a lesson bookmark.
 const lastGameKey = "deck.last-game.v1";
 let lastGame;
@@ -158,25 +167,33 @@ function shortcut() {
   if (!lastGame) {
     try { lastGame = localStorage.getItem(lastGameKey); } catch {}
   }
-  const choices = ["first-train", "night-watch"];
-  if (D.friday?.available()) choices.push("friday");
-  if (choices.includes(lastGame) && games[lastGame].label().startsWith("Resume"))
-    return {id:lastGame, label:games[lastGame].label()};
-  const id = choices.find(k => games[k].label().startsWith("Resume")) ||
-    choices.find(k => !finished(games[k].label())) || "first-train";
-  return {id, label: games[id].label()};
+  const choices = availableGames();
+  const resume = id => games[id].mission.label().startsWith("Resume");
+  const id = choices.includes(lastGame) && resume(lastGame) ? lastGame :
+    choices.find(resume) || choices.find(k => !games[k].mission.cleared) || "first-train";
+  return {id, label: games[id].mission.label()};
 }
-// One row: the picture, a small label and the game's own button. The button's area covers the whole row.
+const replayIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3.6 10a8.5 8.5 0 1 1 1.3 6M3.6 4v6h6"/></svg>';
+function ticketLabel(id, compact) {
+  const text = games[id].mission.label();
+  if (!compact) return text;
+  const resume = text.startsWith("Resume");
+  return '<span class="ticket-name">' + games[id].name + '</span><span class="ticket-seal">Cleared</span>' +
+    '<span class="ticket-action">' + (resume ? 'Resume' : 'Replay ' + replayIcon) + '</span>';
+}
 function ticket(id, attr) {
-  const game = games[id], text = game.label(), art = game.art();
-  return '<div class="station-ticket' + (finished(text) ? " done" : "") + '" data-ticket="' + id + '">' +
+  const game = games[id], done = game.mission.cleared, art = game.art();
+  const map = attr === "data-route";
+  // Friday also lets the learner read the previous result before starting a new shift.
+  const debrief = map && id === "friday" && game.mission.label().endsWith("Debrief");
+  return '<div class="station-ticket' + (done ? " done" : "") + '" data-ticket="' + id + '">' +
     (art ? '<img class="ticket-art" alt="" src="' + art + '">' : "") +
     '<div class="ticket-text"><small><span class="ticket-note">Optional game</span><span class="ticket-done">Optional game · complete</span></small>' +
-    '<button type="button" class="ticket-go" ' + attr + '="' + id + '">' + text + '</button></div>' +
-    '<i class="ticket-check" aria-hidden="true">' + mark + '</i></div>';
+    '<button type="button" class="ticket-go" ' + attr + '="' + id + '">' + ticketLabel(id, map && done) + '</button></div>' +
+    '<i class="ticket-check" aria-hidden="true">' + mark + '</i>' +
+    (map && id === "friday" ? '<button type="button" data-route="debrief"' + (debrief ? '' : ' hidden') + '>Debrief</button>' : '') + '</div>';
 }
-// A game changes its label and completion while it is open. When it closes, refresh only that game's tickets.
-// No observer watches the whole page, and the map is not re-rendered.
+// Keep the same focus target and selected stopping point when a game closes.
 function refresh(id) {
   lastGame = id;
   if (!D.state.still) {
@@ -188,24 +205,32 @@ function refresh(id) {
     button.dataset.act = next.id;
     button.textContent = next.label;
   }
-  const text = games[id].label();
+  const game = games[id].mission, done = game.cleared;
   for (const el of document.querySelectorAll('.station-ticket[data-ticket="' + id + '"]')) {
     const button = el.querySelector(".ticket-go");
-    if (button.textContent !== text) button.textContent = text;
-    el.classList.toggle("done", finished(text));
+    const compact = button.dataset.route && done;
+    const before = compact && !el.classList.contains("done") && el.offsetHeight;
+    el.classList.toggle("done", done);
+    button.innerHTML = ticketLabel(id, compact);
+    const debrief = el.querySelector('[data-route="debrief"]');
+    if (debrief) debrief.hidden = !game.label().endsWith("Debrief");
+    if (before) el.animate([{height:before+"px"}, {height:el.offsetHeight+"px"}], {duration:280,easing:"ease-out"});
+  }
+  if (dialog?.open) {
+    const summary = dialog.querySelector("header p"), next = totals();
+    if (next !== summary.innerHTML) summary.innerHTML = next;
   }
 }
-// A close event does not bubble, so listen in the capture phase on the document.
-document.addEventListener("close", e => {
-  const id = e.target?.id;
-  if (id === "friday-shift") refresh("friday");
-  else if (id === "first-train" || id === "night-watch") refresh(id);
-}, true);
 function row(part, current, at) {
   const done = complete(part);
   const i = part.steps?.findIndex(s => key(s) === at) ?? -1;
   const state = done ? "Complete" : i >= 0 && part.number ? "Step " + (i + 1) + " of " + part.steps.length :
     contains(part, at) || part.steps.some(covered) ? "In progress" : part.number ? part.steps.length + " steps" : "Not started";
+  if (done && part.number && part !== current) {
+    return '<button type="button" data-part="' + part.id + '" class="route-node done review">' +
+      '<span class="route-pin" aria-hidden="true">' + mark + '</span><small>' + part.label + ' · Complete</small>' +
+      '<strong>' + part.title + '</strong><span class="route-review">Review</span></button>';
+  }
   const glyph = done ? mark : current === part ? train : part.number || "◇";
   return '<button type="button" data-part="' + part.id + '" class="route-node' + (done ? " done" : "") +
     (current === part ? " current" : "") + '"><span class="route-pin" aria-hidden="true">' + glyph +
@@ -267,7 +292,7 @@ function select(part, focus) {
     (back && !returning ? '<button type="button" class="route-back" data-route="return">Back to your saved step</button>' : "");
   const options = [...area.querySelectorAll("[data-stop]")];
   if (options.length) pickStop(options.find(b => b.dataset.stop === read().stop) || options[0]);
-  for (const b of dialog.querySelectorAll("[data-part]")) b.setAttribute("aria-pressed", String(b.dataset.part === part.id));
+  for (const b of dialog.querySelectorAll("[data-part]:not(.review)")) b.setAttribute("aria-pressed", String(b.dataset.part === part.id));
   if (focus) {
     area.focus({preventScroll:true});
     area.scrollIntoView({block:"nearest"});
@@ -302,7 +327,14 @@ function go() {
 function click(e) {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.dataset.part) return select(route().all.find(p => p.id === b.dataset.part), true);
+  if (b.dataset.part) {
+    const part = route().all.find(p => p.id === b.dataset.part);
+    if (b.classList.contains("review")) {
+      close();
+      return D.lookup.go(part.start.scene, part.start.beat);
+    }
+    return select(part, true);
+  }
   if (b.dataset.stop) return pickStop(b);
   switch (b.dataset.route) {
     case "close": return close();
@@ -311,7 +343,8 @@ function click(e) {
     case "pause": close(); return D.lookup.go("mission", 0);
     case "night-watch": return D.nightWatch.open(b);
     case "first-train": return D.firstTrain.open(b);
-    case "friday": return D.friday.open(b);
+    case "debrief": return D.friday.open(b);
+    case "friday": return D.friday.open(b, true);
     case "diagram": close(); return D.map.openBig(true);
   }
 }
@@ -335,7 +368,6 @@ function open(message, finished) {
   const at = D.lookup.place() || D.state.atKey;
   const current = all.find(p => contains(p, at)) ||
     chapters.find(p => !complete(p)) || project;
-  const count = chapters.filter(complete).length;
   const extra = more.map(p => {
     const available = UI.finalReached() || UI.isReached(D.stations[D.byId[p.id].station]);
     return available ? '<button type="button" data-part="' + p.id + '">' + p.title +
@@ -346,8 +378,8 @@ function open(message, finished) {
     "You traced a request to a live warehouse." :
     "You reviewed four incidents and their fixes.") + '</small>' : "";
   dialog.innerHTML = '<div class="route-inner"><header><div class="route-kicker"><span class="route-icon" aria-hidden="true">' + train +
-    '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Learn &amp; play</h1><p>' + count + ' of ' + chapters.length +
-    ' chapters complete</p><button type="button" class="route-close" data-route="close" aria-label="Close chapter map">×</button></header>' +
+    '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Learn &amp; play</h1><p aria-live="polite">' + totals() +
+    '</p><button type="button" class="route-close" data-route="close" aria-label="Close chapter map">×</button></header>' +
     (message ? '<div class="route-stop" role="status"><div>' + message + result + '</div><button type="button" data-route="pause">Pause here</button></div>' : '') +
     '<div class="route-grid"><div><nav class="route-panel" aria-label="Training route">' +
     // The games are listed from the first open, each under its chapter, so they are found without selecting one
@@ -364,4 +396,4 @@ function open(message, finished) {
   dialog.querySelector("#route-heading").focus({preventScroll:true});
   dialog.scrollTop = 0;
 }
-D.chapters = { enabled, shortcut, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, learned, reset, ticket };
+D.chapters = { enabled, shortcut, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, learned, reset, ticket, refresh };

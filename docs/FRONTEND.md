@@ -638,6 +638,14 @@ phone the plan sits below the stops. The train marks the current chapter and
 check marks show completed stops. **Where does my change go?** still opens the
 step's technical diagram in `34-map.js`.
 
+The header counts chapters and shows a separate game count after the first
+clear. Each game reports `cleared` from its ending or a previous win. Its
+save carries `won` through replays, even when the assignment cycles back to
+the original version. A game's exit calls `Deck.chapters.refresh` before
+returning focus. This updates the open map, chapter ticket and opening
+shortcut without replacing the learner's selected stopping point. Friday’s
+shift offers **Debrief** alongside **Replay** until the next shift begins.
+
 The planner reads chapter names, lengths and boundaries from `Deck.goalList`
 and `Deck.stepList`. Keep the task endpoints in `sections` aligned with those
 steps. The local key `deck.route.v1` records the chosen stopping point, the

@@ -273,22 +273,29 @@ const SHOTS = [
   // Sample the same instant of the opening animation, then test the live controls.
   ["deck-desktop-dusk", DESKTOP, "dusk", 'await Deck.test.still("mission", 0);', "deck.html?from=drill"],
   ["deck-phone-dusk", PHONE, "dusk", 'await Deck.test.still("mission", 0);', "deck.html?from=drill"],
-  ...[["desktop", DESKTOP], ["phone", PHONE]].map(([device, size]) => [
-    "chapters-" + device + "-dusk", size, "dusk", `
-      for (const id of ["path", "failed", "manual"]) {
+  ...["cleared", "review"].flatMap(stage => [["desktop", DESKTOP], ["phone", PHONE]].map(([device, size]) => [
+    "chapters-" + (stage === "cleared" ? "cleared-" : "") + device + "-dusk", size, "dusk", `
+      const review = ${stage === "review"};
+      if (review) for (const id of ["path", "failed", "manual"]) {
         Deck.byId[id].beats.forEach((_, i) => { Deck.state.learned[id + "." + i] = true; });
       }
+      const save = "deck.first-train.v1";
+      localStorage.setItem(save, JSON.stringify({at:"dawn", copy:true, timer:10, cleared:true}));
       document.querySelector("#map").click();
       const map = document.querySelector("#chapters[open]");
-      if (!map || map.scrollWidth > map.clientWidth || !map.querySelector('[data-stop="undo.2"]') ||
-          !map.querySelector('[data-stop="rename.3"]') || !map.querySelector('[data-part="path"].done'))
-        throw Error("Missing chapter progress or session choices");
+      localStorage.removeItem(save);
+      if (!map || map.scrollWidth > map.clientWidth || !map.querySelector(review ? '[data-stop="undo.2"]' : '[data-stop="path.4"]') ||
+          !map.querySelector(review ? '[data-stop="rename.3"]' : '[data-stop="path.15"]') ||
+          !map.querySelector(review ? '[data-part="path"].review' : '[data-part="path"].current') ||
+          !map.querySelector(".station-ticket.done .ticket-seal") ||
+          !map.querySelector("header p").textContent.startsWith((review ? 1 : 0) + " of 2 chapters complete · 1 game cleared"))
+        throw Error("Missing chapter progress, game clear or session choices");
       for (const el of map.querySelectorAll("button,summary")) {
         const r = el.getBoundingClientRect();
         if (r.height && (r.height < 44 || r.width < 44 || r.left < 0 || r.right > innerWidth))
           throw Error("Chapter control size: " + el.innerText);
-      }`, "deck.html?from=drill&still=undo.0"
-  ]),
+      }`, "deck.html?from=drill&still=" + (stage === "review" ? "undo.0" : "path.1")
+  ])),
   ...["brief", "predict", "verify"].flatMap(step => [["desktop", DESKTOP], ["phone", PHONE]].map(([device, size]) => [
     "friday-" + step + "-" + device + "-dusk", size, "dusk", `
       const tap = selector => document.querySelector(selector).click();

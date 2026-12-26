@@ -12,7 +12,7 @@ const expected = field => field === "sizeKey" ? keys[0] : keys[1];
 // Leave the runbook without touching the draft: the lookup fields go, nothing else changes.
 const settle = s => { const {field, repo, pick, ...draft} = s; return {...draft, at:"yard"}; };
 function initial(long = false) {
-  return {at:"yard", copy:false, timer:long ? 10 : 20, long, cleared:false, repairing:false,
+  return {at:"yard", copy:false, timer:long ? 10 : 20, long, won:long, cleared:false, repairing:false,
     sizeKey:long ? "cluster_sizes" : keys[0], timeKey:long ? keys[1] : "auto_stop_min"};
 }
 function restore(data) {
@@ -20,7 +20,8 @@ function restore(data) {
   const s = {...initial(data.long === true),at:data.at, copy:data.copy === true, timer:data.timer,
     sizeKey:[...keys,"cluster_sizes"].includes(data.sizeKey) ? data.sizeKey : keys[0],
     timeKey:[...keys,"auto_stop_min"].includes(data.timeKey) ? data.timeKey : keys[1],
-    cleared:data.cleared === true,
+    // A previous win survives the next assignment. "cleared" only refers to the replacement plan.
+    won:data.won === true || data.long === true, cleared:data.cleared === true,
     repairing:data.repairing===true && !data.cleared && !data.long &&
       ["yard","lookup","preview","review"].includes(data.at)};
   if (s.at==="lookup") {
@@ -81,7 +82,7 @@ function move(s, action, minute) {
       if (action === "depart") return {...s,at:"dawn"};
       break;
     case "dawn":
-      if (action === "again") return initial(!s.long);
+      if (action === "again") return {...initial(!s.long),won:true};
   }
   return s;
 }
@@ -632,7 +633,7 @@ function leave() {
   stage=room=null;
   game.close();
   document.body.classList.remove("on-train");
-  for (const b of document.querySelectorAll('[data-act="first-train"], [data-route="first-train"]')) b.textContent=label();
+  D.chapters?.refresh("first-train");
   if (caller?.isConnected) caller.focus({preventScroll:true});
 }
 function open(button) {
@@ -663,4 +664,6 @@ function frame(dt) {
   voiceTick();
   sun?.frame(dt);
 }
-D.firstTrain={label,open,frame,get active(){return !!game?.open;}};
+D.firstTrain={label,open,frame,
+  get cleared(){const s=state||load(); return s.at==="dawn" || s.won;},
+  get active(){return !!game?.open;}};

@@ -251,6 +251,7 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     Object.assign(Deck, {firstTrain:{label:()=>first}, nightWatch:{label:()=>watch},
       friday:{available:()=>true, label:()=>friday}});
     assert.equal(shortcut().id, "first-train");
+    assert.equal(totals(), "0 of 2 chapters complete");
     watch = "Resume Night Watch";
     assert.deepEqual(shortcut(), {id:"night-watch", label:watch});
     document.querySelector = () => null;
@@ -260,7 +261,18 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     lastGame = undefined;
     assert.deepEqual(shortcut(), {id:"friday", label:friday});
     friday = "Friday’s shift · Debrief";
+    Deck.friday.cleared = true;
     assert.equal(shortcut().id, "night-watch");
+    assert.match(totals(), /^0 of 2 chapters complete.*1 game cleared/);
+    assert.match(ticket("friday", "data-route"), /Replay.*data-route="debrief">Debrief/);
+    first = "Replay First Train";
+    Deck.firstTrain.cleared = true;
+    assert.match(totals(), /2 games cleared/);
+    assert.match(ticket("first-train", "data-route"), /First Train.*Cleared.*Replay/);
+    assert.match(ticket("first-train", "data-act"), /Replay First Train/);
+    first = "Resume First Train";
+    assert.match(ticket("first-train", "data-route"), /First Train.*Cleared.*Resume/);
+    assert.equal(shortcut().id, "first-train");
     assert.equal(saved.get("deck.at"), "undo.0");
     assert.equal(JSON.parse(saved.get("deck.route.v1")).stop, "path.4");
     for (const part of [one,two]) {
@@ -291,6 +303,8 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     state.atKey = "rename.3";
     assert.equal(advance().celebrate, true);
     assert.deepEqual(progress(2), {count:11, total:11});
+    assert.match(totals(), /^1 of 2 chapters complete.*2 games cleared/);
+    assert.match(row(two, one, "path.3"), /Chapter 2 · Complete.*Review/);
     assert.equal(opening(2).match(/visited/g).length, 5);
     assert.equal(advance().celebrate, false);
     assert.equal(saved.get("deck.at"), "undo.0");
@@ -318,6 +332,7 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
     assert.ok(state.learned["ticket.8"]);
     for (const part of route().all) assert.equal(complete(part), false);
     assert.deepEqual([progress(1).count, progress(2).count], [0, 0]);
+    assert.match(totals(), /^0 of 2 chapters complete.*2 games cleared/);
     record = undefined;  // the same after a reload
     assert.deepEqual([progress(1).count, progress(2).count], [0, 0]);
     learned("path.1");
@@ -470,9 +485,13 @@ def test_first_train_keeps_the_lesson_separate_and_requires_a_safe_file_and_conf
       state=s; save(); state=undefined;
       assert.equal(load().at,"dawn");
       assert.match(label(),/Replay/);
+      assert.equal(Deck.firstTrain.cleared,true);
       s=move(s,"again");
+      state=s; save(); state=undefined;
+      assert.equal(Deck.firstTrain.cleared,true);
+      assert.match(label(),/Resume/);
     }
-    assert.deepEqual(s,initial());
+    assert.deepEqual(s,{...initial(),won:true});
     assert.equal(saves.get("deck.at"),"undo.0");
     assert.equal(saves.get("deck.route.v1"),"lesson");
     """
@@ -607,9 +626,13 @@ def test_night_watch_requires_evidence_repairs_the_file_and_leaves_lessons_alone
       step("report");
       assert.equal(s.synced,sync);
       assert.match(label(),/Replay/);
+      assert.equal(Deck.nightWatch.cleared,true);
       step("replay");
+      state=undefined;
+      assert.equal(Deck.nightWatch.cleared,true);
+      assert.match(label(),/Resume/);
     }
-    assert.deepEqual(s,initial());
+    assert.deepEqual(s,{...initial(),won:true});
     // At the cutoff, a restart is already needed.
     for (const repeat of [false,true]) {
       const atLimit={...initial(repeat),dial:repeat?8:7};
@@ -746,8 +769,13 @@ def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
       assert.equal(state.phase,"end");
       assert.deepEqual(state.result,early?original:[wanted(state,0),wanted(state,1)]);
       assert.match(story(),early?/restart/:/on time/);
+      assert.equal(Deck.friday.cleared,true);
       doMove("again");
       assert.notEqual(state.replay,runFirst);
+      state=undefined;
+      assert.equal(Deck.friday.cleared,true);
+      assert.match(label(),/Resume/);
+      state=load();
     }
     assert.equal(saved.get("deck.at"),"undo.0");
     assert.equal(saved.get("deck.route.v1"),"prior");

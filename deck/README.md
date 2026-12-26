@@ -63,6 +63,11 @@ A return visit can resume a lesson and a saved game independently. The map
 always lists all three missions. The old six-stop rehearsal and its session
 state are retired. The reference book retains lesson review and checklists.
 
+On the map, completed chapters offer **Review**. Cleared games stay under
+their chapters with a check and **Replay**. Leaving a replay midway changes
+that action to **Resume**. The header counts a game once, however many times
+the learner finishes it. Only lessons advance the chapter total.
+
 Each mission is a local simulation. The map opens it without a lesson prerequisite.
 The first two are also on their chapter cards. A game save never advances a
 lesson, awards points or moves a planned stop. Tap, click or use the keyboard.

@@ -216,14 +216,17 @@ first visit and a return visit. Resume and its warm-up question take priority ov
 
 ### Chapter map
 
-Choose **Chapters & games** on the briefing or **Map** during a step. The example
-shows Wednesday in the second chapter. The learner can finish the current
-task at step 7 or stay through step 11. The map uses `43-chapters.js` and
-the existing Akihabara rail painting in `server/deck-shell.html`.
+Choose **Chapters & games** on the briefing or **Map** during a step. In the
+first example the learner has cleared First Train and is on step 1 of Chapter 1.
+In the second they have finished Chapter 1 and reached Wednesday in Chapter 2.
+**Review** opens the earlier chapter. **Replay** starts the next assignment
+in the game. Both keep the learner's place. The map uses `43-chapters.js`
+and the Akihabara rail painting in `server/deck-shell.html`.
 
 | Desktop | Phone |
 |---|---|
-| ![Route and session choices](chapters-desktop-dusk.webp) | ![Plan a shorter session](chapters-phone-dusk.webp) |
+| ![First Train cleared before Chapter 1](chapters-cleared-desktop-dusk.webp) | ![Replay and continue at step 1](chapters-cleared-phone-dusk.webp) |
+| ![Review Chapter 1 or continue Chapter 2](chapters-desktop-dusk.webp) | ![Plan a shorter session](chapters-phone-dusk.webp) |
 
 ### First Train
 

@@ -27,7 +27,7 @@ function fresh(replay = false, swap = false) {
 // A finished run can be overwritten. A fresh plan alone cannot repair a
 // mistaken file. The two causes swap on replay without changing the controls.
 function move(s, key) {
-  if (s.phase==="end") return key==="again" ? fresh(!s.replay, s.replay ? !s.swap : s.swap) : s;
+  if (s.phase==="end") return key==="again" ? {...fresh(!s.replay, s.replay ? !s.swap : s.swap),won:true} : s;
   if (s.phase==="brief") {
     if (records.includes(key)) s.evidence=s.evidence.filter(k=>k!==key).concat(key);
     if (key==="call" && s.evidence.includes("log")) s.called=true;
@@ -142,7 +142,7 @@ function label() {
   const saved = state ?? load();
   if (saved.phase === "end") return "Friday’s shift · Debrief";
   if (saved.phase === "finance") return "Resume Friday · Finance";
-  return saved.evidence.length ? "Resume Friday · With Nao" : "Play Friday’s shift";
+  return saved.evidence.length || saved.won || saved.replay ? "Resume Friday · With Nao" : "Play Friday’s shift";
 }
 
 const lines = {
@@ -629,8 +629,9 @@ function leave() {
   silence();
   dialog.close();
   city.sync();
-  launcher.textContent = label();
-  launcher.focus({ preventScroll: true });
+  Deck.chapters?.refresh("friday");
+  const back = launcher.hidden ? launcher.parentElement.querySelector(".ticket-go") : launcher;
+  back.focus({ preventScroll: true });
 }
 function act(key, answered = false) {
   if (key === "map") return leave();
@@ -736,8 +737,12 @@ function mount() {
   document.body.append(dialog);
   city = Deck.viaduct($(".station"));
 }
-function open(button) {
+function open(button, replay = false) {
   state ??= load();
+  if (replay && state.phase === "end") {
+    state = move(state, "again");
+    save();
+  }
   if (!dialog) mount();
   launcher = button;
   $('[data-action="map"]').textContent = launcher.closest("#chapters") ? "Map" : "Exit";
@@ -750,5 +755,6 @@ function open(button) {
 }
 Deck.friday = {
   available: () => !!document.getElementById("friday-art"), open, label,
+  get cleared() { const s = state ?? load(); return s.phase === "end" || s.won === true || s.replay; },
   get active() { return !!dialog?.open; },
 };

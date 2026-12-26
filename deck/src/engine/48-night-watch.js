@@ -13,13 +13,14 @@ const inBudget = s => s.dial>=5 && s.dial<=9;
 const finalTimer = s => s.synced && warm(s) ? s.dial : 10;
 const minutes = n => n === 0 ? "Off" : n + " min";
 function initial(repeat=false) {
-  return {phase:"fault", at:"run", repeat, accessRisk:repeat, dial:0, reverse:repeat, attached:null, commit:null, scanned:false, audit:0, synced:false};
+  return {phase:"fault", at:"run", repeat, won:repeat, accessRisk:repeat, dial:0, reverse:repeat, attached:null, commit:null, scanned:false, audit:0, synced:false};
 }
 function restore(raw) {
   if (!raw || !phases.includes(raw.phase) || !places.includes(raw.at) ||
       !Number.isInteger(raw.dial) || raw.dial<0 || raw.dial>10 ||
       ![0,1,2].includes(raw.audit)) return initial();
   const s = {...initial(raw.repeat===true),phase:raw.phase,at:raw.at,dial:raw.dial,
+    won:raw.won===true || raw.repeat===true,
     accessRisk:raw.accessRisk===true, reverse:raw.reverse===true, attached:["timer","grant"].includes(raw.attached)?raw.attached:null,
     commit:["timer","grant","name"].includes(raw.commit)?raw.commit:null,
     scanned:raw.scanned===true,audit:raw.audit,synced:raw.synced===true};
@@ -52,7 +53,7 @@ function move(s,op,value) {
   const next=(phase,at="run")=>({...s,phase,at,commit:null});
   // Old saves at "rename" always involve a rename. New shifts can also risk access.
   const inspect=()=>next("rename","live");
-  if (s.phase==="away") return op==="replay"?initial(!s.repeat):s;
+  if (s.phase==="away") return op==="replay"?{...initial(!s.repeat),won:true}:s;
   if (op==="travel" && places.includes(value)) {
     return {...s,at:value};
   }
@@ -99,7 +100,7 @@ function load() {
 }
 function label() {
   const s=state||load();
-  return (s.phase==="away"?"Replay":s.phase==="fault" && !s.repeat && s.at==="run" && !s.dial?"Play":"Resume")+" Night Watch";
+  return (s.phase==="away"?"Replay":s.phase==="fault" && !s.won && s.at==="run" && !s.dial?"Play":"Resume")+" Night Watch";
 }
 const find = q=>game.querySelector(q);
 const action = (op,text,cls="primary")=>'<button type="button" data-watch="'+op+'" class="'+cls+'">'+text+'</button>';
@@ -371,7 +372,7 @@ function open(button) {
   if (game.open) return;
   caller=button;
   state??=load();
-  if (state.phase==="away") store(initial(!state.repeat));
+  if (state.phase==="away") store(move(state,"replay"));
   document.getElementById("cabLoop")?.pause();
   document.body.classList.add("on-watch");
   game.showModal();
@@ -383,10 +384,11 @@ function close() {
   city.sync();
   document.body.classList.remove("on-watch");
   help=0;
-  const launchers=[...document.querySelectorAll('[data-act="night-watch"],[data-route="night-watch"]')];
-  for(const b of launchers) b.textContent=label();
+  D.chapters?.refresh("night-watch");
   // Focus returns to the control that opened the game. If it was re-rendered meanwhile, use the live one.
-  const back=caller?.isConnected?caller:launchers[0];
+  const back=caller?.isConnected?caller:document.querySelector('[data-act="night-watch"],[data-route="night-watch"]');
   back?.focus({preventScroll:true});
 }
-D.nightWatch={open,label,get active(){return !!game?.open;}};
+D.nightWatch={open,label,
+  get cleared(){const s=state||load(); return s.phase==="away" || s.won;},
+  get active(){return !!game?.open;}};

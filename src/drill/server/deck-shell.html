@@ -879,18 +879,19 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
   font:800 16px/1 var(--display);
 }
 #chapters h1 { font-size:clamp(44px,5vw,77px); margin:14px 0 13px; color:var(--sky-title); }
-#chapters header p { color:var(--sky-text); font-size:18px; font-weight:500; }
+#chapters header p { color:var(--sky-text); font-size:16px; font-weight:500; text-shadow:0 1px 3px var(--bg); }
 #chapters .route-grid { display:grid; grid-template-columns:1.04fr 1fr; gap:0 22px; align-items:start; margin-top:36px; }
 #chapters .route-panel {
+  --route-indent:52px; --rail-x:16px; --rail-width:3px;
   padding:14px 26px 12px; border:1px solid var(--pop-line); border-radius:22px; backdrop-filter:var(--aside-blur); box-shadow:var(--card-shadow);
   background:color-mix(in srgb,var(--card-bg) 84%,transparent);
 }
-#chapters .route-node { position:relative; padding:15px 0 15px 52px; width:100%; min-height:84px; display:block; }
+#chapters .route-node { position:relative; padding:15px 0 15px var(--route-indent); width:100%; min-height:84px; display:block; }
 #chapters .route-node+.route-node { border-top:1px solid var(--aside-line); }
-#chapters .route-node:before, #chapters .route-node:after { content:""; position:absolute; left:16px; bottom:50%; width:3px; height:calc(50% + 1px); background:var(--line); }
+#chapters .route-node:before, #chapters .route-node:after { content:""; position:absolute; left:var(--rail-x); bottom:50%; width:var(--rail-width); height:calc(50% + 1px); background:var(--line); }
 #chapters .route-node:after { bottom:auto; top:50%; }
-#chapters .route-node:first-child:before, #chapters .route-node:nth-child(4):after { display:none; }
-#chapters .route-node.done:after, #chapters .done + .route-node:before { background:var(--track); }
+#chapters .route-node:first-child:before, #chapters .route-node[data-part=ticket]:after { display:none; }
+#chapters .route-node.done:after, #chapters .route-node.done + .station-ticket + .route-node:before { background:var(--track); }
 #chapters .route-pin {
   position:absolute; z-index:3; left:0; top:calc(50% - 17px); width:35px; height:35px; background:var(--sunk); color:var(--muted);
   border:2.5px solid var(--muted); border-radius:50%; font:700 14px/1 var(--mono); display:grid; place-items:center;
@@ -932,9 +933,9 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
 @media (max-width:920px) {
   #chapters .route-inner { width:min(580px,92vw); padding:35px 0; }
   #chapters .route-grid { grid-template-columns:minmax(0,1fr); gap:15px; margin-top:24px; }
-  #chapters .route-panel { padding:10px 21px; }
+  #chapters .route-panel { --route-indent:49px; padding:10px 21px; }
   #chapters .route-work { padding:23px; }
-  #chapters .route-node { min-height:68px; padding:12px 18px 12px 49px; }
+  #chapters .route-node { min-height:68px; padding:12px 18px 12px var(--route-indent); }
   #chapters::before { height:515px; background-position:top,center,66% 48%; }
 }
 @media (max-width:540px) {
@@ -950,7 +951,6 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
   #chapters .route-node strong { font-size:16px; margin-top:2px; }
   #chapters .route-node small { font-size:11px; }
   #chapters .route-pin { width:26px; height:26px; top:calc(50% - 13px); font-size:12px; }
-  #chapters .route-node:before, #chapters .route-node:after { left:12px; width:2px; }
   #chapters summary { font-size:14px; min-height:45px; }
   #chapters .route-work { border-radius:16px; padding:17px 16px; }
   #chapters h2 { font-size:25px; margin:8px 0 6px; }
@@ -979,12 +979,11 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
   #chapters .route-kicker { font-size:11px; }
   #chapters .route-icon { width:20px; height:20px; font-size:13px; }
   #chapters .route-grid { margin-top:8px; gap:8px; }
-  #chapters .route-panel { padding:0 12px; }
-  #chapters .route-node { padding:6px 0 6px 38px; min-height:48px; }
+  #chapters .route-panel { --route-indent:38px; --rail-x:11px; --rail-width:2px; padding:0 12px; }
+  #chapters .route-node { padding:6px 0 6px var(--route-indent); min-height:48px; }
   #chapters .route-node strong { font-size:15px; margin-top:1px; }
   #chapters .route-node small { font-size:10.5px; line-height:1.2; }
   #chapters .route-pin { width:24px; height:24px; top:calc(50% - 12px); font-size:11px; }
-  #chapters .route-node:before, #chapters .route-node:after { left:11px; }
   #chapters summary { min-height:44px; font-size:14px; }
   #chapters .route-work { padding:12px 14px; border-radius:16px; }
   #chapters h2 { font-size:23px; margin:2px 0 4px; }
@@ -1046,6 +1045,64 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
 #chapters .route-node strong::after {
   content:""; position:absolute; right:2px; top:50%; width:7px; height:7px; border:solid currentColor; border-width:2px 2px 0 0;
   transform:translateY(-50%) rotate(45deg);
+}
+/* Only the lesson fills the rail. A cleared game keeps its own check and one-tap action. */
+#chapters header p span { color:var(--track-ink); white-space:nowrap; }
+#chapters .route-node.current[aria-pressed=true] strong::after, #chapters .review strong::after { display:none; }
+#chapters .route-node.review {
+  display:grid; grid-template-columns:1fr auto; align-content:center; gap:2px 8px;
+  min-height:54px; padding-block:8px; padding-right:0;
+}
+#chapters .review strong { margin:0; padding:0; font-size:16px; font-weight:550; }
+#chapters .route-review { grid-column:2; grid-row:1 / 3; align-self:center; }
+#chapters .route-review, #chapters .ticket-action, #chapters [data-route=debrief] {
+  color:var(--track-ink); font:600 15px/1.25 var(--body);
+}
+#chapters [data-route=debrief][hidden] { display:none; }
+#chapters .station-ticket.done {
+  container: cleared-game / inline-size;
+  margin:0 0 2px var(--route-indent); grid-template-columns:18px 1fr auto; gap:0 8px;
+  padding:0; border:0; border-top:1px solid var(--aside-line); border-radius:0; min-height:46px;
+  clip-path:none; background:none; box-shadow:none;
+}
+#chapters .station-ticket.done::before {
+  content:""; position:absolute; top:-1px; bottom:-2px; left:calc(var(--rail-x) - var(--route-indent)); width:var(--rail-width); background:var(--line);
+}
+#chapters .route-node.done + .station-ticket.done::before { background:var(--track); }
+#chapters [data-ticket=friday].done::before { display:none; }
+#chapters .station-ticket.done :is(.ticket-art, small) { display:none; }
+#chapters .station-ticket.done .ticket-check {
+  grid-column:1; grid-row:1; width:18px; height:18px; border:1.5px solid currentColor; color:var(--pass); background:var(--pass-soft);
+}
+#chapters .station-ticket.done .ticket-check svg { width:13px; height:13px; }
+#chapters .station-ticket.done .ticket-go {
+  width:100%; padding:0; display:flex; align-items:center; flex-wrap:wrap; gap:2px 8px;
+  color:var(--fg); font:600 16px/1.2 var(--body);
+}
+#chapters .ticket-seal { color:var(--pass); font:600 12px/1.2 var(--mono); letter-spacing:.045em; text-transform:uppercase; }
+#chapters .ticket-action { margin-left:auto; display:flex; align-items:center; gap:5px; }
+#chapters .ticket-action svg { width:16px; height:16px; }
+#chapters .station-ticket.done:has(.ticket-go:focus-visible) { outline:2px solid var(--accent); }
+#chapters .ticket-go:hover .ticket-action, #chapters [data-route=debrief]:hover, #chapters .review:hover .route-review { text-decoration:underline; }
+#chapters [data-route=debrief] { position:relative; padding-left:9px; border-left:1px solid var(--aside-line); }
+#chapters .station-ticket.done:not(:has([data-route=debrief]:not([hidden]))) .ticket-text { grid-column:2 / -1; }
+@media(max-width:540px) {
+  #chapters .route-inner { background:linear-gradient(to bottom,transparent 25px,color-mix(in srgb,var(--bg) 78%,transparent) 82px,transparent 151px); }
+  #chapters header p { margin-right:-48px; }
+  #chapters .route-node.review { min-height:46px; padding-block:5px; }
+  #chapters .review strong, #chapters .station-ticket.done .ticket-go { font-size:15px; }
+  #chapters .current .route-pin { outline:2px solid var(--bg); }
+  #chapters .ticket-seal { font-size:11px; }
+  #chapters .ticket-action, #chapters [data-route=debrief], #chapters .route-review { font-size:14px; gap:4px; }
+}
+/* Keep the action beside the name when the status needs a second line. */
+@container cleared-game (max-width:345px) {
+  #chapters [data-ticket=friday].done .ticket-go { display:grid; grid-template-columns:1fr auto; align-content:center; }
+  #chapters [data-ticket=friday] .ticket-action { grid-column:2; grid-row:1 / 3; }
+}
+@container cleared-game (max-width:250px) {
+  #chapters .station-ticket.done .ticket-go { display:grid; grid-template-columns:1fr auto; align-content:center; }
+  #chapters .ticket-action { grid-column:2; grid-row:1 / 3; }
 }
 #chapters details button { color:var(--fg); }
 @media (max-width:920px) {

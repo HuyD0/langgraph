@@ -47,6 +47,9 @@ without the captions. The spirits are fictional. Give each one a single clear fo
 - Open with a single problem. Keep the ticket and the guide’s face clear of text.
   Offer one direct lesson and one independent game. Let the map show all
   chapters, stopping points and games. Keep the two kinds of progress separate.
+  Keep completed stops readable and in place. Give the current lesson the
+  blue train. A cleared game trades its picture for a check and a single
+  line with **Replay** or **Resume**. Only lessons fill the rail.
 - In [First Train](screens/README.md#first-train), give speech a nameplate and
   keep the voice control with its speaker. Put the task and evidence outside
   the dialogue. Use a small radio portrait in [Night Watch](screens/README.md#night-watch)
