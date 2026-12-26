@@ -188,7 +188,7 @@ final class LessonJourney: XCTestCase {
 
     func testMapSwipeAndReturn() {
         // First load: the Platform deck card is one named link, and no film link is on Home.
-        let deckCard = app.webViews.links["Start shift, Platform deck, 4-minute simulation"].firstMatch
+        let deckCard = app.webViews.links["Open Platform deck, learn or play"].firstMatch
         XCTAssertTrue(deckCard.waitForExistence(timeout: 10))
         XCTAssertEqual(app.webViews.links.matching(NSPredicate(format: "label CONTAINS[c] %@", "Watch")).count, 0)
         tap("Browse lesson map")
@@ -208,7 +208,7 @@ final class LessonJourney: XCTestCase {
         home.tap()
         XCTAssertTrue(button("Browse lesson map").waitForExistence(timeout: 5))
         XCTAssertTrue(button("Start your first assignment").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.webViews.links["Start shift, Platform deck, 4-minute simulation"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.webViews.links["Open Platform deck, learn or play"].firstMatch.waitForExistence(timeout: 5))
     }
 
     private func openTour() {
@@ -245,15 +245,13 @@ final class LessonJourney: XCTestCase {
         capture("Shrine gates")
         app.webViews.switches["Akihabara, Platform"].firstMatch.tap()
         capture("Server gateway")
-        let shift = app.webViews.links["First shift"].firstMatch
-        XCTAssertTrue(shift.waitForExistence(timeout: 5))
-        shift.tap()
-        tap("Take the ticket")
+        let deck = app.webViews.links["Platform deck"].firstMatch
+        XCTAssertTrue(deck.waitForExistence(timeout: 5))
+        deck.tap()
+        XCTAssertTrue(button("Learn · Chapter 1").waitForExistence(timeout: 10))
+        XCTAssertTrue(button("Play First Train").exists)
         tap("Back to map")
-        XCTAssertTrue(shift.waitForExistence(timeout: 10))
-        shift.tap()
-        XCTAssertTrue(app.webViews.switches["10 min"].firstMatch.waitForExistence(timeout: 10))
-        tap("Back to map")
+        XCTAssertTrue(deck.waitForExistence(timeout: 10))
         tap("View lessons")
         XCTAssertTrue(app.webViews.switches["AI/ML platform"].firstMatch.waitForExistence(timeout: 5))
         tap("Back to Home")
@@ -269,40 +267,20 @@ final class LessonJourney: XCTestCase {
         scrollIntoView(deck)
         XCTAssertTrue(deck.isHittable)
         deck.tap()
-        let start = app.webViews.buttons["Start your first shift"].firstMatch
+        let start = app.webViews.buttons["Learn · Chapter 1"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 20))
-        tap("What comes next")
+        tap("2 chapters and a final task")
         let goals = app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "From a file to a warehouse")).firstMatch
         XCTAssertTrue(goals.waitForExistence(timeout: 5))
-        tap("What comes next")
+        tap("2 chapters and a final task")
         XCTAssertTrue(goals.waitForNonExistence(timeout: 5))
         capture("Platform deck")
-        tap("Start your first shift")
-        XCTAssertTrue(button("Take the ticket").waitForExistence(timeout: 5))
-        capture("Night shift")
-        tap("Take the ticket")
-        let shiftTimer = app.webViews.switches["10 min"].firstMatch
-        XCTAssertTrue(shiftTimer.waitForExistence(timeout: 5))
-        shiftTimer.tap()
-        tap("Find the setting")
-        tap("Set cluster_size to Small")
-        XCTAssertTrue(button("Show the answer").waitForExistence(timeout: 5))
-        tap("Set auto_stop_mins to 10")
-        tap("The spelling of the key")
-        tap("Read the plan")
-        XCTAssertTrue(button("Run as shown").waitForExistence(timeout: 5))
-        capture("Signal room")
-        tap("Run as shown")
-        tap("Show the answer")
-        tap("Pause for review")
-        tap("Merge the change")
-        tap("No")
-        tap("Ask a teammate to confirm")
-        tap("The warehouse in Databricks")
-        tap("Finish the shift")
-        XCTAssertTrue(button("Go on to chapter 1").waitForExistence(timeout: 5))
-        capture("Shift complete")
-        tap("Go on to chapter 1")
+        tap("Play First Train")
+        XCTAssertTrue(button("Open warehouses.yml").waitForExistence(timeout: 5))
+        capture("First Train")
+        tap("Exit mission")
+        XCTAssertTrue(start.waitForExistence(timeout: 5))
+        tap("Learn · Chapter 1")
         XCTAssertTrue(button("With a short tour").waitForExistence(timeout: 10))
         XCTAssertTrue(app.webViews.buttons["Start chapter 1"].firstMatch.waitForExistence(timeout: 5))
         capture("Dispatch room")

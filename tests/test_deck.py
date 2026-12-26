@@ -140,7 +140,7 @@ def test_the_training_review_covers_the_questions_and_every_practice_step():
 
 
 def test_the_deck_has_no_list_of_all_slides_and_still_reviews_a_chapter():
-    """The bar's grid button, its O key and its help rows are gone; Practice still opens the chapters."""
+    """The bar's grid button, its O key and its help rows are gone; the reference book still opens chapter review."""
     page = PAGE.read_text(encoding="utf-8")
     shell = (ROOT / "src/drill/server/deck-shell.html").read_text(encoding="utf-8")
     for gone in ("All slides", "b-over", "toggleOverview", "Tap the grid", "O or Esc"):
@@ -148,7 +148,7 @@ def test_the_deck_has_no_list_of_all_slides_and_still_reviews_a_chapter():
     assert "b-over" not in shell
     # No key opens a list: O is not read anywhere, and Esc only closes what is open.
     assert 'k === "o"' not in page and 'k === "O"' not in page and 'get("overview")' not in page
-    # Review a chapter is a row of Practice and of the final card, and draws the same list of stops.
+    # Review a chapter is a row of Lesson review and of the final card, and draws the same list of stops.
     assert '<div id="overview" role="dialog" aria-label="Review a chapter" hidden></div>' in page
     assert 'opens: "review"' in page and "UI.openReview = function" in page
     assert "<h2>Review a chapter</h2>" in page and "window.__DECK_THUMBS" in page
@@ -242,14 +242,35 @@ def test_chapter_stops_follow_next_and_leave_the_bookmark_alone():
                                {n:2, card:steps[16], reached:steps[27]}], final:steps.at(-1), optional:[]})
     };
     saved.set("deck.at", "undo.0");
-    saved.set("deck.route.v1", JSON.stringify({stop:"path.4"}));
+    saved.set("deck.route.v1", JSON.stringify({stop:"path.4", shift:true}));
     """
     check = """
     const [one, two] = route().chapters;
+    // The opening card prefers an unfinished game, including after a reload or a chapter restart.
+    let first = "Play First Train", watch = "Play Night Watch", friday = "Play Friday’s shift";
+    Object.assign(Deck, {firstTrain:{label:()=>first}, nightWatch:{label:()=>watch},
+      friday:{available:()=>true, label:()=>friday}});
+    assert.equal(shortcut().id, "first-train");
+    watch = "Resume Night Watch";
+    assert.deepEqual(shortcut(), {id:"night-watch", label:watch});
+    document.querySelector = () => null;
+    document.querySelectorAll = () => [];
+    friday = "Resume Friday · Finance";
+    refresh("friday");
+    lastGame = undefined;
+    assert.deepEqual(shortcut(), {id:"friday", label:friday});
+    friday = "Friday’s shift · Debrief";
+    assert.equal(shortcut().id, "night-watch");
+    assert.equal(saved.get("deck.at"), "undo.0");
+    assert.equal(JSON.parse(saved.get("deck.route.v1")).stop, "path.4");
     for (const part of [one,two]) {
       for (const i of part.steps.keys()) assert.match(plan(part, i), /data-stop/);
     }
     assert.deepEqual(progress(1), {count:0, total:15});
+    assert.doesNotMatch(row(one, one, "mission.0"), /In progress|Practice/);
+    assert.match(row(one, one, "mission.0"), /Learn · Chapter 1 · 15 steps/);
+    assert.equal("shift" in read(), false);
+    assert.equal(read().stop, "path.4");
     assert.match(opening(1), /planned.*Steps 1–4. Your stopping point/);
     assert.match(opening(2), /Friday. Review the week. Step 11/);
     assert.match(plan(two, 4), /Steps 5–7/);
@@ -642,7 +663,9 @@ def test_friday_operates_both_warehouses_and_preserves_the_break_outcome():
     const localStorage = {getItem:k=>saved.get(k), setItem:(k,v)=>saved.set(k,v)};
     """
     check = """
-    assert.match(label(), /Practice/);
+    assert.equal(label(), "Play Friday’s shift");
+    assert.equal(state, undefined); // Reading a ticket does not start the mission.
+    state = load();
     assert.deepEqual(state, fresh());
     assert.equal(meets(state,0,20),false);
     assert.equal(meets(state,0,25),true);

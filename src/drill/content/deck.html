@@ -439,9 +439,6 @@ body.bare #look { display: none; }
 /* Terms: a small mark on the book at a step that teaches a term */
 #b-terms { position: relative; }
 /* (D141) Practice: a small dot in the codex's "New" ink while something opened that its panel has not shown */
-#b-practice { position: relative; }
-#b-practice .pr-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--bone); box-shadow: 0 0 0 2px var(--card-bg); opacity: 0; transform: scale(0.4); transition: opacity 0.3s, transform 0.3s; pointer-events: none; }
-#b-practice.has-new .pr-dot { opacity: 1; transform: none; }
 #b-terms.has-new::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 14px; height: 2px; margin-left: -7px; border-radius: 1px; background: var(--bone); animation: term-new 0.9s ease-out 1; }
 @keyframes term-new { 0% { transform: scaleX(0.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
 body.idle #controls, body.idle #rail { opacity: 0.4; }
@@ -3231,26 +3228,26 @@ body.has-cksheet:has(#cksheet .ck[data-q]) #stage { filter:brightness(.55); }
  #friday .terminal .proof {margin:10px 0}
 }
 
-/* The lesson and the mission share only the hall's clock. */
-:is(#night,#first-train) .idle-clock {
+/* The engine hall shows how long the crew has been idle. */
+#first-train .idle-clock {
   display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:16px;
   margin:8px 0 12px; font:550 15px/1.2 var(--body);
 }
-:is(#night,#first-train) .idle-dial {grid-column:1;display:flex;justify-content:space-between;gap:4px}
-:is(#night,#first-train) .idle-dial b {font:500 14px/1.2 var(--mono);color:var(--track-ink);margin:0;letter-spacing:0;text-transform:none}
-:is(#night,#first-train) .idle-clock input {
+#first-train .idle-dial {grid-column:1;display:flex;justify-content:space-between;gap:4px}
+#first-train .idle-dial b {font:500 14px/1.2 var(--mono);color:var(--track-ink);margin:0;letter-spacing:0;text-transform:none}
+#first-train .idle-clock input {
   appearance:none;min-width:0;display:block;width:100%;height:44px;grid-column:1;
   background:linear-gradient(to right,var(--track) var(--idle),var(--tour-stone) var(--idle)) center/100% 5px no-repeat;
   margin:-4px 0 -8px;cursor:pointer;accent-color:var(--track);
 }
 .idle-clock input::-webkit-slider-thumb {appearance:none;background:var(--sky-title);width:16px;height:16px;border-radius:50%;box-shadow:0 0 10px var(--sky-rim)}
-:is(#night,#first-train) button.idle-play {
+#first-train button.idle-play {
   grid-area:1/2/3;min-width:88px;min-height:44px;font-size:15px;
   border-radius:22px;border:1px solid var(--line);padding:0 8px;background:var(--sunk);color:var(--sky-rim)
 }
-#night[data-stop="1"] .reading {min-height:4.6em}
-#night[data-stop="1"] .actions {display:flex;margin-top:12px}
-#night[data-stop="1"] .intervals [aria-pressed=true]::before{content:"✓ ";font-weight:bold}
+
+
+
 body.on-train > :not(#stage,#first-train),body.on-train #chapters {visibility:hidden}
 body.on-train #chapters::backdrop,#first-train::backdrop {background:transparent;backdrop-filter:none}
 /* The lesson strip can opt its chapter numbers back into visibility. */
@@ -3364,25 +3361,23 @@ body.on-train #stage {filter:none}
 @keyframes nao-smile {from {opacity:0}}
 @keyframes nao-hair {0%,100% {opacity:.1} 50% {opacity:.22}}
 @media(max-width:760px),(max-aspect-ratio:4/5) {
-  #night[data-stop="1"] article {max-height:62dvh}
-  #night[data-stop="1"] .reading {min-height:4.2em}
-  #night[data-stop="1"] .idle-clock {margin:3px 0 6px}
+
+
+
   #first-train[open] {--edge:clamp(17px,5vw,36px);grid-template-columns:100%;grid-template-rows:auto auto 1fr;font-size:16px;
     background:linear-gradient(var(--bg),transparent 16%,transparent 29%,var(--bg) 58%)}
   /* The header is one row on a phone: its label and the Play Nao and Exit controls never wrap. */
   #first-train header {padding-top:max(5px,env(safe-area-inset-top));flex-wrap:nowrap;gap:8px}
   #first-train header span,#first-train .place {font-size:12px}
   /* On a stop with Play Nao, the label drops its dot and sits on two short lines, so the button fits beside Exit. */
-  #first-train.has-voice header .sep {display:none}
-  #first-train.has-voice header .sim {display:block}
-  #first-train header button.voice {width:132px}
+  #first-train .speaker button.voice {width:132px}
   #first-train .land {inset:0 0 44%}
   #first-train .playfield {grid-area:2/1;height:clamp(265px,45svh,60vw + 165px)}
   /* Held: a shorter portrait, cropped to keep her eyes, so the last action sits above the fold. */
   #first-train[data-stop=held] .playfield {height:clamp(200px,30svh,250px)}
   #first-train[data-stop=held] .reviewer {--py:35%}
   /* Intro: the portrait fills a short band above Nao's words */
-  #first-train[data-stop=intro] .playfield {height:clamp(220px,34svh,300px)}
+  #first-train[data-stop=intro] .playfield {height:clamp(220px,calc(86svh - 340px),420px)}
   #first-train[data-stop=intro] .reviewer {--py:50%}
   /* Dawn: the playfield keeps room for replay and exit on a 375×812 phone */
   #first-train[data-stop=dawn] .playfield {height:clamp(220px,39svh,320px)}
@@ -3499,10 +3494,43 @@ body.on-train #stage {filter:none}
 /* Play Nao: in the header beside Exit, at least 44px tall. It is in the page only on stops with a clip (the script adds and removes it).
    Its width is fixed, so Play, Stop and Replay never move Exit. */
 #first-train .head-actions {display:flex;align-items:center;gap:8px}
-#first-train header button.voice {width:140px;min-height:44px;padding:0 12px;gap:7px;border:1px solid var(--track-line);border-radius:22px;background:var(--tour-ink);color:var(--sky-title);text-shadow:0 1px 4px var(--bg);white-space:nowrap}
-#first-train header button.voice span {font:600 15px/1 var(--body);letter-spacing:0;text-transform:none;color:inherit}
-#first-train header button.voice svg {width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#first-train header button.voice.speaking {border-color:var(--track);color:var(--track-ink);box-shadow:0 0 12px var(--track-soft)}
+#first-train .speaker button.voice {width:140px;min-height:44px;padding:0 12px;gap:7px;border:1px solid var(--track-line);border-radius:22px;background:var(--tour-ink);color:var(--sky-title);text-shadow:0 1px 4px var(--bg);white-space:nowrap}
+#first-train .speaker button.voice span {font:600 15px/1 var(--body);letter-spacing:0;text-transform:none;color:inherit}
+#first-train .speaker button.voice svg {width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#first-train .speaker button.voice.speaking {border-color:var(--track);color:var(--track-ink);box-shadow:0 0 12px var(--track-soft)}
+
+/* A radio message has a named speaker, a single line of dialogue and a separate objective.
+   This frame also works with the smaller portrait over the Night Watch desk. */
+:is(#first-train,#night-watch) .crew-line {
+  position:relative; isolation:isolate; margin-block:0 24px; padding:14px 22px 21px;
+  --corner:14px;
+  clip-path:polygon(var(--corner) 0,100% 0,100% calc(100% - var(--corner)),calc(100% - var(--corner)) 100%,0 100%,0 var(--corner));
+  background:linear-gradient(120deg,var(--sky-dawn),var(--track-line) 38%,var(--line) 70%,var(--track));
+}
+:is(#first-train,#night-watch) .crew-line::before {
+  content:""; position:absolute; inset:1.5px; z-index:-1; clip-path:inherit;
+  background:linear-gradient(106deg,color-mix(in srgb,var(--track-soft),var(--bg) 55%),var(--bg) 96%);
+  box-shadow:inset 0 0 26px var(--track-soft);
+}
+#first-train .speaker {
+  display:flex; align-items:center; gap:10px; padding-bottom:9px; margin-bottom:12px;
+  border-bottom:1px solid var(--track-line); line-height:1.15;
+}
+#first-train .speaker strong {font:700 25px/1.15 var(--display);color:var(--sky-dawn)}
+#first-train .speaker > span {font:550 14px/1.2 var(--body);color:var(--muted)}
+#first-train .speaker button.voice {margin-left:auto;color:var(--sky-text);padding-inline:8px;width:auto}
+#first-train .crew-line + h2 {font-size:clamp(25px,2.35vw,36px);margin:0}
+#first-train .crew-line ~ .facts {margin-top:9px}
+@media(max-width:760px) {
+  #first-train article:has(.crew-line) {width:100%;margin-top:-20px}
+  #first-train .crew-line {padding:7px 15px 15px;margin-bottom:22px}
+  #first-train .speaker {padding-bottom:5px;margin-bottom:9px;gap:7px}
+  #first-train .speaker strong {font-size:21px}
+  #first-train .speaker button.voice span {font-size:14px}
+  #first-train .crew-line + h2 {font-size:clamp(22px,6.3vw,28px)}
+  #first-train[data-stop=review] .playfield {height:clamp(200px,32svh,320px)}
+  #first-train[data-stop=review] .reviewer {--py:48%}
+}
 
 /* The moving viaduct stays above the desk, so the controls never cover the train. */
 body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
@@ -3635,6 +3663,17 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
 #night-watch .record .entry {width:100%;margin:0}
 #night-watch button.record:hover {background:var(--track-soft)}
 
+#night-watch .crew-line {margin-bottom:0}
+#night-watch .operator {padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--track-line)}
+#night-watch .operator strong {color:var(--sky-dawn)}
+@media(max-width:760px) {
+  #night-watch section {padding-inline:0}
+  #night-watch .crew-line {padding:9px 13px 12px}
+  #night-watch .operator {gap:8px;padding-bottom:6px;margin-bottom:7px}
+  #night-watch .portrait {width:44px}
+  #night-watch h2 {margin:0 4px 9px}
+}
+
 </style>
 
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -3680,7 +3719,7 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
 <div id="help" role="dialog" aria-label="Keys and colours" hidden></div>
 <div id="terms" role="dialog" aria-label="Codex: tools and terms" hidden></div>
 <div id="training" role="dialog" aria-label="Your first option, for real: steps to tick off" hidden></div>
-<div id="practice" role="dialog" aria-label="Practice" hidden></div>
+<div id="practice" role="dialog" aria-label="Lesson review" hidden></div>
 <div id="mapbig" role="dialog" aria-label="Map" hidden></div>
 <div id="qsheet" role="dialog" aria-modal="true" aria-labelledby="qs-h" hidden></div>
 <p id="toast" role="status" hidden></p>
@@ -27723,7 +27762,7 @@ Deck.createDispatch = function (scene) {
   }
   window.addEventListener("pointermove",aim,{passive:true});
   window.addEventListener("click",e=>{
-    if (!surface.visible || Deck.shift.active || e.target.closest("button,a,dialog")) return;
+    if (!surface.visible || e.target.closest("button,a,dialog")) return;
     const f=u.frame.value;
     const x=(2*e.clientX/innerWidth-1-f.z)/f.x;
     const y=(1-2*e.clientY/innerHeight-f.w)/f.y;
@@ -34395,8 +34434,7 @@ const ICON = {
   terms: svg("M12 6.6C9.6 5.2 7 5 4 5.6v12.6c3-.6 5.6-.4 8 1|M12 6.6c2.4-1.4 5-1.6 8-1v12.6c-3-.6-5.6-.4-8 1|M12 6.6v12.6"),
   again: svg("M5.2 12a6.8 6.8 0 1 0 2-4.8|M4.6 4.6v3.6h3.6"),
   hand: svg("M8 13V5.5a1.5 1.5 0 013 0V12|M11 11.5V4.5a1.5 1.5 0 013 0V12|M14 12V6.5a1.5 1.5 0 013 0V13|M17 13v-1.5a1.5 1.5 0 013 0V15a6 6 0 01-6 6h-1.5a6 6 0 01-4.8-2.4L4.6 14.3a1.5 1.5 0 012.4-1.8L8 14"),
-  // (D141) Practice: a dumbbell, the plain sign for exercise, in the bar's own stroke
-  practice: svg("M7 6.5h2v11H7z|M15 6.5h2v11h-2z|M4 9h3v6H4z|M17 9h3v6h-3z|M9 12h6"),
+
 };
 
 let panelCache = Object.create(null);
@@ -34519,21 +34557,15 @@ function askClose(giveBack) {
 
 UI.init = function () {
   measureDeck();
-  // the controls: back, on (at the end: "Start again"), then narration, Practice, the book, "?".
-  // "Details" is there only in a deck that has detail pages.
-  // (D141) the tools in the order of the deck's journey, primer, rehearsal, reference (the owner,
-  // 2026-12-04): Practice, the book; Practice beside the book, as its peer. The chapters are a row of
-  // Practice (Review a chapter), not a button of the bar
+  // The book also holds the chapter review and reference checklists.
   $("controls").innerHTML =
     '<button id="b-prev" type="button" aria-label="Previous step" title="Previous step (Left arrow)">' + ICON.prev + "</button>" +
     (DECK.details ? '<button id="b-dig" type="button" class="wide" title="Go down to the details (Down arrow)">' + ICON.down + "<span>Details</span></button>" : "") +
     '<button id="b-next" type="button" class="primary" aria-label="Next step" title="Next step (Right arrow or Space)"><span class="nx-say">Next</span>' + ICON.next + "</button>" +
     '<span class="sep" aria-hidden="true"></span>' +
     '<button id="b-notes" type="button" aria-pressed="true" aria-label="Narration" title="Show or hide the narration (N)">' + ICON.notes + "</button>" +
-    (homeItems().length ? '<button id="b-practice" type="button" aria-label="Practice" aria-haspopup="dialog" aria-expanded="false" title="Practice: try it yourself (P)">' + ICON.practice + '<i class="pr-dot" aria-hidden="true"></i></button>' : "") +
     (DECK.terms.length ? '<button id="b-terms" type="button" aria-label="Codex: tools and terms" aria-haspopup="dialog" title="Codex: tools and terms (T)">' + ICON.terms + "</button>" : "") +
     '<button id="b-help" type="button" aria-label="Keys and colours" title="Keys and colours (?)">' + ICON.help + "</button>";
-  if ($("b-practice")) $("b-practice").onclick = () => UI.togglePracticeHome();
 
   $("b-prev").onclick = () => D.nav.prev();
   // (Version 12, ROUND8-INTERACTION 11 row 7) the end of an optional stop (Go deeper): back to
@@ -34846,7 +34878,6 @@ function onKey(e) {
   else if (k === "r" || k === "R") D.nav.replay();
   else if ((k === "m" || k === "M") && D.map && D.map.on) D.map.toggleBig();
   else if ((k === "t" || k === "T") && DECK.terms.length) UI.toggleTerms();
-  else if ((k === "p" || k === "P") && $("b-practice")) UI.togglePracticeHome(); // (D141)
   else if (k === "?" || k === "h" || k === "H") UI.toggleHelp();
   else if (k === "f" || k === "F") {
     const el = document.documentElement;
@@ -34931,7 +34962,7 @@ function closeReview() {
   $("overview").hidden = true;
   reviewMode(false);
   if (homeBackTo(from, "review-a-chapter")) return;
-  const to = from && document.contains(from) && from.getClientRects().length ? from : $("b-practice") || $("b-help");
+  const to = from && document.contains(from) && from.getClientRects().length ? from : $("b-terms") || $("b-help");
   if (to) to.focus({ preventScroll: true });
 }
 
@@ -35063,11 +35094,6 @@ function buildHelp() {
     const book = "Codex: Look it up, the four tools, " + (Array.isArray(D.roles) && D.roles.length ? "your roles " : "") + "and every term";
     rows.push(["T", book]);
     touch.push(["Tap the book, bottom right", book]);
-  }
-  // (D141) Practice has its own button, beside the book (it was "T, then Training")
-  if (homeItems().length) {
-    rows.push(["P", "Practice: try what the story taught yourself"]);
-    touch.push(["Tap the dumbbell, beside the book", "Practice: try what the story taught yourself"]);
   }
   if (D.map && D.map.has && D.map.has()) {
     const mapHelp = D.chapters?.enabled() ? "Your chapters, stopping points and the platform diagram" : "The bigger map: where things are, and a jump to a chapter or a mistake";
@@ -35524,7 +35550,7 @@ function lookHtml(n) {
     if (g.practice) {
       const it = homeItems().find((x) => x.id === g.practice);
       if (!it || !homeIsOpen(it)) return "";
-      return '<button type="button" class="lk-go lk-page" data-practice="' + esc(it.id) + '"><span class="lk-say">' + rich(g.say || it.name) + '</span><span class="lk-where">In Practice</span></button>';
+      return '<button type="button" class="lk-go lk-page" data-practice="' + esc(it.id) + '"><span class="lk-say">' + rich(g.say || it.name) + '</span><span class="lk-where">In lesson review</span></button>';
     }
     // (D158) a row of What's in each repo (its id), once that row is lit: it opens the codex there (UI.openFileAt)
     if (g.file) {
@@ -35994,7 +36020,7 @@ function fillJump() {
   // (D137) and your roles, once its tiles show: it sits above the words, beside Training
   const net = !!box.querySelector(".codex-net");
   // (D141) Practice, where Training was
-  const up = [].concat(box.querySelector(".codex-look .lk-list") ? ["Look it up"] : [], [net ? "the tools" : "the tool cards"], net ? ["the safety net"] : [], box.querySelector(".codex-roles .ro-list") ? ["your roles"] : [], box.querySelector(".codex-train") ? ["Practice"] : []);
+  const up = [].concat(box.querySelector(".codex-look .lk-list") ? ["Look it up"] : [], [net ? "the tools" : "the tool cards"], net ? ["the safety net"] : [], box.querySelector(".codex-roles .ro-list") ? ["your roles"] : [], box.querySelector(".codex-train") ? ["Lesson review"] : []);
   const upSay = up.length > 1 ? up.slice(0, -1).join(", ") + " and " + up[up.length - 1] : up[0];
   btn.innerHTML = pgUp
     ? '<span aria-hidden="true">' + (next && !next.up ? "\u2193" : "\u2191") + '</span> New at this step: ' + esc(LOOK_SAY[pg.dataset.word] || pg.getAttribute("aria-label") || "")
@@ -36104,7 +36130,7 @@ UI.toggleTerms = function () {
 // is empty until a tick, then says the ticks are kept (it said "N of M done", a count, against the deck's
 // rule of no counts or scores); it keeps its room, so the list never moves. Reset clears the ticks only
 // after a second tap ("Clear ticks"). (D141) Opened from Practice
-// (its panel, the final card's "Keep practising", Look it up); closed by Close, Esc or a tap outside,
+// (its panel, the final card's "Lesson review", Look it up); closed by Close, Esc or a tap outside,
 // back to what opened it. Start again and Start from the beginning leave the ticks alone: they are the
 // learner's real work. Internal names (Training, deck.train, the row ids) are kept
 const STEPS_NAME = "Your first option, for real: steps to tick off";
@@ -36161,8 +36187,8 @@ function practiceRowHtml() {
   if (!homeItems().length) return "";
   const lead = splitNote(String(D.practice.lead || ""))[0];
   return (
-    '<section class="codex-train" aria-label="Practice"><h3 class="codex-h">Practice</h3>' +
-    '<button type="button" class="train-open"><b>Practice</b><span class="train-sub">' + rich(lead) + "</span></button></section>"
+    '<section class="codex-train" aria-label="Lesson review"><h3 class="codex-h">Lesson review</h3>' +
+    '<button type="button" class="train-open"><b>Lesson review</b><span class="train-sub">' + rich(lead) + "</span></button></section>"
   );
 }
 function buildTraining() {
@@ -36381,9 +36407,9 @@ function closeTraining() {
     // (D141) opened from Practice (its panel, or Look it up's link): back to Practice, on its row
     if (homeBackTo(from, cases?.id || "trace-the-change")) return;
     // (D130) opened over the final check, and done: its line is gone, so the question has the keyboard
-    // (D141) opened from a card's own row (the final card's Keep practising): back to that row
+    // (D141) opened from a card's own row (the final card's Lesson review): back to that row
     const mine = from && document.contains(from) && from.getClientRects().length ? from : null;
-    const to = mine || document.querySelector("#card:not([hidden]) .tr-line button") || document.querySelector("#card:not([hidden]) .ck .ck-q") || $("b-practice") || $("b-help");
+    const to = mine || document.querySelector("#card:not([hidden]) .tr-line button") || document.querySelector("#card:not([hidden]) .ck .ck-q") || $("b-terms") || $("b-help");
     if (to) to.focus({ preventScroll: false });
     return;
   }
@@ -36395,7 +36421,7 @@ function closeTraining() {
     if (row) row.focus({ preventScroll: false });
     return;
   }
-  const to = from && document.contains(from) ? from : $("b-practice") || $("b-help");
+  const to = from && document.contains(from) ? from : $("b-terms") || $("b-help");
   if (to) to.focus({ preventScroll: true });
 }
 UI.closeTraining = () => trainingOpen() && closeTraining();
@@ -36459,7 +36485,7 @@ UI.auditTraining = function () {
 // 2026-12-04; and 2026-12-05, of the final card's quiet link into Training: "too discrete ... how does one
 // return to that ... it looks inconvenient just being tucked there", then "rather practice had its own
 // button". Deck.practice's items (05-place.js), in one order everywhere: this panel, the final card's
-// "Keep practising", the codex's row (it opens this panel), Look it up. The button is there from the
+// "Lesson review", the codex's row (it opens this panel), Look it up. The button is there from the
 // first step, quiet: an item not open yet says when it opens, in its own words (D142: the story's event
 // that offers it), so the bar never changes shape. An item opens when the learner reaches its `at` by
 // moving through the deck (never by a look-up), and stays open in this browser, Start again too; until
@@ -36470,7 +36496,7 @@ UI.auditTraining = function () {
 // by a link from outside ("#practice", "#practice/<item>", 90-boot.js; or a codex link) opens every item,
 // as it lights every page of the codex. Kept as "deck.practice" ({ open: [ids], seen: [ids] }), every access in try/catch; an
 // id the deck does not have is ignored. Close, Esc, P or a tap outside close it, and the keyboard goes
-// back to what opened it (the button, the codex's row, the return card's Keep practising)
+// back to what opened it (the button, the codex's row, the return card's Lesson review)
 const HOME_KEY = "deck.practice";
 const HOME = { open: null, seen: null, all: false, from: null };
 const homeItems = () => (D.practice && Array.isArray(D.practice.items) ? D.practice.items.filter((x) => x && x.id) : []);
@@ -36542,10 +36568,10 @@ function homeRowHtml(it, fresh) {
 }
 // (D141) Daily Drill, only where its app is beside the deck (probeDrill): a link, in the same tab
 const drillRowHtml = () =>
-  DRILL_LINK && DRILL.here ? '<li><a class="pr-item pr-drill" href="' + esc(DRILL_LINK) + '"><span class="pr-name">Practise in Daily Drill</span><span class="pr-why">The app this deck sits in: more lessons and questions on the platform.</span></a></li>' : "";
+  DRILL_LINK && DRILL.here ? '<li><a class="pr-item pr-drill" href="' + esc(DRILL_LINK) + '"><span class="pr-name">More in Daily Drill</span><span class="pr-why">The app this deck sits in: more lessons and questions on the platform.</span></a></li>' : "";
 const homeListHtml = (fresh) => '<ol class="pr-items">' + homeItems().map((it) => homeRowHtml(it, !!(fresh && fresh.has(it.id)))).join("") + drillRowHtml() + "</ol>";
-// the final card's block: the same rows, under "Keep practising"
-const keepPractisingHtml = () => (homeItems().length ? '<section class="cd-practice" aria-labelledby="cd-prh"><h3 class="cd-prh" id="cd-prh">Keep practising</h3>' + homeListHtml(null) + "</section>" : "");
+// the final card's block: the same rows, under "Lesson review"
+const keepPractisingHtml = () => (homeItems().length ? '<section class="cd-practice" aria-labelledby="cd-prh"><h3 class="cd-prh" id="cd-prh">Lesson review</h3>' + homeListHtml(null) + "</section>" : "");
 // (D142) the final card's line to it: the block brought to the top of the card's scrolling part, the
 // keyboard on its first row; the line gives way (its room kept) while the block's heading is in sight or
 // above it. Each frame (UI.frame), as the card's fades are
@@ -36578,7 +36604,7 @@ function buildPracticeHome() {
   const box = $("practice");
   if (!box || !homeItems().length) return;
   box.innerHTML =
-    '<div class="train-in pr-in"><header><h2>Practice</h2><button type="button" class="train-close pr-close">Close</button></header>' +
+    '<div class="train-in pr-in"><header><h2>Lesson review</h2><button type="button" class="train-close pr-close">Close</button></header>' +
     '<p class="train-lead pr-lead">' + rich(D.practice.lead || "") + '</p><div class="train-list pr-list" tabindex="0"></div></div>';
   box.addEventListener("click", (e) => {
     const it = e.target.closest("button[data-practice]");
@@ -36593,18 +36619,6 @@ function fillPracticeHome(fresh) {
 function hidePracticeHome() {
   const box = $("practice");
   if (box) box.hidden = true;
-  if ($("b-practice")) $("b-practice").setAttribute("aria-expanded", "false");
-}
-// the button's mark: something opened that the panel has not shown yet
-function homeMark() {
-  const b = $("b-practice");
-  if (!b) return;
-  const fresh = homeItems().some((it) => homeIsNew(it));
-  if (b.classList.contains("has-new") === fresh && b.dataset.t) return;
-  b.dataset.t = "1";
-  b.classList.toggle("has-new", fresh);
-  b.setAttribute("aria-label", fresh ? "Practice, something new to try" : "Practice");
-  b.title = (fresh ? "Something new to try. " : "") + "Practice: try it yourself (P)";
 }
 UI.openPracticeHome = function (from) {
   const box = $("practice");
@@ -36619,15 +36633,12 @@ UI.openPracticeHome = function (from) {
   const fresh = new Set(homeItems().filter(homeIsNew).map((it) => it.id));
   for (const id of fresh) HOME.seen.add(id);
   if (fresh.size) homeSave();
-  HOME.from = from || $("b-practice");
+  HOME.from = from || $("b-terms");
   fillPracticeHome(fresh);
   box.hidden = false;
-  if ($("b-practice")) $("b-practice").setAttribute("aria-expanded", "true");
-  homeMark();
   box.querySelector(".pr-list").scrollTop = 0;
   box.querySelector(".pr-close").focus({ preventScroll: true });
 };
-UI.togglePracticeHome = () => (practiceOpen() ? closePracticeHome() : UI.openPracticeHome($("b-practice")));
 UI.closePracticeHome = () => practiceOpen() && closePracticeHome();
 function closePracticeHome() {
   const from = HOME.from;
@@ -36640,7 +36651,7 @@ function closePracticeHome() {
     if (row) row.focus({ preventScroll: false });
     return;
   }
-  const to = from && document.contains(from) && from.getClientRects().length ? from : $("b-practice");
+  const to = from && document.contains(from) && from.getClientRects().length ? from : $("b-terms");
   if (to) to.focus({ preventScroll: true });
 }
 // an item opened from Practice's panel (or Look it up's link to it) and closed: back there, on its row
@@ -36674,7 +36685,6 @@ UI.practiceGo = function (id, from) {
     HOME.seen.add(it.id);
     homeSave();
   }
-  homeMark();
   if (it.opens === "cases") {
     UI.checkReset("cases." + it.id);
     UI.openTrace(from, it);
@@ -36696,10 +36706,9 @@ UI.practiceGo = function (id, from) {
 UI.practiceLink = function (item) {
   if (!homeItems().length) return false;
   HOME.all = true;
-  homeMark();
   const it = item ? homeItems().find((x) => x.id === item) : null;
   if (it) return UI.practiceGo(it.id, null);
-  UI.openPracticeHome($("b-practice"));
+  UI.openPracticeHome($("b-terms"));
   return true;
 };
 // each step: an item whose step was reached by moving through the deck opens (kept), and the mark follows
@@ -36716,7 +36725,6 @@ UI.practiceOnShow = function () {
       }
     if (changed) homeSave();
   }
-  homeMark();
   if (practiceOpen()) fillPracticeHome(null);
 };
 // for Deck.test.reset (a fresh visit keeps nothing)
@@ -36727,7 +36735,6 @@ UI.practiceHomeForget = function () {
   try {
     localStorage.removeItem(HOME_KEY);
   } catch (e) {}
-  homeMark();
 };
 // for tools/walk.mjs and tools/audit.mjs: the items as the panel says them
 UI.practiceState = () => homeItems().map((it) => ({ id: it.id, name: it.name, open: homeIsOpen(it), fresh: homeIsNew(it), state: homeIsOpen(it) ? HOME_SAY[homePhase(it)] || "" : homeOpensWords(it) }));
@@ -37864,7 +37871,7 @@ UI.showPick = function (sc, b, i, o) {
     res.tabIndex = -1;
     res.hidden = false;
     // a quiet link at the why's end names the list and brings it into view: on a short phone it stands
-    // under the choices, below the card's edge (as D142's "↓ Keep practising" line on the final card)
+    // under the choices, below the card's edge (as D142's "↓ Lesson review" line on the final card)
     why.insertAdjacentHTML("beforeend", ' <button type="button" class="res-go" data-res="1"><span class="res-down" aria-hidden="true">↓ </span>What each choice does</button>');
   }
   choice.dataset.revealed = revealed ? "1" : "0";
@@ -37918,7 +37925,7 @@ const way = (act, name, what, len, main) =>
 // no link). Daily Drill's copy sets "./", its home, so a viewer who finished goes on to its open
 // questions and tutor in the same tab.
 const DRILL_LINK = "./#track-platform";
-// (D141) "Practise in Daily Drill" only where the Daily Drill app is really beside the deck: its server
+// (D141) "More in Daily Drill" only where the Daily Drill app is really beside the deck: its server
 // answers GET ./api/health with JSON whose "deck" is true (the page that serves the deck). (D142) Any other
 // answer, or none, leaves the row out, wherever the page is hosted (the deck's own container answers 404;
 // the published page, served by a host that is not Daily Drill's, gets no such JSON); a page opened as a
@@ -38011,24 +38018,22 @@ function buildCard() {
   const el = $("card");
   if (!el) return;
   el.addEventListener("click", (e) => {
-    // (D141) a row of Keep practising (the final card): its item, from here
+    // (D141) a row of Lesson review (the final card): its item, from here
     const pr = e.target.closest("button[data-practice]");
     if (pr) return void UI.practiceGo(pr.dataset.practice, pr);
     const b = e.target.closest("button[data-act]");
     if (!b) return;
     const act = b.dataset.act;
-    if (act === "practice") return void UI.openPracticeHome(b); // (D141) the return card's Keep practising
+    if (act === "practice") return void UI.openPracticeHome(b); // (D141) the return card's Lesson review
     // (D133) Start on the mission card begins the deck: a look-up that came here is over, its place saved again
-    // Practice finished: the one primary goes on to chapter 1; replay is its own link
-    // A shift left part way (a replay that was exited too) resumes first: the card says "Resume your first shift"
-    if (act === "start") return void (D.lookup && D.lookup.end(), !D.shift.begun() && D.chapters?.practised?.() ? D.nav.next() : D.shift.open());
-    if (act === "shift-again") return void (D.lookup && D.lookup.end(), D.shift.open());
+    if (act === "start") return void (D.lookup && D.lookup.end(), D.nav.next());
     // Mission complete's two ways on, by the stop they open (never by its place in the order)
     if (act === "nextlevel") return void openOptional((s) => s.level === "next");
     if (act === "deeper") return void openOptional((s) => s.level !== "next");
     if (act === "resume") return void D.nav.resume();
     if (act === "night-watch") return D.nightWatch.open(b);
     if (act === "first-train") return D.firstTrain.open(b);
+    if (act === "friday") return D.friday.open(b);
     if (act === "chapters") return D.chapters.open();
     // (D134) a chapter card's or the final card's way back, on a look-up
     if (act === "lookback") return void (D.lookup && D.lookup.back());
@@ -38055,7 +38060,7 @@ function buildCard() {
     if (act === "again") return void UI.askRestart(b);
     if (act === "checklist") return void (UI.openTermAt && UI.openTermAt("checklist for a change", b));
     if (act === "back") return void UI.backToFinal();
-    // (D142) the final card's line to Keep practising: its block brought to the top of the card, the
+    // (D142) the final card's line to Lesson review: its block brought to the top of the card, the
     // keyboard on its first row
     if (act === "keepjump") return void keepJump();
     if (act === "goal") {
@@ -38095,16 +38100,22 @@ function cardHtml(c, sc, b) {
   };
   if (c.kind === "mission") {
     const resume = UI.resumeAt > 1;
-    // In the illustrated build, introduce the short simulation the Start button actually opens.
-    // A returning learner continues with the chapter and saved ticket from the course.
-    if (!resume && $("shiftRooms")) c = {
-      ...c, title: "After the last train",
+    // Learn follows the chapter bookmark. Play starts its own saved mission directly.
+    const illustrated = D.chapters?.enabled();
+    const game = illustrated && D.chapters.shortcut();
+    const play = game ? btn(game.id, game.label, false, " data-game-shortcut") : "";
+    const saving = illustrated ? "Games and lessons save separately on this device." : "Stop whenever you like. Your place is saved on this device.";
+    if (illustrated && resume) c = {
+      ...c, title: "Back in Akihabara", lead: "", after: "", how: "",
+      rows: ["Continue your lesson or play a mission. Each keeps its own place."],
+    };
+    if (!resume && illustrated) c = {
+      ...c, title: "Before the first train",
       rows: [
-        "The rail team finished its report 15 minutes ago. **Why are we still paying for the computer?**",
-        "Take your first shift: change one timer, catch a risky change and check the result.",
+        "The data team needs a report before sunrise. **Can you give them a warehouse of their own?**",
+        "A SQL warehouse runs reports. Learn how to set one up step by step, or join Nao in the game.",
       ],
-      lead: "**After your first shift, two chapters:**", after: "",
-      how: "About 4 minutes · 6 stops · No coding needed",
+      lead: "**Your chapters**", after: "", how: "",
     };
     // (D124) the warm-up is one tap away, never under the card's fold: a quiet link under "Pick up"
     // opens it in the card's whole space, with Pick up still the one button and a way back
@@ -38131,21 +38142,19 @@ function cardHtml(c, sc, b) {
       // STORY.md rule 4), each with its ring's glyph, so the rings at the top right are named once; the lessons wait
       // for their chapters (the final card keeps them). The markup stays li[data-goal]: the lines still fly into the
       // rings when the card gives way (showCard)
-      (goals.length ? '<ol class="cd-goals">' + goals.map((g) => '<li data-goal="' + g.n + '"><b class="cd-n">' + CIRCLED[g.n - 1] + "</b><span>" + rich(chapterTitle(g)) + "</span></li>").join("") + "</ol>" : "") +
+      (goals.length && !(illustrated && resume) ? '<ol class="cd-goals">' + goals.map((g) => '<li data-goal="' + g.n + '"><b class="cd-n">' + CIRCLED[g.n - 1] + "</b><span>" + rich(chapterTitle(g)) + "</span></li>").join("") + "</ol>" : "") +
       // (D179) what comes after the journey, on its own line ("After them, you take a ticket of your own.")
       (c.after ? '<p class="cd-row cd-after">' + cardRich(c.after) + "</p>" : "") +
       // (D123) no total time: where saving works, the line says the learner may stop at any step. (D179, E4) The
       // "how" row is gone: Next shows its word (E3), a move's chip names its line, and the coach mark says what ⊕ is
-      (!resume && D.store && D.store.works && D.store.works() ? '<p class="cd-how cd-place"><span class="cd-stop">Stop whenever you like. Your place is saved on this device.</span>' + (UI.feedbackNote ? UI.feedbackNote() : "") + (c.how ? " " + cardRich(c.how) : "") + "</p>" : c.how ? '<p class="cd-how">' + cardRich(c.how) + "</p>" : "") +
+      (!resume && D.store && D.store.works && D.store.works() ? '<p class="cd-how cd-place"><span class="cd-stop">' + saving + '</span>' + (UI.feedbackNote ? UI.feedbackNote() : "") + (c.how ? " " + cardRich(c.how) : "") + "</p>" : c.how ? '<p class="cd-how">' + cardRich(c.how) + "</p>" : "") +
       "</div>" +
       '<div class="cd-btns">' +
-      // (D141) a learner who finished: Keep practising, next to Start from the beginning (one tap to Practice)
-      (resume ? pick + (warm ? '<button type="button" data-act="warm" class="cd-link">Try a warm-up question (optional)</button>' : "") + (finishedReturn() ? '<button type="button" data-act="practice" class="cd-keep">Keep practising</button>' : "") + '<button type="button" data-act="over" class="cd-link">Start from the beginning</button>' : $("shiftRooms")
-        ? (D.chapters?.practised?.() && !D.shift.begun()
-            ? btn("start", "Go on to chapter 1", true) + '<button type="button" data-act="shift-again" class="cd-link">Practise again</button>'
-            : btn("start", D.shift.begun() ? "Resume your first shift" : "Start your first shift", true) + '<button type="button" data-act="next" class="cd-link">I know the basics</button>')
+      // (D141) a learner who finished: Lesson review, next to Start from the beginning
+      (resume ? pick + play + (warm ? '<button type="button" data-act="warm" class="cd-link">Try a warm-up question (optional)</button>' : "") + (finishedReturn() ? '<button type="button" data-act="practice" class="cd-keep">Lesson review</button>' : "") + '<button type="button" data-act="over" class="cd-link">' + (illustrated ? "Restart lessons" : "Start from the beginning") + '</button>' : illustrated
+        ? btn("start", "Learn · Chapter 1", true) + play
         : btn("start", esc(plain(c.button || "Start")), true)) +
-      (D.chapters?.enabled() ? '<button type="button" class="cd-link" data-act="chapters">Chapter map &amp; games</button>' : "") +
+      (D.chapters?.enabled() ? '<button type="button" class="cd-link" data-act="chapters">Chapters &amp; games</button>' : "") +
       "</div>"
     );
   }
@@ -38287,21 +38296,21 @@ function cardHtml(c, sc, b) {
         "</ol>"
       : "") +
     // (D140) the last line says what comes next, your team's reference. (D141) Daily Drill's link, and the
-    // quiet link into Training that ended this line, are rows of "Keep practising" now (Daily Drill's only
+    // quiet link into Training that ended this line, are rows of "Lesson review" now (Daily Drill's only
     // where its app answers beside the deck)
     (c.last ? '<p class="cd-last">' + cardRich(c.last) + ' <span class="cd-next">Next: ask your teammate for your team\'s reference, its own notes on these three repos.</span></p>' : "") +
     // (D130) Trace the change's line, past the final check: after the summary, which keeps its place
     (ck.after || "") +
-    // (D141) Keep practising: Practice's items, each a 44px row with what it is for and its state
+    // (D141) Lesson review: Practice's items, each a 44px row with what it is for and its state
     keepPractisingHtml() +
     "</div>" +
-    // (D142) Keep practising, named where the card always shows it: under its scrolling part, a quiet line
+    // (D142) Lesson review, named where the card always shows it: under its scrolling part, a quiet line
     // that brings the block up (it was only reached by scrolling past the summary, so a phone never showed
     // it). Not a button that competes with the one primary; once the block's heading is in sight it gives
     // way, keeping its room, so the card never moves (keepJumpSync)
-    (homeItems().length ? '<p class="cd-jump"><button type="button" data-act="keepjump" class="cd-jumpbtn"><span aria-hidden="true">↓</span> Keep practising: ways to try it yourself</button></p>' : "") +
+    (homeItems().length ? '<p class="cd-jump"><button type="button" data-act="keepjump" class="cd-jumpbtn"><span aria-hidden="true">↓</span> Lesson review: ways to try it yourself</button></p>' : "") +
     savePoint() +
-    // (D141) Review a chapter is a row of Keep practising now: its list opens each stop as a look-up
+    // (D141) Review a chapter is a row of Lesson review now: its list opens each stop as a look-up
     '<div class="cd-btns">' + (upper || deeper ? '<button type="button" data-act="again" class="cd-link">Start again</button>' : btn("again", "Start again", true)) + "</div>"
   );
 }
@@ -38736,7 +38745,7 @@ UI.frame = function () {
   if (!UI.touring) coachMark(b);
   if (UI.tour) UI.tour.frame(); // (D90) the first-visit tour
   if (UI.checkFrame) UI.checkFrame();
-  keepJumpSync(); // (D142) the final card's line to Keep practising gives way once the block is in sight
+  keepJumpSync(); // (D142) the final card's line to Lesson review gives way once the block is in sight
   // (D111) a question's card keeps to its room as the screen above it settles (its rows, the fonts)
   if (b && b.predict && sc.act !== "detail") UI.fitChoice();
 };
@@ -43083,7 +43092,7 @@ MP.at = function () {
 (function (Deck, THREE) {
 "use strict";
 // 36-tour.js: the first-visit tour (ROUND8.md D90). Seven stops, one control each: the three places,
-// the objective line, the narration, Next and Back, Practice (D141), the book, and "?". The control is lit and the
+// the objective line, the narration, Next and Back, the book, and "?". The control is lit and the
 // rest dimmed; a small card beside it says what it is for, with Skip, Back and Next.
 //
 // For a newcomer with low executive function: no timers, nothing moves on by itself, Skip and
@@ -43154,9 +43163,7 @@ function buildStops() {
       words: $("notes").classList.contains("has-more") ? "The narration says what each new word means. Tap More for the rest, and Less to fold it away." : "The narration says what each new word means.",
     });
   if ($("b-prev") && $("b-next")) out.push({ id: "nav", target: () => union(rectOf($("b-prev")), rectOf($("b-next"))), words: "The blue arrow goes to the next step, and the arrow beside it goes back. The deck never moves on by itself." });
-  // (D141) Practice, beside the book: where it lives, and its mark, in one line
-  if ($("b-practice") && shown($("b-practice"))) out.push({ id: "practice", target: () => rectOf($("b-practice")), words: "Practice lives here: a place to try what the story taught, yourself. A dot on it means something new has opened." });
-  if ($("b-terms") && shown($("b-terms"))) out.push({ id: "book", target: () => rectOf($("b-terms")), words: "The book explains the four tools and every new word." }); // (D132) no repo map named: the tour plays at chapter 1's card, before any repo is; path.12 plants the page (D180). (D141) Training is Practice's now
+  if ($("b-terms") && shown($("b-terms"))) out.push({ id: "book", target: () => rectOf($("b-terms")), words: "Open the book for tools, terms and lesson review." }); // (D132) no repo map named: the tour plays at chapter 1's card, before any repo is; path.12 plants the page (D180). (D141) Training is Practice's now
   if ($("b-help")) out.push({ id: "help", target: () => rectOf($("b-help")), words: "Stuck? Tap ? to see what every colour and button means, or to take this tour again." });
   return out;
 }
@@ -43598,7 +43605,7 @@ function cabWindow(uniforms) {
       const active=(status==="Planning" || status==="Applying") && !document.hidden &&
         (mission || (!s.paused && !s.looking &&
         !s.still && !Deck.cine.held && !(s.delay>0) && s.p<1 &&
-        !document.body.classList.contains("has-cksheet") && !Deck.shift.active));
+        !document.body.classList.contains("has-cksheet")));
       if(active && !playing && !video.error) {
         playing=true;
         video.play().catch(()=>{}); // The painting remains if autoplay is unavailable.
@@ -43865,282 +43872,6 @@ const expression=`
   }
 `;
 Deck.guide={bind,vertex,expression};
-
-})(window.Deck, window.THREE);
-/* ---- src/engine/39-shift.js ---- */
-(function (Deck, THREE) {
-"use strict";
-// A guided first shift. All values are illustrative. The longer chapter tour,
-// saved answers and lesson order remain independent of this rehearsal. It is the one opening: it replaced
-// the platform basics story and the practice ticket, which taught the same 20-to-10-minute change.
-const ui=Deck.ui;
-const key="deck.shift.v1", stops=["Akihabara station","Engine hall","GitHub · Dispatch","Signal room","Control room","Morning platform"];
-let dialog, stage, view, state, fromChapters, idle;
-const FLAGS=["short","proposed","checked","reviewed","merged","live","verified"];
-const fresh=()=>({at:0,...Object.fromEntries(FLAGS.map(flag=>[flag,false]))});
-function restore() {
-  let data;
-  try { data=JSON.parse(sessionStorage.getItem(key)); } catch {}
-  if(!Number.isInteger(data?.at)||data.at<0||data.at>=stops.length) return fresh();
-  return {at:data.at,...Object.fromEntries(FLAGS.map(flag=>[flag,!!data[flag]]))};
-}
-function remember() {
-  if (state.at===5) Deck.chapters?.shiftDone();
-  try {
-    if(state.at===5) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key,JSON.stringify(state));
-  } catch {}
-}
-function button(act,title,cls="") {
-  return `<button type="button" data-shift="${act}" class="${cls}">${title}</button>`;
-}
-const next=title=>button("next",title,"primary");
-const primary=(act,title)=>button(act,title,"primary");
-const term=key=>`<code>${key}</code>`;
-const shared=term("dev-shared"), finance=term("dev-finance");
-// The way out depends on the launch that opened this shift. Read it at each open and each render, never once at load.
-const origin=()=>Deck.entry.from==="drill"?Deck.entry.basics||Deck.entry.ticket:null;
-const fromMap=()=>origin()==="map"||origin()==="tour";
-// The exit names where it goes: the chapter map, Daily Drill, or back to the card it came from
-// At the end the exit names the place it returns to. An ordinary finished shift returns to its briefing.
-const exitName=()=>{
-  const place=fromChapters?"Back to chapter map":fromMap()?"Back to map":null;
-  if(state?.at===5) return place||"Back to briefing";
-  return place||"Exit shift";
-};
-function returnToMap() {
-  location.href=(location.protocol==="file:"?"index.html":"./")+(origin()==="tour"?"#tour-platform":"#track-platform");
-}
-const lines=(title,rows,signal="")=>`<div class="evidence"><b>${title}${signal}</b>${rows.map(row=>`<p>${row}</p>`).join("")}</div>`;
-const code=(title,rows)=>`<div class="evidence"><b>${title}</b><pre>${rows.join("\n")}</pre></div>`;
-// One plain question. A wrong choice gives its clue first, then the answer can be shown.
-// `right` is the action of the right choice, so choosing it is what moves the shift on.
-function question(ask,right,options,why) {
-  const answer=options.find(option=>!option[1])[0];
-  return `<p class="ask"><strong>${ask}</strong></p>
-    <div class="choices">${options.map(([label,clue],i)=>button(clue?"miss-"+i:right,label,state.answer&&!clue?"primary":"")).join("")}</div>
-    ${state.answer?`<p class="clue">Answer: ${answer}. ${why}</p>`:state.clue!=null?`<p class="clue">${options[state.clue][1]}${button("answer","Show the answer","link")}</p>`:""}`;
-}
-// A pending decision is neutral, including a new decision after a merge.
-function signal() {
-  if(state.merged) return "unlit";
-  if(state.reviewed) return "green";
-  return state.clue!=null ? "red" : "unlit";
-}
-function content() {
-  switch(state.at) {
-    case 0:
-      return ["Why is it still running?",
-        "This is a practice shift. You play the team's platform engineer, who helps teams run their tools reliably. A rail team used SQL, a language for working with data, to ask how many trains ran late. A SQL warehouse, the computing power in Azure Databricks that answers such questions, found the answer 15 minutes ago. It is still on.",
-        `<p class="report"><span>Trains today <strong>120</strong></span><span>Late arrivals <strong>8</strong></span></p>
-        <p class="order"><b>Team request</b>Stop ${shared} after <strong>10 idle minutes</strong> instead of 20. Keep everything else the same.</p>`,
-        next("Take the ticket")];
-    case 1:
-      return ["Try a shorter timer",
-        "Try 15 minutes without work after a report. The warehouse sits idle and can still cost money. Auto Stop turns it off after the time you set.",
-        `<div class="intervals" role="group" aria-label="Auto Stop timer">
-          ${button("long","20 min")}${button("short","10 min")}</div>` + Deck.idle.face() +
-          (state.early&&!state.short?'<p class="clue">Compare the timer you chose with the team’s request on the first stop.</p>':""),
-        primary("find","Find the setting")];
-    case 2:
-      if(!state.proposed) return ["Change the timer",
-        "Your team keeps its settings in files on GitHub, so others can review each change. This is called infrastructure as code. This file is for dev, where changes are tried first. It uses YAML, which pairs each setting with a value.",
-        code("warehouses.yml · dev",["warehouses:","  shared:","    cluster_size: 2X-Small","    auto_stop_mins: 20","  finance:","    cluster_size: 2X-Small","    auto_stop_mins: 10"])+
-        question("Which edit meets the request?","propose",[["Set cluster_size to Small","Size changes how much work the warehouse can do. Look for time instead."],["Set auto_stop_mins to 10",""],["Set auto_stop_mins to 0","Zero disables the timer. How many minutes should it wait?"]],"Keep the size and change only the idle time."),""];
-      if(!state.checked) return ["Read what the check says",
-        "You ask the team to review your edit. This is called a pull request. First a small program, the config check, reads the file.",
-        code("Config check · Failed",["  shared:","    cluster_size: 2X-Small","    auto_stop_min: 10","✗ no code reads auto_stop_min"])+
-        question("What do you fix?","fix",[["The spelling of the key",""],["The number of minutes","10 is what the team asked for. Compare the name before the colon with the one you chose."],["Nothing: run the check again","The same file gives the same message. Which word does it name?"]],"The key is auto_stop_mins, with an s. Fix the name and the check passes."),""];
-      return ["Ready for review",
-        "The name is fixed and the check passes. The live warehouse still uses 20 minutes, because nobody has applied your edit yet.",
-        lines("warehouses.yml · Proposed",[term("auto_stop_mins")+"<span>20 → 10 min</span>",term("cluster_size")+"<span>2X-Small</span>"]),
-        next("Read the plan")];
-    case 3: {
-      const safe=state.reviewed, lamp=state.signal;
-      const plan=lines(state.merged?"Spacelift run · Unconfirmed":safe?"New plan":"Terraform plan",
-        ["<span>~ "+shared+"</span><span>20 → 10 min</span>","<span>"+(safe?finance:"− "+finance)+"</span>"+`<span class="${lamp==="red"?"danger":""}">${safe?"Keep":"− Delete"}</span>`],
-        lamp==="unlit"?"":` <span class="signal ${safe?"clear":"warn"}">${safe?"0 deletions":"1 deletion"}</span>`);
-      if(state.live) return ["Waiting for a teammate",
-        "No. The plan proposes 10 minutes. The warehouse still uses 20 until the change is applied.",plan,primary("apply","Ask a teammate to confirm")];
-      if(state.merged) return ["Waiting for a teammate",
-        "Your merge started a run: Spacelift starts Terraform again, step by step. Its plan is the same, and it waits for a teammate.",
-        plan+question("Has the live timer changed yet?","notyet",[["Yes","Look at the run's status. Did a teammate confirm the change?"],["No",""]],"The plan proposes 10 minutes. The warehouse still uses 20 until the change is applied."),""];
-      if(safe) return ["Deletion removed",
-        "Your copy of the file had lost its finance warehouse, by mistake, while you fixed the key. Terraform deletes a warehouse that is no longer in the file. You put it back, and a teammate reviewed the new plan.",
-        lines("Warehouses in your copy of the file",["First plan<span>shared</span>","Now<span>shared, finance</span>"])+plan+
-        "<p class=\"after\">Next, add your change to the team's own copy of the file. This is called a merge.</p>",primary("merge","Merge the change")];
-      const hint=state.answer?"Pause for review. The extra deletion would remove the finance warehouse.":state.clue!=null?"The ticket asks for one timer change. What else would this plan do?":"";
-      return ["Does the plan match?",
-        "Terraform is the tool that changes Databricks to match your team's files. Your team runs it on a website called Spacelift. First it shows what it would change: this preview is the plan. A tilde (~) marks an update. A minus sign (−) marks a removal.",
-        `<p class="request"><strong>Request</strong> Set ${shared} to 10 min. Keep everything else.</p>`+plan+
-          (hint?'<p class="clue">'+hint+(state.answer?"":button("answer","Show the answer","link"))+"</p>":""),
-        button("run","Run as shown")+button("pause","Pause for review")];
-    }
-    case 4:
-      if(state.verified) return ["Timer confirmed",
-        "You open the team's workspace, its shared area in Databricks. The timer matches the request, and the finance warehouse is still there. A finished run alone could not tell you that.",
-        lines("SQL warehouses",[shared+"<span>Auto Stop · 10 min</span>",finance+"<span>Present</span>"]),
-        next("Finish the shift")];
-      return ["Check the result",
-        "Your teammate confirmed. Terraform applied the change, which means it updated the warehouse. The run says Finished.",
-        lines("Spacelift run · Finished",["1 changed, 0 destroyed"])+
-        question("Where can you check that the timer is now 10 minutes?","verify",[["The merged file in GitHub","The file shows what you requested. Where can you see the current value?"],["The warehouse in Databricks",""],["The Finished status in Spacelift","Finished tells you the run ended. Which screen shows the actual timer?"]],"The warehouse's own page shows the timer it uses now."),""];
-    case 5:
-      return ["Shift complete",
-        "You caught a deletion nobody asked for, and you checked the new timer yourself.",
-        `<p class="order"><b>Next time</b>Propose the edit in GitHub. Read the whole plan. Once a teammate has reviewed it, merge. A teammate confirms the run. Check the result in Databricks.</p>
-        <details><summary>See an example pull request note</summary><p>Shorten the idle time on ${shared} from 20 to 10 minutes. The corrected plan updates one warehouse and removes none. After the run, check Auto Stop in Databricks.</p></details>
-        <p class="fresh">That was practice, on a practice copy. In chapter 1 you join the team and take your first real ticket. Its file is a fresh one that holds only ${term("shared")}.</p>`,
-        primary("training",fromChapters && Deck.current().id!=="mission"?"Back to your place":ui.resumeAt>1?"Resume guided progress":"Go on to chapter 1")+
-          button("again","Practise again","link")];
-  }
-}
-function render(changed,action) {
-  state.signal=state.at===3 ? signal() : "unlit";
-  const [title,explain,info,actions]=content();
-  dialog.dataset.stop=String(state.at);
-  const route=dialog.querySelector(".route");
-  route.innerHTML=stops.map((stop,i)=>`<i class="${i===state.at?"here":i<state.at?"past":""}"></i>`).join("")+
-    `<span>${state.at+1} / ${stops.length}</span>`;
-  const copy=dialog.querySelector("article");
-  copy.innerHTML=`<div class="location">${stops[state.at]} · Simulation</div>
-    <h2 tabindex="-1" id="nightHeading">${title}</h2><p>${explain}</p>${info}
-    <div class="actions">${actions}</div>`;
-  idle=state.at===1?Deck.idle.mount(copy,state.short?10:20,false):null;
-  for(const btn of copy.querySelectorAll(".intervals button")) btn.setAttribute("aria-pressed",String((btn.dataset.shift==="short")===!!state.short));
-  dialog.querySelector("[data-shift=back]").hidden=state.at===0;
-  // The exit names its destination for this launch, so the label is set on every render
-  const exit=dialog.querySelector("header [data-shift=exit]");
-  exit.textContent=exitName();
-  dialog.dataset.signal=state.signal;
-  dialog.dataset.part=[state.proposed,state.checked,state.reviewed,state.merged,state.live,state.verified].filter(Boolean).length;
-  if(changed) {
-    stage?.dispose();
-    stage=Deck.world.ok?Deck.nightSet.create(state.at,view):null;
-    if(action && action!=="back") stage?.arrive();
-    view.hidden=!stage;
-    dialog.classList.toggle("text-only",!stage);
-    copy.animate([{opacity:0.1,transform:"translateY(9px)"},{opacity:1,transform:"none"}],{duration:310});
-  }
-  const clue=action==="run"||action==="answer"||/^miss-/.test(action||"")||(action==="find"&&state.early);
-  if(clue) Deck.mentor.show(copy.querySelector(".clue"),"clue");
-  if(["propose","fix","pause","notyet","verify"].includes(action)) Deck.mentor.show(copy.querySelector("h2 + p"),"pass");
-  copy.scrollTop=0;
-  const toggle=action==="long"||action==="short";
-  const focus=toggle?copy.querySelector('[data-shift="'+action+'"]'):copy.querySelector("h2");
-  focus.focus({preventScroll:true});
-  if(clue) copy.querySelector(".clue").scrollIntoView({block:"nearest"});
-  remember();
-}
-function leave() {
-  dialog.close();
-  document.body.classList.remove("in-shift");
-  if(ui.cardKind?.()==="mission") ui.refreshCard(Deck.current(),Deck.state.beat); // "Resume your first shift"
-  stage?.dispose();
-  stage=null;
-  idle=null;
-}
-function act(action) {
-  if(!action) return;
-  const before=state.at;
-  if(/^miss-\d$/.test(action)) {
-    state.clue=Number(action.slice(5));
-    state.answer=false;
-    return render(false,action);
-  }
-  // a clue belongs to the question it answers: any other move clears it
-  if(action!=="answer"&&action!=="run") { state.clue=null;state.answer=false; }
-  if(action!=="find") state.early=false;
-  switch(action){
-    case "exit":
-      if(fromChapters) { leave(); return Deck.chapters?.open(); }
-      if(fromMap()) { remember();return returnToMap(); }
-      return leave();
-    // a replay starts the rehearsal again; the chapter's own progress is not touched
-    case "again": state=fresh(); break;
-    // Find the setting is always there. Too early gives a clue, never the answer.
-    case "find":
-      if(!state.short){ state.early=true; return render(false,action); }
-      state.early=false; ++state.at; break;
-    case "training":
-      leave();
-      if(fromChapters && Deck.current().id!=="mission") return;
-      return ui.resumeAt>1?Deck.nav.resume():Deck.nav.next();
-    case "back":
-      state.at=Math.max(0,before-1);
-      if(state.at<=3) state.reviewed=state.merged=state.live=false;
-      if(state.at<=2) state.proposed=state.checked=false;
-      state.verified=false;
-      break;
-    case "next": ++state.at;break;
-    case "short": case "long": state.short=action==="short";break;
-    case "propose": state.proposed=true;break;
-    case "fix": state.checked=true;break;
-    case "run": state.clue=0;state.answer=false;break;
-    case "answer": state.answer=true;break;
-    case "pause": state.reviewed=true;break;
-    case "merge": state.merged=true;break;
-    case "notyet": state.live=true;break;
-    case "apply": state.at=4;break;
-    case "verify": state.verified=true;break;
-    default: return;
-  }
-  render(before!==state.at,action);
-}
-function init() {
-  dialog=document.createElement("dialog");
-  dialog.id="night";
-  dialog.setAttribute("aria-labelledby","nightHeading");
-  dialog.innerHTML=`<header>${button("back","Back","link")}<div class="route"></div>
-    ${button("exit",exitName(),"link")}</header>
-    <div class="view" aria-hidden="true"></div>
-    <article aria-live="polite"></article>`;
-  document.body.append(dialog);
-  view=dialog.querySelector(".view");
-  for(const type of ["keydown","pointerdown","pointerup","touchstart","touchend"]) dialog.addEventListener(type,e=>e.stopPropagation());
-  dialog.addEventListener("cancel",e=>{e.preventDefault();leave();});
-  dialog.addEventListener("click",e=>act(e.target.closest("[data-shift]")?.dataset.shift));
-  // Only the ticket offers a shortcut. Never let a tap on art confirm a change.
-  let press;
-  view.addEventListener("pointerdown",e=>{
-    press=[e.clientX,e.clientY];
-    view.setPointerCapture(e.pointerId);
-  });
-  view.addEventListener("pointerup",e=>{
-    if(!press || Math.hypot(e.clientX-press[0],e.clientY-press[1])>9) return;
-    const r=view.getBoundingClientRect(), side=Math.max(r.width,r.height);
-    const x=(e.clientX-r.x-r.width/2)/side, y=(e.clientY-r.y-r.height/2)/side;
-    if(state.at===0 && Math.abs(x+.13)<.102 && Math.abs(y)<.115) act("next");
-    else if((state.at===0||state.at===5) && Math.abs(x-(state.at===0 ? .14 : .03))<.21 && y<.18) stage?.greet();
-  });
-  view.addEventListener("pointermove",e=>{
-    const r=view.getBoundingClientRect();
-    stage?.point(2*(e.clientX-r.x)/r.width-1,1-2*(e.clientY-r.y)/r.height);
-  });
-  for(const type of ["pointerleave","pointerup","pointercancel"]) view.addEventListener(type,()=>stage?.point(0,0));
-}
-Deck.shift={
-  get active(){return !!dialog?.open;},
-  // a shift left part way: the mission card offers to go on with it
-  begun(){const at=restore().at;return at>0&&at<stops.length-1;},
-  open(viaChapters=false){
-    // The standalone source export without the Daily Drill art keeps its chapter route.
-    if(!document.getElementById("shiftRooms")) return ui.resumeAt>1?Deck.nav.resume():Deck.nav.next();
-    fromChapters=viaChapters;
-    if(!dialog) init();
-    if(dialog.open) return;
-    document.getElementById("cabLoop")?.pause();
-    state=restore();
-    document.body.classList.add("in-shift");
-    dialog.showModal();
-    render(true);
-  },
-  frame(dt){
-    Deck.mentor.frame(dt);
-    idle?.frame(dt);
-    stage?.frame(dt,idle?{short:idle.off,rest:true,remaining:idle.remaining}:state);
-  }
-};
 
 })(window.Deck, window.THREE);
 /* ---- src/engine/40-journey.js ---- */
@@ -44498,7 +44229,7 @@ function open(panel,edit,route){
       proof.classList.remove("preview");
       example.hidden=insert.hidden=true;
       proof.hidden=first(".forward").hidden=false;
-      status.innerHTML=`<span>Both names line up. Only the file changed. Next, check the settings.</span>`;
+      status.innerHTML=`<span>Both names line up. Only the file changed. To limit costs, Auto Stop will shut this warehouse off after 10 minutes without work.</span>`;
       if(made==="you") D.mentor.show(status,"pass");
       if(focus) first(".forward").focus({preventScroll:true});
     }
@@ -44612,7 +44343,6 @@ function read() {
   record = {
     passed: new Set(Array.isArray(saved?.passed) ? saved.passed : []),
     stop: typeof saved?.stop === "string" ? saved.stop : "",
-    shift: saved?.shift === true,
     // After a restart: the steps learned since then. Null until the learner has started again.
     again: Array.isArray(saved?.again) ? new Set(saved.again) : null
   };
@@ -44636,10 +44366,6 @@ function learned(at) {
   const { again } = read();
   if (!again || again.has(at)) return;
   again.add(at);
-  save();
-}
-function shiftDone() {
-  read().shift = true;
   save();
 }
 const sections = {
@@ -44749,11 +44475,27 @@ const trace = '<button type="button" class="route-trace" data-route="diagram">Wh
 // One builder serves both, so the art and the label always match. A game's label is its own (Play, Resume
 // or Replay). Only Replay means the game is finished, and then the ticket shows its check. Chapter progress is not touched.
 const games = {
+  friday: {art: () => document.querySelector('[data-view="signal"]')?.src, label: () => D.friday.label()},
   "first-train": {art: () => document.querySelector('[data-view="sunrise"]')?.src, label: () => D.firstTrain.label()},
   "night-watch": {art: () => document.getElementById("friday-art")?.content.querySelectorAll("img")[2]?.src,
     label: () => D.nightWatch.label()}
 };
-const finished = text => /^Replay/.test(text);
+const finished = text => /^Replay|Debrief$/.test(text);
+// Prefer the game the learner just left when several are in progress. Never write a lesson bookmark.
+const lastGameKey = "deck.last-game.v1";
+let lastGame;
+function shortcut() {
+  if (!lastGame) {
+    try { lastGame = localStorage.getItem(lastGameKey); } catch {}
+  }
+  const choices = ["first-train", "night-watch"];
+  if (D.friday?.available()) choices.push("friday");
+  if (choices.includes(lastGame) && games[lastGame].label().startsWith("Resume"))
+    return {id:lastGame, label:games[lastGame].label()};
+  const id = choices.find(k => games[k].label().startsWith("Resume")) ||
+    choices.find(k => !finished(games[k].label())) || "first-train";
+  return {id, label: games[id].label()};
+}
 // One row: the picture, a small label and the game's own button. The button's area covers the whole row.
 function ticket(id, attr) {
   const game = games[id], text = game.label(), art = game.art();
@@ -44766,6 +44508,16 @@ function ticket(id, attr) {
 // A game changes its label and completion while it is open. When it closes, refresh only that game's tickets.
 // No observer watches the whole page, and the map is not re-rendered.
 function refresh(id) {
+  lastGame = id;
+  if (!D.state.still) {
+    try { localStorage.setItem(lastGameKey, id); } catch {}
+  }
+  const button = document.querySelector("#card [data-game-shortcut]");
+  if (button) {
+    const next = shortcut();
+    button.dataset.act = next.id;
+    button.textContent = next.label;
+  }
   const text = games[id].label();
   for (const el of document.querySelectorAll('.station-ticket[data-ticket="' + id + '"]')) {
     const button = el.querySelector(".ticket-go");
@@ -44776,19 +44528,18 @@ function refresh(id) {
 // A close event does not bubble, so listen in the capture phase on the document.
 document.addEventListener("close", e => {
   const id = e.target?.id;
-  if (id === "first-train" || id === "night-watch") refresh(id);
+  if (id === "friday-shift") refresh("friday");
+  else if (id === "first-train" || id === "night-watch") refresh(id);
 }, true);
-const shift = {id:"shift", label:"Practice", title:"Your first shift"};
 function row(part, current, at) {
-  const done = part === shift ? read().shift : complete(part);
+  const done = complete(part);
   const i = part.steps?.findIndex(s => key(s) === at) ?? -1;
   const state = done ? "Complete" : i >= 0 && part.number ? "Step " + (i + 1) + " of " + part.steps.length :
-    part === shift ? (D.shift.begun() ? "In progress" : "6 stops") :
-    part === current || part.steps.some(covered) ? "In progress" : part.number ? part.steps.length + " steps" : "Not started";
-  const glyph = done ? mark : current === part || part === shift ? train : part.number || "◇";
+    contains(part, at) || part.steps.some(covered) ? "In progress" : part.number ? part.steps.length + " steps" : "Not started";
+  const glyph = done ? mark : current === part ? train : part.number || "◇";
   return '<button type="button" data-part="' + part.id + '" class="route-node' + (done ? " done" : "") +
     (current === part ? " current" : "") + '"><span class="route-pin" aria-hidden="true">' + glyph +
-    '</span><small>' + part.label + ' · ' + state + '</small><strong>' + part.title + '</strong></button>';
+    '</span><small>' + (part.number ? "Learn · " : "") + part.label + ' · ' + state + '</small><strong>' + part.title + '</strong></button>';
 }
 function plan(part, i, review) {
   const steps = part.steps, n = steps.length;
@@ -44811,7 +44562,6 @@ function pickStop(button) {
 }
 
 const descriptions = {
-  shift: "Find out why the team is still paying for a warehouse after its report has finished.",
   ticket: "Handle the reports team’s request, verify the result and answer the final questions.",
   job: "Let a team ask for a different number of clusters.",
   merge: "Add a label to each warehouse so cost reports name it.",
@@ -44820,26 +44570,21 @@ const descriptions = {
 function select(part, focus) {
   selected = part;
   const at = D.lookup.place() || D.state.atKey;
-  const resumable = part !== shift && contains(part, at);
-  const review = part !== shift && !resumable && complete(part);
+  const resumable = contains(part, at);
+  const review = !resumable && complete(part);
   const area = dialog.querySelector(".route-work");
   stop = "";
   let content, action;
-  if (part === shift) {
-    action = D.shift.begun() ? "Resume practice" : read().shift ? "Practise again" : "Start your first shift";
-    content = '<div class="route-kicker">Practice · 6 stops</div><h2>After the last train</h2><p>' + descriptions.shift + '</p>';
+  const i = resumable ? part.steps.findIndex(s => key(s) === at) : review ? -1 : part.steps.findIndex(s => !covered(s));
+  target = i > 0 || (resumable && i === 0) ? part.steps[i] : part.start;
+  if (part === route().project && !resumable && !review && i === -1) target = part.steps.at(-1);
+  if (part.number) {
+    content = plan(part, Math.max(i, 0), review);
+    // The map only opens the briefing; the card's own button starts the chapter
+    action = review ? "Review chapter " + part.number : target === part.start ? "Go to chapter " + part.number : "Continue at step " + (i + 1);
   } else {
-    const i = resumable ? part.steps.findIndex(s => key(s) === at) : review ? -1 : part.steps.findIndex(s => !covered(s));
-    target = i > 0 || (resumable && i === 0) ? part.steps[i] : part.start;
-    if (part === route().project && !resumable && !review && i === -1) target = part.steps.at(-1);
-    if (part.number) {
-      content = plan(part, Math.max(i, 0), review);
-      // The map only opens the briefing; the card's own button starts the chapter
-      action = review ? "Review chapter " + part.number : target === part.start ? "Go to chapter " + part.number : "Continue at step " + (i + 1);
-    } else {
-      content = '<div class="route-kicker">' + part.label + '</div><h2>' + part.title + '</h2><p>' + descriptions[part.id] + '</p>';
-      action = review ? "Review" : resumable || target !== part.start ? "Continue" : "Start";
-    }
+    content = '<div class="route-kicker">' + part.label + '</div><h2>' + part.title + '</h2><p>' + descriptions[part.id] + '</p>';
+    action = review ? "Review" : resumable || target !== part.start ? "Continue" : "Start";
   }
   const back = D.lookup.on()?.at && D.current().id !== "mission";
   const returning = back && resumable;
@@ -44869,7 +44614,6 @@ function midCourse(at) {
 }
 function go() {
   close();
-  if (selected === shift) return D.shift.open(true);
   const at = D.lookup.place();
   // A finished part is a review. Optional training taken in the middle of the course is a side trip.
   // Both keep the learner's saved step.
@@ -44888,7 +44632,7 @@ function go() {
 function click(e) {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.dataset.part) return select([shift, ...route().all].find(p => p.id === b.dataset.part), true);
+  if (b.dataset.part) return select(route().all.find(p => p.id === b.dataset.part), true);
   if (b.dataset.stop) return pickStop(b);
   switch (b.dataset.route) {
     case "close": return close();
@@ -44920,26 +44664,26 @@ function open(message, finished) {
   const {chapters, project, more, all} = route();
   const at = D.lookup.place() || D.state.atKey;
   const current = all.find(p => contains(p, at)) ||
-    (read().shift ? chapters.find(p => !complete(p)) || project : shift);
+    chapters.find(p => !complete(p)) || project;
   const count = chapters.filter(complete).length;
   const extra = more.map(p => {
     const available = UI.finalReached() || UI.isReached(D.stations[D.byId[p.id].station]);
     return available ? '<button type="button" data-part="' + p.id + '">' + p.title +
       (complete(p) ? ' ✓' : '') + '</button>' : '<p>' + p.title + ' · After the final task</p>';
   }).join("");
-  const saved = D.store.works() ? "Your place is saved on this device." : "Storage is off. Leave this tab open to keep your place.";
+  const saved = D.store.works() ? "Games and lessons save separately on this device." : "Storage is off. Leave this tab open to keep your place.";
   const result = finished ? '<small>' + (finished.number === 1 ?
     "You traced a request to a live warehouse." :
     "You reviewed four incidents and their fixes.") + '</small>' : "";
   dialog.innerHTML = '<div class="route-inner"><header><div class="route-kicker"><span class="route-icon" aria-hidden="true">' + train +
-    '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Chapters &amp; games</h1><p>' + count + ' of ' + chapters.length +
+    '</span> Akihabara &nbsp;/&nbsp; Platform</div><h1 id="route-heading" tabindex="-1">Learn &amp; play</h1><p>' + count + ' of ' + chapters.length +
     ' chapters complete</p><button type="button" class="route-close" data-route="close" aria-label="Close chapter map">×</button></header>' +
     (message ? '<div class="route-stop" role="status"><div>' + message + result + '</div><button type="button" data-route="pause">Pause here</button></div>' : '') +
     '<div class="route-grid"><div><nav class="route-panel" aria-label="Training route">' +
     // The games are listed from the first open, each under its chapter, so they are found without selecting one
-    [shift, ...chapters, project].map(part => row(part, current, at) + (part.number === 1 ? ticket("first-train", "data-route") :
+    [...chapters, project].map(part => row(part, current, at) + (part.number === 1 ? ticket("first-train", "data-route") :
       part.number === 2 ? ticket("night-watch", "data-route") : "")).join("") +
-    (D.friday?.available() ? '<button type="button" data-route="friday">' + D.friday.label() + '</button>' : '') +
+    (D.friday?.available() ? ticket("friday", "data-route") : "") +
     '<details ' + (more.includes(current) ? "open" : "") + '><summary>Optional training</summary>' + extra +
     '</details></nav></div><div><section class="route-work" aria-label="Plan your session" tabindex="-1"></section>' +
     '<p class="route-note">' + saved + '</p></div>' + trace + '</div></div>';
@@ -44950,8 +44694,7 @@ function open(message, finished) {
   dialog.querySelector("#route-heading").focus({preventScroll:true});
   dialog.scrollTop = 0;
 }
-D.chapters = { enabled, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, learned, reset, shiftDone,
-  practised: () => read().shift, ticket };
+D.chapters = { enabled, shortcut, opening, progress, open, close, isOpen: () => !!dialog?.open, advance, arrived, learned, reset, ticket };
 
 })(window.Deck, window.THREE);
 /* ---- src/engine/43-find.js ---- */
@@ -45344,10 +45087,10 @@ function save() {
   }
 }
 function label() {
-  state ??= load();
-  if (state.phase === "end") return "Friday’s shift · Debrief";
-  if (state.phase === "finance") return "Resume Friday · Finance";
-  return state.evidence.length ? "Resume Friday · With Nao" : "Friday’s shift · Practice";
+  const saved = state ?? load();
+  if (saved.phase === "end") return "Friday’s shift · Debrief";
+  if (saved.phase === "finance") return "Resume Friday · Finance";
+  return saved.evidence.length ? "Resume Friday · With Nao" : "Play Friday’s shift";
 }
 
 const lines = {
@@ -45945,6 +45688,7 @@ function open(button) {
   state ??= load();
   if (!dialog) mount();
   launcher = button;
+  $('[data-action="map"]').textContent = launcher.closest("#chapters") ? "Map" : "Exit";
   minute = state.result ? 20 : 0;
   line = undefined;
   dialog.showModal();
@@ -47126,13 +46870,13 @@ function request(s) {
 function returnName() {
   if (caller?.closest?.("#chapters")) return "Back to chapter map";
   if (caller?.closest?.("#card.k-chapter")) return "Back to your chapter";
+  if (caller?.closest?.("#card.k-mission")) return "Back to the platform";
   return "Back to Daily Drill";
 }
 function introScene() {
-  return [2,"Nao · Your reviewer","Meet Nao",
+  return [2,"Nao · Your reviewer","Set up a new warehouse",
     "Hey, I’m Nao. The data team’s got a report to run before the first train leaves. They’ll need their own SQL warehouse for that. Can you set one up? I’ll check your work.",
-    '<p>A warehouse provides the computing power for a report. Another crew already uses <code>shared</code>. They still need it.</p>' +
-    '<p>You’ll edit a file to request a new warehouse. Before we change anything live, we’ll check what the plan says will happen.</p>',
+    '<p>A warehouse provides the computing power for reports. The other crew still needs <code>shared</code>. Keep it in the file.</p>',
     action("open","Open warehouses.yml","go"),
     '<div class="reviewer"></div>'];
 }
@@ -47163,13 +46907,13 @@ function scene(s) {
         "Is this change ready for review?"];
     case "review":
       return [2,"Nao · Reviewer","Cleared for merge",
-        "“Yeah, looks good to me. They’ll get their own warehouse and permission to use it. And the shared one stays put. Nice work.”",
+        "Yeah, looks good to me. They’ll get their own warehouse and permission to use it. And the shared one stays put. Nice work.",
         s.repairing ? "Merge your repair so the next run reads the corrected file." :
           "Merging saves the file in the team’s main copy. Spacelift will run Terraform again. Another edit could have arrived since our preview.",
         main("merge","Merge to main"),'<div class="reviewer"></div>'];
     case "held":
       return [2,"Nao · Run discarded","The crew is safe",
-        "“Oh, good catch. I stopped the run before anything changed. Someone took shared out of the file, though. If we run it again, we’ll have the same problem.”",
+        "Oh, good catch. I stopped the run before anything changed. Someone took shared out of the file, though. If we run it again, we’ll have the same problem.",
         '<p class="group">GitHub · warehouses.yml</p><div class="manifest"><div>− shared</div><div>+ data-science</div></div>',
         action("replan","Run the same file","neutral") + action("restore","Open the team file","neutral"),
         '<div class="reviewer"></div>'];
@@ -47298,10 +47042,16 @@ function display(focus) {
   game.classList.toggle("plain", !stage && index!==-1);
   find(".playfield").innerHTML=objects;
   face = find(".reviewer") || null;
+  if (face) game.setAttribute("aria-describedby","train-speech");
+  else game.removeAttribute("aria-describedby");
   smileNow = 1;
   const copy=find("article");
   // The status line holds the prompt, then any clue or handoff message, in the same slot.
-  copy.innerHTML='<div class="place">'+place+'</div><h2 id="train-title" tabindex="-1">'+title+'</h2><p>'+text+'</p>'+
+  // Only Nao’s recorded words belong in the dialogue. The task and the file stay outside it.
+  const heading='<h2 id="train-title" tabindex="-1">'+title+'</h2>';
+  const dialogue='<div class="crew-line"><div class="speaker"><strong>Nao</strong><span>Reviewer</span></div>'+
+    '<p id="train-speech">'+text+'</p></div>';
+  copy.innerHTML=(face ? dialogue+heading : '<div class="place">'+place+'</div>'+heading+'<p>'+text+'</p>')+
     (info ? '<div class="facts">'+info+'</div>' : "")+
     '<p class="notice" role="status">'+prompt+'</p><div class="commands">'+controls+'</div>';
   idle=state.at==="idle" ? D.idle.mount(copy,state.timer,true,ready=>{
@@ -47442,7 +47192,7 @@ function voiceTap() {
 // The control is in the header only on a stop that has a clip. Elsewhere it is taken out of the page, not hidden.
 function showVoice(on) {
   if (!voiceBtn) return;
-  if (on && !voiceBtn.isConnected) find(".head-actions").prepend(voiceBtn);
+  if (on && !voiceBtn.isConnected) find(".speaker")?.append(voiceBtn);
   if (!on) voiceBtn.remove();
   game.classList.toggle("has-voice", on);
 }
@@ -47695,16 +47445,16 @@ function briefing(s) {
   const t=s.dial;
   switch(s.phase) {
     case "fault": return ["01","Hold the last train",
-      s.at==="run" ? "The train crew needs a report. Run shows why the plan failed. Nothing changed in the warehouse. Find the setting in File." :
-      s.at==="live" ? "Live shows the warehouse the crew uses now. The failed plan left its timer alone. Our draft is in File." :
-      "Auto Stop shuts the warehouse down after idle time. Use <b>5 to 9 minutes</b>. Keep it on through a <b>"+pause(s)+"-minute break</b>.",
+      s.at==="run" ? "The crew needs a report before the last train leaves. Our plan failed, so the warehouse hasn’t changed. What went wrong?" :
+      s.at==="live" ? "This is the warehouse the crew uses now. The failed plan left its timer alone." :
+      "Auto Stop shuts down an idle warehouse. The crew wants <b>5 to 9 minutes</b>, long enough to stay on through a <b>"+pause(s)+"-minute break</b>.",
       "It stops at the chosen minute. Leave enough time for the crew to return.",
       "In File, set Auto Stop to "+(pause(s)+1)+" minutes. Push the fix."];
     case "plan": return ["01","Check the repair",
       "This plan is a preview. You changed the timer. I also requested access for the crew. Will it stay on through their "+pause(s)+"-minute break?",
       "The crew needs access and a timer longer than the break.","Send it for review with access and a timer of "+(pause(s)+1)+" minutes."];
     case "partial": return ["01","Only part of the repair worked",
-      s.scanned ? "I fixed the permission that blocked Terraform. It can now finish the missing work. Get a fresh plan in Run." :
+      s.scanned ? "I fixed the permission that blocked Terraform. Let’s make sure the next plan covers only the missing work." :
       s.at==="live" && s.attached ? "Live shows what actually changed. Tap the setting that failed to send both records to me." :
       s.attached ? "You marked "+(s.attached==="timer"?"Auto Stop":"crew access")+". Check that operation against the warehouse in Live." :
       "I confirmed the run. It failed while applying changes. Some work already finished. Tap the failed operation in Run.",
@@ -47719,7 +47469,7 @@ function briefing(s) {
       "Look at the warehouse itself.","Go to Live and run the crew’s report."];
     case "drift": return ["02","An engine left running",
       s.audit===2 ? "The operator says the test is over. They changed the live timer outside the file. That mismatch is called drift. Cover the crew’s "+pause(s)+"-minute break." :
-      (warm(s)?"The report ran on time.":"The crew waited for a restart.")+" The file and warehouse now disagree. Find who turned off Auto Stop for <b>data-science</b>.",
+      (warm(s)?"The report ran on time.":"The crew waited for a restart.")+" The file and warehouse disagree. Who turned off Auto Stop for <b>data-science</b>?",
       s.audit===2?"Reapplying the file restores its timer. Would it cover the break?":"Match the warehouse and the setting in the Live audit log. Shared is a different warehouse.",
       s.audit===2?(warm(s)?"Go to Run and plan from the file.":"Open the timer change in File and revert it to 10 minutes."):"Open Live and contact "+(s.repeat?"Ops":"Night crew")+"."];
     case "sync": return ["02","The file says "+t+" minutes",
@@ -47858,13 +47608,14 @@ function render(focus) {
   const [number,title,story]=briefing(s);
   game.dataset.scene=s.phase;
   const radio=find(".radio");
-  radio.innerHTML='<div class="operator"><span class="portrait" aria-hidden="true"></span>'+
+  radio.innerHTML='<h2 tabindex="-1" id="watch-title">'+title+'</h2>'+
+    '<div class="crew-line"><div class="operator"><span class="portrait" aria-hidden="true"></span>'+
     '<div><small>Akihabara · '+(end?"Handoff":number+" / 04")+'</small><strong>Nao · Shift lead</strong></div>'+
     (end?"":action("help","Clue","ghost"))+'</div>'+
-    '<h2 tabindex="-1" id="watch-title">'+title+'</h2><p>'+story+'</p>'+
+    '<p>'+story+'</p></div>'+
     (end?'<p class="outcome">'+(warm(s)?"Your first timer kept the warehouse running. No one had to wait.":s.synced?"Two restarts before the repair. Matching the file still left the crew waiting.":"One restart. You changed the file in time to avoid a second wait.")+'</p>'+
       // The way out is the primary: back to the chapter map. Replay is the secondary, named as a replay
-      '<div class="commands">'+action("exit",!D.chapters?.enabled()?"Leave":fromMap()?"Back to chapter map":"Back to your chapter","primary")+action("replay","Replay the shift","ghost")+'</div>':'');
+      '<div class="commands">'+action("exit",!D.chapters?.enabled()?"Leave":fromMap()?"Back to chapter map":caller?.closest?.("#card.k-mission")?"Back to the platform":"Back to your chapter","primary")+action("replay","Replay the shift","ghost")+'</div>':'');
   const panel=find(".board");
   panel.hidden=end;
   panel.innerHTML=end?"":board(s);
@@ -49558,7 +49309,7 @@ Deck.parts.spirit = function (kit) {
         go: [{ page: "words", say: "The words, below" }] },
       // (D141) where to try it yourself: each item of Practice (Deck.practice), its link shown once it is open
       { q: "Where can I practise what I learned?", at: "trouble.0",
-        a: "In Practice, beside the book: each item opens when the story reaches it, and you can do it again any time.",
+        a: "Open Lesson review in the book. Each activity opens as you work through the lesson.",
         taughtLater: { "the story reaches it": "The plain verb, gets to; the codex's reach, taught at job.9, is how far a change goes" },
         go: [{ practice: "review-a-chapter" }, { practice: "trace-the-change" }, { practice: "a-ticket-of-your-own" }, { practice: "your-first-option" }] },
       // (D148) the last: what the deck cannot know about your team, on the page planted where your own
@@ -50469,7 +50220,7 @@ Deck.parts.spirit = function (kit) {
   // (D143) The ticket's `when` says it opens to be done again: it is read for eight steps while the learner
   // is doing that very ticket, and "Opens once you finish your own ticket" read as if it were shut to them ----
   Deck.practice = {
-    lead: "Try for yourself what the story taught, then use its real steps when you do it for real. Each one opens when the story reaches it.",
+    lead: "Revisit the steps you’ve learned or check a different request. More activities open as you go.",
     items: [
       { id: "review-a-chapter", opens: "review", at: "trouble.0", when: "Opens after chapter 1", name: "Review a chapter",
         why: "Read a chapter's steps again when something is unclear." },
@@ -54987,7 +54738,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
           quest: "Your first ticket.",
           // (D184) she writes the lines; the data scientist did the asking ("ask for it in a file": ask whom?). The lines get
           // their name in a sentence of their own, and "each step" (the deck's, or the change's?) is the entry, followed
-          youll: "A data scientist asked for a SQL warehouse. You'll write a few lines in a file to ask for it. Those lines are called an entry. Then you'll follow your entry until the warehouse exists in Databricks.",
+          youll: "A SQL warehouse provides the computing power for reports. To request one, you’ll add a few lines to a file. Follow those lines, called an entry, until the warehouse exists in Databricks.",
         },
       },
       {
@@ -55090,7 +54841,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // same is, the smallest size and a stop after 10 idle minutes, is lines 8 and 9's readings beside it, at every size:
         // with the list said here too, the caption's sixth row on a 400x860 phone put the docked file over the picture's
         // subject (the audit's subject-covered)
-        caption: "The file already holds an entry that works, called `shared`. Your entry copies its size and its stop after 10 idle minutes.",
+        caption: "Copy the size and timer from `shared`. An idle warehouse can still cost money. Here, Auto Stop shuts it off after 10 minutes without work.",
         // (D180) the two words, plain words first and each term after them ("called YAML", "called indentation"); the
         // caption it replaces said "plain values", and path.6 says what a value is. The More line is true of every line
         // of the entries (PyYAML 6.0.3 on the example's file: each of lines 4 to 9 a space in or out fails to load)
@@ -55502,7 +55253,7 @@ R.mock.group.position.set(mockAt[0], mockAt[1], mockAt[2]);
         // (D180, the plan's path.14) the reason under the headline: the narration's first sentence moved up, and "apply"
         // said in plain words in sight (it was behind More, as "the apply makes")
         // (D184) "a second person" after whom, "first" before what: said
-        caption: "The plan waits until a teammate confirms it, so someone besides you reads it before anything is made.",
+        caption: "The plan is a preview. A teammate checks it before Terraform applies it. Then check Auto Stop on the new warehouse in Azure Databricks.",
         // (D176) who makes the change: the run, signed in as the stacks' own account (admin-wrapper/contexts.tf 6-20; the
         // final card's F15 turns on it), now in sight on the warehouse's callout too. "Its name is dev plus the entry's
         // name." went: path.4's and path.12's glosses say it in sight (40 words)
@@ -60796,8 +60547,8 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
-  if (D.firstTrain.active || D.shift.active) {
-    (D.firstTrain.active ? D.firstTrain : D.shift).frame(dt);
+  if (D.firstTrain.active) {
+    D.firstTrain.frame(dt);
     requestAnimationFrame(frame);
     return;
   }
@@ -60837,7 +60588,6 @@ async function boot() {
   const q = new URLSearchParams(location.search);
   let idx = 0, beat = 0, p = 1;
   const still = q.get("still");
-  let asked = false; // the address names a place of its own: a step after the first, a word or Practice
   if (still) {
     S.still = true;
     // a number that isn't one (NaN) falls back to the default, never reaches a key or the clock
@@ -60866,7 +60616,6 @@ async function boot() {
     const saved = keepAt(load("at"));
     const link = D.links.parse(location.hash);
     const word = link && link.codex && UI.codexPlace ? UI.codexPlace(link.codex) : null;
-    asked = !!link && (link.practice != null || !!link.codex || !(indexOfId(link.id) === 0 && link.beat === 0));
     if (link && link.practice != null) {
       // (D141) Practice (or one of its items) over the mission card, as a return opens: the saved place is
       // offered there ("Pick up") and never written; every item is open for this visit
@@ -60918,11 +60667,6 @@ async function boot() {
   // (D141) "#practice", "#practice/<item>"
   if (S.openPractice && UI.practiceLink) UI.practiceLink(S.openPractice.item);
   S.openPractice = null;
-  // Daily Drill's first-shift links open it, but never over a place the address names: D.entry can be
-  // remembered from earlier in this tab, and a reload carries the step the learner had reached
-  if (!still && !asked && D.entry.from === "drill") {
-    if (["map", "tour"].includes(D.entry.basics || D.entry.ticket)) D.shift.open();
-  }
   requestAnimationFrame(frame);
 
   let wasNarrow = W.narrow;

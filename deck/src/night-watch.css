@@ -128,3 +128,14 @@ body.on-watch #hud,body.on-watch #chapters {visibility:hidden;opacity:0}
 #night-watch button.record {width:100%;padding:4px 6px;text-align:left;color:var(--sky-title);border-bottom:1px solid var(--track-line)}
 #night-watch .record .entry {width:100%;margin:0}
 #night-watch button.record:hover {background:var(--track-soft)}
+
+#night-watch .crew-line {margin-bottom:0}
+#night-watch .operator {padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--track-line)}
+#night-watch .operator strong {color:var(--sky-dawn)}
+@media(max-width:760px) {
+  #night-watch section {padding-inline:0}
+  #night-watch .crew-line {padding:9px 13px 12px}
+  #night-watch .operator {gap:8px;padding-bottom:6px;margin-bottom:7px}
+  #night-watch .portrait {width:44px}
+  #night-watch h2 {margin:0 4px 9px}
+}

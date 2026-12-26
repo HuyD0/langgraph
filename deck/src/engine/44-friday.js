@@ -139,10 +139,10 @@ function save() {
   }
 }
 function label() {
-  state ??= load();
-  if (state.phase === "end") return "Friday’s shift · Debrief";
-  if (state.phase === "finance") return "Resume Friday · Finance";
-  return state.evidence.length ? "Resume Friday · With Nao" : "Friday’s shift · Practice";
+  const saved = state ?? load();
+  if (saved.phase === "end") return "Friday’s shift · Debrief";
+  if (saved.phase === "finance") return "Resume Friday · Finance";
+  return saved.evidence.length ? "Resume Friday · With Nao" : "Play Friday’s shift";
 }
 
 const lines = {
@@ -740,6 +740,7 @@ function open(button) {
   state ??= load();
   if (!dialog) mount();
   launcher = button;
+  $('[data-action="map"]').textContent = launcher.closest("#chapters") ? "Map" : "Exit";
   minute = state.result ? 20 : 0;
   line = undefined;
   dialog.showModal();

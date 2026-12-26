@@ -278,7 +278,6 @@ const SHOTS = [
       for (const id of ["path", "failed", "manual"]) {
         Deck.byId[id].beats.forEach((_, i) => { Deck.state.learned[id + "." + i] = true; });
       }
-      Deck.chapters.shiftDone();
       document.querySelector("#map").click();
       const map = document.querySelector("#chapters[open]");
       if (!map || map.scrollWidth > map.clientWidth || !map.querySelector('[data-stop="undo.2"]') ||
@@ -353,18 +352,6 @@ const SHOTS = [
   ["chapter-undo-phone-dusk", PHONE, "dusk", applyingUndo, "deck.html?from=drill&still=undo.2"],
   ["chapter-recap-desktop-dusk", DESKTOP, "dusk", weekRecap, "deck.html?from=drill&still=rename.3"],
   ["chapter-recap-phone-dusk", PHONE, "dusk", weekRecap, "deck.html?from=drill&still=rename.3"],
-  ...["guide","hall","file","signal","verify","dawn"].flatMap((stop,n) => [["desktop",DESKTOP],["phone",PHONE]].map(([device,size]) => [
-    "night-" + stop + "-" + device + "-dusk", size, "dusk", `
-      sessionStorage.removeItem("deck.shift.v1");
-      // An earlier scene in this disposable profile may already have completed practice.
-      (document.querySelector('#card [data-act="shift-again"]') || document.querySelector('#card [data-act="start"]')).click();
-      const shift = document.querySelector("#night[open]");
-      const pick = act => shift.querySelector('[data-shift="' + act + '"]').click();
-      const path = [["next"],["short","find"],["propose","fix","next"],["pause","merge","notyet","apply","verify"],["next"]];
-      for (const action of path.slice(0,${n}).flat()) pick(action);
-      if (shift.dataset.stop !== "${n}") throw Error("Shift stopped at " + shift.dataset.stop);
-      sessionStorage.removeItem("deck.shift.v1");`, "deck.html?from=drill"
-  ])),
   ["walk-dispatch-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=path.1"],
   ["walk-dispatch-phone-dusk", PHONE, "dusk", "", "deck.html?from=drill&still=path.1"],
   ["walk-dispatch-file-desktop-dusk", DESKTOP, "dusk", "", "deck.html?from=drill&still=path.4&doit=wait"],
@@ -389,7 +376,7 @@ const SHOTS = [
   ["tour-phone-dusk", PHONE, "dusk", `goHome(); openCityTour(2);`],
   ["tour-desktop-light", DESKTOP, "light", `goHome(); openCityTour(5);`],
   ["tour-phone-light", PHONE, "light", `goHome("platform"); document.querySelector("[data-tour]").click();`],
-  ["platform-desktop-dusk", DESKTOP, "dusk", `progress.focus = "platform"; goHome(); at(".map-head");`],
+  ["platform-desktop-dusk", DESKTOP, "dusk", `progress.focus = "platform"; goHome("platform"); at(".map-head");`],
   ["evaluate-desktop-dusk", DESKTOP, "dusk", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="3"]').click(); at(".map-head");`],
   ["design-phone-light", PHONE, "light", `progress.focus = "ai"; goHome("ai"); document.querySelector('[data-phase="1"]').click(); at(".map-head");`],
   ["build-map-desktop-light", DESKTOP, "light", `progress.focus = "ai"; goHome(); document.querySelector('[data-phase="2"]').click(); at(".map-head");`],
@@ -581,8 +568,6 @@ async function main() {
             name.includes("-week-") ? ".cd-lastch.earned + .cd-title" :
             name.includes("-recap-") ? ".week-result.earned" : "#journey.recovery .run-evidence";
           ready = 'Deck.world.ok && !Deck.test.state().errors.length && !!document.querySelector(' + JSON.stringify(selector) + ')';
-        } else if (name.startsWith("night-")) {
-          ready = '!!document.querySelector("#night[open] .view:not([hidden])") && Deck.shift.active && Deck.world.ok';
         } else if (name.startsWith("walk-")) {
           const scene = new URL(path, BASE).searchParams.get("still").split(".")[0];
           ready = 'window.Deck?.test.state().webgl && Deck.current().id === ' + JSON.stringify(scene);

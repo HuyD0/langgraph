@@ -199,7 +199,7 @@ function cabWindow(uniforms) {
       const active=(status==="Planning" || status==="Applying") && !document.hidden &&
         (mission || (!s.paused && !s.looking &&
         !s.still && !Deck.cine.held && !(s.delay>0) && s.p<1 &&
-        !document.body.classList.contains("has-cksheet") && !Deck.shift.active));
+        !document.body.classList.contains("has-cksheet")));
       if(active && !playing && !video.error) {
         playing=true;
         video.play().catch(()=>{}); // The painting remains if autoplay is unavailable.

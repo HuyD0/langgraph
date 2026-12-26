@@ -136,9 +136,6 @@ html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
 @media (hover:hover) { .stage-row:hover, .stage-next:hover { background: var(--track-soft); } }
 @media (min-width: 1000px) { .stage-next.today-link { display: none; } }
 .deckstart { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 10px 16px 10px 10px; border-radius: 14px; background: var(--card-bg); box-shadow: var(--card-shadow); border: 1px solid var(--card-line); color: var(--fg); }
-.map-stories { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
-.map-stories .map-ticket { gap: 8px; font-weight: 600; padding: 8px 10px; font-size: 14px; }
-.map-stories .map-ticket small { font-size: 13px; font-weight: 400; }
 .map-ticket {
   color: var(--track-ink); text-decoration: none; display: flex; gap: 12px; align-items: center;
   padding: 12px 14px; min-height: 48px; border: 1px solid var(--track-line);
@@ -171,8 +168,6 @@ html:has(:is(#pathPicker, #jobPicker)[open]) { overflow: hidden; }
   .stage-next { gap: 8px; padding: 8px; margin-bottom: 0; }
   .stage-row { gap: 8px; padding: 7px 0; }
   .stage-row small { display: block; }
-  .map-stories .map-ticket { padding: 8px; gap: 6px; font-size: 13px; }
-  .map-stories .ic { width: 16px; }
   .stage-row .ic:last-child { width: 16px; }
   .atlas .stickers { grid-template-columns: minmax(0,1fr); gap: 2px; padding-bottom: 8px; }
   .atlas .stickers .stk {

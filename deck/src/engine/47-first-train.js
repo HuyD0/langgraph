@@ -211,13 +211,13 @@ function request(s) {
 function returnName() {
   if (caller?.closest?.("#chapters")) return "Back to chapter map";
   if (caller?.closest?.("#card.k-chapter")) return "Back to your chapter";
+  if (caller?.closest?.("#card.k-mission")) return "Back to the platform";
   return "Back to Daily Drill";
 }
 function introScene() {
-  return [2,"Nao · Your reviewer","Meet Nao",
+  return [2,"Nao · Your reviewer","Set up a new warehouse",
     "Hey, I’m Nao. The data team’s got a report to run before the first train leaves. They’ll need their own SQL warehouse for that. Can you set one up? I’ll check your work.",
-    '<p>A warehouse provides the computing power for a report. Another crew already uses <code>shared</code>. They still need it.</p>' +
-    '<p>You’ll edit a file to request a new warehouse. Before we change anything live, we’ll check what the plan says will happen.</p>',
+    '<p>A warehouse provides the computing power for reports. The other crew still needs <code>shared</code>. Keep it in the file.</p>',
     action("open","Open warehouses.yml","go"),
     '<div class="reviewer"></div>'];
 }
@@ -248,13 +248,13 @@ function scene(s) {
         "Is this change ready for review?"];
     case "review":
       return [2,"Nao · Reviewer","Cleared for merge",
-        "“Yeah, looks good to me. They’ll get their own warehouse and permission to use it. And the shared one stays put. Nice work.”",
+        "Yeah, looks good to me. They’ll get their own warehouse and permission to use it. And the shared one stays put. Nice work.",
         s.repairing ? "Merge your repair so the next run reads the corrected file." :
           "Merging saves the file in the team’s main copy. Spacelift will run Terraform again. Another edit could have arrived since our preview.",
         main("merge","Merge to __DECK_BRANCH__"),'<div class="reviewer"></div>'];
     case "held":
       return [2,"Nao · Run discarded","The crew is safe",
-        "“Oh, good catch. I stopped the run before anything changed. Someone took shared out of the file, though. If we run it again, we’ll have the same problem.”",
+        "Oh, good catch. I stopped the run before anything changed. Someone took shared out of the file, though. If we run it again, we’ll have the same problem.",
         '<p class="group">GitHub · warehouses.yml</p><div class="manifest"><div>− shared</div><div>+ data-science</div></div>',
         action("replan","Run the same file","neutral") + action("restore","Open the team file","neutral"),
         '<div class="reviewer"></div>'];
@@ -383,10 +383,16 @@ function display(focus) {
   game.classList.toggle("plain", !stage && index!==-1);
   find(".playfield").innerHTML=objects;
   face = find(".reviewer") || null;
+  if (face) game.setAttribute("aria-describedby","train-speech");
+  else game.removeAttribute("aria-describedby");
   smileNow = 1;
   const copy=find("article");
   // The status line holds the prompt, then any clue or handoff message, in the same slot.
-  copy.innerHTML='<div class="place">'+place+'</div><h2 id="train-title" tabindex="-1">'+title+'</h2><p>'+text+'</p>'+
+  // Only Nao’s recorded words belong in the dialogue. The task and the file stay outside it.
+  const heading='<h2 id="train-title" tabindex="-1">'+title+'</h2>';
+  const dialogue='<div class="crew-line"><div class="speaker"><strong>Nao</strong><span>Reviewer</span></div>'+
+    '<p id="train-speech">'+text+'</p></div>';
+  copy.innerHTML=(face ? dialogue+heading : '<div class="place">'+place+'</div>'+heading+'<p>'+text+'</p>')+
     (info ? '<div class="facts">'+info+'</div>' : "")+
     '<p class="notice" role="status">'+prompt+'</p><div class="commands">'+controls+'</div>';
   idle=state.at==="idle" ? D.idle.mount(copy,state.timer,true,ready=>{
@@ -527,7 +533,7 @@ function voiceTap() {
 // The control is in the header only on a stop that has a clip. Elsewhere it is taken out of the page, not hidden.
 function showVoice(on) {
   if (!voiceBtn) return;
-  if (on && !voiceBtn.isConnected) find(".head-actions").prepend(voiceBtn);
+  if (on && !voiceBtn.isConnected) find(".speaker")?.append(voiceBtn);
   if (!on) voiceBtn.remove();
   game.classList.toggle("has-voice", on);
 }

@@ -442,8 +442,8 @@ does, because a query may not reach a file there: `deck.html#drill`, `deck.html#
 and `deck.html#drill-basics-tour` (`deckLink` in page.html). The deck reads either form
 (`Deck.entry` in `deck/src/engine/00-core.js`) and takes the `#name` off its address at once. It keeps
 the `#name` for the tab (sessionStorage `deck.entry`), so a reload of the deck alone still has its way back.
-The first shift never opens over a step, a word or Practice that the address names. Its
-ways back are the films' way: a relative `./` with `#track-platform` or `#tour-platform`.
+The platform deck opens on Learn and Play. A named step, word or lesson review still opens directly.
+The return link uses a relative `./` with `#track-platform` or `#tour-platform`.
 The platform track also lists any additional decks returned by the server in
 `decks` with their own titles and links.
 
@@ -796,7 +796,7 @@ Then ask Claude Code to publish `dist/daily-drill.html` to the URL above, with `
 blueprint, so a publish without it leaves that link with nowhere to go. The films (`the-watch*.html`) are
 still written beside the page at their own addresses. Home does not link to them, but publish them too, so that existing standalone bookmarks to them keep working. The deck is different. The page looks for `deck.html` before it offers it,
 so a publish without it only hides the deck (the top bar's button, the card on Home, the story row
-above the Platform lessons and the **First shift** links). The build writes those files as
+above the Platform lessons and the **Platform deck** links). The build writes those files as
 whole documents (doctype, charset, viewport), because claude.ai serves a file beside the page exactly as given.
 `dist/deck.html` is the page `/deck.html` serves, deck and course shell together (about 7 MB; a file of
 an artifact may be 32 MiB), and a plain build always writes the committed deck: like the lessons, the deck in `dist/` never

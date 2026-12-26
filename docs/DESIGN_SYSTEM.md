@@ -45,14 +45,13 @@ without the captions. The spirits are fictional. Give each one a single clear fo
   Leave examples, the editor and 3D
   objects unobstructed. Keep the deck in Dusk and use the same art, type and controls as Home.
 - Open with a single problem. Keep the ticket and the guide’s face clear of text.
-  Give the story and practice the whole screen. On desktop, put the example beside
-  the question. On phones, stack those in reading order and keep the timer with
-  its result. Use a fill to distinguish the selected timer and a check for its state.
+  Offer one direct lesson and one independent game. Let the map show all
+  chapters, stopping points and games. Keep the two kinds of progress separate.
+- In [First Train](screens/README.md#first-train), give speech a nameplate and
+  keep the voice control with its speaker. Put the task and evidence outside
+  the dialogue. Use a small radio portrait in [Night Watch](screens/README.md#night-watch)
+  so the learner can compare records without dismissing the message.
   Show the application of a proposed change separately from its preview.
-- Each stop in the [guided shift](screens/README.md#your-first-shift) has one headline,
-  a short explanation, evidence and a single area for the decision. Keep the request next
-  to the plan and give competing choices equal visual weight. Use monospace for real settings.
-  State the result in words even when the signal or lighting also changes.
 - Use the opening illustration as the art reference for every new shift scene. Match the
   character, perspective, material detail and lighting across the full environment.
   Keep camera motion shallow enough to preserve the painted silhouettes. Test each image
@@ -81,12 +80,12 @@ without the captions. The spirits are fictional. Give each one a single clear fo
   the left to turn it. Leave the painting on the right available for phase swipes.
   Tap the landmark or Quick practice artwork to explore, with a city-specific accessible name.
   From a saved lesson, **Browse lessons** returns to the map.
-  In Akihabara use the same **First shift** label and teal treatment on the map and
-  the tour. Keep this optional shift separate from the learner's daily path.
+  In Akihabara use the same **Platform deck** label and teal treatment on the map and
+  the tour. Keep the deck separate from the learner's daily path.
 - Start with a team's problem. Show where the learner is, whose turn it is and what
   has changed. Keep one example visible beside the explanation or above it on a phone.
   Define terms on first use. Save files and commands for practice.
-- In [the first shift](screens/night-signal-desktop-dusk.webp), show the team request alongside
+- In [the plan preview](screens/train-preview-desktop-dusk.webp), show the team request alongside
   the evidence. At phone widths stack them before the question. Only one decision is
   active. Give a useful clue on the first miss and explain the correct action before
   offering the next decision.

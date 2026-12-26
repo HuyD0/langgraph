@@ -2013,10 +2013,8 @@ function trackPage(tr, preview) {
   // The same room as a phase: its own paper (blueprint), the inner rim, and an emblem that glows while you're in it.
   const st = d === ids.length ? "done" : ids.some(id => started(id) && !isDoneL(id)) ? "now" : "";
   return `<section class="book room track paper6${st === "now" ? " here" : ""}" id="track-${tr.id}" aria-label="${esc(tr.name)}"><div class="hzwrap">${horizonHtml("t", d, ids.length)}${cityPanel("t", d, ids.length)}</div><div class="titlecard">${emblem("t", st)}<span class="mt"><span class="row1"><span class="eyebrow">${preview ? "Preview" : progress.focus === "platform" || progress.focus === "both" ? "Daily path" : "Side track"} · ${PLACES.t}</span></span><b>${esc(tr.name)}</b><span>${esc(tr.text)}</span></span><span class="n${d === ids.length ? " full" : ""}">${d}/${ids.length}</span></div>
-    ${tr.id === "platform" && deckOn && platformView === null ? `<div class="map-stories">
-      <a class="map-ticket" href="${deckLink("deck.html?from=drill&amp;basics=map")}">${ic("book")}<span>First shift<small>4 min</small></span></a>
-      <a class="map-ticket" href="${deckLink("deck.html?from=drill")}">${ic("layers")}<span>Follow a change<small>Walkthrough</small></span></a>
-    </div>` : ""}
+    ${tr.id === "platform" && deckOn && platformView === null ? `<a class="map-ticket" href="${deckLink("deck.html?from=drill&amp;basics=map")}">
+      ${ic("book")}<span><b>Platform deck</b></span><small>Learn or play</small>${ic("arrowr")}</a>` : ""}
     ${tr.id === "platform" ? moreDecks.map(k => `<a class="map-ticket" href="decks/${encodeURIComponent(k.name)}.html">${ic("play")}<span><b>${esc(k.title)}</b></span>${ic("arrowr")}</a>`).join("") : ""}
     ${scenes}</section>`;
 }
@@ -2193,13 +2191,13 @@ function deckFound() {
   $("cityTour").dispatchEvent(new Event("deckready"));
 }
 const firstPlatformLesson = () => { const tr = TRACKS.find(t => t.id === "platform"); return tr ? (MOD[tr.modules[0]] || { lessons: [] }).lessons[0] : null; };
-// One link for the whole card: its painting carries the visible "Start shift" action, and the name says it too.
+// One link for the whole card: its painting carries the visible "Open deck" action, and the name says it too.
 const deckStartHtml = () => deckOn
-  ? `<a class="deckstart" href="${deckLink("deck.html?from=drill")}" aria-label="Start shift, Platform deck, 4-minute simulation">
-      <span class="deck-pic"><span class="deck-go">Start shift</span></span>
-      <span><b>Platform deck</b><small>4-minute simulation</small></span>${ic("arrowr")}</a>` : "";
+  ? `<a class="deckstart" href="${deckLink("deck.html?from=drill")}" aria-label="Open Platform deck, learn or play">
+      <span class="deck-pic"><span class="deck-go">Open deck</span></span>
+      <span><b>Platform deck</b><small>Learn or play</small></span>${ic("arrowr")}</a>` : "";
 const deckPointerHtml = id => deckOn && id === firstPlatformLesson()
-  ? `<a class="callout deckpoint" href="${deckLink("deck.html?from=drill")}">${ic("layers")}Platform deck: your first shift<span class="meta">4 min</span>${ic("arrowr")}</a>` : "";
+  ? `<a class="callout deckpoint" href="${deckLink("deck.html?from=drill")}">${ic("layers")}Platform deck<span class="meta">Learn or play</span>${ic("arrowr")}</a>` : "";
 const TEAM_LINE = "At work, your manager can see your progress, your study list, the questions you ask the tutor, and your answers, ratings and notes on the platform deck.";
 function aiOffNote() {
   let hidden = false; try { hidden = sessionStorage.getItem("drill-aihide") === "1"; } catch {}

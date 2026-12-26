@@ -90,7 +90,7 @@ current flow. The mockups and interaction checks here use the local app.
   without changing the daily recommendation.
 - The city appears beside the [lesson title](screens/lesson-learn-desktop-light.webp).
   The spirit stays on the map. The sticker now sits beside the lesson number. On a phone
-  the [four-minute first shift](screens/lesson-platform-phone-light.webp) fits on one line.
+  the [Platform deck link](screens/lesson-platform-phone-light.webp) fits on one line.
 
 A useful check is to leave an AI lesson at Check, browse Platform, change the daily
 choice to Platform, then change back and resume. A separate check is whether a new
@@ -104,7 +104,7 @@ lessons. Check the three states in the [map](screens/phase-room-phone-dusk.webp)
 [earned sticker](screens/sticker-phone-light.webp). The [deck](screens/deck-phone-dusk.webp)
 uses the same teal emblem, painting and action colors. Gemini suggested a short expandable
 briefing. The phone now shows the character handing over a ticket above
-**What comes next**. Desktop keeps the full text beside the scene.
+**2 chapters and a final task**. Desktop keeps the full text beside the scene.
 The return control works during the tour.
 The [visual comparison](DESIGN_SYSTEM.md#review-a-visible-change) keeps the references separate
 from the current build.
@@ -118,17 +118,14 @@ and a timer comparison with the clock held at 15 minutes. The phone version stac
 the two and keeps the main action at the bottom. The opening team scene comes first
 so the learner sees what a warehouse does before trying to save idle time.
 
-The [timer comparison](screens/night-hall-desktop-dusk.webp) and
-[plan check](screens/night-signal-phone-dusk.webp) use the same example. A static plan
-is a proposal. The last step shows the separate confirmation, apply and verification.
-Practice remains optional. No technical permissions or cloud account are required.
+### Learn and Play in Akihabara
 
-### Your first shift in Akihabara
+[Learn and Play](screens/README.md#the-platform-deck) replaces the earlier
+six-stop introduction. A learner can go straight to a chapter or start an
+independent game. A named dialogue box separates what the reviewer says
+from what the player needs to do. Both routes offer a shortcut on return.
 
-The [guided shift](screens/README.md#your-first-shift) starts with one request.
-Read the task, compare two timers at the same point in time, propose the edit, catch
-a deletion, verify the result and finish at sunrise. The shift is a rehearsal. The full
-training and its checks keep their own progress.
+#### Earlier review of the six-stop introduction
 
 Gemini reviewed the rendered character, machinery and controls beside the cover.
 The first two attempts mixed a painted station with simplified modeled props. The
@@ -171,14 +168,14 @@ file changes. The next step checks the settings before the team reviews the chan
 Keep one primary action visible. On a phone the scene sits above the work, with
 Tools and Previous within reach. On desktop the text sits to the left of the scene.
 The guide reacts alongside a written clue or confirmation. Check that the learner
-can still find the evidence, retry and move on without interpreting a gesture. See the [paired views](screens/README.md#your-first-shift).
+can still find the evidence, retry and move on without interpreting a gesture. See the [paired views](screens/README.md#full-training).
 
 ### Practising a first platform change
 
 Gemini reviewed the assessment bank and checklist, then critiqued the map navigation
 from a description of the implemented route. The two specific follow-up requests for
 visual feedback on the new map did not produce usable critiques. The earlier reviews
-above used screenshots. **First shift** uses a consistent label and secondary
+above used screenshots. **Platform deck** uses a consistent label and secondary
 teal style across the [tour](screens/tour-phone-light.webp) and [platform map](screens/track-desktop-light.webp).
 The 3D tour combines seven rotating landmark models with illustrated backgrounds,
 a station panorama and a small atlas. The models are landmarks, not full city streets.

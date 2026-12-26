@@ -21,7 +21,7 @@ over what a viewer reads, and your denylist when there is one). Two builds are b
 
 `words.json` holds the words a viewer reads for the branch, the environment's folder, the four
 repos (a short title and the GitHub name), the three stacks, and `drill.link` (the "Practise in Daily Drill"
-row of Practice and of the final card's Keep practising, shown only where `./api/health` answers with
+row of Lesson review and of the final card's Keep practising, shown only where `./api/health` answers with
 `"deck": true`; `./#track-platform` here, the platform track's room). In the sources a word is a token,
 `__DECK_BRANCH__`. Another set of words is a file with some of the same keys:
 
@@ -32,20 +32,20 @@ over stops the build. With `--words` the denylist is not used: an overlay is whe
 
 ## Arriving from Daily Drill
 
-Daily Drill opens the deck with `?from=drill` (and `&basics=map` or `&basics=tour` for the first
-shift; the older `&ticket=...` opens it too). Where a file gets only its name and a plain `#name`
+Daily Drill opens the deck with `?from=drill`. The optional `&basics=map` or
+`&basics=tour` remembers where to return. Older `&ticket=...` links also work. Where a file gets only its name and a plain `#name`
 (claude.ai), the same is said in the hash: `#drill`, `#drill-basics-map`, `#drill-basics-tour`,
 `#drill-ticket-map`, `#drill-ticket-tour`. `Deck.entry` in `src/engine/00-core.js` reads both, the
 query first, and takes a hash it read off the address. It keeps that `#name` for the tab
 (sessionStorage `deck.entry`, which the course's shell also reads for its return link), so a reload of
-the deck alone still knows the way back. The first shift opens by itself only when the address names no
-other place: a link to a step, a word or Practice, or a reload further on, goes there. Every reader uses `Deck.entry`, never
+the deck alone still knows the way back. The opening offers Learn and Play. Links to a step, word
+or lesson review still take the reader there. Every reader uses `Deck.entry`, never
 `location.search`. This was added in this copy: make the same change where the deck is authored
 before the next export, or the export will undo it.
 
 ## Chapters and the cab
 
-In the Daily Drill shell, **Chapter map** on the briefing and **Map** or **M** during
+In the Daily Drill shell, **Chapters & games** on the briefing and **Map** or **M** during
 training open `src/engine/43-chapters.js`. The two chapters use the existing goal cards.
 A learner can pause after a task or at the end of a chapter. **Where does my change go?**
 opens the original diagram. The plain export keeps that diagram as its map.
@@ -55,6 +55,13 @@ and the second shows the week on call. Keep the labels in `43-chapters.js` in sy
 with the tasks. A tick means the learner covered every step in that group.
 
 ### Three independent missions
+
+[Chapter plan and proposed follow-ups](../docs/PLATFORM_CHAPTERS.md)
+
+The opening offers **Learn · Chapter 1** and **Play First Train** side by side.
+A return visit can resume a lesson and a saved game independently. The map
+always lists all three missions. The old six-stop rehearsal and its session
+state are retired. The reference book retains lesson review and checklists.
 
 Each mission is a local simulation. The map opens it without a lesson prerequisite.
 The first two are also on their chapter cards. A game save never advances a
@@ -113,7 +120,7 @@ This was added in this copy too: make the same change where the deck is authored
 Choose Normal or Hard at the start of chapter 1. In either mode the main route offers 20 decisions,
 including the four tasks on the ticket card. Keep each check on the step that teaches it. Next
 opens the question after the example or completed move. Use the chapter boundary for one
-last decision and the final card for three. The extra question lists under Practice use
+last decision and the final card for three. The extra question lists under Lesson review use
 `opens: "cases"`. They unlock at the step named by `at` and can be repeated.
 
 A step's own question (`predict`) may set `leadRepeats: true` when its `lead` only repeats what the
@@ -132,7 +139,7 @@ decision changes, retire the original id and use a fresh one. Update the trainin
 
 ## Thumbnails
 
-`thumbs/` holds the pictures on the cards of "Review a chapter" (a row of Practice and of the final
+`thumbs/` holds the pictures on the cards of "Review a chapter" (a row of Lesson review and of the final
 card). They are made where the deck is authored and show the
 default words; a scene whose steps change loses its picture until they are made again (a note,
 not an error).

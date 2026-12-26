@@ -122,7 +122,7 @@
           quest: "Your first ticket.",
           // (D184) she writes the lines; the data scientist did the asking ("ask for it in a file": ask whom?). The lines get
           // their name in a sentence of their own, and "each step" (the deck's, or the change's?) is the entry, followed
-          youll: "A data scientist asked for a SQL warehouse. You'll write a few lines in a file to ask for it. Those lines are called an entry. Then you'll follow your entry until the warehouse exists in Databricks.",
+          youll: "A SQL warehouse provides the computing power for reports. To request one, you’ll add a few lines to a file. Follow those lines, called an entry, until the warehouse exists in Databricks.",
         },
       },
       {
@@ -225,7 +225,7 @@
         // same is, the smallest size and a stop after 10 idle minutes, is lines 8 and 9's readings beside it, at every size:
         // with the list said here too, the caption's sixth row on a 400x860 phone put the docked file over the picture's
         // subject (the audit's subject-covered)
-        caption: "The file already holds an entry that works, called `shared`. Your entry copies its size and its stop after 10 idle minutes.",
+        caption: "Copy the size and timer from `shared`. An idle warehouse can still cost money. Here, Auto Stop shuts it off after 10 minutes without work.",
         // (D180) the two words, plain words first and each term after them ("called YAML", "called indentation"); the
         // caption it replaces said "plain values", and path.6 says what a value is. The More line is true of every line
         // of the entries (PyYAML 6.0.3 on the example's file: each of lines 4 to 9 a space in or out fails to load)
@@ -637,7 +637,7 @@
         // (D180, the plan's path.14) the reason under the headline: the narration's first sentence moved up, and "apply"
         // said in plain words in sight (it was behind More, as "the apply makes")
         // (D184) "a second person" after whom, "first" before what: said
-        caption: "The plan waits until a teammate confirms it, so someone besides you reads it before anything is made.",
+        caption: "The plan is a preview. A teammate checks it before Terraform applies it. Then check Auto Stop on the new warehouse in Azure Databricks.",
         // (D176) who makes the change: the run, signed in as the stacks' own account (admin-wrapper/contexts.tf 6-20; the
         // final card's F15 turns on it), now in sight on the warehouse's callout too. "Its name is dev plus the entry's
         // name." went: path.4's and path.12's glosses say it in sight (40 words)

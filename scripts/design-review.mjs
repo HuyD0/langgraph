@@ -26,8 +26,6 @@ export const reference = new Set([
     ["desktop","phone"].map(size => "friday-" + step + "-" + size + "-dusk")),
   ...["open","week","retry","undo","recap"].flatMap(step =>
     ["desktop","phone"].map(size => "chapter-" + step + "-" + size + "-dusk")),
-  ...["guide","hall","file","signal","verify","dawn"].flatMap(stop =>
-    ["desktop","phone"].map(size => "night-" + stop + "-" + size + "-dusk")),
   "walk-dispatch-desktop-dusk", "walk-dispatch-phone-dusk",
   "walk-dispatch-file-desktop-dusk", "walk-dispatch-file-phone-dusk",
   "walk-dispatch-engine-desktop-dusk", "walk-dispatch-engine-phone-dusk",
@@ -175,7 +173,7 @@ async function inspect(name, cities, before, after) {
     const index = document.querySelector(".phasebox")?.dataset.showing ?? "t";
     const city = index === "t" ? "Akihabara" : cities[index];
     if (atlas.height && index === "t" && (!visible('.map-ticket[href*="basics=map"]') || rect(".map-ticket").height < 44))
-      errors.push("Missing first shift link");
+      errors.push("Missing platform deck link");
     if (atlas.height && (!document.querySelector(".titlecard .eyebrow")?.textContent.includes(city) ||
         !visible(`.emblem[data-place="${index}"]`) || !visible(`[data-city="${index}"] .scenery`))) errors.push("City or emblem");
     if (wide && index !== "t" && [...document.querySelectorAll(".city-label")].map(e => e.innerText).join() !== cities.join()) errors.push("Route");
@@ -202,7 +200,7 @@ async function inspect(name, cities, before, after) {
       const topics = () => [...document.querySelectorAll("#track-platform [data-scene]")].map(b => b.dataset.scene);
       const choose = key => document.querySelector(`#track-platform [data-outline="${key}"]`)?.click();
       if (topics().length || document.querySelectorAll(".stage-row").length !== 4 ||
-          !visible(".stage-next") || !visible('.map-stories a[href="deck.html?from=drill"]')) errors.push("Platform overview");
+          !visible(".stage-next") || document.querySelectorAll('#track-platform a[href^="deck.html"]').length !== 1) errors.push("Platform overview");
       const grouped = [];
       for (let i = 0; i < 4; i++) {
         choose(i);
@@ -240,6 +238,8 @@ async function inspect(name, cities, before, after) {
   }
   if (name.startsWith("watch-")) {
     const game = document.querySelector("#night-watch[open]");
+    if (!game?.querySelector(".crew-line .operator") || game.querySelector(".crew-line .board"))
+      errors.push("Keep Nao’s radio line separate from the console");
     const lesson = () => ["deck.at","deck.route.v1","deck.first-train.v1"].map(k => localStorage.getItem(k)).join("|");
     const prior = lesson();
     if (!game || game.scrollWidth > innerWidth || game.scrollHeight > innerHeight + 1 ||
@@ -292,6 +292,8 @@ async function inspect(name, cities, before, after) {
     const voice = () => game.querySelector('[data-play="voice"]');
     if (!!voice() !== ["intro","review","held"].includes(game.dataset.stop))
       errors.push("Offer Nao’s voice only when she has a line");
+    if (voice() && !game.querySelector(".crew-line .speaker [data-play=voice]"))
+      errors.push("The speaker’s voice belongs beside her words");
     if (game.dataset.stop === "intro") {
       if (!game.querySelector(".reviewer") || !/Nao/.test(game.innerText) || !/shared/.test(game.innerText))
         errors.push("First Train needs to introduce the reviewer and the warehouse to keep");
@@ -541,7 +543,7 @@ async function inspect(name, cities, before, after) {
       const f = scene.material.uniforms.frame.value;
       const x = innerWidth * (1 + f.z + .12*f.x) / 2, y = innerHeight * (1 - f.w - .2*f.y) / 2;
       document.elementFromPoint(x, y).dispatchEvent(new MouseEvent("click", {bubbles:true, clientX:x, clientY:y}));
-      if (Deck.shift.active) errors.push("Portrait tap opened the shift");
+      if (Deck.current().id !== "mission" || Deck.firstTrain.active) errors.push("Portrait tap left the opening");
     });
     const sheet = rect("#card .cd-in");
     if (!wide && (!visible("#missionToggle") || rect("#missionToggle").height < 44 ||
@@ -588,91 +590,6 @@ async function inspect(name, cities, before, after) {
     lessonBar(cur.id);
     title.textContent = LESSONS[cur.id].title;
   }
-  if (name.startsWith("night-")) {
-    const dialog = document.querySelector("#night[open]");
-    if (!dialog || !Deck.shift.active || !Deck.world.ok || Deck.test.state().errors.length ||
-        !visible("#night .view") || !document.getElementById("shiftGuide").naturalWidth ||
-        !document.getElementById("shiftRooms").naturalWidth) errors.push("Missing station art");
-    if (/^night-(guide|dawn)-/.test(name)) {
-      const view = dialog.querySelector(".view"), stop = dialog.dataset.stop;
-      // The shift owns a temporary scene. Observe one render, then restore
-      // the renderer before exercising the actual pointer handlers.
-      const renderer = Deck.world.renderer, render = renderer.render;
-      let actor;
-      try {
-        renderer.render = scene => { actor = scene.getObjectByName("Station relief"); };
-        Deck.shift.frame(0);
-      } finally { renderer.render = render; }
-      checkGuide(actor, () => {
-        const r = view.getBoundingClientRect();
-        const point = {clientX: r.x + .6*r.width, clientY: r.y + .34*r.height};
-        // Synthetic events have no active pointer to capture.
-        view.setPointerCapture = () => {};
-        try {
-          for (const type of ["pointerdown","pointerup"]) view.dispatchEvent(new PointerEvent(type,point));
-        } finally { delete view.setPointerCapture; }
-        if (dialog.dataset.stop !== stop || !Deck.shift.active) errors.push("Portrait tap changed the lesson");
-      });
-    }
-    const copy = dialog.querySelector("article");
-    if (copy.scrollWidth > copy.clientWidth || copy.scrollHeight > copy.clientHeight + 1 ||
-        dialog.scrollWidth > innerWidth || dialog.scrollHeight > innerHeight + 1) errors.push("Shift overflow");
-    for (const control of dialog.querySelectorAll("button")) {
-      const r = control.getBoundingClientRect();
-      if (r.height && (Math.min(r.width,r.height) < 44 || r.x < 0 || r.right > innerWidth ||
-          r.bottom > innerHeight || r.top < 0)) errors.push("Shift control " + control.innerText);
-    }
-    const pick = action => dialog.querySelector('[data-shift="' + action + '"]').click();
-    const has = words => { if (!dialog.textContent.includes(words)) errors.push("Missing " + words); };
-    if (name.startsWith("night-hall-")) {
-      has("Still running");
-      for (const choice of ["short","long"]) {
-        pick(choice);
-        if (!visible('#night [data-shift="find"]')) errors.push("The timer hid the next action");
-      }
-      has("Still running");
-      pick("find");
-      if (dialog.dataset.stop !== "1" || !dialog.querySelector(".clue")) errors.push("Missing timer clue");
-      pick("short"); has("Stopped 5 minutes ago");
-      pick("find");
-      if (dialog.dataset.stop !== "2") errors.push("The timer did not lead to the file");
-    }
-    if (name.startsWith("night-file-")) {
-      has("auto_stop_mins"); pick("propose"); has("no code reads auto_stop_min");
-      if (dialog.textContent.includes("without its last s")) errors.push("The introduction explains the mistake before the choice");
-      pick("fix"); has("20 → 10"); has("still uses 20");
-    }
-    if (name.startsWith("night-signal-")) {
-      const lamp = expected => {
-        if (dialog.dataset.signal !== expected) errors.push("Expected " + expected + " lamp");
-      };
-      lamp("unlit");
-      if (dialog.querySelector(".warn,.danger,.signal") || dialog.textContent.includes("1 deletion"))
-        errors.push("The plan gives away the decision");
-      has("− Delete"); pick("run"); lamp("red"); has("1 deletion"); has("What else");
-      if (!visible("#night .clue canvas.reaction.clue")) errors.push("Missing guide clue");
-      pick("answer"); has("Pause for review.");
-      pick("pause"); lamp("green"); has("0 deletions"); has("Keep");
-      if (!visible("#night canvas.reaction.pass")) errors.push("Missing guide nod");
-      pick("exit");
-      document.querySelector('#card [data-act="start"]').click();
-      has("Deletion removed"); lamp("green"); pick("merge"); lamp("unlit"); has("Unconfirmed");
-      if (dialog.querySelector(".signal")) errors.push("A waiting run still shows a result");
-      pick("notyet"); lamp("unlit"); pick("apply"); has("Check the result"); pick("back"); lamp("unlit");
-      pick("pause"); pick("merge"); pick("notyet"); pick("apply"); pick("verify"); has("Timer confirmed");
-      pick("next"); has("Shift complete");
-    }
-    if (name.startsWith("night-dawn-")) {
-      pick("again"); pick("next"); pick("exit");
-      const resume = document.querySelector('#card [data-act="start"]');
-      if (!resume?.textContent.includes("Resume")) errors.push("Missing practice resume");
-      resume?.click();
-      if (!Deck.shift.active || dialog.dataset.stop !== "1") errors.push("Replay lost its place");
-    }
-    pick("exit");
-    if (Deck.shift.active || document.body.classList.contains("in-shift")) errors.push("Could not leave shift");
-    sessionStorage.removeItem("deck.shift.v1");
-  }
   if (name.startsWith("deck-")) {
     const entry = document.querySelector('#card [data-act="chapters"]');
     if (!entry || entry.getBoundingClientRect().height < 44) errors.push("Chapter map shortcut");
@@ -680,10 +597,12 @@ async function inspect(name, cities, before, after) {
     const planner = document.querySelector("#chapters[open]");
     if (!planner || !Deck.state.paused || planner.scrollWidth > planner.clientWidth)
       errors.push("Chapter map failed to pause the deck or fit the screen");
-    for (const game of ["first-train", "night-watch"]) {
+    for (const game of ["first-train", "night-watch", "friday"]) {
       const ticket = planner?.querySelector('[data-route="' + game + '"]');
       if (!ticket || ticket.getBoundingClientRect().height < 44) errors.push("Missing mission on the map: " + game);
     }
+    if (planner?.querySelector('[data-part="shift"]') || !planner?.querySelector('[data-part="path"][aria-pressed=true]'))
+      errors.push("The first chapter should be ready to plan without practice");
     planner?.querySelector('[data-part="path"]')?.click();
     planner?.querySelector('[data-stop="path.15"]')?.click();
     if (!planner?.querySelector('[data-stop="path.15"][aria-pressed=true]') ||
@@ -694,10 +613,18 @@ async function inspect(name, cities, before, after) {
     const r = hit?.getBoundingClientRect();
     if (!r || document.elementFromPoint(r.x + r.width/2, r.y + r.height/2) !== hit ||
         visible("#controls")) errors.push("Mission interaction");
+    const lesson = () => [Deck.state.atKey,localStorage.getItem("deck.at"),localStorage.getItem("deck.route.v1")];
+    const before = JSON.stringify(lesson());
+    const play = document.querySelector('#card [data-act="first-train"]');
+    if (!play || play.getBoundingClientRect().height < 44) errors.push("Direct play shortcut");
+    play?.click();
+    if (!Deck.firstTrain.active) errors.push("First Train should start before the lesson");
+    document.querySelector('#first-train [data-play="exit"]')?.click();
+    if (JSON.stringify(lesson()) !== before || Deck.firstTrain.active) errors.push("Play changed the lesson");
     hit?.click();
-    const shift = document.querySelector("#night[open]");
-    if (!shift || !shift.innerText.includes("Take the ticket")) errors.push("Ticket shortcut");
-    shift?.querySelector('[data-shift="exit"]').click();
+    if (Deck.current().id !== "path" || Deck.firstTrain.active) errors.push("The ticket should open chapter one");
+    // A successful Learn tap sets a real bookmark. Leave the next viewport a fresh opening.
+    localStorage.removeItem("deck.at");
   }
   if (/^walk-dispatch-(desktop|phone)-/.test(name)) {
     const stations = [...document.querySelectorAll("#journey li button")];

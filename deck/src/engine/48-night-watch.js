@@ -115,16 +115,16 @@ function briefing(s) {
   const t=s.dial;
   switch(s.phase) {
     case "fault": return ["01","Hold the last train",
-      s.at==="run" ? "The train crew needs a report. Run shows why the plan failed. Nothing changed in the warehouse. Find the setting in File." :
-      s.at==="live" ? "Live shows the warehouse the crew uses now. The failed plan left its timer alone. Our draft is in File." :
-      "Auto Stop shuts the warehouse down after idle time. Use <b>5 to 9 minutes</b>. Keep it on through a <b>"+pause(s)+"-minute break</b>.",
+      s.at==="run" ? "The crew needs a report before the last train leaves. Our plan failed, so the warehouse hasn’t changed. What went wrong?" :
+      s.at==="live" ? "This is the warehouse the crew uses now. The failed plan left its timer alone." :
+      "Auto Stop shuts down an idle warehouse. The crew wants <b>5 to 9 minutes</b>, long enough to stay on through a <b>"+pause(s)+"-minute break</b>.",
       "It stops at the chosen minute. Leave enough time for the crew to return.",
       "In File, set Auto Stop to "+(pause(s)+1)+" minutes. Push the fix."];
     case "plan": return ["01","Check the repair",
       "This plan is a preview. You changed the timer. I also requested access for the crew. Will it stay on through their "+pause(s)+"-minute break?",
       "The crew needs access and a timer longer than the break.","Send it for review with access and a timer of "+(pause(s)+1)+" minutes."];
     case "partial": return ["01","Only part of the repair worked",
-      s.scanned ? "I fixed the permission that blocked Terraform. It can now finish the missing work. Get a fresh plan in Run." :
+      s.scanned ? "I fixed the permission that blocked Terraform. Let’s make sure the next plan covers only the missing work." :
       s.at==="live" && s.attached ? "Live shows what actually changed. Tap the setting that failed to send both records to me." :
       s.attached ? "You marked "+(s.attached==="timer"?"Auto Stop":"crew access")+". Check that operation against the warehouse in Live." :
       "I confirmed the run. It failed while applying changes. Some work already finished. Tap the failed operation in Run.",
@@ -139,7 +139,7 @@ function briefing(s) {
       "Look at the warehouse itself.","Go to Live and run the crew’s report."];
     case "drift": return ["02","An engine left running",
       s.audit===2 ? "The operator says the test is over. They changed the live timer outside the file. That mismatch is called drift. Cover the crew’s "+pause(s)+"-minute break." :
-      (warm(s)?"The report ran on time.":"The crew waited for a restart.")+" The file and warehouse now disagree. Find who turned off Auto Stop for <b>data-science</b>.",
+      (warm(s)?"The report ran on time.":"The crew waited for a restart.")+" The file and warehouse disagree. Who turned off Auto Stop for <b>data-science</b>?",
       s.audit===2?"Reapplying the file restores its timer. Would it cover the break?":"Match the warehouse and the setting in the Live audit log. Shared is a different warehouse.",
       s.audit===2?(warm(s)?"Go to Run and plan from the file.":"Open the timer change in File and revert it to 10 minutes."):"Open Live and contact "+(s.repeat?"Ops":"Night crew")+"."];
     case "sync": return ["02","The file says "+t+" minutes",
@@ -278,13 +278,14 @@ function render(focus) {
   const [number,title,story]=briefing(s);
   game.dataset.scene=s.phase;
   const radio=find(".radio");
-  radio.innerHTML='<div class="operator"><span class="portrait" aria-hidden="true"></span>'+
+  radio.innerHTML='<h2 tabindex="-1" id="watch-title">'+title+'</h2>'+
+    '<div class="crew-line"><div class="operator"><span class="portrait" aria-hidden="true"></span>'+
     '<div><small>Akihabara · '+(end?"Handoff":number+" / 04")+'</small><strong>Nao · Shift lead</strong></div>'+
     (end?"":action("help","Clue","ghost"))+'</div>'+
-    '<h2 tabindex="-1" id="watch-title">'+title+'</h2><p>'+story+'</p>'+
+    '<p>'+story+'</p></div>'+
     (end?'<p class="outcome">'+(warm(s)?"Your first timer kept the warehouse running. No one had to wait.":s.synced?"Two restarts before the repair. Matching the file still left the crew waiting.":"One restart. You changed the file in time to avoid a second wait.")+'</p>'+
       // The way out is the primary: back to the chapter map. Replay is the secondary, named as a replay
-      '<div class="commands">'+action("exit",!D.chapters?.enabled()?"Leave":fromMap()?"Back to chapter map":"Back to your chapter","primary")+action("replay","Replay the shift","ghost")+'</div>':'');
+      '<div class="commands">'+action("exit",!D.chapters?.enabled()?"Leave":fromMap()?"Back to chapter map":caller?.closest?.("#card.k-mission")?"Back to the platform":"Back to your chapter","primary")+action("replay","Replay the shift","ghost")+'</div>':'');
   const panel=find(".board");
   panel.hidden=end;
   panel.innerHTML=end?"":board(s);

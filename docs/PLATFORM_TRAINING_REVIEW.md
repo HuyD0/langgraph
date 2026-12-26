@@ -4,7 +4,11 @@ A brand new platform engineer should first be able to tell the story of a team u
 Azure Databricks. They need no knowledge of coding, cloud services or deployment tools.
 Only later do they practise contributing a change.
 
-## Before the first ticket
+The [current chapter plan](PLATFORM_CHAPTERS.md) replaces the separate
+six-stop introduction described in the earlier review below. The two chapters
+and three games now have independent entry points.
+
+## Earlier review before the first ticket
 
 Start with a rail team asking how many trains were late. The workspace is where the
 team works and a SQL warehouse does the computing. Hold the clock at 15 minutes after
@@ -24,7 +28,7 @@ evidence. After that, ask them to practise explaining an edit to a reviewer.
 
 ## The order
 
-The first shift is the one opening. Chapter 1 follows a new entry from a file to a warehouse.
+The first shift was the original opening. Chapter 1 follows a new entry from a file to a warehouse.
 Chapter 2 is a week on call: a failed run, a change made in the UI, undoing a change that is
 already live, and a rename. Then the learner does a ticket alone. Adding an option across
 three repositories is the next level. It is optional and comes after Mission complete.
@@ -35,8 +39,8 @@ three repositories is the next level. It is optional and comes after Mission com
   Fix a key the config check does not know, then inspect a plan with an
   unexpected deletion. Explain how to check the actual setting and use the example pull
   request note as a model. All five decisions are simulated.
-- **Keep the evidence visible.** The [desktop shift](screens/night-signal-desktop-dusk.webp)
-  puts the request and evidence beside the decision. The [phone shift](screens/night-signal-phone-dusk.webp)
+- **Keep the evidence visible.** The desktop shift
+  puts the request and evidence beside the decision. The phone shift
   stacks them. Each wrong choice gives a specific clue before the answer is available.
   In the longer walkthrough, Hard mode offers a clue only on request.
 - **Then follow the two chapters.** The config repo describes what a team wants. The
@@ -70,8 +74,8 @@ belong to the exercise. Verify them with the stack owner before contributing els
 
 The main route offers 20 decisions in either mode. Ten follow the relevant examples,
 three take place inside the story, four are optional tasks in Trace the change and
-three follow the celebration. The opening shift is a separate, unscored exercise.
-The two optional chapters have their own questions. Practice offers eight more
+three follow the celebration. Each optional game keeps its own save.
+The two optional chapters have their own questions. Lesson review offers eight more
 cases at Mission complete and six about shared code at the end of the next level.
 
 Check what a beginner can see first. Ask them to explain a decision using the

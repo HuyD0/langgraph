@@ -435,9 +435,6 @@ body.bare #look { display: none; }
 /* Terms: a small mark on the book at a step that teaches a term */
 #b-terms { position: relative; }
 /* (D141) Practice: a small dot in the codex's "New" ink while something opened that its panel has not shown */
-#b-practice { position: relative; }
-#b-practice .pr-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--bone); box-shadow: 0 0 0 2px var(--card-bg); opacity: 0; transform: scale(0.4); transition: opacity 0.3s, transform 0.3s; pointer-events: none; }
-#b-practice.has-new .pr-dot { opacity: 1; transform: none; }
 #b-terms.has-new::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 14px; height: 2px; margin-left: -7px; border-radius: 1px; background: var(--bone); animation: term-new 0.9s ease-out 1; }
 @keyframes term-new { 0% { transform: scaleX(0.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
 body.idle #controls, body.idle #rail { opacity: 0.4; }

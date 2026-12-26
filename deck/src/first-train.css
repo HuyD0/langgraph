@@ -1,23 +1,23 @@
-/* The lesson and the mission share only the hall's clock. */
-:is(#night,#first-train) .idle-clock {
+/* The engine hall shows how long the crew has been idle. */
+#first-train .idle-clock {
   display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:16px;
   margin:8px 0 12px; font:550 15px/1.2 var(--body);
 }
-:is(#night,#first-train) .idle-dial {grid-column:1;display:flex;justify-content:space-between;gap:4px}
-:is(#night,#first-train) .idle-dial b {font:500 14px/1.2 var(--mono);color:var(--track-ink);margin:0;letter-spacing:0;text-transform:none}
-:is(#night,#first-train) .idle-clock input {
+#first-train .idle-dial {grid-column:1;display:flex;justify-content:space-between;gap:4px}
+#first-train .idle-dial b {font:500 14px/1.2 var(--mono);color:var(--track-ink);margin:0;letter-spacing:0;text-transform:none}
+#first-train .idle-clock input {
   appearance:none;min-width:0;display:block;width:100%;height:44px;grid-column:1;
   background:linear-gradient(to right,var(--track) var(--idle),var(--tour-stone) var(--idle)) center/100% 5px no-repeat;
   margin:-4px 0 -8px;cursor:pointer;accent-color:var(--track);
 }
 .idle-clock input::-webkit-slider-thumb {appearance:none;background:var(--sky-title);width:16px;height:16px;border-radius:50%;box-shadow:0 0 10px var(--sky-rim)}
-:is(#night,#first-train) button.idle-play {
+#first-train button.idle-play {
   grid-area:1/2/3;min-width:88px;min-height:44px;font-size:15px;
   border-radius:22px;border:1px solid var(--line);padding:0 8px;background:var(--sunk);color:var(--sky-rim)
 }
-#night[data-stop="1"] .reading {min-height:4.6em}
-#night[data-stop="1"] .actions {display:flex;margin-top:12px}
-#night[data-stop="1"] .intervals [aria-pressed=true]::before{content:"✓ ";font-weight:bold}
+
+
+
 body.on-train > :not(#stage,#first-train),body.on-train #chapters {visibility:hidden}
 body.on-train #chapters::backdrop,#first-train::backdrop {background:transparent;backdrop-filter:none}
 /* The lesson strip can opt its chapter numbers back into visibility. */
@@ -131,25 +131,23 @@ body.on-train #stage {filter:none}
 @keyframes nao-smile {from {opacity:0}}
 @keyframes nao-hair {0%,100% {opacity:.1} 50% {opacity:.22}}
 @media(max-width:760px),(max-aspect-ratio:4/5) {
-  #night[data-stop="1"] article {max-height:62dvh}
-  #night[data-stop="1"] .reading {min-height:4.2em}
-  #night[data-stop="1"] .idle-clock {margin:3px 0 6px}
+
+
+
   #first-train[open] {--edge:clamp(17px,5vw,36px);grid-template-columns:100%;grid-template-rows:auto auto 1fr;font-size:16px;
     background:linear-gradient(var(--bg),transparent 16%,transparent 29%,var(--bg) 58%)}
   /* The header is one row on a phone: its label and the Play Nao and Exit controls never wrap. */
   #first-train header {padding-top:max(5px,env(safe-area-inset-top));flex-wrap:nowrap;gap:8px}
   #first-train header span,#first-train .place {font-size:12px}
   /* On a stop with Play Nao, the label drops its dot and sits on two short lines, so the button fits beside Exit. */
-  #first-train.has-voice header .sep {display:none}
-  #first-train.has-voice header .sim {display:block}
-  #first-train header button.voice {width:132px}
+  #first-train .speaker button.voice {width:132px}
   #first-train .land {inset:0 0 44%}
   #first-train .playfield {grid-area:2/1;height:clamp(265px,45svh,60vw + 165px)}
   /* Held: a shorter portrait, cropped to keep her eyes, so the last action sits above the fold. */
   #first-train[data-stop=held] .playfield {height:clamp(200px,30svh,250px)}
   #first-train[data-stop=held] .reviewer {--py:35%}
   /* Intro: the portrait fills a short band above Nao's words */
-  #first-train[data-stop=intro] .playfield {height:clamp(220px,34svh,300px)}
+  #first-train[data-stop=intro] .playfield {height:clamp(220px,calc(86svh - 340px),420px)}
   #first-train[data-stop=intro] .reviewer {--py:50%}
   /* Dawn: the playfield keeps room for replay and exit on a 375×812 phone */
   #first-train[data-stop=dawn] .playfield {height:clamp(220px,39svh,320px)}
@@ -266,7 +264,40 @@ body.on-train #stage {filter:none}
 /* Play Nao: in the header beside Exit, at least 44px tall. It is in the page only on stops with a clip (the script adds and removes it).
    Its width is fixed, so Play, Stop and Replay never move Exit. */
 #first-train .head-actions {display:flex;align-items:center;gap:8px}
-#first-train header button.voice {width:140px;min-height:44px;padding:0 12px;gap:7px;border:1px solid var(--track-line);border-radius:22px;background:var(--tour-ink);color:var(--sky-title);text-shadow:0 1px 4px var(--bg);white-space:nowrap}
-#first-train header button.voice span {font:600 15px/1 var(--body);letter-spacing:0;text-transform:none;color:inherit}
-#first-train header button.voice svg {width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#first-train header button.voice.speaking {border-color:var(--track);color:var(--track-ink);box-shadow:0 0 12px var(--track-soft)}
+#first-train .speaker button.voice {width:140px;min-height:44px;padding:0 12px;gap:7px;border:1px solid var(--track-line);border-radius:22px;background:var(--tour-ink);color:var(--sky-title);text-shadow:0 1px 4px var(--bg);white-space:nowrap}
+#first-train .speaker button.voice span {font:600 15px/1 var(--body);letter-spacing:0;text-transform:none;color:inherit}
+#first-train .speaker button.voice svg {width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#first-train .speaker button.voice.speaking {border-color:var(--track);color:var(--track-ink);box-shadow:0 0 12px var(--track-soft)}
+
+/* A radio message has a named speaker, a single line of dialogue and a separate objective.
+   This frame also works with the smaller portrait over the Night Watch desk. */
+:is(#first-train,#night-watch) .crew-line {
+  position:relative; isolation:isolate; margin-block:0 24px; padding:14px 22px 21px;
+  --corner:14px;
+  clip-path:polygon(var(--corner) 0,100% 0,100% calc(100% - var(--corner)),calc(100% - var(--corner)) 100%,0 100%,0 var(--corner));
+  background:linear-gradient(120deg,var(--sky-dawn),var(--track-line) 38%,var(--line) 70%,var(--track));
+}
+:is(#first-train,#night-watch) .crew-line::before {
+  content:""; position:absolute; inset:1.5px; z-index:-1; clip-path:inherit;
+  background:linear-gradient(106deg,color-mix(in srgb,var(--track-soft),var(--bg) 55%),var(--bg) 96%);
+  box-shadow:inset 0 0 26px var(--track-soft);
+}
+#first-train .speaker {
+  display:flex; align-items:center; gap:10px; padding-bottom:9px; margin-bottom:12px;
+  border-bottom:1px solid var(--track-line); line-height:1.15;
+}
+#first-train .speaker strong {font:700 25px/1.15 var(--display);color:var(--sky-dawn)}
+#first-train .speaker > span {font:550 14px/1.2 var(--body);color:var(--muted)}
+#first-train .speaker button.voice {margin-left:auto;color:var(--sky-text);padding-inline:8px;width:auto}
+#first-train .crew-line + h2 {font-size:clamp(25px,2.35vw,36px);margin:0}
+#first-train .crew-line ~ .facts {margin-top:9px}
+@media(max-width:760px) {
+  #first-train article:has(.crew-line) {width:100%;margin-top:-20px}
+  #first-train .crew-line {padding:7px 15px 15px;margin-bottom:22px}
+  #first-train .speaker {padding-bottom:5px;margin-bottom:9px;gap:7px}
+  #first-train .speaker strong {font-size:21px}
+  #first-train .speaker button.voice span {font-size:14px}
+  #first-train .crew-line + h2 {font-size:clamp(22px,6.3vw,28px)}
+  #first-train[data-stop=review] .playfield {height:clamp(200px,32svh,320px)}
+  #first-train[data-stop=review] .reviewer {--py:48%}
+}
