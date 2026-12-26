@@ -52,3 +52,11 @@ content-packs/**/private/
 # Generated from the lessons by `uv run drill tutor map` (make check runs it); upload it to the
 # tutor project when the lessons change. Not committed: every inserted lesson renumbers the whole file.
 docs/tutor/CURRICULUM_MAP.md
+
+# Terraform: your own values and downloaded providers. The lock file (.terraform.lock.hcl) is kept.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+infra/**/terraform.tfvars
+infra/**/backend.hcl

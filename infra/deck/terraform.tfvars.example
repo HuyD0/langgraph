@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars, which Git ignores, and replace every value.
+subscription_id   = "<from: az account show --query id -o tsv>"
+tenant_id         = "<from: az account show --query tenantId -o tsv>"
+github_repository = "<owner>/<repository>"
+image             = "ghcr.io/<github name in lower case>/daily-drill-deck@sha256:<64 characters>"
+tags              = { owner = "<team>", cost_center = "<code>" }

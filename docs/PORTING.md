@@ -141,10 +141,11 @@ today; nothing promises any of it yet.
 | CI, `.github/workflows/codeql.yml` | CodeQL `security-and-quality` on Python, JavaScript and the workflows, pull requests to `main` and weekly |
 | CI, `.github/workflows/deck-image.yml` (only when the deck's page, its wrapper `src/drill/server/wrapper.py` or `deploy/deck/` changes) | Builds the deck's container image and reads the page back from it (`deploy/deck/check.sh`); from `main` in the public repository it also publishes the image to ghcr.io. A work copy never publishes |
 | CI, `.github/workflows/app-image.yml` (only when something in the image or `deploy/app/` changes) | Builds the course's container image and tries it with its Kubernetes files in a throwaway cluster (`deploy/app/check.sh`). It never publishes |
+| CI, `.github/workflows/infra.yml` (only when `infra/` changes) | Checks the Terraform for the deck's public website and runs its tests, offline. It never signs in to a cloud |
 | Before a release is tagged, by hand | `make release` (`uv run drill dev release-check`): every package pinned in `uv.lock` against known security advisories (below) |
 | CI, `.github/workflows/release-check.yml` (only when a `v0.*` tag is pushed, or started by hand from the Actions tab) | The same release check. Never on a pull request or a push to a branch |
 | GitHub settings | Secret scanning, push protection and Dependabot alerts are on |
-| Dependabot, `.github/dependabot.yml` | Monthly update pull requests: Python (uv) minor and patch grouped, majors one each; GitHub Actions grouped; the base images of the course's and the deck's container images, one group each |
+| Dependabot, `.github/dependabot.yml` | Monthly update pull requests: Python (uv) minor and patch grouped, majors one each; GitHub Actions grouped; the base images of the course's and the deck's container images, one group each; the Terraform providers of the deck's website grouped |
 
 **Releases are tags.** Each time `main` is published to the claude.ai page as version N, that commit
 is tagged `v0.N`, so a tag is a build someone has looked at. `git tag` lists them; the work copy merges

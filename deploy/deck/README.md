@@ -133,6 +133,10 @@ A new image on GitHub starts **private**, even when the repository is public. Pi
 
 ## 3. Create the container app (once)
 
+**Prefer Terraform?** [infra/deck](../../infra/deck/README.md) makes the app and the identity that deploys to it, with a
+public image. It replaces this step and "Deploy on every merge" below, and one command removes it all.
+To do it by hand instead, carry on here.
+
 You need the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli). Sign in. A
 browser window opens:
 

@@ -19,6 +19,14 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # The providers that build the deck's website (infra/deck/.terraform.lock.hcl).
+  - package-ecosystem: "terraform"
+    directory: "/infra/deck"
+    schedule:
+      interval: "monthly"
+    groups:
+      deck-infra:
+        patterns: ["*"]
   # The images the course's container image is built from (deploy/app/Dockerfile).
   - package-ecosystem: "docker"
     directory: "/deploy/app"
