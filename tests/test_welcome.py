@@ -280,13 +280,13 @@ def test_every_way_off_home_is_still_there():
 
 
 def test_the_deck_card_is_one_link_to_the_deck_with_no_play_control():
-    """The Home card is one link to the regular deck, named Start shift. It carries no film or play control.
+    """The Home card is one link to the regular deck, offering lessons and games. It carries no film or play control.
     The page-wide check that the course never links to the films is in test_story.py."""
     page = page_source()
     start = page[page.index("const deckStartHtml = "):]
     start = start[:start.index('` : "";')]
     assert start.count("<a ") == 1 and start.count("</a>") == 1, "one link for the whole card"
-    assert 'aria-label="Start shift, Platform deck, 4-minute simulation"' in start, "the link's name"
+    assert 'aria-label="Open Platform deck, learn or play"' in start, "the link's name"
     assert 'deckLink("deck.html?from=drill")' in start, "the regular deck link, not the map or the tour"
     assert "film" not in start.lower() and 'ic("play")' not in start, "the card has no film or play control"
     pointer = page[page.index("const deckPointerHtml = "):]

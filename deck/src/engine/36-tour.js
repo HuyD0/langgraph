@@ -1,5 +1,5 @@
 // 36-tour.js: the first-visit tour (ROUND8.md D90). Seven stops, one control each: the three places,
-// the objective line, the narration, Next and Back, Practice (D141), the book, and "?". The control is lit and the
+// the objective line, the narration, Next and Back, the book, and "?". The control is lit and the
 // rest dimmed; a small card beside it says what it is for, with Skip, Back and Next.
 //
 // For a newcomer with low executive function: no timers, nothing moves on by itself, Skip and
@@ -70,9 +70,7 @@ function buildStops() {
       words: $("notes").classList.contains("has-more") ? "The narration says what each new word means. Tap More for the rest, and Less to fold it away." : "The narration says what each new word means.",
     });
   if ($("b-prev") && $("b-next")) out.push({ id: "nav", target: () => union(rectOf($("b-prev")), rectOf($("b-next"))), words: "The blue arrow goes to the next step, and the arrow beside it goes back. The deck never moves on by itself." });
-  // (D141) Practice, beside the book: where it lives, and its mark, in one line
-  if ($("b-practice") && shown($("b-practice"))) out.push({ id: "practice", target: () => rectOf($("b-practice")), words: "Practice lives here: a place to try what the story taught, yourself. A dot on it means something new has opened." });
-  if ($("b-terms") && shown($("b-terms"))) out.push({ id: "book", target: () => rectOf($("b-terms")), words: "The book explains the four tools and every new word." }); // (D132) no repo map named: the tour plays at chapter 1's card, before any repo is; path.12 plants the page (D180). (D141) Training is Practice's now
+  if ($("b-terms") && shown($("b-terms"))) out.push({ id: "book", target: () => rectOf($("b-terms")), words: "Open the book for tools, terms and lesson review." }); // (D132) no repo map named: the tour plays at chapter 1's card, before any repo is; path.12 plants the page (D180). (D141) Training is Practice's now
   if ($("b-help")) out.push({ id: "help", target: () => rectOf($("b-help")), words: "Stuck? Tap ? to see what every colour and button means, or to take this tour again." });
   return out;
 }

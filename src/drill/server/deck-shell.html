@@ -103,10 +103,12 @@ body[data-card="mission"] #labels::before, body[data-card="mission"] #labels::af
 body[data-card="mission"] #top::before { display:none; }
 body[data-card="mission"]:not(.looking):has([data-act="start"]) :is(#controls,#rail,#chline,#zone,#where,#platform,#rings,#path3) { display:none; }
 body[data-card="mission"] #top { text-shadow: 0 1px 10px var(--bg); }
-#card.k-mission .cd-btns:has([data-act="start"]) { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap: 6px; }
-#card.k-mission .cd-btns [data-act="start"].primary { grid-column:1/-1; min-height:54px; font-size:17px; }
-#card.k-mission .cd-btns:has([data-act="start"]) button:not(.primary) { background:transparent; border-color:transparent; color:var(--muted); min-height:44px; }
-#card.k-mission .cd-btns:has([data-act="start"]) button:not(.primary):hover { background:var(--card-bg); color:var(--fg); }
+#card.k-mission .cd-btns:has([data-act="start"]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 10px; }
+#card.k-mission .cd-btns:has([data-act="start"]) button { min-height:50px; padding-inline:8px; font-size:16px; }
+#card.k-mission .cd-btns [data-game-shortcut] { color:var(--fg); border:1px solid var(--track); background:var(--card-bg); }
+#card.k-mission .cd-btns [data-game-shortcut]:hover { box-shadow:var(--glow-current); }
+#card.k-mission .cd-btns [data-act="chapters"] { grid-column:1/-1; color:var(--sky-rim); }
+@media(max-width:360px) { #card.k-mission .cd-btns:has([data-act="start"]) { grid-template-columns:1fr; } }
 #card.k-mission .cd-title { text-wrap:balance; }
 #card.k-mission .cd-scroll:not(.is-resume) .cd-title + .cd-row { font-size:clamp(16px,1.37vw,21px); text-wrap:pretty; }
 #card.k-mission .cd-in:not(:has(.is-resume)) .cd-how { font-size:14px; }
@@ -147,180 +149,6 @@ body.station-title #hud::before {
     background:linear-gradient(var(--bg),transparent 10%,transparent 25%,var(--bg) 30%);
   }
 }
-/* The shift uses the same canvas as the chapter tour. Keep the previous
-   controls out of the scene and the text in a native, focus-contained dialog. */
-body.in-shift > :not(#stage,#night) { visibility:hidden; }
-#night::backdrop { background:transparent; }
-#night[open] {
-  --inset:clamp(24px,6vw,140px);
-  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
-  border:0; padding:0; margin:0; overflow:hidden; color:var(--fg);
-  background:linear-gradient(90deg,var(--bg) 4%,color-mix(in srgb,var(--bg) 98%,transparent) 41%,transparent 61%),
-    linear-gradient(var(--bg),transparent 17%,transparent 81%,var(--bg));
-  display:grid; grid-template-columns:48% 52%; grid-template-rows:auto minmax(0,1fr);
-}
-#night [hidden] { display:none; }
-#night header {
-  position:relative; z-index:2; grid-column:1/-1; display:flex; align-items:center; justify-content:space-between;
-  margin-inline:var(--inset); padding-top:max(env(safe-area-inset-top,0px),20px);
-}
-#night header [data-shift="exit"] { margin-left:auto; color:var(--muted); }
-#night .view {
-  position:absolute; inset:0 0 0 39%; cursor:grab; touch-action:none;
-}
-#night .view:active { cursor:grabbing; }
-#night .route {
-  position:absolute; left:50%; transform:translateX(-50%); display:flex; align-items:center;
-  color:var(--fg); font-size:14px; font-weight:600; gap:5px; font-variant-numeric:tabular-nums;
-}
-#night .route i { width:25px; height:3px; background:var(--muted); opacity:0.42; border-radius:4px; }
-#night .route i.past { opacity:1; background:var(--track); }
-#night .route i.here { opacity:1; background:var(--sky-rim); box-shadow:0 0 12px var(--accent); }
-#night .route span { margin-left:9px; white-space:nowrap; }
-#night button {
-  min-width:44px; min-height:48px; font-size:16px; line-height:1.25; font-weight:600;
-  cursor:pointer; background:var(--card-bg); border:1px solid var(--card-line);
-  border-radius:12px; padding:10px 20px; color:var(--fg);
-}
-#night button:hover { border-color:var(--accent); }
-#night button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
-#night button.primary {
-  min-height:54px; padding-inline:28px; color:var(--accent-ink); border:0; font-size:17px; font-weight:700;
-  background:linear-gradient(108deg,var(--sky-rim),var(--accent));
-}
-#night button.primary:hover { box-shadow:0 0 25px var(--track-line); }
-#night .primary::after { content:""; display:inline-block; width:7px; height:7px; transform:translateY(-1px) rotate(45deg); border:solid currentColor; border-width:2px 2px 0 0; margin-left:16px; }
-#night .link { background:none; border:0; padding-inline:0; color:var(--sky-rim); }
-#night .link:hover { text-decoration:underline; }
-#night [data-shift=back]::before { content:""; display:inline-block; width:7px; height:7px; transform:translateY(-1px) rotate(45deg); border:solid currentColor; border-width:0 0 2px 2px; margin-right:8px; }
-#night.text-only article { grid-column:1/-1; justify-self:center; padding-inline:var(--inset); }
-#night.text-only[open] { background:var(--bg); }
-#night article {
-  z-index:1; grid-column:1; grid-row:2; align-self:center; max-height:100%; min-width:0;
-  padding:16px 12px 24px var(--inset); max-width:calc(495px + var(--inset)); overflow:auto;
-  font-size:clamp(17px,1.38vw,21px); line-height:1.53; text-wrap:pretty;
-}
-#night .location,#night article b { font-size:13px; letter-spacing:.13em; text-transform:uppercase; font-weight:700; color:var(--track-ink); }
-#night h2 { font:750 clamp(36px,3.8vw,58px)/1.07 var(--display); letter-spacing:-.028em; margin:16px 0 20px; text-wrap:balance; outline:none; }
-#night p { margin:0; }
-#night code { font:500 .89em/1.4 var(--mono); overflow-wrap:anywhere; }
-#night .order { margin-top:24px; padding:0 0 0 20px; border-left:2px solid var(--track); }
-#night article b { display:block; margin-bottom:7px; }
-#night .actions,#night .intervals { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:28px; }
-#night .intervals { display:inline-flex; gap:4px; padding:4px; background:var(--sunk); border-radius:14px; margin:20px 0 12px; }
-#night .intervals button { background:transparent; border-color:transparent; min-width:120px; }
-#night .intervals button:hover { border-color:var(--accent); }
-#night .intervals button:focus-visible { outline-offset:-3px; outline-color:var(--fg); }
-#night .intervals button[aria-pressed=true]:focus-visible { outline-color:var(--accent-ink); }
-#night .reading strong { display:block; margin-bottom:3px; }
-#night .request { margin-top:12px; }
-#night .request strong { margin-right:.35em; }
-#night[data-stop="1"] .actions { min-height:54px; }
-#night[data-stop="3"] .actions:has([data-shift=run]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
-/* The finished shift: its way out is the labelled header exit. The primary runs full width, and Practise again sits under it */
-#night[data-stop="5"] header [data-shift=exit] { color:var(--sky-rim); }
-#night[data-stop="5"] .actions { flex-wrap:wrap; }
-#night[data-stop="5"] .actions button.primary { flex:1 1 100%; }
-#night .evidence small { display:block; color:var(--muted); font-weight:400; font-size:max(14px,.82em); }
-#night .evidence code { font-variant-ligatures:none; }
-#night .evidence span { font-variant-numeric:tabular-nums; }
-#night .intervals [aria-pressed=true] { background:var(--track); color:var(--accent-ink); }
-#night strong { color:var(--track-ink); }
-#night .evidence { margin-top:20px; }
-#night .evidence p { display:flex; justify-content:space-between; align-items:baseline; gap:6px; padding-block:9px; border-top:1px solid var(--line); font-weight:600; }
-#night .evidence .danger,#night .signal.warn { color:var(--fail); }
-#night .signal.clear { color:var(--pass); }
-#night .signal { display:inline-flex; align-items:center; letter-spacing:.05em; margin-left:12px; }
-#night .signal::before { content:""; width:7px; height:7px; margin-right:7px; border-radius:50%; background:currentColor; box-shadow:0 0 9px currentColor; }
-@media(min-width:761px) and (min-aspect-ratio:4/5) {
-  #night article { padding-bottom:56px; }
-  #night .evidence {
-    padding:16px 18px 8px; border-radius:14px; background:color-mix(in srgb,var(--bg) 84%,var(--track-soft));
-    box-shadow:inset 0 0 0 1px var(--card-line),var(--card-shadow);
-  }
-}
-#night .evidence pre { margin:6px 0 0; font:500 .84em/1.5 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; }
-#night .ask { margin-top:18px; }
-#night .choices { display:grid; gap:8px; margin-top:10px; }
-#night .choices button { text-align:left; width:100%; }
-#night .report { display:flex; gap:24px; margin-top:16px; }
-#night .fresh { margin-top:16px; }
-#night .after { margin-top:16px; }
-#night details { margin-top:12px; }
-#night summary { min-height:44px; display:flex; align-items:center; gap:10px; cursor:pointer; color:var(--sky-rim); }
-#night summary::after { content:""; width:7px; height:7px; border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg); }
-#night details[open] summary::after { transform:translateY(2px) rotate(225deg); }
-#night summary:focus-visible { outline:3px solid var(--accent); outline-offset:2px; border-radius:6px; }
-#night .actions:empty { display:none; }
-#night p.clue { margin-top:8px; color:var(--hint); font-size:.93em; }
-#night .clue button { display:block; }
-@media(max-width:760px) and (orientation:portrait), (max-width:960px) and (max-aspect-ratio:4/5) {
-  #night[open] {
-    --inset:clamp(16px,5.5vw,32px);
-    grid-template-columns:100%;
-    background:linear-gradient(var(--bg) 3%,transparent 17%,transparent 37%,var(--bg) 56%);
-  }
-  #night header { padding-top:max(6px,env(safe-area-inset-top,0px)); }
-  #night .signal { margin-left:6px; }
-  #night .view { inset:3% 0 43%; }
-  #night .route { font-size:13px; gap:3px; }
-  #night .route i { display:block; width:8px; }
-  #night .route span { margin-left:3px; }
-  #night article { align-self:end; max-width:none; max-height:58dvh; padding:12px var(--inset) max(20px,env(safe-area-inset-bottom,0px)); font-size:16px; line-height:1.4; background:linear-gradient(transparent,var(--bg) 20%); }
-  #night h2 { font-size:clamp(27px,8.2vw,42px); margin:6px 0 10px; }
-  #night .location,#night article b { font-size:11.5px; letter-spacing:.09em; }
-  #night .link { font-size:14px; }
-  #night button { font-size:15px; padding-inline:13px; min-height:44px; }
-  #night button.primary { min-height:50px; font-size:16px; padding-inline:20px; flex:1; }
-  #night .order { margin-top:14px; padding-left:14px; }
-  #night article b { margin-bottom:4px; }
-  #night .actions { margin-top:15px; gap:10px; }
-  #night .actions button:not(.link) { flex:auto; }
-  #night .intervals { margin:12px 0 8px; width:100%; }
-  #night .intervals button { flex:1; min-width:0; }
-  #night[data-stop="3"] .actions button { padding-inline:5px; }
-  #night .request { margin-top:8px; }
-  #night .reading strong { display:inline; margin-right:.34em; }
-  #night .reading strong::after { content:"."; }
-  #night .evidence { margin-top:13px; }
-  #night .evidence p { padding-block:6px; }
-  #night[data-stop="3"]:has(.after) article { max-height:72dvh; background:linear-gradient(transparent,var(--bg) 11%); }
-  #night .after { margin-top:10px; }
-  #night p.clue { margin:6px 0 0; }
-  #night[data-stop="3"]:has(.clue) article { max-height:72dvh; background:linear-gradient(transparent,var(--bg) 11%); }
-  /* A phone's finished shift: the text gets room for the whole action row. The progress strip goes, so the header fits the exit name. */
-  #night[data-stop="5"] article { max-height:72dvh; background:linear-gradient(transparent,var(--bg) 11%); }
-  #night[data-stop="5"] .route { display:none; }
-  #night[data-stop="5"] .actions { position:sticky; bottom:0; background:var(--bg); padding-block:8px 4px; margin-top:12px; }
-}
-/* A question: the evidence, the ask and its choices fit together, so the words sit closer */
-#night article:has(.choices) { box-sizing:border-box; max-width:calc(507px + 2*var(--inset)); }
-#night article:has(.choices) h2 { font-size:clamp(28px,2.7vw,40px); margin:8px 0 10px; }
-@media(min-width:761px) and (min-aspect-ratio:4/5) {
-  #night article:has(.choices) { font-size:17px; line-height:1.45; padding-block:12px 16px; }
-  #night article:has(.choices) .evidence { margin-top:14px; padding:12px 16px; }
-  #night article:has(.choices) .ask { margin-top:12px; }
-}
-@media(max-width:760px) and (orientation:portrait), (max-width:960px) and (max-aspect-ratio:4/5) {
-  #night article:has(.choices) { max-width:none; max-height:100%; font-size:15px; line-height:1.36; padding-top:28px; background:linear-gradient(transparent,var(--bg) 9%); }
-  #night article:has(.choices) .location { display:none; }
-  #night article:has(.choices) h2 { font-size:25px; margin:0 0 6px; }
-  #night .evidence pre { font-size:13px; line-height:1.36; margin-top:3px; }
-  #night article:has(.choices) .evidence { margin-top:9px; }
-  #night .ask { margin-top:9px; }
-  #night .choices { gap:6px; margin-top:7px; }
-  #night .report { margin-top:10px; gap:18px; }
-  #night .fresh { margin-top:10px; }
-}
-@media(max-height:565px) and (orientation:landscape) {
-  #night[open] { --inset: max(env(safe-area-inset-left),24px); }
-  #night article { font-size:15px; line-height:1.4; }
-  #night header { padding-block:0; }
-  #night h2 { font-size:29px; margin:6px 0 8px; }
-  #night .actions { margin-top:12px; }
-  #night .route i { width:12px; }
-}
-
 /* A review already has one Skip and its own next question. */
 body:has(#card:not([hidden]) .cd-review) #controls #b-next { display:none; }
 #card .cd-review .ck-q { font-size:clamp(16px,1.28vw,20px); line-height:1.36; }
@@ -355,7 +183,7 @@ body.mode-story #map .mp-open { position:static; width:13px; height:13px; }
   #controls .sep { display:none; }
   #controls #b-next:not(.again) { padding:0 8px; }
 }
-/* The full course continues in the same painted locations as the shift.
+/* The chapters share the painted locations used in the games.
    Keep file rows in their original DOM so their hit targets and focus survive. */
 body.station-lesson { background:var(--bg); }
 body.station-lesson :is(#labels,#coach,#cine,.pp-call,.pp-stem) { visibility:hidden; }
@@ -552,7 +380,7 @@ body.station-lesson:not(.at-desk):not(.station-route) #hud::before {
   box-shadow:0 0 0 2px var(--hint); pointer-events:none;
 }
 .reaction.pass { box-shadow:0 0 0 2px var(--pass); }
-:where(.ck-why,.why,.clue,#night article p):has(.reaction) { min-height:48px; }
+:where(.ck-why,.why,.clue):has(.reaction) { min-height:48px; }
 body.station-lesson #choice .dz-done .reaction { width:38px; height:38px; margin:0; }
 body.station-lesson #choice .dz-done:has(.reaction) .dz-tick { display:none; }
 body.station-lesson #choice .doit button { min-height:44px; }
@@ -1051,18 +879,19 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
   font:800 16px/1 var(--display);
 }
 #chapters h1 { font-size:clamp(44px,5vw,77px); margin:14px 0 13px; color:var(--sky-title); }
-#chapters header p { color:var(--sky-text); font-size:18px; font-weight:500; }
+#chapters header p { color:var(--sky-text); font-size:16px; font-weight:500; text-shadow:0 1px 3px var(--bg); }
 #chapters .route-grid { display:grid; grid-template-columns:1.04fr 1fr; gap:0 22px; align-items:start; margin-top:36px; }
 #chapters .route-panel {
+  --route-indent:52px; --rail-x:16px; --rail-width:3px;
   padding:14px 26px 12px; border:1px solid var(--pop-line); border-radius:22px; backdrop-filter:var(--aside-blur); box-shadow:var(--card-shadow);
   background:color-mix(in srgb,var(--card-bg) 84%,transparent);
 }
-#chapters .route-node { position:relative; padding:15px 0 15px 52px; width:100%; min-height:84px; display:block; }
+#chapters .route-node { position:relative; padding:15px 0 15px var(--route-indent); width:100%; min-height:84px; display:block; }
 #chapters .route-node+.route-node { border-top:1px solid var(--aside-line); }
-#chapters .route-node:before, #chapters .route-node:after { content:""; position:absolute; left:16px; bottom:50%; width:3px; height:calc(50% + 1px); background:var(--line); }
+#chapters .route-node:before, #chapters .route-node:after { content:""; position:absolute; left:var(--rail-x); bottom:50%; width:var(--rail-width); height:calc(50% + 1px); background:var(--line); }
 #chapters .route-node:after { bottom:auto; top:50%; }
-#chapters .route-node:first-child:before, #chapters .route-node:nth-child(4):after { display:none; }
-#chapters .route-node.done:after, #chapters .done + .route-node:before { background:var(--track); }
+#chapters .route-node:first-child:before, #chapters .route-node[data-part=ticket]:after { display:none; }
+#chapters .route-node.done:after, #chapters .route-node.done + .station-ticket + .route-node:before { background:var(--track); }
 #chapters .route-pin {
   position:absolute; z-index:3; left:0; top:calc(50% - 17px); width:35px; height:35px; background:var(--sunk); color:var(--muted);
   border:2.5px solid var(--muted); border-radius:50%; font:700 14px/1 var(--mono); display:grid; place-items:center;
@@ -1104,9 +933,9 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
 @media (max-width:920px) {
   #chapters .route-inner { width:min(580px,92vw); padding:35px 0; }
   #chapters .route-grid { grid-template-columns:minmax(0,1fr); gap:15px; margin-top:24px; }
-  #chapters .route-panel { padding:10px 21px; }
+  #chapters .route-panel { --route-indent:49px; padding:10px 21px; }
   #chapters .route-work { padding:23px; }
-  #chapters .route-node { min-height:68px; padding:12px 18px 12px 49px; }
+  #chapters .route-node { min-height:68px; padding:12px 18px 12px var(--route-indent); }
   #chapters::before { height:515px; background-position:top,center,66% 48%; }
 }
 @media (max-width:540px) {
@@ -1122,7 +951,6 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
   #chapters .route-node strong { font-size:16px; margin-top:2px; }
   #chapters .route-node small { font-size:11px; }
   #chapters .route-pin { width:26px; height:26px; top:calc(50% - 13px); font-size:12px; }
-  #chapters .route-node:before, #chapters .route-node:after { left:12px; width:2px; }
   #chapters summary { font-size:14px; min-height:45px; }
   #chapters .route-work { border-radius:16px; padding:17px 16px; }
   #chapters h2 { font-size:25px; margin:8px 0 6px; }
@@ -1151,12 +979,11 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
   #chapters .route-kicker { font-size:11px; }
   #chapters .route-icon { width:20px; height:20px; font-size:13px; }
   #chapters .route-grid { margin-top:8px; gap:8px; }
-  #chapters .route-panel { padding:0 12px; }
-  #chapters .route-node { padding:6px 0 6px 38px; min-height:48px; }
+  #chapters .route-panel { --route-indent:38px; --rail-x:11px; --rail-width:2px; padding:0 12px; }
+  #chapters .route-node { padding:6px 0 6px var(--route-indent); min-height:48px; }
   #chapters .route-node strong { font-size:15px; margin-top:1px; }
   #chapters .route-node small { font-size:10.5px; line-height:1.2; }
   #chapters .route-pin { width:24px; height:24px; top:calc(50% - 12px); font-size:11px; }
-  #chapters .route-node:before, #chapters .route-node:after { left:11px; }
   #chapters summary { min-height:44px; font-size:14px; }
   #chapters .route-work { padding:12px 14px; border-radius:16px; }
   #chapters h2 { font-size:23px; margin:2px 0 4px; }
@@ -1218,6 +1045,64 @@ body.finding .pp .pp-ln:is(:has([data-id="confirm"]),[data-id="confirmed"]) { mi
 #chapters .route-node strong::after {
   content:""; position:absolute; right:2px; top:50%; width:7px; height:7px; border:solid currentColor; border-width:2px 2px 0 0;
   transform:translateY(-50%) rotate(45deg);
+}
+/* Only the lesson fills the rail. A cleared game keeps its own check and one-tap action. */
+#chapters header p span { color:var(--track-ink); white-space:nowrap; }
+#chapters .route-node.current[aria-pressed=true] strong::after, #chapters .review strong::after { display:none; }
+#chapters .route-node.review {
+  display:grid; grid-template-columns:1fr auto; align-content:center; gap:2px 8px;
+  min-height:54px; padding-block:8px; padding-right:0;
+}
+#chapters .review strong { margin:0; padding:0; font-size:16px; font-weight:550; }
+#chapters .route-review { grid-column:2; grid-row:1 / 3; align-self:center; }
+#chapters .route-review, #chapters .ticket-action, #chapters [data-route=debrief] {
+  color:var(--track-ink); font:600 15px/1.25 var(--body);
+}
+#chapters [data-route=debrief][hidden] { display:none; }
+#chapters .station-ticket.done {
+  container: cleared-game / inline-size;
+  margin:0 0 2px var(--route-indent); grid-template-columns:18px 1fr auto; gap:0 8px;
+  padding:0; border:0; border-top:1px solid var(--aside-line); border-radius:0; min-height:46px;
+  clip-path:none; background:none; box-shadow:none;
+}
+#chapters .station-ticket.done::before {
+  content:""; position:absolute; top:-1px; bottom:-2px; left:calc(var(--rail-x) - var(--route-indent)); width:var(--rail-width); background:var(--line);
+}
+#chapters .route-node.done + .station-ticket.done::before { background:var(--track); }
+#chapters [data-ticket=friday].done::before { display:none; }
+#chapters .station-ticket.done :is(.ticket-art, small) { display:none; }
+#chapters .station-ticket.done .ticket-check {
+  grid-column:1; grid-row:1; width:18px; height:18px; border:1.5px solid currentColor; color:var(--pass); background:var(--pass-soft);
+}
+#chapters .station-ticket.done .ticket-check svg { width:13px; height:13px; }
+#chapters .station-ticket.done .ticket-go {
+  width:100%; padding:0; display:flex; align-items:center; flex-wrap:wrap; gap:2px 8px;
+  color:var(--fg); font:600 16px/1.2 var(--body);
+}
+#chapters .ticket-seal { color:var(--pass); font:600 12px/1.2 var(--mono); letter-spacing:.045em; text-transform:uppercase; }
+#chapters .ticket-action { margin-left:auto; display:flex; align-items:center; gap:5px; }
+#chapters .ticket-action svg { width:16px; height:16px; }
+#chapters .station-ticket.done:has(.ticket-go:focus-visible) { outline:2px solid var(--accent); }
+#chapters .ticket-go:hover .ticket-action, #chapters [data-route=debrief]:hover, #chapters .review:hover .route-review { text-decoration:underline; }
+#chapters [data-route=debrief] { position:relative; padding-left:9px; border-left:1px solid var(--aside-line); }
+#chapters .station-ticket.done:not(:has([data-route=debrief]:not([hidden]))) .ticket-text { grid-column:2 / -1; }
+@media(max-width:540px) {
+  #chapters .route-inner { background:linear-gradient(to bottom,transparent 25px,color-mix(in srgb,var(--bg) 78%,transparent) 82px,transparent 151px); }
+  #chapters header p { margin-right:-48px; }
+  #chapters .route-node.review { min-height:46px; padding-block:5px; }
+  #chapters .review strong, #chapters .station-ticket.done .ticket-go { font-size:15px; }
+  #chapters .current .route-pin { outline:2px solid var(--bg); }
+  #chapters .ticket-seal { font-size:11px; }
+  #chapters .ticket-action, #chapters [data-route=debrief], #chapters .route-review { font-size:14px; gap:4px; }
+}
+/* Keep the action beside the name when the status needs a second line. */
+@container cleared-game (max-width:345px) {
+  #chapters [data-ticket=friday].done .ticket-go { display:grid; grid-template-columns:1fr auto; align-content:center; }
+  #chapters [data-ticket=friday] .ticket-action { grid-column:2; grid-row:1 / 3; }
+}
+@container cleared-game (max-width:250px) {
+  #chapters .station-ticket.done .ticket-go { display:grid; grid-template-columns:1fr auto; align-content:center; }
+  #chapters .ticket-action { grid-column:2; grid-row:1 / 3; }
 }
 #chapters details button { color:var(--fg); }
 @media (max-width:920px) {
@@ -1341,7 +1226,7 @@ body.station-lesson:has(#journey.retry) .pp-cd .sc-cdnum {
   body:has(.chapter-stops,.run-evidence,.week-result) #rail button {
     box-sizing:border-box; min-width:44px; min-height:44px; justify-content:center;
   }
-  body:has(.run-evidence,.week-result) #b-again { width:44px; height:44px; margin-block:-12px; }
+  body.at-desk #b-again, body:has(.run-evidence,.week-result) #b-again { width:44px; height:44px; margin-block:-12px; }
 }
 @media(min-width:761px) and (max-width:1140px) {
   body:has(.chapter-stops,.run-evidence,.week-result) #rail { max-width:54vw; overflow-x:auto; scrollbar-width:thin; }
@@ -1369,7 +1254,7 @@ body.station-lesson:has(#journey.retry) .pp-cd .sc-cdnum {
 <script>
 document.documentElement.dataset.theme = "dusk";
 // The opening camera on phones frames the operator above the briefing. Keep the
-// introduction, tour length and Start in view. The deck still owns all the copy.
+// introduction, Learn and Play in view. The deck still owns all the copy.
 document.addEventListener("DOMContentLoaded", () => {
   document.body.style.setProperty("--mentor", 'url("' + document.getElementById("dispatchArt").src + '")');
   for (const image of document.querySelectorAll("img[data-view]")) {
@@ -1404,7 +1289,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const toggle = document.createElement("button"), details = document.createElement("div");
     toggle.id = "missionToggle";
     toggle.type = "button";
-    toggle.textContent = "What comes next";
+    toggle.textContent = "2 chapters and a final task";
     details.id = "missionDetails";
     toggle.setAttribute("aria-controls", details.id);
     rows[0].before(toggle, details);
@@ -1457,7 +1342,10 @@ if (fromCourse()) {
     const back = document.createElement("a");
     back.id = "returnCourse";
     back.href = location.protocol === "file:" ? "index.html" : "./";
-    back.setAttribute("aria-label", "Back to Daily Drill");
+    const origin = window.Deck?.entry;
+    const stop = origin?.from === "drill" && (origin.basics || origin.ticket);
+    if (stop === "tour" || stop === "map") back.hash = stop === "tour" ? "tour-platform" : "track-platform";
+    back.setAttribute("aria-label", back.hash ? "Back to map" : "Back to Daily Drill");
     back.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>Daily Drill</span>';
     document.getElementById("eyebrow").prepend(back);
   });

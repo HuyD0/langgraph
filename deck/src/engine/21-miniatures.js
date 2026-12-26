@@ -277,7 +277,7 @@ Deck.createDispatch = function (scene) {
   }
   window.addEventListener("pointermove",aim,{passive:true});
   window.addEventListener("click",e=>{
-    if (!surface.visible || Deck.shift.active || e.target.closest("button,a,dialog")) return;
+    if (!surface.visible || e.target.closest("button,a,dialog")) return;
     const f=u.frame.value;
     const x=(2*e.clientX/innerWidth-1-f.z)/f.x;
     const y=(1-2*e.clientY/innerHeight-f.w)/f.y;

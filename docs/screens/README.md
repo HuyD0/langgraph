@@ -125,7 +125,7 @@ the Platform deck stays in the desktop header or on a card under the cities on m
 
 **Where the old parts of Home went.** The path picker sits above the greeting. The lesson card's title, time and button are the welcome's words and button; its four
 bars are today's steps under the scene. The three pills are the three picture cards. The
-first-visit picker is behind the same link. Reviews due, **Browse lessons**, the Platform deck card (its painting carries a **Start shift** pill), the Study list row and the leaderboard card follow under the city strip, in
+first-visit picker is behind the same link. Reviews due, **Browse lessons**, the Platform deck card (its painting carries a **Open deck** pill), the Study list row and the leaderboard card follow under the city strip, in
 that order. The top bar (week dots, Map, Platform deck, Search, Notebook) is unchanged.
 
 **What draws it.** `renderHome()` in `home: the learning path` calls `todayLesson()` and
@@ -196,7 +196,7 @@ on the right to change phase. Tap the landmark or the Quick practice artwork to 
 the cities. When resuming a lesson, choose **Browse lessons** to reach the landmark.
 Inside the tour, drag the miniature or use its two rotation buttons.
 The spirit emblems and arrow keys change cities. **View lessons** shows the selected
-part of the map. In Akihabara, **First shift** opens a four-minute simulation.
+part of the map. In Akihabara, **Platform deck** opens a choice of lessons and games.
 **Back to map** returns to that stop, even before the page knows the deck is available (the server's answer, or on claude.ai the file found beside the page).
 Closing the tour keeps the same daily path and lesson. `page/landmarks.js` builds and
 projects the models. `page/tour.js` controls the camera, location and navigation.
@@ -208,27 +208,31 @@ projects the models. `page/tour.js` controls the camera, location and navigation
 ![Akihabara on an iPhone-sized screen](deck-phone-dusk.webp)
 
 The opening shows the mentor offering a ticket on the platform. On a phone the
-briefing sits below the picture. Tap the ticket or choose **Start your first shift**.
-**I know the basics** goes straight to chapter 1.
+briefing sits below the picture. Tap the ticket or **Learn · Chapter 1**
+to start the lesson. **Play First Train** opens the game immediately. On a
+return visit the two buttons can continue different tasks.
 `server/deck-shell.html` supplies the course styles and the return control. Check both the
 first visit and a return visit. Resume and its warm-up question take priority over decoration.
 
 ### Chapter map
 
-Choose **Chapter map & games** on the briefing or **Map** during a step. The example
-shows Wednesday in the second chapter. The learner can finish the current
-task at step 7 or stay through step 11. The map uses `43-chapters.js` and
-the existing Akihabara rail painting in `server/deck-shell.html`.
+Choose **Chapters & games** on the briefing or **Map** during a step. In the
+first example the learner has cleared First Train and is on step 1 of Chapter 1.
+In the second they have finished Chapter 1 and reached Wednesday in Chapter 2.
+**Review** opens the earlier chapter. **Replay** starts the next assignment
+in the game. Both keep the learner's place. The map uses `43-chapters.js`
+and the Akihabara rail painting in `server/deck-shell.html`.
 
 | Desktop | Phone |
 |---|---|
-| ![Route and session choices](chapters-desktop-dusk.webp) | ![Plan a shorter session](chapters-phone-dusk.webp) |
+| ![First Train cleared before Chapter 1](chapters-cleared-desktop-dusk.webp) | ![Replay and continue at step 1](chapters-cleared-phone-dusk.webp) |
+| ![Review Chapter 1 or continue Chapter 2](chapters-desktop-dusk.webp) | ![Plan a shorter session](chapters-phone-dusk.webp) |
 
 ### First Train
 
-Choose **Play First Train** on the map or on the Chapter 1 card. Each game
-has its own ticket and completion mark. Nao explains the job before you
-open `warehouses.yml`. Restore the shared entry and tap a setting name.
+Choose **Play First Train** on the opening, the map or the Chapter 1 card. Each game
+has its own ticket and completion mark. Nao speaks in a framed dialogue box. The
+objective below it explains why the shared entry must stay in `warehouses.yml`. Restore the shared entry and tap a setting name.
 Compare the highlighted line with the runbook. Choose a name, check the
 proposed line and select **Apply change** to update the draft.
 Compare the plan with the request. You can edit the same file or send it to
@@ -252,7 +256,7 @@ Choose **See the train off** to watch it leave the bridge at sunrise.
 ### Night Watch
 
 Choose **Play Night Watch** directly on the map or on the Chapter 2 card.
-The game has its own save. Tap File, Run or Live to compare the
+Nao’s radio message stays above the incident. The game has its own save. Tap File, Run or Live to compare the
 file, the run log and the live warehouse. Pair the failed operation with
 its live reading. Trace the later edit and revert the rename or loss of access. The train leaves after the crew gets its report.
 
@@ -263,7 +267,7 @@ its live reading. Trace the later edit and revert the rename or loss of access. 
 
 ### Friday’s shift
 
-Choose **Friday’s shift** on the chapter map to practise without changing
+Choose **Play Friday’s shift** on the chapter map to practise without changing
 your place in the chapter. Turn on the speaker to hear the dialogue. Check
 why the size changed, then take either Finance request first. Compare File with Run and Live. Nao steps back after the first repair. Repair the file or contact the owner of a job.
 Send the live readings to Finance. Use Radio to start the break. Starting the break records what happens to both teams. You can
@@ -286,37 +290,13 @@ the working week. Friday shows completion once all eleven steps are covered.
 | ![The week on call](chapter-week-desktop-dusk.webp) | ![The five days on a phone](chapter-week-phone-dusk.webp) |
 | ![Friday review](chapter-recap-desktop-dusk.webp) | ![Chapter 2 complete](chapter-recap-phone-dusk.webp) |
 
-### Your first shift
-
-The same ticket follows a first-time learner through six stops. The guide blinks,
-offers the ticket and waves at sunrise. Tap the face for a nod. Only the ticket
-and the action button move the learner past the opening. The paintings have depth,
-with moving light and rain. Each decision remains available from a keyboard. The timer, file, plan and
-live result are ordinary text. Choose **Back** to revisit a decision or **Exit shift** to return
-to the briefing. **Find the setting** stays in place while you compare the timers.
-The same tab remembers an unfinished shift. At the end you can continue into
-the chapter or choose **Practise again**.
-
-Read both rows of the plan. The lamp stays off until you choose. Running the unsafe plan
-shows the danger in red. Pausing for review shows the corrected plan in green. After the
-merge the lamp goes out while the run waits for a teammate.
-
-| Stop | Desktop | Phone |
-|---|---|---|
-| Take the request | ![guide on desktop](night-guide-desktop-dusk.webp) | ![guide on mobile](night-guide-phone-dusk.webp) |
-| Compare idle timers | ![hall on desktop](night-hall-desktop-dusk.webp) | ![hall on mobile](night-hall-phone-dusk.webp) |
-| Propose an edit | ![file on desktop](night-file-desktop-dusk.webp) | ![file on mobile](night-file-phone-dusk.webp) |
-| Review a deletion | ![signal on desktop](night-signal-desktop-dusk.webp) | ![signal on mobile](night-signal-phone-dusk.webp) |
-| Verify the live timer | ![verify on desktop](night-verify-desktop-dusk.webp) | ![verify on mobile](night-verify-phone-dusk.webp) |
-| Finish the shift | ![dawn on desktop](night-dawn-desktop-dusk.webp) | ![dawn on mobile](night-dawn-phone-dusk.webp) |
-
 ### Full training
 
 Step 3 starts with a team request. Pick a location to explore it, then choose
 **Follow the change**. See the route and find the right environment before
 editing the warehouse file. **See an example** previews
-the indentation without completing the task. Add the entry on line 7, then
-choose **Check the file**. The glossary and help are under **Tools**.
+the indentation without completing the task. Add the entry on line 7. The feedback
+explains how Auto Stop limits costs. Choose **Check the file**. The glossary and help are under **Tools**.
 
 | Desktop | Phone |
 |---|---|
@@ -358,7 +338,7 @@ After an answer, **Review the steps** opens the related examples.
 | ![The Platform track on a phone](track-phone-dusk.webp) | ![The Platform track on a desktop](track-desktop-light.webp) |
 
 **What the learner sees.** The Platform tab opens an underground server room in Akihabara.
-Use **First shift** for a short introduction or **Follow a change** to enter the platform deck.
+Choose **Platform deck** to learn or play in Akihabara.
 The map groups the lessons into four stages. Choose a stage for its topics, or **All topics**
 for the complete index. Expand a topic to see lesson titles and octagons numbered P1.1 and
 onward. Only upcoming lessons say “Soon”. Browsing keeps the daily path and progress intact.
@@ -390,7 +370,7 @@ teal comes from the `--track*` tokens.
 
 **What the learner sees.** Back, the sticker and module, then the city, phase and lesson title
 beside a small landscape. The four steps stay in order above the lesson text and its example.
-On a phone the first platform lesson links to the four-minute first shift.
+On a phone the first platform lesson links to the deck’s Learn and Play choices.
 The first AI lesson is told as a story: a painting of Yuki's office with one short passage under it,
 in eight parts. "Read this as text" shows the paragraphs instead.
 

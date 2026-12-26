@@ -907,7 +907,7 @@
         go: [{ page: "words", say: "The words, below" }] },
       // (D141) where to try it yourself: each item of Practice (Deck.practice), its link shown once it is open
       { q: "Where can I practise what I learned?", at: "trouble.0",
-        a: "In Practice, beside the book: each item opens when the story reaches it, and you can do it again any time.",
+        a: "Open Lesson review in the book. Each activity opens as you work through the lesson.",
         taughtLater: { "the story reaches it": "The plain verb, gets to; the codex's reach, taught at job.9, is how far a change goes" },
         go: [{ practice: "review-a-chapter" }, { practice: "trace-the-change" }, { practice: "a-ticket-of-your-own" }, { practice: "your-first-option" }] },
       // (D148) the last: what the deck cannot know about your team, on the page planted where your own
@@ -1818,7 +1818,7 @@
   // (D143) The ticket's `when` says it opens to be done again: it is read for eight steps while the learner
   // is doing that very ticket, and "Opens once you finish your own ticket" read as if it were shut to them ----
   Deck.practice = {
-    lead: "Try for yourself what the story taught, then use its real steps when you do it for real. Each one opens when the story reaches it.",
+    lead: "Revisit the steps you’ve learned or check a different request. More activities open as you go.",
     items: [
       { id: "review-a-chapter", opens: "review", at: "trouble.0", when: "Opens after chapter 1", name: "Review a chapter",
         why: "Read a chapter's steps again when something is unclear." },

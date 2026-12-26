@@ -1341,8 +1341,8 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
-  if (D.firstTrain.active || D.shift.active) {
-    (D.firstTrain.active ? D.firstTrain : D.shift).frame(dt);
+  if (D.firstTrain.active) {
+    D.firstTrain.frame(dt);
     requestAnimationFrame(frame);
     return;
   }
@@ -1382,7 +1382,6 @@ async function boot() {
   const q = new URLSearchParams(location.search);
   let idx = 0, beat = 0, p = 1;
   const still = q.get("still");
-  let asked = false; // the address names a place of its own: a step after the first, a word or Practice
   if (still) {
     S.still = true;
     // a number that isn't one (NaN) falls back to the default, never reaches a key or the clock
@@ -1411,7 +1410,6 @@ async function boot() {
     const saved = keepAt(load("at"));
     const link = D.links.parse(location.hash);
     const word = link && link.codex && UI.codexPlace ? UI.codexPlace(link.codex) : null;
-    asked = !!link && (link.practice != null || !!link.codex || !(indexOfId(link.id) === 0 && link.beat === 0));
     if (link && link.practice != null) {
       // (D141) Practice (or one of its items) over the mission card, as a return opens: the saved place is
       // offered there ("Pick up") and never written; every item is open for this visit
@@ -1463,11 +1461,6 @@ async function boot() {
   // (D141) "#practice", "#practice/<item>"
   if (S.openPractice && UI.practiceLink) UI.practiceLink(S.openPractice.item);
   S.openPractice = null;
-  // Daily Drill's first-shift links open it, but never over a place the address names: D.entry can be
-  // remembered from earlier in this tab, and a reload carries the step the learner had reached
-  if (!still && !asked && D.entry.from === "drill") {
-    if (["map", "tour"].includes(D.entry.basics || D.entry.ticket)) D.shift.open();
-  }
   requestAnimationFrame(frame);
 
   let wasNarrow = W.narrow;

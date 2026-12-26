@@ -600,7 +600,7 @@ prepared answers in `page/ask.js` independent of the native coach.
 which is committed. `deck/` is a copy of a deck authored elsewhere, so change it there and copy it
 again ([deck/README.md](../deck/README.md)). Check the exporter's dry run
 against the current copy before replacing it. If an older checkout would remove
-the first shift or revert the reviewed questions, bring those sources into the
+the independent games or revert the reviewed questions, bring those sources into the
 authoring checkout first. The guide uses the sections between `// BEGIN deck drawing`
 and `// END deck drawing` in `page/horizon.js` and the shared `page/horizon.css`.
 Keep all drawing dependencies inside those sections. Rebuild after changes.
@@ -623,16 +623,33 @@ for a phone and the rain intensity for outdoor shots. The 3D engine in
 The camera moves the horizon slightly and the previous view fades out over 1.2 seconds.
 A plain export or a missing texture keeps the original procedural sky and grid.
 
+**Learn and Play.** In the illustrated deck, the ticket on the opening painting
+and **Learn · Chapter 1** open the chapter. The adjacent game button starts
+First Train or resumes an unfinished mission. When several are in progress,
+`deck.last-game.v1` prefers the one most recently closed. The key contains
+only the game name. Each mission still owns its save. Neither the old
+`deck.shift.v1` session nor a legacy `shift` flag affects the route. The
+reference book retains Lesson review and existing `#practice` links work.
+The bare export keeps its lesson controls.
+
 **Chapter map.** The briefing, the Map button and M open `43-chapters.js` in the
 wrapped deck. On desktop the route and session plan appear side by side. On a
 phone the plan sits below the stops. The train marks the current chapter and
 check marks show completed stops. **Where does my change go?** still opens the
 step's technical diagram in `34-map.js`.
 
+The header counts chapters and shows a separate game count after the first
+clear. Each game reports `cleared` from its ending or a previous win. Its
+save carries `won` through replays, even when the assignment cycles back to
+the original version. A game's exit calls `Deck.chapters.refresh` before
+returning focus. This updates the open map, chapter ticket and opening
+shortcut without replacing the learner's selected stopping point. Friday’s
+shift offers **Debrief** alongside **Replay** until the next shift begins.
+
 The planner reads chapter names, lengths and boundaries from `Deck.goalList`
 and `Deck.stepList`. Keep the task endpoints in `sections` aligned with those
 steps. The local key `deck.route.v1` records the chosen stopping point, the
-IDs passed with Next and first-shift completion. The usual `deck.at` bookmark
+IDs passed with Next and coverage after a restart. The usual `deck.at` bookmark
 and `deck.done` history still work. A chapter records coverage of steps.
 The final task also requires answers to the final review in the current mode.
 Opening the map pauses the scene. A selected stop takes effect after the
@@ -679,6 +696,11 @@ Only this merge clears the risk. The next request changes the
 misspelling and the timer, and its fresh plan is clean. Earlier saves without
 key names start with valid spellings.
 
+The shared `.crew-line` frame in `first-train.css` holds the speaker and dialogue.
+The objective and controls stay outside it. First Train places the voice
+button beside Nao’s name. Night Watch uses a smaller radio portrait and
+a clue in the header so the incident remains visible.
+
 Nao speaks only when the player opts in. The introduction, approval and
 discarded run use the recordings in `server/scenes/first-train/`. The intervals
 in `mouth.json` are seconds on each final clip. Check them against the sound
@@ -693,14 +715,13 @@ later. The cab should have moved left while the bridge stayed still.
 Keep the train, the energy trail and the reflections aligned to the painting
 when the window changes size.
 
-The map shows both optional game tickets on first open. Each ticket also
-appears on its chapter card. Its completion mark belongs to that game alone.
+The map shows all three games on first open. The first two tickets also
+appear on their chapter cards. Its completion mark belongs to that game alone.
 On exit, return focus to the ticket that opened the game.
 
-The game and first shift share `46-idle.js`. The clock starts at the end of
+First Train uses `46-idle.js`. The clock starts at the end of
 a report and simulates 15 minutes without work. The ring in `37-set.js`
-tracks time left until Auto Stop. The lesson supports scrubbing. The game
-plays the interval automatically and offers skip and replay. A second report at minute 15 restarts a stopped
+tracks time left until Auto Stop. The game plays the interval automatically and offers skip and replay. A second report at minute 15 restarts a stopped
 warehouse. Restart duration and billing amounts are not simulated.
 
 **Night Watch.** Chapter 2’s game opens from the chapter card or map.
@@ -712,7 +733,7 @@ The red signal stays fixed. Friday keeps its own continuous train loop.
 
 File shows the team's draft or saved setting. Run shows a proposal or the
 record of an attempt. Live shows what the crew can use. Each station is
-tappable. On a first shift Nao offers links between related records. Replay
+tappable. On the first playthrough Nao offers links between related records. Replay
 keeps the tabs and optional clues. The cat marks requests to Nao.
 Select a number of idle minutes in File to cover the crew's break.
 A failed plan leaves the warehouse alone. In a failed apply either the timer
@@ -811,13 +832,9 @@ camera and lights the eye and ticket. This angle is deliberately narrow. If
 replacing the portrait, regenerate the grid and check the eye and hit coordinates
 against the new art. Keep markers and keyboard actions in the document.
 
-The first shift, `deck/src/engine/39-shift.js`, is the deck's one opening: six simulated
-stops, about four minutes. Each decision is one plain question, with a clue before the
-answer. The unscored choices live in `deck.shift.v1` in session storage, separate from
-chapter progress. The deck pauses its regular animation loop while the dialog is
-open. `37-set.js` uses the same renderer and releases each set of buffers on exit.
-The same locations continue through the chapter introductions, working steps,
-optional chapter and final review. In the Daily Drill shell, `40-journey.js` selects
+The painted rooms in `37-set.js` share the deck renderer across chapter
+introductions, working steps, optional training and the final review.
+In the Daily Drill shell, `40-journey.js` selects
 one room per task and keeps its camera between steps in the same room. Its `places`
 table supplies the room, visible tool or repository name and light for each step.
 The undo panel switches to Azure Databricks as soon as the warehouse page replaces
@@ -825,16 +842,7 @@ the run. The wheel rests while the warehouse is stopped and during the Registry 
 The ticket introduction uses the night platform. On phones its shade reaches the first
 line of the request sooner than on the shorter chapter cards.
 
-**Find the setting** stays visible for both timers. If the selected time
-misses the request, a clue keeps the learner at the timer. After practice,
-the main action leads into the guided route. **Practise again** starts
-another shift. An unfinished replay resumes at its saved stop.
-
-The first shift shows the failed file check before explaining the spelling mistake.
-It shows both plan rows in plain text. The lamp is off while the learner
-decides, red after **Run as shown** and green with the corrected plan. The merge starts
-a new decision, so the lamp goes out. The same waiting state follows Discard after
-a rename. Suppress the arrival spark on a resting wheel or an unlit signal. The lamp
+Keep the signal unlit when a decision is waiting. Suppress the arrival spark on a resting wheel or an unlit signal. The lamp
 is painted red in the original image, so the shader also covers the lens and reflection.
 `41-desk.js` introduces a request and provides the first edit using lines 3–9
 from `Deck.screens.editor`. Previewing the example leaves the progress record alone.
@@ -871,7 +879,7 @@ Dockerfile and Dockerfile.dockerignore together. Only a visit with
 the offline bundle. On phones the opening card folds its tasks and goals behind one
 button so the mentor and ticket remain visible above it. Desktop shows both goals.
 The map and tour use `?from=drill&basics=map` or `?from=drill&basics=tour`. Both open the
-first shift, and **Back to map** returns to that stop. The older `ticket=map` and
+Learn and Play briefing. **Back to map** returns to the original stop. The older `ticket=map` and
 `ticket=tour` links do the same.
 
 The order of the story is the order of the files in `deck/src/scenes/`, then of the stops in
@@ -887,7 +895,7 @@ The regular link opens the mission or resume card. Keep the resume and chapter
 cards independent. The first chapter review (`trouble.0`) shares a story step with the next
 chapter. While the check is open, `33-check.js` tells `30-ui.js` to show only the
 review. Finishing or skipping reveals the new request. The plan stays above the decision. A step with a move offers its question only after the move.
-The mode switch is on the first chapter card. Practice uses the same question controls for
+The mode switch is on the first chapter card. Lesson review uses the same question controls for
 extra cases after the main ticket and the next level. The course link stays above the scroll area on phones. It
 opens the course root on the server and the neighboring index file on iOS.
 `make design` checks this transition and the exit at both sizes and difficulties.

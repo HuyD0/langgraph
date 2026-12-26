@@ -77,7 +77,7 @@ function open(panel,edit,route){
       proof.classList.remove("preview");
       example.hidden=insert.hidden=true;
       proof.hidden=first(".forward").hidden=false;
-      status.innerHTML=`<span>Both names line up. Only the file changed. Next, check the settings.</span>`;
+      status.innerHTML=`<span>Both names line up. Only the file changed. To limit costs, Auto Stop will shut this warehouse off after 10 minutes without work.</span>`;
       if(made==="you") D.mentor.show(status,"pass");
       if(focus) first(".forward").focus({preventScroll:true});
     }

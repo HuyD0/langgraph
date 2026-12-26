@@ -46,9 +46,9 @@ function openCityTour(first) {
     </div>`;
     find(".tour-body").innerHTML = `<div class="tour-detail">
       <div class="tour-text${platform?" platform":""}"><h3>${s.city}</h3><span class="eyebrow">${esc(s.title)}</span></div>
-      <p>${platform && deckOn ? "Take a 4-minute first shift in Azure Databricks. Your daily lesson stays saved." : s.story}</p><p class="meta">${s.done} of ${s.total} lessons complete</p></div>
+      <p>${platform && deckOn ? "Learn how a warehouse works or play a mission. Your daily lesson stays saved." : s.story}</p><p class="meta">${s.done} of ${s.total} lessons complete</p></div>
       <div class="tour-map" aria-hidden="true"><i style="--east:${s.east}%;--south:${s.south}%"></i></div>
-      <div class="tour-actions">${platform && deckOn ? `<a class="btn tour-ticket" href="${deckLink("deck.html?from=drill&amp;basics=tour")}">${ic("layers")}First shift</a>` : ""}
+      <div class="tour-actions">${platform && deckOn ? `<a class="btn tour-ticket" href="${deckLink("deck.html?from=drill&amp;basics=tour")}">${ic("layers")}Platform deck</a>` : ""}
       <button class="btn primary" data-browse>View lessons</button>
       ${platform ? "" : `<button class="btn quiet tour-next" data-next-stop>${tourStop((index+1)%stops).city} ${ic("arrowr")}</button>`}</div>`;
     stopCamera = tourCamera(find(".tour-scene"),s.key);
