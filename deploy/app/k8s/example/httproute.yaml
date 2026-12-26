@@ -1,0 +1,15 @@
+# The web address. Requests go to the sign-in proxy, never straight to the app.
+# This is Gateway API, which AKS recommends in place of the NGINX ingress it no longer supports.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: daily-drill
+spec:
+  parentRefs:
+    - name: example-gateway
+      namespace: example-gateway
+  hostnames: [drill.example.com]
+  rules:
+    - backendRefs:
+        - name: sign-in-proxy
+          port: 80

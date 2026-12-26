@@ -1,0 +1,22 @@
+# Only the sign-in proxy may reach the app. The app believes the header that says who is asking, so
+# anything else that could reach it could read or change anyone's progress.
+#
+# The cluster must have a network policy engine. Without one, Kubernetes accepts this file and
+# ignores it. The README shows how to check.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: daily-drill
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: daily-drill
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sign-in-proxy
+      ports:
+        - port: http
+          protocol: TCP

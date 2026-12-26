@@ -191,7 +191,10 @@ with no thumbs and nothing recorded: [deploy/deck/README.md](../deploy/deck/READ
 image (the page behind nginx) and gives the steps for Azure Container Apps. No sign-in, no database,
 none of the settings above.
 
-**Serving the two together on AKS.** Include `src/drill/content/page/`, `tokens.css` and
+**On Kubernetes (AKS).** [deploy/app/README.md](../deploy/app/README.md) has the container image for the
+whole course, the Kubernetes files, and what your sign-in proxy must do.
+
+**Serving the two together on AKS.** If you build an image of your own, include `src/drill/content/page/`, `tokens.css` and
 `src/drill/server/deck-shell.html` in the app image. The server turns the embedded WebPs
 into same-origin `/art/<digest>.webp` URLs at startup. Route these requests to the course,
 preserve the deck query string (`?from=drill`) and allow same-origin and `data:` images.

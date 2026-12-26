@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: daily-drill
+  labels:
+    # Kubernetes' strictest pod rules, so a change that breaks them fails here first.
+    pod-security.kubernetes.io/enforce: restricted

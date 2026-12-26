@@ -1,0 +1,16 @@
+# One place Daily Drill runs. Copy this folder to your own private repository and replace every
+# "example" value. No secret goes in here: see step 3 in deploy/app/README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: daily-drill
+resources:
+  - ../base  # from another repository: step 2 in deploy/app/README.md
+  - httproute.yaml
+images:
+  - name: daily-drill
+    newName: registry.example.com/daily-drill
+    newTag: "0000000"  # the exact version you built, never "latest"
+configMapGenerator:
+  - name: daily-drill
+    behavior: merge
+    envs: [settings.env]

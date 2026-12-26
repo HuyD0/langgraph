@@ -1,0 +1,16 @@
+# Daily Drill on Kubernetes, with nothing in it that names a company, a cluster or an address.
+# Don't edit it for one place: copy ../example and change that (deploy/app/README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - serviceaccount.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+# The name gets a hash of the contents, so changing a setting restarts the app with it.
+configMapGenerator:
+  - name: daily-drill
+    envs: [settings.env]
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: daily-drill

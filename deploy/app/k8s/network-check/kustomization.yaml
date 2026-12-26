@@ -1,0 +1,10 @@
+# Can a pod that is not the sign-in proxy reach the app? It must not. README: "Check both".
+# Copy this folder beside your own one, and give it the same namespace and image.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: daily-drill
+resources: [outsider.yaml]
+images:
+  - name: daily-drill
+    newName: registry.example.com/daily-drill
+    newTag: "0000000"

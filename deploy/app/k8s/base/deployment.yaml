@@ -1,0 +1,90 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: daily-drill
+  labels:
+    app.kubernetes.io/name: daily-drill
+spec:
+  # Keep this at 1. The server counts each person's questions per minute in its own memory, and adds up
+  # the day's tokens under a lock that other copies don't share, so two copies would let people past the limits.
+  replicas: 1
+  strategy:
+    rollingUpdate:
+      maxSurge: 1        # start the new one first,
+      maxUnavailable: 0  # and stop the old one only when the new one is ready
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: daily-drill
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: daily-drill
+    spec:
+      serviceAccountName: daily-drill
+      automountServiceAccountToken: false
+      # Time for an answer that is still being written to finish.
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: daily-drill  # the overlay names the real one
+          ports:
+            - name: http
+              containerPort: 8787
+          envFrom:
+            - configMapRef:
+                name: daily-drill
+          env:
+            # Named one by one, not optional: without a database address the server would save everyone's
+            # progress on the pod's own disk and lose it at the next restart. Now the pod won't start instead.
+            - name: DRILL_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: daily-drill
+                  key: DRILL_DATABASE_URL
+            # Optional: a model reached without a key, or no tutor at all, needs none.
+            - name: DRILL_HOSTED_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: daily-drill
+                  key: DRILL_HOSTED_API_KEY
+                  optional: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          # The health answer reads the database. So it decides when the app is ready for people, but not
+          # whether to restart it: restarting would not bring a database back.
+          startupProbe:
+            httpGet: {path: /api/health, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 36  # up to three minutes
+          readinessProbe:
+            httpGet: {path: /api/health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
