@@ -14,20 +14,37 @@ import FoundationModels
 import UIKit
 
 struct CoachCatalog: Decodable {
-    let client: String
+    /// How this build reaches Claude. A build has exactly one way and never falls back to another.
+    enum Route {
+        /// Through the owner's own gateway, at this address.
+        case gateway(URL)
+        /// Straight to Claude, with the public ID of an app integration.
+        case direct(client: String)
+    }
+
+    let gateway: String?
+    let client: String?
     let lessons: [String: CoachLesson]
+
+    var route: Route? {
+        switch (gateway, client) {
+        case (let host?, nil): return CoachGateway.base(host: host).map(Route.gateway)
+        case (nil, let id?): return id.wholeMatch(of: /clid_[a-zA-Z0-9]{24}/) == nil ? nil : .direct(client: id)
+        default: return nil
+        }
+    }
 
     static let bundled: CoachCatalog? = {
         guard let url = Bundle.main.url(forResource: "Coach", withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let book = try? JSONDecoder().decode(Self.self, from: data),
-              book.client.wholeMatch(of: /clid_[a-zA-Z0-9]{24}/) != nil else { return nil }
+              book.route != nil else { return nil }
         return book
     }()
 }
 
-// Only the native Send button can start a request. Keep one exchange in the sheet for follow-ups.
-// No tools, model selector, custom URL, request logging, persistent transcript or fallback key.
+// Only the native Send button can send a question. Opening the sheet may wake the gateway, with nothing else sent. Keep one exchange in the sheet for follow-ups.
+// No tools, model selector, request logging, persistent transcript or fallback key.
 private struct Exchange {
     let question: String
     let answer: String
@@ -41,6 +58,14 @@ private enum Coach {
         text.range(of: #"(?i)(\bsk-(?:ant-|proj-)?[a-z0-9_-]{12,}|\bdapi[a-z0-9]{16,}|\bgh[pousr]_[a-z0-9]{16,}|\bgithub_pat_|\bBearer\s+\S{8,}|\b(?:password|api[_ -]?key|access[_ -]?token)\s*[:=]\s*\S+|-----BEGIN [A-Z ]*PRIVATE KEY-----)"#,
                    options: .regularExpression) != nil
     }
+
+    /// Who gets the question, in the words shown above Send.
+    static let sharing: String = {
+        if case .gateway? = CoachCatalog.bundled?.route {
+            return "Send passes your question and the lesson text through this app’s own server to Anthropic."
+        }
+        return "Send shares your question and the lesson text with Anthropic."
+    }()
 
     static let instructions = """
         You are a warm, playfully confident tutor for a beginner learning AI engineering on Databricks.
@@ -62,24 +87,89 @@ private enum Coach {
         #if targetEnvironment(simulator)
         throw ClaudeError.attestationUnsupported
         #else
-        guard DCAppAttestService.shared.isSupported, let catalog = CoachCatalog.bundled else {
+        guard DCAppAttestService.shared.isSupported, let route = CoachCatalog.bundled?.route else {
             throw ClaudeError.attestationUnsupported
         }
-        let model = ClaudeLanguageModel(name: .haiku5_5, auth: .appAttest(clientID: catalog.client),
-                                       fixedEffort: .low, timeout: 24)
-        try await model.authenticateIfNeeded()
-        try Task.checkCancellation()
-        let session = LanguageModelSession(model: model, instructions: instructions)
         var message = "Public lesson: \(lesson.title)\n\(lesson.learn.joined(separator: "\n"))"
         if let previous {
             message += "\nPrevious question: \(previous.question)\nPrevious reply: \(previous.answer)"
         }
         message += "\nLearner's question: \(question)"
+        switch route {
+        case .direct(let client):
+            let model = ClaudeLanguageModel(name: .haiku5_5, auth: .appAttest(clientID: client),
+                                           fixedEffort: .low, timeout: 24)
+            try await model.authenticateIfNeeded()
+            try Task.checkCancellation()
+            return try await ask(model, message)
+        case .gateway(let base):
+            return try await askThroughGateway(base, message)
+        }
+        #endif
+    }
+
+    private static func ask(_ model: ClaudeLanguageModel, _ message: String) async throws -> String {
+        let session = LanguageModelSession(model: model, instructions: instructions)
         let response = try await session.respond(to: message, options: GenerationOptions(maximumResponseTokens: 480))
         let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw URLError(.zeroByteResource) }
         return String(text.prefix(2200))
+    }
+
+    /// One for the whole app, so every question shares one token. Nil in a build that asks Claude directly.
+    private static let gatewaySession: GatewaySession? = {
+        guard case .gateway(let base)? = CoachCatalog.bundled?.route else { return nil }
+        return .live(base: base)
+    }()
+
+    /// The gateway sleeps when nobody uses it, so opening the sheet wakes it. This sends nothing about the learner.
+    static func wake() async {
+        #if !targetEnvironment(simulator)
+        guard DCAppAttestService.shared.isSupported else { return }
+        await gatewaySession?.wake()
         #endif
+    }
+
+    /// Sends the question again only when the gateway refused the token, which happens before Claude is asked.
+    private static func askThroughGateway(_ base: URL, _ message: String) async throws -> String {
+        guard let gatewaySession else { throw CoachFailure.unavailable }
+        var retried = false
+        while true {
+            let token: String
+            do {
+                token = try await gatewaySession.token(within: .seconds(20))
+            } catch let error as GatewaySessionError {
+                throw CoachFailure(error)
+            }
+            try Task.checkCancellation()
+            let model = ClaudeLanguageModel(
+                name: ClaudeModel(id: CoachGateway.model, capabilities: ClaudeModel.haiku5_5.capabilities),
+                auth: .proxied(headers: CoachGateway.modelHeaders(token: token)),
+                fixedEffort: .low, baseURL: base.appending(path: CoachGateway.messagesPath), timeout: 24)
+            do {
+                return try await ask(model, message)
+            } catch {
+                try Task.checkCancellation()
+                let failure = failure(error)
+                guard failure == .signInExpired, !retried else { throw failure }
+                retried = true
+                await gatewaySession.invalidateToken(token)
+            }
+        }
+    }
+
+    private static func failure(_ error: any Error) -> CoachFailure {
+        if let claude = error as? ClaudeError {
+            // What the package makes of a 401 on this route.
+            if case .missingCredential = claude { return .signInExpired }
+            return .unavailable
+        }
+        if case .rateLimited(let context)? = error as? LanguageModelError {
+            return CoachFailure(errorText: context.debugDescription)
+        }
+        if let text = (error as? LocalizedError)?.errorDescription { return CoachFailure(errorText: text) }
+        if let underlying = (error as NSError).userInfo[NSUnderlyingErrorKey] as? any Error { return failure(underlying) }
+        return .unavailable
     }
 }
 
@@ -162,6 +252,8 @@ struct CoachSheet: View {
     /// The sheet's height when it opened. It decides once whether the header is pinned, so typing never moves it.
     @State private var openingHeight: CGFloat?
 
+    private static let unsupported = "The live coach needs a supported physical iPhone. Your lesson and clues still work offline."
+    private static let unverified = "This install couldn’t be verified. Check your connection and try again. You can still use the lesson clues."
     private static let headerID = "header"
     private static let replyID = "reply"
     private static let composerID = "composer"
@@ -225,7 +317,7 @@ struct CoachSheet: View {
                                 Text("Shorten your question to 500 characters.").font(.callout)
                             }
                             Text(previous == nil
-                                 ? "Send shares your question and the lesson text with Anthropic. Leave out private details and keys. AI can make mistakes."
+                                 ? "\(Coach.sharing) Leave out private details and keys. AI can make mistakes."
                                  : "Send includes your question, this lesson and the last exchange shown above. Clear the conversation to leave that exchange out.")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }
@@ -261,6 +353,7 @@ struct CoachSheet: View {
             .navigationTitle("AI coach").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
+        .task { await Coach.wake() }
         // Leaving the sheet silences the voice and turns it off, so the next opening starts silent.
         .onChange(of: scenePhase) { _, phase in
             // Going to the background or into an inactive state silences the voice but keeps the opt-in.
@@ -397,10 +490,18 @@ struct CoachSheet: View {
                 let key = CoachVoiceKey.forReply(answer, request: request, expression: expression)
                 let active = UIApplication.shared.applicationState == .active
                 voice.showReply(key.flatMap { voice.library.line($0) }, speak: active)
+            } catch CoachFailure.limitReached {
+                notice = "The coach has used up its budget for now. Daily limits start again at midnight UTC. Your lesson and clues still work."
+            } catch CoachFailure.turnedOff {
+                notice = "The live coach is switched off for this install. Your lesson and clues still work."
+            } catch CoachFailure.unsupported {
+                notice = Self.unsupported
+            } catch CoachFailure.unverified {
+                notice = Self.unverified
             } catch ClaudeError.attestationUnsupported {
-                notice = "The live coach needs a supported physical iPhone. Your lesson and clues still work offline."
+                notice = Self.unsupported
             } catch ClaudeError.attestationFailed {
-                notice = "This install couldn’t be verified. Check your connection and try again. You can still use the lesson clues."
+                notice = Self.unverified
             } catch {
                 if !Task.isCancelled {
                     notice = "Haiku couldn’t reply this time. Try again in a moment, or keep going with the lesson clues."
