@@ -1,0 +1,44 @@
+name: app image
+
+# The course and its server in one container image, with the Kubernetes files that run it
+# (deploy/app/README.md). This builds the image and tries it in a throwaway cluster inside the runner.
+# Nothing is published or deployed: whoever runs it builds their own image into their own registry.
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "deploy/app/**"
+      - "src/drill/**"
+      - "content-packs/**"
+      - ".claude/skills/vet-ai-use-case/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/app-image.yml"
+  pull_request:
+    paths:
+      - "deploy/app/**"
+      - "src/drill/**"
+      - "content-packs/**"
+      - ".claude/skills/vet-ai-use-case/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/app-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the image and try it in a small cluster
+        run: sh deploy/app/check.sh

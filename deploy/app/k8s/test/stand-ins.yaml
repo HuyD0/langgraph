@@ -1,0 +1,63 @@
+# Three pods made from the app's own image, so nothing else has to be downloaded.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sign-in-proxy
+  labels:
+    app.kubernetes.io/name: sign-in-proxy
+spec:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 0
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: sign-in-proxy
+      image: daily-drill
+      command: [sleep, infinity]  # its name is the one networkpolicy.yaml lets in
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stranger
+  labels:
+    app.kubernetes.io/name: stranger
+spec:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 0
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: stranger
+      image: daily-drill
+      command: [sleep, infinity]  # any other pod in the cluster
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: model
+  labels:
+    app.kubernetes.io/name: model
+spec:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 0
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: model
+      image: daily-drill
+      command: [python, /model/model.py]
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      volumeMounts:
+        - {name: code, mountPath: /model}
+  volumes:
+    - name: code
+      configMap: {name: model}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model
+spec:
+  selector:
+    app.kubernetes.io/name: model
+  ports:
+    - port: 8000

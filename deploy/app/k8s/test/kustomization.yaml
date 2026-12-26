@@ -1,0 +1,19 @@
+# Only for ../../check.sh: the real base, a stand-in model, and two callers to try the front door with.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: daily-drill
+resources:
+  - ../base
+  - namespace.yaml
+  - stand-ins.yaml
+images:
+  - name: daily-drill
+    newTag: check
+configMapGenerator:
+  - name: daily-drill
+    behavior: merge
+    literals:
+      - DRILL_HOSTED_BASE_URL=http://model:8000/v1
+      - DRILL_HOSTED_MODEL=stand-in
+  - name: model
+    files: [model.py]

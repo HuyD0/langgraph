@@ -1,0 +1,13 @@
+# Reachable only from inside the cluster, and there only by what networkpolicy.yaml allows.
+apiVersion: v1
+kind: Service
+metadata:
+  name: daily-drill
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: daily-drill
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

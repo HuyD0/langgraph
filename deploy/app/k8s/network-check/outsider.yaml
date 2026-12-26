@@ -1,0 +1,45 @@
+# It has the settings strict clusters ask for, so it is the network policy that stops it and nothing else.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: outsider
+  labels:
+    app.kubernetes.io/name: outsider
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 0
+  securityContext:
+    runAsNonRoot: true
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: outsider
+      image: daily-drill
+      command:
+        - python
+        - -c
+        - |
+          import socket, time, urllib.error, urllib.request
+          for _ in range(5):  # a policy can take a few seconds to reach every node: the last try counts
+              try:
+                  urllib.request.urlopen("http://daily-drill/api/health", timeout=4)
+                  result = "REACHED THE APP: nothing enforces the network policy. Let nobody in yet."
+              except urllib.error.HTTPError as answer:
+                  result = f"REACHED THE APP (it answered {answer.code}): nothing enforces the network policy. Let nobody in yet."
+              except (urllib.error.URLError, TimeoutError) as problem:
+                  if isinstance(getattr(problem, "reason", None), socket.gaierror):
+                      result = "NOT CHECKED: the name daily-drill was not found. Is this the app's namespace?"
+                  else:
+                      result = "BLOCKED: only the sign-in proxy can reach the app."
+              time.sleep(2)
+          print(result, flush=True)
+          time.sleep(600)  # stay, so the answer can be read
+      readinessProbe: {exec: {command: ["true"]}}
+      livenessProbe: {exec: {command: ["true"]}}
+      resources:
+        requests: {cpu: 50m, memory: 64Mi}
+        limits: {memory: 128Mi}
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities: {drop: [ALL]}

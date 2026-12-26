@@ -1,0 +1,15 @@
+# Nothing goes to the build unless it is named here, so no .env, progress file or git history can.
+*
+!pyproject.toml
+!uv.lock
+!src
+!content-packs
+!.claude/skills/vet-ai-use-case
+# Private lessons that git ignores (.gitignore). Docker doesn't read that file, so they are named again.
+content-packs/private
+content-packs/**/private
+**/*.private.yaml
+**/__pycache__
+**/*.pyc
+**/.env*
+**/.DS_Store
