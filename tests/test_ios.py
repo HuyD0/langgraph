@@ -130,6 +130,45 @@ def test_coach_only_packages_public_lessons_and_a_public_registration(tmp_path):
     assert not config.exists()
 
 
+def test_the_coach_has_one_way_to_claude_and_a_gateway_build_holds_no_registration(tmp_path):
+    prepare = runpy.run_path(str(IOS / "prepare.py"))
+    verify = runpy.run_path(str(IOS / "verify_bundle.py"))["verify"]
+    host, client = "gateway.example.com", "clid_" + "a" * 24
+    for bad in ("https://" + host, host + "/path", host + ":8443", "me@" + host, host + "\nother", "Gateway.example.com",
+                "localhost", "-a.example.com", "a." * 130 + "com", "sk-" + "x" * 48):
+        with pytest.raises(ValueError) as error:
+            prepare["coach_config"]("", {}, gateway=bad)
+        assert bad not in str(error.value)
+    for both in ((client, host), ("", "")):
+        with pytest.raises(ValueError):
+            prepare["coach_config"](both[0], {}, gateway=both[1])
+    assert prepare["coach_config"]("", {}, gateway=host) == {"gateway": host, "lessons": {}}
+
+    (tmp_path / "DailyDrill").write_bytes(b"binary")
+    (tmp_path / "Course").mkdir()
+    page, config = tmp_path / "Course/index.html", tmp_path / "Coach.json"
+    page.write_text("page")
+    for good in ({"gateway": host, "lessons": {}}, {"client": client, "lessons": {}}):
+        config.write_text(json.dumps(good))
+        verify(tmp_path)
+    for wrong in ({"gateway": host, "client": client, "lessons": {}}, {"gateway": "https://" + host, "lessons": {}},
+                  {"gateway": None, "lessons": {}}, {"lessons": {}}):
+        config.write_text(json.dumps(wrong))
+        with pytest.raises(ValueError):
+            verify(tmp_path)
+    config.write_text(json.dumps({"gateway": host, "lessons": {}}))
+    page.write_text(f"see {host}")
+    with pytest.raises(ValueError) as error:
+        verify(tmp_path)
+    assert host not in str(error.value)
+
+
+def test_the_gateway_address_stays_out_of_git_and_is_removed_after_a_release():
+    assert "CoachGateway.txt" in (IOS / ".gitignore").read_text(encoding="utf-8").splitlines()
+    workflow = (IOS.parent / ".github/workflows/ios-testflight.yml").read_text(encoding="utf-8")
+    assert "ios/CoachGateway.txt" in workflow.split("- name: Clean up signing")[1]
+
+
 def test_bundle_review_rejects_key_files_and_embedded_credentials_without_printing_them(tmp_path):
     verify = runpy.run_path(str(Path(__file__).resolve().parents[1] / "ios/verify_bundle.py"))["verify"]
     (tmp_path / "DailyDrill").write_bytes(b"binary")

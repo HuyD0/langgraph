@@ -54,9 +54,34 @@ lines** in the coach's drawer turns it off on the phone.
 ## Optional AI coach
 
 The iPhone coach uses [Claude for Foundation Models](https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/apple-foundation-models)
-with Haiku 5.5 and [Apple App Attest](https://platform.claude.com/docs/en/manage-claude/app-attest).
-It charges the integration's workspace. Production signing and a supported physical
-iPhone are required for a live response. No API key is required anywhere.
+with Haiku 5.5 and Apple App Attest. Production signing and a supported physical
+iPhone are required for a live response. The app never holds an API key.
+
+A build reaches Claude in one of two ways and never falls back from one to the other.
+
+| | Through your own gateway | Straight to Claude |
+|---|---|---|
+| File (Git ignores both) | `ios/CoachGateway.txt`: the gateway's host name | `ios/CoachClient.txt`: a public client ID |
+| Who checks the app | The gateway | [Anthropic](https://platform.claude.com/docs/en/manage-claude/app-attest) |
+| Spending limits | For each install, for the app and for each month | The workspace's own limit |
+| Traces | One for each question, without its text | None |
+
+If both files are there, the gateway is used and the client ID stays out of the build.
+
+### Through a gateway
+
+1. The gateway must allow this app's exact Apple team and bundle ID, with the model name
+   `daily-drill-coach`. It must accept App Attest in the form `CoachGateway.swift` sends.
+2. Put just its host name in `ios/CoachGateway.txt`, without `https://`. It is not a secret,
+   but it is yours, so it stays out of Git.
+3. Run `ios/prepare.sh` and make a TestFlight build. A gateway that accepts only TestFlight
+   and App Store builds refuses one installed from Xcode or with `ios/install.sh`.
+
+Opening the coach wakes the gateway. The first question also registers this install, so it
+takes longer. A question is sent again only when the gateway refused the sign-in token, which
+happens before Claude is asked. If the gateway is down the coach says so. The lessons still work.
+
+### Straight to Claude
 
 1. Register this app's exact Apple team and bundle ID under App integrations in Claude
    Console. Choose the intended billing workspace. Review its spending limits before
@@ -74,7 +99,7 @@ iPhone are required for a live response. No API key is required anywhere.
 The **AI coach** button opens a native sheet from a lesson. WebKit passes only a known
 lesson ID through its isolated content world. The app reads the public title and Learn
 paragraphs from the bundle. **Give an example** and **Quiz me** fill the draft. Only
-**Send to Haiku** initiates a request. The request includes the question (up to 500
+**Send to Haiku** sends anything the learner wrote. The request includes the question (up to 500
 characters), the public lesson, fixed tutor instructions and at most the visible previous
 exchange. Clear the conversation or close the sheet to drop that exchange. Draft code,
 answers, progress, notes and account data are never attached automatically. The app
@@ -224,6 +249,7 @@ downloaded only once. Then add these under **Settings → Secrets and variables 
 | `APPLE_TEAM_ID` | The team ID in `ios/Local.xcconfig` |
 | `IOS_BUNDLE_ID` | The bundle ID in `ios/Local.xcconfig` |
 | `IOS_GUEST` | Optional. The text of `ios/Guest.json`. Every tester's copy then greets that guest |
+| `IOS_COACH_GATEWAY` | Optional. The host name in `ios/CoachGateway.txt`. Used first |
 | `IOS_COACH_CLIENT` | Optional. The public client ID in `ios/CoachClient.txt` |
 
 Until the first five are there, the run says which are missing and uploads nothing. The logs of a
@@ -302,7 +328,7 @@ xcodebuild -project ios/DailyDrill.xcodeproj -scheme DailyDrill \
 ## Scope
 
 The course, platform deck and progress work offline in both editions. The optional native
-coach uses the network only when asked. The web server's tutor, account synchronization,
+coach uses the network only when it is opened, to wake a gateway, or when asked. The web server's tutor, account synchronization,
 shared board and private content packs are outside this build.
 For a public release, configure distribution signing, confirm rights to the artwork and
 review the app on a physical device. This project contains no automated distribution workflow.

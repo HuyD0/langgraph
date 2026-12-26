@@ -9,8 +9,9 @@ name: iOS TestFlight
 #                              cloud signs the build: this runner holds no distribution certificate.
 #   ASC_KEY_P8                 the whole text of that key's .p8 file
 #   APPLE_TEAM_ID, IOS_BUNDLE_ID  the two values in ios/Local.xcconfig
-# Two more are optional: IOS_GUEST (the text of ios/Guest.json) and IOS_COACH_CLIENT (the public client
-# ID in ios/CoachClient.txt).
+# Three more are optional: IOS_GUEST (the text of ios/Guest.json), and one way for the coach to reach Claude:
+# IOS_COACH_GATEWAY (the host name in ios/CoachGateway.txt) or IOS_COACH_CLIENT (the public client ID in
+# ios/CoachClient.txt). With both, the gateway is used.
 #
 # This repository is public, so anyone can read these logs. The build and upload logs name the team and
 # its owner: they stay on the runner, are never printed or kept, and go away with it.
@@ -95,6 +96,7 @@ jobs:
           IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID }}
           IOS_GUEST: ${{ secrets.IOS_GUEST }}
           IOS_COACH_CLIENT: ${{ secrets.IOS_COACH_CLIENT }}
+          IOS_COACH_GATEWAY: ${{ secrets.IOS_COACH_GATEWAY }}
         run: |
           set -euo pipefail
           umask 077
@@ -110,6 +112,7 @@ jobs:
           printf 'DEVELOPMENT_TEAM[sdk=iphoneos*] = %s\nPRODUCT_BUNDLE_IDENTIFIER[sdk=iphoneos*] = %s\n' \
             "$APPLE_TEAM_ID" "$IOS_BUNDLE_ID" > ios/Local.xcconfig
           if [[ -n "$IOS_COACH_CLIENT" ]]; then printf '%s\n' "$IOS_COACH_CLIENT" > ios/CoachClient.txt; fi
+          if [[ -n "$IOS_COACH_GATEWAY" ]]; then printf '%s\n' "$IOS_COACH_GATEWAY" > ios/CoachGateway.txt; fi
           if [[ -n "$IOS_GUEST" ]]; then
             printf '%s\n' "$IOS_GUEST" > ios/Guest.json
             echo "DRILL_IOS_GUEST=1" >> "$GITHUB_ENV"
@@ -142,4 +145,4 @@ jobs:
         run: |
           security delete-keychain "$RUNNER_TEMP/drill-signing.keychain-db" || true
           rm -rf "$RUNNER_TEMP/asc-key.p8" "$RUNNER_TEMP/certificates.pem" \
-            ios/Local.xcconfig ios/Guest.json ios/CoachClient.txt .drill/testflight
+            ios/Local.xcconfig ios/Guest.json ios/CoachClient.txt ios/CoachGateway.txt .drill/testflight
