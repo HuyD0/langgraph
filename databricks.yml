@@ -3,6 +3,10 @@
 #   uv run drill cloud deploy              # your personal workspace (target "personal")
 #   uv run drill cloud deploy --target work
 #
+# In your own workspace (target "personal") this bundle also makes what the app needs: the Lakebase
+# project, the SQL warehouse, two schemas and the experiment. `databricks bundle destroy` removes them
+# all, progress included. At work a platform team provides those, so target "work" is given their names.
+#
 # Porting is a change of settings, not code: each target gives the same variables its own
 # values. Values that name a real workspace (Lakebase paths, the experiment id) are not
 # kept here, because this repository is public: `drill cloud setup` writes them to
@@ -37,6 +41,9 @@ sync:
     - uv.lock
 
 variables:
+  catalog:
+    description: The catalog for the app's schemas. Only target "personal" uses it; the catalog must already exist.
+    default: ""
   app_name:
     description: The app's name in the workspace (lowercase letters, digits and hyphens, at most 26).
     default: daily-drill
@@ -94,7 +101,51 @@ targets:
   personal:
     default: true
     workspace:
-      profile: DEFAULT
+      profile: platform-dev
+    variables:
+      lakebase_branch: ${resources.postgres_projects.progress.id}/branches/production
+      lakebase_database: ${resources.postgres_projects.progress.id}/branches/production/databases/databricks-postgres
+      experiment_id: ${resources.experiments.app_traces.id}
+      warehouse_id: ${resources.sql_warehouses.feedback.id}
+    resources:
+      # Everyone's progress. It sleeps after 5 idle minutes. The production branch, its compute and
+      # its database come with the project.
+      postgres_projects:
+        progress:
+          project_id: daily-drill
+          display_name: Daily Drill
+          pg_version: 17
+          default_endpoint_settings:
+            autoscaling_limit_min_cu: 0.5
+            autoscaling_limit_max_cu: 1
+            suspend_timeout_duration: 300s
+      sql_warehouses:
+        feedback:
+          name: daily-drill
+          cluster_size: 2X-Small
+          min_num_clusters: 1
+          max_num_clusters: 1
+          auto_stop_mins: 5
+          enable_serverless_compute: true
+          warehouse_type: PRO
+      schemas:
+        trace_schema:
+          catalog_name: ${var.catalog}
+          name: drill_traces
+          comment: Daily Drill's traces.
+        prompt_schema:
+          catalog_name: ${var.catalog}
+          name: daily_drill
+          comment: Daily Drill's prompts, scorers and review cases.
+      # Its traces go to Unity Catalog tables. That link is fixed when the experiment is made. Don't set
+      # table_prefix: the workspace reports it under another name, so every deploy would remake the experiment.
+      experiments:
+        app_traces:
+          name: ${var.experiment_path}
+          trace_location:
+            uc_trace_location:
+              catalog: ${resources.schemas.trace_schema.catalog_name}
+              schema: ${resources.schemas.trace_schema.name}
   work:
     # Pass --profile to `drill cloud` (or edit this) to match your work CLI profile.
     workspace:

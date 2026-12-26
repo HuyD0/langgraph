@@ -22,6 +22,8 @@ TRACE_TAGS = [
 class FakeWorkspace:
     """Answers the CLI calls the check makes, from a table of who holds what."""
 
+    schema_owner = "someone@example.com"
+
     def __init__(self, grants: dict, app_acl: list[str], experiment_acl: dict, roles: bool = True, warehouse_acl: dict | None = None):
         self.grants, self.app_acl, self.experiment_acl, self.roles = grants, app_acl, experiment_acl, roles
         self.warehouse_acl = warehouse_acl if warehouse_acl is not None else {SP: "CAN_USE", "me@example.com": "CAN_MANAGE"}
@@ -38,6 +40,8 @@ class FakeWorkspace:
             principal = unquote(principal)  # the check URL-encodes it, as a real API call must
             privs = self.grants.get((path, principal), [])
             return {"privilege_assignments": [{"principal": principal, "privileges": [{"privilege": p} for p in privs]}]}
+        if a[:2] == ["schemas", "get"]:
+            return {"owner": self.schema_owner}
         if a[:2] == ["api", "patch"]:
             self.patched.append((a[2], json.loads(a[4])))
             return {}
@@ -146,3 +150,23 @@ def test_the_users_group_counts_for_workspace_permissions():
     acl = {"access_control_list": [{"group_name": "users", "all_permissions": [{"permission_level": "CAN_USE"}]},
                                    {"group_name": "admins", "all_permissions": [{"permission_level": "CAN_MANAGE"}]}]}
     assert cloud_check.acl_levels(acl, SP) == {"CAN_USE"}  # every service principal is in "users", not in "admins"
+
+
+def test_owning_the_prompt_schema_is_enough(work, monkeypatch):
+    deployed(monkeypatch)
+    fake = FakeWorkspace({}, [], {})
+    mine = lambda: next(f for f in cloud_check.check("work", "work", cli=fake, live=False) if f.area == "Prompts" and f.need.startswith("you:"))
+    assert mine().ok is False
+    fake.schema_owner = "me@example.com"
+    assert mine().ok is True
+
+
+def test_a_refused_sign_in_is_not_reported_as_a_broken_app(monkeypatch):
+    import httpx
+    from databricks.sdk.core import Config
+
+    monkeypatch.setattr(Config, "__init__", lambda self, **k: None)
+    monkeypatch.setattr(Config, "authenticate", lambda self: {})
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: httpx.Response(401, json={}))
+    found = cloud_check.live_checks({"state": "ACTIVE", "url": "https://x", "name": "d"}, MODEL, None, None)
+    assert [f.ok for f in found] == [None] and "sign-in" in found[0].detail

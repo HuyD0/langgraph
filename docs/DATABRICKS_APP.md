@@ -16,7 +16,7 @@ the same page, the same lessons and the same tutor. Only the settings change:
 Three commands, the first only once:
 
 ```bash
-uv run drill cloud setup --create-lakebase   # Lakebase project + experiment, values saved for deploy
+uv run drill cloud port --catalog <catalog> --apply   # first time: makes everything, then deploys
 uv run drill cloud deploy                    # upload the code and start the app (a few minutes)
 uv run drill cloud status                    # running or not, and its address
 uv run drill cloud check                     # every permission the app needs (deploy runs it too)
@@ -50,16 +50,41 @@ running; a rating says it didn't save; a reload needs the app running again. The
 To share the deck without starting the app, host it on its own:
 [deploy/deck/README.md](../deploy/deck/README.md).
 
+## Taking over what already exists
+
+If the Lakebase project, warehouse, schemas or experiment were made by hand or by an older version of
+this repo, tell the bundle they are its own before you deploy. Nothing is copied or lost:
+
+```bash
+databricks bundle deployment bind progress projects/daily-drill --target personal
+databricks bundle deployment bind feedback <warehouse id> --target personal
+databricks bundle deployment bind trace_schema <catalog>.drill_traces --target personal
+databricks bundle deployment bind prompt_schema <catalog>.daily_drill --target personal
+databricks bundle deployment bind app_traces <experiment id> --target personal
+```
+
+Then run
+`databricks bundle plan --target personal`: it must not say `delete` or `recreate`.
+
+After a `bundle destroy`, a deleted Lakebase project is kept for 7 days and its name can't be used again
+until then, unless you delete it for good with `databricks postgres delete-project projects/daily-drill --purge`.
+
 ## How it is put together
 
 - **`app.yaml`** says how the app starts and where each setting comes from. It names no
   workspace: the model, the database and the experiment arrive from resources.
-- **`databricks.yml`** is the bundle: one app, the three resources it is given (a Unity
-  Gateway model service, a Lakebase database, an MLflow experiment), and two targets, `personal` and
+- **`databricks.yml`** is the bundle: one app, what it is given (a Unity Gateway model service,
+  a Lakebase database, an MLflow experiment, a SQL warehouse), and two targets, `personal` and
   `work`. Attaching a resource grants the app's service principal what it needs on it.
+  In `personal` the bundle also **makes** the Lakebase project, the warehouse, two schemas and the
+  experiment, so one deploy builds everything and `databricks bundle destroy` removes it all,
+  **progress included**. The catalog must exist first. In `work` those things are given by name,
+  because a platform team often owns them.
 - **`.databricks/bundle/<target>/variable-overrides.json`** holds the values that name real
-  things (Lakebase paths, the experiment id). `drill cloud setup` writes it, and git ignores
-  it, because this repository is public.
+  things (the catalog, the model; at work also the Lakebase paths and ids). `drill cloud port`
+  and `drill cloud setup` write it, and git ignores it, because this repository is public.
+  In `personal`, the ids of what the bundle made go next to it in `made-by-bundle.json`, which the
+  Databricks CLI doesn't read: a saved id there would win over the bundle's own link.
 - **`requirements.txt`** is generated from `uv.lock` (`uv run drill cloud requirements`), so the
   app installs the exact versions the tests ran. Its last line, `-e .`, installs this repo.
   `uv run drill cloud requirements --check` compares the file with `uv.lock` line for line and
@@ -119,7 +144,7 @@ none of it changes in code between workspaces:
 
 | What | Where | Named by |
 |---|---|---|
-| The deployed app's traces | its own experiment, `/Shared/daily-drill`, traces in Unity Catalog tables `<trace_schema>.daily_drill_otel_*` | `drill cloud setup --experiment --trace-schema` |
+| The deployed app's traces | its own experiment, `/Shared/daily-drill`, traces in Unity Catalog tables `<trace_schema>.<prefix>_otel_*` (Databricks picks the prefix in `personal`; `daily_drill` at work) | `drill cloud setup --experiment --trace-schema` |
 | Your laptop's traces and evals | `daily-drill` (on Databricks `/Users/<you>/daily-drill`) | `DRILL_MLFLOW_EXPERIMENT` |
 | The terminal tutor's practice runs | `daily-drill-cli` | `DRILL_CLI_MLFLOW_EXPERIMENT` |
 | Prompts | `<prompt_schema>.use_case_review`, `.use_case_challenge`, alias `production` | `DRILL_PROMPT_SCHEMA` / `--prompt-schema` |
