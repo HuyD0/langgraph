@@ -81,6 +81,7 @@ def plan(target: str, profile: str | None, *, catalog: str | None, model: str | 
     """Look at the workspace and work out every step; changes nothing."""
     p = Plan(target, profile)
     add = p.steps.append
+    own = cloud.makes_its_own(target)  # the bundle makes the schemas, warehouse, project and experiment
     saved = cloud.read_overrides(target)
 
     version = cli_version()
@@ -126,12 +127,15 @@ def plan(target: str, profile: str | None, *, catalog: str | None, model: str | 
             found = cli("schemas", "get", full, "-o", "json", profile=profile, check=False)
             cat, _, sch = full.partition(".")
             add(Step(f"schema {full}", READY if isinstance(found, dict) else CREATE, "",
-                     run=lambda cat=cat, sch=sch: cli("schemas", "create", sch, cat, "-o", "json", profile=profile)))
+                     run=None if own else lambda cat=cat, sch=sch: cli("schemas", "create", sch, cat, "-o", "json", profile=profile)))
         p.values.update(trace_schema=trace_schema, prompt_schema=prompt_schema)
 
     # -- a small serverless SQL warehouse ---------------------------------------------
-    warehouse = warehouse or saved.get("warehouse_id")
-    if warehouse:
+    if own and warehouse:
+        add(Step("SQL warehouse", BLOCKED, warehouse, "Leave out --warehouse: the bundle makes this target's warehouse."))
+    elif own:
+        add(Step(f"SQL warehouse '{WAREHOUSE['name']}'", READY if saved.get("warehouse_id") else CREATE))
+    elif warehouse := warehouse or saved.get("warehouse_id"):
         found = cli("warehouses", "get", warehouse, "-o", "json", profile=profile, check=False)
         good = isinstance(found, dict) and found.get("enable_serverless_compute")
         add(Step(f"SQL warehouse {warehouse} (serverless)", READY if good else BLOCKED, "",
@@ -163,6 +167,14 @@ def plan(target: str, profile: str | None, *, catalog: str | None, model: str | 
     add(Step(f"experiment {path}", READY if isinstance(found, dict) and found.get("experiment") else CREATE,
              "traces kept in Unity Catalog" if trace_schema else ""))
     p.values.update(project=project, experiment=path)
+    if own:
+        p.values["catalog"] = catalog or saved.get("catalog") or (trace_schema or "").split(".")[0]
+        if project != cloud.DEFAULT_PROJECT:
+            add(Step("Lakebase project", BLOCKED, project, "Leave out --lakebase-project: the bundle names this target's project."))
+        elif not saved.get("lakebase_branch") and isinstance(
+                cli("postgres", "get-project", f"projects/{project}", "-o", "json", profile=profile, check=False), dict):
+            add(Step("Lakebase project", BLOCKED, f"{project} exists already, and this bundle has no record of making it",
+                     "See \"Taking over what already exists\" in docs/DATABRICKS_APP.md."))
 
     # -- what happens on apply ----------------------------------------------------------
     for name in ("save settings (git-ignored)", "grant the app what it needs (drill cloud check --fix)",
@@ -181,6 +193,8 @@ def apply(p: Plan, *, learners: list[str], managers: str | None, deploy: bool = 
             say(f"＋ {step.name}")
             step.run()
     v = p.values
+    if cloud.makes_its_own(p.target):
+        return _apply_own(p, learners=learners, managers=managers, deploy=deploy, say=say, cli=cli)
     say("→ save settings")
     for attempt in range(18):  # a new Lakebase project needs a minute or two before its database exists
         try:
@@ -199,6 +213,26 @@ def apply(p: Plan, *, learners: list[str], managers: str | None, deploy: bool = 
     done: dict[str, Any] = {"granted": granted}
     if not deploy:
         return done
+    return _deploy_and_share(p, done, learners=learners, managers=managers, say=say, cli=cli)
+
+
+def _apply_own(p: Plan, *, learners: list[str], managers: str | None, deploy: bool, say: Callable[[str], None],
+               cli: Callable[..., Any]) -> dict:
+    """The bundle makes everything in one deploy, so there is nothing to create or grant before it."""
+    v = p.values
+    say("→ save settings")
+    cloud.write_overrides(p.target, {k: v[k] for k in ("catalog", "model", "trace_schema", "prompt_schema") if v.get(k)}
+                          | {"experiment_path": v["experiment"]})
+    done: dict[str, Any] = {"granted": []}
+    if not deploy:
+        return done
+    return _deploy_and_share(p, done, learners=learners, managers=managers, say=say, cli=cli)
+
+
+def _deploy_and_share(p: Plan, done: dict[str, Any], *, learners: list[str], managers: str | None,
+                      say: Callable[[str], None], cli: Callable[..., Any]) -> dict:
+    from drill import cloud_check
+
     say("→ deploy (installing packages takes a few minutes)")
     done["app"] = cloud.deploy(p.target, p.profile)
     findings = cloud_check.check(p.target, p.profile)

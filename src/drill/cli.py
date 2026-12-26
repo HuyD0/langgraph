@@ -1372,13 +1372,7 @@ def cloud_deploy_cmd(target: str = TARGET, profile: str = PROFILE) -> None:
     console.print(f"Deploying to {target}. Installing packages in the app takes a few minutes...")
     info = _cloud(lambda: cloud.deploy(target, prof))
     _show_status(info)
-    reg = info.get("registered") or {}
-    if reg.get("error"):
-        console.print(f"[yellow]Version record not written: {reg['error']}[/yellow]")
-    else:
-        console.print(f"Version {reg['name']} recorded in the experiment"
-                      + (f", linked to {', '.join(reg['prompts'])}" if reg.get("prompts") else "")
-                      + (f"; scorers registered: {', '.join(reg['scorers'])}" if reg.get("scorers") else ""))
+    _show_registered(info)
     console.print(f"Running code {info['version']}. It stops itself after 30 idle minutes.\n\nChecking its permissions:")
     from drill import cloud_check
 
@@ -1386,6 +1380,19 @@ def cloud_deploy_cmd(target: str = TARGET, profile: str = PROFILE) -> None:
     _show_findings(found)
     if any(f.ok is False for f in found):
         raise typer.Exit(1)
+
+
+def _show_registered(info: dict) -> None:
+    """The version record a deploy wrote: tracing hangs on it, so a failure is said out loud."""
+    reg = info.get("registered") or {}
+    if reg.get("error"):
+        console.print(f"[yellow]Version record not written: {reg['error']}[/yellow]")
+    else:
+        console.print(f"Version {reg['name']} recorded in the experiment"
+                      + (f", linked to {', '.join(reg['prompts'])}" if reg.get("prompts") else "")
+                      + (f"; scorers registered: {', '.join(reg['scorers'])}" if reg.get("scorers") else ""))
+        for line in reg.get("skipped") or []:
+            console.print(f"[yellow]Prompt not linked, {line}[/yellow]")
 
 
 @cloud_app.command("start")
@@ -1548,6 +1555,7 @@ def cloud_port_cmd(
         console.print(f"  granted {g}")
     if done.get("app"):
         _show_status(done["app"])
+        _show_registered(done["app"])
     if done.get("dashboard"):
         console.print(f"Managers' dashboard: {done['dashboard']['url']}")
     for s in done.get("shared", []):

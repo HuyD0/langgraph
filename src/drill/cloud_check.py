@@ -106,7 +106,7 @@ def check(target: str, profile: str | None, cli: Cli = cloud.cli, live: bool = T
     settings = cloud.read_overrides(target)
     missing = [k for k in ("lakebase_branch", "lakebase_database", "experiment_id") if k not in settings]
     add(Finding("You", "deploy settings saved", not missing, ", ".join(missing) and f"missing {', '.join(missing)}",
-                f"uv run drill cloud setup --target {target}"))
+                f"uv run drill cloud {'deploy' if cloud.makes_its_own(target) else 'setup'} --target {target}"))
 
     app = cloud.status(target, profile)
     deployed = app["state"] != "NOT DEPLOYED" and bool(app.get("service_principal"))
@@ -205,6 +205,10 @@ def check(target: str, profile: str | None, cli: Cli = cloud.cli, live: bool = T
         # You register the prompts and the review cases (an evaluation dataset, a table) here.
         need = ["USE_SCHEMA", "CREATE_FUNCTION", "CREATE_TABLE", "EXECUTE"]
         gap = has(effective(cli, "schema", prompts, me, profile), *need)
+        # An owner may do all of this, but Databricks doesn't list an owner's rights as grants.
+        schema = cli("schemas", "get", prompts, "-o", "json", profile=profile, check=False) if gap else None
+        if isinstance(schema, dict) and schema.get("owner") == me:
+            gap = []
         add(Finding("Prompts", f"you: {', '.join(need)} on {prompts} (to register prompts and the eval set)", not gap,
                     f"missing {', '.join(gap)}" if gap else "",
                     f"Ask for these on {prompts}, or use a schema you own: drill cloud setup --prompt-schema <catalog.schema>"))
@@ -236,10 +240,17 @@ def live_checks(app: dict, model: str, profile: str | None, cli: Cli) -> list[Fi
                         "uv run drill cloud start")]
     import httpx
 
-    token = cli("auth", "token", "-o", "json", profile=profile)["access_token"]
     try:
-        health = httpx.get(app["url"].rstrip("/") + "/api/health", headers={"Authorization": f"Bearer {token}"},
-                           timeout=30, follow_redirects=False).json()
+        # The SDK, not `databricks auth token`: that only knows `databricks auth login`, and a profile may
+        # sign in another way (the Azure CLI, for one).
+        from databricks.sdk.core import Config
+
+        answer = httpx.get(app["url"].rstrip("/") + "/api/health", headers=Config(profile=profile).authenticate(),
+                           timeout=30, follow_redirects=False)
+        if answer.status_code == 401:  # the door in front of the app, not the app: it says nothing about the app's health
+            return [Finding("Live", "the app answers", None, "Databricks Apps didn't accept this profile's sign-in",
+                            "Open the app in a browser, or use a profile made with `databricks auth login`")]
+        health = answer.json()
     except Exception as exc:  # noqa: BLE001
         return [Finding("Live", "the app answers", False, str(exc), "databricks apps logs " + app["name"])]
     models = health.get("models", {})

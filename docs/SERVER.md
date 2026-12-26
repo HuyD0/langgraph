@@ -158,7 +158,7 @@ its tools (`run_tests`, and `hint` when it is given code) run the code they are 
 
 ## In the cloud
 
-It runs as a Databricks App today: `uv run drill cloud setup --create-lakebase`, then
+It runs as a Databricks App today: `uv run drill cloud port --catalog <catalog> --apply` the first time, then
 `uv run drill cloud deploy`. See [DATABRICKS_APP.md](DATABRICKS_APP.md) for what it costs, how it
 stops itself when idle, and how to move it to work.
 

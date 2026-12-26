@@ -115,3 +115,23 @@ def test_ask_mode_names_the_install_command_for_a_missing_tool(monkeypatch):
     monkeypatch.setattr(sys, "platform", "win32")
     result = CliRunner().invoke(cli.app, ["cloud", "port", "--ask"])
     assert result.exit_code == 1 and "winget install --exact --id Databricks.DatabricksCLI" in result.output
+
+
+def test_a_target_whose_bundle_makes_everything_runs_no_create_commands():
+    calls: list = []
+    p = port.plan("personal", None, catalog="team", model=MODEL, project="daily-drill", experiment=None, warehouse=None,
+                  cli=fake_cli({"signin", "features", "model", "team"}, calls))
+    assert not p.blocked and p.values["catalog"] == "team"
+    assert states(p)["Lakebase project daily-drill"] == port.CREATE
+    before = len(calls)
+    for step in p.steps:
+        if step.run:
+            step.run()
+    assert not [c for c in calls[before:] if "create" in " ".join(c)]
+
+
+def test_a_lakebase_project_the_bundle_did_not_make_blocks_the_port():
+    have = {"signin", "features", "model", "team", "projects/daily-drill"}
+    p = port.plan("personal", None, catalog="team", model=MODEL, project="daily-drill", experiment=None, warehouse=None,
+                  cli=fake_cli(have, []))
+    assert any("no record of making it" in s.detail for s in p.blocked)

@@ -38,15 +38,43 @@ def overrides_path(target: str) -> Path:
     return PROJECT_ROOT / ".databricks" / "bundle" / target / "variable-overrides.json"
 
 
-def read_overrides(target: str) -> dict:
-    path = overrides_path(target)
+# What the bundle makes itself in a target that has its own resources. The CLI reads
+# variable-overrides.json, so an id saved there would win over the bundle's own link and still
+# point at the old thing after a rebuild. These go in made-by-bundle.json, which only we read.
+MADE_BY_BUNDLE = ("lakebase_branch", "lakebase_database", "experiment_id", "warehouse_id")
+
+
+def made_path(target: str) -> Path:
+    return overrides_path(target).with_name("made-by-bundle.json")
+
+
+def _read(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
+def bundle_targets() -> dict:
+    import yaml
+
+    path = PROJECT_ROOT / "databricks.yml"
+    return (yaml.safe_load(path.read_text(encoding="utf-8")).get("targets") or {}) if path.is_file() else {}
+
+
+def makes_its_own(target: str) -> bool:
+    """Whether the bundle makes this target's Lakebase project and the rest, or is given their names."""
+    return bool(((bundle_targets().get(target) or {}).get("resources") or {}).get("postgres_projects"))
+
+
+def read_overrides(target: str) -> dict:
+    return {**_read(overrides_path(target)), **_read(made_path(target))}
+
+
 def write_overrides(target: str, values: dict) -> Path:
-    path = overrides_path(target)
+    path, saved = overrides_path(target), {**read_overrides(target), **values}
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({**read_overrides(target), **values}, indent=2) + "\n", encoding="utf-8")
+    if makes_its_own(target):
+        made = {k: saved.pop(k) for k in MADE_BY_BUNDLE if k in saved}
+        made_path(target).write_text(json.dumps(made, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(saved, indent=2) + "\n", encoding="utf-8")
     return path
 
 
@@ -54,10 +82,7 @@ def profile_for(target: str, given: str | None = None) -> str | None:
     """The CLI profile for a target: ``given``, else the one databricks.yml names for it."""
     if given:
         return given
-    import yaml
-
-    bundle = yaml.safe_load((PROJECT_ROOT / "databricks.yml").read_text(encoding="utf-8"))
-    targets = bundle.get("targets") or {}
+    targets = bundle_targets()
     if target not in targets:
         raise CloudError(f"No target '{target}' in databricks.yml; it has {', '.join(targets)}.")
     return ((targets[target] or {}).get("workspace") or {}).get("profile")
@@ -161,6 +186,9 @@ def setup(target: str, profile: str | None, project: str, create_lakebase: bool,
           model: str | None, name: str | None, trace_schema: str | None = None, warehouse: str | None = None,
           prompt_schema: str | None = None) -> dict:
     """Find or create what the app needs in the workspace, and save the values for ``deploy``."""
+    if makes_its_own(target):
+        raise CloudError(f"The bundle makes what target '{target}' needs. Run `uv run drill cloud port --target {target} "
+                         "--catalog <catalog> --apply` instead.")
     branch, database = ensure_lakebase(project, profile, create_lakebase)
     saved = read_overrides(target)
     path = experiment or saved.get("experiment_path") or DEFAULT_EXPERIMENT
@@ -254,17 +282,51 @@ def stamp_version() -> str:
     return version
 
 
+def save_what_the_bundle_made(target: str, profile: str | None) -> dict:
+    """Ask the bundle for the ids of what it made, for the steps that need them (checks, the dashboard)."""
+    summary = cli("bundle", "summary", "-o", "json", profile=profile, target=target)
+    made = (summary or {}).get("resources") or {}
+    try:
+        branch = f"{made['postgres_projects']['progress']['id']}/branches/production"
+        values = {"lakebase_branch": branch, "lakebase_database": f"{branch}/databases/databricks-postgres",
+                  "experiment_id": made["experiments"]["app_traces"]["id"], "warehouse_id": made["sql_warehouses"]["feedback"]["id"]}
+    except KeyError as exc:
+        raise CloudError(f"The bundle deployed, but its summary has no {exc}. Run the deploy again.") from None
+    write_overrides(target, values)
+    return values
+
+
+def bundle_deploy(target: str, profile: str | None) -> None:
+    """``bundle deploy``. A new Lakebase project needs a minute or two before the app can be given its database."""
+    for attempt in range(6):
+        try:
+            cli("bundle", "deploy", profile=profile, target=target)
+            return
+        except CloudError as exc:
+            starting = "databases/" in str(exc) or "branches/" in str(exc)
+            if not (makes_its_own(target) and starting) or attempt == 5:
+                raise
+            time.sleep(20)
+
+
 def deploy(target: str, profile: str | None) -> dict:
-    """Upload the code, attach the resources, and start the app (or restart it on the new code)."""
-    missing = [k for k in ("lakebase_branch", "lakebase_database", "experiment_id") if k not in read_overrides(target)]
+    """Upload the code, make or attach the resources, and start the app (or restart it on the new code)."""
+    own, saved = makes_its_own(target), read_overrides(target)
+    missing = [k for k in (("catalog",) if own else ("lakebase_branch", "lakebase_database", "experiment_id")) if not saved.get(k)]
     if missing:
-        raise CloudError(f"Run `uv run drill cloud setup --target {target}` first (missing {', '.join(missing)}).")
+        first = "port --catalog <catalog> --apply" if own else "setup"
+        raise CloudError(f"Run `uv run drill cloud {first} --target {target}` first (missing {', '.join(missing)}).")
     version = stamp_version()
+    if own:  # the experiment the version is recorded in comes from the bundle, so deploy first
+        write_overrides(target, {})  # moves ids an older version saved out of the bundle's way
+        bundle_deploy(target, profile)
+        save_what_the_bundle_made(target, profile)
     try:
         registered = register_version(target, profile, version)
     except Exception as exc:  # noqa: BLE001 - a missing record must not stop a deploy
         registered = {"error": str(exc).splitlines()[0][:200]}
-    cli("bundle", "deploy", profile=profile, target=target)
+    if not own:
+        bundle_deploy(target, profile)
     still_billing = (f"The app may still be running, and billing. Check with `uv run drill cloud status --target {target}`; "
                      f"stop it with `uv run drill cloud stop --target {target}`.")
     try:
@@ -319,12 +381,14 @@ def register_version(target: str, profile: str | None, version: str) -> dict:
     # environment, which other tools set (Claude Code's own tracing does), and would aim elsewhere.
     mlflow.set_experiment(experiment_id=experiment)
     name = mlflow_names.logged_model_name(version)
-    prompts = {}
+    prompts, skipped = {}, []
     if saved.get("prompt_schema"):
         for key in ("review", "challenge"):
-            pv = mlflow.genai.load_prompt(f"prompts:/{saved['prompt_schema']}.{mlflow_names.PROMPTS[key]}@production",
-                                          link_to_model=False)
-            prompts[key] = pv
+            try:
+                prompts[key] = mlflow.genai.load_prompt(
+                    f"prompts:/{saved['prompt_schema']}.{mlflow_names.PROMPTS[key]}@production", link_to_model=False)
+            except Exception as exc:  # noqa: BLE001 - no prompts yet, or the workspace has the registry switched off
+                skipped.append(f"{key}: {str(exc).splitlines()[0][:200]}")
     params = {
         "model": saved.get("model", "system.ai.claude-haiku-5-5"), "target": target,
         "review_version": review.REVIEW_VERSION, "challenge_version": review.CHALLENGE_VERSION,
@@ -348,7 +412,7 @@ def register_version(target: str, profile: str | None, version: str) -> dict:
     except ImportError:  # registering on Databricks needs databricks-agents (a dev dependency, not the app's)
         scorers = ["(not registered: run `uv sync` for databricks-agents)"]
     return {"model_id": model.model_id, "name": name, "new": not found, "prompts": [f"{pv.name}/{pv.version}" for pv in prompts.values()],
-            "scorers": scorers}
+            "scorers": scorers, "skipped": skipped}
 
 
 def allow_self_stop(name: str, service_principal: str, profile: str | None) -> None:

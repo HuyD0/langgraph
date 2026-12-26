@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
@@ -234,3 +235,81 @@ def test_a_missing_databricks_cli_is_a_clear_error(monkeypatch):
     monkeypatch.setattr(cloud.subprocess, "run", missing)
     with pytest.raises(cloud.CloudError, match="brew install databricks"):
         cloud.cli("apps", "list")
+
+
+# -- a target whose bundle makes its own Lakebase, warehouse, schemas and experiment ----------
+
+OWN = {"targets": {"personal": {"resources": {"postgres_projects": {"progress": {}}}}, "work": {}}}
+MADE = {"resources": {"postgres_projects": {"progress": {"id": "projects/p"}}, "experiments": {"app_traces": {"id": "7"}},
+                      "sql_warehouses": {"feedback": {"id": "wh"}}}}
+
+
+def test_the_bundle_makes_the_personal_target_and_is_given_the_work_one():
+    assert cloud.makes_its_own("personal") and not cloud.makes_its_own("work")
+    target = cloud.bundle_targets()["personal"]
+    assert set(target["resources"]) == {"postgres_projects", "sql_warehouses", "schemas", "experiments"}
+    for name in cloud.MADE_BY_BUNDLE:
+        assert target["variables"][name].startswith("${resources."), name
+
+
+def test_ids_the_bundle_made_stay_out_of_the_file_the_databricks_cli_reads(monkeypatch, tmp_path):
+    monkeypatch.setattr(cloud, "PROJECT_ROOT", tmp_path)
+    cloud.write_overrides("personal", {"catalog": "team", "warehouse_id": "old"})  # saved by an older version
+    (tmp_path / "databricks.yml").write_text(yaml.safe_dump(OWN), encoding="utf-8")
+    calls = []
+
+    def fake(*args, profile=None, target=None, check=True):
+        calls.append(args[:2])
+        if args[:2] == ("bundle", "deploy"):
+            assert "old" not in cloud.overrides_path("personal").read_text(encoding="utf-8")
+        return MADE if args[:2] == ("bundle", "summary") else running_app() if args[:2] == ("apps", "get") else None
+
+    monkeypatch.setattr(cloud, "stamp_version", lambda: "abc123")
+    monkeypatch.setattr(cloud, "register_version", lambda *a: calls.append(("register", cloud.read_overrides("personal")["experiment_id"])))
+    monkeypatch.setattr(cloud, "cli", fake)
+    cloud.deploy("personal", None)
+    assert calls.index(("bundle", "deploy")) < calls.index(("register", "7")) < calls.index(("bundle", "run"))
+    assert json.loads(cloud.overrides_path("personal").read_text(encoding="utf-8")) == {"catalog": "team"}
+    assert cloud.read_overrides("personal")["warehouse_id"] == "wh"
+    with pytest.raises(cloud.CloudError, match="The bundle makes"):
+        cloud.setup("personal", None, "p", True, None, None, None)
+
+
+def test_a_new_lakebase_project_gets_time_to_make_its_database(monkeypatch, tmp_path):
+    monkeypatch.setattr(cloud, "PROJECT_ROOT", tmp_path)
+    (tmp_path / "databricks.yml").write_text(yaml.safe_dump(OWN), encoding="utf-8")
+    monkeypatch.setattr(cloud.time, "sleep", lambda s: None)
+    answers = ["projects/p/branches/production/databases/x not found", None]
+
+    def fake(*args, **kwargs):
+        if answer := answers.pop(0):
+            raise cloud.CloudError(answer)
+
+    monkeypatch.setattr(cloud, "cli", fake)
+    cloud.bundle_deploy("personal", None)
+    assert not answers
+    answers[:] = ["no permission"]
+    with pytest.raises(cloud.CloudError, match="no permission"):
+        cloud.bundle_deploy("personal", None)
+
+
+def test_a_version_is_still_recorded_when_its_prompts_cannot_be_read(monkeypatch, tmp_path):
+    """The app traces nothing until its version record exists, so a missing prompt must not cost the record."""
+    import mlflow
+
+    from drill import trace_scoring
+
+    monkeypatch.setattr(cloud, "PROJECT_ROOT", tmp_path)
+    cloud.write_overrides("work", {"experiment_id": "7", "prompt_schema": "team.daily_drill"})
+
+    def no_registry(*a, **k):
+        raise RuntimeError("Prompt registry is not enabled")
+
+    monkeypatch.setattr(mlflow, "set_tracking_uri", lambda uri: None)
+    monkeypatch.setattr(mlflow, "set_experiment", lambda **k: None)
+    monkeypatch.setattr(mlflow.genai, "load_prompt", no_registry)
+    monkeypatch.setattr(mlflow, "search_logged_models", lambda **k: [])
+    monkeypatch.setattr(mlflow, "create_external_model", lambda **k: type("M", (), {"model_id": "m-1"}))
+    monkeypatch.setattr(trace_scoring, "register", lambda experiment: [])
+    made = cloud.register_version("work", None, "abc123")
+    assert made["model_id"] == "m-1" and len(made["skipped"]) == 2 and "not enabled" in made["skipped"][0]
