@@ -7,7 +7,7 @@
 # Python 3.12 is the version CI runs the tests on. Both images are pinned to their exact contents.
 
 # Step 1: install the packages uv.lock names, each checked against its recorded hash.
-FROM ghcr.io/astral-sh/uv:0.12.24@sha256:3af4716e991d6956a41e573eab705d0ee08500cd829ed30293eb8472f372c65a AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS packages
 COPY --from=uv /uv /usr/local/bin/uv
